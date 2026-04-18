@@ -1828,7 +1828,25 @@ class HermesApp(App):
         if block is None:
             return
         block.complete(duration, is_error=is_error)
-        # Scroll to show the completed (now collapsed) block
+        # Update ToolPanel header bar, glyph, line count, and auto-collapse
+        try:
+            from hermes_cli.tui.tool_panel import ToolPanel as _TP
+            from hermes_cli.tui.tool_result_parse import get_parser
+            from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
+            body_pane = block.parent
+            panel_content = body_pane.parent if body_pane is not None else None
+            tp = panel_content.parent if panel_content is not None else None
+            if isinstance(tp, _TP):
+                output_raw = "\n".join(block._all_plain) if hasattr(block, "_all_plain") else ""
+                defaults = _CATEGORY_DEFAULTS[tp._category]
+                parser = get_parser(defaults.result_parser)
+                summary = parser(output_raw)
+                if is_error:
+                    summary.is_error = True
+                tp.set_result_summary(summary)
+        except Exception:
+            pass
+        # Scroll to show the completed block
         try:
             panel = self.query_one(OutputPanel)
             if not panel._user_scrolled_up:

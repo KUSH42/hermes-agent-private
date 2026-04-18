@@ -31,13 +31,13 @@ class CategoryDefaults:
 
 
 _CATEGORY_DEFAULTS: dict[ToolCategory, CategoryDefaults] = {
-    ToolCategory.FILE:    CategoryDefaults("tool-file-accent",    "tool-glyph-file",    "F", "file_args",    "file_result",    1, 3),
-    ToolCategory.SHELL:   CategoryDefaults("tool-shell-accent",   "tool-glyph-shell",   "$", "shell_args",   "shell_result",   1, 3),
-    ToolCategory.CODE:    CategoryDefaults("tool-code-accent",    "tool-glyph-code",    "P", "code_args",    "code_result",    2, 3),
-    ToolCategory.SEARCH:  CategoryDefaults("tool-search-accent",  "tool-glyph-search",  "?", "search_args",  "search_result",  1, 6),
-    ToolCategory.WEB:     CategoryDefaults("tool-web-accent",     "tool-glyph-web",     "@", "web_args",     "web_result",     1, 6),
+    ToolCategory.FILE:    CategoryDefaults("tool-file-accent",    "tool-glyph-file",    "F", "file_args",    "file_result",    1, 200),
+    ToolCategory.SHELL:   CategoryDefaults("tool-shell-accent",   "tool-glyph-shell",   "$", "shell_args",   "shell_result",   1, 50),
+    ToolCategory.CODE:    CategoryDefaults("tool-code-accent",    "tool-glyph-code",    "P", "code_args",    "code_result",    2, 200),
+    ToolCategory.SEARCH:  CategoryDefaults("tool-search-accent",  "tool-glyph-search",  "?", "search_args",  "search_result",  1, 200),
+    ToolCategory.WEB:     CategoryDefaults("tool-web-accent",     "tool-glyph-web",     "@", "web_args",     "web_result",     1, 100),
     ToolCategory.AGENT:   CategoryDefaults("tool-agent-accent",   "tool-glyph-agent",   "*", "agent_args",   "agent_result",   0, 1),
-    ToolCategory.UNKNOWN: CategoryDefaults("tool-unknown-accent", "tool-glyph-unknown", "?", "generic_args", "generic_result", 1, 3),
+    ToolCategory.UNKNOWN: CategoryDefaults("tool-unknown-accent", "tool-glyph-unknown", "?", "generic_args", "generic_result", 1, 50),
 }
 
 _TOOL_CATEGORY: dict[str, ToolCategory] = {

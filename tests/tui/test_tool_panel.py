@@ -642,14 +642,16 @@ async def test_td10d_no_override_over_threshold_collapses_l1():
     """T-D10d: No override + over threshold → auto-collapse to L1."""
     from hermes_cli.tui.tool_result_parse import ResultSummary
     from hermes_cli.tui.tool_blocks import StreamingToolBlock
+    from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS, ToolCategory
 
     app = _make_app()
     async with app.run_test(size=(120, 40)) as pilot:
         await _pause(pilot)
         panel = await _get_shell_panel(app, pilot)
         block = panel.query_one(StreamingToolBlock)
-        # Feed > threshold (3) lines
-        for i in range(10):
+        # Feed > SHELL threshold lines
+        threshold = _CATEGORY_DEFAULTS[ToolCategory.SHELL].default_collapsed_lines
+        for i in range(threshold + 10):
             block.append_line(f"line {i}")
         await _pause(pilot)
         panel._user_detail_override = False  # ensure no override
@@ -671,8 +673,8 @@ async def test_td10e_no_override_within_threshold_stays_l2():
         await _pause(pilot)
         panel = await _get_shell_panel(app, pilot)
         block = panel.query_one(StreamingToolBlock)
-        # Feed ≤ threshold (3) lines
-        for i in range(2):
+        # Feed a handful of lines (well within threshold)
+        for i in range(5):
             block.append_line(f"line {i}")
         await _pause(pilot)
         panel._user_detail_override = False

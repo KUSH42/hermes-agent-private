@@ -144,6 +144,7 @@ class BodyPane(Widget):
     ) -> None:
         super().__init__(**kwargs)
         self._block = block
+        self._pre_swap_plain_lines: list[str] = []  # preserved before renderer swap
         if category is not None:
             try:
                 from hermes_cli.tui.body_renderer import BodyRenderer
@@ -218,12 +219,14 @@ class BodyPane(Widget):
                 pass
 
     def _get_all_plain(self) -> list[str]:
-        if self._block is None:
-            return []
-        for attr in ("_all_plain", "_content_lines", "_plain_lines"):
-            lines = getattr(self._block, attr, None)
-            if isinstance(lines, list):
-                return list(lines)
+        if self._block is not None:
+            for attr in ("_all_plain", "_content_lines", "_plain_lines"):
+                lines = getattr(self._block, attr, None)
+                if isinstance(lines, list) and lines:
+                    return list(lines)
+        # Fallback: plain lines saved before renderer swap
+        if self._pre_swap_plain_lines:
+            return list(self._pre_swap_plain_lines)
         return []
 
 
@@ -374,6 +377,10 @@ class ToolPanel(Widget):
         from hermes_cli.tui.tool_category import ToolCategory
         if self._category == ToolCategory.SHELL and hasattr(block, "_should_strip_cwd"):
             block._should_strip_cwd = True
+
+        # ToolPanel manages collapse via detail_level; tell STB to skip its own collapse
+        if hasattr(block, "_panel_managed"):
+            block._panel_managed = True
 
     def compose(self) -> ComposeResult:
         self._accent = ToolAccent()
@@ -555,7 +562,7 @@ class ToolPanel(Widget):
                 return len(lines)
         return 0
 
-    def _apply_complete_auto_level(self) -> None:
+    def _apply_complete_auto_level(self, pre_swap_line_count: int | None = None) -> None:
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
         rs = self._result_summary
         if self._user_detail_override:
@@ -563,7 +570,8 @@ class ToolPanel(Widget):
             if rs is not None and rs.is_error and self.detail_level == 0:
                 self.detail_level = 1
             return
-        total = self._body_line_count()
+        # Use pre-swap count when provided — post-swap block lacks line-count attrs
+        total = pre_swap_line_count if pre_swap_line_count is not None else self._body_line_count()
         threshold = _CATEGORY_DEFAULTS[self._category].default_collapsed_lines
         if total > threshold:
             self.detail_level = 1  # preview
@@ -644,6 +652,15 @@ class ToolPanel(Widget):
             from hermes_cli.tui.body_renderers.base import BodyRenderer as _BR
             from hermes_cli.tui.perf import _registry, measure_v3
 
+            # Preserve plain lines from old block before swap (for preview fallback)
+            old_block_pre = self._body_pane._block
+            if old_block_pre is not None:
+                for attr in ("_all_plain", "_content_lines", "_plain_lines"):
+                    lines = getattr(old_block_pre, attr, None)
+                    if isinstance(lines, list) and lines:
+                        self._body_pane._pre_swap_plain_lines = list(lines)
+                        break
+
             with measure_v3("renderer_swap_ms", budget_ms=50.0, silent=True):
                 renderer = new_renderer_cls(payload, cls_result)
                 with measure_v3("output_renderer_attach_ms", budget_ms=16.0, silent=True):
@@ -718,9 +735,12 @@ class ToolPanel(Widget):
             self._header_bar.set_finished(self._completed_at)
             line_count = self._body_line_count()
             self._header_bar.set_line_count(line_count)
-            # Classify content and update pill
+            # Classify content and update pill (may swap renderer)
             self._update_kind_from_classifier(line_count)
-        self._apply_complete_auto_level()
+        else:
+            line_count = self._body_line_count()
+        # Pass pre-swap line_count so auto-collapse uses real content size
+        self._apply_complete_auto_level(line_count)
         # Refresh footer visibility
         if self._footer_pane is not None:
             show = self._should_show_footer(self.detail_level)

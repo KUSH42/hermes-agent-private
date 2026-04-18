@@ -220,8 +220,15 @@ async def test_close_stops_spinner():
 
 @pytest.mark.asyncio
 async def test_collapse_hides_body_after_many_lines():
-    """Blocks with > COLLAPSE_THRESHOLD lines auto-collapse after complete()."""
-    from hermes_cli.tui.tool_blocks import COLLAPSE_THRESHOLD
+    """ToolPanel auto-collapses to L1 after > threshold lines complete().
+
+    Since ToolPanel manages collapse via detail_level, the STB body stays
+    expanded internally; the ToolPanel itself collapses to L1 preview.
+    """
+    from hermes_cli.tui.tool_panel import ToolPanel
+    from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS, ToolCategory
+
+    threshold = _CATEGORY_DEFAULTS[ToolCategory.SHELL].default_collapsed_lines
 
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
@@ -231,7 +238,7 @@ async def test_collapse_hides_body_after_many_lines():
 
         block = await _open_block(app, pilot, "id1", "ls -la")
 
-        for i in range(COLLAPSE_THRESHOLD + 2):
+        for i in range(threshold + 5):
             app.append_streaming_line("id1", f"line {i}\n")
 
         await asyncio.sleep(0.1)
@@ -240,8 +247,15 @@ async def test_collapse_hides_body_after_many_lines():
         app.close_streaming_tool_block("id1", "0.3s")
         await pilot.pause()
 
-        assert not block._body.has_class("expanded"), (
-            "Block body should be collapsed after complete() with many lines"
+        # ToolPanel manages collapse — STB body stays expanded, panel goes to L1
+        assert block._body.has_class("expanded"), (
+            "STB body should stay expanded; ToolPanel manages collapse"
+        )
+        output = app.query_one(OutputPanel)
+        panels = list(output.query(ToolPanel))
+        assert panels, "ToolPanel must be present"
+        assert panels[-1].detail_level == 1, (
+            f"ToolPanel should collapse to L1 after > {threshold} lines"
         )
 
         app.agent_running = False

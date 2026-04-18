@@ -749,6 +749,8 @@ class StreamingToolBlock(ToolBlock):
         # CWD stripping — set True by ToolPanel for SHELL category blocks
         self._should_strip_cwd: bool = False
         self._detected_cwd: str | None = None
+        # When True, ToolPanel manages collapse via detail_level; skip internal collapse
+        self._panel_managed: bool = False
 
     def compose(self) -> ComposeResult:
         yield self._header
@@ -833,17 +835,18 @@ class StreamingToolBlock(ToolBlock):
         self._header._spinner_char = None
         self._header._duration = duration
         self._header._line_count = self._total_received
-        # Apply same collapse logic as static ToolBlock
-        if self._total_received > COLLAPSE_THRESHOLD:
-            self._header._has_affordances = True
-            self._header.collapsed = True
-            self._body.remove_class("expanded")
-        elif self._total_received == 0:
-            # Hide empty body entirely (non-streaming tools with no output)
-            self._body.styles.display = "none"
-            self._header.collapsed = False
-        else:
-            self._header.collapsed = False
+        # Apply collapse logic — skipped when ToolPanel manages collapse via detail_level
+        if not self._panel_managed:
+            if self._total_received > COLLAPSE_THRESHOLD:
+                self._header._has_affordances = True
+                self._header.collapsed = True
+                self._body.remove_class("expanded")
+            elif self._total_received == 0:
+                # Hide empty body entirely (non-streaming tools with no output)
+                self._body.styles.display = "none"
+                self._header.collapsed = False
+            else:
+                self._header.collapsed = False
         self._header.refresh()
         # CWD footer dim line
         if self._detected_cwd:
