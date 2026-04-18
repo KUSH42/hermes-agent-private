@@ -393,6 +393,13 @@ class ToolPanel(Widget):
 
     def on_mount(self) -> None:
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
+        from hermes_cli.tui.perf import measure_v3
+
+        with measure_v3("tool_panel_v3_mount_ms", budget_ms=8.0, silent=True):
+            self._on_mount_impl()
+
+    def _on_mount_impl(self) -> None:
+        from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
 
         self.add_class(f"category-{self._category.value}")
 
@@ -465,6 +472,13 @@ class ToolPanel(Widget):
     # ------------------------------------------------------------------
 
     def watch_detail_level(self, old: int, new: int) -> None:
+        from hermes_cli.tui.input_section import InputSection
+        from hermes_cli.tui.perf import measure_v3
+
+        with measure_v3("detail_level_cycle_ms", budget_ms=16.0, silent=True):
+            self._watch_detail_level_impl(old, new)
+
+    def _watch_detail_level_impl(self, old: int, new: int) -> None:
         from hermes_cli.tui.input_section import InputSection
 
         ap = self._args_pane
@@ -628,15 +642,20 @@ class ToolPanel(Widget):
             return
         try:
             from hermes_cli.tui.body_renderers.base import BodyRenderer as _BR
-            renderer = new_renderer_cls(payload, cls_result)
-            new_widget = renderer.build_widget()
-            # Remove old block, mount new widget
-            old_block = self._block
-            self._body_pane.mount(new_widget)
-            if old_block is not None and old_block.is_attached:
-                old_block.remove()
-            self._block = new_widget
-            self._body_pane._block = new_widget
+            from hermes_cli.tui.perf import _registry, measure_v3
+
+            with measure_v3("renderer_swap_ms", budget_ms=50.0, silent=True):
+                renderer = new_renderer_cls(payload, cls_result)
+                with measure_v3("output_renderer_attach_ms", budget_ms=16.0, silent=True):
+                    new_widget = renderer.build_widget()
+                    # Remove old block, mount new widget
+                    old_block = self._block
+                    self._body_pane.mount(new_widget)
+                    if old_block is not None and old_block.is_attached:
+                        old_block.remove()
+                    self._block = new_widget
+                    self._body_pane._block = new_widget
+            _registry.record("renderer_swap_count", 1.0)
         except Exception:
             pass  # keep old renderer on failure
 

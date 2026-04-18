@@ -74,8 +74,10 @@ drops to 1 at idle. LOOP jitter stays under 5 ms at rest.
 from __future__ import annotations
 
 import time
+from collections import deque
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from statistics import median, quantiles
 from typing import TYPE_CHECKING, Generator
 
 from textual import log
@@ -349,3 +351,116 @@ class FrameRateProbe:
     def avg_ms(self) -> float:
         """Average ms per tick over the rolling window."""
         return self._avg_ms
+
+
+# ---------------------------------------------------------------------------
+# PerfRegistry — named latency sample store for /perf command
+# ---------------------------------------------------------------------------
+
+TOOL_PANEL_V3_COUNTERS = [
+    "tool_panel_v3_mount_ms",
+    "output_renderer_attach_ms",
+    "content_classify_ms",
+    "content_classify_worker_ms",
+    "search_render_500_ms",
+    "diff_render_50_hunks_ms",
+    "header_state_ms",
+    "accent_state_ms",
+    "group_collapse_ms",
+    "renderer_swap_ms",
+    "detail_level_cycle_ms",
+    "result_pill_change_count",
+    "renderer_swap_count",
+    "mini_panel_expansion_count",
+]
+
+
+class PerfRegistry:
+    """In-process store for named latency samples.
+
+    Usage::
+
+        registry = PerfRegistry()
+        registry.record("content_classify_ms", 1.2)
+        p95 = registry.p95("content_classify_ms")  # → float
+        stats = registry.stats("content_classify_ms")  # → dict
+
+    A module-level singleton ``_registry`` is used by the ``measure_v3()``
+    helper so call sites don't need to pass the instance.
+    """
+
+    _MAX_SAMPLES = 200
+
+    def __init__(self) -> None:
+        self._samples: dict[str, deque[float]] = {}
+
+    def record(self, label: str, elapsed_ms: float) -> None:
+        if label not in self._samples:
+            self._samples[label] = deque(maxlen=self._MAX_SAMPLES)
+        self._samples[label].append(elapsed_ms)
+
+    def samples(self, label: str) -> list[float]:
+        return list(self._samples.get(label, []))
+
+    def p50(self, label: str) -> float:
+        s = self.samples(label)
+        return median(s) if s else 0.0
+
+    def p95(self, label: str) -> float:
+        s = self.samples(label)
+        if not s:
+            return 0.0
+        if len(s) < 20:
+            return max(s)
+        return quantiles(s, n=20)[18]  # 95th percentile
+
+    def stats(self, label: str) -> dict[str, float]:
+        s = self.samples(label)
+        if not s:
+            return {"p50": 0.0, "p95": 0.0, "max": 0.0, "count": 0}
+        return {
+            "p50": self.p50(label),
+            "p95": self.p95(label),
+            "max": max(s),
+            "count": float(len(s)),
+        }
+
+    def clear(self, label: str | None = None) -> None:
+        if label is None:
+            self._samples.clear()
+        elif label in self._samples:
+            self._samples[label].clear()
+
+    def all_labels(self) -> list[str]:
+        return sorted(self._samples)
+
+
+# Module-level singleton used by measure_v3()
+_registry = PerfRegistry()
+
+
+@contextmanager
+def measure_v3(
+    label: str,
+    budget_ms: float = 16.67,
+    *,
+    silent: bool = False,
+) -> Generator[PerfResult, None, None]:
+    """Like ``measure()`` but also records into the module-level ``_registry``.
+
+    Use this for Tool Panel v3 instrumented paths (§8.1 budgets).
+    """
+    result = PerfResult(label=label)
+    t0 = time.perf_counter()
+    try:
+        yield result
+    finally:
+        result.elapsed_ms = (time.perf_counter() - t0) * 1000
+        result.over_budget = result.elapsed_ms > budget_ms
+        _registry.record(label, result.elapsed_ms)
+        if not silent:
+            msg = f"[PERF] {label}: {result.elapsed_ms:.2f}ms"
+            if result.over_budget:
+                log.warning(f"{msg} ⚠ OVER {budget_ms:.0f}ms budget")
+            else:
+                log(msg)

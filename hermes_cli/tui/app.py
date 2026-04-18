@@ -452,6 +452,16 @@ class HermesApp(App):
             self.add_class("density-compact")
         if _os.environ.get("HERMES_REDUCED_MOTION", "").lower() in ("1", "true", "yes"):
             self.add_class("reduced-motion")
+        # High-contrast: apply when theme name starts with 'high-contrast-'
+        try:
+            active_theme = _os.environ.get("HERMES_THEME", "")
+            if not active_theme:
+                from hermes_cli.config import read_raw_config
+                active_theme = read_raw_config().get("display", {}).get("theme", "")
+            if active_theme.startswith("high-contrast-"):
+                self.add_class("high-contrast")
+        except Exception:
+            pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
         if self._use_hermes_input:
             self._populate_slash_commands()

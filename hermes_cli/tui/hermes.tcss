@@ -42,10 +42,13 @@ HermesApp {
 
 /* OutputPanel: show scrollbar so terminal scrollbar controls pane scrolling.
    $scrollbar is Textual's built-in var — skins override it in component_vars
-   to match the scrollbar to their palette. */
+   to match the scrollbar to their palette.
+   scrollbar-gutter: stable reserves scrollbar column even when not scrollable,
+   preventing layout shift when content grows (D19). */
 OutputPanel {
     scrollbar-size-vertical: 1;
     scrollbar-color: $scrollbar 60%;
+    scrollbar-gutter: stable;
 }
 
 /* --- Message turns --- */
@@ -563,3 +566,29 @@ SectionDivider { height: 1; color: $text-muted; }
 AgentThought { height: auto; }
 ToolSequence { height: auto; }
 AgentFinalResponse { height: auto; }
+
+/* --- v3-E: reduced-motion (v3 widgets) --- */
+/* StatusGlyph pulse suppressed: opacity transitions disabled under reduced-motion. */
+HermesApp.reduced-motion ToolAccent          { transition: none; }
+HermesApp.reduced-motion ToolHeaderBar       { transition: none; }
+HermesApp.reduced-motion ToolPanel           { transition: none; }
+HermesApp.reduced-motion ToolPanelMini       { transition: none; }
+HermesApp.reduced-motion ResultPill          { transition: none; }
+HermesApp.reduced-motion GroupHeader         { transition: none; }
+HermesApp.reduced-motion AgentFinalResponse  { transition: none; }
+
+/* --- v3-E: high-contrast overrides --- */
+/* Promote all low-opacity backgrounds to ≥30% for legibility.
+   Detection: HermesApp gets class 'high-contrast' when theme starts with 'high-contrast-'. */
+.high-contrast ToolAccent              { background: $primary 40%; }
+.high-contrast ToolAccent.-ok         { background: $success 40%; }
+.high-contrast ToolAccent.-error      { background: $error 40%; }
+.high-contrast ToolAccent.-warning    { background: $warning 40%; }
+.high-contrast ToolAccent.-streaming  { background: $accent 80%; }
+.high-contrast ToolAccent.-muted      { background: $primary 30%; }
+.high-contrast ToolPanel.-l3          { background: $accent 30%; }
+.high-contrast ToolPanel:focus        { background: $accent 30%; }
+.high-contrast ToolPanelMini:focus    { background: $accent 30%; }
+.high-contrast GroupHeader:focus      { background: $accent 30%; }
+.high-contrast ResultPill             { background: $accent 30%; border: solid $accent; }
+.high-contrast MessagePanel.--highlighted { background: $accent 30%; }

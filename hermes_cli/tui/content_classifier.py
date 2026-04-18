@@ -82,6 +82,8 @@ def _cached_classify(output_raw: str, tool_name: str, arg_query: str | None) -> 
 
 def classify_content(payload: object) -> ClassificationResult:
     """Classify tool output. Returns ClassificationResult."""
+    from hermes_cli.tui.perf import measure_v3
+
     output_raw = getattr(payload, "output_raw", None) or ""
     tool_name = getattr(payload, "tool_name", None) or ""
     args = getattr(payload, "args", None) or {}
@@ -96,7 +98,12 @@ def classify_content(payload: object) -> ClassificationResult:
         # Also check path for code extension detection
         if not query:
             query = str(args.get("path", "")) or None
-    return _cached_classify(output_raw, tool_name, query)
+    line_count = output_raw.count("\n")
+    budget = 30.0 if line_count > 200 else 3.0
+    label = "content_classify_worker_ms" if line_count > 200 else "content_classify_ms"
+    with measure_v3(label, budget_ms=budget, silent=True):
+        result = _cached_classify(output_raw, tool_name, query)
+    return result
 
 
 # Expose cache_clear for tests
