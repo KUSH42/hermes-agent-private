@@ -428,6 +428,24 @@ High-signal flow:
 | `test_reasoning_panel.py` | ReasoningFlowEngine, ReasoningPanel |
 | `tests/cli/test_reasoning_tui_bridge.py` | cli.py → TUI reasoning bridge |
 
+## Parallel session modules (feat/parallel-sessions-impl)
+
+| Module | Ownership |
+|---|---|
+| `hermes_cli/tui/session_manager.py` | `SessionRecord`, `SessionIndex` (fcntl), `SessionManager`, `_NotifyListener` daemon thread, `send_notification`, `OutputJSONLWriter` |
+| `hermes_cli/tui/session_widgets.py` | `SessionBar`, `_SessionsTab`, `_WorktreeSessionRow`, `NewSessionOverlay`, `MergeConfirmOverlay`, `_SessionNotification`, `HistoryPanel` |
+| `hermes_cli/tui/headless_session.py` | `HeadlessSession` (agent pipeline, no Textual import), `OutputJSONLWriter` |
+| `tests/tui/test_session_manager.py` | Phase A: data layer, fcntl, orphan detection, notify socket |
+| `tests/tui/test_headless_session.py` | Phase B: headless pipeline, jsonl ring-cap |
+| `tests/tui/test_session_widgets.py` | Phases C–F: widgets, app wiring, IPC |
+
+Session bug read order:
+- **Session bar display:** `session_widgets.py §SessionBar` → `app.py §_refresh_session_bar` → `test_session_widgets.py §Phase C`
+- **Session create/kill:** `app.py §_create_new_session/_kill_session_prompt` → `session_manager.py` → `test_session_widgets.py §Phase D`
+- **IPC/notify:** `session_manager.py §_NotifyListener` → `app.py §_handle_session_event` → `session_widgets.py §_SessionNotification` → `test_session_widgets.py §Phase F`
+- **History replay:** `headless_session.py §OutputJSONLWriter` → `app.py §_load_session_history` → `session_widgets.py §HistoryPanel`
+- **Session switch:** `app.py §_switch_to_session` → `session_manager.py §SessionIndex` → `test_session_widgets.py §Phase D`
+
 ## Files that move together
 
 - `tool_panel/` + `tool_blocks/` + `tool_category.py` — binary collapse, category, header

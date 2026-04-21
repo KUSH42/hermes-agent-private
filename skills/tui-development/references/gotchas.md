@@ -640,6 +640,50 @@ If you forget this distinction and the picker disappears unexpectedly on input c
   refresh path from the state transition itself; `watch_collapsed()` alone is
   insufficient.
 
+## Parallel session gotchas
+
+**Never call `os.execvp` from inside the Textual event loop.** Use
+`self.exit(callback=lambda: os.execvp(...))` so the callback fires after the
+event loop exits cleanly. Calling execvp from within the loop leaves Textual
+with open file handles and partial renders.
+
+**`on_unmount` does NOT run after `os.execvp`.** The process is replaced entirely.
+Stop `_notify_listener` and flush output.jsonl before calling `exit()`; Textual
+cleanup hooks will not run.
+
+**`_sessions_enabled` must not be a `@property` alongside a reactive.** The WIP
+code has both — the `@property` reads `CLI_CONFIG` on every call and shadows the
+reactive, causing state divergence. Remove the property; use only the reactive.
+
+**`_get_session_records()` must return the cache, not read SessionIndex.** Reading
+`sessions.json` on every overlay refresh causes unnecessary I/O. The 2s poll timer
+owns cache updates.
+
+**`_SessionNotification` timer race**: the 5s auto-dismiss timer callback can fire
+on an unmounted widget. Wrap the callback body in `try/except Exception` to guard
+against detached-widget AttributeErrors. Use `on_unmount` to call `self._timer.stop()`.
+
+**`subprocess.Popen(start_new_session=True)` is required for headless sessions.**
+Without this, `Ctrl+C` in the parent kills the child process group.
+
+**UNIX socket path limit**: ~104 chars (macOS) / ~108 chars (Linux). Default path
+`/tmp/hermes-sessions/<12-char-id>/notify.sock` is ~53 chars (safe). Custom
+`session_dir` deeper than ~50 chars risks overflow. Always validate with
+`SessionManager.validate_socket_path()` before spawning.
+
+**Headless sessions must NOT import Textual.** `HeadlessSession` and
+`session_manager.py` must stay clean. Adding any Textual import to these files
+breaks headless mode entirely (no TTY available for Textual's renderer).
+
+**Branch pre-check before `git worktree add`.** Run `git show-ref --verify --quiet
+refs/heads/<branch>` first. Exit code 0 = branch already exists → show inline error
+before any directory is created. `git worktree add -b` would also reject it, but
+gives a less clean error after partial state has been set up.
+
+**`fcntl.flock` on event loop is acceptable for `sessions.json`.** The file is tiny
+(≤8 sessions, ~1 KB); reads take ~0.1ms. Move to `@work(thread=True)` only if
+`session_dir` is on a slow filesystem (NFS, encrypted home).
+
 ## When to expand this file
 
 Add an entry only if it is:

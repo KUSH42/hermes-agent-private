@@ -36,6 +36,21 @@ metadata:
 
 > Quick module ownership lookup: [references/module-map.md](references/module-map.md)
 
+## Parallel session invariants
+
+- Each session = one git worktree + one branch + one process. Active: `HermesApp`. Background: `HeadlessSession` (no Textual import — keep it clean).
+- Session switch = `self.exit(callback=lambda: os.execvp(sys.argv[0], [sys.argv[0], "--worktree-session-id", sid]))`. Never call `execvp` from inside the Textual event loop.
+- Headless output hook: module-level `_output_hook: Optional[Callable] = None` in `cli.py`; `HeadlessSession.__init__` sets it; `_on_complete` clears it. `_cprint` calls it after normal output.
+- Cross-process IPC: `notify.sock` UNIX socket per session. Background sends newline-delimited JSON; `_NotifyListener` daemon thread receives and calls `app.call_from_thread(...)`.
+- `sessions.json` writes use `fcntl.flock(LOCK_EX)`. Reads are opportunistic (stale reads tolerable at 2s polling window).
+- Socket path limit: ~104 chars (macOS) / ~108 (Linux). Validate at creation with `SessionManager.validate_socket_path()`.
+- Startup race after `execvp`: notifications silently dropped until new process opens its socket — acceptable; 2s poll will catch the updated state.
+- Dock stacking: multiple `dock: bottom` widgets stack physically bottom-to-top in compose order. `_SessionNotification` uses `layer: overlay` + `dock: bottom` to float above the stack without disturbing it.
+- `_sessions_enabled` must be a reactive attribute, NOT a `@property` reading config — having both creates divergence bugs.
+- `_get_session_records()` returns the cached list; it must NOT read `SessionIndex` on every call.
+- Branch pre-check: `git show-ref --verify --quiet refs/heads/<branch>` (exit 0 = already exists) BEFORE `git worktree add`. Gives clean error without partial state.
+
+
 ### HermesApp mixin map + services layer (R4)
 
 **R4 architecture (complete, all 4 phases merged)**: All 10 `_app_*.py` mixin files deleted. `HermesApp(App)` — no mixin bases. Logic lives in `hermes_cli/tui/services/`. Forwarder methods (`watch_X`, `on_key`, `_handle_tui_command`, etc.) are inlined directly at the bottom of `HermesApp` in `app.py` (2654 lines).
