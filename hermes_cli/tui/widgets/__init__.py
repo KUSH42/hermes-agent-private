@@ -467,8 +467,8 @@ class OutputPanel(ScrollableContainer):
         # all message content. Empty on init; startup thread fills it via
         # call_from_thread → set_frame without any runtime mount.
         yield StartupBannerWidget(id="startup-banner")
-        yield ThinkingWidget(id="thinking")
         yield LiveLineWidget(id="live-line")
+        yield ThinkingWidget(id="thinking")
 
     @property
     def live_line(self) -> LiveLineWidget:
@@ -483,11 +483,11 @@ class OutputPanel(ScrollableContainer):
     def _live_anchor(self) -> "Widget | None":
         """Return the first-present live-output member, or None if neither composed.
 
-        Order: ThinkingWidget then LiveLineWidget. Returning the *first present*
+        Order: LiveLineWidget then ThinkingWidget. Returning the *first present*
         member means new mounts land before both, preserving the suffix invariant
-        [ThinkingWidget, LiveLineWidget].
+        [LiveLineWidget, ThinkingWidget].
         """
-        for cls in (ThinkingWidget, LiveLineWidget):
+        for cls in (LiveLineWidget, ThinkingWidget):
             try:
                 return self.query_one(cls)
             except NoMatches:

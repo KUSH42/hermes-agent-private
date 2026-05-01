@@ -420,10 +420,10 @@ async def test_tool_block_mount_order_before_duo():
         assert ThinkingWidget in child_types, "OutputPanel must contain ThinkingWidget"
         assert LiveLineWidget in child_types, "OutputPanel must contain LiveLineWidget"
 
-        # ThinkingWidget must come before LiveLineWidget in DOM order
+        # LiveLineWidget must come before ThinkingWidget in DOM order
         tw_idx = next(i for i, c in enumerate(children) if isinstance(c, ThinkingWidget))
         ll_idx = next(i for i, c in enumerate(children) if isinstance(c, LiveLineWidget))
-        assert tw_idx < ll_idx, "ThinkingWidget must precede LiveLineWidget"
+        assert ll_idx < tw_idx, "LiveLineWidget must precede ThinkingWidget"
 
         # StreamingToolBlock may be nested inside a ToolPanel — query deep
         blocks = list(output.query(StreamingToolBlock))

@@ -1331,7 +1331,11 @@ class HermesApp(App):
             logger.debug(
                 "echo_user_message: mounting UMP (children_before=%d)", len(panel.children)
             )
-            panel.mount(ump, before=panel.query_one(ThinkingWidget))
+            anchor = panel._live_anchor()
+            if anchor is not None:
+                panel.mount(ump, before=anchor)
+            else:
+                panel.mount(ump)
             # Always scroll to show the user's own message regardless of scroll
             # position — the user just submitted, they expect to see the exchange.
             # Re-engage auto-scroll for the upcoming assistant response.
