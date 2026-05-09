@@ -977,7 +977,8 @@ class TitledRule(PulseMixin, Widget):
             dim_color = v.get("primary-darken-3", glyph_idle)
             if agent_running:
                 state_suffix = Text(" ")
-                for phase_offset in (0.0, 1 / 3, 2 / 3):
+                # R→L sweep: rightmost triangle peaks first (offset=0), then middle, then left
+                for phase_offset in (1 / 3, 2 / 3, 0.0):
                     t = pulse_phase_offset(self._pulse_tick, phase_offset, period=30)
                     state_suffix.append("▶", style=lerp_color(dim_color, warn_color, t))
             elif cmd_running:

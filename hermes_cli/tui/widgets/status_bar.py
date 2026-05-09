@@ -620,12 +620,17 @@ class StatusBar(PulseMixin, Widget):
     # Animated tok/s backing reactive — drives smooth counter easing
     _tok_s_displayed: reactive[float] = reactive(0.0, repaint=True)
 
+    # Streaming-label shimmer tick — incremented only while streaming is active
+    _stream_tick: reactive[int] = reactive(0, repaint=True)
+
     # SS-9: full (non-truncated) session ID for copy action
     _full_session_id: str = ""
 
     # IB-VIS-RESOLVER-2: hidden-attachment chip count; updated via watch on
     # app.status_attachment_count_hidden
     _attachment_count_hidden: int = 0
+
+    _streaming_anim_timer: object | None = None
 
     def __getattr__(self, name: str) -> Any:
         raise AttributeError(name)
@@ -706,6 +711,7 @@ class StatusBar(PulseMixin, Widget):
 
     def on_unmount(self) -> None:
         self._pulse_stop()
+        self._stop_stream_anim()
 
     def _on_tok_s_change(self, tok_s: float = 0.0) -> None:
         """Animate _tok_s_displayed to new tok/s value over 200ms."""
@@ -715,12 +721,37 @@ class StatusBar(PulseMixin, Widget):
             self._tok_s_displayed = float(tok_s)
 
     def _on_streaming_change(self, streaming: bool = False) -> None:
-        """S0-D: suppress pulse while tokens are actively flowing."""
+        """S0-D: suppress pulse while tokens are actively flowing; start streaming shimmer."""
         if streaming:
             self._pulse_stop()
-        elif getattr(self.app, "agent_running", False) and _pulse_enabled():
-            self._pulse_start()
+            self._start_stream_anim()
+        else:
+            self._stop_stream_anim()
+            if getattr(self.app, "agent_running", False) and _pulse_enabled():
+                self._pulse_start()
         self.refresh()
+
+    def _stream_tick_cb(self) -> None:
+        self._stream_tick += 1
+
+    def _start_stream_anim(self) -> None:
+        if self._streaming_anim_timer is not None:
+            return
+        if not getattr(self.app, "_animations_enabled", True):
+            return
+        clock: "AnimationClock | None" = getattr(
+            getattr(self, "app", None), "_anim_clock", None
+        )
+        if clock is not None:
+            self._streaming_anim_timer = clock.subscribe(2, self._stream_tick_cb)
+        else:
+            self._streaming_anim_timer = self.set_interval(1 / 8, self._stream_tick_cb)
+
+    def _stop_stream_anim(self) -> None:
+        if self._streaming_anim_timer is not None:
+            self._streaming_anim_timer.stop()
+            self._streaming_anim_timer = None
+        self._stream_tick = 0
 
     def _on_streaming_dim(self, streaming: bool = False) -> None:
         """S0-E: dim StatusBar and HintBar during streaming."""
@@ -986,7 +1017,7 @@ class StatusBar(PulseMixin, Widget):
                 label = "thinking"
             state_t = Text()
             if label == "streaming":
-                # Static dot \u2014 pulse competes with the token stream
+                # Static dot \u2014 pulse competes with the token stream; shimmer the text instead
                 state_t.append(" \u25cf ", style=f"bold {_run_theme}")
                 _streaming_elapsed = getattr(app, "status_streaming_elapsed_s", 0.0)
                 _streaming_label = (
@@ -994,7 +1025,16 @@ class StatusBar(PulseMixin, Widget):
                     if _streaming_elapsed >= 8.0
                     else "streaming"
                 )
-                _append_status_segment(state_t, _streaming_label, f"dim {_run_dim}", streaming=streaming)
+                if getattr(app, "_animations_enabled", True):
+                    state_t.append_text(shimmer_text(
+                        _streaming_label,
+                        self._stream_tick,
+                        dim=_run_dim,
+                        peak=_run_theme,
+                        period=40,
+                    ))
+                else:
+                    _append_status_segment(state_t, _streaming_label, f"dim {_run_dim}", streaming=streaming)
             elif label == "command":
                 # Plain command label \u2014 no shimmer for command execution
                 state_t.append(" \u25cf ", style=f"bold {_run_theme}")
