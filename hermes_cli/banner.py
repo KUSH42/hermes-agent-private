@@ -633,7 +633,7 @@ def get_git_banner_state(repo_dir: Optional[Path] = None) -> Optional[dict]:
 
 def format_banner_version_label() -> str:
     """Return the version label shown in the startup banner title."""
-    base = f"Hermes Agent v{VERSION} ({RELEASE_DATE})"
+    base = f"{_skin_branding('agent_name', 'Hermes Agent')} v{VERSION} ({RELEASE_DATE})"
     state = get_git_banner_state()
     if not state:
         return base
@@ -1073,14 +1073,12 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
             update_cmd = recommended_update_command()
             warn_color = _skin_color("banner_warning", "#FF8C00")
             warn_dim = _skin_color("banner_warning_dim", "#CD6500")
-            key_color = _skin_color("banner_key", "#FFD700")
             right_lines.append(
                 f"[bold {warn_color}]⚠ {behind} {commits_word} behind[/]"
-                f"[{warn_dim}] — run [bold]{update_cmd}[/bold] to update[/]"
             )
             right_lines.append(
-                f"  [bold {key_color}]u[/] [dim {dim}]dismiss[/]   "
-                f"[dim {dim}]run[/] [{text}]{update_cmd}[/] [dim {dim}]to install[/]"
+                f"  [dim {dim}]run[/] [{text}]{update_cmd}[/]"
+                f"[dim {dim}] to install  •  /dismiss to hide[/]"
             )
     except Exception:
         logger.debug("update check failed", exc_info=True)

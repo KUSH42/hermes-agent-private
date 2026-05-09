@@ -169,6 +169,15 @@ class CommandsService(AppService):
 
         # --- Flash + animation commands ---
 
+        if stripped == "/dismiss":
+            from hermes_cli.banner import write_banner_ack, _session_update_behind
+            if _session_update_behind > 0:
+                write_banner_ack(_session_update_behind)
+                app._flash_hint("✓  Update banner dismissed", 2.0)
+            else:
+                app._flash_hint("ℹ  No update banner is active", 2.0)
+            return True
+
         if stripped == "/clear":
             if not app._clear_animation_in_progress:
                 app._clear_animation_in_progress = True
