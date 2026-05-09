@@ -6,17 +6,50 @@ import threading
 import time as _time
 from dataclasses import dataclass, field as _field
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+import concurrent.futures
+from contextlib import nullcontext
+from typing import TYPE_CHECKING, Any, Callable, Literal
 
 from textual.css.query import NoMatches
 
 from hermes_cli.tool_icons import get_display_name
+from hermes_cli.tui.tool_panel.density import DensityTier
 from .base import AppService
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+    from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
 
 logger = logging.getLogger(__name__)
+
+# SC-4: singleton executor for classifier timeout
+_CLASSIFIER_TIMEOUT_S: float = 0.050
+_CLASSIFIER_EXECUTOR: concurrent.futures.ThreadPoolExecutor = (
+    concurrent.futures.ThreadPoolExecutor(
+        max_workers=4,
+        thread_name_prefix="hermes-classifier",
+    )
+)
+_pool_starvation_count: int = 0
+
+
+def _classify_with_timeout(payload: "Any") -> "Any":
+    """Submit classify_content to bounded executor; fall back to TEXT on timeout."""
+    global _pool_starvation_count
+    from hermes_cli.tui.content_classifier import classify_content
+    fut = _CLASSIFIER_EXECUTOR.submit(classify_content, payload)
+    try:
+        return fut.result(timeout=_CLASSIFIER_TIMEOUT_S)
+    except concurrent.futures.TimeoutError:  # il-ex-1-exempt: timeout is expected; fall back to TEXT
+        fut.cancel()
+        _pool_starvation_count += 1
+        logger.warning(
+            "classifier exceeded 50ms budget; falling back to TEXT (starvation_count=%d)",
+            _pool_starvation_count, exc_info=True,
+        )
+        from hermes_cli.tui.content_classifier import ClassificationResult
+        from hermes_cli.tui.tool_payload import ResultKind
+        return ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
 
 
 # ---------------------------------------------------------------------------
@@ -43,6 +76,12 @@ _TERMINAL_STATES = frozenset({
     ToolCallState.REMOVED,
 })
 
+# TBM-2: cap streaming sniff-buffer growth.
+_SNIFF_BUFFER_CAP: int = 512
+
+# TBM-4: thread-local recursion guard for _set_view_state.
+_set_view_state_local = threading.local()
+
 
 @dataclass
 class ToolCallViewState:
@@ -60,6 +99,91 @@ class ToolCallViewState:
     depth: int
     start_s: float
     started_at: float = _field(default_factory=_time.monotonic)
+    gen_created_at: "float | None" = None
+    dur_ms: "int | None" = None
+    is_error: bool = False
+    error_kind: "str | None" = None
+    children: "list[str]" = _field(default_factory=list)
+    # AXIS-2: KIND axis
+    kind: "Any | None" = None
+    user_kind_override: "Any | None" = None
+    # AXIS-2: DENSITY axis
+    density: DensityTier = _field(default=DensityTier.DEFAULT)
+    # AXIS-3: per-instance watcher list
+    _watchers: "list" = _field(default_factory=list, repr=False, compare=False)
+    completing_started_at: "float | None" = None
+    density_reason: "Literal['auto', 'user', 'error_override', 'initial'] | None" = None
+    exit_code: "int | None" = None
+    # SLR-3: glyph-only signal during STREAMING
+    streaming_kind_hint: "Any | None" = None
+    _sniff_buffer: "str | None" = ""
+    error_category: "Any | None" = None
+    stderr_tail: "tuple[str, ...]" = ()
+    payload: str = ""
+    failed_renderer_classes: "set" = _field(default_factory=set)
+
+    @property
+    def is_error_for_ui(self) -> bool:
+        if self.state == ToolCallState.ERROR:
+            return True
+        if self.state == ToolCallState.CANCELLED:
+            return False
+        return self.exit_code not in (None, 0)
+
+
+# ---------------------------------------------------------------------------
+# AXIS-3: Observer hook
+# ---------------------------------------------------------------------------
+
+AxisName = Literal["state", "kind", "density", "streaming_kind_hint"]
+_AxisWatcher = Callable[["ToolCallViewState", AxisName, Any, Any], None]
+
+
+def add_axis_watcher(view: "ToolCallViewState", watcher: "_AxisWatcher") -> None:
+    """Register a watcher. Called as watcher(view, axis, old, new) after each set_axis."""
+    view._watchers.append(watcher)
+
+
+def remove_axis_watcher(view: "ToolCallViewState", watcher: "_AxisWatcher") -> None:
+    try:
+        view._watchers.remove(watcher)
+    except ValueError:  # il-ex-1-exempt: watcher already removed; safe to ignore
+        pass
+
+
+def set_axis(view: "ToolCallViewState", axis: "AxisName", value: Any) -> None:
+    """Single mutation entry point that fires watchers."""
+    old = getattr(view, axis)
+    if old == value:
+        return
+    setattr(view, axis, value)
+    for w in list(view._watchers):
+        try:
+            w(view, axis, old, value)
+        except Exception:
+            logger.exception("axis watcher failed (axis=%s); continuing", axis)
+
+
+def set_user_kind_override(
+    view: "ToolCallViewState",
+    value: "Any",
+    *,
+    source_widget: "Any | None" = None,
+) -> None:
+    if view.user_kind_override == value:
+        return
+    view.user_kind_override = value
+    if source_widget is None:
+        return
+    try:
+        panel = getattr(source_widget, "parent", None)
+        panel = getattr(panel, "parent", None) if panel is not None else None
+        header = getattr(panel, "_block", None)
+        header = getattr(header, "_header", None) if header is not None else None
+        if header is not None:
+            header.refresh()
+    except Exception:
+        logger.exception("set_user_kind_override: header refresh failed")
 
 
 @dataclass
@@ -93,7 +217,43 @@ class ToolRenderingService(AppService):
         self._tool_views_by_gen_index: dict = {}
         self._tool_views_history_by_id: dict = {}
         self._pending_gen_arg_deltas: dict = {}
+        # PG-1/PG-2: plan sync broker
+        from hermes_cli.tui.services.plan_sync import PlanSyncBroker
+        self._plan_broker: "Any | None" = PlanSyncBroker(self)
         self._state_lock = threading.RLock()
+
+    # ------------------------------------------------------------------
+    # PG-1: single choke-point for view state changes
+    # ------------------------------------------------------------------
+
+    def _set_view_state(self, view: "ToolCallViewState", new: "ToolCallState") -> None:
+        """Single choke-point for all view state changes.  Thread-safe via RLock.
+
+        TBM-4: watchers must not call _set_view_state re-entrantly.
+        """
+        depth = getattr(_set_view_state_local, "depth", 0)
+        if depth >= 1:
+            logger.warning("_set_view_state: recursive entry detected; rejecting write to %s", new)
+            return
+        _set_view_state_local.depth = depth + 1
+        try:
+            with self._state_lock:
+                old = view.state
+                if old == new:
+                    return
+                # SLR-3: clear streaming_kind_hint before state write on resolving/terminal transitions.
+                if new in (
+                    ToolCallState.COMPLETING,
+                    ToolCallState.ERROR,
+                    ToolCallState.CANCELLED,
+                    ToolCallState.DONE,
+                ) and view.streaming_kind_hint is not None:
+                    set_axis(view, "streaming_kind_hint", None)
+                set_axis(view, "state", new)
+                if self._plan_broker is not None:
+                    self._plan_broker.on_view_state(view, old, new)
+        finally:
+            _set_view_state_local.depth = depth
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -109,7 +269,7 @@ class ToolRenderingService(AppService):
             panel = self.app.query_one(OutputPanel)
             self.app._cached_output_panel = panel
             return panel
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return None
 
     # ------------------------------------------------------------------
@@ -355,7 +515,7 @@ class ToolRenderingService(AppService):
             self.app._browse_total += 1
             if not output._user_scrolled_up:
                 self.app.call_after_refresh(output.scroll_end, animate=False)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def append_streaming_line(self, tool_call_id: str, line: str) -> None:
@@ -543,6 +703,16 @@ class ToolRenderingService(AppService):
         for i, call in enumerate(items):
             if call.tool_call_id == tool_call_id and call.state in (PlanState.RUNNING, PlanState.PENDING):
                 items[i] = call.as_done(is_error=is_error)
+                break
+        self.app.planned_calls = items
+
+    def mark_plan_cancelled(self, tool_call_id: str) -> None:
+        """Transition a PENDING or RUNNING PlannedCall to CANCELLED. Event-loop only."""
+        from hermes_cli.tui.plan_types import PlanState
+        items = list(getattr(self.app, "planned_calls", []))
+        for i, call in enumerate(items):
+            if call.tool_call_id == tool_call_id and call.state in (PlanState.PENDING, PlanState.RUNNING):
+                items[i] = call.as_cancelled()
                 break
         self.app.planned_calls = items
 
@@ -809,7 +979,8 @@ class ToolRenderingService(AppService):
             view.panel._plan_tool_call_id = tool_call_id
 
         self._tool_views_by_id[tool_call_id] = view
-        self.mark_plan_running(tool_call_id)
+        # PG-1: route through _set_view_state so broker fires mark_plan_running
+        self._set_view_state(view, ToolCallState.STARTED)
 
     def complete_tool_call(
         self,
@@ -900,7 +1071,8 @@ class ToolRenderingService(AppService):
         dur_ms: int = 0,
     ) -> None:
         """Move view to terminal state, archive to history, optionally mark plan done."""
-        view.state = terminal_state
+        # PG-1: route through _set_view_state so broker fires and hint clears
+        self._set_view_state(view, terminal_state)
         self._tool_views_by_id.pop(tool_call_id, None)
 
         hist = self._tool_views_history_by_id.setdefault(tool_call_id, [])
@@ -908,8 +1080,9 @@ class ToolRenderingService(AppService):
         if len(hist) > 10:
             del hist[0]
 
-        if mark_plan:
-            self.mark_plan_done(tool_call_id, is_error=is_error, dur_ms=dur_ms)
+        # mark_plan is now a no-op: broker fires via _set_view_state → on_view_state;
+        # REMOVED/preemption paths go through broker's pass clause (no plan update).
+        _ = mark_plan  # keep param for call-site compatibility
 
     def live_by_id(self, tool_call_id: str) -> "ToolCallViewState | None":
         """Return the live (non-terminal) view for tool_call_id, or None."""

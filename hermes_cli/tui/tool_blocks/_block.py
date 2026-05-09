@@ -17,6 +17,7 @@ from textual.css.query import NoMatches
 from textual.widget import Widget
 from textual.widgets import Label
 
+from hermes_cli.tui.services.chip_format import format_chip
 from hermes_cli.tui.widgets import CopyableRichLog, _boost_layout_caches
 
 if TYPE_CHECKING:
@@ -54,7 +55,7 @@ class ActionChipsRow(Horizontal):
     def compose(self) -> ComposeResult:
         for a in self._actions:
             cls = _action_class(a.kind)
-            lbl = Label(f" [{a.hotkey}] {a.label} ", classes=f"-{cls}" if cls else "")
+            lbl = Label(f" {format_chip(a.hotkey, a.label)} ", classes=f"-{cls}" if cls else "")
             lbl.tooltip = a.payload[:80] if a.payload else None
             yield lbl
 

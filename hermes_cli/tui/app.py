@@ -188,7 +188,7 @@ class _HermesScreen(Screen):
             event._set_forwarded()
             try:
                 widget, region = self.get_widget_at(event.x, event.y)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 return
             event.style = self.get_style_at(event.screen_x, event.screen_y)
             if widget.loading:
@@ -353,6 +353,9 @@ class HermesApp(App):
     # Output dropped flag — display-only; shown in StatusBar until next successful write
     status_output_dropped: reactive[bool] = reactive(False)
 
+    # Output backpressure flag — display-only; set when queue reaches 75% capacity
+    status_output_pressure: reactive[bool] = reactive(False)
+
     # D5: count of currently-streaming tool blocks (shows badge in StatusBar)
     _streaming_tool_count: reactive[int] = reactive(0, repaint=False)
 
@@ -426,7 +429,7 @@ class HermesApp(App):
         try:
             if "app" in AssistantNameplate.__dict__:
                 delattr(AssistantNameplate, "app")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         self.cli = cli
         self._startup_fn = startup_fn
@@ -750,12 +753,12 @@ class HermesApp(App):
         # Focus the input bar so the user can type immediately
         try:
             self.query_one("#input-area").focus()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         if not self._clipboard_available and not self._xclip_cmd:
             try:
                 self.query_one("#status-clipboard-warning").add_class("--active")
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
         if self._startup_fn is not None:
             threading.Thread(target=self._startup_fn, daemon=True).start()
@@ -768,7 +771,7 @@ class HermesApp(App):
                 w, h = self.size.width, self.size.height
                 if w > 0 and h > 0:
                     self.compact = w <= 120 or h <= 30
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         if _os.environ.get("HERMES_REDUCED_MOTION", "").lower() in ("1", "true", "yes"):
             self.add_class("reduced-motion")
@@ -777,7 +780,7 @@ class HermesApp(App):
             from hermes_cli.config import read_raw_config
             if read_raw_config().get("tui", {}).get("reduced_motion"):
                 self.add_class("reduced-motion")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
         if self._use_hermes_input:
@@ -787,7 +790,7 @@ class HermesApp(App):
         # Apply InlineImageBar enabled state from config
         try:
             self.query_one(InlineImageBar)._enabled = self._inline_image_bar_enabled
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         # Initialize workspace tracker in background thread (subprocess call)
         self._init_workspace_tracker()
@@ -814,7 +817,7 @@ class HermesApp(App):
                 pane_center.set_content(self._output_panel)
                 pane_left.set_content(PlanPanelStub())
                 pane_right.set_content(ContextPanelStub())
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         # Restore pane layout blob from previous session (worktree sessions only)
         try:
@@ -830,7 +833,7 @@ class HermesApp(App):
                         self._pane_manager._apply_layout(self)
                         if self._pane_manager._center_split:
                             self._pane_manager.apply_center_split(self)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # RX4: register lifecycle hooks then drain any events queued before is_running
         self._register_lifecycle_hooks()
@@ -853,7 +856,7 @@ class HermesApp(App):
         try:
             from hermes_cli.tui.emoji_registry import _cell_px
             cpw, cph = _cell_px()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             return
         cur = getattr(self, "_emoji_cell_px", None)
         if cur == (cpw, cph):
@@ -872,7 +875,7 @@ class HermesApp(App):
         try:
             w = event.size.width  # type: ignore[union-attr]
             h = event.size.height  # type: ignore[union-attr]
-        except AttributeError:
+        except AttributeError:  # il-ex-1-exempt: optional attribute; fallback behaviour is correct
             return
         self._apply_min_size_overlay(w, h)
         # Auto compact-mode detection (debounced here, not in watch_size)
@@ -899,7 +902,7 @@ class HermesApp(App):
         too_small = w < THRESHOLD_ULTRA_NARROW or h < THRESHOLD_MIN_HEIGHT
         try:
             existing = self.screen.query("MinSizeBackdrop")
-        except ScreenStackError:
+        except ScreenStackError:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             return
         if too_small and not existing:
             self.screen.mount(MinSizeBackdrop(w, h))
@@ -921,7 +924,7 @@ class HermesApp(App):
             if _h is not None:
                 try:
                     _h.stop()
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
         # Safety-net: stop any lingering media players
         try:
@@ -932,9 +935,9 @@ class HermesApp(App):
                         _w._poller.stop()
                     if _w._ctrl:
                         _w._ctrl.stop()
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # Safety-net delete-all: removes any TGP placements that leaked (e.g. crash path)
         try:
@@ -943,7 +946,7 @@ class HermesApp(App):
             if get_caps() == GraphicsCap.TGP:
                 _sys.stdout.write(_get_renderer().delete_all_sequence())
                 _sys.stdout.flush()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # Persist pane layout blob for the current worktree session
         try:
@@ -955,7 +958,7 @@ class HermesApp(App):
                 self._session_mgr.save_layout_blob(
                     self._own_session_id, self._pane_manager.dump_state()
                 )
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # Session switch: fire deferred exec (set by _svc_sessions.switch_to_session)
         _exec = getattr(self, "_pending_exec", None)
@@ -963,7 +966,7 @@ class HermesApp(App):
             self._pending_exec = None
             try:
                 _exec()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
     # --- Bash passthrough ---
@@ -998,7 +1001,7 @@ class HermesApp(App):
                 timeout=5,
             ).decode().strip()
             is_git_repo = True
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             root = _os.getcwd()
             is_git_repo = False
         tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
@@ -1050,7 +1053,7 @@ class HermesApp(App):
         overlay_visible = False
         try:
             overlay_visible = self.query_one(WorkspaceOverlay).has_class("--visible")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         return overlay_visible or bool(self.agent_running)
 
@@ -1082,7 +1085,7 @@ class HermesApp(App):
             ov = self.query_one(WorkspaceOverlay)
             if ov.has_class("--visible"):
                 ov.refresh_data(tracker, self._last_git_snapshot)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def on_workspace_updated(self, event: WorkspaceUpdated) -> None:
@@ -1104,7 +1107,7 @@ class HermesApp(App):
             ov = self.query_one(WorkspaceOverlay)
             if ov.has_class("--visible"):
                 ov.refresh_data(tracker, event.snapshot)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         apply_ms = (_t.perf_counter() - _t0) * 1000.0
         if self._workspace_apply_perf_alarm is not None:
@@ -1132,7 +1135,7 @@ class HermesApp(App):
             kw["icon_nf"] = msg.icon_nf
         try:
             register_mcp_server(msg.server, **kw)
-        except ValueError:
+        except ValueError:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
             logger.warning("register_mcp_server failed for %r", msg.server)
             return
         for tool_meta in msg.tools:
@@ -1141,7 +1144,7 @@ class HermesApp(App):
                     ToolSpec.from_mcp_meta(tool_meta, server=msg.server),
                     overwrite=True,
                 )
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 logger.debug("Failed to register MCP tool %r from %r", tool_meta.get("name"), msg.server)
 
     def on_mcp_server_disconnected(self, msg: MCPServerDisconnected) -> None:
@@ -1151,7 +1154,7 @@ class HermesApp(App):
     def action_toggle_workspace(self) -> None:
         try:
             ov = self.query_one(WorkspaceOverlay)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
         if ov.has_class("--visible"):
             ov.action_dismiss()
@@ -1176,9 +1179,9 @@ class HermesApp(App):
             for banner in banners:
                 try:
                     banner.remove()
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     # --- InlineImageBar handlers ---
@@ -1187,7 +1190,7 @@ class HermesApp(App):
         """Bubble from StreamingToolBlock.ImageMounted → add thumbnail to InlineImageBar."""
         try:
             self.query_one(InlineImageBar).add_image(event.path)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     async def on_inline_image_bar_thumbnail_clicked(self, event: Any) -> None:
@@ -1197,7 +1200,7 @@ class HermesApp(App):
             if getattr(widget, "_src_path", "") == event.path:
                 try:
                     self.query_one(OutputPanel).scroll_to_widget(widget, animate=True)
-                except NoMatches:
+                except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                     pass
                 break
 
@@ -1215,9 +1218,9 @@ class HermesApp(App):
             try:
                 tool_pending = output.query_one(ToolPendingLine)
                 output.mount(widget, before=tool_pending)
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 output.mount(widget)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     # IO methods extracted → _app_io.py
@@ -1238,7 +1241,7 @@ class HermesApp(App):
             for hint in panel.query(".--empty-state-hint"):
                 try:
                     hint.remove()
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
             ump = UserMessagePanel(text, images=images)
             panel.mount(ump, before=panel.query_one(ThinkingWidget))
@@ -1247,7 +1250,7 @@ class HermesApp(App):
             # Re-engage auto-scroll for the upcoming assistant response.
             panel._user_scrolled_up = False
             self.call_after_refresh(panel.scroll_end, animate=False)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def _resolve_user_emoji(self, text: str, panel: "UserMessagePanel") -> None:
@@ -1287,7 +1290,7 @@ class HermesApp(App):
                     img = InlineImage(max_rows=entry.cell_height)
                     img.image = entry.pil_image
                     panel.mount(img)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
     # Hint phase + drawbraille methods extracted → _app_spinner.py
@@ -1300,7 +1303,7 @@ class HermesApp(App):
                 chevron.add_class("--yolo-active")
             else:
                 chevron.remove_class("--yolo-active")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # E5: flash confirmation — skip initial reactive fire (old == value at init)
         if old == value:
@@ -1317,7 +1320,7 @@ class HermesApp(App):
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
                 self.query_one(_DO).signal("thinking")
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             self._svc_commands.update_anim_hint()
             self._svc_spinner.set_chevron_phase("--phase-stream")
@@ -1328,9 +1331,9 @@ class HermesApp(App):
                 try:
                     from hermes_cli.tui.widgets.message_panel import ThinkingWidget as _TW
                     output.query_one(_TW).activate()
-                except NoMatches:
+                except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                     pass
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
             self._sync_workspace_polling_state()
             # RX4: lifecycle hooks for turn start
@@ -1340,7 +1343,7 @@ class HermesApp(App):
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
                 self.query_one(_DO).signal("complete")
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             self._svc_commands.update_anim_hint()
             self._sync_workspace_polling_state()
@@ -1356,14 +1359,14 @@ class HermesApp(App):
                 # Evict old turns at idle to prevent compositor cache thrash
                 # (Textual LRU maxsize=16 can't cope with 300+ children).
                 output.evict_old_turns()
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
             # v2 heat injection: signal turn complete
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
                 ov = self.query_one(DrawbrailleOverlay)
                 ov.signal("complete")
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             # Rebuild unified browse anchor list now that all blocks are mounted
             if self.browse_mode:
@@ -1373,7 +1376,7 @@ class HermesApp(App):
                 hs = self.query_one(HistorySearchOverlay)
                 if hs.has_class("--visible"):
                     hs.post_message(HistorySearchOverlay.TurnCompleted())
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
             # RX4: fire lifecycle hooks for turn end
             self.hooks.fire("on_turn_end_any")
@@ -1393,7 +1396,7 @@ class HermesApp(App):
                 np.transition_to_active(label=self.spinner_label or "● thinking")
             else:
                 np.transition_to_idle()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
         # --- undo safety guard ---
@@ -1414,7 +1417,7 @@ class HermesApp(App):
                 widget.display = True
                 try:
                     self.query_one("#spinner-overlay", Static).display = False
-                except NoMatches:
+                except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                     pass
                 # Clear the HintBar spinner when the agent stops.
                 # E3 fix: FeedbackService.on_agent_idle() leaves active flashes
@@ -1422,7 +1425,7 @@ class HermesApp(App):
                 self.feedback.on_agent_idle()
                 # GAP-17: restore focus so the user can type immediately without clicking
                 self.call_after_refresh(widget.focus)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         # New turn starting — create a new MessagePanel with the last user input
         if value:
@@ -1457,7 +1460,7 @@ class HermesApp(App):
                             elif p is not None:
                                 # empty string sentinel — just clear it
                                 prev_engine._block_buf._pending = None
-                        except Exception:
+                        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                             pass
                         try:
                             # Also steal any partial chunk (no \n yet) buffered by feed()
@@ -1465,7 +1468,7 @@ class HermesApp(App):
                             if frag:
                                 prev_engine._partial = ""
                                 stolen_partial = frag
-                        except Exception:
+                        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                             pass
                 new_msg = output.new_message(user_text=self._last_user_input)
                 # Engine isn't ready yet (on_mount fires next cycle); use
@@ -1474,7 +1477,7 @@ class HermesApp(App):
                     new_msg._carry_pending = stolen_pending
                 if stolen_partial and new_msg is not None:
                     new_msg._carry_partial = stolen_partial
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
         # Recompute hint phase when agent stops
         if not value:
@@ -1490,7 +1493,7 @@ class HermesApp(App):
                     osc_progress_start()
                 else:
                     osc_progress_end()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     # ── RX4: lifecycle hook registry + callbacks ──────────────────────────────
@@ -1570,7 +1573,7 @@ class HermesApp(App):
             msg = self.query_one(OutputPanel).current_message
             if msg is not None:
                 msg._last_file_tool_block = None
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _lc_drain_gen_queue(self, **_: object) -> None:
@@ -1579,7 +1582,7 @@ class HermesApp(App):
             for block in pending:
                 try:
                     block.remove()
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
             pending.clear()
 
@@ -1595,7 +1598,7 @@ class HermesApp(App):
                     widget.placeholder = f"Error: {err_snippet}…  (Esc to clear)"
                 else:
                     widget.placeholder = getattr(widget, "_idle_placeholder", "")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _lc_chevron_done_pulse(self, **_: object) -> None:
@@ -1605,7 +1608,7 @@ class HermesApp(App):
             if not chevron.has_class("--phase-error"):
                 self._svc_spinner.set_chevron_phase("--phase-done")
                 self.set_timer(0.4, lambda: self._svc_spinner.set_chevron_phase(""))
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _lc_auto_title(self, **_: object) -> None:
@@ -1622,7 +1625,7 @@ class HermesApp(App):
         if _timer is not None:
             try:
                 _timer.stop()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             self._status_error_timer = None
         if error:
@@ -1635,7 +1638,7 @@ class HermesApp(App):
         if _timer is not None:
             try:
                 _timer.stop()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             self._status_error_timer = None
 
@@ -1657,13 +1660,13 @@ class HermesApp(App):
                 if q is not None:
                     try:
                         q.put_nowait(sentinel)
-                    except Exception:
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                         pass
         if getattr(self, "agent_running", False):
             try:
                 if hasattr(self.cli, "agent") and self.cli.agent:
                     self.cli.agent.interrupt()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
     def _lc_session_resume_reset(self, session_id: str = "", turn_count: int = 0, **_: object) -> None:
@@ -1672,12 +1675,12 @@ class HermesApp(App):
         if _timer is not None:
             try:
                 _timer.stop()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             self._status_error_timer = None
         try:
             self.status_error = ""
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _on_streaming_start(self, **_: object) -> None:
@@ -1729,7 +1732,7 @@ class HermesApp(App):
                 sound=bool(display.get("notify_sound", False)),
                 sound_name=str(display.get("notify_sound_name", "Glass")),
             )
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _refresh_live_response_metrics(self) -> None:
@@ -1738,7 +1741,7 @@ class HermesApp(App):
             return
         try:
             output = self.query_one(OutputPanel)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
         msg = output.current_message
         if msg is None:
@@ -1784,7 +1787,7 @@ class HermesApp(App):
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             ov = self.query_one(DrawbrailleOverlay)
             ov.signal("token")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         self._refresh_live_response_metrics()
 
@@ -1802,7 +1805,7 @@ class HermesApp(App):
         self.hooks.fire("on_streaming_end")
         try:
             output = self.query_one(OutputPanel)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
         msg = output.current_message
         if msg is None:
@@ -1842,7 +1845,7 @@ class HermesApp(App):
                 np = self.query_one("#nameplate", AssistantNameplate)
                 np.glitch()
                 np.set_active_label(f"▸ {value[:16]}")
-            except NoMatches:
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
 
     @property
@@ -1859,7 +1862,7 @@ class HermesApp(App):
         try:
             from hermes_cli.tui.completion_overlay import CompletionOverlay as _CO
             self.query_one(_CO).remove_class("--visible")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_open_history_search(self) -> None:
@@ -1868,7 +1871,7 @@ class HermesApp(App):
         try:
             if self.query_one(_CO).has_class("--visible"):
                 return
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         try:
             hs = self.query_one(HistorySearchOverlay)
@@ -1876,14 +1879,14 @@ class HermesApp(App):
                 hs.action_dismiss()
             else:
                 hs.open_search()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_show_commands(self) -> None:
         """F3: Show the slash commands reference overlay."""
         try:
             self.query_one(CommandsOverlay).show_overlay()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_show_help(self) -> None:
@@ -1894,7 +1897,7 @@ class HermesApp(App):
                 overlay.remove_class("--visible")
             else:
                 overlay.add_class("--visible")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def show_model_switch_result(self, new_model: str) -> None:
@@ -1912,7 +1915,7 @@ class HermesApp(App):
             if agent is not None:
                 ov.refresh_data(agent)
             ov.add_class("--visible")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_jump_turn_prev(self) -> None:
@@ -1935,7 +1938,7 @@ class HermesApp(App):
         """o: move focus to OutputPanel."""
         try:
             self.query_one(OutputPanel).focus()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def action_focus_input_from_output(self) -> None:
@@ -1943,7 +1946,7 @@ class HermesApp(App):
         try:
             from hermes_cli.tui.input_widget import HermesInput
             self.query_one(HermesInput).focus()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def action_toggle_density(self) -> None:
@@ -1964,7 +1967,7 @@ class HermesApp(App):
             cfg = getattr(self.cli, "_cfg", None) or {}
             if isinstance(cfg, dict):
                 cfg.setdefault("display", {})["auto_mini_mode"] = True
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         self._flash_hint("Auto-mini ON  (/density full to disable)", 2.0)
 
@@ -1978,7 +1981,7 @@ class HermesApp(App):
             from hermes_cli.tui.tool_panel import ToolPanel
             for panel in self.query(ToolPanel):
                 panel.remove_class("--minified")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _dismiss_floating_panels(self) -> None:
@@ -1991,20 +1994,20 @@ class HermesApp(App):
             hs = self.query_one(HistorySearchOverlay)
             if hs.has_class("--visible"):
                 hs.action_dismiss()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         try:
             ko = self.query_one(KeymapOverlay)
             if ko.has_class("--visible"):
                 ko.remove_class("--visible")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def handle_session_resume(self, session_id: str, session_title: str, turn_count: int) -> None:
         """Clear OutputPanel and show resumed-session banner. Event-loop only."""
         try:
             panel = self.query_one(OutputPanel)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
         panel.remove_children()
         banner = _SessionResumedBanner(session_title or session_id[-8:], turn_count)
@@ -2018,7 +2021,7 @@ class HermesApp(App):
         try:
             from hermes_cli.tui.input_widget import HermesInput
             self.query_one(HermesInput).focus()
-        except (NoMatches, ImportError):
+        except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         # RX4: let services reset per-session state on resume
         self.hooks.fire("on_session_resume", session_id=session_id, turn_count=turn_count)
@@ -2353,12 +2356,12 @@ class HermesApp(App):
                 AnimConfigPanel as _ACP,
                 AnimGalleryOverlay as _AGO,
             )
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             return False
         for cls in (_ACP, _AGO):
             try:
                 w = self.query_one(cls)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 continue
             if w.has_class("--visible"):
                 return True

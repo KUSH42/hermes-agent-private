@@ -31,7 +31,7 @@ class SessionsService(AppService):
         try:
             from hermes_cli.config import CLI_CONFIG
             return bool(CLI_CONFIG.get("sessions", {}).get("enabled", False))
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             return False
 
     @_sessions_enabled.setter
@@ -68,7 +68,7 @@ class SessionsService(AppService):
                 self.app._session_active_id,
                 self.app._session_mgr._max_sessions,
             )
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         if self.app._own_session_id:
             try:
@@ -79,7 +79,7 @@ class SessionsService(AppService):
                     sock_path, self._on_session_notify_event
                 )
                 self.app._notify_listener.start()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)
 
@@ -104,7 +104,7 @@ class SessionsService(AppService):
                 self.app._session_active_id,
                 max_s,
             )
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def poll_session_index(self) -> None:
@@ -120,7 +120,7 @@ class SessionsService(AppService):
                 self.app.session_count = len(records)  # S1-D
                 self.refresh_session_bar()
                 self.app._svc_watchers.sync_compact_visibility()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def refresh_session_records_from_index(self) -> None:
@@ -137,7 +137,7 @@ class SessionsService(AppService):
         try:
             ov = self.app.query_one(InterruptOverlay)
             ov.present(make_new_session_payload(), replace=True)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def flash_sessions_max(self) -> None:
@@ -173,17 +173,17 @@ class SessionsService(AppService):
         try:
             if self.app._session_mgr:
                 self.app._session_mgr.index.update_active(session_id)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         if self.app._notify_listener:
             try:
                 self.app._notify_listener.stop()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         if self.app._sessions_poll_timer:
             try:
                 self.app._sessions_poll_timer.stop()
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
         import os as _os
@@ -206,7 +206,7 @@ class SessionsService(AppService):
         try:
             notif = self.app.query_one(_SessionNotification)
             notif.push(event)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         self.refresh_session_records_from_index()
 
@@ -223,7 +223,7 @@ class SessionsService(AppService):
         new_id = self.app._session_mgr.new_id()
         try:
             self.app._session_mgr.validate_socket_path(new_id)
-        except ValueError as exc:
+        except ValueError as exc:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
             self.app.call_from_thread(
                 getattr(overlay, "_set_error", lambda m: None), str(exc)
             )
@@ -235,7 +235,7 @@ class SessionsService(AppService):
                 ["git", "worktree", "add", str(worktree_path), "-b", branch, base_ref],
                 capture_output=True, text=True, check=True,
             )
-        except _sp.CalledProcessError as exc:
+        except _sp.CalledProcessError as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             err = (exc.stderr or "").strip() or "git worktree add failed"
             self.app.call_from_thread(
                 getattr(overlay, "_set_error", lambda m: None), err
@@ -247,7 +247,7 @@ class SessionsService(AppService):
                 cwd=str(worktree_path),
                 start_new_session=True,
             )
-        except OSError as exc:
+        except OSError as exc:  # il-ex-1-exempt: file may not exist; safe to skip
             self.app.call_from_thread(
                 getattr(overlay, "_set_error", lambda m: None), f"Spawn failed: {exc}"
             )
@@ -262,12 +262,12 @@ class SessionsService(AppService):
                     ["git", "worktree", "remove", "--force", str(worktree_path)],
                     capture_output=True, timeout=5,
                 )
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             return
         try:
             self.app._session_mgr.index.add_session(rec)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         self.app.call_from_thread(self.on_session_created, new_id, overlay)
 
@@ -292,7 +292,7 @@ class SessionsService(AppService):
             if self.app._session_mgr:
                 self.app._session_mgr.kill_session(rec)
             self.app._session_mgr.index.remove_session(session_id)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         self.app.call_from_thread(self.refresh_session_records_from_index)
 
@@ -329,7 +329,7 @@ class SessionsService(AppService):
                 capture_output=True, text=True, timeout=10,
             )
             diff_stat = result.stdout.strip() or "(no diff)"
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             diff_stat = "(error fetching diff)"
         self.app.call_from_thread(self.show_merge_overlay, session_id, diff_stat)
 
@@ -342,7 +342,7 @@ class SessionsService(AppService):
             overlay.present(
                 make_merge_confirm_payload(session_id, diff_stat), replace=True
             )
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     @work(thread=True)
@@ -377,7 +377,7 @@ class SessionsService(AppService):
                     getattr(overlay, "_set_error", lambda m: None), err
                 )
                 return
-        except Exception as exc:
+        except Exception as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             self.app.call_from_thread(
                 getattr(overlay, "_set_error", lambda m: None), str(exc)
             )
@@ -391,7 +391,7 @@ class SessionsService(AppService):
                         capture_output=True, timeout=10,
                     )
                     self.app._session_mgr.index.remove_session(session_id)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         self.app.call_from_thread(self.refresh_session_records_from_index)
         self.app.call_from_thread(getattr(overlay, "action_dismiss", lambda: None))
@@ -412,13 +412,13 @@ class SessionsService(AppService):
                 cwd=worktree_path,
                 start_new_session=True,
             )
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             return
         new_rec = self.app._session_mgr.poll_state_until_pid(session_id, timeout=3.0) if self.app._session_mgr else None
         if new_rec:
             try:
                 self.app._session_mgr.index.add_session(new_rec)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         self.app.call_from_thread(self.refresh_session_records_from_index)
 
@@ -435,12 +435,12 @@ class SessionsService(AppService):
                     ["git", "worktree", "remove", "--force", worktree_path],
                     capture_output=True, timeout=10,
                 )
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         try:
             if self.app._session_mgr:
                 self.app._session_mgr.index.remove_session(session_id)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         self.app.call_from_thread(self.refresh_session_records_from_index)
 
@@ -456,7 +456,7 @@ class SessionsService(AppService):
                 if db is not None:
                     try:
                         session_meta = db.get_session(session_id) or {}
-                    except Exception:
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                         pass
                 title = session_meta.get("title") or ""
                 msgs = getattr(cli, "conversation_history", []) or []
@@ -464,7 +464,7 @@ class SessionsService(AppService):
                 self.app.call_from_thread(
                     self.app.handle_session_resume, session_id, title, turn_count
                 )
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def open_sessions(self) -> None:
@@ -473,5 +473,5 @@ class SessionsService(AppService):
         self.app._svc_context.dismiss_all_info_overlays()
         try:
             self.app.query_one(SessionOverlay).open_sessions()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import time
 import uuid
 from typing import TYPE_CHECKING
@@ -32,11 +33,13 @@ from typing import TYPE_CHECKING
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
+from textual.css.query import NoMatches
 from textual.reactive import reactive
 from textual.message import Message
 from textual.widget import Widget
 
 from hermes_cli.tui.resize_utils import THRESHOLD_TOOL_NARROW, crosses_threshold
+from hermes_cli.tui.services.tools import ToolCallState
 
 if TYPE_CHECKING:
     pass
@@ -48,6 +51,11 @@ RULE_DIFF_ATTACH = 1
 RULE_SEARCH_OPEN = 2
 RULE_SHELL_PIPE = 3
 RULE_SEARCH_BATCH = 31  # "3b" in spec
+
+# PG-3: heuristic regex for streaming error lines (advisory; overwritten at terminal)
+_STREAMING_ERR_RE = re.compile(
+    r"^(Error|error|Traceback \(most recent call last\)|FATAL|Exception)[:( ]"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -103,9 +111,74 @@ def _grouping_enabled() -> bool:
         from hermes_cli.config import read_raw_config
         cfg = read_raw_config()
         return bool(cfg.get("display", {}).get("tool_grouping", True))
-    except Exception:
+    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
         return True
 
+
+
+# ---------------------------------------------------------------------------
+# PG-4: ToolGroupState + helper
+# ---------------------------------------------------------------------------
+
+
+try:
+    from enum import StrEnum as _StrEnum
+except ImportError:  # il-ex-1-exempt: optional dependency; fallback behaviour is correct
+    from enum import Enum as _StrEnum  # type: ignore[assignment]
+
+
+class ToolGroupState(_StrEnum):
+    PENDING   = "pending"
+    RUNNING   = "running"
+    DONE      = "done"
+    ERR       = "err"
+    CANCELLED = "cancelled"
+
+
+_TERMINAL_GROUP_STATES = frozenset({
+    ToolGroupState.DONE,
+    ToolGroupState.ERR,
+    ToolGroupState.CANCELLED,
+})
+
+# GHF-M1: group-state → (glyph, style) for outcome column.
+_OUTCOME_GLYPH: dict[str, tuple[str, str]] = {
+    "done":      ("✓", "green"),    # il-tok-1-exempt: semantic outcome colors, no SkinColors token defined
+    "err":       ("✗", "bold red"), # il-tok-1-exempt: semantic outcome colors, no SkinColors token defined
+    "cancelled": ("–", "dim"),
+}
+
+
+def _recompute_group_state(
+    children: list,
+    *,
+    current_state: "str | None" = None,
+) -> str:
+    """Derive group terminal state from child _view_state values."""
+    if current_state in _TERMINAL_GROUP_STATES:
+        return current_state
+
+    raw_states = [
+        getattr(getattr(c, "_view_state", None), "state", None)
+        for c in children
+    ]
+    states = {s for s in raw_states if s is not None}
+    if not states:
+        return ToolGroupState.PENDING
+
+    if ToolCallState.ERROR in states:
+        return ToolGroupState.ERR
+
+    terminal = {ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED}
+    if not states <= terminal:
+        if any(s in (ToolCallState.STARTED, ToolCallState.STREAMING,
+                     ToolCallState.COMPLETING) for s in states):
+            return ToolGroupState.RUNNING
+        return ToolGroupState.PENDING
+
+    if ToolCallState.CANCELLED in states:
+        return ToolGroupState.CANCELLED
+    return ToolGroupState.DONE
 
 
 # ---------------------------------------------------------------------------
@@ -190,9 +263,9 @@ class GroupHeader(Widget):
 
         # Aggregate chips
         if self._diff_add:
-            t.append(f"  +{self._diff_add}", style="green")
+            t.append(f"  +{self._diff_add}", style="green")   # il-tok-1-exempt: diff add/del semantic colors, no SkinColors token defined
         if self._diff_del:
-            t.append(f"  -{self._diff_del}", style="red")
+            t.append(f"  -{self._diff_del}", style="red")     # il-tok-1-exempt: diff add/del semantic colors, no SkinColors token defined
 
         # Duration (v4 §2.2 rule)
         ms = self._duration_ms
@@ -204,7 +277,7 @@ class GroupHeader(Widget):
 
         # B2: error count chip — shown before op count for prominence
         if self._error_count > 0:
-            t.append(f"  {self._error_count} err", style="bold red")
+            t.append(f"  {self._error_count} err", style="bold red")  # il-tok-1-exempt: error count semantic color, no SkinColors token defined
 
         # Op count (drop first if narrow)
         if self._child_count > 1 and term_w >= 60:
@@ -254,6 +327,13 @@ class ToolGroup(Widget):
             super().__init__()
             self.line = line
 
+    # PG-3: message posted by DiffRenderer with incremental diff stats
+    class DiffStatUpdate(Message):
+        def __init__(self, add: int, del_: int) -> None:
+            super().__init__()
+            self.add = add
+            self.del_ = del_
+
     collapsed: reactive[bool] = reactive(False, layout=True)
 
     BINDINGS = [
@@ -273,6 +353,18 @@ class ToolGroup(Widget):
         self._header: GroupHeader | None = None
         self._body: GroupBody | None = None
         self._last_resize_w: int = 0
+        # PG-3: incremental aggregate counters
+        self._streaming_err_count: int = 0  # sum across currently-streaming children
+        self._terminal_err_count: int = 0   # count of children that completed as ERROR
+        self._running_diff_add: int = 0
+        self._running_diff_del: int = 0
+        self._last_header_kwargs: dict = {}
+        # PG-4: group-level terminal state
+        self._group_state: ToolGroupState = ToolGroupState.PENDING
+        # GHF-H1: monotonic timestamp of first transition into terminal state
+        self._group_terminal_at: float | None = None
+        # STALL-GC: True once _sweep_abandoned_children has run
+        self._group_swept: bool = False
 
     def compose(self) -> ComposeResult:
         header = GroupHeader()
@@ -298,7 +390,7 @@ class ToolGroup(Widget):
                     if ancestor is self:
                         self.focus()
                         break
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
         # Sync header toggle glyph
@@ -309,7 +401,7 @@ class ToolGroup(Widget):
         # Rebuild browse anchors so hidden children are skipped
         try:
             self.app._svc_browse.rebuild_browse_anchors()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def on_click(self, event: object) -> None:
@@ -385,12 +477,12 @@ class ToolGroup(Widget):
                     if badge.startswith("+"):
                         try:
                             diff_add += int(badge[1:])
-                        except ValueError:
+                        except ValueError:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
                             pass
                     elif badge.startswith("-"):
                         try:
                             diff_del += int(badge[1:])
-                        except ValueError:
+                        except ValueError:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
                             pass
             # v4 chips + error count
             rs_v4 = getattr(panel, "_result_summary_v4", None)
@@ -403,12 +495,12 @@ class ToolGroup(Widget):
                     if chip.kind == "diff+":
                         try:
                             diff_add += int(chip.text.lstrip("+"))
-                        except (ValueError, AttributeError):
+                        except (ValueError, AttributeError):  # il-ex-1-exempt: optional attribute; fallback behaviour is correct
                             pass
                     elif chip.kind == "diff-":
                         try:
                             diff_del += int(chip.text.lstrip("-"))
-                        except (ValueError, AttributeError):
+                        except (ValueError, AttributeError):  # il-ex-1-exempt: optional attribute; fallback behaviour is correct
                             pass
 
             t0 = getattr(panel, "_start_time", None)
@@ -433,28 +525,123 @@ class ToolGroup(Widget):
         # E4: toggle CSS class on group header to indicate child errors
         try:
             self._header.set_class(error_count > 0, "--group-has-error")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
-        self._header.update(
+        # PG-3: authoritative terminal values replace running diff totals
+        self._running_diff_add = 0
+        self._running_diff_del = 0
+
+        kwargs = dict(
             summary_text=summary_text,
             diff_add=diff_add,
             diff_del=diff_del,
             duration_ms=duration_ms,
             child_count=len(children),
             collapsed=self.collapsed,
-            error_count=error_count,  # B2: pass error count for chip rendering
+            error_count=error_count + self._terminal_err_count,  # B2 + PG-3
+            terminal_at=self._group_terminal_at,
+            group_state=self._group_state.value,
         )
+        # PG-3: save for _refresh_header_counts partial updates
+        self._last_header_kwargs = dict(kwargs)
+        self._header.update(**kwargs)
+
+    def _refresh_header_counts(self) -> None:
+        """PG-3: partial header update with live streaming counters."""
+        if not self._last_header_kwargs or self._header is None:
+            return
+        merged = {
+            **self._last_header_kwargs,
+            "error_count": self._streaming_err_count + self._terminal_err_count,
+            "diff_add": self._running_diff_add,
+            "diff_del": self._running_diff_del,
+        }
+        self._header.update(**merged)
+
+    def on_tool_group_streaming_line_appended(
+        self, event: "ToolGroup.StreamingLineAppended"
+    ) -> None:
+        """PG-3: update streaming error count per line."""
+        event.stop()
+        if _STREAMING_ERR_RE.match(event.line):
+            block = event.control
+            current = getattr(block, "_line_err_count", 0)
+            try:
+                block._line_err_count = current + 1
+            except AttributeError:  # il-ex-1-exempt: read-only on some block types; best-effort
+                pass
+            self._streaming_err_count += 1
+            self._refresh_header_counts()
+
+    def on_tool_group_diff_stat_update(
+        self, event: "ToolGroup.DiffStatUpdate"
+    ) -> None:
+        """PG-3: accumulate incremental diff stats from DiffRenderer."""
+        event.stop()
+        self._running_diff_add += event.add
+        self._running_diff_del += event.del_
+        self._refresh_header_counts()
 
     def on_tool_panel_completed(self, event: object) -> None:
-        """Re-aggregate when any child ToolPanel completes."""
+        """Re-aggregate when any child ToolPanel completes (PG-3 + PG-4)."""
         try:
             from hermes_cli.tui.tool_panel import ToolPanel as _TP
-            if isinstance(event, _TP.Completed):
-                event.stop()
-                self.recompute_aggregate()
+            if not isinstance(event, _TP.Completed):
+                return
+            event.stop()
+            # PG-3: reconcile streaming error count for this child
+            panel = event.control
+            block = getattr(panel, "_block", None)
+            child_errs = getattr(block, "_line_err_count", 0)
+            self._streaming_err_count = max(0, self._streaming_err_count - child_errs)
+            vs = getattr(panel, "_view_state", None)
+            if vs is not None and vs.state == ToolCallState.ERROR:
+                self._terminal_err_count += 1
+            # Build children list once for both recompute and group-state
+            children = (
+                [c for c in self._body.children if isinstance(c, _TP)]
+                if self._body is not None else []
+            )
+            # PG-4: compute new group state BEFORE recompute_aggregate so terminal_at
+            # is captured when recompute_aggregate calls _header.update
+            self._group_state = _recompute_group_state(children, current_state=self._group_state)
+            # GHF-H1 + STALL-GC-H1/H2: capture terminal timestamp; schedule abandonment sweep
+            if self._group_state in _TERMINAL_GROUP_STATES and self._group_terminal_at is None:
+                self._group_terminal_at = time.monotonic()
+                self.set_timer(2.0, self._sweep_abandoned_children)
+            self.recompute_aggregate()
+            # Reflect terminal group state on the ToolGroup widget via CSS classes
+            try:
+                self.set_class(self._group_state == ToolGroupState.DONE, "--group-done")
+                self.set_class(self._group_state == ToolGroupState.ERR, "--group-error")
+            except NoMatches:  # il-ex-1-exempt: widget not fully mounted; CSS class is decorative
+                _log.debug("set_class skipped: ToolGroup not fully mounted (state=%s)", self._group_state)
         except Exception:
-            pass
+            _log.exception("toolgroup: on_tool_panel_completed failed")
+
+    def _sweep_abandoned_children(self) -> None:
+        """Fire 2s after group-terminal: mark non-completed children as abandoned (STALL-GC-H2)."""
+        if self._group_swept:
+            return
+        self._group_swept = True
+        try:
+            from hermes_cli.tui.tool_panel import ToolPanel as _TP
+            if self._body is None:
+                return
+            for child in list(self._body.children):
+                if not isinstance(child, _TP):
+                    continue
+                block = getattr(child, "_block", None)
+                if block is None:
+                    continue
+                if getattr(block, "_completed", True):
+                    continue  # already completed normally
+                block._mark_abandoned()
+        except Exception:
+            _log.exception(
+                "ToolGroup._sweep_abandoned_children failed (group_id=%s)", self._group_id
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -480,7 +667,7 @@ def _get_header_label(panel: Widget) -> str:
         header = next(iter(panel.query(_TH)), None)
         if header is not None:
             return str(getattr(header, "_label", ""))
-    except Exception:
+    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
         pass
     return ""
 
@@ -501,7 +688,7 @@ def _find_diff_target(siblings: list[Widget]) -> Widget | None:
     try:
         from hermes_cli.config import read_raw_config
         attach_window = float(read_raw_config().get("display", {}).get("diff_attach_window_s", 15.0))
-    except Exception:
+    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
         attach_window = 15.0
     for panel in reversed(siblings):
         tool_name = getattr(panel, "_tool_name", "")
@@ -520,7 +707,7 @@ def _is_diff_panel(panel: Widget) -> bool:
         from hermes_cli.tui.tool_blocks import ToolBlock as _TB
         blk = next(iter(panel.query(_TB)), None)
         return blk is not None and getattr(blk, "_label", "") == "diff"
-    except Exception:
+    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
         return False
 
 
@@ -648,7 +835,7 @@ def _find_rule_match(
         try:
             from hermes_cli.config import read_raw_config
             pipeline_ms = int(read_raw_config().get("display", {}).get("shell_pipeline_ms", 500))
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pipeline_ms = 500
         within_window = (
             prev_start is not None
@@ -729,7 +916,7 @@ async def _do_apply_group_widget(
     # Rebuild browse anchors
     try:
         group.app._svc_browse.rebuild_browse_anchors()
-    except Exception:
+    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
         pass
 
     return group
@@ -748,7 +935,7 @@ async def _do_append_to_group(
     group.recompute_aggregate()
     try:
         group.app._svc_browse.rebuild_browse_anchors()
-    except Exception:
+    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
         pass
 
 

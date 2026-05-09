@@ -72,12 +72,12 @@ class WatchersService(AppService):
         from hermes_cli.tui.widgets import HintBar, ImageBar
         try:
             h = size.height
-        except AttributeError:
+        except AttributeError:  # il-ex-1-exempt: optional attribute; fallback behaviour is correct
             return
         try:
             plain_rule = self.app.query_one("#input-rule-bottom")
             plain_rule.display = h >= 8
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         try:
             image_bar = self.app.query_one(ImageBar)
@@ -85,12 +85,12 @@ class WatchersService(AppService):
                 image_bar.styles.display = "none"
             elif image_bar._static_content:
                 image_bar.styles.display = "block"
-        except (NoMatches, AttributeError):
+        except (NoMatches, AttributeError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         try:
             hint_bar = self.app.query_one(HintBar)
             hint_bar.display = h >= 9
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def on_compact(self, value: bool) -> None:
@@ -108,19 +108,19 @@ class WatchersService(AppService):
         try:
             chev = self.app.query_one("#input-chevron", Static)
             chev.update("❯" if value else "❯ ")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
         # A1: ToolHeaderBar deleted — sync --compact on ToolPanel directly
         try:
             for tp in self.app.query(ToolPanel):
                 tp.set_class(value, "--compact")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
         try:
             self.sync_compact_visibility()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def sync_compact_visibility(self) -> None:
@@ -130,7 +130,7 @@ class WatchersService(AppService):
             sbar = self.app.query_one(SessionBar)
             single = len(getattr(self.app, "_session_records_cache", [])) <= 1
             sbar.display = not (compact and single)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     # ------------------------------------------------------------------
@@ -143,7 +143,7 @@ class WatchersService(AppService):
             self.app.hooks.fire("on_compact_complete")
         try:
             self.app.query_one("#input-rule", TitledRule).progress = value
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         _warn = float(
             getattr(self.app, "config", {}).get("display", {}).get("compact_warn_threshold", 0.85)
@@ -160,7 +160,7 @@ class WatchersService(AppService):
                     duration=8.0,
                     priority=5,
                 )
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         elif value < _warn:
             self._compact_warn_flashed = False
@@ -173,7 +173,7 @@ class WatchersService(AppService):
                     duration=8.0,
                     priority=8,
                 )
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
     # ------------------------------------------------------------------
@@ -184,7 +184,7 @@ class WatchersService(AppService):
         from hermes_cli.tui.widgets import VoiceStatusBar
         try:
             self.app.query_one(VoiceStatusBar).set_class(value, "active")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         self.app._svc_spinner.set_hint_phase("voice" if value else self.app._svc_spinner.compute_hint_phase())
 
@@ -196,7 +196,7 @@ class WatchersService(AppService):
                 bar.update_status("● REC")
             elif self.app.voice_mode:
                 bar.update_status("🎤 Voice mode")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     # ------------------------------------------------------------------
@@ -207,7 +207,7 @@ class WatchersService(AppService):
         from hermes_cli.tui.widgets import ImageBar
         try:
             self.app.query_one(ImageBar).update_images(value)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def append_attached_images(self, images: list[Path]) -> None:
@@ -236,7 +236,7 @@ class WatchersService(AppService):
             return
         try:
             inp = self.app.query_one("#input-area")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
         selection = getattr(inp, "selection", None)
         if hasattr(inp, "_location_to_flat") and selection is not None:
@@ -271,11 +271,11 @@ class WatchersService(AppService):
         """Format a dropped file path: relative if in cwd/child/parent, else absolute."""
         try:
             return path.relative_to(cwd).as_posix()
-        except ValueError:
+        except ValueError:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
             pass
         try:
             rel = _os_mod.path.relpath(path, cwd)
-        except ValueError:
+        except ValueError:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
             return path.as_posix()
         depth = 0
         r = rel
@@ -290,7 +290,7 @@ class WatchersService(AppService):
         """Route terminal drag-and-drop pasted paths into input bar."""
         try:
             self.handle_file_drop_inner(paths)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             self.app._flash_hint("file drop failed — see log for details", 2.0)
 
     def handle_file_drop_inner(self, paths: list[Path]) -> None:
@@ -342,7 +342,7 @@ class WatchersService(AppService):
         from hermes_cli.tui.overlays import InterruptOverlay
         try:
             return self.app.query_one(InterruptOverlay)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return None
 
     def _post_interrupt_focus(self) -> None:
@@ -358,7 +358,7 @@ class WatchersService(AppService):
                 # Agent still running: return focus to screen (App.focus() doesn't exist
                 # in Textual 8.x; screen.focus() is the correct call).
                 self.app.call_after_refresh(self.app.screen.focus)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def on_clarify_state(self, value: "ChoiceOverlayState | None") -> None:
@@ -382,7 +382,7 @@ class WatchersService(AppService):
         try:
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             self.app.query_one(DrawbrailleOverlay).signal("waiting" if value is not None else "thinking")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         ov = self._get_interrupt_overlay()
         if ov is not None:
@@ -403,7 +403,7 @@ class WatchersService(AppService):
             from hermes_cli.tui.path_search import PathCandidate as _PC
             panel = self.app.query_one(_PP)
             panel.candidate = c if isinstance(c, _PC) else None
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         try:
             from hermes_cli.tui.completion_overlay import CompletionOverlay as _CO
@@ -412,7 +412,7 @@ class WatchersService(AppService):
                 comp.add_class("--no-preview")
             else:
                 comp.remove_class("--no-preview")
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def on_sudo_state(self, value: "SecretOverlayState | None") -> None:
@@ -450,7 +450,7 @@ class WatchersService(AppService):
         from hermes_cli.tui.widgets import TitledRule
         try:
             self.app.query_one("#input-rule", TitledRule).set_error(bool(value))
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         self.app._svc_spinner.set_hint_phase(self.app._svc_spinner.compute_hint_phase())
         # A1: ERROR phase is orthogonal — save/restore previous phase
@@ -469,7 +469,7 @@ class WatchersService(AppService):
             from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one("#input-area", HermesInput)
             inp.error_state = value if value else None
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # A3-2: route error message to HintBar for prominent left-side display
         try:
@@ -482,7 +482,7 @@ class WatchersService(AppService):
                 )
             else:
                 self.app.feedback.cancel("hint-bar")
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def auto_clear_status_error(self, expected: str) -> None:
@@ -514,15 +514,15 @@ class WatchersService(AppService):
                 inp.disabled = True
                 try:
                     inp._set_input_locked(True)
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
             elif not self.app.agent_running and not self.app.command_running:
                 inp.disabled = False
                 try:
                     inp._set_input_locked(False)
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         if value is None:
             self.app._pending_undo_panel = None

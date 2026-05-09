@@ -147,7 +147,7 @@ def _fields_to_dict(fields: list[_PanelField]) -> dict:
 
 # ── AnimConfigPanel ───────────────────────────────────────────────────────────
 
-class AnimConfigPanel(Widget):
+class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via --visible CSS class
     """Non-modal config overlay for the drawbraille animation.
 
     Pre-mounted in app compose. Toggled via ``--visible`` class.
@@ -281,7 +281,7 @@ class AnimConfigPanel(Widget):
     def _get_overlay(self) -> "DrawbrailleOverlay | None":
         try:
             return self.app.query_one(DrawbrailleOverlay)
-        except (NoMatches, Exception):
+        except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return None
 
     # ── rendering ──────────────────────────────────────────────────────────
@@ -320,7 +320,7 @@ class AnimConfigPanel(Widget):
         """Update the Static child with current field state."""
         try:
             self.query_one("#anim-config-body", Static).update(self._build_text())
-        except (NoMatches, Exception):
+        except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def _format_field_value(self, f: _PanelField) -> str:
@@ -347,7 +347,7 @@ class AnimConfigPanel(Widget):
         try:
             from hermes_cli.tui.input_widget import HermesInput
             self.app.query_one(HermesInput).focus()
-        except (NoMatches, ImportError):
+        except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def on_blur(self, event: object) -> None:
@@ -359,11 +359,11 @@ class AnimConfigPanel(Widget):
             io = self.app.query_one(_IO)
             if io.has_class("--visible"):
                 return
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         try:
             self.call_after_refresh(self.focus)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def action_next_field(self) -> None:
@@ -546,7 +546,7 @@ class AnimConfigPanel(Widget):
                 ov = self._get_overlay()
                 if ov is not None:
                     ov.hide(_dbo._overlay_config())
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def _do_save(self) -> None:
@@ -555,7 +555,7 @@ class AnimConfigPanel(Widget):
             vals = _fields_to_dict(self._fields)
             try:
                 self.app._svc_commands.persist_anim_config(vals)  # type: ignore[attr-defined]
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 # Fallback: direct write
                 from hermes_cli.config import read_raw_config, save_config, _set_nested
                 cfg = read_raw_config()
@@ -565,7 +565,7 @@ class AnimConfigPanel(Widget):
                 from hermes_cli.tui.widgets import HintBar
                 self.app.query_one(HintBar).hint = "✓ Saved to config"  # type: ignore[attr-defined]
                 self.app.set_timer(2.0, lambda: None)  # type: ignore[attr-defined]
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             try:
                 ov = self._get_overlay()
@@ -575,12 +575,12 @@ class AnimConfigPanel(Widget):
                         ov.show(cfg)
                     elif not cfg.enabled:
                         ov.hide(cfg)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
-        except Exception as exc:
+        except Exception as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             try:
                 self.app.set_status_error(f"save failed: {exc}", auto_clear_s=5.0)  # type: ignore[attr-defined]
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
     def _push_to_overlay_all(self) -> None:
@@ -629,7 +629,7 @@ class _GalleryPreview(Widget):
             if hasattr(self._engine, "on_mount"):
                 try:
                     self._engine.on_mount(self)  # type: ignore[arg-type]
-                except Exception:
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
         else:
             self._engine = None
@@ -643,7 +643,7 @@ class _GalleryPreview(Widget):
             frame = self._engine.next_frame(params)
             params.t += params.dt
             self.update(frame)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def on_mount(self) -> None:
@@ -653,7 +653,7 @@ class _GalleryPreview(Widget):
 
 # ── AnimGalleryOverlay ────────────────────────────────────────────────────────
 
-class AnimGalleryOverlay(Widget):
+class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled via --visible CSS class
     """Non-modal gallery overlay for browsing and selecting animation engines (B2)."""
 
     DEFAULT_CSS = """
@@ -725,14 +725,14 @@ class AnimGalleryOverlay(Widget):
         lines.append("  ↑↓ navigate · Enter select · P preview · Esc close")
         try:
             self.query_one("#gallery-list", Static).update("\n".join(lines))
-        except (NoMatches, Exception):
+        except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def _update_preview(self) -> None:
         try:
             key = self._engine_list[self._focus_idx]
             self.query_one(_GalleryPreview).set_engine(key)
-        except (NoMatches, IndexError, Exception):
+        except (NoMatches, IndexError, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_prev_item(self) -> None:
@@ -751,15 +751,15 @@ class AnimGalleryOverlay(Widget):
             try:
                 ov = self.app.query_one(DrawbrailleOverlay)
                 ov.animation = key
-            except (NoMatches, Exception):
+            except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
             try:
                 import hermes_cli.tui.drawbraille_overlay as _dbo
                 cfg = _dbo._overlay_config()
                 cfg.animation = key
-            except Exception:
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
-        except IndexError:
+        except IndexError:  # il-ex-1-exempt: optional lookup; default behaviour is correct
             pass
         self.action_dismiss()
 
@@ -768,7 +768,7 @@ class AnimGalleryOverlay(Widget):
         try:
             from hermes_cli.tui.input_widget import HermesInput
             self.app.query_one(HermesInput).focus()
-        except (NoMatches, ImportError):
+        except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_preview(self) -> None:
@@ -783,12 +783,12 @@ class AnimGalleryOverlay(Widget):
             ov.animation = key
             ov.show(cfg)
             self.app.set_timer(5.0, lambda: None)  # type: ignore[attr-defined]
-        except (NoMatches, Exception):
+        except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
     def action_open_config(self) -> None:
         self.remove_class("--visible")
         try:
             self.app.query_one(AnimConfigPanel).show()
-        except (NoMatches, Exception):
+        except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass

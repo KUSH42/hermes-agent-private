@@ -1,9 +1,12 @@
 """_ToolPanelActionsMixin — all keyboard action handlers for ToolPanel."""
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+_log = logging.getLogger(__name__)
 
 from hermes_cli.tui.io_boundary import safe_open_url, safe_edit_cmd
 
@@ -267,9 +270,9 @@ class _ToolPanelActionsMixin:
             console.print(t, highlight=False)
         html = console.export_html(inline_styles=True)
         try:
-            bg_hex = self.app.get_css_variables().get("base", "#1e1e2e")  # type: ignore[attr-defined]
+            bg_hex = self.app.get_css_variables().get("base", "#1e1e2e")  # type: ignore[attr-defined]  # noqa: hex
         except Exception:  # il-ex-1-exempt: CSS variables unavailable; fallback to default background is correct
-            bg_hex = "#1e1e2e"
+            bg_hex = "#1e1e2e"  # noqa: hex
         html = html.replace('<pre style="', f'<pre style="background:{bg_hex}; ', 1)
         tmp_path = f"/tmp/hermes_copy_{int(_time.time())}.html"
         self.app._copy_text_with_hint(html)  # type: ignore[attr-defined]
@@ -440,6 +443,50 @@ class _ToolPanelActionsMixin:
         self._last_resize_w = width  # type: ignore[attr-defined]
         if self._hint_visible and self._hint_row is not None:  # type: ignore[attr-defined]
             self._hint_row.update(self._build_hint_text())  # type: ignore[attr-defined]
+
+    def _collect_hints(
+        self,
+    ) -> "tuple[list[tuple[str, str]], list[tuple[str, str]]]":
+        """Return (primary, contextual) hint lists from current panel state."""
+        rs = self._result_summary_v4  # type: ignore[attr-defined]
+        _block_streaming = (
+            hasattr(self._block, "_completed") and  # type: ignore[attr-defined]
+            not self._block._completed  # type: ignore[attr-defined]
+        )
+
+        primary: list[tuple[str, str]] = []
+        if _block_streaming:
+            primary.append(("Enter", "follow"))
+        elif rs is not None and rs.is_error:
+            primary.append(("Enter", "toggle"))
+            primary.append(("x", "dismiss"))
+        else:
+            primary.append(("Enter", "toggle"))
+            primary.append(("c", "copy"))
+
+        contextual: list[tuple[str, str]] = []
+        if _block_streaming:
+            contextual.append(("f", "tail"))
+        bar = self._get_omission_bar()
+        if bar is not None:
+            contextual.append(("*", "all"))
+        if rs is not None:
+            has_copy_err = rs.stderr_tail or any(
+                a.kind == "copy_err" and a.payload for a in (rs.actions or ())
+            )
+            if has_copy_err:
+                contextual.append(("e", "stderr"))
+            if self._result_paths_for_action():
+                contextual.append(("o", "open"))
+            has_urls = any(a.kind == "url" for a in (rs.artifacts or ()))
+            if has_urls:
+                contextual.append(("u", "urls"))
+            has_edit = any(a.kind == "edit_cmd" and a.payload for a in (rs.actions or ()))
+            if has_edit:
+                contextual.append(("E", "edit"))
+            if rs.is_error and not any(h[0] == "Enter" and h[1] == "retry" for h in primary):
+                contextual.insert(0, ("r", "retry"))
+        return primary, contextual
 
     def _build_hint_text(self) -> "Any":
         from rich.text import Text

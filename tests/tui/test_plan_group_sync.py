@@ -354,6 +354,8 @@ class TestPG3IncrementalAgg:
         g._running_diff_del = 0
         g._last_header_kwargs = {}
         g._group_state = ToolGroupState.PENDING
+        g._group_terminal_at = None
+        g._group_swept = False
         g._header = MagicMock()
         g._body = MagicMock()
         g._body.children = []

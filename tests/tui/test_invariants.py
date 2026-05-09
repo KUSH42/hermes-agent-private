@@ -461,8 +461,6 @@ def _il3_make_fixture():
     obj._result_summary_v4 = None
     obj._block = None
     obj.collapsed = False
-    obj._is_error.return_value = False
-    obj._visible_footer_action_kinds.return_value = set()
     obj._get_omission_bar.return_value = None
     obj._result_paths_for_action.return_value = []
     obj._next_kind_label = None  # mirrors `if _next_kind_label is not None:` guard
@@ -486,7 +484,12 @@ def _il3_collect_all_hints():
 
     # State 2: error path — adds retry primary.
     obj = _il3_make_fixture()
-    obj._is_error.return_value = True
+    _rs2 = MagicMock()
+    _rs2.is_error = True
+    _rs2.stderr_tail = None
+    _rs2.actions = ()
+    _rs2.artifacts = ()
+    obj._result_summary_v4 = _rs2
     primary, contextual = _ToolPanelActionsMixin._collect_hints(obj)
     out.extend(primary)
     out.extend(contextual)
