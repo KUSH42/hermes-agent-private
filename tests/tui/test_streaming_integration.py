@@ -626,8 +626,8 @@ async def test_echo_user_message_before_response():
 
 
 @pytest.mark.asyncio
-async def test_user_echo_has_short_rulers():
-    """UserMessagePanel has a top PlainRule with max_width set."""
+async def test_user_echo_has_no_plain_rules():
+    """UserMessagePanel must have no PlainRule children (UMP-SEP-1: internal rule removed)."""
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -637,10 +637,7 @@ async def test_user_echo_has_short_rulers():
 
         echo = app.query_one(UserMessagePanel)
         rules = echo.query(PlainRule)
-        # Bottom rule removed (redundant — response TitledRule separates turns)
-        assert len(rules) == 1
-        for rule in rules:
-            assert rule._max_width == UserMessagePanel._ECHO_RULE_WIDTH
+        assert len(rules) == 0, "UMP-SEP-1: no PlainRule children expected"
 
 
 @pytest.mark.asyncio

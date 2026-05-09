@@ -24,7 +24,6 @@ from hermes_cli.tui.animation import PulseMixin, lerp_color
 from .renderers import (
     CopyableBlock,
     CopyableRichLog,
-    PlainRule,
     TitledRule,
 )
 from .utils import _boost_layout_caches
@@ -688,7 +687,7 @@ class MessagePanel(Widget):
 
 
 class _EchoBullet(PulseMixin, Widget):
-    """Single-line user message display with a pulsing ❯ chevron.
+    """Single-line user message display with a pulsing ● circle glyph.
 
     Pulses from mount until the FIRST agent turn that follows this message
     completes.  Subsequent turns leave the bullet static (one-shot guard).
@@ -764,7 +763,7 @@ class _EchoBullet(PulseMixin, Widget):
         else:
             color = self._bullet_peak
         t = Text()
-        t.append("❯ ", style=f"bold {color}")
+        t.append("● ", style=f"bold {color}")
         msg = self._message
         if "\n" in msg:
             lines = msg.split("\n")
@@ -789,7 +788,7 @@ class _EchoBullet(PulseMixin, Widget):
         else:
             color = self._bullet_peak
         t = Text()
-        t.append("❯ ", style=f"bold {color}")
+        t.append("● ", style=f"bold {color}")
         msg = self._message
         if "\n" in msg:
             first_line = msg.split("\n")[0]
@@ -817,15 +816,12 @@ class UserMessagePanel(Widget):
     }
     """
 
-    _ECHO_RULE_WIDTH = 30
-
     def __init__(self, message: str, images: int = 0, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._message = message
         self._images = images
 
     def compose(self) -> ComposeResult:
-        yield PlainRule(max_width=self._ECHO_RULE_WIDTH, id="echo-rule-top")
         yield _EchoBullet(self._message, id="echo-text")
         if self._images:
             yield Static(self._format_images(), id="echo-images")

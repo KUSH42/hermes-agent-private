@@ -458,10 +458,13 @@ async def test_user_echo_panel_has_top_and_bottom_rules():
         panel = await _mount_echo(app, "test message")
         await pilot.pause()
 
-        # Top rule must exist; bottom rule was removed
-        top = panel.query_one("#echo-rule-top")
-        assert top is not None, "echo-rule-top must exist"
+        # echo-rule-top removed (UMP-SEP-1); border-top accent replaces it
         from textual.css.query import NoMatches
+        try:
+            panel.query_one("#echo-rule-top")
+            assert False, "echo-rule-top must not exist (removed in UMP-SEP-1)"
+        except NoMatches:
+            pass
         try:
             panel.query_one("#echo-rule-bottom")
             assert False, "echo-rule-bottom should not exist (removed)"

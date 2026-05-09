@@ -576,9 +576,9 @@ UserMessagePanel.--browse-focused {
     background: $warning 8%;
 }
 
-/* Browse mode — turn boundary rule (always-on, subtle) */
+/* Turn boundary — accent rail ties top+left visually into one speaker block */
 UserMessagePanel {
-    border-top: hkey $surface-darken-2;
+    border-top: hkey $user-accent 60%;
 }
 /* Browse-mode promotion */
 HermesApp.--browse-active UserMessagePanel {
