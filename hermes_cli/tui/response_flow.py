@@ -158,6 +158,50 @@ def _strip_trailing_emoji_shortcodes(s: str) -> str:
     return _EMOJI_RE.sub("", s).rstrip()
 
 
+def _substitute_unicode_shortcodes(
+    plain: str,
+    rich_text: "Text",
+    registry: "object | None",
+) -> "tuple[str, Text]":
+    """Replace :shortcode: tokens with Unicode glyphs when image registry misses.
+
+    Image-registry entries are left intact (image path wins). Unknown shortcodes
+    pass through as literals so coverage gaps remain visible.
+    Returns (new_plain, new_rich_text); fast-path returns same objects unchanged.
+    """
+    if ":" not in plain:
+        return plain, rich_text
+    matches = list(_EMOJI_RE.finditer(plain))
+    if not matches:
+        return plain, rich_text
+
+    from hermes_cli.tui.emoji_registry import shortcode_to_unicode
+
+    plan: list[tuple[int, int, str]] = []
+    for m in matches:
+        name = m.group(1).lower()
+        if registry is not None and registry.get(name) is not None:
+            continue  # image registry owns this token
+        glyph = shortcode_to_unicode(name)
+        if glyph is None:
+            continue
+        plan.append((m.start(), m.end(), glyph))
+
+    if not plan:
+        return plain, rich_text
+
+    new_plain = plain
+    new_rich = rich_text.copy()
+    for start, end, glyph in reversed(plan):
+        new_plain = new_plain[:start] + glyph + new_plain[end:]
+        head = new_rich[:start]
+        tail = new_rich[end:]
+        head.append(glyph)
+        head.append(tail)
+        new_rich = head
+    return new_plain, new_rich
+
+
 # Lazy singleton — loaded on first use (avoids import cost at module load)
 _math_renderer: "MathRenderer | None" = None
 
@@ -1369,6 +1413,7 @@ class ResponseFlowEngine:
         plain = _strip_ansi(inline_ansi)
         rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
         if not self._write_prose_inline_emojis(rich_text, plain):
+            plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
             self._stash_or_commit_prose(block_result, inline_ansi, rich_text, plain)
         else:
             self._flush_code_fence_buffer()
@@ -1905,6 +1950,7 @@ class ResponseFlowEngine:
         plain = _strip_ansi(inline_ansi)
         rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
         if not self._write_prose_inline_emojis(rich_text, plain):
+            plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
             self._stash_or_commit_prose(block_result, inline_ansi, rich_text, plain)
         else:
             self._flush_code_fence_buffer()
@@ -1960,6 +2006,7 @@ class ResponseFlowEngine:
                 plain = _strip_ansi(inline_ansi)
                 rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
                 if not self._write_prose_inline_emojis(rich_text, plain):
+                    plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
                     self._stash_or_commit_prose(line, inline_ansi, rich_text, plain)
                 else:
                     self._flush_code_fence_buffer()
