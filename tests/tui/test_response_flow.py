@@ -745,9 +745,14 @@ async def test_indented_code_block_mounts_widget():
 
 
 @pytest.mark.asyncio
-async def test_source_like_prose_mounts_code_widgets():
-    """Unfenced source-looking prose lines should mount StreamingCodeBlock widgets."""
-    from hermes_cli.tui.widgets import StreamingCodeBlock, CopyableBlock
+async def test_source_like_prose_routes_to_prose_not_code():
+    """Unfenced source-looking lines must go to prose, NOT a synthetic code block.
+
+    IN_SOURCE_LIKE heuristic removed (PFR-1): any unfenced content that looks
+    like source code is rendered as prose — preserving word-wrap and emoji
+    shortcode expansion.
+    """
+    from hermes_cli.tui.widgets import StreamingCodeBlock
 
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(100, 40)) as pilot:
@@ -775,20 +780,25 @@ async def test_source_like_prose_mounts_code_widgets():
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
         blocks = list(msg.query(StreamingCodeBlock))
-        prose_blocks = list(msg.query(CopyableBlock))
-
-        assert len(blocks) >= 2
-        assert "public class HelloWorld" in blocks[0].copy_content()
-        assert "javac HelloWorld.java" in blocks[1].copy_content()
-        assert len(prose_blocks) >= 2
+        # The "Output:\n" + "Hello, World!\n" pair triggers the intro-label
+        # code-block promotion (separate from IN_SOURCE_LIKE). Java source and
+        # "javac" command lines go to prose because IN_SOURCE_LIKE is removed.
+        assert len(blocks) <= 1, (
+            f"At most 1 block expected (intro-label only, not IN_SOURCE_LIKE); got {len(blocks)}"
+        )
+        if blocks:
+            assert "Hello, World!" in blocks[0].copy_content()
         prose = msg.all_prose_text()
         assert "To run it:" in prose
-        assert "Output:" in prose
+        assert "public class HelloWorld" in prose
 
 
 @pytest.mark.asyncio
-async def test_source_like_heuristic_does_not_swallow_explanation_bullets_or_following_prose():
-    """Explanation bullets and trailing prose must stay in prose, not synthetic code blocks."""
+async def test_unfenced_source_and_bullets_all_route_to_prose():
+    """All unfenced content — source-like lines and bullets — must land in prose.
+
+    IN_SOURCE_LIKE heuristic removed (PFR-1): there are zero synthetic code blocks.
+    """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
     app = HermesApp(cli=MagicMock())
@@ -817,8 +827,7 @@ async def test_source_like_heuristic_does_not_swallow_explanation_bullets_or_fol
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
         blocks = list(msg.query(StreamingCodeBlock))
-
-        assert len(blocks) == 1
+        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — no synthetic code blocks"
         prose = msg.all_prose_text()
         assert "How it works:" in prose
         assert "defines a public class named HelloWorld" in prose
@@ -827,8 +836,12 @@ async def test_source_like_heuristic_does_not_swallow_explanation_bullets_or_fol
 
 
 @pytest.mark.asyncio
-async def test_source_like_block_can_fall_back_to_prose_without_intro_candidate_crash():
-    """Leaving source-like mode for normal prose must not reference an unset intro flag."""
+async def test_source_like_lines_followed_by_prose_all_route_to_prose():
+    """Source-looking lines followed by plain prose all land in prose — no crash, no code block.
+
+    IN_SOURCE_LIKE removed (PFR-1): the old heuristic that opened a synthetic
+    code block on consecutive 'source-ish' lines is gone.
+    """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
     app = HermesApp(cli=MagicMock())
@@ -847,10 +860,10 @@ async def test_source_like_block_can_fall_back_to_prose_without_intro_candidate_
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
         blocks = list(msg.query(StreamingCodeBlock))
-
-        assert len(blocks) == 1
-        assert "javac HelloWorld.java" in blocks[0].copy_content()
-        assert "Let me run the relevant TUI tests to verify nothing is broken." in msg.all_prose_text()
+        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — no synthetic code blocks"
+        prose = msg.all_prose_text()
+        assert "javac HelloWorld.java" in prose
+        assert "Let me run the relevant TUI tests to verify nothing is broken." in prose
 
 
 @pytest.mark.asyncio
@@ -905,8 +918,11 @@ async def test_inline_output_label_value_promotes_single_line_code_block():
 
 
 @pytest.mark.asyncio
-async def test_prenumbered_source_lines_strip_duplicate_gutter_in_code_block():
-    """Pre-numbered model output should not render a second line-number column."""
+async def test_prenumbered_source_lines_route_to_prose():
+    """Pre-numbered unfenced lines must route to prose (no synthetic code block).
+
+    IN_SOURCE_LIKE removed (PFR-1): lines like '1 │ public class …' are prose.
+    """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
     app = HermesApp(cli=MagicMock())
@@ -926,16 +942,18 @@ async def test_prenumbered_source_lines_strip_duplicate_gutter_in_code_block():
 
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        copied = block.copy_content().splitlines()
-        assert copied[0] == "public class HelloWorld {"
-        assert copied[1].startswith("    public static void main")
-        assert all("│" not in line[:6] for line in copied)
+        blocks = list(msg.query(StreamingCodeBlock))
+        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
+        prose = msg.all_prose_text()
+        assert "public class HelloWorld" in prose
 
 
 @pytest.mark.asyncio
-async def test_space_separated_prenumbered_lines_strip_duplicate_gutter():
-    """Pre-numbered lines without a visible bar should still lose the model-added number column."""
+async def test_space_separated_prenumbered_lines_route_to_prose():
+    """Space-separated pre-numbered unfenced lines route to prose (no synthetic code block).
+
+    IN_SOURCE_LIKE removed (PFR-1): lines like '1  public class …' are prose.
+    """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
     app = HermesApp(cli=MagicMock())
@@ -955,10 +973,10 @@ async def test_space_separated_prenumbered_lines_strip_duplicate_gutter():
 
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
-        block = msg.query_one(StreamingCodeBlock)
-        copied = block.copy_content().splitlines()
-        assert copied[0] == "public class HelloWorld {"
-        assert copied[-1] == "}"
+        blocks = list(msg.query(StreamingCodeBlock))
+        assert len(blocks) == 0, "IN_SOURCE_LIKE removed — pre-numbered unfenced lines go to prose"
+        prose = msg.all_prose_text()
+        assert "public class HelloWorld" in prose
 
 
 @pytest.mark.asyncio

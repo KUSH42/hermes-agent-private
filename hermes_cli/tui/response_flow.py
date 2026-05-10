@@ -676,7 +676,7 @@ class ResponseFlowEngine:
         """
         from agent.rich_output import StreamingBlockBuffer
         self._block_buf: "StreamingBlockBuffer" = StreamingBlockBuffer()
-        self._state: Literal["NORMAL", "IN_CODE", "IN_INDENTED_CODE", "IN_SOURCE_LIKE", "IN_MATH"] = "NORMAL"
+        self._state: Literal["NORMAL", "IN_CODE", "IN_INDENTED_CODE", "IN_MATH"] = "NORMAL"
         self._fence_opened_at: float | None = None
         self._fence_char: str = "`"
         self._fence_depth: int = 3
@@ -690,7 +690,7 @@ class ResponseFlowEngine:
         self._math_dpi: int = 150
         self._math_max_rows: int = 12
         self._mermaid_enabled: bool = True
-        self._pending_source_line: str | None = None
+        self._prev_raw: str = ""
         self._pending_code_intro: bool = False
         self._prose_section_counter: int = 0
         self._list_cont_indent: str = ""
@@ -1010,7 +1010,7 @@ class ResponseFlowEngine:
                 self._route_partial(clean)
 
     def _route_partial(self, fragment: str) -> None:
-        if self._state not in ("IN_CODE", "IN_INDENTED_CODE", "IN_SOURCE_LIKE"):
+        if self._state not in ("IN_CODE", "IN_INDENTED_CODE"):
             return
         block = self._active_block
         if block is None or not getattr(block, "is_mounted", True):
@@ -1023,7 +1023,7 @@ class ResponseFlowEngine:
             self._active_block = None
 
     def _clear_partial_preview(self) -> None:
-        if self._state in ("IN_CODE", "IN_INDENTED_CODE", "IN_SOURCE_LIKE"):
+        if self._state in ("IN_CODE", "IN_INDENTED_CODE"):
             if self._active_block is not None:
                 self._active_block.clear_partial()
         self._partial = ""
@@ -1158,35 +1158,6 @@ class ResponseFlowEngine:
         if intro_candidate:
             self._pending_code_intro = True
 
-        if self._pending_source_line is not None:
-            if self._clf.looks_like_source_line(raw):
-                self._flush_code_fence_buffer()
-                self._flush_block_buf()
-                self._state = "IN_SOURCE_LIKE"
-                self._list_cont_indent = ""
-                self._active_block = self._open_code_block("")
-                self._active_block.append_line(self._pending_source_line)
-                self._active_block.append_line(raw)
-                self._pending_source_line = None
-                return True
-            pending = self._pending_source_line
-            self._pending_source_line = None
-            block_result = self._block_buf.process_line(pending)
-            if block_result is not None:
-                if _is_horizontal_rule(block_result):
-                    self._emit_rule()
-                else:
-                    block_ansi = apply_block_line(block_result)
-                    inline_ansi = apply_inline_markdown(block_ansi)
-                    plain = _strip_ansi(inline_ansi)
-                    rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
-                    if _MD_HEADING_RE.match(block_result):
-                        self._flush_pending_heading()
-                        self._pending_heading = (rich_text, plain)
-                    else:
-                        self._flush_pending_heading()
-                        self._write_prose(rich_text, plain)
-
         # Block math — checked BEFORE fence detection ($$ would match _FENCE_OPEN_RE)
         if self._math_enabled:
             oneline = self._clf.is_block_math_oneline(raw)
@@ -1237,7 +1208,7 @@ class ResponseFlowEngine:
             return True
 
         indent_content = self._clf.is_indented_code(raw)
-        if indent_content is not None:
+        if indent_content is not None and self._prev_raw.strip() == "":
             self._flush_code_fence_buffer()
             self._flush_block_buf()
             self._state = "IN_INDENTED_CODE"
@@ -1260,10 +1231,6 @@ class ResponseFlowEngine:
                 self._write_prose(Text.from_ansi(_normalize_ansi_for_render(inline_ansi)), plain)
                 self._emit_complete_code_block([value])
                 return True
-
-        if self._clf.looks_like_source_line(raw):
-            self._pending_source_line = raw
-            return True
 
         return False
 
@@ -1290,7 +1257,7 @@ class ResponseFlowEngine:
         """Handle a line while in a non-NORMAL state.
 
         Returns True when the line is fully consumed.
-        Returns False for IN_INDENTED_CODE/IN_SOURCE_LIKE block-close paths —
+        Returns False for IN_INDENTED_CODE block-close paths —
         caller must fall through to prose rendering for the closing line.
         """
         if self._state == "IN_CODE":
@@ -1326,18 +1293,6 @@ class ResponseFlowEngine:
             indent_m = self._clf.is_indented_code(raw)
             if indent_m is not None:
                 self._active_block.append_line(indent_m)
-                return True
-            self._active_block.complete(self._skin_vars)
-            self._active_block = None
-            self._state = "NORMAL"
-            return False  # fall through to prose for the closing line
-
-        if self._state == "IN_SOURCE_LIKE":
-            if self._active_block is None:
-                self._state = "NORMAL"
-                return False
-            if self._clf.looks_like_source_line(raw):
-                self._active_block.append_line(raw)
                 return True
             self._active_block.complete(self._skin_vars)
             self._active_block = None
@@ -1417,31 +1372,31 @@ class ResponseFlowEngine:
         """Process one complete line (no trailing newline)."""
         if self._detached:
             return
-        if self._state == "NORMAL" and self._mount_media_callback is not None:
-            self._scan_media_urls(raw)
-        intro_candidate = _is_code_intro_label(raw)
-        if self._state != "NORMAL":
-            if self._dispatch_non_normal_state(raw):
-                return
-            # State just fell back to NORMAL on a block close. The closing line
-            # itself still needs full NORMAL-state classification — see A-1.
-        if self._state == "NORMAL":
-            if self._handle_footnote(raw) or (
-                self._citations_enabled and self._handle_citation_line(raw)
-            ):
-                # Handler consumed the footnote/citation. Drain any held pending
-                # source line NOW so it appears in prose BEFORE the footnote footer
-                # that flush() renders later. Must be inside this branch — draining
-                # unconditionally here would clear _pending_source_line before
-                # _dispatch_normal_state's source-like lookahead, breaking
-                # IN_SOURCE_LIKE detection.
-                self._flush_code_fence_buffer()  # drain before footnote footer
-                self._flush_block_buf()  # flush any pending blank line so it appears before the citation
-                self._drain_pending_source()
-                return
-            if self._dispatch_normal_state(raw, intro_candidate):
-                return
-        self._dispatch_prose(raw, intro_candidate)
+        # _prev_raw must hold the PREVIOUS line's raw when _dispatch_normal_state
+        # checks the blank-line gate for IN_INDENTED_CODE. Update it via try/finally
+        # so all early-return paths (non-normal dispatch, footnote/citation) also
+        # record this line for the next call.
+        try:
+            if self._state == "NORMAL" and self._mount_media_callback is not None:
+                self._scan_media_urls(raw)
+            intro_candidate = _is_code_intro_label(raw)
+            if self._state != "NORMAL":
+                if self._dispatch_non_normal_state(raw):
+                    return
+                # State just fell back to NORMAL on a block close. The closing line
+                # itself still needs full NORMAL-state classification — see A-1.
+            if self._state == "NORMAL":
+                if self._handle_footnote(raw) or (
+                    self._citations_enabled and self._handle_citation_line(raw)
+                ):
+                    self._flush_code_fence_buffer()  # drain before footnote footer
+                    self._flush_block_buf()  # flush any pending blank line so it appears before the citation
+                    return
+                if self._dispatch_normal_state(raw, intro_candidate):
+                    return
+            self._dispatch_prose(raw, intro_candidate)
+        finally:
+            self._prev_raw = raw
 
     def _scan_media_urls(self, line: str) -> None:
         """Scan a NORMAL-state line for media URLs and invoke _mount_media_callback."""
@@ -1649,11 +1604,17 @@ class ResponseFlowEngine:
             self._math_delim = ""
             self._state = "NORMAL"
         if self._active_block is not None and self._state == "IN_CODE":
+            _log.warning(
+                "unclosed code fence at message finalize; closing gracefully. "
+                "fence_char=%r fence_depth=%d",
+                self._fence_char,
+                self._fence_depth,
+            )
             self._active_block.flush()  # marks FLUSHED, stops spinner
             self._active_block = None
             self._state = "NORMAL"
             self._reset_fence_state()
-        elif self._active_block is not None and self._state in ("IN_INDENTED_CODE", "IN_SOURCE_LIKE"):
+        elif self._active_block is not None and self._state == "IN_INDENTED_CODE":
             self._active_block.complete(self._skin_vars)
             self._active_block = None
             self._state = "NORMAL"
@@ -1671,10 +1632,6 @@ class ResponseFlowEngine:
         # Drain any _block_buf state from process_line(_partial) above so
         # _emit_prose_line starts with an empty buffer (see R-18).
         self._flush_block_buf()
-        if self._pending_source_line is not None:
-            pending = self._pending_source_line
-            self._pending_source_line = None
-            self._emit_prose_line(pending)
         # Flush any prose pending in StreamingBlockBuffer (setext, tables)
         self._flush_block_buf()
         self._flush_pending_heading()  # drain heading stashed with no following rule
@@ -1934,14 +1891,6 @@ class ResponseFlowEngine:
             self._stash_or_commit_prose(block_result, inline_ansi, rich_text, plain)
         else:
             self._flush_code_fence_buffer()
-
-    def _drain_pending_source(self) -> None:
-        """Flush any held _pending_source_line as prose. Idempotent."""
-        if self._pending_source_line is None:
-            return
-        pending = self._pending_source_line
-        self._pending_source_line = None
-        self._emit_prose_line(pending)
 
     def _emit_rule(self) -> None:
         """Emit a width-bounded horizontal rule to the prose log.
