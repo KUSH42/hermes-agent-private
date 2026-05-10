@@ -188,6 +188,38 @@ def test_t13_slash_cmd_not_treated_as_bash():
     app._svc_bash.run.assert_not_called()
 
 
+def test_t14_slash_cmd_does_not_activate_thinking_widget():
+    """/model (and any slash command handle_tui_command returns False for)
+    must NOT activate ThinkingWidget — it goes to process_command, never
+    through flush_live, so the widget would get permanently stuck."""
+    svc, app = _make_keys_svc()
+    app._svc_commands.handle_tui_command = MagicMock(return_value=False)
+    app.attached_images = []
+    app.cli._pending_input = MagicMock()
+    app.cli._reset_turn_state = MagicMock()
+    thinking = MagicMock()
+    app.query_one = MagicMock(return_value=thinking)
+
+    svc.dispatch_input_submitted(_submitted("/model sonnet --global"))
+
+    thinking.activate.assert_not_called()
+
+
+def test_t15_regular_message_still_activates_thinking_widget():
+    """Non-slash messages must still activate ThinkingWidget as before."""
+    svc, app = _make_keys_svc()
+    app._svc_commands.handle_tui_command = MagicMock(return_value=False)
+    app.attached_images = []
+    app.cli._pending_input = MagicMock()
+    app.cli._reset_turn_state = MagicMock()
+    thinking = MagicMock()
+    app.query_one = MagicMock(return_value=thinking)
+
+    svc.dispatch_input_submitted(_submitted("gimme the news"))
+
+    thinking.activate.assert_called_once()
+
+
 # ---------------------------------------------------------------------------
 # BashService unit tests (T14–T22)
 # ---------------------------------------------------------------------------

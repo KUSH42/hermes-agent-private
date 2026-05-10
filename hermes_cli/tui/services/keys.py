@@ -667,12 +667,17 @@ class KeyDispatchService(AppService):
                 self.app.cli._pending_input.put(payload)
             return
 
-        try:
-            self.app.query_one(ThinkingWidget).activate()
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
-            pass
+        # Slash commands go to process_command (not chat()), so they don't go
+        # through the agent turn lifecycle — no flush_live, no deactivate.
+        # Activating ThinkingWidget for them causes it to get permanently stuck.
+        _is_slash = isinstance(text, str) and text.startswith("/")
+        if not _is_slash:
+            try:
+                self.app.query_one(ThinkingWidget).activate()
+            except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+                pass
         # Reset per-turn plan/budget state before starting a new agent turn.
-        if hasattr(self.app, "cli") and self.app.cli is not None:
+        if not _is_slash and hasattr(self.app, "cli") and self.app.cli is not None:
             try:
                 self.app.cli._reset_turn_state()
             except Exception:
