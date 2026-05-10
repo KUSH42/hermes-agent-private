@@ -147,9 +147,9 @@ class TestDecryptReveal:
         import time as _time
         t0 = 1000.0  # arbitrary base
         mock_now = [t0]
-        with patch("hermes_cli.tui.widgets.time") as mock_time:
+        with patch("hermes_cli.tui.widgets.nameplate.time") as mock_time:
             mock_time.monotonic = lambda: mock_now[0]
-            with patch("hermes_cli.tui.widgets._random.uniform", return_value=0.0):
+            with patch("hermes_cli.tui.widgets.nameplate._random.uniform", return_value=0.0):
                 np._init_decrypt()
             # Advance time in 50ms steps up to 6 seconds
             max_steps = int(6.0 / 0.05)
@@ -556,7 +556,7 @@ class TestNA2DecryptBeat:
         np = _make_np(name="Hermes")
         np._init_beat(_NPIdleBeat.DECRYPT)
         # Seed so chars are deterministically from pool (not target)
-        with patch("hermes_cli.tui.widgets._random", _r):
+        with patch("hermes_cli.tui.widgets.nameplate._random", _r):
             _r.seed(42)
             np._tick_beat_decrypt(5)
         for ch in np._beat_decrypt_frame:
@@ -647,7 +647,7 @@ class TestNA3AutoVariety:
     def test_pick_beat_unknown_emits_warning(self):
         np = _make_np(name="Hermes")
         np._idle_effect_name = "bogus"
-        with patch("hermes_cli.tui.widgets._LOG") as mock_log:
+        with patch("hermes_cli.tui.widgets.nameplate._LOG") as mock_log:
             result = np._pick_beat_type()
         mock_log.warning.assert_called_once()
         args = mock_log.warning.call_args[0]

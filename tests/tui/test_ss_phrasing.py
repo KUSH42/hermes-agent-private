@@ -87,9 +87,11 @@ class TestLongWaitLabel:
             content_size = None  # type: ignore[assignment]
 
         bar = object.__new__(_IsolatedBar)
+        bar._id = "isolated-bar"
         bar._model_changed_at = 0.0
         bar._cwd_changed_at = 0.0
         bar.__dict__["_tok_s_displayed"] = 0.0
+        bar.__dict__["_reactive__stream_tick"] = 0
         bar._pulse_active = False
         bar._pulse_t = 0.0
         bar._classes = frozenset()
