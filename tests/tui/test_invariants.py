@@ -2777,3 +2777,23 @@ class TestILTOK1:
                 continue
             violations.append(m.group(1))
         assert violations == []
+
+
+# ---------------------------------------------------------------------------
+# ILBR-1 — All browser_* tools must have render_header=True
+# ---------------------------------------------------------------------------
+
+class TestILBR1:
+    def test_ilbr_1_all_browser_specs_render_header(self):
+        """ILBR-1: Every browser_* tool in TOOL_REGISTRY must have render_header=True.
+        The header (KIND glyph + name + PHASE status) is emitted by _header.py
+        only when spec.render_header is True.
+        """
+        from hermes_cli.tui.tool_category import TOOL_REGISTRY
+        browser_specs = {name: spec for name, spec in TOOL_REGISTRY.items()
+                         if name.startswith("browser_")}
+        assert browser_specs, "ILBR-1: No browser_* tools found in TOOL_REGISTRY"
+        violations = [name for name, spec in browser_specs.items() if not spec.render_header]
+        assert violations == [], (
+            f"ILBR-1: browser tools missing render_header=True: {violations}"
+        )

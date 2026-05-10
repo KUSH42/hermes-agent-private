@@ -119,6 +119,8 @@ class ToolSpec:
 
     # Rendering flags
     render_header: bool = True
+    # Default True. Set False only when the renderer composes its own equivalent header
+    # (e.g. terminal_inline=True mode). Any False override must have an adjacent comment.
     terminal_inline: bool = False
 
     def __post_init__(self) -> None:
@@ -502,7 +504,7 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="str_replace_editor", category=_FILE,   primary_arg="path",        primary_result="diff",    streaming=False),
     ToolSpec(name="patch",              category=_FILE,   primary_arg="path",        primary_result="diff",    streaming=False),
     ToolSpec(name="view",               category=_FILE,   primary_arg="path",        primary_result="lines",   streaming=False),
-    ToolSpec(name="terminal",           category=_SHELL,  primary_arg="command",     primary_result="lines",   streaming=True,  render_header=False, terminal_inline=True),
+    ToolSpec(name="terminal",           category=_SHELL,  primary_arg="command",     primary_result="lines",   streaming=True,  render_header=False, terminal_inline=True),  # header: terminal_inline renders its own chrome
     ToolSpec(name="bash",               category=_SHELL,  primary_arg="command",     primary_result="lines",   streaming=True,  render_header=True),
     ToolSpec(name="execute_code",       category=_CODE,   primary_arg="code",        primary_result="lines",   streaming=True),
     ToolSpec(name="web_search",         category=_SEARCH, primary_arg="query",       primary_result="results", streaming=False),
@@ -519,15 +521,15 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="vision_analyze",     category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
     ToolSpec(name="view_image",         category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
     ToolSpec(name="analyze_image",      category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
-    ToolSpec(name="browser_navigate", category=_WEB, primary_arg="url",  primary_result="status", streaming=False),
-    ToolSpec(name="browser_click",    category=_WEB, primary_arg=None,   primary_result="done",   streaming=False),
-    ToolSpec(name="browser_type",     category=_WEB, primary_arg=None,   primary_result="done",   streaming=False),
-    ToolSpec(name="browser_scroll",   category=_WEB, primary_arg=None,   primary_result="done",   streaming=False),
-    ToolSpec(name="browser_press",    category=_WEB, primary_arg=None,   primary_result="done",   streaming=False),
-    ToolSpec(name="browser_back",       category=_WEB, primary_arg=None,   primary_result="status", streaming=False),
-    ToolSpec(name="browser_snapshot",   category=_WEB, primary_arg=None,   primary_result="status", streaming=False),
-    ToolSpec(name="browser_get_images", category=_WEB, primary_arg=None,   primary_result="status", streaming=False),
-    ToolSpec(name="browser_console",    category=_WEB, primary_arg=None,   primary_result="none",   streaming=False),
+    ToolSpec(name="browser_navigate",   category=_WEB, primary_arg="url",  primary_result="status", streaming=False, render_header=True),
+    ToolSpec(name="browser_click",      category=_WEB, primary_arg=None,   primary_result="done",   streaming=False, render_header=True),
+    ToolSpec(name="browser_type",       category=_WEB, primary_arg=None,   primary_result="done",   streaming=False, render_header=True),
+    ToolSpec(name="browser_scroll",     category=_WEB, primary_arg=None,   primary_result="done",   streaming=False, render_header=True),
+    ToolSpec(name="browser_press",      category=_WEB, primary_arg=None,   primary_result="done",   streaming=False, render_header=True),
+    ToolSpec(name="browser_back",       category=_WEB, primary_arg=None,   primary_result="status", streaming=False, render_header=True),
+    ToolSpec(name="browser_snapshot",   category=_WEB, primary_arg=None,   primary_result="status", streaming=False, render_header=True),
+    ToolSpec(name="browser_get_images", category=_WEB, primary_arg=None,   primary_result="status", streaming=False, render_header=True),
+    ToolSpec(name="browser_console",    category=_WEB, primary_arg=None,   primary_result="none",   streaming=False, render_header=True),
 ]
 
 
