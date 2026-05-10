@@ -27,6 +27,51 @@ _MD_LINE_RE = re.compile(r"^:([a-zA-Z0-9_-]+):\s*-\s*(.+)$")
 
 
 # ---------------------------------------------------------------------------
+# Unicode shortcode fallback table (ESF-2)
+# Consulted when the image registry misses. Keys are lowercase, no colons.
+# Extend on discovery; keep alphabetised within sections.
+# ---------------------------------------------------------------------------
+
+SHORTCODE_TO_UNICODE: dict[str, str] = {
+    # Domain-specific (audit-driven)
+    "biohazard":         "☣️",              # ☣️
+    "earth_americas":    "\U0001F30E",      # 🌎
+    "fire_extinguisher": "\U0001F9EF",      # 🧯
+    "frog":              "\U0001F438",      # 🐸
+    "moai":              "\U0001F5FF",      # 🗿
+    "ninja":             "\U0001F977",      # 🥷
+    "radioactive":       "☢️",              # ☢️
+    "tornado":           "\U0001F32A️",# 🌪️
+    "ufo":               "\U0001F6F8",      # 🛸
+    "wave":              "\U0001F30A",      # 🌊
+    # People & faces
+    "alien":             "\U0001F47D",      # 👽
+    "ghost":             "\U0001F47B",      # 👻
+    "robot":             "\U0001F916",      # 🤖
+    "sick":              "\U0001F922",      # 🤢
+    "skull":             "\U0001F480",      # 💀
+    "thinking":          "\U0001F914",      # 🤔
+    # Status / signals
+    "bug":               "\U0001F41B",      # 🐛
+    "check":             "✅",              # ✅
+    "fire":              "\U0001F525",      # 🔥
+    "newspaper":         "\U0001F4F0",      # 📰
+    "rocket":            "\U0001F680",      # 🚀
+    "sparkles":          "✨",              # ✨
+    "warning":           "⚠️",             # ⚠️
+    "x":                 "❌",              # ❌
+}
+
+
+def shortcode_to_unicode(name: str) -> "str | None":
+    """Return Unicode glyph for a known shortcode name, or None.
+
+    Lookup is case-insensitive. Name should not include surrounding colons.
+    """
+    return SHORTCODE_TO_UNICODE.get(name.lower())
+
+
+# ---------------------------------------------------------------------------
 # EmojiEntry
 # ---------------------------------------------------------------------------
 
