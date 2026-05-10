@@ -311,7 +311,7 @@ _AnimSurface {
             if ch == " ":
                 segments.append(Segment(ch, Style(bgcolor=self._background_hex)))
                 continue
-            factor = (1.0 + math.sin((idx * 0.65) + phase_base)) / 2.0
+            factor = (1.0 + math.sin((idx * 0.65) - phase_base)) / 2.0
             style = _rgb_style(
                 _interpolate_rgb(self._chroma_a_rgb, self._chroma_b_rgb, factor),
                 self._background_rgb,

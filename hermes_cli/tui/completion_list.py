@@ -263,7 +263,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         chars: list[str] = []
         colors: list[str] = []
         for x in range(width):
-            idx = (x + row_phase) % _SHIMMER_LEN
+            idx = (row_phase - x) % _SHIMMER_LEN
             chars.append(_SHIMMER_CHARS[idx])
             brightness = idx / max(_SHIMMER_LEN - 1, 1)
             colors.append(lerp_color_rgb(trough_rgb, peak_rgb, brightness))
