@@ -792,6 +792,22 @@ def _fade_rule(count: int, start_hex: str, end_hex: str) -> Text:
     return t
 
 
+_PHASE_GLYPH: dict[str, str] = {
+    "idle":      "●",
+    "streaming": "▶",
+    "settled":   "◆",
+    "error":     "⚠",
+}
+
+
+def _strip_leading_glyph(name: str) -> str:
+    """Strip exactly one leading non-alphanumeric character plus surrounding whitespace."""
+    stripped = name.lstrip()
+    if stripped and not stripped[0].isalnum():
+        return stripped[1:].lstrip()
+    return name
+
+
 class TitledRule(PulseMixin, Widget):
     """Horizontal rule with an embedded title and fading rule chars.
 
@@ -820,7 +836,7 @@ class TitledRule(PulseMixin, Widget):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self.title_text = title or _skin_branding("response_label", "⚕ Hermes")
+        self.title_text = _strip_leading_glyph(title or _skin_branding("response_label", "⚕ Hermes"))
         self._fade_start = fade_start or _skin_color("rule_start", "#555555")
         self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")
         self._accent = accent or _skin_color("banner_title", "#FFD700")
@@ -829,6 +845,9 @@ class TitledRule(PulseMixin, Widget):
         self._created_at = created_at  # datetime | None — shown as HH:MM when set
         self._nameplate: "Any | None" = None
         self._glyph_error: bool = False
+        self._settled: bool = False
+        self._settled_timer: "object | None" = None
+        self._was_running: bool = False
         self._response_tok_s: float | None = None
         self._response_elapsed_s: float | None = None
         self._response_streaming: bool = False
@@ -838,15 +857,42 @@ class TitledRule(PulseMixin, Widget):
             self.watch(self.app, "agent_running", self._on_state_change)
             self.watch(self.app, "command_running", self._on_state_change)
 
+    def _compute_phase_glyph(self) -> str:
+        if self._glyph_error:
+            return _PHASE_GLYPH["error"]
+        if getattr(self.app, "agent_running", False):
+            return _PHASE_GLYPH["streaming"]
+        if self._settled:
+            return _PHASE_GLYPH["settled"]
+        return _PHASE_GLYPH["idle"]
+
+    def _clear_settled(self) -> None:
+        self._settled = False
+        self._settled_timer = None
+        self.refresh()
+
     def _on_state_change(self, _value: object = None) -> None:
-        running = (
+        now_running = (
             getattr(self.app, "agent_running", False)
             or getattr(self.app, "command_running", False)
         )
-        if running and getattr(self.app, "_animations_enabled", True):
-            self._pulse_start()
+        was_running = self._was_running
+        if now_running:
+            self._settled = False
+            if getattr(self.app, "_animations_enabled", True):
+                self._pulse_start()
+        elif was_running and not now_running:
+            self._pulse_stop()
+            self._settled = True
+            if self._settled_timer is not None:
+                try:
+                    self._settled_timer.stop()
+                except Exception:
+                    _log.debug("TitledRule: settled timer stop failed", exc_info=True)
+            self._settled_timer = self.set_timer(2.0, self._clear_settled)
         else:
             self._pulse_stop()
+        self._was_running = now_running
         self.refresh()
 
     def set_error(self, is_error: bool) -> None:
@@ -927,21 +973,7 @@ class TitledRule(PulseMixin, Widget):
     def _render_normal(self) -> RenderResult:
         fade_start, fade_end, accent, title_color = self._live_colors()
         w = self._rule_width()
-        title = self.title_text
-        # Split title into leading spaces + accent char (first non-space) + rest.
-        # Some skins intentionally prefix response_label with a space, e.g.
-        # " ⟁ Matrix". split(" ", 1) would treat the glyph as normal text and
-        # lose the dedicated brand-glyph-color path entirely.
-        leading = len(title) - len(title.lstrip(" "))
-        if leading < len(title):
-            accent_index = leading
-            prefix = title[:accent_index]
-            accent_char = title[accent_index]
-            rest = title[accent_index + 1 :]
-        else:
-            prefix = ""
-            accent_char = ""
-            rest = ""
+        title = self.title_text  # glyph already stripped by _strip_leading_glyph in __init__
 
         # Determine glyph color: error → hard red; running → pulse; idle → brand-glyph-color
         # brand-glyph-color gives skins a dedicated var for the ⟁/⚕ glyph,
@@ -997,10 +1029,11 @@ class TitledRule(PulseMixin, Widget):
         # render appends: f" {metrics}" and f" · {ts}" directly after the fill.
         _np_text = self._nameplate.render() if self._nameplate is not None else None
         if _np_text is not None:
-            # glyph (1) + space (1) + animated name + trailing space (1)
-            title_w = len(prefix) + len(accent_char) + 1 + _np_text.cell_len + 1
+            # glyph(1) + space(1) + animated name + space(1)
+            title_w = 2 + _np_text.cell_len + 1
         else:
-            title_w = len(f"{title} ")
+            # glyph(1) + space(1) + name + space(1)
+            title_w = 2 + len(title) + 1
         fill = w - title_w
         fill -= state_suffix.cell_len
         if metrics_text:
@@ -1008,18 +1041,15 @@ class TitledRule(PulseMixin, Widget):
         if ts_text:
             fill -= 3 + len(ts_text)               # leading " · "
         right = max(0, fill)
+        glyph = self._compute_phase_glyph()
         t = Text()
-        # Title: preserve leading spaces, accent char gets dynamic glyph color,
-        # name portion is either animated (nameplate) or static.
-        if prefix:
-            t.append(prefix, style=f"{title_color}")
-        t.append(accent_char, style=f"bold {glyph_color}")
+        t.append(glyph, style=f"bold {glyph_color}")
         if _np_text is not None:
             t.append(" ")
             t.append_text(_np_text)
             t.append(" ")
         else:
-            t.append(f"{rest} ", style=f"{title_color}")
+            t.append(f" {title} ", style=f"{title_color}")
         # Right fill: fade out (start → end), then optional timestamp + state glyph
         t.append_text(_fade_rule(right, fade_start, fade_end))
         if metrics_text:

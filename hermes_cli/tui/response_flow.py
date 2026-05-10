@@ -152,6 +152,12 @@ _INLINE_MATH_RE = re.compile(
 # Custom emoji substitution — matches :name: tokens known to the registry
 _EMOJI_RE = re.compile(r":([a-zA-Z0-9_-]+):")
 
+
+def _strip_trailing_emoji_shortcodes(s: str) -> str:
+    """Strip all :emoji_name: shortcodes and trailing whitespace from s."""
+    return _EMOJI_RE.sub("", s).rstrip()
+
+
 # Lazy singleton — loaded on first use (avoids import cost at module load)
 _math_renderer: "MathRenderer | None" = None
 
@@ -1467,6 +1473,17 @@ class ResponseFlowEngine:
             return False
 
         from hermes_cli.tui.inline_prose import ImageSpan, TextSpan
+
+        # NEP-3: trailing-emoji boundary check — must run before the found_image scan so
+        # it fires even when incoming plain has no emoji tokens (bare-text re-emit case).
+        # Guard `stripped_prev != prev_plain` ensures this only fires when emoji was actually
+        # present in the previous line (avoids false positives on pure-text duplicates).
+        _nep3_prev_idx = self._last_prose_idx
+        _nep3_prev_plain = self._log_plains[_nep3_prev_idx] if _nep3_prev_idx is not None and _nep3_prev_idx < len(self._log_plains) else ""
+        _nep3_stripped = _strip_trailing_emoji_shortcodes(_nep3_prev_plain)
+        if _nep3_prev_idx is not None and _nep3_stripped and _nep3_stripped != _nep3_prev_plain and plain.rstrip() == _nep3_stripped:
+            _log.debug("dropping prose dedup: trailing-emoji boundary match plain=%r", plain)
+            return True
 
         spans: list[object] = []
         cursor = 0

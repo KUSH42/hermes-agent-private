@@ -51,6 +51,27 @@ class InputLegendBar(Static):
             _log.debug("InputLegendBar: get_css_variables failed", exc_info=True)
             return "#5f87d7"
 
+    def _cmd_token_color(self) -> str:
+        try:
+            v = self.app.get_css_variables() or {}
+            return v.get("slash-cmd-color", v.get("accent-interactive", v.get("primary", "#5f87d7")))
+        except Exception:
+            _log.debug("InputLegendBar: cmd_token_color failed", exc_info=True)
+            return "#5f87d7"
+
+    def _build_normal_mode_markup(self) -> str:
+        k = self._key_color()
+        cmd_color = self._cmd_token_color()
+        return (
+            f"[bold {k}]F1[/] [dim]help[/dim]"
+            + _SEP
+            + f"[bold {k}]^F[/] [dim]search[/dim]"
+            + _SEP
+            + f"[{cmd_color}]/[/] [dim]cmd[/dim]"
+            + _SEP
+            + f"[bold {k}]^J[/] [dim]session[/dim]"
+        )
+
     def _build_markup(self, entries: list[_Entry]) -> str:
         k = self._key_color()
         parts: list[str] = []
@@ -66,11 +87,11 @@ class InputLegendBar(Static):
 
     def show_legend(self, mode: str) -> None:
         """Show the legend for the given mode key."""
-        entries = self.LEGEND_ENTRIES.get(mode)
-        if entries is not None:
-            markup = self._build_markup(entries)
+        if mode == "normal":
+            markup = self._build_normal_mode_markup()
         else:
-            markup = ""
+            entries = self.LEGEND_ENTRIES.get(mode)
+            markup = self._build_markup(entries) if entries is not None else ""
         try:
             self.update(Text.from_markup(markup))
         except Exception:
