@@ -836,7 +836,12 @@ class TitledRule(PulseMixin, Widget):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self.title_text = _strip_leading_glyph(title or _skin_branding("response_label", "⚕ Hermes"))
+        _raw_title = title or _skin_branding("response_label", "⚕ Hermes")
+        self.title_text = _strip_leading_glyph(_raw_title)
+        # Preserve the skin-specific brand glyph so show_state=True (input-rule) can
+        # display it unchanged on the left while the right side carries phase indicators.
+        _stripped = _raw_title.lstrip()
+        self._brand_glyph: str = (_stripped[0] if _stripped and not _stripped[0].isalnum() else "●")
         self._fade_start = fade_start or _skin_color("rule_start", "#555555")
         self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")
         self._accent = accent or _skin_color("banner_title", "#FFD700")
@@ -860,6 +865,12 @@ class TitledRule(PulseMixin, Widget):
     def _compute_phase_glyph(self) -> str:
         if self._glyph_error:
             return _PHASE_GLYPH["error"]
+        # Input-rule (show_state=True) already carries right-side phase indicators
+        # (▶▶▶ sweep or ⟳ spinner). Its left-side glyph is the skin brand identity;
+        # only swap it out on error. Response headers (show_state=False) use full
+        # phase cycle since they have no right-side state display.
+        if self._show_state:
+            return self._brand_glyph
         if getattr(self.app, "agent_running", False):
             return _PHASE_GLYPH["streaming"]
         if self._settled:
