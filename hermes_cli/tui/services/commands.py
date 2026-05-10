@@ -144,9 +144,7 @@ class CommandsService(AppService):
             if model_part == current and "--provider" not in full_args:
                 app._flash_hint(f"[dim]Already on {model_part}; no change.[/dim]", 2.0)
                 return True
-            app._apply_model_inline(full_args)
-            app._flash_hint(f"✓ Model switched: {model_part}", 2.5)
-            return True
+            return False  # let CLI pipeline execute the switch and flash its own result
 
         _TAB_FOR_CMD = {
             "/model":     "model",
