@@ -102,12 +102,14 @@ HERMES_CADUCEUS = """[#CD7F32]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⣀⣀�
 [#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠳⠈⣡⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]
 [#B8860B]⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀[/]"""
 
-COMPACT_BANNER = """
-[bold #FFD700]╔══════════════════════════════════════════════════════════════╗[/]
-[bold #FFD700]║[/]  [#FFBF00]⚕ NOUS HERMES[/] [dim #B8860B]- AI Agent Framework[/]              [bold #FFD700]║[/]
-[bold #FFD700]║[/]  [#CD7F32]Messenger of the Digital Gods[/]    [dim #B8860B]Nous Research[/]   [bold #FFD700]║[/]
-[bold #FFD700]╚══════════════════════════════════════════════════════════════╝[/]
-"""
+COMPACT_BANNER = """[bold #FFD700]⚕ NOUS HERMES[/]
+[dim #B8860B]Messenger · Nous[/]"""
+
+# Minimal single-glyph variant for very narrow consoles (≥24 col but left budget ≤3).
+BANNER_MINI = "[bold #FFD700]⚕[/]"
+
+# Last-resort plain-text wordmark when no art fits the available left-column budget.
+BANNER_TEXT_FALLBACK = "Hermes"
 
 
 def resolve_banner_logo_assets() -> tuple[str, str]:
@@ -741,7 +743,7 @@ def write_banner_ack(behind: int) -> None:
         logger.debug("banner_ack write failed", exc_info=True)
 
 
-# Tracks the current session's behind value for the 'u' dismiss action.
+# Tracks the current session's behind value for the /dismiss slash command.
 _session_update_behind: int = 0
 
 
@@ -810,6 +812,35 @@ def _format_cwd(cwd: str, max_len: int) -> str:
         return candidate
     # Nothing fits the structured form; tail-truncate raw
     return "…" + cwd[-(max(1, max_len) - 1):]
+
+
+_MIN_RIGHT_COL_WIDTH = 32  # minimum chars needed by the right info column
+
+
+def _measure_plain_width(markup: str) -> int:
+    """Max plain-text line length after stripping Rich markup."""
+    try:
+        plain = Text.from_markup(markup).plain
+    except Exception:
+        plain = markup
+    return max((len(ln) for ln in plain.splitlines()), default=0)
+
+
+def _select_banner_hero(console_width: int) -> tuple[str, int]:
+    """Return (hero_markup, measured_width) for the widest variant that fits."""
+    try:
+        _, hero_w = get_cached_hero_width()
+        hero_markup = resolve_banner_hero_assets()[0]
+    except Exception:
+        hero_w = 30
+        hero_markup = HERMES_CADUCEUS
+    if hero_w <= console_width - _MIN_RIGHT_COL_WIDTH:
+        return hero_markup, hero_w
+    for art in [COMPACT_BANNER, BANNER_MINI]:
+        w = _measure_plain_width(art)
+        if w <= console_width - _MIN_RIGHT_COL_WIDTH:
+            return art, w
+    return BANNER_TEXT_FALLBACK, _measure_plain_width(BANNER_TEXT_FALLBACK)
 
 
 def build_welcome_banner(console: Console, model: str, cwd: str,
@@ -885,9 +916,9 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
 
     layout_table = Table.grid(padding=(0, 2))
     try:
-        _, _hero_width = get_cached_hero_width()
+        _hero_markup, _hero_width = _select_banner_hero(console.width)
     except Exception:
-        _hero_width = 30
+        _hero_markup, _hero_width = HERMES_CADUCEUS, 30
     layout_table.add_column("left", justify="left", width=_hero_width, no_wrap=True)
     layout_table.add_column("right", justify="left")
 
@@ -904,14 +935,7 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
     elif hero_text:
         left_top.extend([Text(""), render_banner_hero_text(hero_text), Text("")])
     elif print_hero:
-        try:
-            from hermes_cli.skin_engine import get_active_skin
-            _bskin = get_active_skin()
-            _hero = _bskin.banner_hero if hasattr(_bskin, 'banner_hero') and _bskin.banner_hero else HERMES_CADUCEUS
-        except Exception:
-            logger.debug("hero resolution failed", exc_info=True)
-            _hero = HERMES_CADUCEUS
-        left_top.extend([Text(""), render_banner_hero_text(_hero), Text("")])
+        left_top.extend([Text(""), render_banner_hero_text(_hero_markup), Text("")])
     model_short = model.split("/")[-1] if "/" in model else model
     if model_short.endswith(".gguf"):
         model_short = model_short[:-5]
@@ -1050,6 +1074,12 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
             skill_names = sorted(skills_by_category[category])
             skills_str = _format_skill_list(skill_names)
             right_lines.append(f"[dim {dim}]{category}:[/] [{text}]{skills_str}[/]")
+        _any_overflow = any(
+            "…+" in _format_skill_list(sorted(skills_by_category[cat]))
+            for cat in skills_by_category
+        )
+        if _any_overflow:
+            right_lines.append(f"[dim {dim}]  ↳ press ? for full skill index[/]")
     else:
         right_lines.append(f"[dim {dim}]No skills installed[/]")
 
