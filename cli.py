@@ -32,7 +32,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime
 from dataclasses import dataclass
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -2273,10 +2273,39 @@ def save_config_value(key_path: str, value: any) -> bool:
 # HermesCLI Class
 # ============================================================================
 
+class _CumulativeCollapser:
+    """Normalizes cumulative-snapshot streams to delta-only at the raw-text level."""
+
+    def __init__(self, mode: Literal["delta", "cumulative"]) -> None:
+        self._mode = mode
+        self._last_emit: str = ""
+
+    def normalize(self, raw_chunk: str) -> str:
+        if self._mode == "delta":
+            return raw_chunk
+        # cumulative: emit only the suffix new since last chunk
+        if raw_chunk.startswith(self._last_emit):
+            delta = raw_chunk[len(self._last_emit):]
+            self._last_emit = raw_chunk
+            return delta
+        # provider broke the cumulative contract mid-stream
+        logger.warning(
+            "stream_mode=cumulative but chunk does not extend prior emit; "
+            "resetting state. prior_len=%d new_len=%d",
+            len(self._last_emit), len(raw_chunk),
+        )
+        self._last_emit = raw_chunk
+        return raw_chunk
+
+    def reset(self) -> None:
+        """Call at turn boundaries to clear accumulated state."""
+        self._last_emit = ""
+
+
 class HermesCLI:
     """
     Interactive CLI for the Hermes Agent.
-    
+
     Provides a REPL interface with rich formatting, command history,
     and tool execution capabilities.
     """
@@ -2444,6 +2473,9 @@ class HermesCLI:
             _ump_last_lines = 2
         self.user_message_preview_first_lines = max(1, _ump_first_lines)
         self.user_message_preview_last_lines = max(0, _ump_last_lines)
+
+        # Cumulative-snapshot normalizer (lazy init; reset on provider switch)
+        self._collapser: Optional[_CumulativeCollapser] = None
 
         # Streaming display state
         self._stream_buf = ""        # Partial line buffer for line-buffered rendering
@@ -3574,6 +3606,20 @@ class HermesCLI:
                 self._deferred_content = ""
                 self._emit_stream_text(deferred)
 
+    def _get_or_create_collapser(self) -> "_CumulativeCollapser":
+        if self._collapser is None:
+            from hermes_cli.providers import STREAM_MODES  # deferred to avoid circular import at module load
+            provider_id = self.provider or ""
+            mode = STREAM_MODES.get(provider_id, "delta")
+            if provider_id not in STREAM_MODES:
+                logger.warning(
+                    "Provider %r not in STREAM_MODES; defaulting to delta. "
+                    "Add it to hermes_cli/providers.py STREAM_MODES.",
+                    provider_id,
+                )
+            self._collapser = _CumulativeCollapser(mode)
+        return self._collapser
+
     def _stream_delta(self, text) -> None:
         """Line-buffered streaming callback for real-time token rendering.
 
@@ -3596,6 +3642,10 @@ class HermesCLI:
             return
         if not text:
             return
+
+        text = self._get_or_create_collapser().normalize(text)
+        if not text:
+            return  # idempotent re-emit or pure prefix; nothing new
 
         self._stream_started = True
         if not hasattr(self, "_stream_start_time") or self._stream_start_time is None:
@@ -4036,6 +4086,8 @@ class HermesCLI:
                 self._reasoning_code_hl = _CodeBlockHL()
             else:
                 self._reasoning_code_hl.reset()
+        if self._collapser is not None:
+            self._collapser.reset()
 
     def _slow_command_status(self, command: str) -> str:
         """Return a user-facing status message for slower slash commands."""
@@ -4210,6 +4262,7 @@ class HermesCLI:
             or resolved_acp_args != self.acp_args
         )
         self.provider = resolved_provider
+        self._collapser = None  # force re-creation with new provider's stream mode
         self.api_mode = resolved_api_mode
         self.acp_command = resolved_acp_command
         self.acp_args = resolved_acp_args
@@ -8072,6 +8125,7 @@ class HermesCLI:
         old_model = self.model
         self.model = result.new_model
         self.provider = result.target_provider
+        self._collapser = None  # force re-creation with new provider's stream mode
         self.requested_provider = result.target_provider
         if result.api_key:
             self.api_key = result.api_key
@@ -8295,6 +8349,7 @@ class HermesCLI:
         old_model = self.model
         self.model = result.new_model
         self.provider = result.target_provider
+        self._collapser = None  # force re-creation with new provider's stream mode
         self.requested_provider = result.target_provider
         if result.api_key:
             self.api_key = result.api_key

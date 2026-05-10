@@ -31,7 +31,7 @@ import re
 import threading
 import time as _time
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Literal
+from typing import TYPE_CHECKING, Any, Callable, Literal, Optional
 
 from rich.cells import cell_len
 from rich.text import Text
@@ -727,6 +727,9 @@ class ResponseFlowEngine:
         # (rich_text, plain) — stashed ATX heading awaiting possible rule merge
         # String-quoted because response_flow.py has no `from __future__ import annotations`
         # and Text is imported under TYPE_CHECKING.
+        # SCP-2: cumulative-prefix defensive guard (belt + braces behind SCP-1 normalizer)
+        self._guard_last_plain: Optional[str] = None  # None = not yet armed this turn
+        self._guard_tracking: bool = False               # True once a prefix extension observed
 
     def _reset_fence_state(self) -> None:
         """Drop fence-timer + per-fence config. Idempotent. Safe from any state."""
@@ -796,6 +799,8 @@ class ResponseFlowEngine:
         self._log_texts.clear()
         self._log_plains.clear()
         self._last_prose_idx = None
+        self._guard_last_plain = None
+        self._guard_tracking = False
 
     def _commit_to_log(self, rich_text: "Text", plain: str) -> None:
         """R-B1 primary commit: write to prose log AND record in parallel tracking.
@@ -840,8 +845,71 @@ class ResponseFlowEngine:
                     len(self._log_texts),
                 )
 
+    def _guard_cumulative_prefix(self, plain: str) -> Optional[str]:
+        """SCP-2 defensive guard. Returns text to commit (possibly stripped), or None to drop.
+
+        Tracking-mode state machine: only collapses after an actual prefix extension
+        is observed in this turn, to avoid false positives on independent lines.
+
+        Invariant: _guard_last_plain holds the FULL cumulative string (not the emitted delta).
+        """
+        last = self._guard_last_plain
+
+        if last is None:
+            self._guard_last_plain = plain
+            return plain  # first commit this turn; pass through and arm baseline
+
+        if plain.startswith(last) and len(plain) > len(last):
+            # Forward extension → enter tracking mode.
+            tail = plain[len(last):]
+            _log.debug(
+                "SCP-2: cumulative extension; prior_len=%d full_len=%d tail_len=%d",
+                len(last), len(plain), len(tail),
+            )
+            self._guard_tracking = True
+            self._guard_last_plain = plain   # track full cumulative string, not the tail
+            return tail
+
+        if plain == last:
+            if self._guard_tracking:
+                _log.debug("SCP-2: dropping idempotent re-emit; len=%d", len(plain))
+                return None
+            self._guard_last_plain = plain
+            return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
+                          # pass through unconditionally. This is intentional: suppressing exact
+                          # repeats when not tracking would cause false-positive drops on lines
+                          # like horizontal rules that legitimately recur.
+
+        if last.startswith(plain) and len(plain) < len(last) and self._guard_tracking:
+            # Backward slide while tracking → artifact, drop.
+            # Do NOT update _guard_last_plain here: the baseline must remain at the
+            # prior committed full-length string so subsequent forward extensions are
+            # computed correctly.
+            _log.debug(
+                "SCP-2: dropping backward-prefix slide; committed_len=%d incoming_len=%d",
+                len(last), len(plain),
+            )
+            return None
+
+        # Non-prefix line: exit tracking mode, reset baseline.
+        self._guard_tracking = False
+        self._guard_last_plain = plain
+        return plain
+
     def _write_prose(self, rich_text: "Text", plain: str) -> None:
         """Write a prose line and optionally fire the prose callback."""
+        guarded = self._guard_cumulative_prefix(plain)
+        if guarded is None:
+            return
+        if guarded is not plain:
+            # Prefix-stripped: slice rich_text to preserve style spans.
+            # offset = chars stripped; rich.text.Text[n:] preserves all spans.
+            # Identity check is correct: _guard_cumulative_prefix returns the exact
+            # `plain` argument object (not a copy) in all pass-through cases; it only
+            # returns a different object (the tail) when stripping occurred.
+            offset = len(plain) - len(guarded)
+            rich_text = rich_text[offset:]
+            plain = guarded
         # Bug-1 debug: detect repeated lines emitted in the same turn.
         if plain.strip():
             prev = getattr(self, "_last_prose_plain", None)
@@ -1493,6 +1561,7 @@ class ResponseFlowEngine:
             self._log_plains.append(plain)
             self._logical_index += 1
             self._last_prose_idx = self._logical_index - 1
+            self._guard_last_plain = plain  # keep SCP-2 baseline current; do NOT touch _guard_tracking
 
         if self._prose_callback is not None and plain.strip():
             try:
@@ -1625,6 +1694,8 @@ class ResponseFlowEngine:
         self._emitted_media_urls.clear()
         self._emoji_mounts = 0
         self._last_prose_plain = None  # reset per-turn; avoids cross-turn DOUBLE-EMIT false-positives
+        self._guard_last_plain = None
+        self._guard_tracking = False
 
     def _mount_sources_bar(self) -> None:
         """Mount SourcesBar below the panel after the next refresh."""
