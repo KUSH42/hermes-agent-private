@@ -578,7 +578,7 @@ UserMessagePanel.--browse-focused {
 
 /* Turn boundary — accent rail ties top+left visually into one speaker block */
 UserMessagePanel {
-    border-top: hkey $user-accent 60%;
+    border-top: hkey $accent 60%;
 }
 /* Browse-mode promotion */
 HermesApp.--browse-active UserMessagePanel {
