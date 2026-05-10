@@ -82,12 +82,12 @@ class ToolEntry:
     __slots__ = (
         "name", "toolset", "schema", "handler", "check_fn",
         "requires_env", "is_async", "description", "icon", "ascii_icon",
-        "max_result_size_chars",
+        "max_result_size_chars", "dynamic_schema_overrides",
     )
 
     def __init__(self, name, toolset, schema, handler, check_fn,
                  requires_env, is_async, description, icon, ascii_icon,
-                 max_result_size_chars=None):
+                 max_result_size_chars=None, dynamic_schema_overrides=None):
         self.name = name
         self.toolset = toolset
         self.schema = schema
@@ -99,6 +99,7 @@ class ToolEntry:
         self.icon = icon
         self.ascii_icon = ascii_icon
         self.max_result_size_chars = max_result_size_chars
+        self.dynamic_schema_overrides = dynamic_schema_overrides
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +268,7 @@ class ToolRegistry:
         icon: str = "",
         emoji: str = "",          # accepted but ignored (legacy)
         max_result_size_chars: int | float | None = None,
+        dynamic_schema_overrides: Callable | None = None,
     ):
         """Register a tool.  Called at module-import time by each tool file."""
         with self._lock:
@@ -305,6 +307,7 @@ class ToolRegistry:
                 icon=icon or get_default_tool_icon(name, default=""),
                 ascii_icon=get_ascii_tool_icon(name, default="*"),
                 max_result_size_chars=max_result_size_chars,
+                dynamic_schema_overrides=dynamic_schema_overrides,
             )
             if check_fn and toolset not in self._toolset_checks:
                 self._toolset_checks[toolset] = check_fn
@@ -370,6 +373,12 @@ class ToolRegistry:
                     continue
             # Ensure schema always has a "name" field — use entry.name as fallback
             schema_with_name = {**entry.schema, "name": entry.name}
+            if entry.dynamic_schema_overrides:
+                try:
+                    overrides = entry.dynamic_schema_overrides()
+                    schema_with_name = {**schema_with_name, **overrides}
+                except Exception:
+                    logger.exception("dynamic_schema_overrides failed for tool %s", name)
             result.append({"type": "function", "function": schema_with_name})
         return result
 
