@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from utils import base_url_host_matches, base_url_hostname
 
@@ -199,6 +199,47 @@ HERMES_OVERLAYS: Dict[str, HermesOverlay] = {
         transport="bedrock_converse",
         auth_type="aws_sdk",
     ),
+}
+
+
+# Maps canonical provider overlay key → whether the provider streams deltas or cumulative
+# snapshots. Lookup: STREAM_MODES.get(self.provider, "delta").
+# ONLY add canonical keys from HERMES_OVERLAYS — not aliases (aliases are resolved before
+# self.provider is set). Mark as "cumulative" only when CONFIRMED.
+# When adding a new provider to HERMES_OVERLAYS, add it here too (default: "delta").
+STREAM_MODES: Dict[str, Literal["delta", "cumulative"]] = {
+    "anthropic":           "delta",
+    "openrouter":          "delta",
+    "nous":                "delta",
+    "openai-codex":        "delta",
+    "qwen-oauth":          "delta",
+    "google-gemini-cli":   "delta",
+    "lmstudio":            "delta",
+    "copilot-acp":         "delta",
+    "github-copilot":      "delta",
+    "zai":                 "delta",
+    "kimi-for-coding":     "cumulative",  # confirmed: api.kimi.com/coding endpoint
+    "stepfun":             "delta",
+    "minimax":             "delta",
+    "minimax-oauth":       "delta",
+    "minimax-cn":          "delta",
+    "deepseek":            "delta",
+    "alibaba":             "delta",
+    "alibaba-coding-plan": "delta",
+    "vercel":              "delta",
+    "opencode":            "delta",
+    "opencode-go":         "delta",
+    "kilo":                "delta",
+    "huggingface":         "delta",
+    "xai":                 "delta",
+    "nvidia":              "delta",
+    "xiaomi":              "delta",
+    "tencent-tokenhub":    "delta",
+    "arcee":               "delta",
+    "gmi":                 "delta",
+    "ollama-cloud":        "delta",
+    "azure-foundry":       "delta",
+    "bedrock":             "delta",
 }
 
 
