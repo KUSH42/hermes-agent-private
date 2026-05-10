@@ -37,6 +37,7 @@ class StartupBannerWidget(Static):
     BINDINGS = [
         Binding("escape", "skip_tte", "Skip", show=False),
         Binding("s", "skip_tte", "Skip", show=False),
+        Binding("question_mark", "open_skill_picker", "Skill index", show=False),
     ]
 
     def __init__(self, **kwargs: Any) -> None:
@@ -54,6 +55,10 @@ class StartupBannerWidget(Static):
     def action_skip_tte(self) -> None:
         STARTUP_TTE_SKIP.set()
         self.refresh()
+
+    def action_open_skill_picker(self) -> None:
+        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
+        self.app.push_screen(SkillPickerOverlay())
 
     def set_frame(self, rich_text: Text) -> None:
         # Always layout=True: animation frames are the same size as each other
