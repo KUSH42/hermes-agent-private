@@ -367,8 +367,8 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except Exception:
             _log.debug("_populate_provider_list: import failed", exc_info=True)
             return
-        providers = self._provider_list_cache
-        if providers is None:
+        cached = self._provider_list_cache
+        if cached is None:
             # Cache miss: prefetch not done yet — fall back to synchronous call.
             # This is intentional degraded behaviour on first open before the
             # prefetch worker finishes; subsequent opens hit the cache.
@@ -377,6 +377,8 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             except Exception:
                 _log.warning("_populate_provider_list: list_available_providers() failed", exc_info=True)
                 providers = []
+        else:
+            providers = list(cached)  # copy — do not mutate the shared cache
         active_norm = normalize_provider(active_provider)
         # Ensure active provider appears even if not in list
         slugs = [p["id"] for p in providers]
@@ -386,8 +388,12 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         try:
             ol = self.query_one("#co-provider-list", OptionList)
             ol.clear_options()
+            seen: set[str] = set()
             for p in providers:
                 pid = p["id"]
+                if pid in seen:
+                    continue
+                seen.add(pid)
                 label = p.get("label") or pid
                 auth_mark = " ✓" if p.get("authenticated") else ""
                 marker = "● " if pid == active_norm else "  "
