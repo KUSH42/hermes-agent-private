@@ -747,6 +747,7 @@ class HermesApp(App):
         self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # ~7Hz — smooth enough, 30% less event-loop pressure vs 10Hz
         self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)
         self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)
+        self._metrics_h = self.set_interval(0.1, self._refresh_live_response_metrics)  # 10Hz for smooth elapsed display
         # Restore FPS HUD state from config (runtime toggle overrides this)
         if _fps_hud_enabled():
             self.fps_hud_visible = True

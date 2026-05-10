@@ -240,7 +240,7 @@ class SpinnerService(AppService):
     # --- Session / response timers ---
 
     def tick_duration(self) -> None:
-        """Run 1-Hz diagnostics and refresh live response metrics."""
+        """Run 1-Hz diagnostics."""
         import time as _t
         app = self.app
         _t0 = _t.perf_counter()
@@ -250,7 +250,6 @@ class SpinnerService(AppService):
             app._worker_watcher.tick()
         from hermes_cli.tui.perf import _queue_probe
         _queue_probe.tick(app._output_queue)
-        app._refresh_live_response_metrics()
         _dt = (_t.perf_counter() - _t0) * 1000
         if _dt > 16:
             _log_lag(f"_tick_duration took {_dt:.1f}ms")
