@@ -2221,8 +2221,50 @@ class HermesApp(App):
             is_error=is_error,
         )
 
+    def start_tool_call(self, tool_call_id: str, tool_name: str, args: "Any") -> None:
+        return self._svc_tools.start_tool_call(tool_call_id, tool_name, args)
+
+    def append_tool_output(self, tool_call_id: str, line: str) -> None:
+        return self._svc_tools.append_tool_output(tool_call_id, line)
+
+    def complete_tool_call(
+        self,
+        tool_call_id: str,
+        tool_name: str,
+        args: "Any",
+        raw_result: str,
+        *,
+        is_error: bool,
+        summary: "Any | None",
+        diff_lines: "Any | None" = None,
+        header_stats: "Any | None" = None,
+        result_lines: "Any | None" = None,
+        duration: "str | None" = None,
+    ) -> None:
+        return self._svc_tools.complete_tool_call(
+            tool_call_id, tool_name, args, raw_result,
+            is_error=is_error, summary=summary,
+            diff_lines=diff_lines, header_stats=header_stats,
+            result_lines=result_lines, duration=duration,
+        )
+
+    def cancel_tool_call(
+        self,
+        tool_call_id: "str | None" = None,
+        gen_index: "int | None" = None,
+    ) -> None:
+        return self._svc_tools.cancel_tool_call(tool_call_id=tool_call_id, gen_index=gen_index)
+
     def open_streaming_tool_block(self, tool_call_id: str, label: str, tool_name: "str | None" = None) -> None:
         return self._svc_tools.open_streaming_tool_block(tool_call_id, label, tool_name=tool_name)
+
+    def open_tool_generation(self, gen_index: int, tool_name: str) -> None:
+        return self._svc_tools.open_tool_generation(gen_index, tool_name)
+
+    def append_generation_args_delta(
+        self, gen_index: int, tool_name: str, delta: str, accumulated: str
+    ) -> None:
+        return self._svc_tools.append_generation_args_delta(gen_index, tool_name, delta, accumulated)
 
     def append_streaming_line(self, tool_call_id: str, line: str) -> None:
         return self._svc_tools.append_streaming_line(tool_call_id, line)
@@ -2418,8 +2460,13 @@ class HermesApp(App):
     def _populate_slash_commands(self) -> None:
         return self._svc_theme.populate_slash_commands()
 
-    def _flash_hint(self, text: str, duration: float = 1.5) -> None:
-        self.feedback.flash("hint-bar", text, duration=duration)
+    def _flash_hint(self, text: str, duration: float = 1.5, *, key: "str | None" = None, priority: int = 0) -> None:
+        kwargs: dict = {"duration": duration}
+        if key is not None:
+            kwargs["key"] = key
+        if priority:
+            kwargs["priority"] = priority
+        self.feedback.flash("hint-bar", text, **kwargs)
 
     def set_status_error(self, msg: str, auto_clear_s: float = 0.0) -> None:
         return self._svc_theme.set_status_error(msg, auto_clear_s)

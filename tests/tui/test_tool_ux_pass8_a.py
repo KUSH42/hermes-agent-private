@@ -64,27 +64,23 @@ class TestA1BindingConflictResolved:
 
 class TestA2TailFollowHint:
     def test_streaming_hint_in_source(self):
-        """_build_hint_text source must include streaming check + tail hint."""
+        """_collect_hints source must include streaming check + tail hint."""
         import inspect
-        from hermes_cli.tui.tool_panel import ToolPanel
-        src = inspect.getsource(ToolPanel._build_hint_text)
-        assert "_completed" in src, "_build_hint_text must check _block._completed for streaming"
-        assert "tail" in src, "_build_hint_text must include 'tail' label for f hint"
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        src = inspect.getsource(_ToolPanelActionsMixin._collect_hints)
+        assert "_completed" in src, "_collect_hints must check _block._completed for streaming"
+        assert "tail" in src, "_collect_hints must include 'tail' label for f hint"
 
     def test_f_key_hint_conditional_on_streaming(self):
-        """The 'f' tail hint must be gated by an _block_streaming conditional."""
+        """The 'f' tail hint must be gated by a _block_streaming conditional in _collect_hints."""
         import inspect
-        from hermes_cli.tui.tool_panel import ToolPanel
-        src = inspect.getsource(ToolPanel._build_hint_text)
-        # _block_streaming must exist
-        assert "_block_streaming" in src, "_build_hint_text must use _block_streaming flag"
-        # The append for ("f", ...) with "tail" must exist inside a block_streaming if
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        src = inspect.getsource(_ToolPanelActionsMixin._collect_hints)
+        assert "_block_streaming" in src, "_collect_hints must use _block_streaming flag"
         assert 'if _block_streaming' in src, (
-            "_build_hint_text must have 'if _block_streaming' conditional"
+            "_collect_hints must have 'if _block_streaming' conditional"
         )
-        # Find if the tail append is under the if _block_streaming block
         streaming_if_idx = src.index("if _block_streaming")
-        # The ("f", ..., "tail") append must appear after the if block_streaming
         f_tail_idx = src.find('"tail"')
         if f_tail_idx == -1:
             f_tail_idx = src.find("'tail'")
@@ -93,16 +89,14 @@ class TestA2TailFollowHint:
         )
 
     def test_tail_hint_not_shown_unconditionally(self):
-        """tail hint must not appear outside a conditional block."""
+        """tail hint must not appear outside a conditional block in _collect_hints."""
         import inspect
-        from hermes_cli.tui.tool_panel import ToolPanel
-        src = inspect.getsource(ToolPanel._build_hint_text)
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        src = inspect.getsource(_ToolPanelActionsMixin._collect_hints)
         # 'tail' must be inside an if block referencing _block_streaming
         lines = src.split("\n")
-        tail_lines = [l for l in lines if "tail" in l and "hints.append" in l]
-        for line in tail_lines:
-            # The line itself might not have the if, but verify _block_streaming appears before it
-            assert len(tail_lines) > 0, "tail hint must be in _build_hint_text"
+        tail_lines = [l for l in lines if '"tail"' in l or "'tail'" in l]
+        assert len(tail_lines) > 0, "tail hint must be in _collect_hints"
 
 
 # ---------------------------------------------------------------------------
@@ -173,16 +167,15 @@ class TestA3CopyErrFallback:
         app_mock._copy_text_with_hint.assert_not_called()
 
     def test_hint_includes_e_check_in_source(self):
-        """_build_hint_text must check copy_err action payload for e hint visibility."""
+        """_collect_hints must check copy_err action payload for e hint visibility."""
         import inspect
-        from hermes_cli.tui.tool_panel import ToolPanel
-        src = inspect.getsource(ToolPanel._build_hint_text)
-        # Should check copy_err kind in actions
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        src = inspect.getsource(_ToolPanelActionsMixin._collect_hints)
         assert "copy_err" in src, (
-            "_build_hint_text must check for copy_err action when deciding e hint visibility"
+            "_collect_hints must check for copy_err action when deciding e hint visibility"
         )
         assert "stderr" in src.lower() or "stderr_tail" in src, (
-            "_build_hint_text must reference stderr_tail or stderr for e hint"
+            "_collect_hints must reference stderr_tail or stderr for e hint"
         )
 
 

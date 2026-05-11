@@ -496,46 +496,9 @@ class _ToolPanelActionsMixin:
         narrow = width < 50
 
         rs = self._result_summary_v4  # type: ignore[attr-defined]
-        _block_streaming = (
-            hasattr(self._block, "_completed") and  # type: ignore[attr-defined]
-            not self._block._completed  # type: ignore[attr-defined]
-        )
-
-        primary: list[tuple[str, str]] = []
-        if _block_streaming:
-            primary.append(("Enter", "follow"))
-        elif rs is not None and rs.is_error:
-            primary.append(("Enter", "toggle"))
-            primary.append(("x", "dismiss"))
-        else:
-            primary.append(("Enter", "toggle"))
-            primary.append(("c", "copy"))
-
-        contextual: list[tuple[str, str]] = []
-        if _block_streaming:
-            contextual.append(("f", "tail"))
-        bar = self._get_omission_bar()
-        if bar is not None:
-            contextual.append(("*", "all"))
-        if rs is not None:
-            has_copy_err = rs.stderr_tail or any(
-                a.kind == "copy_err" and a.payload for a in (rs.actions or ())
-            )
-            if has_copy_err:
-                contextual.append(("e", "stderr"))
-            if self._result_paths_for_action():
-                contextual.append(("o", "open"))
-            has_urls = any(a.kind == "url" for a in (rs.artifacts or ()))
-            if has_urls:
-                contextual.append(("u", "urls"))
-            has_edit = any(a.kind == "edit_cmd" and a.payload for a in (rs.actions or ()))
-            if has_edit:
-                contextual.append(("E", "edit"))
-            if rs.is_error and not any(h[0] == "Enter" and h[1] == "retry" for h in primary):
-                contextual.insert(0, ("r", "retry"))
-
         _power_keys_exist = bool(rs is not None)
 
+        primary, contextual = self._collect_hints()
         primary = primary[:2]
         shown = list(primary)
         if not narrow:

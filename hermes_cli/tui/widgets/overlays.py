@@ -276,7 +276,7 @@ def _km_render_sections(
     """
     lines: list[str] = [
         f"[bold]Hermes  Keyboard Reference[/bold]"
-        f"{'':>{width - 43}}[dim]\\[F1][/dim] close",
+        f"{'':>{max(0, width - 43)}}[dim]\\[F1][/dim] close",
         "─" * min(width - 4, 61),
         "",
     ]
