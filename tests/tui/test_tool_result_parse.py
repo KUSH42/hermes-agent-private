@@ -56,3 +56,42 @@ def test_search_result_v4_json_empty_web_array():
     payload = json.dumps({"success": True, "data": {"web": []}})
     result = search_result_v4(_make_search_ctx(payload))
     assert result is not None
+
+
+# ---------------------------------------------------------------------------
+# AFF-1.A — web_result_v4 open_url gating
+# ---------------------------------------------------------------------------
+
+
+def _make_web_ctx(raw, name="browser_scroll"):
+    from hermes_cli.tui.tool_result_parse import ParseContext, ToolStart, ToolComplete
+    from hermes_cli.tui.tool_category import spec_for
+    return ParseContext(
+        complete=ToolComplete(name=name, raw_result=raw),
+        start=ToolStart(name=name, args={}),
+        spec=spec_for(name),
+    )
+
+
+def test_web_result_open_url_hidden_when_no_url_in_body():
+    """open_url action must not appear when body has no http(s):// token."""
+    from hermes_cli.tui.tool_result_parse import web_result_v4
+    ctx = _make_web_ctx('{"success":true}')
+    summary = web_result_v4(ctx)
+    assert "open_url" not in {a.kind for a in summary.actions}
+
+
+def test_web_result_open_url_shown_when_url_present():
+    """open_url action must appear when body contains a URL."""
+    from hermes_cli.tui.tool_result_parse import web_result_v4
+    ctx = _make_web_ctx('loaded https://example.com')
+    summary = web_result_v4(ctx)
+    assert "open_url" in {a.kind for a in summary.actions}
+
+
+def test_web_result_copy_body_always_present():
+    """copy_body action must always be present regardless of body content."""
+    from hermes_cli.tui.tool_result_parse import web_result_v4
+    ctx = _make_web_ctx('')
+    summary = web_result_v4(ctx)
+    assert "copy_body" in {a.kind for a in summary.actions}

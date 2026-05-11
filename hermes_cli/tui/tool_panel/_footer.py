@@ -413,6 +413,7 @@ class FooterPane(Widget):
         height: 1;
         layout: horizontal;
         display: none;
+        padding-left: 2;   /* indent to match body text column */
     }
     /* visibility now gated by ToolPanel:focus-within (see hermes.tcss) */
     FooterPane > .action-row > .--action-chip {
