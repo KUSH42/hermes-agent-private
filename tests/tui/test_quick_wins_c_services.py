@@ -124,27 +124,30 @@ class TestSC2StallReducedMotion:
             _tool_icon_error=False,
         )
 
-    def _run_stall_toggle(self, header: Any, reduced_motion: bool, stalled: bool) -> None:
-        """Run the exact toggle logic added to _streaming.py (SC-2)."""
-        if stalled and not header._pulse_paused:
+    def _run_stall_toggle(self, header: Any, reduced_motion: bool, stall_level: Any) -> None:
+        """Run the exact toggle logic from _streaming.py step 4 (SC-2)."""
+        from hermes_cli.tui.streaming_microcopy import StallLevel
+        if stall_level != StallLevel.NONE and not header._pulse_paused:
             header._pulse_paused = True
             if reduced_motion:
                 header._stall_glyph_active = True
-        elif not stalled and header._pulse_paused:
+        elif stall_level == StallLevel.NONE and header._pulse_paused:
             header._pulse_paused = False
             header._stall_glyph_active = False
 
     def test_stall_reduced_motion_sets_stall_glyph(self) -> None:
         """Under reduced_motion=True, entering stall sets _stall_glyph_active=True."""
+        from hermes_cli.tui.streaming_microcopy import StallLevel
         header = self._make_header()
-        self._run_stall_toggle(header, reduced_motion=True, stalled=True)
+        self._run_stall_toggle(header, reduced_motion=True, stall_level=StallLevel.SOFT)
         assert header._stall_glyph_active is True
         assert header._pulse_paused is True
 
     def test_stall_full_motion_only_pauses_pulse(self) -> None:
         """Under reduced_motion=False, entering stall only pauses pulse — no ◌ glyph."""
+        from hermes_cli.tui.streaming_microcopy import StallLevel
         header = self._make_header()
-        self._run_stall_toggle(header, reduced_motion=False, stalled=True)
+        self._run_stall_toggle(header, reduced_motion=False, stall_level=StallLevel.SOFT)
         assert header._stall_glyph_active is False
         assert header._pulse_paused is True
 

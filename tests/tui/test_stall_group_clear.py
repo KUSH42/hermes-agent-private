@@ -114,32 +114,11 @@ class TestAbandonment:
         block._header._pulse_stop.assert_called_once()
 
     def test_stalled_calc_gated_by_abandoned(self):
-        """When _abandoned=True the stalled flag must evaluate False even with old last_line_time."""
-        # Directly evaluate the stalled expression from _update_microcopy.
-        # When _abandoned=True the `not self._abandoned` clause short-circuits to False.
-        now = time.monotonic()
-        # Simulate a block that would normally be stalled (>5s since last line)
-        completed = False
-        abandoned = True
-        last_line_time = now - 10.0  # 10s since last line — past 5s threshold
-
-        stalled = (
-            not completed
-            and not abandoned
-            and last_line_time > 0.0
-            and (time.monotonic() - last_line_time) > 5.0
-        )
-        assert stalled is False, "stalled must be False when abandoned=True"
-
-        # Confirm the guard is the _abandoned flag specifically (not completed)
-        stalled_without_abandon_gate = (
-            not completed
-            and last_line_time > 0.0
-            and (time.monotonic() - last_line_time) > 5.0
-        )
-        assert stalled_without_abandon_gate is True, (
-            "Without abandoned gate, stalled should be True (confirming the gate matters)"
-        )
+        """When _abandoned=True, elapsed_since_line is forced to 0.0 → StallLevel.NONE."""
+        from hermes_cli.tui.stall_level import StallLevel, _stall_level_for
+        # The abandoned guard in step 1 of _update_microcopy forces elapsed to 0.0.
+        elapsed_since_line = 0.0   # abandoned=True → else branch
+        assert _stall_level_for(elapsed_since_line) == StallLevel.NONE
 
     def test_multiple_children_abandoned(self):
         blocks = [_make_block() for _ in range(3)]

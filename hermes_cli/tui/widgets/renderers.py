@@ -1032,7 +1032,7 @@ class TitledRule(PulseMixin, Widget):
             warn_color = v.get("status-warn-color", "#FFA726")
             dim_color = v.get("primary-darken-3", glyph_idle)
             if agent_running:
-                state_suffix = Text(" ")
+                state_suffix = Text(" live ")
                 # R→L sweep: rightmost triangle peaks first (offset=0), then middle, then left
                 for phase_offset in (1 / 3, 2 / 3, 0.0):
                     t = pulse_phase_offset(self._pulse_tick, phase_offset, period=30)

@@ -287,6 +287,71 @@ class GroupHeader(Widget):
 
 
 # ---------------------------------------------------------------------------
+# CoalescedStallChip (STALL-CO-1)
+# ---------------------------------------------------------------------------
+
+
+class CoalescedStallChip(Widget):
+    """Single-row replacement for a run of stalled-zero-byte siblings.
+
+    Renders: ⚠ N× stalled  tool_a, tool_b, …
+    Click or Enter expands back to the original panels.
+    """
+
+    DEFAULT_CSS = """
+    CoalescedStallChip {
+        height: 1;
+        color: $warning;
+    }
+    CoalescedStallChip.--dead {
+        color: $error;
+    }
+    """
+    can_focus = True
+
+    def __init__(self, panels: list, *, dead: bool = False, **kwargs: object) -> None:
+        super().__init__(**kwargs)
+        self._original_panels = panels
+        self._dead = dead
+
+    def on_mount(self) -> None:
+        if self._dead:
+            self.add_class("--dead")
+
+    def render(self) -> Text:
+        n = len(self._original_panels)
+        names = ", ".join(
+            getattr(getattr(p, "_block", None), "_tool_name", "?") or "?"
+            for p in self._original_panels
+        )
+        label = "no response" if self._dead else "stalled"
+        glyph = "✕" if self._dead else "⚠"
+        t = Text()
+        t.append(f"{glyph} {n}× {label}  ", style="bold")
+        t.append(names, style="dim")
+        return t
+
+    def on_click(self) -> None:
+        self._expand()
+
+    def on_key(self, event: object) -> None:
+        key = getattr(event, "key", None)
+        if key == "enter":
+            self._expand()
+
+    def _expand(self) -> None:
+        parent = self.parent
+        if parent is None:
+            return
+        for panel in self._original_panels:
+            try:
+                parent.mount(panel, before=self)
+            except Exception:  # il-ex-1-exempt: mount may fail if panel already attached
+                _log.debug("CoalescedStallChip._expand: failed to re-mount panel", exc_info=True)
+        self.remove()
+
+
+# ---------------------------------------------------------------------------
 # ToolGroup
 # ---------------------------------------------------------------------------
 
@@ -642,6 +707,86 @@ class ToolGroup(Widget):
             _log.exception(
                 "ToolGroup._sweep_abandoned_children failed (group_id=%s)", self._group_id
             )
+        self._sweep_coalesce_run()
+
+    def on_streaming_tool_block_stall_level_changed(self, _: object) -> None:
+        """STALL-CO-1: bubble from StreamingToolBlock → coalesce stalled siblings."""
+        self._sweep_coalesce_run()
+
+    def _sweep_coalesce_run(self) -> None:
+        """Replace runs of ≥2 consecutive stalled-zero-byte children with a CoalescedStallChip."""
+        if self._body is None:
+            return
+        try:
+            from hermes_cli.tui.tool_panel import ToolPanel as _TP
+            from hermes_cli.tui.stall_level import StallLevel as _SL
+        except Exception:  # il-ex-1-exempt: optional import; coalesce silently suppressed
+            return
+        try:
+            self._do_sweep_coalesce(_TP, _SL)
+        except Exception:
+            _log.exception("ToolGroup._sweep_coalesce_run failed (group_id=%s)", self._group_id)
+
+    def _do_sweep_coalesce(self, _TP: type, _SL: type) -> None:
+        if self._body is None:
+            return
+        children = list(self._body.children)
+
+        def _coalescable(child: object) -> bool:
+            if not isinstance(child, _TP):
+                return False
+            block = getattr(child, "_block", None)
+            if block is None:
+                return False
+            return (
+                getattr(block, "_stall_level", _SL.NONE) >= _SL.SOFT
+                and getattr(block, "_bytes_received", 1) == 0
+                and not getattr(block, "_completed", True)
+            )
+
+        def _is_dead_run(panels: list) -> bool:
+            from hermes_cli.tui.stall_level import StallLevel
+            return all(
+                getattr(getattr(p, "_block", None), "_stall_level", StallLevel.NONE) >= StallLevel.DEAD
+                for p in panels
+            )
+
+        i = 0
+        while i < len(children):
+            child = children[i]
+            # Skip existing chips
+            if isinstance(child, CoalescedStallChip):
+                i += 1
+                continue
+            if not _coalescable(child):
+                i += 1
+                continue
+            # Extend the run
+            run_start = i
+            run = [child]
+            j = i + 1
+            while j < len(children):
+                c = children[j]
+                if isinstance(c, CoalescedStallChip):
+                    break
+                if _coalescable(c):
+                    run.append(c)
+                    j += 1
+                else:
+                    break
+            if len(run) < 2:
+                i += 1
+                continue
+            # Replace run with chip
+            dead = _is_dead_run(run)
+            chip = CoalescedStallChip(run, dead=dead)
+            first = run[0]
+            for panel in run:
+                panel.remove()
+            self._body.mount(chip, after=children[run_start - 1] if run_start > 0 else None)
+            # Recompute children list since DOM changed
+            children = list(self._body.children)
+            i = children.index(chip) + 1
 
 
 # ---------------------------------------------------------------------------

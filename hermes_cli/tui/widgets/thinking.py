@@ -923,7 +923,7 @@ _LabelLine   { height: 1;   width: 1fr; }
                 if self._last_token_time is not None
                 else 0.0
             )
-            stall_str = _stall_markup(elapsed_since_token >= STALL_THRESHOLD_S)
+            stall_str = _stall_markup(elapsed_since_token > STALL_THRESHOLD_S)
             return f"{prefix}… · {format_elapsed_short(elapsed)}{stall_str}"
         return self._base_label
 

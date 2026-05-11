@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 
 from rich.text import Text
 
+from hermes_cli.tui.stall_level import StallLevel
 from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line
 from hermes_cli.tui.tool_category import ToolCategory, ToolSpec
 from hermes_cli.tui.body_renderers._grammar import SkinColors
@@ -57,7 +58,7 @@ class TestSCT1MicrocopyStallSkin:
         state = _state(elapsed_s=3.0)
         colors = _skin(warning="#ff8800")
         result = microcopy_line(
-            spec, state, reduced_motion=True, stalled=True, colors=colors,
+            spec, state, reduced_motion=True, stall_level=StallLevel.SOFT, colors=colors,
         )
         assert isinstance(result, Text)
         # Walk spans, find one styled with #ff8800
@@ -69,7 +70,7 @@ class TestSCT1MicrocopyStallSkin:
         spec = _spec(ToolCategory.AGENT)
         state = _state(elapsed_s=3.0)
         result = microcopy_line(
-            spec, state, reduced_motion=True, stalled=True, colors=None,
+            spec, state, reduced_motion=True, stall_level=StallLevel.SOFT, colors=None,
         )
         assert isinstance(result, Text)
         styles = [str(span.style) for span in result.spans]
@@ -80,7 +81,7 @@ class TestSCT1MicrocopyStallSkin:
         spec = _spec(ToolCategory.SHELL)
         state = _state(lines_received=10, bytes_received=512, elapsed_s=3.0)
         with patch("hermes_cli.tui.constants.accessibility_mode", return_value=True):
-            result = microcopy_line(spec, state, stalled=True)
+            result = microcopy_line(spec, state, stall_level=StallLevel.SOFT)
         # MCC-1: microcopy_line always returns Text; check .plain for content
         assert isinstance(result, Text)
         assert "! stalled?" in result.plain
@@ -92,7 +93,7 @@ class TestSCT1MicrocopyStallSkin:
         state = _state(elapsed_s=3.0)
         colors = _skin(warning="#ff8800")
         result = microcopy_line(
-            spec, state, reduced_motion=True, stalled=False, colors=colors,
+            spec, state, reduced_motion=True, stall_level=StallLevel.NONE, colors=colors,
         )
         assert isinstance(result, Text)
         plain = result.plain
@@ -104,7 +105,7 @@ class TestSCT1MicrocopyStallSkin:
         """SHELL, stalled=False, colors=None → returns Text with expected plain content."""
         spec = _spec(ToolCategory.SHELL)
         state = _state(lines_received=42, bytes_received=2048)
-        result = microcopy_line(spec, state, stalled=False, colors=None)
+        result = microcopy_line(spec, state, stall_level=StallLevel.NONE, colors=None)
         # MCC-1: microcopy_line always returns Text (str fast-path removed)
         assert isinstance(result, Text)
         assert result.plain == "▸ 42 lines · 2.0kB"

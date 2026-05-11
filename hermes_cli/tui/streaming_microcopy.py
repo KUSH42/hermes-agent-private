@@ -8,11 +8,19 @@ from typing import TYPE_CHECKING
 from rich.text import Text
 
 from hermes_cli.tui.body_renderers._grammar import (
+    GLYPH_ERROR,
     GLYPH_META_SEP,
     GLYPH_WARNING,
     glyph as _glyph,
 )
 from hermes_cli.tui.tool_blocks._shared import _format_duration_v4
+from hermes_cli.tui.stall_level import (  # re-export for callers
+    StallLevel,
+    STALL_SOFT_THRESHOLD_S,
+    STALL_THRESHOLD_S,
+    STALL_DEAD_THRESHOLD_S,
+    _stall_level_for,
+)
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_category import ToolSpec
@@ -69,25 +77,37 @@ _VALUE_STYLE = ""
 _SEP_STYLE = "dim"
 _ELAPSED_STYLE = "dim"
 _STALL_STYLE = "bold yellow"
+_ERROR_STYLE = "bold #E06C75"   # DEAD-level fallback; matches _ERROR_FG_FALLBACK in _grammar.py
 
 
-STALL_THRESHOLD_S: float = 30.0
+_STALL_SUFFIX: dict[StallLevel, tuple[str, str, str]] = {
+    StallLevel.SOFT:   (GLYPH_WARNING, "stalled?",                     "warning"),
+    StallLevel.LIKELY: (GLYPH_WARNING, "likely failed — ^C to cancel",  "warning"),
+    StallLevel.DEAD:   (GLYPH_ERROR,   "no response (90s+)",            "error"),
+}
 
 
 def _stall_markup(stalled: bool) -> str:
-    """Return Rich-markup stall suffix string (empty when not stalled)."""
+    """Return Rich-markup stall suffix string (empty when not stalled).
+
+    Keeps bool signature — thinking.py is the only caller.
+    """
     if not stalled:
         return ""
     return " [bold yellow]◌[/bold yellow] [dim]stalled?[/dim]"
 
 
-def _stall_text(stalled: bool, colors: "SkinColors | None" = None) -> "Text | None":
-    if not stalled:
+def _stall_text(stall_level: "StallLevel", colors: "SkinColors | None" = None) -> "Text | None":
+    if stall_level == StallLevel.NONE:
         return None
-    warn_style = f"bold {colors.warning}" if colors is not None else _STALL_STYLE
-    warn_glyph = _glyph(GLYPH_WARNING)
+    entry = _STALL_SUFFIX[stall_level]
+    glyph_str = _glyph(entry[0])
+    if colors is not None:
+        style = f"bold {getattr(colors, entry[2])}"
+    else:
+        style = _ERROR_STYLE if stall_level == StallLevel.DEAD else _STALL_STYLE
     t = Text()
-    t.append(f" {warn_glyph} stalled?", style=warn_style)
+    t.append(f" {glyph_str} {entry[1]}", style=style)
     return t
 
 
@@ -95,6 +115,7 @@ def _microcopy_text(
     segments: list[tuple[str, str]],
     elapsed_s: float,
     stall: "Text | None",
+    header_has_timer: bool = True,
 ) -> Text:
     _SEP = _glyph(GLYPH_META_SEP)
     t = Text()
@@ -103,7 +124,7 @@ def _microcopy_text(
         if i > 0:
             t.append(f" {_SEP} ", style=_SEP_STYLE)
         t.append(frag, style=style)
-    if elapsed_s > 2.0:
+    if elapsed_s > 2.0 and not header_has_timer:
         t.append(f" {_SEP} ", style=_SEP_STYLE)
         t.append(_format_duration_v4(elapsed_s * 1000), style=_ELAPSED_STYLE)
     if stall is not None:
@@ -116,13 +137,13 @@ def microcopy_line(
     state: StreamingState,
     reduced_motion: bool = False,
     shimmer_phase: float = 0.0,
-    stalled: bool = False,
+    stall_level: "StallLevel" = StallLevel.NONE,
     colors: "SkinColors | None" = None,
 ) -> Text:
     """Return microcopy for current streaming state, or empty Text for no line.
 
     D2: reduced_motion=True → static text for AGENT category.
-    D3: all categories append elapsed when state.elapsed_s > 2.0.
+    D3: all categories append elapsed when state.elapsed_s > 2.0 and header_has_timer=False.
     SCT-1: colors provides skin-aware warning style for stall indicator.
     MCC-1: all branches always return Text.
     """
@@ -130,7 +151,7 @@ def microcopy_line(
 
     cat = spec.category
     elapsed_s = state.elapsed_s
-    stall = _stall_text(stalled, colors)
+    stall = _stall_text(stall_level, colors)
 
     if cat == ToolCategory.SHELL:
         segments = [
@@ -194,15 +215,23 @@ def microcopy_line(
             segments.append((f"{state.rate_bps / 1024:.0f} kB/s", _VALUE_STYLE))
         return _microcopy_text(segments, elapsed_s, stall)
 
+    # STALL-ESC-3: skill branch MUST precede AGENT branch (skill maps to AGENT category)
+    if spec.name == "skill":
+        if state.bytes_received == 0:
+            segments = [("loading", _VALUE_STYLE)]
+        else:
+            segments = [("loaded", _VALUE_STYLE)]
+        return _microcopy_text(segments, elapsed_s, stall)
+
     if cat == ToolCategory.AGENT:
         # D2: static text when reduced_motion
         if reduced_motion:
             result = Text("▸ thinking…")
-            if (st := _stall_text(stalled, colors)) is not None:
+            if (st := _stall_text(stall_level, colors)) is not None:
                 result.append_text(st)
             return result
         result = _thinking_shimmer(shimmer_phase, state.elapsed_s)
-        if (st := _stall_text(stalled, colors)) is not None:
+        if (st := _stall_text(stall_level, colors)) is not None:
             result.append_text(st)
         return result
 
