@@ -204,7 +204,7 @@ class TestA3AutoCollapseFlash:
 # ---------------------------------------------------------------------------
 
 class TestA4StallDetection:
-    """microcopy_line appends stall indicator when stalled=True."""
+    """microcopy_line appends stall indicator when stall_level=StallLevel.SOFT."""
 
     def _make_spec(self, category):
         from hermes_cli.tui.tool_category import ToolCategory
@@ -223,39 +223,39 @@ class TestA4StallDetection:
         )
 
     def test_stall_suffix_shell(self):
-        """A4: SHELL category shows stall indicator when stalled=True."""
-        from hermes_cli.tui.streaming_microcopy import microcopy_line
+        """A4: SHELL category shows stall indicator when stall_level=StallLevel.SOFT."""
+        from hermes_cli.tui.streaming_microcopy import microcopy_line, StallLevel
         from hermes_cli.tui.tool_category import ToolCategory
         spec = self._make_spec(ToolCategory.SHELL)
         state = self._make_state()
-        result = microcopy_line(spec, state, stalled=True)
+        result = microcopy_line(spec, state, stall_level=StallLevel.SOFT)
         assert "stalled?" in str(result)
 
     def test_no_stall_suffix_when_not_stalled(self):
-        """A4: no stall indicator when stalled=False."""
-        from hermes_cli.tui.streaming_microcopy import microcopy_line
+        """A4: no stall indicator when stall_level=StallLevel.NONE."""
+        from hermes_cli.tui.streaming_microcopy import microcopy_line, StallLevel
         from hermes_cli.tui.tool_category import ToolCategory
         spec = self._make_spec(ToolCategory.SHELL)
         state = self._make_state()
-        result = microcopy_line(spec, state, stalled=False)
+        result = microcopy_line(spec, state, stall_level=StallLevel.NONE)
         assert "stalled?" not in str(result)
 
     def test_stall_suffix_file(self):
         """A4: FILE category also gets stall indicator."""
-        from hermes_cli.tui.streaming_microcopy import microcopy_line
+        from hermes_cli.tui.streaming_microcopy import microcopy_line, StallLevel
         from hermes_cli.tui.tool_category import ToolCategory
         spec = self._make_spec(ToolCategory.FILE)
         state = self._make_state()
-        result = microcopy_line(spec, state, stalled=True)
+        result = microcopy_line(spec, state, stall_level=StallLevel.SOFT)
         assert "stalled?" in str(result)
 
     def test_stall_suffix_mcp(self):
         """A4: MCP category also gets stall indicator."""
-        from hermes_cli.tui.streaming_microcopy import microcopy_line
+        from hermes_cli.tui.streaming_microcopy import microcopy_line, StallLevel
         from hermes_cli.tui.tool_category import ToolCategory
         spec = self._make_spec(ToolCategory.MCP)
         state = self._make_state()
-        result = microcopy_line(spec, state, stalled=True)
+        result = microcopy_line(spec, state, stall_level=StallLevel.SOFT)
         assert "stalled?" in str(result)
 
 

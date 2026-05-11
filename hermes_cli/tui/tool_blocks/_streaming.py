@@ -7,6 +7,7 @@ import time
 from collections import deque
 from typing import Any, TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from textual.timer import Timer
 
@@ -162,6 +163,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._abandoned: bool = False  # STALL-GC-H1: set by ToolGroup._sweep_abandoned_children
         self._is_unmounted: bool = False  # PERF-4: guard timer resurrection after unmount
         self._render_timer: "Timer | None" = None  # PERF-4: pre-init; on_mount overwrites with live handle
+        self._stall_level: int = 0   # StallLevel.NONE; StallLevel imported lazily to avoid circular import
+        self._stall_frozen: bool = False   # True after first DEAD microcopy write
         self._tail = ToolTail()
         self._bytes_received: int = 0
         self._last_line_time: float = 0.0
@@ -326,6 +329,15 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
 
     def _maybe_mount_skeleton(self) -> None:
         self._skeleton_timer = None
+        # Unreachable in production (skeleton fires at 100ms, DEAD only at 90s+).
+        # Guard exists for tests that set HERMES_TOOL_SKELETON_DELAY_MS > 90000.
+        # StallLevel imported lazily to avoid circular import through body_renderers.
+        try:
+            from hermes_cli.tui.streaming_microcopy import StallLevel as _SL
+            if self._stall_level == _SL.DEAD:
+                return
+        except Exception:  # il-ex-1-exempt: streaming_microcopy unavailable; skip DEAD guard
+            pass
         if (
             self._total_received > 0
             or self._completed
@@ -588,7 +600,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             return
         try:
             from hermes_cli.tui.tool_category import spec_for
-            from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line
+            from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line, StallLevel, _stall_level_for
         except Exception:  # il-ex-1-exempt: optional import; microcopy silently suppressed
             return
         spec = spec_for(self._tool_name or "")
@@ -606,21 +618,42 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 self._shimmer_phase = (self._shimmer_phase + 0.05) % 2.0
         except Exception:  # il-ex-1-exempt: ToolCategory import optional; shimmer phase best-effort
             pass
-        stalled = (
-            not self._completed
-            and not self._abandoned
-            and self._last_line_time > 0.0
-            and (time.monotonic() - self._last_line_time) > 5.0
+
+        # 1. Compute stall level
+        elapsed_since_line = (
+            (time.monotonic() - self._last_line_time)
+            if (not self._completed and not self._abandoned and self._last_line_time > 0.0)
+            else 0.0
         )
-        # CL-4: freeze pulse when stalled; resume on next line (lags up to one tick ~100ms)
-        # SC-2: also set ◌ glyph under reduced-motion so stall is observable without animation.
-        if stalled and not self._header._pulse_paused:
+        stall_level = _stall_level_for(elapsed_since_line)
+
+        # 2. Store on instance so _maybe_mount_skeleton can read it.
+        self._stall_level = stall_level
+
+        # 2b. One-shot freeze: at DEAD, write microcopy once then return early on subsequent ticks.
+        if stall_level == StallLevel.DEAD:
+            if self._stall_frozen:
+                return
+            self._stall_frozen = True
+
+        # 3. Dismiss skeleton if DEAD and mounted.
+        if stall_level == StallLevel.DEAD and self._skeleton_widget is not None:
+            self._dismiss_skeleton()
+
+        # 4. Pulse-freeze update (CL-4 / SC-2)
+        if stall_level != StallLevel.NONE and not self._header._pulse_paused:
             self._header._pulse_paused = True
             if reduced_motion:
                 self._header._stall_glyph_active = True
-        elif not stalled and self._header._pulse_paused:
+        elif stall_level == StallLevel.NONE and self._header._pulse_paused:
             self._header._pulse_paused = False
             self._header._stall_glyph_active = False
+
+        # 5. Stop render timer at DEAD
+        if stall_level == StallLevel.DEAD and self._render_timer is not None:
+            self._render_timer.stop()
+            self._render_timer = None
+
         # SCT-1: route stall warning through SkinColors so theme overrides apply.
         try:
             from hermes_cli.tui.body_renderers._grammar import SkinColors
@@ -635,7 +668,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             spec, state,
             reduced_motion=reduced_motion,
             shimmer_phase=self._shimmer_phase,
-            stalled=stalled,
+            stall_level=stall_level,
             colors=colors,
         )
         if text:

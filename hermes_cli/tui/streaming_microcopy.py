@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import IntEnum
 from typing import TYPE_CHECKING
 
 from rich.text import Text
 
 from hermes_cli.tui.body_renderers._grammar import (
+    GLYPH_ERROR,
     GLYPH_META_SEP,
     GLYPH_WARNING,
     glyph as _glyph,
@@ -69,9 +71,35 @@ _VALUE_STYLE = ""
 _SEP_STYLE = "dim"
 _ELAPSED_STYLE = "dim"
 _STALL_STYLE = "bold yellow"
+_ERROR_STYLE = "bold #E06C75"   # DEAD-level fallback; matches _ERROR_FG_FALLBACK in _grammar.py
 
 
-STALL_THRESHOLD_S: float = 30.0
+class StallLevel(IntEnum):
+    NONE   = 0   # < 5 s since last line
+    SOFT   = 1   # 5 – 30 s    — "stalled?"
+    LIKELY = 2   # 30 – 90 s   — "likely failed — ^C to cancel"
+    DEAD   = 3   # > 90 s      — "no response (90s+)"
+
+
+STALL_SOFT_THRESHOLD_S: float = 5.0    # first stall signal at > 5 s
+STALL_THRESHOLD_S: float = 30.0        # SOFT→LIKELY boundary; rename deferred (see STALL-ESC-1)
+STALL_DEAD_THRESHOLD_S: float = 90.0   # no response at > 90 s
+
+_STALL_SUFFIX = {
+    StallLevel.SOFT:   (GLYPH_WARNING, "stalled?",                    "warning"),
+    StallLevel.LIKELY: (GLYPH_WARNING, "likely failed — ^C to cancel", "warning"),
+    StallLevel.DEAD:   (GLYPH_ERROR,   "no response (90s+)",           "error"),
+}
+
+
+def _stall_level_for(elapsed_s: float) -> StallLevel:
+    if elapsed_s > STALL_DEAD_THRESHOLD_S:
+        return StallLevel.DEAD
+    if elapsed_s > STALL_THRESHOLD_S:
+        return StallLevel.LIKELY
+    if elapsed_s > STALL_SOFT_THRESHOLD_S:
+        return StallLevel.SOFT
+    return StallLevel.NONE
 
 
 def _stall_markup(stalled: bool) -> str:
@@ -81,13 +109,17 @@ def _stall_markup(stalled: bool) -> str:
     return " [bold yellow]◌[/bold yellow] [dim]stalled?[/dim]"
 
 
-def _stall_text(stalled: bool, colors: "SkinColors | None" = None) -> "Text | None":
-    if not stalled:
+def _stall_text(stall_level: "StallLevel", colors: "SkinColors | None" = None) -> "Text | None":
+    if stall_level == StallLevel.NONE:
         return None
-    warn_style = f"bold {colors.warning}" if colors is not None else _STALL_STYLE
-    warn_glyph = _glyph(GLYPH_WARNING)
+    entry = _STALL_SUFFIX[stall_level]
+    glyph_str = _glyph(entry[0])
+    if colors is not None:
+        style = f"bold {getattr(colors, entry[2])}"
+    else:
+        style = _ERROR_STYLE if stall_level == StallLevel.DEAD else _STALL_STYLE
     t = Text()
-    t.append(f" {warn_glyph} stalled?", style=warn_style)
+    t.append(f" {glyph_str} {entry[1]}", style=style)
     return t
 
 
@@ -116,7 +148,7 @@ def microcopy_line(
     state: StreamingState,
     reduced_motion: bool = False,
     shimmer_phase: float = 0.0,
-    stalled: bool = False,
+    stall_level: "StallLevel" = StallLevel.NONE,
     colors: "SkinColors | None" = None,
 ) -> Text:
     """Return microcopy for current streaming state, or empty Text for no line.
@@ -130,7 +162,7 @@ def microcopy_line(
 
     cat = spec.category
     elapsed_s = state.elapsed_s
-    stall = _stall_text(stalled, colors)
+    stall = _stall_text(stall_level, colors)
 
     if cat == ToolCategory.SHELL:
         segments = [
@@ -194,15 +226,24 @@ def microcopy_line(
             segments.append((f"{state.rate_bps / 1024:.0f} kB/s", _VALUE_STYLE))
         return _microcopy_text(segments, elapsed_s, stall)
 
+    # STALL-ESC-3: SKILL branch MUST come before AGENT — "skill" maps to ToolCategory.AGENT;
+    # the AGENT branch would match first and silently produce shimmer output.
+    if spec.name == "skill":
+        if state.bytes_received == 0:
+            segments = [("loading", _VALUE_STYLE)]
+        else:
+            segments = [("loaded", _VALUE_STYLE)]
+        return _microcopy_text(segments, elapsed_s, stall)
+
     if cat == ToolCategory.AGENT:
         # D2: static text when reduced_motion
         if reduced_motion:
             result = Text("▸ thinking…")
-            if (st := _stall_text(stalled, colors)) is not None:
+            if (st := _stall_text(stall_level, colors)) is not None:
                 result.append_text(st)
             return result
         result = _thinking_shimmer(shimmer_phase, state.elapsed_s)
-        if (st := _stall_text(stalled, colors)) is not None:
+        if (st := _stall_text(stall_level, colors)) is not None:
             result.append_text(st)
         return result
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from rich.text import Text
 
-from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line
+from hermes_cli.tui.streaming_microcopy import StreamingState, StallLevel, microcopy_line
 from hermes_cli.tui.body_renderers._grammar import GLYPH_META_SEP, glyph as _glyph
 
 
@@ -68,7 +68,7 @@ class TestMCC1RichTextReturn:
     def test_unknown_branch_returns_text(self):
         from hermes_cli.tui.tool_category import ToolCategory
         spec = _make_spec(ToolCategory.UNKNOWN)
-        result = microcopy_line(spec, _default_state(), stalled=True)
+        result = microcopy_line(spec, _default_state(), stall_level=StallLevel.SOFT)
         assert isinstance(result, Text)
         assert "⚠ stalled?" in result.plain
 

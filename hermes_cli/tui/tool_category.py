@@ -517,6 +517,7 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="think",              category=_AGENT,  primary_arg="thought",     primary_result="done",    streaming=False),
     ToolSpec(name="plan",               category=_AGENT,  primary_arg="description", primary_result="done",    streaming=False),
     ToolSpec(name="delegate",           category=_AGENT,  primary_arg="task",        primary_result="done",    streaming=False),
+    ToolSpec(name="skill",              category=_AGENT,  primary_arg="name",        primary_result="done",    streaming=False),
     ToolSpec(name="vision",             category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
     ToolSpec(name="vision_analyze",     category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
     ToolSpec(name="view_image",         category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
