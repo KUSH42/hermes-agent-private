@@ -89,6 +89,11 @@ _SOURCE_COMMAND_RE = re.compile(
 )
 _LATEX_COMMAND_RE = re.compile(r"\\[A-Za-z]+(?:\*|(?:\{|\[|_|\^))?")
 _LIST_PREFIX_RE = re.compile(r"^\s*(?:[-*+•]|\d+[.)])\s+(?=\S)")
+# SECT-1/2: matches section-rule lines (`── TEXT ──`, `── TEXT ━━`, `── TEXT ══`, `== TEXT ==`).
+# ASCII `--` is intentionally excluded — collides with markdown setext H2 and `--flag` text.
+_SECTION_RULE_RE = re.compile(
+    r"^\s*(?:[─━═]{2,}|==+)\s+\S.*?\s+(?:[─━═]{2,}|==+)\s*$"
+)
 _CODE_INTRO_LABEL_RE = re.compile(
     r"^(?:to run it|run it|output|result|results|response|command|commands|example|examples|stderr|stdout|log|logs)\s*:$",
     re.IGNORECASE,
@@ -780,6 +785,9 @@ class ResponseFlowEngine:
         # SCP-2: cumulative-prefix defensive guard (belt + braces behind SCP-1 normalizer)
         self._guard_last_plain: Optional[str] = None  # None = not yet armed this turn
         self._guard_tracking: bool = False               # True once a prefix extension observed
+        # SECT-2: trailing blank after section rule
+        self._section_rule_pending_blank: bool = False
+        self._injecting_section_blank: bool = False  # re-entry guard for injected blank
 
     def _reset_fence_state(self) -> None:
         """Drop fence-timer + per-fence config. Idempotent. Safe from any state."""
@@ -851,6 +859,8 @@ class ResponseFlowEngine:
         self._last_prose_idx = None
         self._guard_last_plain = None
         self._guard_tracking = False
+        self._section_rule_pending_blank = False
+        self._injecting_section_blank = False
 
     def _commit_to_log(self, rich_text: "Text", plain: str) -> None:
         """R-B1 primary commit: write to prose log AND record in parallel tracking.
@@ -859,12 +869,30 @@ class ResponseFlowEngine:
         Increments _logical_index in lock-step with the write so late-arriving
         callbacks can capture committed_idx = _logical_index - 1.
         """
+        # SECT-2: consume pending blank flag set by a prior section-rule commit.
+        if (self._section_rule_pending_blank
+                and not self._injecting_section_blank
+                and plain.strip()
+                and self._logical_index > 0):
+            self._section_rule_pending_blank = False
+            self._injecting_section_blank = True
+            try:
+                self._commit_to_log(Text(""), "")
+            finally:
+                self._injecting_section_blank = False
+        elif self._section_rule_pending_blank and not plain.strip():
+            # source-supplied blank already satisfies separator; consume flag without injecting
+            self._section_rule_pending_blank = False
+
         self._prose_log.write_with_source(rich_text, plain)
         self._log_texts.append(rich_text)
         self._log_plains.append(plain)
         self._logical_index += 1
         self._last_prose_idx = None  # cleared here; _write_prose sets it for non-blank prose
         self._assert_log_invariant("_commit_to_log")
+        # SECT-2: arm the flag when the just-committed line is a section rule.
+        if _SECTION_RULE_RE.match(plain.rstrip()):
+            self._section_rule_pending_blank = True
 
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
         """R-B1 idempotency helper for late-arriving writes.
@@ -1560,6 +1588,22 @@ class ResponseFlowEngine:
         if cursor < len(plain):
             spans.append(TextSpan(text=rich_text[cursor:]))
 
+        # SECT-2: consume pending blank flag before committing this emoji line
+        # (mirrors the consume block in _commit_to_log, since the emoji path
+        # mutates _log_texts/_log_plains directly and bypasses _commit_to_log).
+        if (self._section_rule_pending_blank
+                and not self._injecting_section_blank
+                and plain.strip()
+                and self._logical_index > 0):
+            self._section_rule_pending_blank = False
+            self._injecting_section_blank = True
+            try:
+                self._commit_to_log(Text(""), "")
+            finally:
+                self._injecting_section_blank = False
+        elif self._section_rule_pending_blank and not plain.strip():
+            self._section_rule_pending_blank = False
+
         self._flush_pending_heading()
 
         prev_idx = self._last_prose_idx
@@ -1579,6 +1623,10 @@ class ResponseFlowEngine:
             self._logical_index += 1
             self._last_prose_idx = self._logical_index - 1
             self._guard_last_plain = plain  # keep SCP-2 baseline current; do NOT touch _guard_tracking
+
+        # SECT-2: arm flag when an emoji-bearing section rule (e.g. `── 🔥 X 🔥 ──`) commits here.
+        if _SECTION_RULE_RE.match(plain.rstrip()):
+            self._section_rule_pending_blank = True
 
         if self._prose_callback is not None and plain.strip():
             try:
