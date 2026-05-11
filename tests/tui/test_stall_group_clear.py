@@ -115,11 +115,8 @@ class TestAbandonment:
 
     def test_stalled_calc_gated_by_abandoned(self):
         """When _abandoned=True, elapsed_since_line is forced to 0.0 → StallLevel.NONE."""
-        from hermes_cli.tui.streaming_microcopy import StallLevel, _stall_level_for
-        # The abandoned guard in step 1 of _update_microcopy:
-        # elapsed_since_line = (time.monotonic() - self._last_line_time)
-        #     if (not self._completed and not self._abandoned and self._last_line_time > 0.0)
-        #     else 0.0
+        from hermes_cli.tui.stall_level import StallLevel, _stall_level_for
+        # The abandoned guard in step 1 of _update_microcopy forces elapsed to 0.0.
         elapsed_since_line = 0.0   # abandoned=True → else branch
         assert _stall_level_for(elapsed_since_line) == StallLevel.NONE
 

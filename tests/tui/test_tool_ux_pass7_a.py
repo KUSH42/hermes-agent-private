@@ -204,7 +204,7 @@ class TestA3AutoCollapseFlash:
 # ---------------------------------------------------------------------------
 
 class TestA4StallDetection:
-    """microcopy_line appends stall indicator when stall_level=StallLevel.SOFT."""
+    """microcopy_line appends stall indicator when stalled=True."""
 
     def _make_spec(self, category):
         from hermes_cli.tui.tool_category import ToolCategory
@@ -223,7 +223,7 @@ class TestA4StallDetection:
         )
 
     def test_stall_suffix_shell(self):
-        """A4: SHELL category shows stall indicator when stall_level=StallLevel.SOFT."""
+        """A4: SHELL category shows stall indicator when stall_level=SOFT."""
         from hermes_cli.tui.streaming_microcopy import microcopy_line, StallLevel
         from hermes_cli.tui.tool_category import ToolCategory
         spec = self._make_spec(ToolCategory.SHELL)
@@ -232,7 +232,7 @@ class TestA4StallDetection:
         assert "stalled?" in str(result)
 
     def test_no_stall_suffix_when_not_stalled(self):
-        """A4: no stall indicator when stall_level=StallLevel.NONE."""
+        """A4: no stall indicator when stall_level=NONE."""
         from hermes_cli.tui.streaming_microcopy import microcopy_line, StallLevel
         from hermes_cli.tui.tool_category import ToolCategory
         spec = self._make_spec(ToolCategory.SHELL)

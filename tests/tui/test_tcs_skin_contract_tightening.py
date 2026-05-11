@@ -9,7 +9,8 @@ from unittest.mock import MagicMock, patch
 
 from rich.text import Text
 
-from hermes_cli.tui.streaming_microcopy import StreamingState, StallLevel, microcopy_line
+from hermes_cli.tui.stall_level import StallLevel
+from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line
 from hermes_cli.tui.tool_category import ToolCategory, ToolSpec
 from hermes_cli.tui.body_renderers._grammar import SkinColors
 from hermes_cli.tui.tool_result_parse import error_glyph, _ERROR_DISPLAY
@@ -87,7 +88,7 @@ class TestSCT1MicrocopyStallSkin:
         assert "⚠" not in result.plain
 
     def test_no_stall_returns_no_warning_styling(self):
-        """stall_level=NONE, AGENT, with colors → no warning span."""
+        """stalled=False, AGENT, with colors → no warning span."""
         spec = _spec(ToolCategory.AGENT)
         state = _state(elapsed_s=3.0)
         colors = _skin(warning="#ff8800")
@@ -101,7 +102,7 @@ class TestSCT1MicrocopyStallSkin:
         assert not any("#ff8800" in s for s in styles)
 
     def test_str_fast_path_preserved(self):
-        """SHELL, stall_level=NONE, colors=None → returns Text with expected plain content."""
+        """SHELL, stalled=False, colors=None → returns Text with expected plain content."""
         spec = _spec(ToolCategory.SHELL)
         state = _state(lines_received=42, bytes_received=2048)
         result = microcopy_line(spec, state, stall_level=StallLevel.NONE, colors=None)

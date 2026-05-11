@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import IntEnum
 from typing import TYPE_CHECKING
 
 from rich.text import Text
@@ -15,6 +14,13 @@ from hermes_cli.tui.body_renderers._grammar import (
     glyph as _glyph,
 )
 from hermes_cli.tui.tool_blocks._shared import _format_duration_v4
+from hermes_cli.tui.stall_level import (  # re-export for callers
+    StallLevel,
+    STALL_SOFT_THRESHOLD_S,
+    STALL_THRESHOLD_S,
+    STALL_DEAD_THRESHOLD_S,
+    _stall_level_for,
+)
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_category import ToolSpec
@@ -74,36 +80,18 @@ _STALL_STYLE = "bold yellow"
 _ERROR_STYLE = "bold #E06C75"   # DEAD-level fallback; matches _ERROR_FG_FALLBACK in _grammar.py
 
 
-class StallLevel(IntEnum):
-    NONE   = 0   # < 5 s since last line
-    SOFT   = 1   # 5 – 30 s    — "stalled?"
-    LIKELY = 2   # 30 – 90 s   — "likely failed — ^C to cancel"
-    DEAD   = 3   # > 90 s      — "no response (90s+)"
-
-
-STALL_SOFT_THRESHOLD_S: float = 5.0    # first stall signal at > 5 s
-STALL_THRESHOLD_S: float = 30.0        # SOFT→LIKELY boundary; rename deferred (see STALL-ESC-1)
-STALL_DEAD_THRESHOLD_S: float = 90.0   # no response at > 90 s
-
-_STALL_SUFFIX = {
-    StallLevel.SOFT:   (GLYPH_WARNING, "stalled?",                    "warning"),
-    StallLevel.LIKELY: (GLYPH_WARNING, "likely failed — ^C to cancel", "warning"),
-    StallLevel.DEAD:   (GLYPH_ERROR,   "no response (90s+)",           "error"),
+_STALL_SUFFIX: dict[StallLevel, tuple[str, str, str]] = {
+    StallLevel.SOFT:   (GLYPH_WARNING, "stalled?",                     "warning"),
+    StallLevel.LIKELY: (GLYPH_WARNING, "likely failed — ^C to cancel",  "warning"),
+    StallLevel.DEAD:   (GLYPH_ERROR,   "no response (90s+)",            "error"),
 }
 
 
-def _stall_level_for(elapsed_s: float) -> StallLevel:
-    if elapsed_s > STALL_DEAD_THRESHOLD_S:
-        return StallLevel.DEAD
-    if elapsed_s > STALL_THRESHOLD_S:
-        return StallLevel.LIKELY
-    if elapsed_s > STALL_SOFT_THRESHOLD_S:
-        return StallLevel.SOFT
-    return StallLevel.NONE
-
-
 def _stall_markup(stalled: bool) -> str:
-    """Return Rich-markup stall suffix string (empty when not stalled)."""
+    """Return Rich-markup stall suffix string (empty when not stalled).
+
+    Keeps bool signature — thinking.py is the only caller.
+    """
     if not stalled:
         return ""
     return " [bold yellow]◌[/bold yellow] [dim]stalled?[/dim]"
@@ -127,6 +115,7 @@ def _microcopy_text(
     segments: list[tuple[str, str]],
     elapsed_s: float,
     stall: "Text | None",
+    header_has_timer: bool = True,
 ) -> Text:
     _SEP = _glyph(GLYPH_META_SEP)
     t = Text()
@@ -135,7 +124,7 @@ def _microcopy_text(
         if i > 0:
             t.append(f" {_SEP} ", style=_SEP_STYLE)
         t.append(frag, style=style)
-    if elapsed_s > 2.0:
+    if elapsed_s > 2.0 and not header_has_timer:
         t.append(f" {_SEP} ", style=_SEP_STYLE)
         t.append(_format_duration_v4(elapsed_s * 1000), style=_ELAPSED_STYLE)
     if stall is not None:
@@ -154,7 +143,7 @@ def microcopy_line(
     """Return microcopy for current streaming state, or empty Text for no line.
 
     D2: reduced_motion=True → static text for AGENT category.
-    D3: all categories append elapsed when state.elapsed_s > 2.0.
+    D3: all categories append elapsed when state.elapsed_s > 2.0 and header_has_timer=False.
     SCT-1: colors provides skin-aware warning style for stall indicator.
     MCC-1: all branches always return Text.
     """
@@ -226,8 +215,7 @@ def microcopy_line(
             segments.append((f"{state.rate_bps / 1024:.0f} kB/s", _VALUE_STYLE))
         return _microcopy_text(segments, elapsed_s, stall)
 
-    # STALL-ESC-3: SKILL branch MUST come before AGENT — "skill" maps to ToolCategory.AGENT;
-    # the AGENT branch would match first and silently produce shimmer output.
+    # STALL-ESC-3: skill branch MUST precede AGENT branch (skill maps to AGENT category)
     if spec.name == "skill":
         if state.bytes_received == 0:
             segments = [("loading", _VALUE_STYLE)]

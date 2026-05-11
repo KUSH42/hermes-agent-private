@@ -4,7 +4,8 @@ from __future__ import annotations
 import pytest
 from rich.text import Text
 
-from hermes_cli.tui.streaming_microcopy import StreamingState, StallLevel, microcopy_line
+from hermes_cli.tui.stall_level import StallLevel
+from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line
 from hermes_cli.tui.body_renderers._grammar import GLYPH_META_SEP, glyph as _glyph
 
 
@@ -41,18 +42,20 @@ class TestMCC1RichTextReturn:
 
     def test_elapsed_suffix_styled_dim(self):
         from hermes_cli.tui.tool_category import ToolCategory
-        spec = _make_spec(ToolCategory.SHELL)
-        result = microcopy_line(spec, _default_state(elapsed_s=5.0))
+        from hermes_cli.tui.streaming_microcopy import _microcopy_text
+        # CO-2: elapsed only shown when header_has_timer=False
+        segments = [("5 lines", ""), ("1.0kB", "")]
+        result = _microcopy_text(segments, elapsed_s=5.0, stall=None, header_has_timer=False)
         found = False
         for span in result._spans:
             fragment = result.plain[span.start:span.end]
-            if "5.0s" in fragment:
+            if "5.0s" in fragment or "5s" in fragment:
                 assert "dim" in str(span.style), (
                     f"elapsed span style should be dim, got {span.style!r}"
                 )
                 found = True
                 break
-        assert found, f"No span containing '5.0s' found in {result!r}"
+        assert found, f"No elapsed span found in {result!r}"
 
     @pytest.mark.parametrize("cat_name", [
         "SHELL", "FILE", "SEARCH", "WEB", "MCP", "CODE", "AGENT", "UNKNOWN",

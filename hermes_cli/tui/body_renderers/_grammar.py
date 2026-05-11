@@ -52,7 +52,7 @@ _ASCII_GLYPHS: dict[str, str] = {
     "╰─": "\\-",
     # SCT-1: warning glyph
     "⚠": "!",
-    # STALL-ESC-1: dead/error glyph
+    # STALL-ESC-1: error glyph
     "✕": "x",
 }
 
