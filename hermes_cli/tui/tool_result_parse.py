@@ -552,6 +552,13 @@ def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 _SEARCH_FILE_RE = re.compile(r'^([\w./_-]+\.[\w]+|/[\w./_-]+)')
 _URL_RE = re.compile(r'^https?://', re.IGNORECASE)
 
+# Separate from _URL_RE (anchored) — this searches anywhere in the body.
+_BODY_URL_RE: re.Pattern[str] = re.compile(r'https?://', re.IGNORECASE)
+
+
+def _has_url_in_body(raw: str) -> bool:
+    return bool(_BODY_URL_RE.search(raw))
+
 
 def _parse_search_json(result: str) -> dict | None:
     """Return dict when result is JSON search output {matches:[{path,line,...}], ...}."""
@@ -808,7 +815,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             chips=(Chip(size_str, "bytes", "neutral"),),
             stderr_tail="",
             actions=(
-                _make_action("open url", "o", "open_url"),
+                *([_make_action("open url", "o", "open_url")] if _has_url_in_body(raw) else []),
                 _make_copy_body(raw),
             ),
             artifacts=artifacts, is_error=False,
@@ -834,7 +841,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         ),
         stderr_tail="",
         actions=(
-            _make_action("open url", "o", "open_url"),
+            *([_make_action("open url", "o", "open_url")] if _has_url_in_body(raw) else []),
             _make_copy_body(raw),
         ),
         artifacts=artifacts, is_error=False,

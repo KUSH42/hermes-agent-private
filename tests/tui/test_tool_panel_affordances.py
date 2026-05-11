@@ -201,3 +201,49 @@ class TestStaticFileSyntaxTheme:
         block, richlog, app_mock = self._make_block({})
         theme = self._render_and_capture_theme(block, richlog, app_mock)
         assert theme == "monokai", f"Expected fallback 'monokai', got {theme!r}"
+
+
+# ---------------------------------------------------------------------------
+# AFF-1.B — action row left-indent
+# ---------------------------------------------------------------------------
+
+
+class TestAffordanceActionRowIndent:
+    """AFF-1.B: action row has padding-left: 2 to match body column."""
+
+    def test_affordance_action_row_has_left_indent(self):
+        from hermes_cli.tui.tool_panel._footer import FooterPane
+        assert "padding-left: 2" in FooterPane.DEFAULT_CSS, (
+            "FooterPane.DEFAULT_CSS must include 'padding-left: 2' on .action-row "
+            "to indent it to match the body text column (ToolPanel 1 + BodyPane 1)"
+        )
+
+
+# ---------------------------------------------------------------------------
+# AFF-1.C — hint row is focus-gated
+# ---------------------------------------------------------------------------
+
+
+class TestHintRowFocusGating:
+    """AFF-1.C: _hint_row populates on focus and clears to '' on blur."""
+
+    def test_hint_row_clears_on_blur(self):
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+
+        panel = _ToolPanelActionsMixin.__new__(_ToolPanelActionsMixin)
+        hint_row = MagicMock()
+        panel._hint_row = hint_row
+        panel._hint_visible = False
+
+        with patch.object(_ToolPanelActionsMixin, "_build_hint_text", return_value="Enter toggle  c copy"):
+            # Simulate focus-on
+            panel.watch_has_focus(True)
+            hint_row.update.assert_called_with("Enter toggle  c copy")
+            hint_row.add_class.assert_called_with("--has-hint")
+
+            hint_row.reset_mock()
+
+            # Simulate blur
+            panel.watch_has_focus(False)
+            hint_row.update.assert_called_with("")
+            hint_row.remove_class.assert_called_with("--has-hint")
