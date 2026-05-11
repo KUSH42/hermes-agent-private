@@ -1,7 +1,8 @@
-"""Tests for BrowserSnapshotRenderer (BR-SNAP-1/2/3)."""
+"""Tests for BrowserSnapshotRenderer (BR-SNAP-1/2/3, BRF-1)."""
 from __future__ import annotations
 
 import json
+import logging
 import types
 
 import pytest
@@ -231,3 +232,160 @@ class TestSummaryLine:
         r = BrowserSnapshotRenderer(payload=payload, cls_result=_cls_json())
         line = r.summary_line()
         assert line == "(snapshot)"
+
+
+# ---------------------------------------------------------------------------
+# BRF-1.A — tool-name suffix matching
+# ---------------------------------------------------------------------------
+
+class TestCanRenderBRF1A:
+    def test_can_render_matches_bare_name(self):
+        cls_json = _cls_json()
+        payload = _make_payload("browser_snapshot", {})
+        assert BrowserSnapshotRenderer.can_render(cls_json, payload) is True
+
+    def test_can_render_matches_mcp_namespaced_name(self):
+        cls_json = _cls_json()
+        lower_payload = _make_payload("mcp__playwright__browser_snapshot", {})
+        assert BrowserSnapshotRenderer.can_render(cls_json, lower_payload) is True
+        # uppercase — normalised to lowercase before comparison
+        upper_payload = _make_payload("MCP__PLAYWRIGHT__BROWSER_SNAPSHOT", {})
+        assert BrowserSnapshotRenderer.can_render(cls_json, upper_payload) is True
+
+    def test_can_render_rejects_unrelated_tool(self):
+        cls_json = _cls_json()
+        for name in ("bash", "read", "browser_click", "browser_navigate", ""):
+            payload = _make_payload(name, {})
+            assert BrowserSnapshotRenderer.can_render(cls_json, payload) is False, name
+
+
+# ---------------------------------------------------------------------------
+# BRF-1.B — string-shaped snapshot in build()
+# ---------------------------------------------------------------------------
+
+class TestBuildStringSnapshotBRF1B:
+    def test_render_string_snapshot_emits_one_text_per_line(self):
+        from rich.text import Text
+        data = {
+            "success": True,
+            "url": "https://x",
+            "snapshot": "line1\nline2\nline3\nline4\nline5",
+        }
+        r = _renderer("browser_snapshot", data)
+        result = r.build()
+        renderables = list(result.renderables)
+        body = [item for item in renderables if isinstance(item, Text) and item.plain.startswith("line")]
+        assert len(body) == 5
+        assert [t.plain for t in body] == ["line1", "line2", "line3", "line4", "line5"]
+
+    def test_render_string_snapshot_styles_refs_and_urls_dim(self):
+        from rich.text import Text
+        snapshot_str = '- link "Enable" [ref=e1]:\n  - /url: "https://x"'
+        data = {"success": True, "snapshot": snapshot_str}
+        r = _renderer("browser_snapshot", data)
+        result = r.build()
+        renderables = list(result.renderables)
+        # First line contains [ref=e1]
+        ref_line = next(
+            item for item in renderables
+            if isinstance(item, Text) and "[ref=e1]" in item.plain
+        )
+        ref_start = ref_line.plain.index("[ref=e1]")
+        ref_end = ref_start + len("[ref=e1]")
+        assert any(
+            str(s.style) == "dim" and s.start <= ref_start and s.end >= ref_end
+            for s in ref_line._spans
+        ), "expected dim span covering [ref=e1]"
+        # Second line contains /url:
+        url_line = next(
+            item for item in renderables
+            if isinstance(item, Text) and '/url: "https://x"' in item.plain
+        )
+        url_start = url_line.plain.index('/url: "https://x"')
+        url_end = url_start + len('/url: "https://x"')
+        assert any(
+            str(s.style) == "dim" and s.start <= url_start and s.end >= url_end
+            for s in url_line._spans
+        ), "expected dim span covering /url: annotation"
+
+    def test_render_string_snapshot_truncates_at_max_lines(self):
+        from rich.text import Text
+        extra = 50
+        lines_str = "\n".join(f"node{i}" for i in range(_MAX_TREE_LINES + extra))
+        data = {"success": True, "snapshot": lines_str}
+        r = _renderer("browser_snapshot", data)
+        result = r.build()
+        renderables = list(result.renderables)
+        content = [item for item in renderables if isinstance(item, Text) and item.plain.startswith("node")]
+        assert len(content) == _MAX_TREE_LINES
+        tail = renderables[-1]
+        assert isinstance(tail, Text)
+        assert f"{extra} more lines" in tail.plain
+
+    def test_render_list_snapshot_shows_unsupported_placeholder(self):
+        data = {"success": True, "snapshot": ["a", "b"]}
+        r = _renderer("browser_snapshot", data)
+        result = r.build()
+        renderables = list(result.renderables)
+        assert any("unsupported snapshot type" in str(item) for item in renderables)
+
+    def test_extraction_falls_back_to_tree_when_snapshot_empty(self):
+        data = {
+            "success": True,
+            "snapshot": "",
+            "tree": {"role": "document", "children": [{"role": "heading", "name": "h"}]},
+        }
+        r = _renderer("browser_snapshot", data)
+        result = r.build()
+        renderables = list(result.renderables)
+        assert any("heading" in str(item) for item in renderables), "expected tree rendering"
+        assert not any("empty snapshot" in str(item) for item in renderables)
+        summary = r.summary_line()
+        assert "(2 nodes)" in summary
+
+
+# ---------------------------------------------------------------------------
+# BRF-1.C — summary_line / _count_nodes for string snapshots
+# ---------------------------------------------------------------------------
+
+class TestSummaryLineStringBRF1C:
+    def test_summary_with_string_snapshot_counts_lines(self):
+        # 5 lines total (1 blank excluded) → 4 non-blank
+        data = {"title": "T", "snapshot": "a\nb\nc\n\nd"}
+        r = _renderer("browser_snapshot", data)
+        line = r.summary_line()
+        assert "T" in line
+        assert "(4 nodes)" in line
+
+    def test_count_nodes_returns_zero_on_non_dict(self):
+        assert _count_nodes("string") == 0
+        assert _count_nodes(["a"]) == 0
+        assert _count_nodes(None) == 0
+
+
+# ---------------------------------------------------------------------------
+# BRF-1.D — defensive logging in build()
+# ---------------------------------------------------------------------------
+
+class TestBuildLoggingBRF1D:
+    def test_build_logs_and_reraises_on_internal_error(self, monkeypatch, caplog):
+        import hermes_cli.tui.body_renderers.browser_snapshot as mod
+
+        def _boom(*a, **kw):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(mod, "_walk_tree", _boom)
+
+        data = {"success": True, "snapshot": {"role": "document", "children": []}}
+        r = _renderer("browser_snapshot", data)
+
+        caplog.set_level(logging.ERROR, logger="hermes_cli.tui.body_renderers.browser_snapshot")
+        with pytest.raises(RuntimeError, match="boom"):
+            r.build()
+
+        module_records = [
+            rec for rec in caplog.records
+            if rec.name == "hermes_cli.tui.body_renderers.browser_snapshot"
+        ]
+        assert len(module_records) == 1
+        assert "BrowserSnapshotRenderer.build failed" in module_records[0].getMessage()

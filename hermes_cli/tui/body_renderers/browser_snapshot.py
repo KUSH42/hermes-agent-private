@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import TYPE_CHECKING, ClassVar
 
 from rich.console import Group
@@ -16,7 +17,7 @@ _log = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
 
-_SNAPSHOT_TOOLS = frozenset({"browser_snapshot"})
+_SNAPSHOT_SUFFIX_TOKENS = ("browser_snapshot",)
 
 _LANDMARK_ROLES = frozenset({
     "heading", "button", "link", "textbox", "checkbox", "combobox",
@@ -63,8 +64,42 @@ def _walk_tree(node: dict, out: list, depth: int) -> None:
             _walk_tree(child, out, depth + 1)
 
 
-def _count_nodes(node: dict) -> int:
-    if not node:
+_REF_RE = re.compile(r"\[ref=[^\]]+\]")
+_URL_RE = re.compile(r"/url:\s*\"[^\"]*\"")
+
+
+def _render_text_snapshot(text: str) -> list[Text]:
+    """Style a pre-formatted a11y text tree. Each input line maps to one Text.
+
+    Uses overflow='fold' (not no_wrap=True like _walk_tree) because the upstream
+    text already encodes its own indent-based structure that benefits from soft
+    wrapping when terminal width is narrow; _walk_tree builds its own indent and
+    relies on hard truncation to keep tree alignment.
+    """
+    # Filter blank/whitespace-only lines up-front so the count semantics match
+    # summary_line (which also filters blanks). Without this, a payload with a
+    # trailing newline would show "1 more lines" on the truncation tail.
+    raw_lines = [ln for ln in text.splitlines() if ln.strip()]
+    out: list[Text] = []
+    for raw_line in raw_lines[:_MAX_TREE_LINES]:
+        line = Text(raw_line, overflow="fold")
+        # Dim ref and url annotations (full match span, including brackets/quotes,
+        # is dimmed so the visual chunk reads as one piece of metadata).
+        for m in _REF_RE.finditer(raw_line):
+            line.stylize("dim", m.start(), m.end())
+        for m in _URL_RE.finditer(raw_line):
+            line.stylize("dim", m.start(), m.end())
+        out.append(line)
+    if len(raw_lines) > _MAX_TREE_LINES:
+        out.append(Text(
+            f"  … {len(raw_lines) - _MAX_TREE_LINES} more lines",
+            style="dim",
+        ))
+    return out
+
+
+def _count_nodes(node) -> int:
+    if not isinstance(node, dict) or not node:
         return 0
     return 1 + sum(_count_nodes(c) for c in (node.get("children") or []))
 
@@ -77,9 +112,20 @@ class BrowserSnapshotRenderer(BodyRenderer):
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
-        return getattr(payload, "tool_name", "") in _SNAPSHOT_TOOLS
+        name = (getattr(payload, "tool_name", "") or "").lower()
+        return any(
+            name == tok or name.endswith(f"__{tok}")
+            for tok in _SNAPSHOT_SUFFIX_TOKENS
+        )
 
     def build(self):
+        try:
+            return self._build_inner()
+        except Exception:
+            _log.exception("BrowserSnapshotRenderer.build failed; falling back")
+            raise
+
+    def _build_inner(self):
         raw = getattr(self.payload, "output_raw", "") or ""
         try:
             data = json.loads(raw)
@@ -90,7 +136,6 @@ class BrowserSnapshotRenderer(BodyRenderer):
         success = bool(data.get("success", True))
         url = data.get("url") or ""
         title = data.get("title") or data.get("page_title") or ""
-        snapshot = data.get("snapshot") or data.get("tree") or {}
 
         group = []
 
@@ -109,7 +154,11 @@ class BrowserSnapshotRenderer(BodyRenderer):
             group.append(Text(f"✗ {err}", style=Style(color=self.colors.error)))
             return Group(*group)
 
-        if snapshot:
+        snapshot = data.get("snapshot") or data.get("tree")
+
+        if isinstance(snapshot, str) and snapshot.strip():
+            group.extend(_render_text_snapshot(snapshot))
+        elif isinstance(snapshot, dict) and snapshot:
             lines: list = []
             _walk_tree(snapshot, lines, depth=0)
             group.extend(lines[:_MAX_TREE_LINES])
@@ -118,6 +167,8 @@ class BrowserSnapshotRenderer(BodyRenderer):
                     f"  … {len(lines) - _MAX_TREE_LINES} more nodes",
                     style="dim",
                 ))
+        elif isinstance(snapshot, list):
+            group.append(Text("(unsupported snapshot type)", style="dim"))
         elif not group:
             group.append(Text("(empty snapshot)", style="dim"))
 
@@ -132,7 +183,11 @@ class BrowserSnapshotRenderer(BodyRenderer):
             return "(snapshot)"
         title = data.get("title") or data.get("page_title") or ""
         url = data.get("url") or ""
-        node_count = _count_nodes(data.get("snapshot") or data.get("tree") or {})
+        snapshot = data.get("snapshot") or data.get("tree")
+        if isinstance(snapshot, str):
+            node_count = sum(1 for _ in snapshot.splitlines() if _.strip())
+        else:
+            node_count = _count_nodes(snapshot or {})
         label = title or url or "snapshot"
         if node_count:
             return f"{label[:50]}  ({node_count} nodes)"
