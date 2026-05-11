@@ -36,6 +36,9 @@ _SHELL_TOOLS: frozenset[str] = frozenset({
     "bash", "run_command", "execute_command", "shell", "run_bash",
 })
 
+_TWD_TOKEN_THRESHOLD: int = 80
+_TWD_STALL_COUNT_THRESHOLD: int = 2
+
 _PATH_EXTRACT_RE = re.compile(
     r'["\']?(/[\w./\-]+|[\w./\-]+\.[\w]{1,6})["\']?'
 )
@@ -93,6 +96,7 @@ from hermes_cli.tui.widgets import (
     UserMessagePanel,
     VoiceStatusBar,
     AssistantNameplate,
+    TurnWarningBanner,
     _fps_hud_enabled,
     _safe_widget_call,
 )
@@ -489,6 +493,9 @@ class HermesApp(App):
 
         # Active StreamingToolBlocks keyed by tool_call_id
         self._active_streaming_blocks: dict[str, Any] = {}
+        # TH-2: turn-scoped hallucination warning banner state
+        self._turn_warning_banner: "TurnWarningBanner | None" = None
+        self._banner_dismissed_this_turn: bool = False
         # P7 — per-turn tool call tracking: now owned by ToolRenderingService (_svc_tools)
         # _turn_tool_calls / _agent_stack remain here only until _svc_tools is constructed below.
         # After construction the compat property (defined at class level) delegates to the service.
@@ -1513,6 +1520,7 @@ class HermesApp(App):
         h.register("on_turn_end_any", self._lc_clear_active_file, owner=self, priority=100, name="clear_active_file")
         h.register("on_turn_end_any", self._lc_reset_response_metrics, owner=self, priority=100, name="reset_response_metrics")
         h.register("on_turn_end_any", self._lc_clear_streaming_blocks, owner=self, priority=100, name="clear_streaming_blocks")
+        h.register("on_turn_end_any", self._lc_dismiss_turn_warning_banner, owner=self, priority=100, name="dismiss_turn_warning_banner")
         h.register("on_turn_end_any", self._lc_drain_gen_queue, owner=self, priority=100, name="drain_gen_queue")
         h.register("on_turn_end_any", self._lc_desktop_notify, owner=self, priority=10, name="desktop_notify")
         h.register("on_turn_end_any", self._lc_restore_input_placeholder, owner=self, priority=900, name="restore_input_placeholder")
@@ -1576,6 +1584,59 @@ class HermesApp(App):
                 msg._last_file_tool_block = None
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
+
+    # ------------------------------------------------------------------
+    # TH-1/TH-2: hallucination-while-dead detection + banner lifecycle
+    # ------------------------------------------------------------------
+
+    def is_talking_while_dead(self) -> bool:
+        if self.turn_tokens_out < _TWD_TOKEN_THRESHOLD:
+            return False
+        stalled = [
+            b for b in self._active_streaming_blocks.values()
+            if b.is_stalled_zero_byte  # type: ignore[union-attr]
+        ]
+        return len(stalled) >= _TWD_STALL_COUNT_THRESHOLD
+
+    def watch_turn_tokens_out(self, value: int) -> None:
+        try:
+            if (
+                not self._banner_dismissed_this_turn
+                and self._turn_warning_banner is None
+                and self.is_talking_while_dead()
+            ):
+                self._show_turn_warning_banner()
+            elif (
+                self._turn_warning_banner is not None
+                and not self.is_talking_while_dead()
+            ):
+                # Conditions resolved mid-turn. Does not set _banner_dismissed_this_turn
+                # so the banner can re-appear if stall count rises to ≥2 again. Note: this
+                # branch only fires when a subsequent LLM token triggers the watcher;
+                # if no more tokens arrive, turn-end handler cleans up instead.
+                self._dismiss_turn_warning_banner(byte_arrival=False)
+        except Exception:
+            _log.exception("watch_turn_tokens_out: banner check failed")
+
+    def _show_turn_warning_banner(self) -> None:
+        try:
+            op = self.query_one(OutputPanel)
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+            return
+        banner = TurnWarningBanner()
+        if op.mount_turn_warning_banner(banner):
+            self._turn_warning_banner = banner
+
+    def _dismiss_turn_warning_banner(self, *, byte_arrival: bool = False) -> None:
+        if byte_arrival:
+            self._banner_dismissed_this_turn = True  # permanent debounce for this turn
+        if self._turn_warning_banner is not None:
+            self._turn_warning_banner.remove()
+            self._turn_warning_banner = None
+
+    def _lc_dismiss_turn_warning_banner(self, **_: object) -> None:
+        self._banner_dismissed_this_turn = False  # reset for next turn
+        self._dismiss_turn_warning_banner(byte_arrival=False)
 
     def _lc_drain_gen_queue(self, **_: object) -> None:
         pending = getattr(self.cli, "_pending_gen_queue", None)

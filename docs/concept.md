@@ -992,6 +992,12 @@ When this doc drifts from the code: flag it, don't silently edit. Bump the versi
 
 ## Changelog
 
+### v3.6 — 2026-05-12 — TH-1/TH-2: hallucination-while-dead affordance (perception-budget tuning, not a new clause)
+
+- 2026-05-12: Added `is_stalled_zero_byte` property to `ToolStreamingBlock` (`_streaming.py`) — mirrors existing stall predicate with added `_bytes_received == 0` condition.
+- 2026-05-12: Added `is_talking_while_dead()` to `HermesApp` (`app.py`) — correlates `turn_tokens_out ≥ 80` with `≥ 2` stalled-zero-byte blocks; constants `_TWD_TOKEN_THRESHOLD` / `_TWD_STALL_COUNT_THRESHOLD`.
+- 2026-05-12: Added `TurnWarningBanner` widget + `OutputPanel.mount_turn_warning_banner` + five lifecycle callsites in `app.py` / `services/tools.py`. Turn-scoped banner; dismissed permanently on byte arrival; reset at turn end.
+
 ### v3.6 — 2026-05-02 — SPEC-TBC: concept v3.6 drift fix (bug-fix-class edits only)
 
 - 2026-05-02 (bug-fix): block-level copy key reconciliation — code rebound to `c` to

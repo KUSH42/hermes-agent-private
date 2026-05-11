@@ -523,7 +523,10 @@ class ToolRenderingService(AppService):
         block = self.app._active_streaming_blocks.get(tool_call_id)
         if block is None:
             return
+        prev_bytes = block._bytes_received
         block.append_line(line)
+        if prev_bytes == 0 and block._bytes_received > 0:
+            self.app._dismiss_turn_warning_banner(byte_arrival=True)
         panel = self._get_output_panel()
         if panel is not None and not panel._user_scrolled_up:
             self.app.call_after_refresh(panel.scroll_end, animate=False)
@@ -541,9 +544,12 @@ class ToolRenderingService(AppService):
         if block is None:
             return
         self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
+        prev_bytes = block._bytes_received
         if result_lines:
             for _line in result_lines:
                 block.append_line(_line)
+        if prev_bytes == 0 and block._bytes_received > 0:
+            self.app._dismiss_turn_warning_banner(byte_arrival=True)
         block.complete(duration, is_error=is_error)
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)
@@ -596,7 +602,10 @@ class ToolRenderingService(AppService):
         if block is None:
             return
         self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
+        prev_bytes = block._bytes_received
         block.inject_diff(diff_lines, header_stats)
+        if prev_bytes == 0 and block._bytes_received > 0:
+            self.app._dismiss_turn_warning_banner(byte_arrival=True)
         block.complete(duration, is_error=is_error)
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)

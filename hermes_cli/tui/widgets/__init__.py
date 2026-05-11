@@ -390,6 +390,7 @@ from .fps_counter import FPSCounter  # noqa: F401
 from .tte_widget import TTEWidget  # noqa: F401
 
 from .startup_banner import StartupBannerWidget  # noqa: F401
+from .turn_warning_banner import TurnWarningBanner  # noqa: F401
 
 from .nameplate import (  # noqa: F401
     AssistantNameplate,
