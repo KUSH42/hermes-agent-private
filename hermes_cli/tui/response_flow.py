@@ -30,6 +30,7 @@ import os
 import re
 import threading
 import time as _time
+from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal, Optional
 
@@ -232,6 +233,33 @@ _TRAILING_EMOJI_RE = re.compile(
 
 def _normalise_trailing_emoji(s: str) -> str:
     return _TRAILING_EMOJI_RE.sub("", s).rstrip()
+
+
+# CSDP-1: stray role-avatar glyph prefix sanitiser
+_SECTION_TITLE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 \-—:'\"().]{3,}$")
+_STRAY_ROLE_GLYPH_RE = re.compile(
+    r"^([\U0001F300-\U0001FAFF☀-➿])\s(?=[A-Z0-9])"
+)
+
+# CSDP-2: bounded ring for cross-section dup detection
+_DUP_BODY_RING_SIZE = 8
+_DUP_BODY_MIN_LEN = 40
+
+
+def _strip_stray_role_glyph_prefix(plain: str, rich_text: "Text") -> "tuple[str, Text]":
+    """Strip a single leading isolated-emoji-codepoint from section-title prose lines.
+
+    Only strips when the remainder matches _SECTION_TITLE_RE (ALL-CAPS, ≥4 chars).
+    Fast path: returns (plain, rich_text) unchanged when no match.
+    """
+    m = _STRAY_ROLE_GLYPH_RE.match(plain)
+    if not m:
+        return plain, rich_text
+    tail = plain[m.end():]
+    if not _SECTION_TITLE_RE.match(tail):
+        return plain, rich_text
+    offset = m.end()
+    return tail, rich_text[offset:]
 
 
 def _replace_ansi_literals(text: str) -> str:
@@ -794,6 +822,8 @@ class ResponseFlowEngine:
         # SCP-2: cumulative-prefix defensive guard (belt + braces behind SCP-1 normalizer)
         self._guard_last_plain: Optional[str] = None  # None = not yet armed this turn
         self._guard_tracking: bool = False               # True once a prefix extension observed
+        # CSDP-2: bounded ring for cross-section exact-match dedup (tracking-False re-emissions)
+        self._dup_body_ring: deque[str] = deque(maxlen=_DUP_BODY_RING_SIZE)
         # SECT-2: trailing blank after section rule
         self._section_rule_pending_blank: bool = False
         self._injecting_section_blank: bool = False  # re-entry guard for injected blank
@@ -868,6 +898,7 @@ class ResponseFlowEngine:
         self._last_prose_idx = None
         self._guard_last_plain = None
         self._guard_tracking = False
+        self._dup_body_ring.clear()
         self._section_rule_pending_blank = False
         self._injecting_section_blank = False
 
@@ -961,6 +992,8 @@ class ResponseFlowEngine:
 
         if last is None:
             self._guard_last_plain = plain
+            if len(plain) >= _DUP_BODY_MIN_LEN:
+                self._dup_body_ring.append(plain)
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
@@ -978,7 +1011,13 @@ class ResponseFlowEngine:
             if self._guard_tracking:
                 _log.debug("SCP-2: dropping idempotent re-emit; len=%d", len(plain))
                 return None
+            # CSDP-2: also drop if this long body was recently committed (cross-section dup).
+            if len(plain) >= _DUP_BODY_MIN_LEN and plain in self._dup_body_ring:
+                _log.debug("CSDP-2: cross-section dup drop; len=%d", len(plain))
+                return None
             self._guard_last_plain = plain
+            if len(plain) >= _DUP_BODY_MIN_LEN:
+                self._dup_body_ring.append(plain)
             return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
                           # pass through unconditionally. This is intentional: suppressing exact
                           # repeats when not tracking would cause false-positive drops on lines
@@ -997,11 +1036,18 @@ class ResponseFlowEngine:
 
         # Non-prefix line: exit tracking mode, reset baseline.
         self._guard_tracking = False
+        # CSDP-2: check ring before committing this new body.
+        if len(plain) >= _DUP_BODY_MIN_LEN and plain in self._dup_body_ring:
+            _log.debug("CSDP-2: cross-section non-prefix dup drop; len=%d", len(plain))
+            return None
         self._guard_last_plain = plain
+        if len(plain) >= _DUP_BODY_MIN_LEN:
+            self._dup_body_ring.append(plain)
         return plain
 
     def _write_prose(self, rich_text: "Text", plain: str) -> None:
         """Write a prose line and optionally fire the prose callback."""
+        plain, rich_text = _strip_stray_role_glyph_prefix(plain, rich_text)
         guarded = self._guard_cumulative_prefix(plain)
         if guarded is None:
             return
@@ -1563,6 +1609,7 @@ class ResponseFlowEngine:
 
     def _write_prose_inline_emojis(self, rich_text: "Text", plain: str) -> bool:
         """Write one prose line using InlineProseLog image spans when possible."""
+        plain, rich_text = _strip_stray_role_glyph_prefix(plain, rich_text)
         registry = self._emoji_registry
         prose_log = self._prose_log
         if (
@@ -1651,6 +1698,8 @@ class ResponseFlowEngine:
             self._logical_index += 1
             self._last_prose_idx = self._logical_index - 1
             self._guard_last_plain = plain  # keep SCP-2 baseline current; do NOT touch _guard_tracking
+            if len(plain) >= _DUP_BODY_MIN_LEN:
+                self._dup_body_ring.append(plain)
 
         # SECT-2: arm flag when an emoji-bearing section rule (e.g. `── 🔥 X 🔥 ──`) commits here.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1791,6 +1840,7 @@ class ResponseFlowEngine:
         self._last_prose_plain = None  # reset per-turn; avoids cross-turn DOUBLE-EMIT false-positives
         self._guard_last_plain = None
         self._guard_tracking = False
+        self._dup_body_ring.clear()
 
     def _mount_sources_bar(self) -> None:
         """Mount SourcesBar below the panel after the next refresh."""
