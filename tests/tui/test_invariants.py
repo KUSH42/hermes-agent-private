@@ -2932,3 +2932,83 @@ class TestILEMO1NoSurvivingShortcodeLiterals:
             assert name in KNOWN_UNRESOLVED_ALLOWLIST, (
                 f"ILEMO-1: :{name}: should be in allowlist but is not"
             )
+
+
+# ---------------------------------------------------------------------------
+# ILTBF-1: Fallback renderer never emits a line wider than viewport
+# ---------------------------------------------------------------------------
+
+import re as _re_iltbf
+from io import StringIO
+
+_ANSI_STRIP_ILTBF = _re_iltbf.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
+
+
+def _render_to_lines(renderable, width: int) -> list:
+    from rich.console import Console
+    buf = StringIO()
+    console = Console(
+        file=buf, width=width, color_system=None,
+        force_terminal=False, legacy_windows=False,
+    )
+    console.print(renderable)
+    plain = _ANSI_STRIP_ILTBF.sub("", buf.getvalue())
+    return plain.splitlines()
+
+
+def _make_fallback_renderer(output_raw: str):
+    from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind, ToolPayload
+    from hermes_cli.tui.tool_category import ToolCategory
+    from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
+    payload = ToolPayload(
+        tool_name="mcp__browser__snapshot",
+        category=ToolCategory.MCP,
+        args={},
+        input_display=None,
+        output_raw=output_raw,
+        line_count=0,
+    )
+    cls_result = ClassificationResult(ResultKind.TEXT, 0.9)
+    return FallbackRenderer(payload=payload, cls_result=cls_result, app=None)
+
+
+_ILTBF1_CORPUS = [
+    ("plain_long_line", "a" * 400),
+    ("json_dict", '{"a":1,"b":2,"c":3}'),
+    ("json_list", '[{"x":1},{"x":2},{"x":3}]'),
+    ("long_plain_not_json", "not json with a really really " + "long " * 80),
+]
+
+
+class TestILTBF1FallbackViewportWidth:
+    @pytest.mark.parametrize("label,raw", _ILTBF1_CORPUS)
+    def test_iltbf1_fallback_respects_viewport_width(self, label, raw):
+        """ILTBF-1: non-ANSI fallback renderable must fit within viewport=80 cols."""
+        from rich.cells import cell_len
+        from hermes_cli.tui.body_renderers.fallback import _contains_ansi
+
+        assert not _contains_ansi(raw), f"{label}: expected non-ANSI input"
+        renderer = _make_fallback_renderer(raw)
+        renderable = renderer._select_body_renderable()
+        lines = _render_to_lines(renderable, 80)
+        if not lines:
+            return
+        max_width = max(cell_len(ln) for ln in lines)
+        assert max_width <= 80, (
+            f"ILTBF-1 [{label}]: line wider than viewport — {max_width} > 80"
+        )
+
+    def test_iltbf1_ansi_payload_exempt(self):
+        """ILTBF-1: ANSI payloads are exempt from the width assertion; renderable is Text not Syntax."""
+        from rich.text import Text
+        from hermes_cli.tui.body_renderers.fallback import _contains_ansi
+
+        raw = "\x1b[31m" + "e" * 400 + "\x1b[0m"
+        assert _contains_ansi(raw), "test precondition: input must be ANSI"
+
+        renderer = _make_fallback_renderer(raw)
+        renderable = renderer._select_body_renderable()
+
+        assert isinstance(renderable, Text), \
+            "ILTBF-1 (exempt): ANSI payload must return Text, not Syntax"
+        # Width assertion intentionally skipped for ANSI payloads (no_wrap by contract)
