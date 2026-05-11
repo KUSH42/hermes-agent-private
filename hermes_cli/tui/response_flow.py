@@ -224,6 +224,15 @@ def _get_math_renderer() -> "MathRenderer":
 
 _LITERAL_ANSI_RE = re.compile(r"\\x1b\[[0-9;?]*[a-zA-Z]")
 
+# ISPD-1: trailing isolated-emoji-grapheme(s) normaliser
+_TRAILING_EMOJI_RE = re.compile(
+    r"(?:\s*[\U0001F300-\U0001FAFF☀-➿])+\s*$"
+)
+
+
+def _normalise_trailing_emoji(s: str) -> str:
+    return _TRAILING_EMOJI_RE.sub("", s).rstrip()
+
 
 def _replace_ansi_literals(text: str) -> str:
     """Replace literal \\x1b[...X strings with dim bracket notation [?...X]."""
@@ -883,6 +892,23 @@ class ResponseFlowEngine:
         elif self._section_rule_pending_blank and not plain.strip():
             # source-supplied blank already satisfies separator; consume flag without injecting
             self._section_rule_pending_blank = False
+
+        # ISPD-1: trailing-emoji-tolerant dedup — fires only when at least one
+        # side carries a trailing Unicode emoji grapheme.
+        if self._log_plains:
+            last = self._log_plains[-1]
+            incoming = plain
+            norm_last = _normalise_trailing_emoji(last)
+            norm_incoming = _normalise_trailing_emoji(incoming)
+            if (norm_last != last or norm_incoming != incoming) and norm_last == norm_incoming:
+                # Same content modulo trailing emoji. Keep the longer of the two.
+                if len(incoming) > len(last):
+                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                _log.debug(
+                    "ISPD-1: trailing-emoji-tolerant dup; len_last=%d len_new=%d",
+                    len(last), len(incoming),
+                )
+                return
 
         self._prose_log.write_with_source(rich_text, plain)
         self._log_texts.append(rich_text)
