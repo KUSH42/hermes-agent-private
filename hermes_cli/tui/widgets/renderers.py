@@ -877,6 +877,16 @@ class TitledRule(PulseMixin, Widget):
             return _PHASE_GLYPH["settled"]
         return _PHASE_GLYPH["idle"]
 
+    def _compute_phase_color(self, v: dict[str, str]) -> str:
+        """Return phase-keyed glyph color for show_state=True (footer) instances only."""
+        if self._glyph_error:
+            return v.get("status-error-color", "#EF5350")
+        if getattr(self.app, "agent_running", False):
+            return v.get("rule-streaming-color", v.get("primary", "#5f87d7"))
+        if self._settled:
+            return v.get("rule-settled-color", v.get("primary-darken-3", "#4a7aaa"))
+        return v.get("brand-glyph-color", v.get("primary-darken-3", "#2d4a6e"))
+
     def _clear_settled(self) -> None:
         self._settled = False
         self._settled_timer = None
@@ -1008,6 +1018,9 @@ class TitledRule(PulseMixin, Widget):
             glyph_color = lerp_color(glyph_idle, glyph_active, self._pulse_t)
         else:
             glyph_color = glyph_idle
+
+        if self._show_state:
+            glyph_color = self._compute_phase_color(v)
 
         # Right-side state glyph — only on instances with show_state=True.
         # agent_running  → 3 staggered ▶ triangles with ease fade-in/out
