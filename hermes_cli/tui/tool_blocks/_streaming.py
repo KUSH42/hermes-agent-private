@@ -512,6 +512,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             self._body.set_microcopy("no result")
         self._microcopy_shown = True
 
+    def set_microcopy(self, text: str) -> None:
+        """Public single-point write for tool-scoped footer microcopy."""
+        self._body.set_microcopy(text)
+
     def _clear_microcopy_on_complete(self) -> None:
         self._body.clear_microcopy()
 
@@ -590,6 +594,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         return sum(b for _, b in recent) / 2.0
 
     def _update_microcopy(self) -> None:
+        # MCL-1.C AUDIT: already correctly routed via _completed guard; no migration needed.
         if self._completed:
             return
         started = getattr(self, "_stream_started_at", None)
