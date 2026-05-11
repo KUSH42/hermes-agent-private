@@ -2797,3 +2797,138 @@ class TestILBR1:
         assert violations == [], (
             f"ILBR-1: browser tools missing render_header=True: {violations}"
         )
+
+
+# ---------------------------------------------------------------------------
+# ILEMO-1 — No surviving :shortcode: literals after stream commit
+# ---------------------------------------------------------------------------
+
+_EMOJI_RE_INV = re.compile(r":([a-zA-Z0-9_-]+):")
+
+KNOWN_UNRESOLVED_ALLOWLIST: frozenset[str] = frozenset({
+    # Add names here ONLY with a justifying comment explaining why substitution
+    # is intentionally absent (e.g. not in SHORTCODE_TO_UNICODE, or used as literal markup).
+    "thermometer",  # not in SHORTCODE_TO_UNICODE; audited literal in 2026-05-11 capture
+})
+
+
+def _make_ilemo_engine(patch_heading_flush: bool = False):
+    """Minimal ResponseFlowEngine wired to collect _log_plains."""
+    from hermes_cli.tui.response_flow import ResponseFlowEngine
+
+    class _PlainLog:
+        def __init__(self):
+            self.written_plains: list[str] = []
+
+        def write_with_source(self, rich_text, plain: str) -> None:
+            self.written_plains.append(plain)
+
+        def write_inline(self, spans) -> None:
+            pass
+
+    prose_log = _PlainLog()
+    prose_log.scrollable_content_region = MagicMock(width=80)
+
+    engine = ResponseFlowEngine.__new__(ResponseFlowEngine)
+    engine._emoji_registry = None
+    engine._emoji_images_enabled = True
+    engine._prose_log = prose_log
+    engine._tracked_prose_log = prose_log
+    engine._log_texts = []
+    engine._log_plains = []
+    engine._logical_index = 0
+    engine._last_prose_idx = None
+    engine._guard_last_plain = ""
+    engine._guard_tracking = False
+    engine._pending_heading = None
+    engine._prose_callback = None
+    engine._detached = False
+    engine._has_image_support = lambda: True
+    engine._block_buf = MagicMock()
+    engine._flush_code_fence_buffer = MagicMock()
+    engine._assert_log_invariant = lambda *a: None
+    engine._sync_prose_log = lambda: None
+    engine._get_prose_width = lambda: 80
+
+    write_prose_calls: list[tuple] = []
+
+    def _capture_write_prose(rt, p):
+        write_prose_calls.append((rt, p))
+        prose_log.write_with_source(rt, p)
+
+    engine._write_prose = _capture_write_prose
+
+    if patch_heading_flush:
+        # Simulate the pre-fix state: skip substitution in _flush_pending_heading
+        def _unguarded_flush():
+            if engine._pending_heading is not None:
+                rt, plain = engine._pending_heading
+                engine._pending_heading = None
+                engine._write_prose(rt, plain)
+        engine._flush_pending_heading = _unguarded_flush
+    else:
+        # Use real implementation (with SCLB-1 fix applied)
+        from hermes_cli.tui.response_flow import ResponseFlowEngine as _RFE
+        engine._flush_pending_heading = _RFE._flush_pending_heading.__get__(engine)
+
+    # Use real _render_cite_dim
+    from hermes_cli.tui.response_flow import ResponseFlowEngine as _RFE2
+    engine._render_cite_dim = _RFE2._render_cite_dim.__get__(engine)
+
+    return engine, prose_log
+
+
+class TestILEMO1NoSurvivingShortcodeLiterals:
+
+    def test_ilemo1_passes_on_clean_session(self):
+        """ILEMO-1: synthetic replay with known shortcodes produces zero literal survivors."""
+        from rich.text import Text as RichText
+
+        engine, prose_log = _make_ilemo_engine(patch_heading_flush=False)
+
+        # Heading path via _flush_pending_heading
+        plain = "Section :skull:"
+        engine._pending_heading = (RichText(plain), plain)
+        engine._flush_pending_heading()
+
+        # CITE-dim path
+        engine._flush_pending_heading = lambda: None  # already flushed; stub for cite call
+        engine._render_cite_dim(":thinking: hot topic")
+
+        for line in prose_log.written_plains:
+            for m in _EMOJI_RE_INV.finditer(line):
+                name = m.group(1).lower()
+                assert name in KNOWN_UNRESOLVED_ALLOWLIST, (
+                    f"ILEMO-1: unresolved shortcode :{name}: leaked into log line: {line!r}"
+                )
+
+    def test_ilemo1_fails_on_skull_leak(self):
+        """ILEMO-1: when substitution is skipped in _flush_pending_heading, :skull: leaks — gate fires."""
+        from rich.text import Text as RichText
+
+        engine, prose_log = _make_ilemo_engine(patch_heading_flush=True)
+
+        plain = "Section :skull:"
+        engine._pending_heading = (RichText(plain), plain)
+        engine._flush_pending_heading()
+
+        # The invariant check must fire
+        leaked = False
+        for line in prose_log.written_plains:
+            for m in _EMOJI_RE_INV.finditer(line):
+                name = m.group(1).lower()
+                if name not in KNOWN_UNRESOLVED_ALLOWLIST:
+                    leaked = True
+        assert leaked, "Expected :skull: to leak when substitution is bypassed"
+
+    def test_ilemo1_allowlist_honors_known_unresolved(self):
+        """ILEMO-1: :thermometer: in KNOWN_UNRESOLVED_ALLOWLIST does not cause gate failure."""
+        assert "thermometer" in KNOWN_UNRESOLVED_ALLOWLIST
+
+        # Simulate it appearing in output — gate must not fire for it
+        line = "Temperature :thermometer: rising"
+        for m in _EMOJI_RE_INV.finditer(line):
+            name = m.group(1).lower()
+            assert name in KNOWN_UNRESOLVED_ALLOWLIST, (
+                f"ILEMO-1: :{name}: should be in allowlist but is not"
+            )
