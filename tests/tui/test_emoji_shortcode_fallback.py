@@ -190,3 +190,126 @@ class TestBareWritePath:
         rt = Text(plain)
         new_plain, new_rich = _substitute_unicode_shortcodes(plain, rt, None)
         assert ":zorblax:" in new_plain
+
+
+# ---------------------------------------------------------------------------
+# ESF-4 — Missed branches: L1281 (inline code label) and L1897 (else after
+#          _flush_code_fence_buffer)
+# ---------------------------------------------------------------------------
+
+def _make_dispatch_engine(registry=None):
+    """Minimal engine for _dispatch_normal_state / _commit_prose_line tests."""
+    from unittest.mock import MagicMock
+    from hermes_cli.tui.response_flow import ResponseFlowEngine
+
+    engine = ResponseFlowEngine.__new__(ResponseFlowEngine)
+    engine._emoji_registry = registry
+    engine._emoji_images_enabled = True
+    engine._log_texts = []
+    engine._log_plains = []
+    engine._logical_index = 0
+    engine._last_prose_idx = None
+    engine._guard_last_plain = ""
+    engine._guard_tracking = False
+    engine._pending_heading = None
+    engine._prose_callback = None
+    engine._detached = False
+    engine._pending_code_intro = False
+    engine._math_enabled = False
+    engine._prev_raw = ""
+    engine._code_fence_buffer = []
+    engine._block_buf = MagicMock()
+    engine._has_image_support = lambda: True
+
+    prose_log = _FakeProseLog()
+    prose_log.scrollable_content_region = MagicMock(width=80)
+    engine._prose_log = prose_log
+    engine._tracked_prose_log = prose_log
+
+    engine._flush_pending_heading = MagicMock()
+    engine._flush_code_fence_buffer = MagicMock()
+    engine._flush_block_buf = MagicMock()
+    engine._emit_complete_code_block = MagicMock()
+    engine._assert_log_invariant = lambda *a: None
+    engine._sync_prose_log = lambda: None
+    engine._get_prose_width = lambda: 80
+
+    clf = MagicMock()
+    clf.is_fence_open.return_value = None
+    clf.is_indented_code.return_value = None
+    clf.looks_like_source_line.return_value = False
+    clf.is_block_math_oneline.return_value = None
+    clf.block_math_open_with_head.return_value = None
+    clf.is_inline_code_label.return_value = None
+    engine._clf = clf
+
+    write_prose_calls: list = []
+    engine._write_prose = lambda rt, p: write_prose_calls.append((rt, p))
+
+    return engine, write_prose_calls
+
+
+class TestMissedBranches:
+    # ------------------------------------------------------------------
+    # L1281 — inline code label branch
+    # ------------------------------------------------------------------
+
+    def test_inline_code_label_branch_substitutes_unicode_shortcode(self):
+        engine, calls = _make_dispatch_engine(registry=None)
+        # Inline label type contains :alien: so label = ":alien::" after f-string
+        engine._clf.is_inline_code_label.return_value = (":alien:", "code_value")
+        engine._dispatch_normal_state(":alien: code_value", False)
+        assert calls, "_write_prose should have been called"
+        _, plain = calls[0]
+        assert "\U0001F47D" in plain, f"Expected 👽 in plain, got {plain!r}"
+        assert ":alien:" not in plain
+
+    def test_inline_code_label_branch_keeps_image_registry_winner(self):
+        engine, calls = _make_dispatch_engine(registry=_FakeRegistry({"alien"}))
+        engine._clf.is_inline_code_label.return_value = (":alien:", "code_value")
+        engine._dispatch_normal_state(":alien: code_value", False)
+        assert calls, "_write_prose should have been called"
+        _, plain = calls[0]
+        # Registry owns :alien: → substitution helper must NOT replace it
+        assert "\U0001F47D" not in plain
+
+    def test_inline_code_label_branch_keeps_unknown_shortcode_literal(self):
+        engine, calls = _make_dispatch_engine(registry=None)
+        engine._clf.is_inline_code_label.return_value = (":zzznotreal:", "code_value")
+        engine._dispatch_normal_state(":zzznotreal: code_value", False)
+        assert calls, "_write_prose should have been called"
+        _, plain = calls[0]
+        assert ":zzznotreal:" in plain
+
+    # ------------------------------------------------------------------
+    # L1897 — else-branch after _flush_code_fence_buffer
+    # ------------------------------------------------------------------
+
+    def test_else_branch_after_buffer_flush_substitutes_unicode_shortcode(self):
+        engine, calls = _make_dispatch_engine(registry=None)
+        # Disable image path so _write_prose_inline_emojis returns False
+        engine._emoji_images_enabled = False
+        plain = ":sick: status"
+        engine._commit_prose_line(plain, plain)
+        assert calls, "_write_prose should have been called"
+        _, out_plain = calls[0]
+        assert "\U0001F922" in out_plain, f"Expected 🤢 in plain, got {out_plain!r}"
+        assert ":sick:" not in out_plain
+
+    def test_else_branch_after_buffer_flush_keeps_image_registry_winner(self):
+        engine, calls = _make_dispatch_engine(registry=_FakeRegistry({"sick"}))
+        # _write_prose_inline_emojis will return True (image-span path owns it)
+        engine._write_prose_inline_emojis = MagicMock(return_value=True)
+        plain = ":sick: status"
+        engine._commit_prose_line(plain, plain)
+        # Image path handled the write; _write_prose must NOT be called
+        assert calls == [], f"_write_prose should not be called, got {calls}"
+
+    def test_else_branch_after_buffer_flush_no_shortcodes_unchanged(self):
+        engine, calls = _make_dispatch_engine(registry=None)
+        engine._emoji_images_enabled = False
+        plain = "no shortcuts here"
+        engine._commit_prose_line(plain, plain)
+        assert calls, "_write_prose should have been called"
+        _, out_plain = calls[0]
+        assert out_plain == "no shortcuts here"

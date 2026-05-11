@@ -1277,8 +1277,10 @@ class ResponseFlowEngine:
                 block_ansi = apply_block_line(label)
                 inline_ansi = apply_inline_markdown(block_ansi)
                 plain = _strip_ansi(inline_ansi)
+                rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
                 self._flush_pending_heading()
-                self._write_prose(Text.from_ansi(_normalize_ansi_for_render(inline_ansi)), plain)
+                plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
+                self._write_prose(rich_text, plain)
                 self._emit_complete_code_block([value])
                 return True
 
@@ -1894,7 +1896,12 @@ class ResponseFlowEngine:
                 )
         else:
             self._flush_code_fence_buffer()
-            self._write_prose(Text.from_ansi(_normalize_ansi_for_render(inline_ansi)), plain)
+            rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
+            if not self._write_prose_inline_emojis(rich_text, plain):
+                plain, rich_text = _substitute_unicode_shortcodes(
+                    plain, rich_text, self._emoji_registry
+                )
+                self._write_prose(rich_text, plain)
 
     def _flush_code_fence_buffer(self) -> None:
         """Flush any buffered numbered-code lines.
