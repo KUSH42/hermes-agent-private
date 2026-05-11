@@ -24,7 +24,7 @@ _log = logging.getLogger(__name__)
 BODY_INDENT_COLUMNS: int = 2
 
 if TYPE_CHECKING:
-    pass
+    from .turn_warning_banner import TurnWarningBanner
 
 
 # ---------------------------------------------------------------------------
@@ -315,6 +315,24 @@ class OutputPanel(ScrollableContainer):
             except NoMatches:  # il-ex-1-exempt: swallow
                 continue
         return None
+
+    def mount_turn_warning_banner(self, banner: "TurnWarningBanner") -> bool:
+        """Mount a turn-scoped warning banner directly before the current response panel.
+
+        Returns True if mounted, False if skipped (no MessagePanel present yet or
+        if the MessagePanel is evicted between query and mount).
+        Caller is responsible for ensuring this is called from the event loop.
+        """
+        mp = self.current_message
+        if mp is None:
+            _log.debug("mount_turn_warning_banner: no current MessagePanel, skipping")
+            return False
+        try:
+            self.mount(banner, before=mp)
+        except Exception:
+            _log.warning("mount_turn_warning_banner: mount failed (MessagePanel evicted?)", exc_info=True)
+            return False
+        return True
 
     def new_message(self, user_text: str = "", show_header: bool = True):
         """Create and mount a new MessagePanel for a new turn.

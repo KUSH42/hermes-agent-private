@@ -907,6 +907,17 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         """
         return bool(self._settled)
 
+    @property
+    def is_stalled_zero_byte(self) -> bool:
+        return (
+            not self._completed
+            and not self._abandoned
+            and not self._is_unmounted  # PERF-4: mirror guard used in _update_microcopy
+            and self._bytes_received == 0
+            and self._last_line_time > 0.0  # set in on_mount (:210); 0.0 before mount
+            and time.monotonic() - self._last_line_time > 5.0  # 5s stall threshold (:613)
+        )
+
     # ------------------------------------------------------------------
     # LL-4: renderer kind override cycling via `t` / `Shift+T`
     # ------------------------------------------------------------------
