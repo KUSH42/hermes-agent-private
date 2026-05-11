@@ -1056,6 +1056,7 @@ class ResponseFlowEngine:
             rt, plain = self._pending_heading
             self._pending_heading = None
             self._sync_prose_log()
+            plain, rt = _substitute_unicode_shortcodes(plain, rt, self._emoji_registry)
             self._write_prose(rt, plain)
 
     def _stash_or_commit_prose(
@@ -1179,6 +1180,7 @@ class ResponseFlowEngine:
         self._sync_prose_log()
         plain = text
         rt = RichText(text, style="dim")
+        plain, rt = _substitute_unicode_shortcodes(plain, rt, self._emoji_registry)
         self._write_prose(rt, plain)
 
     def _drain_cite_partial(self) -> None:
