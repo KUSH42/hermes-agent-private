@@ -273,6 +273,8 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "rule-bg-color":        "#1E1E1E",
     "rule-accent-color":    "#FFD700",
     "rule-accent-dim-color":"#B8860B",
+    "rule-streaming-color": "#5f87d7",   # footer brand glyph while agent runs
+    "rule-settled-color":   "#4a7aaa",   # footer brand glyph 2 s after agent stops
     # TitledRule idle glyph — visible but dimmer than primary (#5f87d7) so
     # the pulse animation from idle→active is meaningful.
     # NOT in Textual's default theme vars; must be injected here so

@@ -2,11 +2,12 @@
 
 Spec: 2026-05-10-nameplate-and-emoji-dedup-polish-spec.md
 
-14 tests total:
+19 tests total:
   TestNamePlateMountDiscipline   3  (NEP-1)
   TestNamePlateGlyphSemantics    5  (NEP-2)
   TestProseEmojiBoundaryDedup    4  (NEP-3)
   TestFooterAffordances          2  (NEP-4a)
+  TestFooterPhaseColor           5  (FPG-1)
 """
 from __future__ import annotations
 
@@ -309,4 +310,52 @@ class TestFooterAffordances:
         extra = set(InputLegendBar.LEGEND_ENTRIES.keys()) - valid_modes
         assert not extra, (
             f"LEGEND_ENTRIES contains unrecognised mode keys: {extra}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# TestFooterPhaseColor — FPG-1 (5 tests)
+# ---------------------------------------------------------------------------
+
+class TestFooterPhaseColor:
+
+    def test_footer_brand_glyph_streaming_uses_streaming_color(self) -> None:
+        """show_state=True + agent_running=True → rule-streaming-color."""
+        app = _make_app(agent_running=True)
+        rule = _make_titled_rule(app=app, _glyph_error=False, _settled=False)
+        result = rule._compute_phase_color({"rule-streaming-color": "#5f87d7"})
+        assert result == "#5f87d7"
+
+    def test_footer_brand_glyph_settled_uses_settled_color(self) -> None:
+        """show_state=True + _settled=True → rule-settled-color."""
+        app = _make_app(agent_running=False)
+        rule = _make_titled_rule(app=app, _glyph_error=False, _settled=True)
+        result = rule._compute_phase_color({"rule-settled-color": "#4a7aaa"})
+        assert result == "#4a7aaa"
+
+    def test_footer_brand_glyph_idle_uses_idle_color(self) -> None:
+        """show_state=True + idle → brand-glyph-color."""
+        app = _make_app(agent_running=False)
+        rule = _make_titled_rule(app=app, _glyph_error=False, _settled=False)
+        result = rule._compute_phase_color({"brand-glyph-color": "#FFD700"})
+        assert result == "#FFD700"
+
+    def test_footer_brand_glyph_error_uses_error_color(self) -> None:
+        """_glyph_error=True → status-error-color regardless of other state."""
+        app = _make_app(agent_running=False)
+        rule = _make_titled_rule(app=app, _glyph_error=True)
+        result = rule._compute_phase_color({"status-error-color": "#EF5350"})
+        assert result == "#EF5350"
+
+    def test_header_phase_glyph_unchanged_by_color_logic(self) -> None:
+        """show_state=False → _compute_phase_color never called; glyph is ▶ for streaming."""
+        app = _make_app(agent_running=True)
+        rule = _make_titled_rule(app=app, _show_state=False, _glyph_error=False, _settled=False)
+        with patch.object(rule, "_compute_phase_color") as mock_cpc:
+            rendered = rule._render_normal()
+            mock_cpc.assert_not_called()
+        # First non-space character must be the streaming glyph ▶
+        plain = rendered.plain if hasattr(rendered, "plain") else str(rendered)
+        assert plain.lstrip()[0] == "▶", (
+            f"Header glyph must be ▶ for streaming; got {plain!r}"
         )
