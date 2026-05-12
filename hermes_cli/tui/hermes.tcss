@@ -74,7 +74,7 @@ $error-auth: #eab308;
 $error-network: #f97316;
 /* RX3 drift cleanup — $-referenced defaults now declared here to satisfy
    Textual parse-time variable resolution. Values mirror COMPONENT_VAR_DEFAULTS. */
-$app-bg: #1E1E1E;
+$app-bg: #1e1e1e;
 $cursor-color: #FFF8DC;
 $cursor-selection-bg: #3A5A8C;
 $cursor-placeholder: #8a8a8a;
@@ -89,6 +89,7 @@ $chevron-error: #E06C75;
 $chevron-rev-search: #FFBF00;
 $chevron-completion: #5F9FD7;
 $chevron-locked: #666666;
+$sub-agent-border: #666666;
 $fuzzy-match-color: #FFD866;
 $completion-empty-bg: #2A2A2A;
 $fps-hud-bg: #1a1a2e;
@@ -117,7 +118,7 @@ $diff-add-bg: #1a3a1a;
 $diff-del-bg: #3a1a1a;
 $info: #58A6FF;
 $rule-dim-color: #888888;
-$rule-bg-color: #1E1E1E;
+$rule-bg-color: #1e1e1e;
 $rule-accent-color: #FFD700;
 $rule-accent-dim-color: #B8860B;
 $user-echo-bullet-color: #FFBF00;
@@ -494,7 +495,7 @@ VoiceStatusBar {
 /* --- Completion overlay: elevated panel design ---
  *
  * Depth is achieved through brightness hierarchy, not alpha:
- *   $app-bg  #1E1E1E  output pane (deepest)
+ *   $app-bg  #1e1e1e  output pane (deepest)
  *   $panel   #252526  preview panel (mid)
  *   $surface #2D2D30  list panel (closest, brightest)
  *
@@ -1162,7 +1163,7 @@ SubAgentPanel.--depth-3 { padding-left: 6; }
 /* NOTE: the following two rules have equal specificity (0,1,1).
    CSS ordering is load-bearing: --collapsed MUST appear AFTER --has-children. */
 SubAgentBody {
-    border-left: vkey #666666 60%;
+    border-left: vkey $sub-agent-border 60%;
     margin-left: 2;
     padding-left: 1;
     display: none;

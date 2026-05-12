@@ -1,10 +1,10 @@
 """CSS variable single-source-of-truth scanner + generator.
 
 Implements RX3 spec (/home/xush/.hermes/2026-04-22-tui-v2-RX3-css-var-single-source-spec.md).
+RX3 CLI drift gate retired 2026-05-12; use _check_drift() in build_skin_vars as the single drift gate.
 
 Entry points:
     python -m hermes_cli.tui.build_skin_vars           # regenerate blocks
-    python -m hermes_cli.tui.build_skin_vars --check   # CI drift gate
     python -m hermes_cli.tui.build_skin_vars --fill-skin <path>
     python -m hermes_cli.tui.build_skin_vars --matrix  # audit report
 """
@@ -548,14 +548,36 @@ _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "nameplate-active-color",
 })
 
+# TCSS $var declarations that intentionally have no Python default in
+# COMPONENT_VAR_DEFAULTS (e.g. layout integers, not hex colours).
+_INVERSE_ALLOWLIST: frozenset[str] = frozenset({"body-indent"})
+
+_BORDER_HEX_RE = re.compile(r"#[0-9a-fA-F]{3,6}")
+
+
+def _scan_hardcoded_border_hex(path: Path = TCSS_PATH) -> list[str]:
+    """Return drift strings for any hardcoded hex literal on a border property line."""
+    drifts: list[str] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        stripped = line.strip()
+        if not re.match(r"border[^:]*:", stripped):
+            continue
+        rhs = stripped.split(":", 1)[1]
+        for m in _BORDER_HEX_RE.finditer(rhs):
+            drifts.append(
+                f"DRIFT: hardcoded hex {m.group(0)!r} in border declaration at {path.name}:{line_no}"
+            )
+    return drifts
+
 
 def _check_drift() -> list[str]:
     """Return a list of drift descriptions, or [] if everything is in sync.
 
-    Compares each hex key in COMPONENT_VAR_DEFAULTS against its $var: literal
-    value in hermes.tcss. Keys in _NON_HEX_COMPONENT_VARS or
-    _PYTHON_ONLY_COMPONENT_VARS are skipped (non-hex or legitimately have no
-    TCSS literal).
+    1. Python→TCSS: each hex key in COMPONENT_VAR_DEFAULTS must match its
+       $var: literal in hermes.tcss.
+    2. TCSS→Python (inverse): each $var: declaration in hermes.tcss must have
+       a corresponding Python default (or be in _INVERSE_ALLOWLIST / builtins).
+    3. Border scan: no hardcoded hex literals on border property lines.
 
     Used by the test suite to guard against edit-one-file-forget-the-other bugs.
     Does NOT require the GENERATED block marker to be present.
@@ -566,6 +588,8 @@ def _check_drift() -> list[str]:
     )
     tcss_decls = scan_tcss_declarations()
     drifts: list[str] = []
+
+    # --- forward pass: Python → TCSS ---
     for name, raw in _defaults.items():
         if name in _skip or name in _PYTHON_ONLY_COMPONENT_VARS:
             continue
@@ -577,6 +601,20 @@ def _check_drift() -> list[str]:
             drifts.append(
                 f"DRIFT: {name!r} Python={py_val!r} vs TCSS={tcss_val!r}"
             )
+
+    # --- inverse pass: TCSS → Python (SKIN-M4) ---
+    tcss_var_names = set(tcss_decls.keys())
+    python_keys = set(_defaults.keys())
+    builtins = TEXTUAL_BUILTIN_VARS
+    orphans = tcss_var_names - python_keys - builtins - _INVERSE_ALLOWLIST
+    for name in sorted(orphans):
+        drifts.append(
+            f"DRIFT: ${name} declared in hermes.tcss but has no Python default in COMPONENT_VAR_DEFAULTS"
+        )
+
+    # --- border hex scan (SKIN-H2) ---
+    drifts.extend(_scan_hardcoded_border_hex())
+
     return drifts
 
 
@@ -585,38 +623,8 @@ def _check_drift() -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _cli_check(defaults: dict[str, "str | VarSpec"]) -> int:
-    """Compare on-disk blocks against what generation would produce."""
-    tcss_text = TCSS_PATH.read_text(encoding="utf-8")
-    doc_text = SKIN_ENGINE_PATH.read_text(encoding="utf-8")
-    want_tcss = render_tcss_block(defaults)
-    want_doc = render_docstring_block(defaults)
-
-    tcss_match = _TCSS_BLOCK_RE.search(tcss_text)
-    doc_match = _DOC_BLOCK_RE.search(doc_text)
-
-    ok = True
-    if not tcss_match:
-        print("DRIFT: hermes.tcss has no GENERATED block; run build_skin_vars")
-        ok = False
-    elif tcss_match.group(0) + "\n" != want_tcss:
-        print("DRIFT: hermes.tcss GENERATED block differs from source")
-        ok = False
-    if not doc_match:
-        print("WARN: skin_engine.py has no GENERATED docstring block")
-        # warning-only; doesn't fail check
-    elif doc_match.group(0) + "\n" != want_doc:
-        print("DRIFT: skin_engine.py docstring GENERATED block differs")
-        ok = False
-    if ok:
-        print("OK: generated blocks in sync")
-        return 0
-    return 1
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="build_skin_vars", description=__doc__)
-    ap.add_argument("--check", action="store_true", help="CI drift gate")
     ap.add_argument("--matrix", action="store_true", help="Print audit matrix")
     ap.add_argument("--fill-skin", metavar="PATH", help="Add missing keys to a skin YAML")
     args = ap.parse_args(argv)
@@ -633,9 +641,6 @@ def main(argv: list[str] | None = None) -> int:
         added = fill_skin(Path(args.fill_skin), COMPONENT_VAR_DEFAULTS)
         print(f"added {added} keys to {args.fill_skin}")
         return 0
-
-    if args.check:
-        return _cli_check(COMPONENT_VAR_DEFAULTS)
 
     tcss_changed = write_tcss(COMPONENT_VAR_DEFAULTS)
     doc_changed = write_docstring(COMPONENT_VAR_DEFAULTS)
