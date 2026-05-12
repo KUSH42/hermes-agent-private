@@ -14,11 +14,17 @@ _MAX_HISTORY = 5000
 _SLASH_FULL_RE = re.compile(r"^/([\w-]*)$")
 
 
+# COMP-AUDIT-L1: ZWJ (U+200D) and ZWNJ (U+200C) are Cf (format) characters that
+# compose multi-codepoint emoji sequences (e.g. 👨‍💻). Stripping them breaks pasted
+# compound emoji. Whitelist both so they survive the Cf strip pass.
+_CF_WHITELIST: frozenset[str] = frozenset("‌‍")  # ZWNJ, ZWJ
+
+
 def _sanitize_input_text(text: str) -> str:
     """Normalize input text for the multiline prompt.
 
     Keeps newlines (multiline support), strips bare CR, converts tabs to space,
-    and strips other Unicode control/format characters.
+    and strips other Unicode control/format characters (except ZWJ/ZWNJ).
     """
     sanitized: list[str] = []
     for ch in text:
@@ -27,7 +33,7 @@ def _sanitize_input_text(text: str) -> str:
         if ch == "\t":
             sanitized.append(" ")
             continue
-        if unicodedata.category(ch).startswith("C") and ch != "\n":
+        if unicodedata.category(ch).startswith("C") and ch != "\n" and ch not in _CF_WHITELIST:
             continue
         sanitized.append(ch)
     return "".join(sanitized)

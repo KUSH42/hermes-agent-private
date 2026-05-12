@@ -80,15 +80,17 @@ class TooltipMixin:
         if self._tooltip_widget is not None and self._tooltip_widget.is_mounted:
             return
         try:
-            t = Tooltip(self._tooltip_text)
-            self.app.screen.mount(t)  # type: ignore[attr-defined]
+            # COMP-AUDIT-M5: compute offset and assign to widget BEFORE mounting so that
+            # a raise during offset calculation does not leak a mounted widget into the DOM.
             region = self.content_region  # type: ignore[attr-defined]
             app_w = self.app.size.width  # type: ignore[attr-defined]
             app_h = self.app.size.height  # type: ignore[attr-defined]
             est_w = len(self._tooltip_text) + 4  # +4 for border + padding
             x = min(region.x, max(0, app_w - est_w - 1))
             y = min(region.y + region.height, app_h - 2)
+            t = Tooltip(self._tooltip_text)
             t.styles.offset = (x, y)
+            self.app.screen.mount(t)  # type: ignore[attr-defined]
             self._tooltip_widget = t
         except Exception:
             _log.debug("TooltipMixin._show_tooltip: tooltip mount failed", exc_info=True)

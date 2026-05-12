@@ -230,8 +230,13 @@ class _AutocompleteMixin:
         trig = self._current_trigger
 
         if isinstance(c, SlashCandidate):
-            new_value = c.command + " "
-            new_cursor = len(new_value)
+            # COMP-AUDIT-M12: preserve any text after the cursor so editing the parent
+            # slash command mid-text does not lose the suffix.
+            # Slash/skill commands always start at column 0; before = "".
+            after = self.value[self.cursor_position:]  # type: ignore[attr-defined]
+            tail = " " if not after else ""
+            new_value = c.command + tail + after
+            new_cursor = len(c.command) + len(tail)
         elif isinstance(c, PathCandidate):
             insert_text = c.insert_text or c.display
             if trig.context in (

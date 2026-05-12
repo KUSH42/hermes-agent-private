@@ -97,7 +97,10 @@ class _HistoryMixin:
         """
         if not text.strip():
             return
+        # COMP-AUDIT-M11: track the removal index so we can roll back on disk failure.
+        _removed_idx: int | None = None
         try:
+            _removed_idx = self._history.index(text)
             self._history.remove(text)
         except ValueError:  # il-ex-1-exempt: swallow
             pass
@@ -123,6 +126,14 @@ class _HistoryMixin:
                     os.unlink(tmp_path)
                 except OSError:  # il-ex-1-exempt: swallow
                     pass
+            # COMP-AUDIT-M11: roll back the in-memory mutation so the stale entry
+            # doesn't accumulate across repeated failed saves.
+            try:
+                self._history.pop()
+                if _removed_idx is not None:
+                    self._history.insert(_removed_idx, text)
+            except (IndexError, ValueError):  # il-ex-1-exempt: swallow
+                pass
             self._on_history_write_error(exc)
 
     def _on_history_write_error(self, exc: Exception) -> None:
@@ -340,7 +351,9 @@ class _HistoryMixin:
         if not candidates:
             _apply_assist(self, AssistKind.NONE)
             return
-        self._set_overlay_mode(slash_only=True)  # type: ignore[attr-defined]
+        # COMP-AUDIT-M3: subcommand overlay is NOT commands-only; Up should navigate
+        # the list, not dismiss. Only slash/skill completions use slash_only=True.
+        self._set_overlay_mode(slash_only=False)  # type: ignore[attr-defined]
         self._push_to_list(candidates)  # type: ignore[attr-defined]
         _apply_assist(self, AssistKind.OVERLAY)
 
