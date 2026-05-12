@@ -870,7 +870,7 @@ class _ToolPanelActionsMixin:
         self._forced_renderer_kind = kind  # type: ignore[attr-defined]
         try:
             from hermes_cli.tui.body_renderers import pick_renderer
-            from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult
+            from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult, ResultKind
             from hermes_cli.tui.services.tools import ToolCallState
             from hermes_cli.tui.tool_panel.density import DensityTier
 
@@ -883,7 +883,7 @@ class _ToolPanelActionsMixin:
                 output_raw=output_raw,
                 line_count=self._body_line_count(),  # type: ignore[attr-defined]
             )
-            cls_result = ClassificationResult(kind=kind, confidence=1.0) if kind is not None else ClassificationResult(kind=__import__("hermes_cli.tui.tool_payload", fromlist=["ResultKind"]).ResultKind.TEXT, confidence=0.0)
+            cls_result = ClassificationResult(kind=kind, confidence=1.0) if kind is not None else ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
             phase = view.state if view is not None else ToolCallState.COMPLETING
             density = view.density if view is not None else DensityTier.DEFAULT
             renderer_cls = pick_renderer(

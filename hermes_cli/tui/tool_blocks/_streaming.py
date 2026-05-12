@@ -986,7 +986,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             and not self._is_unmounted  # PERF-4: mirror guard used in _update_microcopy
             and self._bytes_received == 0
             and self._last_line_time > 0.0  # set in on_mount (:210); 0.0 before mount
-            and time.monotonic() - self._last_line_time > 5.0  # 5s stall threshold (:613)
+            and time.monotonic() - self._last_line_time > STALL_SOFT_THRESHOLD_S  # unified threshold from stall_level.py
         )
 
     # ------------------------------------------------------------------
