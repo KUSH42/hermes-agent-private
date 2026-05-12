@@ -43,6 +43,7 @@ from textual.widget import Widget
 from textual.widgets import Button, Input, Static
 
 from hermes_cli.tui.animation import lerp_color
+from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
 from hermes_cli.tui.widgets.renderers import CopyableRichLog
 
 if TYPE_CHECKING:
@@ -148,8 +149,12 @@ _URGENCY_CLASSES = {
 _MAX_QUEUE_DEPTH = 8
 
 
-class InterruptOverlay(Widget, can_focus=True):
+class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
     """Single pre-mounted overlay fan-in for all 7 interrupt kinds."""
+
+    # Permanent widget — lives in the DOM across multiple interrupt activations.
+    # Push/pop in _activate / _teardown_current instead of on_mount / on_unmount.
+    _push_modal_on_mount: bool = False
 
     DEFAULT_CSS = """
     InterruptOverlay {
@@ -298,6 +303,26 @@ class InterruptOverlay(Widget, can_focus=True):
     def action_dismiss(self) -> None:  # BINDINGS
         self.dismiss_current("__cancel__")
 
+    def dismiss_overlay(self) -> None:
+        """Override — permanent widget; hide via teardown, not remove().
+
+        ModalOverlayMixin.dismiss_overlay() calls self.remove() which is wrong
+        for a permanent pre-mounted widget.  Route through _teardown_current so
+        pop_modal and focus restore happen correctly.  Maps to cancel semantics.
+        """
+        if getattr(self, "_current_payload", None) is not None:
+            self.dismiss_current("__cancel__")
+        else:
+            # No active payload — just ensure we're hidden and off the stack.
+            try:
+                self.remove_class("--modal")
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                pass
+            try:
+                self.app.pop_modal(self)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug("InterruptOverlay.dismiss_overlay: pop_modal failed", exc_info=True)
+
     def hide_if_kind(self, kind: "InterruptKind") -> None:
         """Tear down without resolving (used when external state becomes None).
 
@@ -358,6 +383,14 @@ class InterruptOverlay(Widget, can_focus=True):
 
         self.current_kind = payload.kind
         self._render_current()
+
+        # MOD-R3: capture the currently-focused widget before stealing focus, then
+        # register on the modal stack so the focus-arbiter knows an interrupt is active.
+        self._capture_focus_caller()
+        try:
+            self.app.push_modal(self)  # type: ignore[attr-defined]
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
 
         # Grab focus so the user can immediately act on the prompt, even if
         # another overlay (AnimConfigPanel, workspace, etc.) previously held
@@ -424,7 +457,30 @@ class InterruptOverlay(Widget, can_focus=True):
         self.remove_class("--visible", "--diff-hint-visible")
         for urg_cls in _URGENCY_CLASSES.values():
             self.remove_class(urg_cls)
+
+        # MOD-R3: capture restore_target before clearing _focus_caller so that a
+        # subsequent _activate() starts with a clean slate.  Manual restore avoids
+        # _restore_focus_to() which reads _focus_caller (already None at that point).
+        restore_target = self._focus_caller
+        self._focus_caller = None
+
         self.display = False
+
+        try:
+            self.app.pop_modal(self)  # type: ignore[attr-defined]
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            _log.debug("InterruptOverlay._teardown_current: pop_modal failed", exc_info=True)
+
+        if restore_target is not None:
+            try:
+                if restore_target.is_mounted:
+                    restore_target.focus()
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug(
+                    "InterruptOverlay._teardown_current: focus restore to %r failed",
+                    restore_target,
+                    exc_info=True,
+                )
 
     # ── Countdown ──────────────────────────────────────────────────────────
 

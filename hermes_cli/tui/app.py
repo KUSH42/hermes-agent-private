@@ -637,6 +637,98 @@ class HermesApp(App):
         self._svc_watchers = WatchersService(self)
         self._svc_keys     = KeyDispatchService(self)
 
+        # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
+        # never as a class attribute (class-level list would be shared across instances).
+        self._modal_stack: list = []
+
+    # --- Modal arbiter (MOD-R1) ---
+
+    def push_modal(self, overlay: object) -> None:
+        """Register an overlay in the focus-arbiter stack.
+
+        Idempotent — pushing the same overlay twice is a no-op.
+        Marks the previous top as ``--modal-suppressed`` so suppressed
+        overlays can visually dim themselves.
+        """
+        if overlay in self._modal_stack:
+            return  # idempotent
+        if self._modal_stack:
+            try:
+                self._modal_stack[-1].add_class("--modal-suppressed")
+            except Exception:
+                logger.debug("push_modal: failed to mark predecessor suppressed", exc_info=True)
+        self._modal_stack.append(overlay)
+
+    def pop_modal(self, overlay: object) -> None:
+        """Remove an overlay from the focus-arbiter stack.
+
+        No-op if the overlay is not in the stack.  Un-suppresses the new
+        top overlay if one remains after removal.
+        """
+        try:
+            self._modal_stack.remove(overlay)
+        except ValueError:
+            return
+        if self._modal_stack:
+            try:
+                self._modal_stack[-1].remove_class("--modal-suppressed")
+            except Exception:
+                logger.debug("pop_modal: failed to clear predecessor suppression", exc_info=True)
+
+    def top_modal(self) -> object | None:
+        """Return the top-most overlay on the stack, or None if empty."""
+        return self._modal_stack[-1] if self._modal_stack else None
+
+    def is_modal_active(self) -> bool:
+        """Return True if any overlay is registered in the stack."""
+        return bool(self._modal_stack)
+
+    def has_focus_capturing_modal(self) -> bool:
+        """Return True if any focus-capturing modal is on the stack.
+
+        WorkspaceOverlay is a permanent config pane — it is NOT focus-capturing.
+        All other overlay types are treated as focus-capturing.
+        """
+        from hermes_cli.tui.overlays.reference import WorkspaceOverlay  # local import — avoids cycle
+        return any(
+            not isinstance(w, WorkspaceOverlay)
+            for w in self._modal_stack
+        )
+
+    # --- Skill picker (MOD-R2) ---
+
+    def _open_skill_picker(self, *, seed_filter: str = "", trigger_source: str = "") -> bool:
+        """Idempotently mount a SkillPickerOverlay.
+
+        If one is already mounted, calls ``set_filter()`` and returns True.
+        Otherwise mounts a new instance and returns True.  Returns False only
+        on mount failure (logged at exception level).
+
+        Blocked if a non-SkillPickerOverlay modal is at the top of the stack —
+        the skill picker should not appear on top of an interrupt or config overlay.
+
+        Note: SkillPickerOverlay is a Widget, not a Screen — use self.mount(),
+        not push_screen().
+        """
+        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
+        try:
+            # Block if a different modal is covering the screen.
+            top = self.top_modal()
+            if top is not None and not isinstance(top, SkillPickerOverlay):
+                logger.debug(
+                    "_open_skill_picker: blocked — non-picker modal at top: %r", top
+                )
+                return False
+            results = self.query(SkillPickerOverlay)
+            if len(results):
+                results.first().set_filter(seed_filter)
+                return True
+            self.mount(SkillPickerOverlay(seed_filter=seed_filter, trigger_source=trigger_source))
+            return True
+        except Exception:
+            logger.exception("_open_skill_picker: mount failed")
+            return False
+
     # --- Compose ---
 
     def compose(self) -> ComposeResult:
@@ -2092,7 +2184,15 @@ class HermesApp(App):
             pass
 
     def action_focus_input_from_output(self) -> None:
-        """i: move focus back to HermesInput from output area."""
+        """i: move focus back to HermesInput from output area.
+
+        Blocked when a focus-capturing modal is active — redirecting focus to
+        the input while an interrupt/skill-picker is covering it would confuse
+        the user.  The modal's focus guard in HermesInput.on_focus would
+        immediately bounce it back anyway, but we guard early for clarity.
+        """
+        if self.has_focus_capturing_modal():
+            return
         try:
             from hermes_cli.tui.input_widget import HermesInput
             self.query_one(HermesInput).focus()

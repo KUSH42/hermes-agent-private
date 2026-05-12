@@ -165,7 +165,7 @@ class KeyDispatchService(AppService):
                     self.app.focused,
                     inp.disabled,
                     inp.can_focus,
-                    getattr(self.app, "_modal_stack", []),
+                    self.app._modal_stack,
                 )
             except NoMatches:  # il-ex-1-exempt: swallow
                 pass

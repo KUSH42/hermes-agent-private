@@ -316,26 +316,11 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             self._dispatch_selected()
 
     def dismiss(self) -> None:
-        """Close the mounted picker widget and restore focus immediately."""
-        try:
-            self.remove_class("--modal")  # il-m1: owned by SkillPickerOverlay.dismiss (ephemeral widget override)
-        except Exception:
-            _log.debug("SkillPickerOverlay.dismiss: remove_class failed", exc_info=True)
-        target = None
-        try:
-            target = self._restore_focus_to()
-        except Exception:
-            _log.debug("SkillPickerOverlay.dismiss: restore target lookup failed", exc_info=True)
+        """Tear down via on_unmount; mixin handles pop_modal + focus restore."""
         try:
             self.remove()
         except Exception:
-            _log.debug("SkillPickerOverlay.dismiss: remove failed", exc_info=True)
-        if target is not None:
-            try:
-                if target.is_mounted:
-                    target.focus()
-            except Exception:
-                _log.debug("SkillPickerOverlay.dismiss: focus restore failed", exc_info=True)
+            _log.debug("SkillPickerOverlay.dismiss: remove() failed", exc_info=True)
 
     def _dispatch_selected(self) -> None:
         """Enter: submit $name and close."""

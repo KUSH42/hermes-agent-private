@@ -146,3 +146,57 @@ class TestMaskedPromptHints:
             ov.present(payload)
             hint = ov.query_one("#sudo-hint", Static)
             assert "Alt+P" in str(hint.content)
+
+
+# ── MOD-R5: diagnostic log on focus-fallback swallow ────────────────────────
+
+
+class TestRestoreFocusLog:
+
+    def test_restore_focus_logs_when_caller_unmounted(self):
+        """_restore_focus_to logs at debug when is_mounted raises, then falls back."""
+        from unittest.mock import MagicMock, patch, PropertyMock
+        from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
+
+        class _Stub(ModalOverlayMixin):
+            def __init__(self):
+                self._focus_caller = None
+                self.app = MagicMock()
+
+            def add_class(self, *a): pass
+            def remove_class(self, *a): pass
+            def focus(self): pass
+            def remove(self): pass
+
+        stub = _Stub()
+
+        # Caller whose is_mounted property raises AttributeError — use a real class
+        # because property on MagicMock type doesn't intercept attribute access.
+        class _BadWidget:
+            @property
+            def is_mounted(self):
+                raise AttributeError("widget mid-teardown")
+
+        bad_caller = _BadWidget()
+        stub._focus_caller = bad_caller
+        stub.app.query_one.side_effect = Exception("NoMatches")
+
+        import hermes_cli.tui.overlays._modal_mixin as _mixin_mod
+        with patch.object(_mixin_mod, "_log") as mock_log:
+            stub._restore_focus_to()
+
+        # Must have called _log.debug with a message containing "is_mounted check"
+        found = any(
+            "is_mounted check" in str(c.args)
+            for c in mock_log.debug.call_args_list
+        )
+        assert found, (
+            "_log.debug must be called with a message containing 'is_mounted check' "
+            f"when caller.is_mounted raises; calls: {mock_log.debug.call_args_list}"
+        )
+        # exc_info=True must be passed
+        exc_info_found = any(
+            c.kwargs.get("exc_info") is True
+            for c in mock_log.debug.call_args_list
+        )
+        assert exc_info_found, "_log.debug must be called with exc_info=True"

@@ -712,3 +712,118 @@ class TestContextMenuMigration:
         assert len(capture_stack_at_restore) == 1, "_restore_focus_to should have been called once"
         assert menu in capture_stack_at_restore[0], \
             "_restore_focus_to must be called before pop_modal removes menu from stack"
+
+
+# ---------------------------------------------------------------------------
+# MOD-R1 (SPEC-MOD-RESTORE): Real arbiter on HermesApp
+# ---------------------------------------------------------------------------
+
+class TestPushPopModal:
+
+    def test_push_modal_marks_predecessor_suppressed(self):
+        """push_modal marks the previous top with --modal-suppressed."""
+        from hermes_cli.tui.app import HermesApp
+        app = MagicMock(spec=HermesApp)
+        first = _make_mock_widget()
+        second = _make_mock_widget()
+        app._modal_stack = [first]
+        HermesApp.push_modal(app, second)
+        first.add_class.assert_called_with("--modal-suppressed")
+        assert app._modal_stack == [first, second]
+
+    def test_pop_modal_clears_predecessor_suppression(self):
+        """pop_modal un-suppresses the new top after removal."""
+        from hermes_cli.tui.app import HermesApp
+        app = MagicMock(spec=HermesApp)
+        first = _make_mock_widget()
+        second = _make_mock_widget()
+        app._modal_stack = [first, second]
+        HermesApp.pop_modal(app, second)
+        assert app._modal_stack == [first]
+        first.remove_class.assert_called_with("--modal-suppressed")
+
+    def test_push_modal_idempotent_on_double_push(self):
+        """Pushing the same overlay twice leaves stack length == 1."""
+        from hermes_cli.tui.app import HermesApp
+        app = MagicMock(spec=HermesApp)
+        app._modal_stack = []
+        w = _make_mock_widget()
+        HermesApp.push_modal(app, w)
+        HermesApp.push_modal(app, w)
+        assert len(app._modal_stack) == 1
+
+
+class TestHasFocusCapturingModal:
+
+    def test_has_focus_capturing_modal_excludes_workspace(self):
+        """Stack containing only a WorkspaceOverlay → has_focus_capturing_modal() is False."""
+        from hermes_cli.tui.app import HermesApp
+        from hermes_cli.tui.overlays.reference import WorkspaceOverlay
+        app = HermesApp.__new__(HermesApp)
+        ws = MagicMock(spec=WorkspaceOverlay)
+        ws.__class__ = WorkspaceOverlay
+        app._modal_stack = [ws]
+        assert app.has_focus_capturing_modal() is False
+
+    def test_has_focus_capturing_modal_true_for_other_overlays(self):
+        """Stack containing a non-WorkspaceOverlay → has_focus_capturing_modal() is True."""
+        from hermes_cli.tui.app import HermesApp
+        app = HermesApp.__new__(HermesApp)
+        app._modal_stack = [MagicMock()]
+        assert app.has_focus_capturing_modal() is True
+
+
+class TestTopModal:
+
+    def test_top_modal_returns_top_or_none(self):
+        """Empty stack → None; non-empty → last item."""
+        from hermes_cli.tui.app import HermesApp
+        app = HermesApp.__new__(HermesApp)
+        app._modal_stack = []
+        assert app.top_modal() is None
+
+        w = _make_mock_widget()
+        app._modal_stack = [w]
+        assert app.top_modal() is w
+
+
+class TestModalArbiterRestored:
+
+    def test_modal_arbiter_restored_no_getattr_guard(self):
+        """No remaining getattr / AttributeError guards for push_modal in non-mixin modules.
+
+        These guards were a graceful-degrade fallback for when the arbiter was
+        absent.  Now that the API is real, they are dead code and must not exist
+        outside of _modal_mixin.py (where they are il-ex-1-exempt intentionally).
+        """
+        import ast
+        import pathlib
+
+        repo_root = pathlib.Path(__file__).parent.parent.parent
+        tui_root = repo_root / "hermes_cli" / "tui"
+        mixin_file = tui_root / "overlays" / "_modal_mixin.py"
+
+        forbidden_patterns = [
+            'getattr(app, "push_modal"',
+            'getattr(app, "pop_modal"',
+            'getattr(self.app, "push_modal"',
+            'getattr(self.app, "pop_modal"',
+        ]
+
+        violations = []
+        for py_file in tui_root.rglob("*.py"):
+            if py_file == mixin_file:
+                continue  # mixin is intentionally guarded — exempt
+            try:
+                src = py_file.read_text()
+            except OSError:
+                continue
+            for pat in forbidden_patterns:
+                if pat in src:
+                    violations.append(f"{py_file.relative_to(repo_root)}: contains '{pat}'")
+
+        assert not violations, (
+            "getattr guards for push_modal/pop_modal found in non-mixin modules "
+            "(these were graceful-degrade stubs; the API is now real — remove them):\n"
+            + "\n".join(violations)
+        )

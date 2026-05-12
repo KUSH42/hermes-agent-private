@@ -124,7 +124,11 @@ class ModalOverlayMixin:
                 if caller.is_mounted:
                     return caller
             except Exception:  # il-ex-1-exempt: swallow
-                pass  # is_mounted check failed — treat as unmounted
+                _log.debug(
+                    "_restore_focus_to: is_mounted check on caller %r failed; treating as unmounted",
+                    caller,
+                    exc_info=True,
+                )  # MOD-R5: diagnostic — race between unmount and focus restore
         # Fallback: try HermesInput
         try:
             from hermes_cli.tui.input_widget import HermesInput  # local import to avoid circular
