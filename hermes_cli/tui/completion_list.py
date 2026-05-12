@@ -247,10 +247,10 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         phase = self._shimmer_phase
         try:
             v = self.app.get_css_variables()
-            app_bg = v.get("app-bg", "#1E1E1E")
+            app_bg = v.get("app-bg", "#1e1e1e")
         except Exception:
             _log.debug("VirtualCompletionList._render_shimmer_row: css var lookup failed", exc_info=True)
-            app_bg = "#1E1E1E"
+            app_bg = "#1e1e1e"
         trough = lerp_color(app_bg, "#000000", 0.3)
         peak   = lerp_color(app_bg, "#888888", 0.35)
         # Pre-parse trough/peak to RGB for batch lerp_color_rgb calls

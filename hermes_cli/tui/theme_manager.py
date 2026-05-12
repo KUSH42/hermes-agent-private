@@ -78,6 +78,7 @@ Before/After::
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import sys
@@ -255,7 +256,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # Global app background — used by HermesApp, chrome widgets, and response
     # content areas so everything renders at the same shade.  Users can override
     # in skin component_vars:  app-bg: "#0F0F0F"
-    "app-bg":               "#1E1E1E",
+    "app-bg":               "#1e1e1e",
     # HermesInput cursor glyph and block colour
     "cursor-color":         "#FFF8DC",
     # HermesInput text selection highlight
@@ -295,7 +296,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "completion-empty-bg":  "#2A2A2A",
     # TitledRule / PlainRule separator tones
     "rule-dim-color":       "#888888",
-    "rule-bg-color":        "#1E1E1E",
+    "rule-bg-color":        "#1e1e1e",
     "rule-accent-color":    "#FFD700",
     "rule-accent-dim-color":"#B8860B",
     "rule-streaming-color": "#5f87d7",   # footer brand glyph while agent runs
@@ -425,6 +426,9 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # User message rail accent — used by UserMessagePanel border-left vkey.
     # Each bundled skin overrides this; #888888 is the neutral fallback.
     "user-accent":               "#888888",
+    # SubAgentBody left border — distinct from pane-border (#333333); brighter
+    # so sub-agent nesting is visible against dark bg.
+    "sub-agent-border":          "#666666",
 }
 
 
@@ -471,10 +475,11 @@ class ThemeManager:
         # Hot-reload tracking
         self._source_path: Path | None = None
         self._source_mtime: float = 0.0
+        self._source_mtime_ns: int = 0
+        self._source_digest: bytes = b""
         self._watcher_thread: threading.Thread | None = None
         self._watcher_stop = threading.Event()
         self._watcher_interval_s: float = 1.0
-        self._pending_reload_mtime: float = 0.0
 
     # ------------------------------------------------------------------
     # Public load API
@@ -627,7 +632,6 @@ class ThemeManager:
             self._source_path = None
             self._source_mtime = 0.0
 
-        self._pending_reload_mtime = 0.0
         self.apply()
         return True
 
@@ -665,11 +669,30 @@ class ThemeManager:
         if thread is not None and thread.is_alive():
             thread.join(timeout=max(0.2, self._watcher_interval_s + 0.1))
         self._watcher_thread = None
-        self._pending_reload_mtime = 0.0
 
     # ------------------------------------------------------------------
     # Hot reload (call from set_interval at ~1 Hz)
     # ------------------------------------------------------------------
+
+    def _is_changed(self, path: Path) -> bool:
+        """Return True if path has changed since last check; update internal state.
+
+        Uses nanosecond mtime for precision; falls back to sha256 when mtime
+        matches (same-tick writes on slow filesystems).  Not thread-safe on its
+        own — callers own synchronisation (only one caller path active at a time:
+        either check_for_changes() OR _watch_loop()).
+        """
+        stat = path.stat()
+        if stat.st_mtime_ns > self._source_mtime_ns:
+            self._source_mtime_ns = stat.st_mtime_ns
+            self._source_digest = hashlib.sha256(path.read_bytes()).digest()
+            return True
+        if stat.st_mtime_ns == self._source_mtime_ns:
+            digest = hashlib.sha256(path.read_bytes()).digest()
+            if digest != self._source_digest:
+                self._source_digest = digest
+                return True
+        return False
 
     def check_for_changes(self) -> bool:
         """Poll source mtime; reload if changed.
@@ -680,10 +703,9 @@ class ThemeManager:
         if self._source_path is None:
             return False
         try:
-            mtime = self._source_path.stat().st_mtime
+            if not self._is_changed(self._source_path):
+                return False
         except OSError:  # il-ex-1-exempt: swallow
-            return False
-        if mtime <= self._source_mtime:
             return False
         # File changed on disk — reload
         try:
@@ -691,7 +713,7 @@ class ThemeManager:
             log(f"[THEME] hot-reload triggered: {self._source_path}")
             self.apply()
             return True
-        except Exception as exc:
+        except Exception:
             _log.warning("[THEME] hot-reload failed", exc_info=True)
             return False
 
@@ -707,23 +729,19 @@ class ThemeManager:
             if path is None:
                 continue
             try:
-                mtime = path.stat().st_mtime
+                if not self._is_changed(path):
+                    continue
             except OSError:  # il-ex-1-exempt: swallow
-                continue
-            baseline = max(self._source_mtime, self._pending_reload_mtime)
-            if mtime <= baseline:
                 continue
             try:
                 css_vars, component_vars = load_skin_full(path)
-            except Exception as exc:
+            except Exception:
                 _log.warning("[THEME] hot-reload failed in watcher", exc_info=True)
                 continue
-            self._pending_reload_mtime = mtime
             try:
                 self._app.call_from_thread(
                     self._apply_hot_reload_payload,
                     path,
-                    mtime,
                     css_vars,
                     component_vars,
                 )
@@ -733,19 +751,17 @@ class ThemeManager:
     def _apply_hot_reload_payload(
         self,
         path: Path,
-        mtime: float,
         css_vars: dict[str, str],
         component_vars: dict[str, str],
     ) -> None:
         """Apply background-loaded skin data on the app thread."""
-        self._pending_reload_mtime = 0.0
-        if self._source_path != path or mtime <= self._source_mtime:
+        if self._source_path != path:
             return
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)
         self._css_vars = css_vars
         self._component_vars = updated_component
-        self._source_mtime = mtime
+        self._source_mtime = path.stat().st_mtime
         log(f"[THEME] hot-reload triggered: {path}")
         self.apply()
 
