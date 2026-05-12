@@ -15,5 +15,13 @@ class TurnWarningBanner(Static):
     """
     DEFAULT_CONTENT = "⚠ tools returning no output - content below may be invented"
 
-    def __init__(self) -> None:
-        super().__init__(self.DEFAULT_CONTENT)
+    def __init__(
+        self,
+        *,
+        title: "str | None" = None,
+        body: "str | None" = None,
+    ) -> None:
+        if title is None and body is None:
+            super().__init__(self.DEFAULT_CONTENT)
+        else:
+            super().__init__(f"⚠ {title} — {body}")

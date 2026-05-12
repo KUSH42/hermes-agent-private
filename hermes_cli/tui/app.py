@@ -39,6 +39,30 @@ _SHELL_TOOLS: frozenset[str] = frozenset({
 _TWD_TOKEN_THRESHOLD: int = 80
 _TWD_STALL_COUNT_THRESHOLD: int = 2
 
+# TLW-1: guardrail banner text helpers
+def _guardrail_title(w: "Any") -> str:
+    if w.action in {"warn"}:
+        return "Tool loop warning"
+    return "Tool loop blocked"
+
+
+def _guardrail_body(w: "Any") -> str:
+    code = w.code
+    name = w.tool_name
+    count = w.count
+    if code == "idempotent_no_progress_warning":
+        return f"{name} returned same result {count} times — agent may be stuck"
+    if code == "repeated_exact_failure_warning":
+        return f"{name} failed {count} times with same args — agent may be stuck"
+    if code == "same_tool_failure_warning":
+        return f"{name} failed {count} times this turn — agent may be stuck"
+    if code == "idempotent_no_progress_block":
+        return f"{name} blocked after {count} identical results"
+    if code == "same_tool_failure_halt":
+        return f"{name} halted after {count} failures"
+    # fallback
+    return f"{name} guardrail triggered ({code}) after {count} occurrences"
+
 _PATH_EXTRACT_RE = re.compile(
     r'["\']?(/[\w./\-]+|[\w./\-]+\.[\w]{1,6})["\']?'
 )
@@ -496,6 +520,9 @@ class HermesApp(App):
         # TH-2: turn-scoped hallucination warning banner state
         self._turn_warning_banner: "TurnWarningBanner | None" = None
         self._banner_dismissed_this_turn: bool = False
+        # TLW-1: guardrail warning banners (keyed by (code, tool_call_id))
+        self._guardrail_banners: "dict[tuple[str, str], TurnWarningBanner]" = {}
+        self._emitted_guardrail_keys: "set[tuple[str, str]]" = set()
         # P7 — per-turn tool call tracking: now owned by ToolRenderingService (_svc_tools)
         # _turn_tool_calls / _agent_stack remain here only until _svc_tools is constructed below.
         # After construction the compat property (defined at class level) delegates to the service.
@@ -1634,9 +1661,46 @@ class HermesApp(App):
             self._turn_warning_banner.remove()
             self._turn_warning_banner = None
 
+    # ------------------------------------------------------------------
+    # TLW-1: guardrail-warning banner lifecycle
+    # ------------------------------------------------------------------
+
+    def show_guardrail_banner(self, warning: "Any") -> None:
+        """Mount a TurnWarningBanner for a guardrail decision. Called via call_from_thread."""
+        from hermes_cli.tui.guardrail_signal import ToolGuardrailWarning
+        if not isinstance(warning, ToolGuardrailWarning):
+            return
+        key = (warning.code, warning.tool_call_id)
+        if key in self._emitted_guardrail_keys:
+            # Coalesce: update existing banner text
+            existing = self._guardrail_banners.get(key)
+            if existing is not None:
+                body = _guardrail_body(warning)
+                title = _guardrail_title(warning)
+                existing.update(f"⚠ {title} — {body}")
+            return
+        try:
+            op = self.query_one(OutputPanel)
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+            return
+        title = _guardrail_title(warning)
+        body = _guardrail_body(warning)
+        banner = TurnWarningBanner(title=title, body=body)
+        if op.mount_turn_warning_banner(banner):
+            self._guardrail_banners[key] = banner
+            self._emitted_guardrail_keys.add(key)
+
     def _lc_dismiss_turn_warning_banner(self, **_: object) -> None:
         self._banner_dismissed_this_turn = False  # reset for next turn
         self._dismiss_turn_warning_banner(byte_arrival=False)
+        # TLW-1: clear all active guardrail banners
+        for banner in list(self._guardrail_banners.values()):
+            try:
+                banner.remove()
+            except Exception:  # il-ex-1-exempt: banner may already be detached
+                pass
+        self._guardrail_banners.clear()
+        self._emitted_guardrail_keys.clear()
 
     def _lc_drain_gen_queue(self, **_: object) -> None:
         pending = getattr(self.cli, "_pending_gen_queue", None)

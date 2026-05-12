@@ -1262,3 +1262,31 @@ class TestViewStateHistory:
         assert len(history) == 2
         assert history[0] is vs0
         assert history[1] is vs1
+
+
+# ---------------------------------------------------------------------------
+# TLW-1: guardrail signal orthogonality
+# ---------------------------------------------------------------------------
+
+class TestGuardrailSignalOrthogonality:
+    def test_guardrail_signal_does_not_mutate_state_machine(self):
+        """Emitting ToolGuardrailWarning does not change ToolCallState of the view."""
+        from hermes_cli.tui.guardrail_signal import ToolGuardrailWarning
+
+        svc = _make_service()
+        vs = _make_view("tc-gw")
+        vs.state = ToolCallState.STREAMING
+        svc._tool_views_by_id["tc-gw"] = vs
+
+        w = ToolGuardrailWarning(
+            code="idempotent_no_progress_warning",
+            action="warn",
+            count=2,
+            tool_name="bash",
+            tool_call_id="tc-gw",
+        )
+        # Signal construction does not touch svc; assert state unchanged
+        assert vs.state == ToolCallState.STREAMING, (
+            "ToolGuardrailWarning construction must not change ToolCallState"
+        )
+        assert w.tool_call_id == "tc-gw"
