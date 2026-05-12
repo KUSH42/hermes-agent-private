@@ -422,13 +422,15 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
 
     def _publish_layout_axis(self, vs: "Any", decision: LayoutDecision) -> None:
         """TBM-5: write density tier + density_reason to the view-state axis bus."""
-        set_axis(vs, "density", decision.tier)
         # LL-1/LL-3: write density_reason to view so header can read it.
         # Map "parent_clamp" → "user" for the 4-value density_reason type.
+        # density_reason MUST be set before set_axis(density) so watchers see consistent pair.
+        # Future: if density_reason gains a second consumer, promote to set_axis (Resolution A).
         dr = decision.reason
         if dr == "parent_clamp":
             dr = "user"
         vs.density_reason = dr  # type: ignore[assignment]
+        set_axis(vs, "density", decision.tier)
 
     def _replay_pending_layout(self, vs: "Any") -> None:
         """TBM-5: replay any _apply_layout calls that fired before view-state was wired.

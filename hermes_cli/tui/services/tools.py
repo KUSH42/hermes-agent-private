@@ -15,6 +15,7 @@ from textual.css.query import NoMatches
 
 from hermes_cli.tool_icons import get_display_name
 from hermes_cli.tui.tool_panel.density import DensityTier
+from hermes_cli.tui import _env
 from .base import AppService
 
 if TYPE_CHECKING:
@@ -86,6 +87,10 @@ _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s
 # TBM-4: thread-local recursion guard for _set_view_state.
 _set_view_state_local = threading.local()
 
+# AXIS-V2-5: axis field set + optional strict guard (off by default; enable with HERMES_AXIS_BUS_STRICT=1).
+_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override", "streaming_kind_hint"})
+_AXIS_STRICT: bool = _env.is_truthy_env("HERMES_AXIS_BUS_STRICT")
+
 
 @dataclass
 class ToolCallViewState:
@@ -126,6 +131,28 @@ class ToolCallViewState:
     payload: str = ""
     failed_renderer_classes: "set" = _field(default_factory=set)
 
+    def __post_init__(self) -> None:
+        # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
+        # object.__setattr__ bypasses our override — safe to call directly here.
+        object.__setattr__(self, "_in_set_axis", False)
+
+    def __setattr__(self, name: str, value: "Any") -> None:
+        # AXIS-V2-5: reject direct axis-field writes outside set_axis/_set_view_state when
+        # HERMES_AXIS_BUS_STRICT=1.
+        # Init-time safety: __post_init__ seeds _in_set_axis via object.__setattr__ (which
+        # bypasses this override). During dataclass __init__ field assignments, _in_set_axis
+        # is not yet in __dict__, so the guard skips. After __post_init__, guard is live.
+        if (
+            _AXIS_STRICT
+            and name in _AXIS_FIELDS
+            and not self.__dict__.get("_in_set_axis", True)
+        ):
+            raise RuntimeError(
+                f"ToolCallViewState.{name} written outside set_axis/_set_view_state "
+                f"(HERMES_AXIS_BUS_STRICT=1). Concept §Concurrency invariants."
+            )
+        super().__setattr__(name, value)
+
     @property
     def is_error_for_ui(self) -> bool:
         if self.state == ToolCallState.ERROR:
@@ -139,7 +166,7 @@ class ToolCallViewState:
 # AXIS-3: Observer hook
 # ---------------------------------------------------------------------------
 
-AxisName = Literal["state", "kind", "density", "streaming_kind_hint"]
+AxisName = Literal["state", "kind", "density", "streaming_kind_hint", "user_kind_override"]
 _AxisWatcher = Callable[["ToolCallViewState", AxisName, Any, Any], None]
 
 
@@ -160,7 +187,11 @@ def set_axis(view: "ToolCallViewState", axis: "AxisName", value: Any) -> None:
     old = getattr(view, axis)
     if old == value:
         return
-    setattr(view, axis, value)
+    view._in_set_axis = True
+    try:
+        setattr(view, axis, value)
+    finally:
+        view._in_set_axis = False
     for w in list(view._watchers):
         try:
             w(view, axis, old, value)
@@ -174,20 +205,9 @@ def set_user_kind_override(
     *,
     source_widget: "Any | None" = None,
 ) -> None:
-    if view.user_kind_override == value:
-        return
-    view.user_kind_override = value
-    if source_widget is None:
-        return
-    try:
-        panel = getattr(source_widget, "parent", None)
-        panel = getattr(panel, "parent", None) if panel is not None else None
-        header = getattr(panel, "_block", None)
-        header = getattr(header, "_header", None) if header is not None else None
-        if header is not None:
-            header.refresh()
-    except Exception:
-        logger.exception("set_user_kind_override: header refresh failed")
+    # source_widget accepted for backward compatibility but ignored — header
+    # refresh is now driven by the axis watcher registered in attach_stream_axis_watcher.
+    set_axis(view, "user_kind_override", value)
 
 
 @dataclass
@@ -784,7 +804,7 @@ class ToolRenderingService(AppService):
         if view is not None and view.state in _TERMINAL_STATES:
             return
         if view is not None and view.state == ToolCallState.STARTED:
-            view.state = ToolCallState.STREAMING
+            self._set_view_state(view, ToolCallState.STREAMING)
         self.append_streaming_line(tool_call_id, line)
 
     def _make_view_category(self, tool_name: str) -> str:
@@ -936,10 +956,11 @@ class ToolRenderingService(AppService):
         gen_view = self._pop_pending_gen_for(tool_name, gen_index=gen_index)
 
         if gen_view is not None:
-            # Adopt gen view: assign id, clear gen_index, update metadata
+            # Adopt gen view: assign id, clear gen_index, update metadata.
+            # Populate parent_tool_call_id BEFORE state write so broker callback
+            # sees the correct id when on_view_state fires (AXIS-V2-2).
             gen_view.tool_call_id = tool_call_id
             gen_view.gen_index = None  # H7: cleared on adoption
-            gen_view.state = ToolCallState.STARTED
             gen_view.parent_tool_call_id = parent_id
             gen_view.depth = depth
             gen_view.category = category

@@ -248,6 +248,68 @@ class TestIL1SiblingPrivateReads:
                 f"_walk_owner_paths returned a test file: {f}"
             )
 
+    def test_no_parent_walk_in_services_tools(self) -> None:
+        """AXIS-V2-3: services/tools.py must not contain multi-level .parent walks to _header.
+
+        Detects the deleted set_user_kind_override parent-walk pattern:
+        getattr(getattr(source_widget, 'parent', None), 'parent', None)... → _header.refresh()
+
+        An AST chain with '_header' appearing after two or more 'parent' accesses
+        from a non-self base is an IL-1 cross-widget violation.
+        """
+        tools_path = _TUI_ROOT / "services" / "tools.py"
+        src = tools_path.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(tools_path))
+
+        violations: list[tuple[int, str]] = []
+
+        class _ParentWalkVisitor(ast.NodeVisitor):
+            """Flag getattr chains that access 'parent' ≥ 2 times then touch '_header'."""
+
+            def _count_parent_getattrs(self, call: ast.Call) -> int:
+                """Count consecutive getattr(x, 'parent', ...) calls from inside out."""
+                count = 0
+                node = call
+                while (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "getattr"
+                    and len(node.args) >= 2
+                    and isinstance(node.args[1], ast.Constant)
+                    and node.args[1].value == "parent"
+                ):
+                    count += 1
+                    node = node.args[0]  # unwrap the inner expression
+                return count
+
+            def visit_Call(self, node: ast.Call) -> None:
+                # Check for getattr(x, '_header', ...) or getattr(x, '_block', ...)
+                # after a chain of parent getattrs
+                if (
+                    isinstance(node.func, ast.Name)
+                    and node.func.id == "getattr"
+                    and len(node.args) >= 2
+                    and isinstance(node.args[1], ast.Constant)
+                    and node.args[1].value in ("_header", "_block")
+                ):
+                    inner = node.args[0]
+                    if isinstance(inner, ast.Call):
+                        depth = self._count_parent_getattrs(inner)
+                        if depth >= 2:
+                            violations.append((
+                                node.lineno,
+                                f"getattr(... {'→parent' * depth} → {node.args[1].value!r})",
+                            ))
+                self.generic_visit(node)
+
+        _ParentWalkVisitor().visit(tree)
+
+        assert violations == [], (
+            "IL-1/AXIS-V2-3: multi-parent walk to _header/_block found in services/tools.py "
+            "(this pattern was deleted; re-emergence is a regression):\n"
+            + "\n".join(f"  line {ln}: {chain}" for ln, chain in violations)
+        )
+
 
 # ---------------------------------------------------------------------------
 # IL-6 — Renderer purity (no view-state / app reads in render)

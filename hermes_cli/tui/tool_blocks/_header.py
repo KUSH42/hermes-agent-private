@@ -228,6 +228,11 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
 
     def _on_axis_change(self, view: "Any", axis: str, old: "Any", new: "Any") -> None:
         # AB-3: density not relevant: header display does not change with density tier; ToolPanel owns layout
+        if axis == "user_kind_override":
+            # AXIS-V2-3: refresh caption when user override changes; replaces parent-walk in set_user_kind_override.
+            if self.is_attached:
+                self.refresh()
+            return
         if axis == "streaming_kind_hint":
             self._streaming_kind_hint = new
             if self.is_attached:

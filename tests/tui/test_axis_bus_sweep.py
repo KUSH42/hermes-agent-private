@@ -389,3 +389,400 @@ class TestAB3WatcherCoversAllAxes:
                 f"Watcher '{watcher_name}' does not account for axes: {sorted(missing)}. "
                 f"Add a branch or '# AB-3: <axis> not relevant: <reason>' annotation."
             )
+
+
+# ---------------------------------------------------------------------------
+# TestAB4StartedToStreamingPublishes (AXIS-V2-1)
+# ---------------------------------------------------------------------------
+
+class TestAB4StartedToStreamingPublishes:
+    """AXIS-V2-1: STARTED→STREAMING must route through _set_view_state."""
+
+    def _make_svc(self):
+        from hermes_cli.tui.services.tools import ToolRenderingService, ToolCallState
+        svc = MagicMock(spec=ToolRenderingService)
+        svc._tool_views_by_id = {}
+        svc._tool_views_history_by_id = {}
+        svc._state_lock = MagicMock()
+        svc._state_lock.__enter__ = MagicMock(return_value=None)
+        svc._state_lock.__exit__ = MagicMock(return_value=False)
+        svc._plan_broker = MagicMock()
+        svc.append_streaming_line = MagicMock()
+        return svc
+
+    def test_watcher_fires_with_streaming_on_first_output(self):
+        """Watcher registered on the view receives axis=state, new=STREAMING."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallState, ToolCallViewState, ToolRenderingService,
+            add_axis_watcher, _set_view_state_local,
+        )
+        import threading
+
+        svc = self._make_svc()
+
+        view = ToolCallViewState(
+            tool_call_id="tc1",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+        svc._tool_views_by_id["tc1"] = view
+
+        watcher_calls = []
+        add_axis_watcher(view, lambda v, axis, old, new: watcher_calls.append((axis, old, new)))
+
+        # Wire real _set_view_state onto svc
+        import threading as _threading
+        real_lock = _threading.RLock()
+        svc._state_lock = real_lock
+        ToolRenderingService._set_view_state(svc, view, ToolCallState.STREAMING)
+
+        assert any(axis == "state" and new == ToolCallState.STREAMING for axis, old, new in watcher_calls), (
+            f"Expected watcher call with axis=state, new=STREAMING; got: {watcher_calls}"
+        )
+
+    def test_broker_on_view_state_called_on_first_chunk(self):
+        """PlanSyncBroker.on_view_state fires for STARTED→STREAMING transition."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallState, ToolCallViewState, ToolRenderingService,
+        )
+        import threading as _threading
+
+        svc = self._make_svc()
+        real_lock = _threading.RLock()
+        svc._state_lock = real_lock
+
+        view = ToolCallViewState(
+            tool_call_id="tc2",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+        svc._tool_views_by_id["tc2"] = view
+
+        ToolRenderingService._set_view_state(svc, view, ToolCallState.STREAMING)
+
+        svc._plan_broker.on_view_state.assert_called_once_with(
+            view, ToolCallState.STARTED, ToolCallState.STREAMING
+        )
+
+    def test_append_tool_output_routes_through_set_view_state(self):
+        """append_tool_output calls _set_view_state (not raw write) for STARTED view."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallState, ToolCallViewState, ToolRenderingService,
+        )
+
+        svc = self._make_svc()
+        svs_calls = []
+
+        def spy_svs(v, state):
+            svs_calls.append((v, state))
+
+        svc._set_view_state = spy_svs
+
+        view = ToolCallViewState(
+            tool_call_id="tc3",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+        svc._tool_views_by_id["tc3"] = view
+
+        ToolRenderingService.append_tool_output(svc, "tc3", "hello")
+
+        assert len(svs_calls) == 1, f"Expected 1 _set_view_state call; got {svs_calls}"
+        assert svs_calls[0][1] == ToolCallState.STREAMING
+
+
+# ---------------------------------------------------------------------------
+# TestDensityReasonPairedAtomic (AXIS-V2-4)
+# ---------------------------------------------------------------------------
+
+class TestDensityReasonPairedAtomic:
+    """AXIS-V2-4: density_reason must be set before set_axis(density) fires watchers."""
+
+    def test_density_watcher_sees_correct_density_reason(self):
+        """When set_axis(density) fires, view.density_reason already matches new tier."""
+        from hermes_cli.tui.tool_panel._core import ToolPanel
+        from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState, add_axis_watcher
+        from hermes_cli.tui.tool_panel.density import DensityTier
+
+        view = ToolCallViewState(
+            tool_call_id="dr1",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+
+        reason_at_watcher_fire = []
+
+        def density_watcher(v, axis, old, new):
+            if axis == "density":
+                reason_at_watcher_fire.append(v.density_reason)
+
+        add_axis_watcher(view, density_watcher)
+
+        # Simulate _publish_layout_axis with reason="auto"
+        from types import SimpleNamespace
+        decision = SimpleNamespace(tier=DensityTier.COMPACT, reason="auto")
+
+        # Call _publish_layout_axis directly on a stub panel
+        panel = object.__new__(ToolPanel)
+        panel._pending_layout_decisions = []
+        ToolPanel._publish_layout_axis(panel, view, decision)
+
+        assert reason_at_watcher_fire, "density watcher was not called"
+        assert reason_at_watcher_fire[0] == "auto", (
+            f"density_reason was stale at watcher fire time; got {reason_at_watcher_fire[0]!r}"
+        )
+
+    def test_density_reason_parent_clamp_maps_to_user(self):
+        """parent_clamp reason is normalised to 'user' before set_axis fires."""
+        from hermes_cli.tui.tool_panel._core import ToolPanel
+        from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState, add_axis_watcher
+        from hermes_cli.tui.tool_panel.density import DensityTier
+
+        view = ToolCallViewState(
+            tool_call_id="dr2",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+
+        reason_at_fire = []
+        add_axis_watcher(view, lambda v, axis, old, new: reason_at_fire.append(v.density_reason) if axis == "density" else None)
+
+        from types import SimpleNamespace
+        decision = SimpleNamespace(tier=DensityTier.COMPACT, reason="parent_clamp")
+
+        panel = object.__new__(ToolPanel)
+        panel._pending_layout_decisions = []
+        ToolPanel._publish_layout_axis(panel, view, decision)
+
+        assert reason_at_fire, "density watcher not called"
+        assert reason_at_fire[0] == "user", (
+            f"parent_clamp should normalise to 'user'; got {reason_at_fire[0]!r}"
+        )
+
+
+# ---------------------------------------------------------------------------
+# TestUserKindOverrideWatcher (AXIS-V2-3)
+# ---------------------------------------------------------------------------
+
+class TestUserKindOverrideWatcher:
+    """AXIS-V2-3: set_user_kind_override routes through set_axis; watcher fires."""
+
+    def test_watcher_fires_on_set_user_kind_override(self):
+        """Watcher called with axis='user_kind_override' and correct new value."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallViewState, ToolCallState, add_axis_watcher, set_user_kind_override,
+        )
+
+        view = ToolCallViewState(
+            tool_call_id="uko1",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+
+        calls = []
+        add_axis_watcher(view, lambda v, axis, old, new: calls.append((axis, old, new)))
+
+        set_user_kind_override(view, "json")
+
+        assert any(axis == "user_kind_override" and new == "json" for axis, old, new in calls), (
+            f"Expected watcher call with axis=user_kind_override, new='json'; got {calls}"
+        )
+
+    def test_source_widget_ignored_no_parent_walk(self):
+        """source_widget kwarg is accepted but no parent-walk side effects occur."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallViewState, ToolCallState, set_user_kind_override,
+        )
+
+        view = ToolCallViewState(
+            tool_call_id="uko2",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+
+        source = MagicMock()
+        # Call should succeed without touching source.parent.parent._block._header.refresh
+        set_user_kind_override(view, "log", source_widget=source)
+        assert view.user_kind_override == "log"
+        # No parent walk happened — source.parent was never accessed
+        source.parent.assert_not_called()
+
+    def test_no_op_when_value_unchanged(self):
+        """set_user_kind_override with same value does not fire watcher (set_axis dedup)."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallViewState, ToolCallState, add_axis_watcher, set_user_kind_override,
+        )
+
+        view = ToolCallViewState(
+            tool_call_id="uko3",
+            gen_index=None,
+            tool_name="bash",
+            label="Bash",
+            args={},
+            state=ToolCallState.STARTED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="shell",
+            depth=0,
+            start_s=0.0,
+        )
+        view.user_kind_override = "json"
+
+        calls = []
+        add_axis_watcher(view, lambda v, axis, old, new: calls.append((axis, old, new)))
+
+        set_user_kind_override(view, "json")  # same value — should be a no-op
+
+        assert calls == [], f"Expected no watcher calls for no-op; got {calls}"
+
+
+# ---------------------------------------------------------------------------
+# AXIS-V2-5 — strict __setattr__ guard tests
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def strict_axis(monkeypatch):
+    import hermes_cli.tui.services.tools as _tools
+    monkeypatch.setattr(_tools, "_AXIS_STRICT", True)
+
+
+def _make_real_view(state=None):
+    from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState
+    from hermes_cli.tui.tool_panel.density import DensityTier
+    return ToolCallViewState(
+        tool_call_id="sv1",
+        gen_index=None,
+        tool_name="bash",
+        label="Bash",
+        args={},
+        state=state or ToolCallState.STARTED,
+        block=None,
+        panel=None,
+        parent_tool_call_id=None,
+        category="shell",
+        depth=0,
+        start_s=0.0,
+    )
+
+
+class TestAxisStrictGuard:
+    """AXIS-V2-5: __setattr__ guard on ToolCallViewState."""
+
+    def test_axis_strict_blocks_raw_write_to_state(self, strict_axis):
+        """With strict_axis, direct view.state = ... raises RuntimeError."""
+        from hermes_cli.tui.services.tools import ToolCallState
+        view = _make_real_view()
+        with pytest.raises(RuntimeError, match="written outside set_axis"):
+            view.state = ToolCallState.STREAMING
+
+    def test_axis_strict_allows_set_axis(self, strict_axis):
+        """With strict_axis, set_axis(view, 'state', ...) succeeds."""
+        from hermes_cli.tui.services.tools import ToolCallState, set_axis
+        view = _make_real_view()
+        set_axis(view, "state", ToolCallState.STREAMING)
+        assert view.state == ToolCallState.STREAMING
+
+    def test_axis_strict_allows_set_view_state(self, strict_axis):
+        """With strict_axis, _set_view_state routes through set_axis and succeeds."""
+        from hermes_cli.tui.services.tools import ToolCallState, ToolRenderingService
+        import threading as _threading
+
+        svc = MagicMock(spec=ToolRenderingService)
+        svc._state_lock = _threading.RLock()
+        svc._plan_broker = None
+
+        view = _make_real_view()
+        ToolRenderingService._set_view_state(svc, view, ToolCallState.STREAMING)
+        assert view.state == ToolCallState.STREAMING
+
+    def test_axis_strict_disabled_by_default(self, monkeypatch):
+        """With _AXIS_STRICT=False, direct view.state = ... does not raise."""
+        import hermes_cli.tui.services.tools as _tools
+        monkeypatch.setattr(_tools, "_AXIS_STRICT", False)
+        from hermes_cli.tui.services.tools import ToolCallState
+        view = _make_real_view()
+        view.state = ToolCallState.STREAMING  # must not raise
+        assert view.state == ToolCallState.STREAMING
+
+    def test_axis_strict_non_axis_field_not_blocked(self, strict_axis):
+        """Non-axis fields (e.g. label) can be written directly even in strict mode."""
+        view = _make_real_view()
+        view.label = "new label"  # not in _AXIS_FIELDS — must not raise
+        assert view.label == "new label"
+
+    def test_axis_strict_density_field_blocked(self, strict_axis):
+        """density is in _AXIS_FIELDS; raw write is blocked in strict mode."""
+        from hermes_cli.tui.tool_panel.density import DensityTier
+        view = _make_real_view()
+        with pytest.raises(RuntimeError, match="written outside set_axis"):
+            view.density = DensityTier.COMPACT
+
+    def test_axis_strict_user_kind_override_field_blocked(self, strict_axis):
+        """user_kind_override is in _AXIS_FIELDS; raw write is blocked in strict mode."""
+        view = _make_real_view()
+        with pytest.raises(RuntimeError, match="written outside set_axis"):
+            view.user_kind_override = "json"
