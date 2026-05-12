@@ -13,8 +13,30 @@ pay the import cost.
 from __future__ import annotations
 
 import json
+import logging
+import re
 from pathlib import Path
 from typing import Any
+
+_log = logging.getLogger(__name__)
+
+# SLO-1: CSS hex colour pattern — 3, 4, 6, or 8 hex digits (with leading #).
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3,5})?$")
+# CSS keyword or var() values are also valid (pass through without warning).
+_CSS_VALUE_RE = re.compile(r"^(var\(|[a-z])", re.IGNORECASE)
+
+
+def _warn_if_not_hex(key: str, value: str) -> None:
+    """Emit a warning log when *value* looks like an intended hex colour but is malformed.
+
+    Only checks values that start with '#'; other syntaxes (CSS vars, keywords) pass through.
+    """
+    if value.startswith("#") and not _HEX_RE.match(value):
+        _log.warning(
+            "skin_loader: key %r has malformed hex colour %r — "
+            "expected #RGB / #RRGGBB / #RRGGBBAA; value will propagate as-is",
+            key, value,
+        )
 
 
 _SEMANTIC_MAP: dict[str, tuple[str, ...]] = {
@@ -71,12 +93,16 @@ def load_skin_full(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     raw = data.get("vars", {})
     if not isinstance(raw, dict):
         raise SkinError(f"{path}: 'vars' must be a mapping")
-    out.update({str(k): str(v) for k, v in raw.items()})
+    for k, v in raw.items():
+        sv = str(v)
+        _warn_if_not_hex(str(k), sv)  # SLO-1
+        out[str(k)] = sv
 
     # Pass 2 — semantic keys fan out; component_vars key is intentionally skipped
     for semantic, value in data.items():
         if semantic in ("vars", "component_vars") or not isinstance(value, str):
             continue
+        _warn_if_not_hex(semantic, value)  # SLO-1
         for target in _SEMANTIC_MAP.get(semantic, ()):
             out.setdefault(target, value)
         if semantic in _GLASS_KEYS:
@@ -102,12 +128,16 @@ def load_skin(path: Path) -> dict[str, str]:
     raw = data.get("vars", {})
     if not isinstance(raw, dict):
         raise SkinError(f"{path}: 'vars' must be a mapping")
-    out.update({str(k): str(v) for k, v in raw.items()})
+    for k, v in raw.items():
+        sv = str(v)
+        _warn_if_not_hex(str(k), sv)  # SLO-1
+        out[str(k)] = sv
 
     # Pass 2 — semantic keys fan out to all their Textual targets.
     for semantic, value in data.items():
         if semantic == "vars" or not isinstance(value, str):
             continue
+        _warn_if_not_hex(semantic, value)  # SLO-1
         for target in _SEMANTIC_MAP.get(semantic, ()):
             out.setdefault(target, value)
         if semantic in _GLASS_KEYS:

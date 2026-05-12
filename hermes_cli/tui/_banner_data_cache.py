@@ -28,6 +28,32 @@ _log = logging.getLogger(__name__)
 _FORMAT_VER = 1
 _DEFAULT_TTL = 24 * 60 * 60  # seconds
 
+
+def _mtime_fingerprint() -> str:
+    """Return a short hash representing mtime of skills dir + MCP config files.
+
+    BDC-1: the 24h TTL alone won't catch skills installed / MCP configs edited
+    between hermes restarts.  We record mtimes at save time and compare at load
+    time; a mismatch forces an immediate refresh.
+    """
+    import hashlib as _hashlib
+    parts: list[str] = []
+    try:
+        from hermes_constants import get_hermes_home
+        hermes_home = get_hermes_home()
+        skills_dir = hermes_home / "skills"
+        if skills_dir.is_dir():
+            parts.append(str(skills_dir.stat().st_mtime_ns))
+        mcp_cfg = hermes_home / "config.yaml"
+        if mcp_cfg.is_file():
+            parts.append(str(mcp_cfg.stat().st_mtime_ns))
+    except Exception:
+        _log.debug("_mtime_fingerprint: failed to stat paths", exc_info=True)
+    if not parts:
+        return "0" * 8
+    blob = "\x00".join(parts)
+    return _hashlib.sha1(blob.encode()).hexdigest()[:8]
+
 _refresh_started = threading.Event()
 
 from hermes_cli.tui._env import is_truthy_env
@@ -64,6 +90,10 @@ def load_banner_data() -> dict | None:
         ts = data.get("_ts", 0)
         if time.time() - ts > _DEFAULT_TTL:
             return None
+        # BDC-1: invalidate if skills dir / MCP config mtime changed since save.
+        if data.get("_mtime_sig") != _mtime_fingerprint():
+            _log.debug("banner data cache: mtime fingerprint mismatch — treating as stale")
+            return None
         return data
     except Exception:
         _log.debug("banner data cache load failed", exc_info=True)
@@ -85,6 +115,7 @@ def save_banner_data(
         payload = {
             "_v": _FORMAT_VER,
             "_ts": time.time(),
+            "_mtime_sig": _mtime_fingerprint(),  # BDC-1: mtime invalidation
             "unavailable_toolsets": unavailable_toolsets,
             "mcp_status": mcp_status,
             "skills_by_category": skills_by_category,

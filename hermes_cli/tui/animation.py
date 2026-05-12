@@ -284,9 +284,20 @@ class PulseMixin:
     @classmethod
     def __init_subclass__(cls, **kw: object) -> None:
         super().__init_subclass__(**kw)
-        mro_names = [c.__name__ for c in cls.__mro__]
-        pm_pos = mro_names.index("PulseMixin") if "PulseMixin" in mro_names else -1
-        widget_pos = next((i for i, n in enumerate(mro_names) if n == "Widget"), -1)
+        # PCH-1: use class identity for Widget lookup, not __name__ string compare.
+        # String compare fails when Widget is imported under an alias or subclassed
+        # with a different name.
+        try:
+            from textual.widget import Widget as _Widget
+        except Exception:
+            _Widget = None  # type: ignore[assignment]
+        mro = cls.__mro__
+        pm_pos = next((i for i, c in enumerate(mro) if c is PulseMixin), -1)
+        if _Widget is not None:
+            widget_pos = next((i for i, c in enumerate(mro) if c is _Widget), -1)
+        else:
+            # Fallback to name compare when textual is unavailable (e.g. unit tests)
+            widget_pos = next((i for i, c in enumerate(mro) if c.__name__ == "Widget"), -1)
         if 0 <= widget_pos < pm_pos:
             import warnings as _warnings
             _warnings.warn(

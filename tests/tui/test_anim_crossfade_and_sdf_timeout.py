@@ -75,28 +75,34 @@ class TestCrossfadeProgressWeighting:
         b.next_frame.assert_called_once()
 
     def test_crossfade_mid_progress_differs_from_endpoints(self) -> None:
-        """progress=0.5 → heat=0.0 → 50/50 dither → result is neither pure a nor pure b."""
-        a = _stub_engine(_FRAME_A)
-        b = _stub_engine(_FRAME_B)
-        # Run many trials with different t_int offsets by re-calling next_frame
-        # (time.monotonic changes between calls, varying dither).
-        # With non-overlapping bits and 50/50 probability, collecting 50 frames
-        # should yield at least one mixed or same-as-b result.
-        results = set()
-        for _ in range(50):
-            engine = CrossfadeEngine(a, b, speed=0.0)
-            engine.progress = 0.5
-            r = engine.next_frame(_make_params())
-            bits = ord(r[0]) - 0x2800
-            results.add(bits)
-        # At 50/50 we expect both bits_a-only and bits_b-only outcomes.
-        bits_a = ord(_FRAME_A[0]) - 0x2800
-        bits_b = ord(_FRAME_B[0]) - 0x2800
-        assert bits_a in results or bits_b in results, (
-            "50 trials at progress=0.5 never produced either endpoint bit pattern"
-        )
-        # And at least sometimes we get a different pattern than fixed progress=0
-        assert results != {bits_a}, "progress=0.5 always returned pure-a (no blending)"
+        """progress=0.5 → heat~0.0 → 50/50 dither → result contains pixels from both engines.
+
+        Uses a wide multi-column frame (20 cols) so that spatial dither variation
+        across (col, row) gives both outcomes without relying on time.monotonic()
+        advancing between tight-loop iterations.
+        """
+        # Build 20-column single-row frames from alternating non-overlapping bits
+        COLS = 20
+        FRAME_A_WIDE = "".join(chr(0x2801) for _ in range(COLS))  # all bit-0
+        FRAME_B_WIDE = "".join(chr(0x2802) for _ in range(COLS))  # all bit-1
+        a = _stub_engine(FRAME_A_WIDE)
+        b = _stub_engine(FRAME_B_WIDE)
+
+        engine = CrossfadeEngine(a, b, speed=0.0)
+        engine.progress = 0.5
+        result = engine.next_frame(_make_params())
+
+        bits_seen = set()
+        for ch in result:
+            if 0x2800 <= ord(ch) <= 0x28FF:
+                bits_seen.add(ord(ch) - 0x2800)
+
+        # With 20 spatial positions and ~50/50 weight, expect at least both
+        # bit-0-only (0x01) and bit-1-only (0x02) to appear.
+        bits_a = 0x01
+        bits_b = 0x02
+        assert bits_a in bits_seen, "engine_a bits never won dither across 20 columns at progress=0.5"
+        assert bits_b in bits_seen, "engine_b bits never won dither across 20 columns at progress=0.5"
 
     def test_crossfade_monotonic_increase(self) -> None:
         """As progress increases 0→0.95, result should become more b-like (non-increasing distance to b)."""

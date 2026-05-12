@@ -109,8 +109,10 @@ class DrawbrailleRenderer:
             # Apply dim to the pre-resolved color via _hex_to_rgb scalar multiply
             r, g, b = _hex_to_rgb(self._resolved_color)
             a = self._fade_alpha
+            # LNK-1: round() instead of int() to avoid off-by-1 chroma truncation
+            # during multi-step fade (e.g. int(0.996 * 255) = 253 not 254).
             render_color = "#{:02x}{:02x}{:02x}".format(
-                int(r * a), int(g * a), int(b * a)
+                round(r * a), round(g * a), round(b * a)
             )
         elif self._fade_state == "in" and self._fade_step > 0:
             fade_in_frames = cfg.fade_in_frames if cfg is not None else 3
@@ -123,8 +125,9 @@ class DrawbrailleRenderer:
             # Phase D: ambient color-channel dimming (dim pre-resolved color)
             r, g, b = _hex_to_rgb(self._resolved_color)
             a = cfg.ambient_alpha
+            # LNK-1: round() to avoid chroma drift in multi-step fades
             render_color = "#{:02x}{:02x}{:02x}".format(
-                int(r * a), int(g * a), int(b * a)
+                round(r * a), round(g * a), round(b * a)
             )
             self._fade_state = "stable"
         else:

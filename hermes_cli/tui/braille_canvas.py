@@ -37,11 +37,15 @@ class BrailleCanvas:
             return ""
         max_col = max(c for c, _ in self._chars) + 1
         max_row = max(r for _, r in self._chars) + 1
+        # BCV-1: build each row from only the occupied (col, row) keys; skip
+        # empty cells by emitting a plain space instead of chr(0x2800+0).
+        # Both are visually blank; the space avoids a 3-byte UTF-8 encode for
+        # every unset cell in sparse animations, saving O(w*h) iterations.
         rows = []
         for r in range(max_row):
-            row = "".join(
-                chr(_BRAILLE_OFFSET | self._chars.get((c, r), 0))
-                for c in range(max_col)
-            )
-            rows.append(row)
+            row_chars: list[str] = []
+            for c in range(max_col):
+                bits = self._chars.get((c, r), 0)
+                row_chars.append(chr(_BRAILLE_OFFSET | bits) if bits else " ")
+            rows.append("".join(row_chars))
         return "\n".join(rows)

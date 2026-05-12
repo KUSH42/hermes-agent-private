@@ -27,18 +27,31 @@ def geo_cache_dir() -> Path:
     return d
 
 
+def _hash_component_vars(component_vars: dict[str, str] | None) -> str:
+    """Return an 8-hex-char hash of the component_vars dict (order-independent)."""
+    if not component_vars:
+        return "0" * 8
+    # Sort for determinism; encode as k=v pairs separated by NUL.
+    blob = "\x00".join(f"{k}={v}" for k, v in sorted(component_vars.items()))
+    return hashlib.sha1(blob.encode()).hexdigest()[:8]
+
+
 def geo_cache_key(
     panel_width: int,
     skin_name: str,
     wide_layout: bool,
     tall_layout: bool,
     logo_tte_active: bool = False,
+    component_vars: dict[str, str] | None = None,
 ) -> str:
     """Compute a 12-hex-char cache key from layout inputs.
 
     wide_layout: term_width >= 95 (logo/wordmark prints)
     tall_layout: term_rows >= 32  (full block-letter logo, not wordmark)
     logo_tte_active: whether logo TTE placeholder is embedded in the template
+    component_vars: skin component_vars dict; changes invalidate geo cache.
+      SKR-1: same-name DESIGN.md edits previously shared a cache slot because
+      the key was keyed only on skin_name, not on the actual colour tokens.
     These must mirror the gate in hermes_cli/banner.py build_welcome_banner.
     """
     blob = "\x00".join([
@@ -48,6 +61,7 @@ def geo_cache_key(
         "1" if wide_layout else "0",
         "1" if tall_layout else "0",
         "1" if logo_tte_active else "0",
+        _hash_component_vars(component_vars),
     ])
     return hashlib.sha1(blob.encode()).hexdigest()[:12]
 
