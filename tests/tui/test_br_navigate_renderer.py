@@ -114,3 +114,55 @@ class TestSummaryLine:
         r = _make_renderer("browser_type", json.dumps(data))
         result = r.summary_line()
         assert result == "✗ type search query"
+
+
+def _cls_json():
+    from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
+    return ClassificationResult(kind=ResultKind.JSON, confidence=1.0)
+
+
+class TestMNAV1McpSuffixMatch:
+    def test_native_navigate_matches(self):
+        p = _payload("browser_navigate", "{}")
+        assert BrowserNavigateRenderer.can_render(_cls_json(), p)
+
+    def test_mcp_wrapped_navigate_matches(self):
+        data = {"status_code": 200, "url": "https://example.com", "title": "Ex", "success": True}
+        p = _payload("mcp__playwright__browser_navigate", json.dumps(data))
+        assert BrowserNavigateRenderer.can_render(_cls_json(), p)
+        r = BrowserNavigateRenderer(payload=p)
+        text = str(r.build())
+        assert "200" in text
+        assert "example.com" in text
+        assert "Ex" in text
+
+    def test_mcp_wrapped_action_matches(self):
+        data = {"element": "@btn", "success": True}
+        p = _payload("mcp__playwright__browser_click", json.dumps(data))
+        assert BrowserNavigateRenderer.can_render(_cls_json(), p)
+        r = BrowserNavigateRenderer(payload=p)
+        text = str(r.build())
+        assert "Clicked" in text
+
+    def test_unrelated_tool_does_not_match(self):
+        cls_r = _cls_json()
+        for name in ("bash", "Read", "some__unrelated__tool", ""):
+            p = _payload(name, "{}")
+            assert not BrowserNavigateRenderer.can_render(cls_r, p), f"should not match {name!r}"
+
+    def test_snapshot_suffix_not_claimed(self):
+        p = _payload("mcp__playwright__browser_snapshot", "{}")
+        assert not BrowserNavigateRenderer.can_render(_cls_json(), p)
+
+    def test_registry_priority_over_json(self):
+        from hermes_cli.tui.body_renderers import REGISTRY
+        p = _payload("mcp__playwright__browser_navigate",
+                     json.dumps({"url": "https://x.com", "success": True}))
+        cls_r = _cls_json()
+        selected = next(
+            (rc for rc in REGISTRY if rc.can_render(cls_r, p)),
+            None,
+        )
+        assert selected is BrowserNavigateRenderer, (
+            f"Expected BrowserNavigateRenderer, got {selected}"
+        )

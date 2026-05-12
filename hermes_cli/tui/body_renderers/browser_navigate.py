@@ -24,6 +24,15 @@ _ACTION_TOOLS = frozenset({
     "browser_press",
 })
 
+
+def _strip_mcp_prefix(tool_name: str) -> str:
+    """Return the bare tool token; strips `mcp__<server>__` if present."""
+    name = (tool_name or "").lower()
+    if "__" in name:
+        return name.rsplit("__", 1)[-1]
+    return name
+
+
 def _status_color(status: int, c) -> str:
     """Return a skin hex for the HTTP status range using SkinColors fields."""
     if 200 <= status < 300:
@@ -43,7 +52,8 @@ class BrowserNavigateRenderer(BodyRenderer):
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
-        return getattr(payload, "tool_name", "") in (_NAV_TOOLS | _ACTION_TOOLS)
+        tok = _strip_mcp_prefix(getattr(payload, "tool_name", ""))
+        return tok in _NAV_TOOLS or tok in _ACTION_TOOLS
 
     def build(self):
         raw = getattr(self.payload, "output_raw", "") or ""
@@ -56,10 +66,11 @@ class BrowserNavigateRenderer(BodyRenderer):
 
         success = bool(data.get("success", True))
         tool_name = getattr(self.payload, "tool_name", "")
+        tok = _strip_mcp_prefix(tool_name)
 
-        if tool_name in _NAV_TOOLS:
+        if tok in _NAV_TOOLS:
             return self._build_nav(data, success)
-        return self._build_action(data, success, tool_name)
+        return self._build_action(data, success, tok)
 
     def _build_nav(self, data: dict, success: bool):
         from rich.text import Text
@@ -119,7 +130,7 @@ class BrowserNavigateRenderer(BodyRenderer):
             "browser_scroll": "Scrolled",
             "browser_press":  "Pressed",
         }
-        verb = verb_map.get(tool_name, tool_name)
+        verb = verb_map.get(tool_name, tool_name)  # tool_name is already stripped (bare tok)
         target = (
             data.get("element")
             or data.get("ref")
@@ -145,13 +156,14 @@ class BrowserNavigateRenderer(BodyRenderer):
         except (json.JSONDecodeError, ValueError):  # il-ex-1-exempt: swallow
             # non-JSON output is expected when the browser tool crashes or returns plain text
             return f"({tool_name})"
-        if tool_name in _ACTION_TOOLS:
+        tok = _strip_mcp_prefix(tool_name)
+        if tok in _ACTION_TOOLS:
             success = bool(data.get("success", True))
             icon = "✓" if success else "✗"
             target = data.get("element") or data.get("ref") or data.get("text", "")[:30] or ""
             verb_map = {"browser_click": "click", "browser_type": "type",
                         "browser_scroll": "scroll", "browser_press": "press"}
-            verb = verb_map.get(tool_name, tool_name)
+            verb = verb_map.get(tok, tok)
             return f"{icon} {verb} {target}".strip()
         title = data.get("title") or data.get("page_title") or ""
         url = data.get("url") or ""
