@@ -24,6 +24,7 @@ import re
 import threading
 
 from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
+from hermes_cli.tui._env import is_truthy_env
 from hermes_cli.tui.agent_phase import Phase as _Phase
 
 # File-touching tool names — used by watch_spinner_label to extract active file
@@ -542,8 +543,7 @@ class HermesApp(App):
         # Animation feature flag — checked by all shimmer/pulse paths
         self._animations_enabled: bool = _animations_enabled_check()
         # F2: reduced-motion — disable shimmer/pulse; set from config or env var
-        import os as _os
-        self._reduced_motion: bool = bool(_os.environ.get("HERMES_REDUCED_MOTION"))
+        self._reduced_motion: bool = is_truthy_env("HERMES_REDUCED_MOTION")
         # Current hint phase — tracks what the user is doing
         self._hint_phase: str = "idle"
         # RX1 Phase C: _flash_hint_expires/_flash_hint_timer/_flash_hint_prior removed.
@@ -901,7 +901,7 @@ class HermesApp(App):
                     self.compact = w <= 120 or h <= 30
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
-        if _os.environ.get("HERMES_REDUCED_MOTION", "").lower() in ("1", "true", "yes"):
+        if is_truthy_env("HERMES_REDUCED_MOTION"):
             self.add_class("reduced-motion")
         # G-1: also read tui.reduced_motion from config file
         try:
@@ -926,8 +926,7 @@ class HermesApp(App):
         if not self._browse_turn_boundary_always:
             self.add_class("--no-turn-boundary")
         # Yolo mode: sync reactive with env var state at startup
-        import os as _os2
-        self.yolo_mode = _os2.environ.get("HERMES_YOLO_MODE") == "1"
+        self.yolo_mode = is_truthy_env("HERMES_YOLO_MODE")
         # Desktop notify: track turn start time
         self._turn_start_time: float = 0.0
         self._last_assistant_text: str = ""
@@ -971,6 +970,10 @@ class HermesApp(App):
 
     def on_resize(self, event: "events.Resize") -> None:
         """Debounce rapid resize events; flush once idle for 60 ms."""
+        from hermes_cli.tui import kitty_graphics as _kg
+        _kg._reset_cell_px_cache()
+        if not self.is_mounted:
+            return
         self._pending_resize = event
         if self._resize_timer is not None:
             self._resize_timer.stop()
@@ -1047,7 +1050,8 @@ class HermesApp(App):
         self.hooks.shutdown()
         self._theme_manager.stop_hot_reload()
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
-                      "_sessions_poll_timer", "_git_poll_h", "_resize_timer"):
+                      "_sessions_poll_timer", "_git_poll_h", "_resize_timer",
+                      "_metrics_h", "_status_error_timer"):
             _h = getattr(self, _attr, None)
             if _h is not None:
                 try:

@@ -7,6 +7,8 @@ the icon everywhere.
 
 import os as _os
 
+from hermes_cli.tui._env import is_truthy_env
+
 
 def accessibility_mode() -> bool:
     """Return True when the user has requested reduced-unicode / accessible output.
@@ -16,7 +18,7 @@ def accessibility_mode() -> bool:
     behind this function.
     """
     for key in ("HERMES_NO_UNICODE", "HERMES_ACCESSIBLE"):
-        if _os.environ.get(key, "").strip().lower() in ("1", "true", "yes"):
+        if is_truthy_env(key):
             return True
     return False
 

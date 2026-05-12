@@ -3704,3 +3704,55 @@ class TestILFallback1Completion:
             f"_completion.py: FallbackRenderer at line(s) {violations} uses raw ClassificationResult literal "
             "(SWAP-2: use dataclasses.replace(cls_result, ...) instead)"
         )
+
+
+# ---------------------------------------------------------------------------
+# ILENV-1 — No legacy env-truthy patterns
+# ---------------------------------------------------------------------------
+
+class TestILENV1NoLegacyTruthy:
+    """ILENV-1: env-truthy parsing must use _env.is_truthy_env, not == '1' or in ('1','true','yes')."""
+
+    # Matches: os.environ.get("X") == "1"  /  os.getenv("X") == "1"
+    _LEGACY_EQ1_RE = re.compile(
+        r"os\.(?:environ\.get|getenv)\([^)]+\)\s*==\s*['\"]1['\"]"
+    )
+    # Matches single-expression form: .strip().lower() in ("1",  or  .lower() in ("1",
+    # Note: does NOT match the split-line form (val = ...; if val in ()), which is
+    # already excluded from migration as a pre-existing _app_utils.py pattern.
+    _LEGACY_IN_RE = re.compile(
+        r'\.(?:strip\(\)\.)?lower\(\)\s+in\s+\(["\']1["\']'
+    )
+    _EXEMPT_FILES = {
+        # _env.py defines the canonical parser
+        "hermes_cli/tui/_env.py",
+        # osc8/osc_progress/utils use intentional 3-state probes (1/0/missing), not boolean flags
+        "hermes_cli/tui/osc8.py",
+        "hermes_cli/tui/osc_progress.py",
+        "hermes_cli/tui/widgets/utils.py",
+        # Test files that intentionally construct legacy patterns
+        "tests/tui/test_env_truthy_unified.py",
+    }
+
+    # test file is at tests/tui/test_invariants.py → parents[2] = project root
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+    def test_no_legacy_truthy_in_tui(self):
+        scan_root = self._PROJECT_ROOT / "hermes_cli" / "tui"
+        offenders = []
+        for path in scan_root.rglob("*.py"):
+            rel = path.relative_to(self._PROJECT_ROOT).as_posix()
+            if rel in self._EXEMPT_FILES:
+                continue
+            text = path.read_text()
+            for pattern in (self._LEGACY_EQ1_RE, self._LEGACY_IN_RE):
+                for m in pattern.finditer(text):
+                    line = text.count("\n", 0, m.start()) + 1
+                    offenders.append(f"{rel}:{line}: {m.group()}")
+        assert not offenders, "Legacy env-truthy patterns found:\n  " + "\n  ".join(offenders)
+
+    def test_exempt_files_exist(self):
+        """Exempt list must not contain phantom paths (catches renamed files)."""
+        for rel in self._EXEMPT_FILES:
+            path = self._PROJECT_ROOT / rel
+            assert path.exists(), f"Exempt file does not exist: {rel}"

@@ -13,6 +13,8 @@ import logging
 import os
 import time
 from pathlib import Path
+
+from hermes_cli.tui._env import is_truthy_env
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -39,9 +41,9 @@ _LOG_PATH: Path = Path.home() / ".hermes" / "keystroke.jsonl"
 
 def _is_enabled() -> bool:
     """Return True iff recording is enabled and not suppressed by CI guard."""
-    if os.environ.get("HERMES_CI") == "1":
+    if is_truthy_env("HERMES_CI"):
         return False
-    if os.environ.get("HERMES_KEYSTROKE_LOG") == "1":
+    if is_truthy_env("HERMES_KEYSTROKE_LOG"):
         return True
     try:
         import tomllib  # Python 3.11+

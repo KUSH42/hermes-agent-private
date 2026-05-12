@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+
 import threading
 import time as _time
 from collections import deque
@@ -38,6 +39,8 @@ from rich.cells import cell_len
 from rich.text import Text
 from textual.widget import Widget
 from textual.app import ComposeResult
+
+from hermes_cli.tui._env import is_truthy_env
 
 if TYPE_CHECKING:
     from hermes_cli.tui.widgets import CopyableBlock, CopyableRichLog, MathBlockWidget, MessagePanel, ReasoningPanel, StreamingCodeBlock
@@ -857,7 +860,7 @@ class ResponseFlowEngine:
         self._emoji_registry = getattr(_app, "_emoji_registry", None)
         self._emoji_images_enabled = getattr(_app, "_emoji_images_enabled", True)
         # I-1: instance-level shadow so env can be flipped between sessions.
-        self._DUP_TRACE_ENABLED = os.environ.get("HERMES_DUP_TRACE") == "1"
+        self._DUP_TRACE_ENABLED = is_truthy_env("HERMES_DUP_TRACE")
 
     def _dup_trace(self, site: str, plain: str) -> None:
         """I-1: log one DEBUG record per _commit_to_log call when tracing is enabled."""

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os as _os_mod
 
+from hermes_cli.tui._env import is_truthy_env
+
 
 # ── Output queue threading ────────────────────────────────────────────────────
 
@@ -41,8 +43,7 @@ def _log_lag(msg: str) -> None:
 def _animations_enabled_check() -> bool:
     """Return False if the user has opted out of animations via env vars."""
     for key in ("NO_ANIMATIONS", "REDUCE_MOTION"):
-        val = _os_mod.environ.get(key, "").strip().lower()
-        if val in ("1", "true", "yes"):
+        if is_truthy_env(key):
             return False
     return True
 
