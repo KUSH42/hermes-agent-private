@@ -480,3 +480,51 @@ class TestRendererExceptionLogging:
 
         # block unchanged — fallback is the existing body
         assert panel._block is original_block
+
+
+# ---------------------------------------------------------------------------
+# TLW-1: guardrail banner does not break normal lifecycle
+# ---------------------------------------------------------------------------
+
+class TestGuardrailBannerLifecycle:
+    def test_guardrail_banner_does_not_break_close_streaming_tool_block(self):
+        """Banner attached, then close_streaming_tool_block runs — no exception, block completes."""
+        import time
+        from hermes_cli.tui.services.tools import ToolRenderingService, ToolCallState
+
+        app = _make_mock_app()
+        svc = _make_service(app)
+
+        block = MagicMock()
+        block._bytes_received = 10
+        block._stream_started_at = time.monotonic() - 0.5
+        app._active_streaming_blocks["tc-g"] = block
+
+        # Attach a fake guardrail banner tracking entry
+        banner = MagicMock()
+        app._guardrail_banners = {("idempotent_no_progress_warning", "tc-g"): banner}
+        app._emitted_guardrail_keys = {("idempotent_no_progress_warning", "tc-g")}
+
+        # close_streaming_tool_block should complete normally
+        svc.close_streaming_tool_block("tc-g", "200ms", is_error=False)
+
+        block.complete.assert_called_once()
+        # Banner tracking is untouched by close_streaming_tool_block
+        assert ("idempotent_no_progress_warning", "tc-g") in app._guardrail_banners
+
+    def test_guardrail_banner_cleared_on_turn_end(self):
+        """_lc_dismiss_turn_warning_banner at turn-end clears guardrail state."""
+        from hermes_cli.tui.app import HermesApp
+
+        app = MagicMock()
+        b1 = MagicMock()
+        app._guardrail_banners = {("same_tool_failure_halt", "tc-x"): b1}
+        app._emitted_guardrail_keys = {("same_tool_failure_halt", "tc-x")}
+        app._turn_warning_banner = None
+        app._banner_dismissed_this_turn = False
+
+        HermesApp._lc_dismiss_turn_warning_banner(app)
+
+        b1.remove.assert_called_once()
+        assert app._guardrail_banners == {}
+        assert app._emitted_guardrail_keys == set()

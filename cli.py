@@ -11384,6 +11384,49 @@ class HermesCLI:
             for idx_key in list(active_exec.keys()):
                 active_exec.pop(idx_key, None)
 
+        # TLW-1: detect guardrail warn/halt suffix and block JSON; emit banner signal
+        if tui is not None:
+            try:
+                from hermes_cli.tui.guardrail_signal import (
+                    ToolGuardrailWarning as _TGW,
+                    _GUARDRAIL_SUFFIX_RE as _GS_RE,
+                    _GW_META_RE as _GW_RE,
+                )
+                import json as _json_gw
+                _gw: "_TGW | None" = None
+                # warn/halt path: suffix appended by append_toolguard_guidance
+                _gw_m = _GW_RE.search(function_result)
+                if _gw_m:
+                    _gw_code = _gw_m.group(1).strip()
+                    _gw_count = int(_gw_m.group(2))
+                    _label_is_halt = "[Tool loop hard stop:" in function_result
+                    _gw = _TGW(
+                        code=_gw_code,
+                        action="halt" if _label_is_halt else "warn",
+                        count=_gw_count,
+                        tool_name=function_name,
+                        tool_call_id=tool_call_id,
+                    )
+                else:
+                    # block path: synthetic JSON from toolguard_synthetic_result
+                    try:
+                        _gd = _json_gw.loads(function_result)
+                        if isinstance(_gd, dict) and "guardrail" in _gd:
+                            _gr = _gd["guardrail"]
+                            _gw = _TGW(
+                                code=_gr.get("code", ""),
+                                action=_gr.get("action", "block"),
+                                count=int(_gr.get("count", 0)),
+                                tool_name=_gr.get("tool_name", function_name),
+                                tool_call_id=tool_call_id,
+                            )
+                    except Exception:
+                        pass
+                if _gw is not None:
+                    tui.call_from_thread(tui.show_guardrail_banner, _gw)
+            except Exception:
+                logger.debug("TLW-1: guardrail detection failed", exc_info=True)
+
         # Detect tool error for icon coloring
         _is_tool_error = False
         try:
@@ -11607,7 +11650,8 @@ class HermesCLI:
                     # Include MCP/UNKNOWN: web/extract MCP tools return JSON blobs that
                     # are never streamed line-by-line, so _all_plain is empty without this.
                     if _cat in (_TC.SEARCH, _TC.WEB, _TC.MCP, _TC.UNKNOWN) and isinstance(function_result, str):
-                        _result_lines = function_result.splitlines()
+                        from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE as _GS_RE2
+                        _result_lines = _GS_RE2.sub("", function_result).splitlines()
                     elif function_name == "execute_code" and isinstance(function_result, str):
                         try:
                             import json as _json

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time as _time
 from dataclasses import dataclass, field as _field
@@ -78,6 +79,9 @@ _TERMINAL_STATES = frozenset({
 
 # TBM-2: cap streaming sniff-buffer growth.
 _SNIFF_BUFFER_CAP: int = 512
+
+# TLW-1: strip guardrail marker lines from body display (channel rule).
+_GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s*$")
 
 # TBM-4: thread-local recursion guard for _set_view_state.
 _set_view_state_local = threading.local()
@@ -773,6 +777,9 @@ class ToolRenderingService(AppService):
 
     def append_tool_output(self, tool_call_id: str, line: str) -> None:
         """Append a line to a streaming block; transition STARTED→STREAMING on first call."""
+        # TLW-1: strip guardrail marker lines unconditionally — banner is canonical surface.
+        if _GUARDRAIL_LINE_RE.match(line):
+            return
         view = self._tool_views_by_id.get(tool_call_id)
         if view is not None and view.state in _TERMINAL_STATES:
             return
