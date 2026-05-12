@@ -5,6 +5,7 @@ Contains: InlineProseLog, MathBlockWidget.
 
 from __future__ import annotations
 
+import bisect
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -57,6 +58,10 @@ class InlineProseLog(CopyableRichLog):
         self._logical_count: int = 0
         # Visual row count per logical line (tracked in write() override)
         self._logical_visual_rows: dict[int, int] = {}
+        # Prefix-sum array for O(log N) render_line dispatch.
+        # Invariant: _visual_row_offsets[i] = sum(_logical_visual_rows[j] for j in range(i)).
+        # Length is always _logical_count + 1.
+        self._visual_row_offsets: list[int] = [0]
         self._image_cache = _get_image_cache()
         self._last_cell_px: tuple[int, int] = (0, 0)
         # Track column width for paint-plan rebuild on terminal resize.
@@ -215,6 +220,21 @@ class InlineProseLog(CopyableRichLog):
 
         self.refresh()
 
+    # ------------------------------------------------------------------ #
+    # Prefix-sum helpers
+    # ------------------------------------------------------------------ #
+
+    def _rebuild_visual_row_offsets(self) -> None:
+        """Full O(N) rebuild of _visual_row_offsets from _logical_visual_rows.
+
+        Called after on_resize and _do_reflow where multiple entries are mutated
+        non-incrementally.  Do NOT call from write() — that uses incremental append.
+        """
+        offsets: list[int] = [0]
+        for i in range(self._logical_count):
+            offsets.append(offsets[-1] + self._logical_visual_rows.get(i, 1))
+        self._visual_row_offsets = offsets
+
     def write(  # type: ignore[override]
         self,
         content: Any,
@@ -245,6 +265,10 @@ class InlineProseLog(CopyableRichLog):
         # If write was deferred (pre-mount), delta == 0; fallback to 1 later via .get(idx, 1)
         if delta > 0:
             self._logical_visual_rows[idx] = delta
+        # Incremental O(1) append to prefix-sum array — do NOT call
+        # _rebuild_visual_row_offsets() here, that would make streaming O(N²).
+        n_rows = delta if delta > 0 else self._logical_visual_rows.get(idx, 1)
+        self._visual_row_offsets.append(self._visual_row_offsets[-1] + n_rows)
         self._logical_count += 1
         return result  # type: ignore[return-value]
 
@@ -289,6 +313,8 @@ class InlineProseLog(CopyableRichLog):
                 # Re-pre-render all inline lines with updated cell dims
                 for idx, iline in list(self._inline_lines.items()):
                     self._prerender_line_images(idx, iline)
+            # Rebuild prefix-sum after non-incremental mutations to _logical_visual_rows.
+            self._rebuild_visual_row_offsets()
         self.refresh()
 
     def on_unmount(self) -> None:
@@ -321,6 +347,7 @@ class InlineProseLog(CopyableRichLog):
             self._logical_visual_rows.clear()
             self._logical_count = 0
             self._inline_emit_seen.clear()
+            self._visual_row_offsets = [0]
             super()._do_reflow()
         finally:
             self._reflowing = False
@@ -329,6 +356,8 @@ class InlineProseLog(CopyableRichLog):
         self._pending_during_reflow.clear()
         for op in pending:
             self.write_inline(op.content)
+        # Ensure prefix-sum is consistent after the drain step.
+        self._rebuild_visual_row_offsets()
 
     def _replay_inline_op(self, op: "_WriteOp") -> None:
         """Replay a single "inline" op by delegating to write_inline."""
@@ -554,17 +583,24 @@ class InlineProseLog(CopyableRichLog):
         """Map a content-row index to (logical_line_index, row_in_line).
 
         Returns (-1, 0) for plain text lines (caller falls back to parent render_line).
+
+        O(log N) via bisect on _visual_row_offsets prefix-sum array.
+        Falls back to a full rebuild when the array is stale (e.g. tests that set
+        _logical_visual_rows directly without calling write()).
         """
-        cumulative = 0
-        for logical_idx in range(self._logical_count):
-            # Always use _logical_visual_rows (the actual RichLog row count).
-            # _inline_paint row count can differ if paint plan was built before layout.
-            n_rows = self._logical_visual_rows.get(logical_idx, 1)
-            if cumulative + n_rows > content_y:
-                is_inline = logical_idx in self._inline_lines
-                return (logical_idx if is_inline else -1, content_y - cumulative)
-            cumulative += n_rows
-        return (-1, 0)
+        if self._logical_count == 0:
+            return (-1, 0)
+        # Guard: if the prefix-sum array is stale (e.g. set from tests or direct dict
+        # mutations without going through write()), rebuild it before querying.
+        if len(self._visual_row_offsets) != self._logical_count + 1:
+            self._rebuild_visual_row_offsets()
+        # bisect_right gives the first offset strictly greater than content_y;
+        # subtract 1 to get the logical line that owns this visual row.
+        logical_idx = bisect.bisect_right(self._visual_row_offsets, content_y) - 1
+        logical_idx = max(0, min(logical_idx, self._logical_count - 1))
+        is_inline = logical_idx in self._inline_lines
+        row_in_line = content_y - self._visual_row_offsets[logical_idx]
+        return (logical_idx if is_inline else -1, row_in_line)
 
 
 class MathBlockWidget(Widget):
