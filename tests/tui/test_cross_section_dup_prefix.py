@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import threading
 from collections import deque
-from unittest.mock import MagicMock
+from unittest.mock import ANY, MagicMock, call, patch
 
 import pytest
 from rich.text import Text
 
 from hermes_cli.tui.response_flow import (
     ResponseFlowEngine,
+    _normalise_trailing_emoji,
     _strip_stray_role_glyph_prefix,
 )
 
@@ -216,3 +217,148 @@ class TestCSDP2DupBodyRing:
         # Glyph-prefixed variants must not appear at all
         assert glyph_a not in eng._log_plains
         assert glyph_b not in eng._log_plains
+
+
+# ---------------------------------------------------------------------------
+# TestCSDP2TrailingEmojiDedup — CSDP-2.A + CSDP-2.B + ILEMO-2
+# ---------------------------------------------------------------------------
+
+_HEADING_PLAIN = "THE HOT GOSS — MONDAY MAY 11, 2026 (COMPREHENSIVE EDITION)"  # >= 40 chars
+
+
+class TestCSDP2TrailingEmojiDedup:
+
+    # ------------------------------------------------------------------
+    # CSDP-2.A tests
+    # ------------------------------------------------------------------
+
+    def test_dedup_ring_catches_emoji_suffix_variant(self) -> None:
+        """Ring normalises trailing emoji: line+🚨 and line without 🚨 match."""
+        eng, prose_log = _make_engine()
+        eng._guard_tracking = False
+        eng._guard_last_plain = None
+
+        plain_with = _HEADING_PLAIN + " 🚨"
+        plain_without = _HEADING_PLAIN
+
+        # First call: adds normalised key to ring
+        result1 = eng._guard_cumulative_prefix(plain_with)
+        assert result1 is not None, "first call should pass through"
+
+        # Advance baseline so the next call is a non-prefix (independent line)
+        eng._guard_last_plain = "UNRELATED LINE THAT IS LONG ENOUGH TO RESET THE BASELINE FULLY"
+        eng._guard_tracking = False
+
+        # Second call with same text but no trailing emoji: should be suppressed
+        result2 = eng._guard_cumulative_prefix(plain_without)
+        assert result2 is None, "variant without trailing emoji must be dropped by normalised ring key"
+
+    def test_emit_rule_adds_heading_to_ring(self) -> None:
+        """After _emit_rule commits heading+rule, normalised heading key is in ring."""
+        eng, prose_log = _make_engine()
+        heading_plain = _HEADING_PLAIN
+        heading_rt = Text(heading_plain)
+        eng._pending_heading = (heading_rt, heading_plain)
+
+        with patch.object(eng, "_sync_prose_log"), \
+             patch.object(eng, "_commit_to_log", wraps=eng._commit_to_log) as mock_commit:
+            eng._emit_rule()
+
+        assert mock_commit.call_count == 1, "_commit_to_log must fire once for combined heading+rule"
+        expected_key = _normalise_trailing_emoji(heading_plain)
+        assert expected_key in eng._dup_body_ring, "normalised heading key must be in ring after _emit_rule"
+
+    def test_inline_emoji_path_adds_normalised_key(self) -> None:
+        """_write_prose_inline_emojis else-branch appends normalised key, not raw."""
+        eng, prose_log = _make_engine()
+
+        plain = _HEADING_PLAIN + " :rotating_light:"
+        rich_text = Text(plain)
+
+        registry_mock = MagicMock()
+        registry_mock.get.return_value = MagicMock(path="/fake/emoji.png", cell_width=2, cell_height=1)
+        eng._emoji_registry = registry_mock
+        eng._emoji_images_enabled = True
+        eng._last_prose_idx = None  # forces else (new-line) branch
+
+        with patch.object(eng, "_has_image_support", return_value=True):
+            eng._write_prose_inline_emojis(rich_text, plain)
+
+        if eng._dup_body_ring:
+            for key in eng._dup_body_ring:
+                assert key == _normalise_trailing_emoji(key), (
+                    f"ring key {key!r} is not normalised — raw plain leaked into ring"
+                )
+
+    # ------------------------------------------------------------------
+    # CSDP-2.B tests
+    # ------------------------------------------------------------------
+
+    def test_dedup_suppressed_heading_drops_rule(self) -> None:
+        """_emit_rule drops entire heading+rule when heading key is already in ring."""
+        eng, prose_log = _make_engine()
+        heading_plain = _HEADING_PLAIN
+        heading_rt = Text(heading_plain)
+        eng._pending_heading = (heading_rt, heading_plain)
+        eng._dup_body_ring.append(_normalise_trailing_emoji(heading_plain))
+
+        with patch.object(eng, "_sync_prose_log"), \
+             patch.object(eng, "_commit_to_log") as mock_commit:
+            eng._emit_rule()
+
+        assert mock_commit.call_count == 0, "_commit_to_log must NOT fire for suppressed heading+rule"
+        assert eng._pending_heading is None, "_pending_heading must be cleared after suppression"
+
+    def test_dedup_unsuppressed_heading_still_groups_rule(self) -> None:
+        """_emit_rule with empty ring still commits combined heading+rule."""
+        eng, prose_log = _make_engine()
+        heading_plain = _HEADING_PLAIN
+        heading_rt = Text(heading_plain)
+        eng._pending_heading = (heading_rt, heading_plain)
+        # ring is empty — no suppression
+
+        with patch.object(eng, "_sync_prose_log"), \
+             patch.object(eng, "_commit_to_log") as mock_commit:
+            eng._emit_rule()
+
+        assert mock_commit.call_count == 1, "_commit_to_log must fire once"
+        args = mock_commit.call_args
+        assert args == call(ANY, heading_plain + "\n---"), (
+            f"second arg must be {heading_plain + chr(10) + '---'!r}; got {args}"
+        )
+
+    # ------------------------------------------------------------------
+    # ILEMO-2 property test
+    # ------------------------------------------------------------------
+
+    @pytest.mark.parametrize("line_a,line_b", [
+        (
+            "THE HOT GOSS — MONDAY MAY 11, 2026 🚨",
+            "THE HOT GOSS — MONDAY MAY 11, 2026",
+        ),
+        (
+            "THE HOT GOSS — MONDAY MAY 11, 2026 🚨🚨",
+            "THE HOT GOSS — MONDAY MAY 11, 2026",
+        ),
+        (
+            "BREAKING NEWS 🔥",
+            "BREAKING NEWS",
+        ),
+        (
+            "BREAKING NEWS 🔥🔥🔥",
+            "BREAKING NEWS",
+        ),
+        (
+            "line ends with space 🚨 ",
+            "line ends with space",
+        ),
+        (
+            "news 🔥 update 🚨",
+            "news 🔥 update",
+        ),
+    ])
+    def test_ilemo2_normalise_trailing_emoji_pairs(self, line_a: str, line_b: str) -> None:
+        """ILEMO-2: pairs differing only in trailing emoji glyphs must normalise equal."""
+        assert _normalise_trailing_emoji(line_a) == _normalise_trailing_emoji(line_b), (
+            f"normalise({line_a!r}) != normalise({line_b!r})"
+        )

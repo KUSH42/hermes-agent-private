@@ -993,7 +993,7 @@ class ResponseFlowEngine:
         if last is None:
             self._guard_last_plain = plain
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(plain)
+                self._dup_body_ring.append(_normalise_trailing_emoji(plain))
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
@@ -1012,12 +1012,14 @@ class ResponseFlowEngine:
                 _log.debug("SCP-2: dropping idempotent re-emit; len=%d", len(plain))
                 return None
             # CSDP-2: also drop if this long body was recently committed (cross-section dup).
-            if len(plain) >= _DUP_BODY_MIN_LEN and plain in self._dup_body_ring:
+            _norm = _normalise_trailing_emoji(plain)
+            if len(plain) >= _DUP_BODY_MIN_LEN and _norm in self._dup_body_ring:
                 _log.debug("CSDP-2: cross-section dup drop; len=%d", len(plain))
                 return None
-            self._guard_last_plain = plain
+            self._guard_last_plain = plain  # raw: used for exact-match fast-path (plain == last);
+                                            # normalising would merge distinct trailing-emoji variants
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(plain)
+                self._dup_body_ring.append(_norm)
             return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
                           # pass through unconditionally. This is intentional: suppressing exact
                           # repeats when not tracking would cause false-positive drops on lines
@@ -1037,12 +1039,13 @@ class ResponseFlowEngine:
         # Non-prefix line: exit tracking mode, reset baseline.
         self._guard_tracking = False
         # CSDP-2: check ring before committing this new body.
-        if len(plain) >= _DUP_BODY_MIN_LEN and plain in self._dup_body_ring:
+        _norm = _normalise_trailing_emoji(plain)
+        if len(plain) >= _DUP_BODY_MIN_LEN and _norm in self._dup_body_ring:
             _log.debug("CSDP-2: cross-section non-prefix dup drop; len=%d", len(plain))
             return None
         self._guard_last_plain = plain
         if len(plain) >= _DUP_BODY_MIN_LEN:
-            self._dup_body_ring.append(plain)
+            self._dup_body_ring.append(_norm)
         return plain
 
     def _write_prose(self, rich_text: "Text", plain: str) -> None:
@@ -1701,7 +1704,7 @@ class ResponseFlowEngine:
             self._last_prose_idx = self._logical_index - 1
             self._guard_last_plain = plain  # keep SCP-2 baseline current; do NOT touch _guard_tracking
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(plain)
+                self._dup_body_ring.append(_normalise_trailing_emoji(plain))
 
         # SECT-2: arm flag when an emoji-bearing section rule (e.g. `── 🔥 X 🔥 ──`) commits here.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -2094,15 +2097,27 @@ class ResponseFlowEngine:
         If a heading was stashed in _pending_heading, combine heading + rule into
         one _commit_to_log call so Textual cannot interleave them.
         """
+        # CSDP-2.B: ring check before _sync_prose_log (_sync_prose_log has side effects; _make_rule is pure)
+        if self._pending_heading is not None:
+            rt, plain = self._pending_heading
+            heading_key = _normalise_trailing_emoji(plain)  # plain is pre-strip; see Known Limitation
+            if len(plain) >= _DUP_BODY_MIN_LEN and heading_key in self._dup_body_ring:
+                self._pending_heading = None
+                _log.debug("CSDP-2.B: suppressed duplicate heading+rule; key=%r", heading_key[:60])
+                return
         self._sync_prose_log()
         rule = _make_rule(self._prose_log)
         if self._pending_heading is not None:
             rt, plain = self._pending_heading
+            heading_key = _normalise_trailing_emoji(plain)
             self._pending_heading = None
             combined = rt.copy()
             combined.append("\n")
             combined.append_text(rule)
             self._commit_to_log(combined, plain + "\n---")
+            # CSDP-2.A Part 3: add heading to ring so future duplicates are caught
+            if len(plain) >= _DUP_BODY_MIN_LEN:
+                self._dup_body_ring.append(heading_key)
         else:
             self._dup_trace("hr", "---")
             self._commit_to_log(rule, "---")
