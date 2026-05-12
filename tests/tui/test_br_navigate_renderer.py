@@ -166,3 +166,21 @@ class TestMNAV1McpSuffixMatch:
         assert selected is BrowserNavigateRenderer, (
             f"Expected BrowserNavigateRenderer, got {selected}"
         )
+
+
+class TestNavigateSuppression:
+    def test_navigate_body_omits_stealth_warning(self):
+        data = {
+            "url": "https://example.com",
+            "title": "Example Page",
+            "status_code": 200,
+            "success": True,
+            "stealth_warning": "Running WITHOUT residential proxies — traffic may be blocked",
+        }
+        r = _make_renderer("browser_navigate", json.dumps(data))
+        result = r.build()
+        text = str(result)
+        assert "stealth_warning" not in text
+        assert "Running WITHOUT" not in text
+        assert "example.com" in text
+        assert "Example Page" in text

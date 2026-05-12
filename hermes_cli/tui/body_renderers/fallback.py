@@ -55,12 +55,14 @@ class FallbackRenderer(BodyRenderer):
         """
         from rich.syntax import Syntax
         import json
+        from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
         try:
             obj = json.loads(raw)
         except (json.JSONDecodeError, ValueError):
             return None
         if not isinstance(obj, (dict, list)):
             return None
+        obj = filter_result_dict(obj)
         pretty = json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=False)
         lines = pretty.splitlines()
         MAX = 200  # hardcoded; no config hook in fallback — JsonRenderer is the configurable path

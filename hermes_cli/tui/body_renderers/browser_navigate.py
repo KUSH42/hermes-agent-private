@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING, ClassVar
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
 
 _log = logging.getLogger(__name__)
 
@@ -64,6 +65,7 @@ class BrowserNavigateRenderer(BodyRenderer):
             from rich.text import Text
             return Text(raw)
 
+        data = filter_result_dict(data)
         success = bool(data.get("success", True))
         tool_name = getattr(self.payload, "tool_name", "")
         tok = _strip_mcp_prefix(tool_name)
@@ -156,6 +158,7 @@ class BrowserNavigateRenderer(BodyRenderer):
         except (json.JSONDecodeError, ValueError):  # il-ex-1-exempt: swallow
             # non-JSON output is expected when the browser tool crashes or returns plain text
             return f"({tool_name})"
+        data = filter_result_dict(data)
         tok = _strip_mcp_prefix(tool_name)
         if tok in _ACTION_TOOLS:
             success = bool(data.get("success", True))
