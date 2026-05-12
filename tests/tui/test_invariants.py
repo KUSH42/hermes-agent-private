@@ -2800,6 +2800,45 @@ class TestILBR1:
 
 
 # ---------------------------------------------------------------------------
+# ILBR-2 — BrowserNavigateRenderer and BrowserSnapshotRenderer must accept MCP-wrapped names
+# ---------------------------------------------------------------------------
+
+import types as _types_mod
+
+from hermes_cli.tui.body_renderers.browser_navigate import BrowserNavigateRenderer as _BNR
+from hermes_cli.tui.body_renderers.browser_snapshot import BrowserSnapshotRenderer as _BSR
+
+_ILBR2_CASES = [
+    (_BNR, "browser_navigate"),
+    (_BNR, "browser_back"),
+    (_BNR, "browser_click"),
+    (_BNR, "browser_type"),
+    (_BNR, "browser_scroll"),
+    (_BNR, "browser_press"),
+    (_BSR, "browser_snapshot"),
+]
+
+
+class TestILBR2:
+    """ILBR-2: BrowserNavigateRenderer and BrowserSnapshotRenderer must accept
+    MCP-wrapped tool names (`mcp__<server>__<tok>`) for every bare tok they
+    claim natively. BrowserConsoleRenderer excluded pending MCONSOLE-1.
+    Prevents H1-class regressions where MCP payloads fall through to
+    JsonRenderer."""
+
+    @pytest.mark.parametrize("renderer_cls,tok", _ILBR2_CASES)
+    def test_ilbr_2_browser_renderers_accept_mcp_prefix(self, renderer_cls, tok):
+        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
+        cls_result = ClassificationResult(kind=ResultKind.JSON, confidence=1.0)
+        mcp_payload = _types_mod.SimpleNamespace(
+            tool_name=f"mcp__playwright__{tok}", output_raw="{}"
+        )
+        assert renderer_cls.can_render(cls_result, mcp_payload), (
+            f"ILBR-2: {renderer_cls.__name__} must match mcp__playwright__{tok}"
+        )
+
+
+# ---------------------------------------------------------------------------
 # ILEMO-1 — No surviving :shortcode: literals after stream commit
 # ---------------------------------------------------------------------------
 
