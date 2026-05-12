@@ -1036,10 +1036,9 @@ class DrawbrailleOverlay(Static):
         elif self._visibility_state == "ambient":
             # Phase D: ambient branch — override heat
             params.heat = cfg.ambient_heat if cfg is not None else 0.12
-        elif not self._waiting or self._heat_target > 0:
-            # Normal heat interpolation (skip only when _waiting and heat would go to 0)
-            self._heat += (self._heat_target - self._heat) * 0.15
         else:
+            # DBR-1: removed dead identical branch for waiting==True case;
+            # heat interpolation runs the same way regardless of _waiting state.
             self._heat += (self._heat_target - self._heat) * 0.15
 
         # Phase C: authoritative heat clamp [0, 1.5]
@@ -1088,8 +1087,11 @@ class DrawbrailleOverlay(Static):
                 )
                 self._failsafe_disable = True
             return
+        finally:
+            # APR-1: advance params.t regardless of success or exception so
+            # engines keyed on params.t do not jump back one tick on flakes.
+            params.t += params.dt
         self._engine_failure_count = 0  # success: reset cumulative count
-        params.t += params.dt
 
         # External trail for stateless engines (delegated to orchestrator)
         frame_str = self._orchestrator.apply_external_trail(frame_str, params, cfg)

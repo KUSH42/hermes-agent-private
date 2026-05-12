@@ -214,7 +214,8 @@ class SDFMorphEngine:
                  morph_ms: float = 700, mode: str = "dissolve",
                  outline_w: float = 0.08, dissolve_spread: float = 0.15,
                  font_size: int = 96, color: str = "#00ff66",
-                 color_b: str | None = None) -> None:
+                 color_b: str | None = None,
+                 bake_timeout_s: float = 5.0) -> None:
         text = text.strip()
         if len(text) < 2:
             text = (text + text + "HERMES")[:2]
@@ -227,7 +228,8 @@ class SDFMorphEngine:
         self._color = color
         self._color_b = color_b
 
-        self._baker = SDFBaker(resolution=128, font_size=font_size, timeout_s=5.0)
+        # SDF-1: bake_timeout_s forwarded from cfg.sdf_bake_timeout_s (default 5.0)
+        self._baker = SDFBaker(resolution=128, font_size=font_size, timeout_s=bake_timeout_s)
         self._state = MorphState(
             char_a=text[0],
             char_b=text[1],

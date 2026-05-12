@@ -183,6 +183,8 @@ class AnimOrchestrator:
         if self._sdf_engine is None:
             from hermes_cli.tui.sdf_morph import SDFMorphEngine
             gradient = self._overlay.gradient if hasattr(self._overlay, "gradient") else False
+            # SDF-1: forward cfg.sdf_bake_timeout_s so the config knob is live
+            bake_timeout = cfg.sdf_bake_timeout_s if cfg is not None else 5.0
             self._sdf_engine = SDFMorphEngine(
                 text=params.sdf_text,
                 hold_ms=params.sdf_hold_ms,
@@ -193,6 +195,7 @@ class AnimOrchestrator:
                 font_size=params.sdf_font_size,
                 color=resolved_color,
                 color_b=resolved_color_b if gradient else None,
+                bake_timeout_s=bake_timeout,
             )
             if hasattr(self._sdf_engine, "on_mount"):
                 self._sdf_engine.on_mount(self._overlay)  # type: ignore[arg-type]
@@ -448,6 +451,12 @@ class AnimOrchestrator:
         if engine is not None and hasattr(engine, "_trail"):
             return frame_str
 
+        # AOR-1: pre-split frame and early-return on empty input BEFORE
+        # allocating TrailCanvas — avoids unnecessary allocation on blank frames.
+        rows = frame_str.split("\n") if frame_str else []
+        if not rows:
+            return frame_str
+
         w = params.width
         h = params.height
         if (self._external_trail is None
@@ -459,7 +468,7 @@ class AnimOrchestrator:
 
         et = self._external_trail
         with measure("apply_external_trail", budget_ms=4):
-            for row_idx, row in enumerate(frame_str.split("\n")):
+            for row_idx, row in enumerate(rows):
                 row_base = row_idx * 4
                 for col_idx, ch in enumerate(row):
                     cp = ord(ch)

@@ -244,13 +244,19 @@ class TestGeoCacheIntegration:
         import cli as cli_mod
         stub, _, plain_hero = _make_stub_class(monkeypatch, tmp_path)
 
+        # SKR-1: get_active_skin now contributes component_vars to the cache key.
+        # Patch it to return empty component_vars so the key is predictable.
+        _fake_skin = MagicMock()
+        _fake_skin.component_vars = {}
+
         # Pin logo TTE to inactive so geo key is deterministic (logo_tte_active=False).
         with patch.object(stub, "_get_startup_logo_tte_config", return_value=None):
             # Pre-populate cache with specific values.
             with patch("hermes_cli.skin_engine.get_active_skin_name", return_value="hermes"), \
+                 patch("hermes_cli.skin_engine.get_active_skin", return_value=_fake_skin), \
                  patch("shutil.get_terminal_size", return_value=SimpleNamespace(columns=100, lines=40)):
                 from hermes_cli.tui._banner_geo_cache import geo_cache_key, save_geo
-                key = geo_cache_key(100, "hermes", True, True)
+                key = geo_cache_key(100, "hermes", True, True, component_vars=None)
                 save_geo(key, {"hero_row": 7, "hero_col": 3})
 
             # Render returns text that would give row=99 if scanned.
@@ -261,6 +267,7 @@ class TestGeoCacheIntegration:
 
             with patch.object(stub, "_render_startup_banner_text", return_value=scan_text), \
                  patch("hermes_cli.skin_engine.get_active_skin_name", return_value="hermes"), \
+                 patch("hermes_cli.skin_engine.get_active_skin", return_value=_fake_skin), \
                  patch("shutil.get_terminal_size", return_value=SimpleNamespace(columns=100, lines=40)):
                 result = stub._build_startup_banner_template(plain_hero)
 

@@ -4987,12 +4987,22 @@ class HermesCLI:
         except Exception:
             skin_name = "default"
 
+        # SKR-1: include component_vars in cache key so DESIGN.md token edits
+        # invalidate the geo slot (same-name skins used to share a slot).
+        try:
+            from hermes_cli.skin_engine import get_active_skin as _get_active_skin
+            _active_skin = _get_active_skin()
+            _component_vars_for_key: dict | None = _active_skin.component_vars or None
+        except Exception:
+            _component_vars_for_key = None
+
         # Resolve logo TTE state early — needed for cache key and template rendering.
         _logo_tte_cfg = self._get_startup_logo_tte_config()
         _use_logo_placeholder = isinstance(_logo_tte_cfg, _StartupTteConfig)
 
         _geo_key = geo_cache_key(panel_w, skin_name, wide_layout, tall_layout,
-                                  logo_tte_active=_use_logo_placeholder)
+                                  logo_tte_active=_use_logo_placeholder,
+                                  component_vars=_component_vars_for_key)
         cached_geo = load_geo(_geo_key)
 
         # Compute logo placeholder dimensions — only used when logo TTE is active.

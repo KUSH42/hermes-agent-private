@@ -30,11 +30,19 @@ class CrossfadeEngine:
         self.progress = 0.0
         self.speed = speed
 
+    # CRX-1: advance progress first, then compute heat from the updated value.
+    # Without this, the last tick before progress clamps to 1.0 uses a heat
+    # that is (speed * 2) below 1.0 — producing a ~4% pixel snap on the final
+    # crossfade frame.  By computing heat from the post-advance progress the
+    # dissolve function sees heat values that reach 1.0 exactly.
+    _HEAT_EPSILON: float = 1e-6  # guards against float rounding keeping heat < 1.0
+
     def next_frame(self, params: AnimParams) -> str:
         if self.progress >= 1.0:
             return self.engine_b.next_frame(params)
         fa = self.engine_a.next_frame(params)
         fb = self.engine_b.next_frame(params)
-        heat = 2.0 * self.progress - 1.0  # maps [0,1] → [-1,1]; heat=-1 → all a, heat=1 → all b
         self.progress = min(1.0, self.progress + self.speed)
+        # heat computed after advance so the final tick reaches heat=1.0 exactly
+        heat = min(1.0, 2.0 * self.progress - 1.0 + self._HEAT_EPSILON)  # maps [0,1] → [-1,1+ε]
         return _layer_frames(fa, fb, "dissolve", heat=heat)
