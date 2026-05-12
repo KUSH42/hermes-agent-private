@@ -11,7 +11,7 @@ Spec written 2026-04-12 at /home/xush/.hermes/output-pane-design-spec.md
 **How to apply:** When working on OutputPanel, MessagePanel, ToolBlock, streaming tool output, reasoning display, or the output queue — consult this spec first.
 
 Key facts captured:
-- Mount order invariant: always `before=output.tool_pending`; trio [ToolPendingLine, ThinkingWidget, LiveLineWidget] must be last
+- Mount order invariant: always `before=output.query_one(ThinkingWidget)`; fixed trailing pair `[LiveLineWidget, ThinkingWidget]` must be the last two children of OutputPanel. `StartupBannerWidget` is the first fixed child (composed before dynamic content). The pending-tool affordance is rendered as part of the `StreamingToolBlock` lifecycle, not as a separate widget.
 - `CopyableRichLog.write()` width resolution fix (max of region_w vs app.size.width)
 - `overflow-y: hidden` required on all inner RichLogs to avoid swallowing scroll events
 - CSS type selector matching uses `_css_type_name` not base class name

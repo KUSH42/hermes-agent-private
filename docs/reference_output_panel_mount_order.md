@@ -4,24 +4,24 @@ description: The invariant layout order in OutputPanel and the correct anchor fo
 type: reference
 originSessionId: 66c9c022-2174-4259-82c9-399028aab58c
 ---
-**OutputPanel compose order (fixed, always at bottom):**
+**OutputPanel compose order (fixed children, always present):**
 ```
-[...dynamic content...]
-ToolPendingLine   (display:none by default)
-ThinkingWidget    (display:none by default)
-LiveLineWidget    (always present)
+StartupBannerWidget   (always present; display toggled by skin/startup state)
+[...dynamic content mounts here, before ThinkingWidget...]
+OutputPanelScrollBadge  (mounted in on_mount() via before=live_anchor())
+LiveLineWidget        (always present)
+ThinkingWidget        (display:none by default; activated during streaming)
 ```
 
-**All dynamic content mounts use `before=output.tool_pending` as anchor:**
+**All dynamic content mounts use `before=output.query_one(ThinkingWidget)` as anchor:**
 
 | Widget | Call | Mount target |
 |---|---|---|
-| MessagePanel | `output.new_message()` | `output.mount(mp, before=output.tool_pending)` |
-| UserEchoPanel | `app.echo_user_message()` | `output.mount(uep, before=output.tool_pending)` |
-| ToolBlock | `app.mount_tool_block()` | `output.mount(tb, before=output.tool_pending)` |
-| StreamingToolBlock | `app.open_streaming_tool_block()` | `output.mount(stb, before=output.tool_pending)` |
+| MessagePanel | `output.new_message()` | `output.mount(mp, before=output.query_one(ThinkingWidget))` |
+| UserEchoPanel | `app.echo_user_message()` | `output.mount(uep, before=output.query_one(ThinkingWidget))` |
+| InlineMediaWidget | `app._mount_inline_media_widget()` | `output.mount(widget, before=output.query_one(ThinkingWidget))` |
 
-**Why this works across turns:** When turn N+1 starts, new content is inserted at `before=tool_pending`. Turn N's ToolBlocks/STBs (already mounted before tool_pending) stay correctly ordered *between* turn N's MessagePanel and turn N+1's UserEchoPanel. No orphaning.
+**Why this works across turns:** When turn N+1 starts, new content is inserted at `before=ThinkingWidget`. Turn N's ToolBlocks/STBs (already mounted before ThinkingWidget) stay correctly ordered *between* turn N's MessagePanel and turn N+1's UserEchoPanel. No orphaning.
 
 **Bugs this prevents:**
 - `before=output.live_line` → STBs land between ThinkingWidget and LiveLineWidget; after next turn they're stranded below the new turn's content

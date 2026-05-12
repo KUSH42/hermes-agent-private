@@ -796,7 +796,15 @@ class HermesApp(App):
             except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
         if self._startup_fn is not None:
-            threading.Thread(target=self._startup_fn, daemon=True).start()
+            def _startup_thread_target() -> None:
+                try:
+                    self._startup_fn()
+                except Exception:
+                    logger.exception("_startup_fn crashed")
+
+            threading.Thread(
+                target=_startup_thread_target, daemon=True, name="hermes-startup"
+            ).start()
         import os as _os
         if _os.environ.get("HERMES_DENSITY", "").lower() == "compact":
             self._compact_manual = True
@@ -1027,21 +1035,24 @@ class HermesApp(App):
     @work(thread=True)
     def _init_workspace_tracker(self) -> None:
         """Resolve repo root in a worker thread, then set tracker on event loop."""
-        import os as _os
-        import subprocess as _sp
         try:
-            root = _sp.check_output(
-                ["git", "rev-parse", "--show-toplevel"],
-                stderr=_sp.DEVNULL,
-                timeout=5,
-            ).decode().strip()
-            is_git_repo = True
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            root = _os.getcwd()
-            is_git_repo = False
-        tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
-        poller = GitPoller(root, is_git_repo=is_git_repo)
-        self.call_from_thread(self._set_workspace_tracker, tracker, poller)
+            import os as _os
+            import subprocess as _sp
+            try:
+                root = _sp.check_output(
+                    ["git", "rev-parse", "--show-toplevel"],
+                    stderr=_sp.DEVNULL,
+                    timeout=5,
+                ).decode().strip()
+                is_git_repo = True
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                root = _os.getcwd()
+                is_git_repo = False
+            tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
+            poller = GitPoller(root, is_git_repo=is_git_repo)
+            self.call_from_thread(self._set_workspace_tracker, tracker, poller)
+        except Exception:
+            logger.exception("workspace tracker worker crashed")
 
     def _set_workspace_tracker(self, tracker: WorkspaceTracker, poller: GitPoller) -> None:
         self._workspace_tracker = tracker
@@ -1072,14 +1083,19 @@ class HermesApp(App):
 
     @work(thread=True, group="git-poll")
     def _run_git_poll(self) -> None:
-        import time as _t
-        poller = getattr(self, "_git_poller", None)
-        if poller is None:
-            return
-        _t0 = _t.perf_counter()
-        snapshot = poller.poll()
-        elapsed_ms = (_t.perf_counter() - _t0) * 1000.0
-        self.post_message(WorkspaceUpdated(snapshot, poll_elapsed_ms=elapsed_ms))
+        try:
+            import time as _t
+            poller = getattr(self, "_git_poller", None)
+            if poller is None:
+                return
+            _t0 = _t.perf_counter()
+            snapshot = poller.poll()
+            elapsed_ms = (_t.perf_counter() - _t0) * 1000.0
+            self.post_message(WorkspaceUpdated(snapshot, poll_elapsed_ms=elapsed_ms))
+        except Exception:
+            logger.exception("git poll worker crashed")
+        finally:
+            self._git_poll_in_flight = False
 
     def _workspace_polling_desired(self) -> bool:
         poller = getattr(self, "_git_poller", None)
@@ -1104,12 +1120,15 @@ class HermesApp(App):
 
     @work(thread=True, group="complexity")
     def _analyze_complexity(self, path: str) -> None:
-        tracker = getattr(self, "_workspace_tracker", None)
-        if tracker is None:
-            return
-        warning = analyze_complexity(path)
-        self.call_from_thread(tracker.set_complexity, path, warning)
-        self.call_from_thread(self._refresh_workspace_overlay)
+        try:
+            tracker = getattr(self, "_workspace_tracker", None)
+            if tracker is None:
+                return
+            warning = analyze_complexity(path)
+            self.call_from_thread(tracker.set_complexity, path, warning)
+            self.call_from_thread(self._refresh_workspace_overlay)
+        except Exception:
+            logger.exception("complexity analysis worker crashed")
 
     def _refresh_workspace_overlay(self) -> None:
         """Refresh WorkspaceOverlay content if visible. Must run on event loop."""
@@ -1247,16 +1266,14 @@ class HermesApp(App):
         if not cfg.enabled:
             return
         try:
-            from hermes_cli.tui.tool_blocks import ToolPendingLine
+            from hermes_cli.tui.widgets.thinking import ThinkingWidget as _TW
             output = self.query_one(OutputPanel)
             widget = InlineMediaWidget(url=url, kind=kind)
-            try:
-                tool_pending = output.query_one(ToolPendingLine)
-                output.mount(widget, before=tool_pending)
-            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-                output.mount(widget)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            output.mount(widget, before=output.query_one(_TW))
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; ThinkingWidget may not be mounted yet
             pass
+        except Exception:  # il-ex-1-exempt: non-critical media mount; failure is safe to ignore
+            _log.warning("_mount_inline_media_widget failed", exc_info=True)
 
     # IO methods extracted → _app_io.py
 
@@ -1657,8 +1674,14 @@ class HermesApp(App):
     def _dismiss_turn_warning_banner(self, *, byte_arrival: bool = False) -> None:
         if byte_arrival:
             self._banner_dismissed_this_turn = True  # permanent debounce for this turn
-        if self._turn_warning_banner is not None:
-            self._turn_warning_banner.remove()
+        banner = self._turn_warning_banner
+        if banner is None:
+            return
+        try:
+            banner.remove()
+        except Exception:
+            logger.debug("turn warning banner already detached", exc_info=True)
+        finally:
             self._turn_warning_banner = None
 
     # ------------------------------------------------------------------
@@ -2346,8 +2369,11 @@ class HermesApp(App):
             is_error=is_error,
         )
 
-    def start_tool_call(self, tool_call_id: str, tool_name: str, args: "Any") -> None:
-        return self._svc_tools.start_tool_call(tool_call_id, tool_name, args)
+    def start_tool_call(
+        self, tool_call_id: str, tool_name: str, args: "Any",
+        gen_index: int | None = None,
+    ) -> None:
+        return self._svc_tools.start_tool_call(tool_call_id, tool_name, args, gen_index=gen_index)
 
     def append_tool_output(self, tool_call_id: str, line: str) -> None:
         return self._svc_tools.append_tool_output(tool_call_id, line)
