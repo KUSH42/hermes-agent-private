@@ -14,27 +14,33 @@ from .base import AppService
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+    from hermes_cli.tui.input.widget import HermesInput
 
 _log = logging.getLogger(__name__)
 
 
-def _is_known_slash_command(text: str) -> bool:
-    """Return True when ``text`` names a registered slash command.
+def _is_known_slash_command(
+    text: str, inp: "HermesInput"
+) -> "tuple[bool, str | None]":
+    """Validate a slash command token against the widget's live registry.
 
-    Submit-time validation must resolve against the live command registry so
-    plugin-registered commands and newly added core commands do not drift from
-    the TUI gate.
+    Returns (is_valid, error_message_or_None).
+    Reads from inp._slash_commands and inp._slash_subcommands so the
+    submit gate stays in sync with the completion overlay.
     """
-    cmd = text.split()[0].lower()
-    if cmd == "/loop":
-        return True
-    try:
-        from hermes_cli.commands import resolve_command
-
-        return resolve_command(cmd) is not None
-    except Exception:
-        _log.debug("slash command resolution failed for %s", cmd, exc_info=True)
-        return False
+    parts = text.split()
+    if not parts:
+        return False, None
+    cmd = parts[0].lower()  # already includes leading slash, e.g. "/skills"
+    known = getattr(inp, "_slash_commands", [])
+    if cmd not in known:
+        return False, f"Unknown command: {cmd}"
+    subs = getattr(inp, "_slash_subcommands", {}).get(cmd, [])
+    if subs and len(parts) > 1:
+        first_sub = parts[1].lower()
+        if first_sub not in subs:
+            return False, f"Unknown subcommand: {first_sub}"
+    return True, None
 
 
 class KeyDispatchService(AppService):
@@ -250,7 +256,7 @@ class KeyDispatchService(AppService):
                             self.app.call_after_refresh(msg.refresh, layout=True)
                 except NoMatches:  # il-ex-1-exempt: swallow
                     self.app.log.warning("interrupt feedback: OutputPanel not available")
-                except Exception as exc:
+                except Exception as exc:  # il-ex-1-exempt: self.app.log.warning with exc_info=True logged above
                     self.app.log.warning("interrupt feedback failed: %s", exc, exc_info=True)
                 event.prevent_default()
                 return
@@ -278,11 +284,11 @@ class KeyDispatchService(AppService):
                 pass
 
             try:
-                from hermes_cli.tui.completion_overlay import CompletionOverlay as _CO
-                _co = self.app.query_one(_CO)
-                if _co.has_class("--visible"):
-                    _co.remove_class("--visible")
-                    _co.remove_class("--slash-only")
+                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input._assist import AssistKind
+                _inp = self.app.query_one(_HI)
+                if _inp.assist is AssistKind.OVERLAY:
+                    _inp._resolve_assist(AssistKind.NONE)
                     event.prevent_default()
                     return
             except NoMatches:  # il-ex-1-exempt: swallow
@@ -341,7 +347,7 @@ class KeyDispatchService(AppService):
                             self.app.call_after_refresh(msg.refresh, layout=True)
                 except NoMatches:  # il-ex-1-exempt: swallow
                     self.app.log.warning("interrupt feedback: OutputPanel not available")
-                except Exception as exc:
+                except Exception as exc:  # il-ex-1-exempt: self.app.log.warning with exc_info=True logged above
                     self.app.log.warning("interrupt feedback failed: %s", exc, exc_info=True)
                 event.prevent_default()
                 return
@@ -610,6 +616,15 @@ class KeyDispatchService(AppService):
         except Exception:
             _log.debug("dispatch_input_submitted: postamble flush failed", exc_info=True)
 
+        # Unconditionally clear ASSIST state on every submit path (CC-12).
+        try:
+            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input._assist import AssistKind
+            _inp = self.app.query_one(_HI)
+            _inp._resolve_assist(AssistKind.NONE)
+        except NoMatches:  # il-ex-1-exempt: swallow
+            pass
+
         from hermes_cli.tui.widgets import ThinkingWidget
         text = event.value
 
@@ -632,9 +647,14 @@ class KeyDispatchService(AppService):
             return
 
         if isinstance(text, str) and text.startswith("/"):
-            cmd = text.split()[0].lower()
-            if not _is_known_slash_command(text):
-                self.app._flash_hint(f"Unknown command: {cmd}  (F1 for help)", 3.0)
+            try:
+                from hermes_cli.tui.input.widget import HermesInput as _HI
+                inp = self.app.query_one(_HI)
+            except Exception:  # il-ex-1-exempt: best-effort DOM lookup; inp=None degrades gracefully during startup race
+                inp = None
+            is_valid, err_msg = _is_known_slash_command(text, inp) if inp is not None else (True, None)
+            if not is_valid:
+                self.app._flash_hint(f"{err_msg}  (F1 for help)", 3.0)
                 return
 
         if isinstance(text, str) and text.startswith("$"):

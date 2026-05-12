@@ -17,6 +17,11 @@ from rich.text import Text
 
 _log = logging.getLogger(__name__)
 
+try:
+    from hermes_cli.tui._app_utils import _log_lag
+except ImportError:  # il-ex-1-exempt: optional import; _log_lag degrades to None when unavailable
+    _log_lag = None  # type: ignore[assignment]
+
 
 # ---------------------------------------------------------------------------
 # Pure numeric helpers
@@ -236,16 +241,13 @@ class AnimationClock:
                 slowest_id = sub_id
         _dt = (_t.perf_counter() - _t0) * 1000
         if _dt > 16 or n_subs > 50:
-            try:
-                from hermes_cli.tui.app import _log_lag
+            if _log_lag is not None:
                 if slowest_ms > 8:
                     slowest_name = self._sub_names.get(slowest_id, "?")
                     detail = f" (slowest sub#{slowest_id} {slowest_name}: {slowest_ms:.1f}ms)"
                 else:
                     detail = ""
                 _log_lag(f"anim_clock.tick took {_dt:.1f}ms ({n_subs} subs){detail}")
-            except Exception:
-                _log.debug("AnimationClock.tick: _log_lag import/call failed", exc_info=True)
 
 
 # ---------------------------------------------------------------------------

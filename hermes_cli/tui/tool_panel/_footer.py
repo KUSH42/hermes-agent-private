@@ -184,7 +184,7 @@ class BodyPane(Widget):
                     density=DensityTier.DEFAULT,
                 )
                 self._renderer = renderer_cls(_payload, _STREAMING_EMPTY_CLS)
-            except Exception:  # noqa: bare-except
+            except Exception:  # il-ex-1-exempt: logged via inline getLogger().debug with exc_info=True
                 import logging
                 logging.getLogger(__name__).debug(
                     "BodyPane renderer init failed for %r", category, exc_info=True
@@ -312,9 +312,7 @@ class BodyPane(Widget):
         except Exception:
             _log.exception("renderer %s raised; falling back", type(renderer).__name__)
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
-            from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
-            _dummy_cls = ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
-            widget = FallbackRenderer(renderer.payload, _dummy_cls).build_widget(density=tier, clamp_rows=clamp)
+            widget = FallbackRenderer(renderer.payload, renderer.cls_result).build_widget(density=tier, clamp_rows=clamp)
         elapsed = time.monotonic() - start
         self.query("*").remove()
         self.mount(widget)
@@ -346,9 +344,7 @@ class BodyPane(Widget):
                      type(self._renderer).__name__)
         from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
-        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
-        _dummy_cls = ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
-        fallback = FallbackRenderer(self._renderer.payload, _dummy_cls).build_widget(
+        fallback = FallbackRenderer(self._renderer.payload, self._renderer.cls_result).build_widget(
             density=self._last_tier, clamp_rows=_clamp_for_tier(self._last_tier)  # type: ignore[arg-type]
         )
         self._swap_in_real_widget(fallback)
@@ -364,9 +360,7 @@ class BodyPane(Widget):
         except Exception:
             _log.exception("worker render raised; falling back")
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
-            from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
-            _dummy_cls = ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
-            widget = FallbackRenderer(renderer.payload, _dummy_cls).build_widget(density=tier, clamp_rows=clamp)
+            widget = FallbackRenderer(renderer.payload, renderer.cls_result).build_widget(density=tier, clamp_rows=clamp)
         self._slow_worker_active = False
         self.app.call_from_thread(self._swap_in_real_widget, widget)
 
@@ -680,8 +674,9 @@ class FooterPane(Widget):
                         try:
                             handler()
                         except Exception:
+                            _log.exception("tool panel action %r failed", method_name)
                             if getattr(panel, "is_mounted", False):
-                                panel._flash_header("Action failed", tone="error")
+                                panel._flash_header("Action failed (see log)", tone="error")
                             raise
             event.stop()
             return

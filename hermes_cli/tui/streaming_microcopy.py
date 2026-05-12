@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+_log = logging.getLogger(__name__)
 
 from rich.text import Text
 
@@ -222,16 +225,21 @@ def microcopy_line(
         # D2: static text when reduced_motion
         if reduced_motion:
             result = Text("▸ thinking…")
-            if (st := _stall_text(stall_level, colors)) is not None:
-                result.append_text(st)
+            if stall is not None:
+                result.append_text(stall)
             return result
         result = _thinking_shimmer(shimmer_phase, state.elapsed_s)
-        if (st := _stall_text(stall_level, colors)) is not None:
-            result.append_text(st)
+        if stall is not None:
+            result.append_text(stall)
         return result
 
     if cat == ToolCategory.UNKNOWN:
         segments = [(f"{state.lines_received} lines", _VALUE_STYLE)]
         return _microcopy_text(segments, elapsed_s, stall)
 
+    _log.warning(
+        "microcopy_line: unhandled category %r for tool %r",
+        cat,
+        spec.name,
+    )
     return Text()

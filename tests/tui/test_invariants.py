@@ -56,6 +56,38 @@ def _ast_walk(path: pathlib.Path) -> ast.Module:
 
 
 # ---------------------------------------------------------------------------
+# ILASSIST-1 helpers
+# ---------------------------------------------------------------------------
+
+_COMPOSER_INPUT_ROOT = _REPO_ROOT / "hermes_cli" / "tui" / "input"
+
+COMPOSER_PATHS: list[str] = [
+    str(p) for p in _COMPOSER_INPUT_ROOT.rglob("*.py")
+    if "__pycache__" not in p.parts
+]
+
+
+def _is_self_attr(node: ast.expr, attr: str) -> bool:
+    """Return True if node is `self.<attr>`."""
+    return (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "self"
+        and node.attr == attr
+    )
+
+
+def _enclosing_func(tree: ast.Module, target: ast.stmt) -> "str | None":
+    """Return the name of the innermost function definition containing `target`, or None."""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for child in ast.walk(node):
+                if child is target:
+                    return node.name
+    return None
+
+
+# ---------------------------------------------------------------------------
 # IL-1 — Sibling-private cross-reads forbidden
 # ---------------------------------------------------------------------------
 
@@ -3150,3 +3182,176 @@ class TestILWARN1BannerXorBody:
         # This test simply documents the contract; the gate above does not
         # scan raw blocks with this token.
         assert isinstance(exempt_marker, str)
+
+
+# ---------------------------------------------------------------------------
+# ILFALLBACK-1: FallbackRenderer calls in _footer.py must preserve cls_result
+# ---------------------------------------------------------------------------
+
+def _tb_g2_func_name(node: ast.expr) -> str:
+    """Return the bare name of a Call's func, or '' if it can't be resolved."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return ""
+
+
+def _tb_g2_refs_cls_result(node: ast.expr) -> bool:
+    """True if an AST expression references an attribute/name called cls_result."""
+    if isinstance(node, ast.Attribute) and node.attr == "cls_result":
+        return True
+    if isinstance(node, ast.Name) and node.id == "cls_result":
+        return True
+    return False
+
+
+def test_ilfallback_1_cls_result_preserved():
+    """Every FallbackRenderer(...) call in _footer.py must pass cls_result."""
+    src = (_REPO_ROOT / "hermes_cli" / "tui" / "tool_panel" / "_footer.py").read_text()
+    tree = ast.parse(src)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _tb_g2_func_name(node.func) == "FallbackRenderer":
+            args_and_kw = list(node.args) + [kw.value for kw in node.keywords]
+            assert any(_tb_g2_refs_cls_result(a) for a in args_and_kw), (
+                f"FallbackRenderer at line {node.lineno} "
+                "must receive cls_result (TB-G2 / TB-H2)"
+            )
+
+
+# ILMSG-2 — _body.set_microcopy may only be called from the two allowlisted files
+_ILMSG2_ALLOWED = frozenset({
+    "services/tool_microcopy.py",     # emit_tool_microcopy chokepoint
+    "tool_blocks/_streaming.py",       # _mark_abandoned + _update_microcopy (internal only)
+})
+
+class TestILMSG2:
+    """`_body.set_microcopy` may only be called from:
+       1. ``services/tool_microcopy.py`` — ``emit_tool_microcopy`` chokepoint
+       2. ``tool_blocks/_streaming.py`` — ``_mark_abandoned`` / ``_update_microcopy``
+          (internal; routing through chokepoint would silently drop the write)
+    """
+
+    def test_ilmsg_2_passes_on_current_source(self):
+        """Gate passes cleanly against the current codebase."""
+        violations = []
+        for path in (_REPO_ROOT / "hermes_cli" / "tui").rglob("*.py"):
+            rel = path.relative_to(_REPO_ROOT / "hermes_cli" / "tui").as_posix()
+            if any(rel.endswith(a) for a in _ILMSG2_ALLOWED):
+                continue
+            src = path.read_text()
+            if re.search(r"\._body\.set_microcopy\(", src):
+                violations.append(str(path.relative_to(_REPO_ROOT)))
+        assert violations == [], f"ILMSG-2: external _body.set_microcopy callers: {violations}"
+
+    def test_ilmsg_2_catches_external_caller(self, tmp_path):
+        """Synthetic file outside the allowlist that contains ``._body.set_microcopy(...)``
+        is caught by the gate logic directly (not just by pattern matching).
+        """
+        fake = tmp_path / "bad_caller.py"
+        fake.write_text("self._body.set_microcopy('oops')\n")
+        # Run the gate scan against tmp_path (which is outside _ILMSG2_ALLOWED)
+        violations = []
+        for path in tmp_path.rglob("*.py"):
+            rel = path.name
+            if any(rel == a.split("/")[-1] for a in _ILMSG2_ALLOWED):
+                continue
+            src = path.read_text()
+            if re.search(r"\._body\.set_microcopy\(", src):
+                violations.append(str(path))
+        assert violations == [str(fake)], \
+            f"ILMSG-2: expected exactly [bad_caller.py], got {violations}"
+
+    def test_ilmsg_2_allowlist_documented(self):
+        """Both allowlist files exist and contain the required ILMSG-2 comment fragment."""
+        for rel in _ILMSG2_ALLOWED:
+            path = _REPO_ROOT / "hermes_cli" / "tui" / rel
+            assert path.exists(), f"ILMSG-2: allowlist file not found: {rel}"
+        # _streaming.py must carry the ILMSG-2 comment added by TB-M4
+        streaming = (_REPO_ROOT / "hermes_cli" / "tui" / "tool_blocks" / "_streaming.py").read_text()
+        assert "ILMSG-2" in streaming, \
+            "ILMSG-2: _streaming.py must contain 'ILMSG-2' in its TB-M4 comment"
+        # tool_microcopy.py must carry the chokepoint docstring marker
+        chokepoint = (_REPO_ROOT / "hermes_cli" / "tui" / "services" / "tool_microcopy.py").read_text()
+        assert "Single chokepoint" in chokepoint, \
+            "ILMSG-2: tool_microcopy.py must contain 'Single chokepoint' in emit_tool_microcopy docstring"
+
+
+# ---------------------------------------------------------------------------
+# ILASSIST-1 — self.assist single write site
+# ---------------------------------------------------------------------------
+
+def test_ilassist_1_single_write_site():
+    """Only _resolve_assist may assign to self.assist (ast.Assign or ast.AugAssign)."""
+    for path in COMPOSER_PATHS:
+        tree = ast.parse(pathlib.Path(path).read_text())
+        for node in ast.walk(tree):
+            # Check both regular assignment and augmented assignment
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if _is_self_attr(target, "assist"):
+                        enclosing = _enclosing_func(tree, node)
+                        assert enclosing == "_resolve_assist", (
+                            f"{path}: self.assist assigned outside _resolve_assist "
+                            f"(in function {enclosing!r})"
+                        )
+            elif isinstance(node, ast.AugAssign):
+                if _is_self_attr(node.target, "assist"):
+                    enclosing = _enclosing_func(tree, node)
+                    assert enclosing == "_resolve_assist", (
+                        f"{path}: self.assist augmented-assigned outside _resolve_assist "
+                        f"(in function {enclosing!r})"
+                    )
+
+
+# ---------------------------------------------------------------------------
+# ILEX-2 — exception-handling rule enforcement (full TUI surface AST scan)
+# ---------------------------------------------------------------------------
+
+_ILEX2_EXEMPT_TAG = re.compile(r"il-ex-1-exempt\b")
+# Match both _log.xxx(...) and logger.xxx(...) — some modules use logger=...;
+# _log=logger. Both are valid per project convention.
+_ILEX2_EXC_INFO_LOG = re.compile(r"(?:_log|logger)\.(exception|warning|error|debug|info)\s*\(")
+_ILEX2_TUI_ROOT = pathlib.Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
+_ILEX2_AUDIT_PATHS = sorted(
+    p for p in _ILEX2_TUI_ROOT.rglob("*.py") if "test" not in p.parts
+)
+
+
+def _ilex2_satisfies_rule(handler: ast.ExceptHandler, src_lines: list[str]) -> bool:
+    """Return True if handler satisfies the exception-handling rule:
+    (a) contains a Raise node, OR
+    (b) contains a log call with exc_info=True (matches _log.xxx or logger.xxx), OR
+    (c) the source slice for the handler body contains 'il-ex-1-exempt'.
+    """
+    body_src = "\n".join(src_lines[handler.lineno - 1 : handler.end_lineno])
+    if _ILEX2_EXEMPT_TAG.search(body_src):
+        return True
+    for node in ast.walk(ast.Module(body=handler.body, type_ignores=[])):
+        if isinstance(node, ast.Raise):
+            return True
+        if isinstance(node, ast.Call):
+            call_src = ast.unparse(node)
+            if "exc_info=True" in call_src and _ILEX2_EXC_INFO_LOG.search(call_src):
+                return True
+            # _log.exception() / logger.exception() imply exc_info automatically
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "exception":
+                return True
+    return False
+
+
+def test_ilex_2_no_untagged_swallows():
+    """Every except block in TUI source must re-raise, log with exc_info, or carry il-ex-1-exempt."""
+    violations = []
+    for path in _ILEX2_AUDIT_PATHS:
+        src = path.read_text()
+        src_lines = src.splitlines()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ExceptHandler):
+                if not _ilex2_satisfies_rule(node, src_lines):
+                    violations.append(f"{path}:{node.lineno}")
+    assert not violations, "untagged exception swallows:\n" + "\n".join(violations)

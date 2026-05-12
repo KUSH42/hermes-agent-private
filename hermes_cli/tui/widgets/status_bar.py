@@ -641,7 +641,7 @@ class StatusBar(PulseMixin, Widget):
             return
         try:
             self.app._copy_text_with_hint(self._full_session_id)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: _log_sb.debug with exc_info=True logged above
             _log_sb.debug("copy session id failed", exc_info=True)
 
     def compose(self) -> "ComposeResult":
@@ -772,13 +772,11 @@ class StatusBar(PulseMixin, Widget):
         """S1-C: record the time of the most recent model change."""
         self._model_changed_at = _time.monotonic()
         self.refresh()
-        self.set_timer(2.1, self.refresh)  # re-dim after 2s
 
     def _on_cwd_change(self, _cwd: str = "") -> None:
         """CWD-4: record the time of the most recent CWD change."""
         self._cwd_changed_at = _time.monotonic()
         self.refresh()
-        self.set_timer(2.1, self.refresh)  # re-dim after 2s
 
     def _on_attachment_count_hidden_change(self, count: int = 0) -> None:
         """IB-VIS-RESOLVER-2: refresh when hidden-attachment count changes."""

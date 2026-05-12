@@ -150,6 +150,19 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
 
     has_colors_override = _apply_effect_params(effect_name, effect, color_cls, params)
 
+    if params:
+        try:
+            _tc_fr = int(params.get("_frame_rate", 0))
+        except (TypeError, ValueError):
+            _log.warning(
+                "tte_runner: invalid _frame_rate %r in params; defaulting to 0",
+                params.get("_frame_rate"),
+                exc_info=True,
+            )
+            _tc_fr = 0
+    else:
+        _tc_fr = 0
+
     try:
         if skin is None:
             from hermes_cli.skin_engine import get_active_skin
@@ -167,7 +180,6 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
             # _frame_rate > 0 causes TTE to skip identical ticks, yielding only
             # visually distinct frames.  Required for effects like matrix whose
             # frame_rate=0 path emits 100k+ near-identical ticks.
-            _tc_fr = int(params.get("_frame_rate", 0)) if params else 0
             tc.frame_rate = max(0, _tc_fr)
     except Exception:
         _log.debug("tte_runner: skin/gradient apply failed", exc_info=True)

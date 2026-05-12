@@ -753,7 +753,7 @@ class AssistantNameplate(Widget):
             self.remove_class("--active", "--idle")
             self.add_class("--error")
             self.refresh()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: _LOG.debug with exc_info=True logged above
             _LOG.debug("nameplate _on_error_set failed", exc_info=True)
 
     def _on_error_clear(self, **_) -> None:
@@ -761,5 +761,5 @@ class AssistantNameplate(Widget):
         try:
             self.remove_class("--error")
             self._activate_idle_phase()
-        except Exception:
+        except Exception:  # il-ex-1-exempt: _LOG.debug with exc_info=True logged above
             _LOG.debug("nameplate _on_error_clear failed", exc_info=True)

@@ -85,44 +85,50 @@ class ThemeService(AppService):
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
         except Exception:
-            logger.debug("Completion list theme refresh failed", exc_info=True)
+            logger.warning("Completion list theme refresh failed", exc_info=True)
         try:
             from hermes_cli.tui.preview_panel import PreviewPanel
             app.query_one(PreviewPanel).refresh_theme()
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
         except Exception:
-            logger.debug("Preview panel theme refresh failed", exc_info=True)
+            logger.warning("Preview panel theme refresh failed", exc_info=True)
         for block in app.query(ToolBlock):
             try:
                 block.refresh_skin()
             except Exception:
-                logger.debug("ToolBlock theme refresh failed", exc_info=True)
+                logger.warning("ToolBlock theme refresh failed", exc_info=True)
         css = app.get_css_variables()
         for block in app.query(StreamingCodeBlock):
             try:
                 block.refresh_skin(css)
             except Exception:
-                logger.debug("StreamingCodeBlock theme refresh failed", exc_info=True)
+                logger.warning("StreamingCodeBlock theme refresh failed", exc_info=True)
         from hermes_cli.tui.widgets.message_panel import MessagePanel, ReasoningPanel
         for mp in app.query(MessagePanel):
             if mp._response_engine is not None:
                 try:
                     mp._response_engine.refresh_skin(css)
                 except Exception:
-                    logger.debug("ResponseFlowEngine skin refresh failed", exc_info=True)
+                    logger.warning("ResponseFlowEngine skin refresh failed", exc_info=True)
         for rp in app.query(ReasoningPanel):
             if rp._reasoning_engine is not None:
                 try:
                     rp._reasoning_engine.refresh_skin(css)
                 except Exception:
-                    logger.debug("ReasoningFlowEngine skin refresh failed", exc_info=True)
+                    logger.warning("ReasoningFlowEngine skin refresh failed", exc_info=True)
         from hermes_cli.tui.widgets.thinking import ThinkingWidget
         for tw in app.query(ThinkingWidget):
             try:
                 tw._refresh_colors()
             except Exception:
-                logger.debug("ThinkingWidget skin refresh failed", exc_info=True)
+                logger.warning("ThinkingWidget skin refresh failed", exc_info=True)
+        try:
+            from textual.css.query import NoMatches as _NoMatches
+            overlay = self.app.query_one("DrawbrailleOverlay")
+            overlay._orchestrator.reset_sdf_failure()
+        except _NoMatches:  # il-ex-1-exempt: overlay not mounted at startup; expected
+            pass  # overlay not mounted — expected at startup
         self._refresh_branding()
 
     def _refresh_branding(self) -> None:

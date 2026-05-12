@@ -500,6 +500,11 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._header._pulse_stop()
         self._header._stall_glyph_active = False
         # Microcopy: muted "no result" with optional category suffix.
+        # NB: direct _body.set_microcopy writes inside _mark_abandoned and
+        # _update_microcopy are INTENTIONAL. Both methods are internal to this
+        # class and run in contexts where routing through emit_tool_microcopy
+        # would silently drop the write (_abandoned is already True here, so the
+        # chokepoint guard fires). ILMSG-2 codifies the full allowlist.
         try:
             from hermes_cli.tui.tool_category import spec_for
             spec = spec_for(self._tool_name or "")
@@ -666,7 +671,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         try:
             from hermes_cli.tui.body_renderers._grammar import SkinColors
             colors = SkinColors.from_app(self.app) if self.app is not None else None
-        except Exception:  # noqa: bare-except
+        except Exception:  # il-ex-1-exempt: logged via inline getLogger().debug with exc_info=True
             import logging as _logging
             _logging.getLogger(__name__).debug(
                 "streaming microcopy: SkinColors.from_app failed", exc_info=True
