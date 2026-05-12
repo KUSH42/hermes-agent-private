@@ -4,19 +4,76 @@
 """
 from __future__ import annotations
 
+import logging
 import re
 from typing import TYPE_CHECKING, ClassVar
+
+_log = logging.getLogger(__name__)
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 
 if TYPE_CHECKING:
+    from rich.console import ConsoleRenderable
+    from rich.syntax import Syntax
+    from rich.text import Text
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
+    from hermes_cli.tui.body_renderers._grammar import SkinColors
 
 _ANSI_SEQ_RE = re.compile(r"\x1b\[")
 
 
 def _contains_ansi(s: str) -> bool:
     return bool(_ANSI_SEQ_RE.search(s))
+
+
+def _maybe_json_pretty(raw: str, colors: "SkinColors") -> "Syntax | None":
+    from rich.syntax import Syntax
+    import json
+    from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
+    try:
+        obj = json.loads(raw)
+    except (json.JSONDecodeError, ValueError):  # il-ex-1-exempt: non-JSON input is expected; None signals "not parseable"
+        return None
+    if not isinstance(obj, (dict, list)):
+        return None
+    obj = filter_result_dict(obj)
+    pretty = json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=False)
+    lines = pretty.splitlines()
+    MAX = 200
+    if len(lines) > MAX:
+        pretty = "\n".join(lines[:MAX]) + f"\n  … {len(lines) - MAX} more lines"
+    return Syntax(
+        pretty, "json",
+        theme=colors.syntax_theme,
+        background_color="default",
+        word_wrap=True,
+    )
+
+
+def select_body_renderable(
+    raw: str,
+    colors: "SkinColors",
+    fallback_text: "Text",
+) -> "ConsoleRenderable":
+    """Shared seam used by FallbackRenderer and MCPBodyRenderer.
+
+    Returns fallback_text *by identity* when the payload is plain text (not JSON).
+    Callers use `result is fallback_text` to detect the plain-text case.
+    Pre-guard empty/whitespace `raw` before calling — the empty-check branch returns a
+    new Text("(no output)") which is not fallback_text by identity.
+
+    Order: empty-check → JSON pretty-print (Syntax) → fallback_text (by identity).
+
+    The _contains_ansi guard from FallbackRenderer._select_body_renderable is omitted:
+    ANSI bytes fail json.loads, so _maybe_json_pretty returns None and falls through.
+    """
+    from rich.text import Text
+    if not raw.strip():
+        return Text("(no output)", style=colors.muted)
+    pretty = _maybe_json_pretty(raw, colors)
+    if pretty is not None:
+        return pretty
+    return fallback_text
 
 
 class FallbackRenderer(BodyRenderer):
@@ -49,46 +106,20 @@ class FallbackRenderer(BodyRenderer):
         return result
 
     def _maybe_json_pretty(self, raw: str):
-        """Returns a Syntax renderable if raw parses to a JSON dict/list; else None.
-
-        Mirrors JsonRenderer.build()'s renderable choice to keep visual parity.
-        """
-        from rich.syntax import Syntax
-        import json
-        from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
-        try:
-            obj = json.loads(raw)
-        except (json.JSONDecodeError, ValueError):
-            return None
-        if not isinstance(obj, (dict, list)):
-            return None
-        obj = filter_result_dict(obj)
-        pretty = json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=False)
-        lines = pretty.splitlines()
-        MAX = 200  # hardcoded; no config hook in fallback — JsonRenderer is the configurable path
-        if len(lines) > MAX:
-            pretty = "\n".join(lines[:MAX]) + f"\n  … {len(lines) - MAX} more lines"
-        return Syntax(
-            pretty, "json",
-            theme=self.colors.syntax_theme,
-            background_color="default",
-            word_wrap=True,
-        )
+        return _maybe_json_pretty(raw, self.colors)
 
     def _select_body_renderable(self):
         """Factor out renderable selection so it can be tested without mounting widgets.
 
         Order: empty-check → ANSI passthrough → JSON pretty-print → plain text.
+        The ANSI guard preserves build() (Text.from_ansi) for ANSI payloads.
         """
-        from rich.text import Text
-
         raw = self.payload.output_raw or ""
         if not raw.strip():
+            from rich.text import Text
             return Text("(no output)", style=self.colors.muted)
         if not _contains_ansi(raw):
-            pretty = self._maybe_json_pretty(raw)
-            if pretty is not None:
-                return pretty
+            return select_body_renderable(raw, self.colors, self.build())
         return self.build()
 
     def build_widget(self, density=None, clamp_rows=None):

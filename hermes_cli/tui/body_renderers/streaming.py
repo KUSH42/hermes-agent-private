@@ -720,7 +720,21 @@ class MCPBodyRenderer(BodyRenderer):
 
     def finalize(self, all_plain: list[str], **kwargs: object) -> "ConsoleRenderable | None":
         import json
+        from hermes_cli.tui.body_renderers.fallback import select_body_renderable
+
+        if not all_plain:
+            return None
+
         joined = "\n".join(all_plain)
+        if not joined.strip():
+            return None
+
+        # il-tbf2-exempt: explicit opt-out — skip all rendering, preserve streamed output.
+        raw_head = (self.payload.output_raw if self.payload else "" or "")[:200]
+        if "il-tbf2-exempt" in raw_head:
+            return None
+
+        # Existing envelope-extract path (unchanged).
         try:
             obj = json.loads(joined)
             items = obj.get("content", []) if isinstance(obj, dict) else []
@@ -732,7 +746,14 @@ class MCPBodyRenderer(BodyRenderer):
                 return Text("\n\n".join(texts))
         except (json.JSONDecodeError, TypeError, KeyError):  # il-ex-1-exempt: noqa: bare-except
             pass
-        return None
+
+        # JEU-1: route remaining JSON-shaped payloads through the fallback seam.
+        # all_plain is ANSI-stripped (_streaming.py:299); no ANSI guard needed.
+        fallback_text = Text(joined)
+        selected = select_body_renderable(joined, self.colors, fallback_text)
+        if selected is fallback_text:
+            return None  # plain text — let streaming-tier output stand
+        return selected
 
 
 class PlainBodyRenderer(BodyRenderer):
