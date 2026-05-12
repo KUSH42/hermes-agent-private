@@ -446,6 +446,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
 
     # ── Background model catalog workers ─────────────────────────────────
 
+    # il-w1: lazy import precedes try; all error paths log with exc_info
     @work(thread=True, name="model-catalog-prefetch")
     def _prefetch_all_providers(self) -> None:
         from hermes_cli.models import list_available_providers, provider_model_ids

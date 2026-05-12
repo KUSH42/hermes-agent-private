@@ -13,6 +13,7 @@ Usage:
     python cli.py --list-tools             # List available tools and exit
 """
 
+import collections
 import logging
 import os
 import shutil
@@ -2498,6 +2499,8 @@ class HermesCLI:
         self._stream_callback_tokens: dict[str, object] = {}
         # Queue correlating gen_start StreamingToolBlocks with tool_start tool_call_ids
         self._pending_gen_queue: list = []
+        # Side-channel: gen_index values waiting to be consumed by _on_tool_start, keyed by tool_name
+        self._pending_gen_index: dict[str, collections.deque[int]] = {}
         # Deduplication: path → tool_call_id of the active patch block
         self._pending_patch_paths: dict[str, str] = {}
         # ExecuteCodeBlock correlation maps (see §3.3 of ExecuteCodeBlock spec)
@@ -11175,6 +11178,7 @@ class HermesCLI:
         if tui is None:
             return  # PT mode: no visual widget
 
+        self._pending_gen_index.setdefault(tool_name, collections.deque()).append(idx)
         # SM-02: delegate entirely to the service; no CLI-owned gen queues.
         tui.call_from_thread(tui.open_tool_generation, idx, tool_name)
 
@@ -11311,7 +11315,13 @@ class HermesCLI:
         # SM-02: delegate UI lifecycle (incl. background terminal handling and
         # PlanPanel PENDING→RUNNING) to the service state machine.
         args_dict = dict(function_args) if isinstance(function_args, dict) else {}
-        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict)
+        gen_idx = None
+        queue = self._pending_gen_index.get(function_name)
+        if queue:
+            gen_idx = queue.popleft()
+            if not queue:
+                del self._pending_gen_index[function_name]
+        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx)
 
         # Background terminal exits after delegating cancel to the service
         if function_name == "terminal" and args_dict.get("background"):

@@ -1408,6 +1408,7 @@ class ResponseFlowEngine:
                 )
         self._state = "NORMAL"
         self._active_block = None
+        self._prev_raw = ""   # clear so indented-code blank-line gate works on next NORMAL line
         return False  # caller falls through to NORMAL classification + prose
 
     def _dispatch_non_normal_state(self, raw: str) -> bool:

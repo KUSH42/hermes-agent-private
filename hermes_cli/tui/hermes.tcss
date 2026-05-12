@@ -36,7 +36,6 @@ $footnote-ref-color: #888888;
 /* Citation chip colors */
 $cite-chip-bg: #1a2030;
 $cite-chip-fg: #8899bb;
-$tool-glyph-mcp: "󰡨";
 $tool-mcp-accent: #9b59b6;
 $tool-vision-accent: #00bcd4;
 /* A-6: 4 display tiers for post-completion icon tinting */

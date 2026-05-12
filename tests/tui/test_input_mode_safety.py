@@ -267,7 +267,7 @@ class TestRevSearchCorrectness:
 
         _HistoryMixin._exit_rev_mode(inp, accept=True)
 
-        inp.app.feedback.cancel.assert_called_with("hint-bar")
+        inp.app.feedback.cancel.assert_called_with("hint-bar", key="rev-search")
 
     def test_rev_search_hint_cleared_on_abort(self):
         """feedback.cancel("hint-bar") called when aborting rev-search."""
@@ -280,7 +280,7 @@ class TestRevSearchCorrectness:
 
         _HistoryMixin._exit_rev_mode(inp, accept=False)
 
-        inp.app.feedback.cancel.assert_called_with("hint-bar")
+        inp.app.feedback.cancel.assert_called_with("hint-bar", key="rev-search")
 
     def test_history_idx_synced_after_rev_accept(self):
         """After rev-search accept, _history_idx equals matched entry index."""
@@ -518,88 +518,3 @@ class TestReadlineBindings:
         inp, deleted = self._make_ta_inp("line one\nline two", 0, 4)
         HermesInput.action_kill_line_end(inp)
         assert deleted == [((0, 4), (0, 8))]
-
-    # --- Alt+Up/Down ---
-
-    def _make_hist_inp(self, history, idx=-1):
-        inp = _make_input(history=history)
-        inp._history_idx = idx
-        inp._draft_stash = None
-        loaded = []
-
-        def fake_load(text):
-            inp._history_loading = True
-            loaded.append(text)
-            inp._text = text
-            inp._history_loading = False
-
-        inp._history_load = fake_load
-        return inp, loaded
-
-    def test_alt_up_skips_slash_commands(self):
-        """Alt+Up lands on first non-slash entry going backward."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["hello", "/model gpt", "world"])
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=-1)
-        assert loaded == ["world"], f"Expected 'world', got {loaded}"
-        assert inp._history_idx == 2
-
-    def test_alt_up_skips_bang_commands(self):
-        """Alt+Up skips !cmd entries."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["ask me", "!ls -la", "hello"])
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=-1)
-        assert loaded == ["hello"]
-        assert inp._history_idx == 2
-
-    def test_alt_up_saves_draft(self):
-        """Alt+Up saves current text as draft before first nav."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["hello"])
-        inp._text = "my draft"
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=-1)
-        assert inp._draft_stash == "my draft"
-
-    def test_alt_up_draft_saved_once(self):
-        """Draft not overwritten on subsequent Alt+Up presses."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["hello", "world"])
-        inp._text = "original"
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=-1)
-        draft_after_first = inp._draft_stash
-        # Second nav (idx now 1, not -1)
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=-1)
-        assert inp._draft_stash == draft_after_first == "original"
-
-    def test_alt_up_no_prompts_stays_put(self):
-        """If all entries are slash/bang, _history_idx stays unchanged."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["/model x", "!ls"])
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=-1)
-        assert loaded == [], "Should not load anything"
-        assert inp._history_idx == -1
-
-    def test_alt_down_skips_commands(self):
-        """Alt+Down forward navigation also skips slash/bang entries."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["ask", "/density", "real prompt", "!cmd"], idx=0)
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=+1)
-        assert loaded == ["real prompt"]
-        assert inp._history_idx == 2
-
-    def test_alt_down_restores_draft(self):
-        """Alt+Down past most-recent entry restores draft."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["hello"], idx=0)
-        inp._draft_stash = "my draft"
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=+1)
-        assert loaded == ["my draft"]
-        assert inp._history_idx == -1
-
-    def test_alt_down_noop_at_draft_position(self):
-        """Alt+Down at _history_idx == -1 (draft) does nothing."""
-        from hermes_cli.tui.input._history import _HistoryMixin
-        inp, loaded = self._make_hist_inp(["hello"])
-        _HistoryMixin._history_navigate_skip_cmds(inp, direction=+1)
-        assert loaded == []
-        assert inp._history_idx == -1

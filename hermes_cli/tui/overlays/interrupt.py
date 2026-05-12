@@ -26,6 +26,7 @@ are only appropriate for prompts the agent is blocked on.
 
 from __future__ import annotations
 
+import logging
 import queue
 import time as _time
 from dataclasses import dataclass, field
@@ -51,6 +52,7 @@ if TYPE_CHECKING:
         UndoOverlayState,
     )
 
+_log = logging.getLogger(__name__)
 
 # ── InterruptKind ────────────────────────────────────────────────────────────
 
@@ -278,13 +280,7 @@ class InterruptOverlay(Widget, can_focus=True):
         # C-3: cap queue depth to _MAX_QUEUE_DEPTH, drop oldest if over limit
         if len(self._queue) >= _MAX_QUEUE_DEPTH:
             dropped = self._queue.pop(0)
-            try:
-                import logging
-                logging.getLogger(__name__).warning(
-                    "InterruptOverlay queue cap hit; dropped %s", dropped.kind
-                )
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+            _log.warning("InterruptOverlay queue cap hit; dropped %s", dropped.kind)
         self._queue.append(payload)
 
     def dismiss_current(self, value: str | None = "") -> None:

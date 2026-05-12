@@ -1,3 +1,4 @@
+# spec: /home/xush/.hermes/spec_msg_dedup_prefix.md
 """Grapheme cluster utilities for MSG-DEDUP Sub-fix C.
 
 Pure functions — no widget or Textual dependencies.

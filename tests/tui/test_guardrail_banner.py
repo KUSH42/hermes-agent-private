@@ -15,7 +15,6 @@ import pytest
 from hermes_cli.tui.guardrail_signal import (
     ToolGuardrailWarning,
     _GUARDRAIL_SUFFIX_RE,
-    _GW_META_RE,
 )
 from hermes_cli.tui.widgets.turn_warning_banner import TurnWarningBanner
 

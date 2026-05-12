@@ -55,19 +55,28 @@ class TooltipMixin:
         if not self._tooltip_text:
             return
         if self._tooltip_timer is not None:
-            self._tooltip_timer.stop()
+            try:
+                self._tooltip_timer.stop()
+            except Exception:
+                _log.debug("tooltip timer already stopped (enter)", exc_info=True)
+            self._tooltip_timer = None
         self._tooltip_timer = self.set_timer(  # type: ignore[attr-defined]
             self._TOOLTIP_DELAY, self._show_tooltip
         )
 
     def on_mouse_leave(self, _event: Any) -> None:
         if self._tooltip_timer is not None:
-            self._tooltip_timer.stop()
+            try:
+                self._tooltip_timer.stop()
+            except Exception:
+                _log.debug("tooltip timer already stopped (leave)", exc_info=True)
             self._tooltip_timer = None
         self._dismiss_tooltip()
 
     def _show_tooltip(self) -> None:
         self._tooltip_timer = None
+        if not self.is_mounted:  # type: ignore[attr-defined]
+            return
         if self._tooltip_widget is not None and self._tooltip_widget.is_mounted:
             return
         try:
@@ -85,6 +94,19 @@ class TooltipMixin:
             _log.debug("TooltipMixin._show_tooltip: tooltip mount failed", exc_info=True)
 
     def _dismiss_tooltip(self) -> None:
-        if self._tooltip_widget is not None and self._tooltip_widget.is_mounted:
-            self._tooltip_widget.remove()
-        self._tooltip_widget = None
+        if self._tooltip_widget is not None:
+            try:
+                self._tooltip_widget.remove()
+            except Exception:
+                _log.debug("tooltip widget already detached", exc_info=True)
+            self._tooltip_widget = None
+
+    def on_unmount(self) -> None:
+        """Clean up tooltip when host widget is removed from DOM."""
+        if self._tooltip_timer is not None:
+            try:
+                self._tooltip_timer.stop()
+            except Exception:
+                _log.debug("tooltip timer stop on unmount", exc_info=True)
+            self._tooltip_timer = None
+        self._dismiss_tooltip()

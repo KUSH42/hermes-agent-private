@@ -3355,3 +3355,114 @@ def test_ilex_2_no_untagged_swallows():
                 if not _ilex2_satisfies_rule(node, src_lines):
                     violations.append(f"{path}:{node.lineno}")
     assert not violations, "untagged exception swallows:\n" + "\n".join(violations)
+
+
+# ---------------------------------------------------------------------------
+# ILEX-3 — @work(thread=True) bodies must have top-level Try OR il-w1 tag
+# ---------------------------------------------------------------------------
+
+def _ast_walk_workers(root: "pathlib.Path | None" = None) -> list[tuple[str, int, str]]:
+    """Walk hermes_cli/*.py; flag @work(thread=True) funcs missing try-wrapper and il-w1 tag."""
+    if root is None:
+        root = pathlib.Path(__file__).parents[2] / "hermes_cli"
+    offenders: list[tuple[str, int, str]] = []
+    for path in sorted(root.rglob("*.py")):
+        try:
+            src = path.read_text(encoding="utf-8")
+            tree = ast.parse(src)
+        except (OSError, SyntaxError):
+            continue
+        src_lines = src.splitlines()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            # Check for @work(thread=True)
+            is_thread_worker = False
+            for deco in node.decorator_list:
+                if not isinstance(deco, ast.Call):
+                    continue
+                func = deco.func
+                name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+                if name != "work":
+                    continue
+                for kw in deco.keywords:
+                    if kw.arg == "thread" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                        is_thread_worker = True
+                        break
+            if not is_thread_worker:
+                continue
+            # Check compliance: first non-docstring statement is Try
+            body = node.body
+            first = body[0] if body else None
+            if isinstance(first, ast.Expr) and isinstance(first.value, (ast.Constant, ast.JoinedStr)):
+                first = body[1] if len(body) > 1 else None
+            if isinstance(first, ast.Try):
+                continue
+            # Check for il-w1 comment in function source lines, including the line
+            # immediately before the first decorator (conventional placement).
+            first_deco_line = min(d.lineno for d in node.decorator_list) if node.decorator_list else node.lineno
+            search_start = max(0, first_deco_line - 2)  # one line before first decorator
+            func_lines = src_lines[search_start: node.end_lineno]
+            if any("# il-w1:" in line for line in func_lines):
+                continue
+            offenders.append((str(path), node.lineno, node.name))
+    return offenders
+
+
+class TestILEX3Gate:
+    """ILEX-3: @work(thread=True) bodies must have top-level Try OR il-w1 exempt tag."""
+
+    def test_ilex3_passes_on_empty_codebase(self, tmp_path: pathlib.Path) -> None:
+        result = _ast_walk_workers(root=tmp_path)
+        assert result == []
+
+    def test_ilex3_flags_worker_missing_try(self, tmp_path: pathlib.Path) -> None:
+        (tmp_path / "m.py").write_text(
+            "from textual import work\n"
+            "class S:\n"
+            "    @work(thread=True)\n"
+            "    def bad(self):\n"
+            "        x = 1\n"
+        )
+        offenders = _ast_walk_workers(root=tmp_path)
+        assert len(offenders) == 1
+        assert offenders[0][2] == "bad"
+
+    def test_ilex3_accepts_il_w1_tagged_worker(self, tmp_path: pathlib.Path) -> None:
+        (tmp_path / "m.py").write_text(
+            "from textual import work\n"
+            "class S:\n"
+            "    @work(thread=True)\n"
+            "    def ok(self):\n"
+            "        # il-w1: exempt for test\n"
+            "        x = 1\n"
+        )
+        assert _ast_walk_workers(root=tmp_path) == []
+
+    def test_ilex3_accepts_top_level_try(self, tmp_path: pathlib.Path) -> None:
+        (tmp_path / "m.py").write_text(
+            "from textual import work\n"
+            "class S:\n"
+            "    @work(thread=True)\n"
+            "    def ok(self):\n"
+            "        try:\n"
+            "            x = 1\n"
+            "        except Exception:\n"
+            "            pass  # il-ex-1-exempt: test\n"
+        )
+        assert _ast_walk_workers(root=tmp_path) == []
+
+    def test_ilex3_runs_against_real_codebase_and_passes(self) -> None:
+        offenders = _ast_walk_workers()
+        assert offenders == [], f"ILEX-3 violations: {offenders}"
+
+    def test_ilex3_detects_async_worker_distinct(self, tmp_path: pathlib.Path) -> None:
+        """@work() async workers (no thread=True) are NOT gated by ILEX-3."""
+        (tmp_path / "m.py").write_text(
+            "from textual import work\n"
+            "class S:\n"
+            "    @work()\n"
+            "    async def not_thread(self):\n"
+            "        x = 1\n"
+        )
+        assert _ast_walk_workers(root=tmp_path) == []

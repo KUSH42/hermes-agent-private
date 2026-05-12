@@ -61,6 +61,7 @@ class TTEWidget(Widget):
             self._done_event.set()
             self._done_event = None
 
+    # il-w1: done_event capture precedes try; all animation paths wrapped inside
     @work(thread=True, exclusive=True)
     def _run_animation(
         self,

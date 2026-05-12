@@ -61,8 +61,87 @@ def _get_cycle_permitted_states() -> frozenset:
     return _CYCLE_PERMITTED_STATES
 
 
+# DC-1/DC-2: density cycle order (DEFAULT→COMPACT→TRACE→HERO→DEFAULT).
+_DENSITY_CYCLE: "tuple | None" = None
+
+
+def _density_cycle() -> "tuple":
+    global _DENSITY_CYCLE
+    if _DENSITY_CYCLE is None:
+        from hermes_cli.tui.tool_panel.density import DensityTier
+        _DENSITY_CYCLE = (
+            DensityTier.DEFAULT,
+            DensityTier.COMPACT,
+            DensityTier.TRACE,
+            DensityTier.HERO,
+        )
+    return _DENSITY_CYCLE
+
+
+# DC-3: concept §H5 threshold — HERO requires at least this many body rows.
+_HERO_MIN_BODY_ROWS: int = 5
+
+
+def _is_hero_row_legal(body_lines: int) -> bool:
+    return body_lines >= _HERO_MIN_BODY_ROWS
+
+
+def _next_legal_tier_static(
+    start: "object",
+    direction: int,
+    body_lines: int,
+) -> "object":
+    """Skip HERO if row-budget forbids it; return nearest legal tier.
+
+    direction: +1 = forward, -1 = reverse.
+    Returns start if no legal tier found (all cycled without a legal candidate).
+    """
+    from hermes_cli.tui.tool_panel.density import DensityTier
+    cycle = _density_cycle()
+    try:
+        idx = cycle.index(start)  # type: ignore[arg-type]
+    except ValueError:  # il-ex-1-exempt: off-cycle tier resets to DEFAULT; snapping is correct
+        return DensityTier.DEFAULT
+    for _ in range(len(cycle)):
+        idx = (idx + direction) % len(cycle)
+        candidate = cycle[idx]
+        if candidate != DensityTier.HERO or _is_hero_row_legal(body_lines):
+            return candidate
+        # HERO row-budget forbidden: skip and continue
+    return start
+
+
 class _ToolPanelActionsMixin:
     """Keyboard action handlers and their private helpers."""
+
+    @staticmethod
+    def _next_tier_in_cycle(current: "object") -> "object":
+        """Advance to the next tier in the forward density cycle.
+
+        Cycle: DEFAULT → COMPACT → TRACE → HERO → DEFAULT (concept §H5).
+        Any tier outside the cycle resets to DEFAULT.
+        """
+        from hermes_cli.tui.tool_panel.density import DensityTier
+        cycle = _density_cycle()
+        try:
+            idx = cycle.index(current)  # type: ignore[arg-type]
+        except ValueError:  # il-ex-1-exempt: off-cycle tier resets to DEFAULT; snapping is correct
+            return DensityTier.DEFAULT
+        return cycle[(idx + 1) % len(cycle)]
+
+    @staticmethod
+    def _prev_tier_in_cycle(current: "object") -> "object":
+        """Retreat one step in the density cycle (reverse of _next_tier_in_cycle).
+
+        Any tier outside the cycle resets to DEFAULT.
+        """
+        from hermes_cli.tui.tool_panel.density import DensityTier
+        cycle = _density_cycle()
+        try:
+            idx = cycle.index(current)  # type: ignore[arg-type]
+        except ValueError:  # il-ex-1-exempt: off-cycle tier resets to DEFAULT; snapping is correct
+            return DensityTier.DEFAULT
+        return cycle[(idx - 1) % len(cycle)]
 
     def action_toggle_collapse(self) -> None:
         self.collapsed = not self.collapsed  # type: ignore[attr-defined]
@@ -467,6 +546,95 @@ class _ToolPanelActionsMixin:
         if strip is not None:
             strip.remove_class("--visible")
 
+    def _available_width(self) -> int:
+        """Return the content area width in terminal cells."""
+        try:
+            return self.content_region.width  # type: ignore[attr-defined]
+        except Exception:  # il-ex-1-exempt: content_region unavailable before layout; fallback to 80 is correct
+            return 80
+
+    def _is_error(self) -> bool:
+        """True when the panel is in a completed error state."""
+        vs = self._view_state or self._lookup_view_state()  # type: ignore[attr-defined]
+        return vs.is_error_for_ui if vs is not None else False
+
+    def _refresh_hint_row(self) -> None:
+        """Recompute and apply hint row content based on focus and affordances state."""
+        hint_row = getattr(self, "_hint_row", None)  # type: ignore[attr-defined]
+        if hint_row is None:
+            return
+        show = getattr(self, "has_focus", False) or self.has_class("--has-affordances")  # type: ignore[attr-defined]
+        if show:
+            hint_row.update(self._build_hint_text())
+            hint_row.add_class("--has-hint")
+        else:
+            hint_row.update("")
+            hint_row.remove_class("--has-hint")
+
+    def _truncate_hints(
+        self,
+        chips: "list[tuple[str, str]]",
+        budget: int,
+    ) -> "tuple[Any, int]":
+        """Fit as many chips as possible within budget terminal cells."""
+        from rich.text import Text
+        t = Text()
+        cell_used = 0
+        fitted = 0
+        for i, (key, label) in enumerate(chips):
+            sep = "  " if i > 0 else ""
+            chunk = f"{sep}{key} {label}"
+            chunk_cells = len(chunk)
+            if cell_used + chunk_cells > budget and fitted > 0:
+                break
+            t.append(sep, style="dim")
+            t.append(key, style="bold")
+            t.append(f" {label}", style="dim")
+            cell_used += chunk_cells
+            fitted += 1
+        return t, len(chips) - fitted
+
+    def _render_hints(
+        self,
+        primary: "list[tuple[str, str]]",
+        contextual: "list[tuple[str, str]]",
+        width: int,
+    ) -> "Any":
+        """Render primary + contextual hints into a Rich Text."""
+        from rich.text import Text
+        narrow = width < 50
+        t = Text()
+        for i, (key, label) in enumerate(primary[:2]):
+            if i > 0:
+                t.append("  ", style="dim")
+            t.append(key, style="bold")
+            t.append(f" {label}", style="dim")
+        shown_contextual = contextual[:2] if not narrow else []
+        n_dropped = len(contextual) - len(shown_contextual)
+        if shown_contextual:
+            ctx_text, ctx_dropped = self._truncate_hints(shown_contextual, width - t.cell_len - 2)
+            n_dropped += ctx_dropped
+            if ctx_text.plain:
+                t.append("  ", style="dim")
+                t.append_text(ctx_text)
+        if n_dropped > 0:
+            t.append("  ", style="dim")
+            t.append(f"+{n_dropped}", style="bold dim")
+            t.append(" more", style="dim")
+        return t
+
+    @staticmethod
+    def _next_kind_label(current: "Any") -> str:
+        """Return the lowercase label of the kind cycling would advance to."""
+        from hermes_cli.tui.tool_payload import ResultKind as _RK
+        cycle = (None, _RK.CODE, _RK.JSON, _RK.DIFF, _RK.TABLE, _RK.LOG, _RK.SEARCH)
+        try:
+            idx = cycle.index(current)
+        except ValueError:  # il-ex-1-exempt: unknown kind; fallback to idx=-1 (next=cycle[0]) is correct
+            idx = -1
+        nxt = cycle[(idx + 1) % len(cycle)]
+        return nxt.value.lower() if nxt is not None else "auto"
+
     def watch_has_focus(self, value: bool) -> None:
         if self._hint_row is None:  # type: ignore[attr-defined]
             return
@@ -490,39 +658,56 @@ class _ToolPanelActionsMixin:
         if self._hint_visible and self._hint_row is not None:  # type: ignore[attr-defined]
             self._hint_row.update(self._build_hint_text())  # type: ignore[attr-defined]
 
+    def _visible_footer_action_kinds(self) -> "set[str]":
+        """Return the set of action kind names currently visible as chips in the footer."""
+        fp = getattr(self, "_footer_pane", None)
+        if fp is None or fp.styles.display == "none":
+            return set()
+        try:
+            return {
+                getattr(b, "name", "") for b in fp._action_row.query(".--action-chip")
+            } - {""}
+        except Exception:  # il-ex-1-exempt: best-effort DOM query during layout; partial DOM expected at startup
+            return set()
+
     def _collect_hints(
         self,
     ) -> "tuple[list[tuple[str, str]], list[tuple[str, str]]]":
         """Return (primary, contextual) hint lists from current panel state."""
-        rs = self._result_summary_v4  # type: ignore[attr-defined]
+        rs = getattr(self, "_result_summary_v4", None)
+        block = getattr(self, "_block", None)
         _block_streaming = (
-            hasattr(self._block, "_completed") and  # type: ignore[attr-defined]
-            not self._block._completed  # type: ignore[attr-defined]
+            block is not None
+            and hasattr(block, "_completed")
+            and not block._completed
         )
 
         primary: list[tuple[str, str]] = []
         if _block_streaming:
             primary.append(("Enter", "follow"))
-        elif rs is not None and rs.is_error:
-            primary.append(("Enter", "toggle"))
-            primary.append(("x", "dismiss"))
+            primary.append(("f", "tail"))
         else:
-            primary.append(("Enter", "toggle"))
-            primary.append(("c", "copy"))
+            enter_label = "expand" if getattr(self, "collapsed", False) else "collapse"
+            primary.append(("Enter", enter_label))
+            if self._is_error():
+                primary.append(("r", "retry"))
+            else:
+                primary.append(("c", "copy"))
+
+        visible_action_kinds = self._visible_footer_action_kinds()
 
         contextual: list[tuple[str, str]] = []
-        if _block_streaming:
-            contextual.append(("f", "tail"))
         bar = self._get_omission_bar()
         if bar is not None:
             contextual.append(("*", "all"))
+
         if rs is not None:
             has_copy_err = rs.stderr_tail or any(
                 a.kind == "copy_err" and a.payload for a in (rs.actions or ())
             )
-            if has_copy_err:
+            if has_copy_err and "copy_err" not in visible_action_kinds:
                 contextual.append(("e", "stderr"))
-            if self._result_paths_for_action():
+            if self._result_paths_for_action() and "open_first" not in visible_action_kinds:
                 contextual.append(("o", "open"))
             has_urls = any(a.kind == "url" for a in (rs.artifacts or ()))
             if has_urls:
@@ -530,8 +715,26 @@ class _ToolPanelActionsMixin:
             has_edit = any(a.kind == "edit_cmd" and a.payload for a in (rs.actions or ()))
             if has_edit:
                 contextual.append(("E", "edit"))
-            if rs.is_error and not any(h[0] == "Enter" and h[1] == "retry" for h in primary):
+            if self._is_error() and "retry" not in visible_action_kinds and ("r", "retry") not in primary:
                 contextual.insert(0, ("r", "retry"))
+            if not _block_streaming and not self._is_error():
+                _view = (
+                    getattr(self, "_view_state", None)
+                    or (getattr(self, "_lookup_view_state", lambda: None))()
+                )
+                _current_kind = getattr(_view, "user_kind_override", None) if _view else None
+                _next_kind_label_fn = getattr(self, "_next_kind_label", None)
+                if _next_kind_label_fn is not None:
+                    _next_label = _next_kind_label_fn(_current_kind)
+                    contextual.insert(0, ("t", f"as {_next_label}"))
+                    if _current_kind is not None:
+                        contextual.insert(1, ("T", "auto"))
+
+        # DC-4: density cycle hints for complete, expanded blocks
+        if not _block_streaming and not getattr(self, "collapsed", False):
+            contextual.append(("D", "density-cycle"))
+            contextual.append(("shift+d", "density-back"))
+
         return primary, contextual
 
     def _build_hint_text(self) -> "Any":

@@ -56,7 +56,6 @@ def _bind(inp: _FakeInput) -> _FakeInput:
     inp.action_history_prev = lambda: HermesInput.action_history_prev(inp)  # type: ignore[attr-defined]
     inp.action_history_next = lambda: HermesInput.action_history_next(inp)  # type: ignore[attr-defined]
     inp._history_load = lambda t: _HistoryMixin._history_load(inp, t)  # type: ignore[attr-defined]
-    inp._history_navigate_skip_cmds = lambda d: _HistoryMixin._history_navigate_skip_cmds(inp, d)  # type: ignore[attr-defined]
     # completion overlay helpers — not used in these tests
     inp._completion_overlay_slash_only = lambda: False  # type: ignore[attr-defined]
     inp._completion_overlay_visible = lambda: False  # type: ignore[attr-defined]
@@ -151,17 +150,6 @@ class TestDraftUnification:
         assert inp.text == "foo"
         assert inp._draft_stash is None
 
-    def test_skip_cmds_saves_and_restores_draft(self):
-        """_history_navigate_skip_cmds backward saves stash; forward restores."""
-        inp = _make(history=["hello", "/model x", "world"], text="original")
-        inp._history_navigate_skip_cmds(-1)  # backward, lands on "world"
-        assert inp._draft_stash == "original"
-        assert inp.text == "world"
-        inp._history_idx = 2
-        inp._history_navigate_skip_cmds(+1)  # forward past end → restore
-        assert inp.text == "original"
-        assert inp._draft_stash is None
-
     def test_draft_invalidated_on_text_change_at_idx_minus_one(self):
         """Changing text at idx==-1 to something different clears _draft_stash."""
         inp = _make(history=["cmd1"], text="foo")
@@ -212,23 +200,3 @@ class TestDraftUnification:
         assert inp.text == "original"
         assert inp._history_idx == -1
 
-    def test_skip_cmds_draft_not_overwritten_on_second_backward(self):
-        """Second Alt+Up (idx already non-(-1)) must not overwrite _draft_stash."""
-        inp = _make(history=["hello", "world"], text="original")
-        inp._history_navigate_skip_cmds(-1)  # saves stash="original", idx=1
-        stash_after_first = inp._draft_stash
-        inp._history_navigate_skip_cmds(-1)  # idx=0, stash should be unchanged
-        assert inp._draft_stash == stash_after_first == "original"
-
-    def test_skip_cmds_forward_noop_when_at_draft(self):
-        """Alt+Down at idx==-1 (draft position) does nothing."""
-        inp = _make(history=["hello"], text="draft text")
-        loaded = []
-        original_load = inp._history_load
-        def tracking_load(t):
-            loaded.append(t)
-            original_load(t)
-        inp._history_load = tracking_load  # type: ignore[attr-defined]
-        inp._history_navigate_skip_cmds(+1)  # forward at draft pos
-        assert loaded == []
-        assert inp._history_idx == -1

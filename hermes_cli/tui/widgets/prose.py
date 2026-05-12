@@ -419,6 +419,7 @@ class InlineProseLog(CopyableRichLog):
         elif rendered_tgp:
             self.refresh()
 
+    # il-w1: lazy import precedes try; ImageSpan render failure logged via .exception
     @work(thread=True, exclusive=False)
     def _prerender_halfblock(self, mode: "Any", wid: int, spans: "list") -> None:
         """Worker: PIL resize for halfblock emoji renders, then trigger repaint."""

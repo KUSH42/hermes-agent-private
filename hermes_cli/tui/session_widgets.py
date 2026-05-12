@@ -326,6 +326,14 @@ class _SessionNotification(Horizontal):
         self.remove_class("--visible")
         self._show_next()
 
+    def on_unmount(self) -> None:
+        if self._timer is not None:
+            try:
+                self._timer.stop()
+            except Exception:
+                _log.debug("_SessionNotification: timer stop on unmount", exc_info=True)
+            self._timer = None
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "sn-switch":
             event.stop()

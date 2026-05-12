@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import logging
 import re
 import sys
 from dataclasses import dataclass, field
@@ -19,6 +20,8 @@ from pathlib import Path
 from typing import Iterable
 
 from hermes_cli.tui.theme_manager import _NON_HEX_COMPONENT_VARS
+
+_log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Paths

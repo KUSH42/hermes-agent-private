@@ -223,10 +223,12 @@ class TestCliAdapters:
 
     def test_cli_gen_start_forwards_only(self):
         """_on_tool_gen_start calls open_tool_generation and does not mutate CLI queues."""
+        import collections as _collections
         from cli import HermesCLI
         cli = MagicMock(spec=HermesCLI)
         cli._tool_gen_active = False
         cli._stream_box_opened = False
+        cli._pending_gen_index = {}
 
         mock_tui = MagicMock()
         mock_tui.call_from_thread = MagicMock()
@@ -255,6 +257,7 @@ class TestCliAdapters:
         cli._active_stream_tool_ids = set()
         cli._stream_callback_tokens = {}
         cli._pending_patch_paths = {}
+        cli._pending_gen_index = {}
 
         mock_tui = MagicMock()
         captured_calls = []

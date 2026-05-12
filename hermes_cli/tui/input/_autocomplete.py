@@ -260,6 +260,21 @@ class _AutocompleteMixin:
         self.cursor_position = new_cursor  # type: ignore[attr-defined]
         self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
 
+    def _cursor_at_end(self) -> bool:
+        """Return True if cursor is at the very end of the text."""
+        text = self.text  # type: ignore[attr-defined]
+        row, col = self.cursor_location  # type: ignore[attr-defined]
+        lines = text.split("\n")
+        return row == len(lines) - 1 and col == len(lines[-1])
+
+    def action_cursor_right(self) -> None:
+        """→: accept ghost suggestion when cursor is at end of text; otherwise plain right."""
+        if self.suggestion and self._cursor_at_end():  # type: ignore[attr-defined]
+            self.insert(self.suggestion)  # type: ignore[attr-defined]
+            self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
+            return
+        super().action_cursor_right()
+
     def action_dismiss_autocomplete(self) -> None:
         """Dismiss completion overlay without affecting agent-interrupt semantics."""
         if self._completion_overlay_visible():  # type: ignore[attr-defined]

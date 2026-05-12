@@ -234,10 +234,14 @@ def pick_renderer(
         # request would silently overwrite content.
         if cls_eff.kind not in (ResultKind.TEXT, ResultKind.EMPTY):
             for r in REGISTRY:
-                # Skip both terminator renderers: FallbackRenderer.can_render
-                # always returns True, and ShellOutputRenderer matches any
-                # SHELL-category payload. Without this filter, override would
-                # be silently caught by one of them.
+                # KO-2 skip-list: FallbackRenderer.can_render → True for any
+                # kind; ShellOutputRenderer matches any SHELL-category payload.
+                # Without this filter, override would be silently caught by one
+                # of them instead of the intended specialized renderer.
+                # EmptyStateRenderer is NOT listed here — it only matches
+                # EMPTY kind, so it participates correctly in the override walk.
+                # If a future renderer has can_render → True unconditionally,
+                # add it to this condition.
                 if r is FallbackRenderer or r is ShellOutputRenderer:
                     continue
                 if not r.accepts(phase, density):

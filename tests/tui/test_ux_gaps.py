@@ -16,6 +16,7 @@ Sections:
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -170,8 +171,9 @@ def test_fire_path_search_returns_if_context_changed():
     w = HermesInput()
     # Set context to NONE (not PATH_REF) so _fire_path_search bails early
     w._current_trigger = CompletionTrigger(CompletionContext.NONE, "", 0)
+    w._path_search_token = 0
     # Must not raise
-    w._fire_path_search("some_fragment")
+    w._fire_path_search("some_fragment", token=0, cwd=Path("/tmp"))
 
 
 def test_fire_path_search_returns_if_fragment_changed():
@@ -180,8 +182,9 @@ def test_fire_path_search_returns_if_fragment_changed():
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
     w = HermesInput()
     w._current_trigger = CompletionTrigger(CompletionContext.PATH_REF, "new_fragment", 1)
+    w._path_search_token = 0
     # fragment arg is "old_fragment" — mismatch, should bail
-    w._fire_path_search("old_fragment")
+    w._fire_path_search("old_fragment", token=0, cwd=Path("/tmp"))
 
 
 @pytest.mark.asyncio
@@ -232,7 +235,9 @@ def test_show_path_completions_cancels_existing_timer():
             with patch.object(w, "_set_overlay_mode"):
                 with patch.object(w, "_push_to_list"):
                     with patch.object(w, "_show_completion_overlay"):
-                        w._show_path_completions("test")
+                        with patch.object(w, "_working_directory", return_value="/tmp"):
+                            with patch.object(w, "_set_searching"):
+                                w._show_path_completions("test")
     mock_timer.stop.assert_called_once()
 
 

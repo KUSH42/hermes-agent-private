@@ -108,6 +108,7 @@ class TestLiveOutputLifecycle:
             inst._active_stream_tool_ids = set()
             inst._pending_patch_paths = {}
             inst._stream_callback_tokens = {}
+            inst._pending_gen_index = {}
 
             inst._on_tool_start("tid-1", "terminal", {"command": "ls"})
 

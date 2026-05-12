@@ -1014,6 +1014,7 @@ class HermesApp(App):
 
     # --- Bash passthrough ---
 
+    # il-w1: single delegation to _exec_sync; crash propagates through bash group error handler
     @work(thread=True, exclusive=True, group="bash")
     def _start_bash_worker(self, cmd: str, block: "Any") -> None:
         """Thread adapter for BashService. exclusive=True serialises within group.
@@ -2593,7 +2594,9 @@ class HermesApp(App):
             overrides = tm.css_variables
         else:
             from hermes_cli.tui.theme_manager import _defaults_as_strs
-            overrides = _defaults_as_strs()
+            # Exclude glyph variables: Nerd Font chars crash the CSS tokenizer.
+            overrides = {k: v for k, v in _defaults_as_strs().items()
+                         if not k.startswith("tool-glyph-")}
         return {**base, **overrides}
 
     def apply_skin(self, skin_vars: "dict[str, str] | Path") -> None:

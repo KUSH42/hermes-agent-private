@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 import logging
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,9 @@ class _PathCompletionMixin:
     _current_trigger: Any
     _raw_candidates: list
     _path_debounce_timer: Any
+    _path_search_token: int = 0  # monotonic; incremented at each debounce-schedule
+    _current_batch_key: str = ""  # token-prefixed key of the last dispatched search
+    _current_search_cwd: "Path | None" = None  # cwd pinned at debounce-schedule time
 
     # --- Overlay visibility helpers ---
 
@@ -50,7 +54,11 @@ class _PathCompletionMixin:
         overlay.set_class(slash_only, "--slash-only")
 
     def _show_completion_overlay(self) -> None:
-        """Show the completion overlay (CSS/DOM side effects only; does NOT write self.assist)."""
+        """Show the completion overlay (CSS/DOM side effects only; does NOT write self.assist).
+
+        Mode sync is intentionally omitted here — watch_assist() calls _compute_mode()
+        after self.assist = target is committed, avoiding a stale-read cycle (CMP-M5).
+        """
         try:
             overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -60,14 +68,13 @@ class _PathCompletionMixin:
             self.app._completion_hint = "Tab accept  ·  ↑↓ navigate  ·  Esc dismiss"  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint not shown
             pass
-        try:
-            self._mode = self._compute_mode()  # type: ignore[attr-defined]
-        except AttributeError as exc:
-            # AttributeError: partial mount/test harness without a fully initialised mode source.
-            _log.debug("completion overlay show mode sync skipped: %s", exc, exc_info=True)
 
     def _hide_completion_overlay(self) -> None:
-        """Hide the completion overlay (CSS/DOM side effects only; does NOT write self.assist)."""
+        """Hide the completion overlay (CSS/DOM side effects only; does NOT write self.assist).
+
+        Mode sync is intentionally omitted here — watch_assist() calls _compute_mode()
+        after self.assist = target is committed, avoiding a stale-read cycle (CMP-M5).
+        """
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
@@ -82,11 +89,6 @@ class _PathCompletionMixin:
             self.app._completion_hint = ""  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint clear skipped
             pass
-        try:
-            self._mode = self._compute_mode()  # type: ignore[attr-defined]
-        except AttributeError as exc:
-            # AttributeError: partial mount/test harness without a fully initialised mode source.
-            _log.debug("completion overlay hide mode sync skipped: %s", exc, exc_info=True)
 
     def _completion_overlay_visible(self) -> bool:
         from ._assist import AssistKind
@@ -117,9 +119,9 @@ class _PathCompletionMixin:
             return getter()
         return Path.cwd()
 
-    def _resolve_path_search_request(self) -> _PathSearchRequest:
+    def _resolve_path_search_request(self, cwd: Path | None = None) -> _PathSearchRequest:
         trig = self._current_trigger
-        cwd = self._working_directory()
+        cwd = cwd if cwd is not None else self._working_directory()
         if trig.context is CompletionContext.PATH_REF:
             raw = trig.fragment
         else:
@@ -164,8 +166,11 @@ class _PathCompletionMixin:
         insert_prefix = raw[:-len(match_query)] if match_query else raw
         return _PathSearchRequest(raw, match_query, base, insert_prefix)
 
-    def _fire_path_search(self, fragment: str) -> None:
+    def _fire_path_search(self, fragment: str, token: int, cwd: Path) -> None:
         self._path_debounce_timer = None
+        self._current_search_cwd = cwd  # pin cwd for batch-arrival re-rank
+        if token != self._path_search_token:
+            return  # stale; user has moved on
         if self._current_trigger.context not in (
             CompletionContext.PATH_REF,
             CompletionContext.PLAIN_PATH_REF,
@@ -178,7 +183,14 @@ class _PathCompletionMixin:
             provider = self.screen.query_one(PathSearchProvider)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow
             return
-        request = self._resolve_path_search_request()
+        request = self._resolve_path_search_request(cwd=cwd)
+        request = _PathSearchRequest(
+            batch_key=f"{token}:{request.batch_key}",
+            match_query=request.match_query,
+            root=request.root,
+            insert_prefix=request.insert_prefix,
+        )
+        self._current_batch_key = request.batch_key
         provider.search(
             request.batch_key,
             request.root,
@@ -190,13 +202,16 @@ class _PathCompletionMixin:
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
+        self._path_search_token += 1
+        token = self._path_search_token
+        cwd = self._working_directory()
         self._set_overlay_mode(slash_only=False)
         self._set_searching(True)           # shimmer FIRST
         self._push_to_list([])              # clear list under shimmer
         from ._assist import AssistKind
         self._resolve_assist(AssistKind.OVERLAY)  # type: ignore[attr-defined]
         self._path_debounce_timer = self.set_timer(  # type: ignore[attr-defined]
-            0.12, lambda: self._fire_path_search(fragment)
+            0.12, partial(self._fire_path_search, fragment=fragment, token=token, cwd=cwd)
         )
 
     # --- Batch handler ---
@@ -213,8 +228,8 @@ class _PathCompletionMixin:
             CompletionContext.ABSOLUTE_PATH_REF,
         ):
             return
-        request = self._resolve_path_search_request()
-        if message.query != request.batch_key:
+        request = self._resolve_path_search_request(cwd=self._current_search_cwd)
+        if message.query != self._current_batch_key:
             return
 
         if len(self._raw_candidates) < 4096:
@@ -228,13 +243,14 @@ class _PathCompletionMixin:
         self._push_to_list(ranked)
         if message.final:
             self._set_searching(False)
+            self._current_search_cwd = None  # release pinned cwd after search completes
 
     def _push_to_list(self, candidates: list[Candidate]) -> None:
         try:
             clist = self.screen.query_one(VirtualCompletionList)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow
             return
-        request = self._resolve_path_search_request()
+        request = self._resolve_path_search_request(cwd=self._current_search_cwd)
         new_query = request.match_query or self._current_trigger.fragment
         new_items = tuple(candidates)
         # Guard: avoid triggering watch_items when nothing changed.

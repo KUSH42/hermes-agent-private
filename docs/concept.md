@@ -992,6 +992,10 @@ When this doc drifts from the code: flag it, don't silently edit. Bump the versi
 
 ## Changelog
 
+### v3.6.1 — 2026-05-12 — TAUD-3: exact gen_index pairing for `_pop_pending_gen_for`
+
+- 2026-05-12: Clarify §B — `_pop_pending_gen_for` prefers exact `gen_index` match before FIFO fallback. Multi-gen-block sequences for the same tool name are paired by index, not insertion order.
+
 ### v3.6 — 2026-05-12 — TH-1/TH-2: hallucination-while-dead affordance (perception-budget tuning, not a new clause)
 
 - 2026-05-12: Added `is_stalled_zero_byte` property to `ToolStreamingBlock` (`_streaming.py`) — mirrors existing stall predicate with added `_bytes_received == 0` condition.

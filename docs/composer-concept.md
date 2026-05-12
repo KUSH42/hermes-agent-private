@@ -1,8 +1,8 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.0
-**Last updated:** 2026-04-28
+**Version:** 1.1
+**Last updated:** 2026-05-12
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
 
@@ -145,7 +145,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 | `BASH` | text after `lstrip()` begins with `!` (toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab=path  ·  Enter=run  ·  Ctrl+C=clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND not explicitly suppressed but structurally unreachable (drift §8 names this fragility) |
 | `REV_SEARCH` | `Ctrl+R` action sets `_rev_mode = True` | `getattr(self, "_rev_mode", False)` | `⟲` | `rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort` | `reverse-i-search: <query>_` | Ghost cleared; overlay disabled; saves draft to `_rev_saved_value` |
 | `COMPLETION` | `_show_completion_overlay()` mounts overlay with `--visible` | `self._completion_overlay_visible()` is true | `⊞` | `@file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel` | (unchanged from underlying mode) | Asymmetric: this is the only mode where the placeholder does **not** change — see drift §1 |
-| `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` does **not** flip `disabled` — only adds `--locked` CSS + locked placeholder. The setter and the MODE resolver are decoupled (see drift §2). |
+| `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). |
 
 **Subscribers to MODE:**
 - `_sync_chevron_to_mode()` — reads `_CHEVRON_GLYPHS[mode]` and `_CHEVRON_VAR[mode]`, updates `#input-chevron` Label.
@@ -267,8 +267,8 @@ The composer is not self-contained; it routes through the app for several capabi
 | Skill picker open/close | input → app | `app._open_skill_picker(seed_filter, trigger_source)` |
 | Submission dispatch | input → app → services | `HermesInput.Submitted` → `_svc_keys.dispatch_input_submitted()` |
 | Feedback flashes | input → app | `app.feedback.flash()` / `app._flash_hint()` |
-| History file I/O | input → disk | `~/.hermes/.hermes_history`, append via `safe_write_file()`, deduped on save |
-| Lock from streaming | services → app → input | `app` calls `input._set_input_locked(True/False)` around streaming. Note the gap: this sets CSS only; if MODE = LOCKED is required, the caller must also flip `input.disabled` (drift §2). |
+| History file I/O | input → disk | `~/.hermes/.hermes_history`, rewritten atomically via tempfile + `os.replace` on every submit; duplicates deduplicated at write time (corrected 2026-05-12; see drift §10 closed) |
+| Lock from streaming | services → app → input | `app` calls `input._set_input_locked(True/False)` around streaming. `_set_input_locked(True)` sets `self.disabled = True` (stashing prior state) and triggers `_compute_mode()` to resolve `MODE = LOCKED`. No separate `disabled` flip is needed by the caller. |
 | Drag-drop file paths | terminal → input | `parse_dragged_file_paste()` → `FilesDropped` message |
 
 **TextArea inheritance.** `HermesInput` extends Textual's `TextArea`. This gives undo/redo (50 checkpoints), multi-line, paste handling, and the `suggestion` field for ghost text. Most TextArea API is used as-is; the composer overrides `_on_paste`, `action_cursor_right`, and key bindings.
@@ -295,7 +295,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
    **1b.** ~~Related: opening the skill picker (`PICKER` ASSIST) on a `$`-fragment does not explicitly dismiss an inline overlay if one is somehow still mounted. Coexistence is structurally improbable but not guarded.~~ **CLOSED 2026-05-02** — `_resolve_assist()` is now the single write site and tears down the previous ASSIST state (calling `_hide_completion_overlay()` when current is OVERLAY) before activating PICKER.  *Owner: composer.*
 
-2. **`--locked` CSS class is decoupled from `disabled` (and from MODE).** `_set_input_locked()` adds the `--locked` class and re-runs `_refresh_placeholder()`, but the locked-text branch only fires when `disabled=True` — and `_set_input_locked` does **not** flip `self.disabled`. Net effect: the placeholder resolves to whichever lower-priority tier (BASH/error/idle) was already active. `_compute_mode()` resolves `LOCKED` solely from `self.disabled`. Therefore: a caller using `_set_input_locked(True)` *without* also setting `disabled` produces a "visually locked, mode-wise NORMAL" composite. The intent of the split (allow CSS-only lock without trapping focus?) is undocumented.  *Owner: composer + services (caller contract).*
+2. ~~**`--locked` CSS class is decoupled from `disabled` (and from MODE).** `_set_input_locked()` adds the `--locked` class and re-runs `_refresh_placeholder()`, but the locked-text branch only fires when `disabled=True` — and `_set_input_locked` does **not** flip `self.disabled`.~~ **CLOSED 2026-05-12** — `_set_input_locked(True)` sets `self.disabled = True`; `_set_input_locked(False)` always sets `self.disabled = False`. Lock and disabled are coupled; `_compute_mode()` resolves `LOCKED` from `self.disabled` as before. External `disabled` state is not preserved across lock cycles (CMP-M3, 2026-05-12).  *Owner: composer + services.*
 
 3. *(Removed in v0.2 — was misdescribed; the equality guard does not block delete-and-retype because intermediate keystrokes change the trigger.)*
 
@@ -311,19 +311,21 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 9. **Bash mode triggers on any leading `!`.** Pasting "!important note" silently flips to BASH mode. No confirmation, no escape hatch beyond Ctrl+C.  *Owner: composer.*
 
-10. **History dedup is in-memory only; the on-disk file accumulates duplicates.** `_save_to_history()` in `_history.py` removes prior identical entries from the in-memory `self._history` list via `==` equality and **appends** the new line to `~/.hermes/.hermes_history` (no rewrite). Duplicates are collapsed only at next `_load_history()`. Comparison is content-exact, so trailing whitespace, case, or punctuation differences create distinct slots (e.g. `/help` and `/help ` both persist on disk).  *(Note: chord trigger via `Alt+$` REMOVED 2026-05-02 — use `$` prefix only. `SkillPickerOverlay` docstring updated to remove chord references.)* *Owner: composer (`_history.py`).*
+10. ~~**History dedup is in-memory only; the on-disk file accumulates duplicates.** `_save_to_history()` appends to `~/.hermes/.hermes_history` (no rewrite). Duplicates are collapsed only at next `_load_history()`.~~ **CLOSED 2026-05-12** — `_save_to_history()` deduplicates at write time: removes the prior identical entry from the in-memory `self._history` list, then rewrites the file atomically via tempfile + `os.replace`. No append path remains; no duplicate can accumulate on disk. Cost is O(N) per submit (N = history length), acceptable up to the default 5000-entry cap. Comparison remains content-exact (`==`); trailing-whitespace variants still create distinct slots.  *(Note: chord trigger via `Alt+$` REMOVED 2026-05-02 — use `$` prefix only. `SkillPickerOverlay` docstring updated to remove chord references.)*  *Owner: composer (`_history.py`).*
 
 11. ~~**`suggestion` field is an ad-hoc dynamic attribute.** Set with `# type: ignore[attr-defined]` at every write site; not declared on `HermesInput` or any base class. Works, but fragile under typing tools and inheritance changes.~~ **CLOSED 2026-05-02** — `suggestion` field declared at class level in `widget.py` (line 89: `suggestion: str = ""`). *Owner: composer.*
 
 12. **Rev-search placeholder is set once, not on every keystroke.** Subsequent ↑/↓ during rev-search update `_rev_query` but the placeholder is not re-rendered until exit.  *Owner: composer.*
 
-13. **Mid-word completion accept blocked.** `action_accept_autocomplete()` requires cursor at end-of-value; otherwise it flashes "move cursor to end to accept" and dismisses. No structural reason for the restriction.  *Owner: composer.*
+13. ~~**Mid-word completion accept blocked.**~~ **CLOSED 2026-05-12** — mid-word accept is the intentional behaviour. `action_accept_autocomplete()` splices at `trig.start`/`cursor_position` regardless of cursor position; no cursor-at-end check exists in `_autocomplete.py`.
 
 14. **Paste handler does not maintain focus explicitly.** Large pastes that trigger flash hints can drift focus to the hint surface in some terminals.  *Owner: composer + feedback service.*
 
 15. **Draft stash leaks across rapid mode toggles.** `_draft_stash` is cleared on `action_submit()` and `_exit_rev_mode()` only; entering and exiting rev-search without typing leaves the stash populated.  *Owner: composer.*
 
 16. **No custom ARIA on overlay/list/picker.** Inherited Textual primitives may be sufficient for screen readers, but the doc cannot make that claim without an audit. Either confirm sufficiency and downgrade to "intentional", or write a labels pass.  *Owner: composer.*
+
+17. **Alt+Up / Alt+Down in composer = output-pane turn jump.** These bindings delegate to `app.action_jump_turn_prev()` / `app.action_jump_turn_next()`. They are composer-owned bindings that proxy the app-level turn navigation; they do not navigate history entries. `_history_navigate_skip_cmds` (which would have skipped `/` and `!` entries) was removed in TAUD-7 as it had no binding and no production callers.
 
 ---
 
@@ -337,7 +339,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 - **CompletionContext** — enum in `completion_context.py`. Values listed in this doc in **semantic-group order**: `NONE, NATURAL, SLASH_COMMAND, SLASH_SUBCOMMAND, PATH_REF, PLAIN_PATH_REF, ABSOLUTE_PATH_REF, SKILL_INVOKE`. The source file declares them in numeric-enum order (`NONE, SLASH_COMMAND, PATH_REF, NATURAL, PLAIN_PATH_REF, ABSOLUTE_PATH_REF, SLASH_SUBCOMMAND, SKILL_INVOKE`); both orders are valid, but the doc uses semantic order throughout for readability.
 - **Slash-only mode** — `CompletionOverlay` CSS class that hides the preview pane and shows the `SlashDescPanel` instead.
 - **A12 gate** — the one-shot ghost-legend show flag (`_ghost_legend_shown`).
-- **Lock** — composer state currently CSS-only, set by `_set_input_locked()` (toggles `--locked` class + locked placeholder). Decoupled from `self.disabled` and therefore from MODE = LOCKED — this decoupling is treated as drift, not contract (see drift §2).
+- **Lock** — composer state set by `_set_input_locked()` (toggles `--locked` CSS class, sets `self.disabled = True`). Coupled to `self.disabled`: `_compute_mode()` resolves `MODE = LOCKED` solely from `self.disabled`. Unlock always sets `self.disabled = False` — external `disabled` state is not preserved across lock cycles. Corrected 2026-05-12; see drift §2 (closed) and CMP-M3.
 - **`error_state`** — reactive `str | None` on `HermesInput`. Drives ERROR_FLASH placeholder takeover. Cleared by Esc.
 - **`_rev_mode`** — boolean instance flag set by `Ctrl+R` and cleared on accept/abort. Read by `_compute_mode()` to resolve `MODE = REV_SEARCH`.
 
@@ -347,6 +349,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **v1.1 (2026-05-12)** — TAUD-7: §17 added (Alt+Up / Alt+Down in composer = output-pane turn jump). `_history_navigate_skip_cmds` (skip `/` and `!` history entries) removed from `_HistoryMixin` — never wired to a binding. `action_history_prev_prompt` / `action_history_next_prompt` renamed to `action_jump_turn_prev_from_composer` / `action_jump_turn_next_from_composer` to match actual behaviour. Closes TAUD-16 COMP-18 deferral.
 - **v1.0 (2026-04-28)** — review pass 7 (second consecutive gate-met pass: 0 HIGH / 0 MED / 2 LOW). Applied both LOWs (line-number reference replaced with anchor citation; SLASH_COMMAND regex pattern shape clarified — no capture group, fragment sliced via `value[1:]`). Status flipped DRAFT → APPROVED.
 - **v0.7 (2026-04-28)** — review pass 6 fixes (gate met). BASH cause now correctly says "after `lstrip()`"; BASH placeholder string made byte-exact with code (double-spaces around `·`); table preamble pins both legend AND placeholder strings as byte-exact. Drift §8 reformulated to avoid the misleading "after lstrip" framing — now names the asymmetry explicitly. Drift §2 description corrected to reflect that `_set_input_locked` calls `_refresh_placeholder()` but the locked-text branch is gated on `disabled` (which the setter does not flip).
 - **v0.6 (2026-04-28)** — review pass 5 fixes. Drift §8 rewritten: BASH/SLASH suppression is coincidental (value-shape predicates are mutually exclusive), not "implementation contradicts comment". Names the fragility (predicate independence) and proposes the explicit-gate fix. KIND SLASH row + BASH MODE row updated to match. ASSIST table HINT_FLASH source state explicitly named as "no observable predicate".

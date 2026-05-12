@@ -392,27 +392,17 @@ class TestPickRendererStreamingBranch:
 
 
 class TestCallSiteMigration:
-    def test_block_render_diff_line_uses_pick_renderer(self):
-        """_render_diff_line invokes pick_renderer with phase=STREAMING, category=FILE."""
-        from hermes_cli.tui.body_renderers import pick_renderer as _real_pick
+    def test_block_render_diff_line_uses_renderer_map(self):
+        """_render_diff_line routes via _STREAMING_RENDERER_BY_CATEGORY[FILE], not pick_renderer."""
         from hermes_cli.tui.tool_category import ToolCategory
-        from hermes_cli.tui.services.tools import ToolCallState
+        from hermes_cli.tui.tool_blocks._block import ToolBlock, _get_streaming_renderer_map
 
-        calls = []
+        renderer_map = _get_streaming_renderer_map()
+        assert ToolCategory.FILE in renderer_map, "FILE must be in the streaming renderer map"
 
-        def _spy(*args, **kwargs):
-            calls.append(kwargs)
-            return _real_pick(*args, **kwargs)
-
-        # Patch at the source module so local `from ... import pick_renderer` gets the spy
-        with patch("hermes_cli.tui.body_renderers.pick_renderer", side_effect=_spy):
-            from hermes_cli.tui.tool_blocks._block import ToolBlock
-            obj = object.__new__(ToolBlock)
-            ToolBlock._render_diff_line(obj, "+ foo")
-
-        assert len(calls) == 1
-        assert calls[0]["phase"] == ToolCallState.STREAMING
-        assert calls[0]["density"] is not None
+        obj = object.__new__(ToolBlock)
+        result = ToolBlock._render_diff_line(obj, "+ foo")
+        assert result is not None
 
     def test_block_render_diff_line_returns_text_on_match(self):
         """_render_diff_line with real pick_renderer returns a Text renderable."""
@@ -424,10 +414,10 @@ class TestCallSiteMigration:
         assert isinstance(result, Text)
 
     def test_block_render_diff_line_logs_on_failure(self):
-        """_render_diff_line logs when pick_renderer raises."""
+        """_render_diff_line logs when renderer map lookup raises."""
         from hermes_cli.tui.tool_blocks._block import ToolBlock
 
-        with patch("hermes_cli.tui.body_renderers.pick_renderer", side_effect=RuntimeError("boom")):
+        with patch("hermes_cli.tui.tool_blocks._block._get_streaming_renderer_map", side_effect=RuntimeError("boom")):
             with patch("hermes_cli.tui.tool_blocks._block._log") as mock_log:
                 obj = object.__new__(ToolBlock)
                 result = ToolBlock._render_diff_line(obj, "+ foo")

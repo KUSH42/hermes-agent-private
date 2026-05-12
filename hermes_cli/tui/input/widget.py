@@ -105,8 +105,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         Binding("ctrl+g",       "abort_rev_search", "",            show=False, priority=True),
         Binding("ctrl+u",       "kill_line_start",  "",            show=False, priority=True),
         Binding("ctrl+k",       "kill_line_end",    "",            show=False, priority=True),
-        Binding("alt+up",       "history_prev_prompt", "",         show=False, priority=True),
-        Binding("alt+down",     "history_next_prompt", "",         show=False, priority=True),
+        Binding("alt+up",       "jump_turn_prev_from_composer", "", show=False, priority=True),
+        Binding("alt+down",     "jump_turn_next_from_composer", "", show=False, priority=True),
     ]
 
     @property
@@ -196,8 +196,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         from hermes_cli.tui.path_search import PathCandidate
         self._raw_candidates: list[PathCandidate] = []
         self._path_debounce_timer: "object | None" = None
+        self._path_search_token: int = 0
+        self._current_batch_key: str = ""
         self._draft_stash: str | None = None
-        self._pre_lock_disabled: bool = False
         self._locked: bool = False
         self._write_fail_warned: bool = False
         self._ghost_legend_shown: bool = False  # A12: one-per-session gate
@@ -286,7 +287,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._refresh_placeholder()
 
     def _set_input_locked(self, locked: bool) -> None:
-        """Sync visual locked state and preserve the pre-lock disabled state."""
+        """Lock or unlock the composer.
+
+        LOCK COUPLES TO `disabled` (corrected 2026-05-12; see composer-concept drift §2).
+        `_set_input_locked(True)`: sets `self.disabled = True` and adds `--locked` CSS.
+        `_compute_mode()` resolves `LOCKED` from `self.disabled`.
+        `_set_input_locked(False)`: always sets `self.disabled = False`.
+        External `disabled` state is not preserved across lock cycles.
+        """
         if not getattr(self, "is_mounted", False):
             return
         if locked and getattr(self, "_locked", False):
@@ -294,12 +302,11 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if not locked and not getattr(self, "_locked", False):
             return
         if locked:
-            self._pre_lock_disabled = self.disabled
             self.disabled = True
             self._locked = True
             self.add_class("--locked")
         else:
-            self.disabled = getattr(self, "_pre_lock_disabled", False)
+            self.disabled = False
             self._locked = False
             self.remove_class("--locked")
         self._refresh_placeholder()
@@ -377,6 +384,15 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 trigger_source=SKILL_PICKER_TRIGGER_PREFIX,
             )
             if not opened:
+                # Picker mount failed; roll back to clean NONE state.
+                self.assist = AssistKind.NONE   # direct write permitted here: we are inside _resolve_assist
+                # self.suggestion was already cleared above; defensive re-clear for clarity.
+                self.suggestion = ""
+                try:
+                    self.app.status_ghost_suggestion = False
+                except Exception:  # il-ex-1-exempt: swallow
+                    _log.debug("_resolve_assist: could not propagate ghost state to app")
+                self.update_suggestion()  # re-fire ghost if history match exists
                 return
         else:
             raise ValueError(f"Unknown assist kind: {target!r}")
@@ -732,6 +748,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self.set_class(_is_bash, "--bash-mode")
             self._sync_bash_mode_ui(_is_bash)
         self._mode = self._compute_mode()
+        if not self._rev_mode and self.assist is not AssistKind.OVERLAY:
+            self.update_suggestion()
 
     # --- Actions ---
 
@@ -982,14 +1000,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return
         self.delete(start=(row, col), end=(row, end_col))
 
-    # --- History skip-command navigation ---
-
-    def action_history_prev_prompt(self) -> None:
-        """Alt+Up: jump to the previous turn."""
+    def action_jump_turn_prev_from_composer(self) -> None:
+        """Alt+Up: jump to the previous turn in the output pane."""
         self.app.action_jump_turn_prev()
 
-    def action_history_next_prompt(self) -> None:
-        """Alt+Down: jump to the next turn."""
+    def action_jump_turn_next_from_composer(self) -> None:
+        """Alt+Down: jump to the next turn in the output pane."""
         self.app.action_jump_turn_next()
 
     def action_undo(self) -> None:

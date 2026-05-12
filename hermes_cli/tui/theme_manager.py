@@ -766,6 +766,9 @@ class ThemeManager:
         MappingProxyType or deep-copy it here before returning.
         """
         merged = {**self._css_vars, **self._component_vars}
+        # Exclude glyph variables: they contain Nerd Font Unicode characters that
+        # Textual's CSS tokenizer cannot parse as CSS variable values.
+        merged = {k: v for k, v in merged.items() if not k.startswith("tool-glyph-")}
         if __debug__:
             for k, v in merged.items():
                 if isinstance(v, (dict, list, set, VarSpec)):

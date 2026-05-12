@@ -484,6 +484,12 @@ _LabelLine   { height: 1;   width: 1fr; }
         self._activate_time = None
         self._anim_surface = None
         self._label_line = None
+        if self._reserve_fallback_timer is not None:
+            try:
+                self._reserve_fallback_timer.stop()
+            except Exception:
+                _log.debug("ThinkingWidget: reserve_fallback_timer stop on unmount", exc_info=True)
+            self._reserve_fallback_timer = None
         super().on_unmount()  # ManagedTimerMixin.on_unmount → _stop_all_managed
 
     def _load_config(self) -> None:

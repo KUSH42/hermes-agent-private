@@ -18,7 +18,7 @@ class ResultKind(str, Enum):
     LOG    = "log"
     JSON   = "json"
     TABLE  = "table"
-    BINARY = "binary"
+    BINARY = "binary"  # NOTE: still referenced by content_classifier.py:58 — do not delete
     EMPTY  = "empty"
 
 

@@ -21,7 +21,9 @@ from hermes_cli.tui.services.chip_format import format_chip
 from hermes_cli.tui.widgets import CopyableRichLog, _boost_layout_caches
 
 if TYPE_CHECKING:
+    from hermes_cli.tui.body_renderers.base import BodyRenderer
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
+    from rich.console import ConsoleRenderable
 
 
 def _action_class(kind: str) -> str:
@@ -77,6 +79,17 @@ _DIFF_DEL_FG_FALLBACK = "#ef5350"
 _DIFF_ADD_FG_FALLBACK = "#5fd75f"
 _DIFF_ADD_BG_FALLBACK = "#1a3a1a"
 _DIFF_DEL_BG_FALLBACK = "#3a1a1a"
+
+
+def _get_streaming_renderer_map() -> "dict":
+    """Return the pre-built category→renderer map from body_renderers.
+
+    Imported lazily to avoid a circular-import at module load (body_renderers
+    imports ToolCallState from services/tools; _block imports from services/tools
+    too, but the chain is acyclic when deferred to first call).
+    """
+    from hermes_cli.tui.body_renderers import _STREAMING_RENDERER_BY_CATEGORY
+    return _STREAMING_RENDERER_BY_CATEGORY
 
 
 def _render_diff_chunk(
@@ -217,34 +230,15 @@ class ToolBlock(Widget):
         if not self._header.collapsed:
             self._body.add_class("expanded")
 
-    def _render_diff_line(self, plain: str) -> "Text | None":
+    def _render_diff_line(self, plain: str) -> "ConsoleRenderable | None":
         try:
-            from hermes_cli.tui.body_renderers import (
-                pick_renderer,
-                _STREAMING_EMPTY_CLS,
-                FileRenderer,
-            )
-            from hermes_cli.tui.tool_payload import ToolPayload
             from hermes_cli.tui.tool_category import ToolCategory
-            from hermes_cli.tui.services.tools import ToolCallState
-            from hermes_cli.tui.tool_panel.density import DensityTier
-
-            payload = ToolPayload(
-                tool_name="",
-                category=ToolCategory.FILE,
-                args={},
-                input_display=None,
-                output_raw="",
-                line_count=0,
-            )
-            renderer_cls = pick_renderer(
-                _STREAMING_EMPTY_CLS, payload,
-                phase=ToolCallState.STREAMING,
-                density=DensityTier.DEFAULT,
-            )
-            if not isinstance(renderer_cls, type) or not issubclass(renderer_cls, FileRenderer):
+            renderer_map = _get_streaming_renderer_map()
+            renderer_cls = renderer_map.get(ToolCategory.FILE)
+            if renderer_cls is None:
                 return None
-            return renderer_cls(payload, _STREAMING_EMPTY_CLS).render_diff_line(plain)
+            renderer = renderer_cls(None, None)
+            return renderer.render_diff_line(plain)
         except Exception:
             _log.exception("diff-line render failed")
             return None

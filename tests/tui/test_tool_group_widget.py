@@ -515,7 +515,7 @@ async def test_t21a_collapsed_group_hides_children_from_anchors():
         # ToolGroup should be present; count TOOL_BLOCK anchors from ToolGroup
         from hermes_cli.tui.app import BrowseAnchorType
         tg_anchors = [
-            a for a in app._browse_anchors
+            a for a in app._svc_browse._browse_anchors
             if a.anchor_type == BrowseAnchorType.TOOL_BLOCK and a.widget is tg
         ]
         assert len(tg_anchors) == 1
@@ -543,7 +543,7 @@ async def test_t21b_group_created_collapsed_children_not_in_anchors():
         app._svc_browse.rebuild_browse_anchors()
 
         tg_anchors = [
-            a for a in app._browse_anchors
+            a for a in app._svc_browse._browse_anchors
             if a.anchor_type == BrowseAnchorType.TOOL_BLOCK and a.widget is tg
         ]
         assert len(tg_anchors) == 1
@@ -552,7 +552,7 @@ async def test_t21b_group_created_collapsed_children_not_in_anchors():
         from hermes_cli.tui.tool_blocks import ToolHeader as _TH
         child_headers = list(tg.walk_children(_TH))
         for ch in child_headers:
-            ch_anchors = [a for a in app._browse_anchors if a.widget is ch]
+            ch_anchors = [a for a in app._svc_browse._browse_anchors if a.widget is ch]
             assert len(ch_anchors) == 0
 
 
@@ -655,8 +655,10 @@ async def test_t07_third_panel_appends_to_group():
         from hermes_cli.tui.tool_blocks import StreamingToolBlock as _STB
 
         b1 = _STB(label="search", tool_name="search")
+        b1._bytes_received = 1  # prevent sweep coalesce (non-zero = not abandoned)
         p1 = _TP(b1, tool_name="search")
         b2 = _STB(label="search", tool_name="search")
+        b2._bytes_received = 1
         p2 = _TP(b2, tool_name="search")
 
         await tg._body.mount(p1)
@@ -665,6 +667,7 @@ async def test_t07_third_panel_appends_to_group():
 
         # Third panel via _do_append_to_group
         b3 = _STB(label="search", tool_name="search")
+        b3._bytes_received = 1
         p3 = _TP(b3, tool_name="search")
         mp = MagicMock()
         mp.children = []

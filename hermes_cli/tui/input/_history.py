@@ -316,32 +316,6 @@ class _HistoryMixin:
         finally:
             self._history_loading = False  # type: ignore[attr-defined]
 
-    def _history_navigate_skip_cmds(self, direction: int) -> None:
-        """Navigate history skipping slash and bang commands."""
-        if not self._history:
-            return
-        if self._history_idx == -1 and direction == +1:
-            return
-        if self._history_idx == -1 and direction == -1:
-            if getattr(self, "_draft_stash", None) is None:
-                self.save_draft_stash()  # type: ignore[attr-defined]
-        start = self._history_idx if self._history_idx != -1 else len(self._history)
-        idx = start + direction
-        if direction == +1 and idx >= len(self._history):
-            self._history_idx = -1  # type: ignore[attr-defined]
-            stash = getattr(self, "_draft_stash", None)
-            self._history_load(stash if stash is not None else "")  # type: ignore[attr-defined]
-            if stash is not None:
-                self._draft_stash = None  # type: ignore[attr-defined]
-            return
-        while 0 <= idx < len(self._history):
-            entry = self._history[idx]
-            if not entry.startswith("/") and not entry.startswith("!"):
-                self._history_idx = idx  # type: ignore[attr-defined]
-                self._history_load(entry)  # type: ignore[attr-defined]
-                return
-            idx += direction
-
     def _show_subcommand_completions(self, command: str, fragment: str) -> None:
         """Show subcommand completion overlay for a slash command."""
         from hermes_cli.tui.path_search import SlashCandidate

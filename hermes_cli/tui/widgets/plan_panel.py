@@ -207,6 +207,9 @@ class _NowSection(Vertical):
                 pass
             self._timer_handle = None
 
+    def on_unmount(self) -> None:
+        self._stop_timer()
+
     def _tick(self) -> None:
         if _DETERMINISTIC:
             return
@@ -596,6 +599,14 @@ class PlanPanel(Vertical):
         except Exception:  # il-ex-1-exempt: swallow
             # widget absent during refresh; skip gracefully
             pass
+
+    def on_unmount(self) -> None:
+        if self._active_hide_timer is not None:
+            try:
+                self._active_hide_timer.stop()
+            except Exception:
+                _log.debug("PlanPanel: active_hide_timer stop on unmount", exc_info=True)
+            self._active_hide_timer = None
 
     def _on_planned_calls_changed(self, calls: list) -> None:
         self._rebuild()

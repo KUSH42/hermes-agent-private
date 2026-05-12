@@ -1,3 +1,4 @@
+# NOTE: still referenced by app.py:645,651 and hermes.tcss:1226,1236 — do not delete
 """
 SplitTargetStub — pre-mounted placeholder for the split bottom slot.
 display: none until Ctrl+\\ toggles it.

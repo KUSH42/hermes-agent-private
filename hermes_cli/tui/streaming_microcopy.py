@@ -51,6 +51,9 @@ def _human_size(b: int) -> str:
     return f"{b / 1_048_576:.1f}MB"
 
 
+_kb = _human_size  # legacy alias
+
+
 def _thinking_shimmer(
     shimmer_phase: float,
     elapsed_s: float = 0.0,

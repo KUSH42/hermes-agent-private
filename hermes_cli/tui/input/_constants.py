@@ -8,7 +8,7 @@ from pathlib import Path
 
 _HERMES_HOME = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes"))
 _HISTORY_FILE = _HERMES_HOME / ".hermes_history"
-_MAX_HISTORY = 200
+_MAX_HISTORY = 5000
 
 # Slash-command value regex — matches entire input "/cmd" with word+hyphen chars.
 _SLASH_FULL_RE = re.compile(r"^/([\w-]*)$")

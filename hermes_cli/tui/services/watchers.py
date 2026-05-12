@@ -1,6 +1,7 @@
 """Reactive watcher logic, file-drop helpers service extracted from _app_watchers.py."""
 from __future__ import annotations
 
+import logging
 import os as _os_mod
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
@@ -13,6 +14,8 @@ from .base import AppService
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+
+_log = logging.getLogger(__name__)
 
 
 class WatchersService(AppService):
@@ -290,7 +293,8 @@ class WatchersService(AppService):
         """Route terminal drag-and-drop pasted paths into input bar."""
         try:
             self.handle_file_drop_inner(paths)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:
+            _log.exception("handle_file_drop_inner failed")
             self.app._flash_hint("file drop failed — see log for details", 2.0)
 
     def handle_file_drop_inner(self, paths: list[Path]) -> None:

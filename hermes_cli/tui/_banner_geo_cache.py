@@ -11,10 +11,12 @@ from pathlib import Path
 _log = logging.getLogger(__name__)
 _GEO_CACHE_FORMAT_VER = 5  # bumped: logo_row/logo_col persisted in cache
 
+from hermes_cli.tui._env import is_truthy_env
+
 
 def is_cache_disabled() -> bool:
     """Return True when HERMES_NO_CACHE env var is set to a truthy value."""
-    return os.environ.get("HERMES_NO_CACHE", "") not in ("", "0")
+    return is_truthy_env("HERMES_NO_CACHE")
 
 
 def geo_cache_dir() -> Path:

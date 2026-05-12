@@ -26,15 +26,15 @@ _log = logging.getLogger(__name__)
 _TTE_CACHE_FORMAT_VER: int = 1
 _GC_MAX_AGE_S: int = 7 * 86400  # 7 days
 _GC_MAX_FILES: int = 10
-_NO_CACHE_VALUES: frozenset = frozenset(("1", "true", "yes", "on"))
 
 # Set when a corrupt cache file cannot be unlinked; disables cache for the remainder of this run
 _CACHE_DISABLED_FOR_RUN: threading.Event = threading.Event()
 
+from hermes_cli.tui._env import is_truthy_env
+
 
 def _no_cache() -> bool:
-    # _NO_CACHE_VALUES declared at module level (see above)
-    return os.environ.get("HERMES_TTE_NO_CACHE", "").strip().lower() in _NO_CACHE_VALUES
+    return is_truthy_env("HERMES_TTE_NO_CACHE")
 
 
 def _tte_version() -> str:
