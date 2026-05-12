@@ -736,3 +736,123 @@ class TestExistingTestSweep:
         ]
         assert not matches, \
             "Unexpected streaming.CodeRenderer/SearchRenderer in tests:\n" + "\n".join(matches)
+
+
+# ---------------------------------------------------------------------------
+# JEU-1: MCPBodyRenderer.finalize() routes JSON payloads through fallback seam
+# ---------------------------------------------------------------------------
+
+def _make_mcp_renderer(output_raw: str):
+    from hermes_cli.tui.body_renderers.streaming import MCPBodyRenderer
+    from hermes_cli.tui.tool_category import ToolCategory
+    from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult, ResultKind
+    payload = ToolPayload(
+        tool_name="mcp__test__tool",
+        category=ToolCategory.MCP,
+        args={},
+        input_display=None,
+        output_raw=output_raw,
+    )
+    cls_result = ClassificationResult(kind=ResultKind.TEXT, confidence=1.0)
+    return MCPBodyRenderer(payload=payload, cls_result=cls_result, app=None)
+
+
+class TestJEU1MCPFinalize:
+    def test_jeu1_nav_json_payload_pretty_prints(self):
+        """JEU-1: dict JSON payload → Syntax with lexer=json and word_wrap=True."""
+        from rich.syntax import Syntax
+        renderer = _make_mcp_renderer('{"success": true, "url": "https://x", "title": "T"}')
+        all_plain = ['{"success": true, "url": "https://x", "title": "T"}']
+        result = renderer.finalize(all_plain)
+        assert isinstance(result, Syntax), f"expected Syntax, got {type(result)}"
+        assert "json" in type(result.lexer).__name__.lower(), \
+            f"expected JSON lexer, got {type(result.lexer).__name__}"
+        assert result.word_wrap is True
+
+    def test_jeu1_nav_long_payload_wraps_not_truncated(self):
+        """JEU-1: long JSON title value renders to multiple lines without truncation."""
+        from rich.console import Console
+        from rich.syntax import Syntax
+        title = "T" * 300
+        payload_str = f'{{"success": true, "title": "{title}"}}'
+        renderer = _make_mcp_renderer(payload_str)
+        result = renderer.finalize([payload_str])
+        assert isinstance(result, Syntax)
+        console = Console(width=80, record=True, highlight=False)
+        with console.capture() as cap:
+            console.print(result)
+        lines = [ln for ln in cap.get().splitlines() if ln.strip()]
+        assert len(lines) > 1, "expected multi-line output for long title"
+        assert "…" not in lines[-1] or "more lines" not in lines[-1], \
+            "last line should not be truncation marker for <200-line input"
+
+    def test_jeu1_mcp_github_json_routes_through_seam(self):
+        """JEU-1: github-style list JSON → Syntax."""
+        from rich.syntax import Syntax
+        payload_str = '{"items": [{"title": "T", "url": "U"}]}'
+        renderer = _make_mcp_renderer(payload_str)
+        result = renderer.finalize([payload_str])
+        assert isinstance(result, Syntax)
+
+    def test_jeu1_plain_text_returns_none(self):
+        """JEU-1: plain text (non-JSON) → None; streaming-tier output stands."""
+        renderer = _make_mcp_renderer("hello world")
+        result = renderer.finalize(["hello world"])
+        assert result is None
+
+    def test_jeu1_already_pretty_no_double_pretty(self):
+        """JEU-1: pre-indented JSON in → canonical indent-2 JSON out (idempotent)."""
+        from rich.syntax import Syntax
+        import json
+        payload_str = '{\n  "a": 1,\n  "b": 2\n}'
+        renderer = _make_mcp_renderer(payload_str)
+        result = renderer.finalize([payload_str])
+        assert isinstance(result, Syntax)
+        # Second pass — parse the emitted code and re-render
+        obj = json.loads(payload_str)
+        expected = json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=False)
+        assert result.code == expected
+
+    def test_jeu1_exempt_marker_skips_seam(self):
+        """JEU-1: il-tbf2-exempt in output_raw[:200] → None."""
+        payload_str = '{"success": true}'
+        renderer = _make_mcp_renderer("il-tbf2-exempt " + payload_str)
+        result = renderer.finalize([payload_str])
+        assert result is None
+
+    def test_jeu1_empty_all_plain_returns_none(self):
+        """JEU-1: empty all_plain → None."""
+        renderer = _make_mcp_renderer("")
+        result = renderer.finalize([])
+        assert result is None
+
+    def test_jeu1_whitespace_only_all_plain_returns_none(self):
+        """JEU-1: whitespace-only all_plain → None (not Text('(no output)'))."""
+        from rich.text import Text
+        renderer = _make_mcp_renderer(" ")
+        result = renderer.finalize([" ", "\t", ""])
+        assert result is None
+
+    def test_jeu1_envelope_still_wins(self):
+        """JEU-1: valid MCP content-envelope → Text, not Syntax (existing path wins)."""
+        import json
+        from rich.text import Text
+        from rich.syntax import Syntax
+        envelope = json.dumps({
+            "content": [{"type": "text", "text": "hello from MCP"}]
+        })
+        renderer = _make_mcp_renderer(envelope)
+        result = renderer.finalize([envelope])
+        assert isinstance(result, Text), f"expected Text (envelope path), got {type(result)}"
+        assert not isinstance(result, Syntax)
+
+    def test_jeu1_select_body_renderable_returns_fallback_by_identity(self):
+        """JEU-1: select_body_renderable returns fallback_text by identity for plain text."""
+        from rich.text import Text
+        from hermes_cli.tui.body_renderers.fallback import select_body_renderable
+        from hermes_cli.tui.body_renderers._grammar import SkinColors
+
+        colors = SkinColors.default()
+        sentinel = Text("sentinel value")
+        result = select_body_renderable("not json at all", colors, sentinel)
+        assert result is sentinel, "seam must return fallback_text by identity for non-JSON"

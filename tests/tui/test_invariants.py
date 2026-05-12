@@ -3054,6 +3054,57 @@ class TestILTBF1FallbackViewportWidth:
 
 
 # ---------------------------------------------------------------------------
+# ILTBF-2: MCPBodyRenderer.finalize routes non-envelope JSON through seam
+# ---------------------------------------------------------------------------
+
+def _make_mcp_renderer(output_raw: str):
+    from hermes_cli.tui.body_renderers.streaming import MCPBodyRenderer
+    from hermes_cli.tui.tool_category import ToolCategory
+    from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult, ResultKind
+    payload = ToolPayload(
+        tool_name="mcp__test__tool",
+        category=ToolCategory.MCP,
+        args={},
+        input_display=None,
+        output_raw=output_raw,
+    )
+    cls_result = ClassificationResult(kind=ResultKind.TEXT, confidence=1.0)
+    return MCPBodyRenderer(payload=payload, cls_result=cls_result, app=None)
+
+
+_ILTBF2_CORPUS = [
+    ("mcp__github__search_issues", '{"total_count": 3, "items": [{"title": "Bug"}]}'),
+    ("mcp__github__search_issues_list", '[{"title": "A"}, {"title": "B"}]'),
+    ("mcp__github__create_issue", '{"id": 1, "url": "https://github.com/x/y/issues/1"}'),
+    ("mcp__github__create_issue_list", '[{"id": 1}]'),
+    ("mcp__playwright__browser_screenshot", '{"success": true, "path": "/tmp/shot.png"}'),
+    ("mcp__playwright__browser_screenshot_list", '[{"file": "shot.png"}]'),
+]
+
+
+class TestILTBF2MCPJsonRouting:
+    @pytest.mark.parametrize("label,payload_str", _ILTBF2_CORPUS)
+    def test_iltbf2_mcp_phase_c_routes_json_through_seam(self, label, payload_str):
+        """ILTBF-2: non-envelope JSON → Syntax (not None, not Text)."""
+        from rich.syntax import Syntax
+        from rich.text import Text
+        renderer = _make_mcp_renderer(payload_str)
+        result = renderer.finalize([payload_str])
+        assert isinstance(result, Syntax), (
+            f"ILTBF-2 [{label}]: expected Syntax, got {type(result)!r}. "
+            "MCPBodyRenderer.finalize must route non-envelope JSON through select_body_renderable."
+        )
+        assert result.word_wrap is True, f"ILTBF-2 [{label}]: Syntax must have word_wrap=True"
+
+    def test_iltbf2_exempt_marker_honoured(self):
+        """ILTBF-2: il-tbf2-exempt prefix → None (opt-out preserved)."""
+        payload_str = '{"success": true}'
+        renderer = _make_mcp_renderer("il-tbf2-exempt " + payload_str)
+        result = renderer.finalize([payload_str])
+        assert result is None, "ILTBF-2: exempt marker must suppress seam → None"
+
+
+# ---------------------------------------------------------------------------
 # ILWARN-1: guardrail warning on banner XOR body
 # ---------------------------------------------------------------------------
 

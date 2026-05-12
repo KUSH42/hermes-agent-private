@@ -68,15 +68,16 @@ def test_mcp_finalize_non_json_returns_none():
     assert result is None
 
 
-def test_mcp_finalize_json_no_content_key_returns_none():
-    """JSON without 'content' key → returns None."""
+def test_mcp_finalize_json_no_content_key_routes_through_seam():
+    """JEU-1: JSON without 'content' key → Syntax (pretty-printed via fallback seam)."""
     from hermes_cli.tui.body_renderers.streaming import MCPBodyRenderer
+    from rich.syntax import Syntax
     import json
 
     renderer = MCPBodyRenderer()
     payload = json.dumps({"result": "ok"})
     result = renderer.finalize([payload])
-    assert result is None
+    assert isinstance(result, Syntax), f"expected Syntax after JEU-1, got {type(result)}"
 
 
 def test_mcp_render_stream_line_passthrough():
