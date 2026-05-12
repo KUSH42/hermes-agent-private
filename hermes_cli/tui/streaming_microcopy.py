@@ -51,18 +51,23 @@ def _human_size(b: int) -> str:
     return f"{b / 1_048_576:.1f}MB"
 
 
-def _thinking_shimmer(shimmer_phase: float, elapsed_s: float = 0.0) -> Text:
+def _thinking_shimmer(
+    shimmer_phase: float,
+    elapsed_s: float = 0.0,
+    *,
+    colors: "SkinColors | None" = None,
+) -> Text:
     """Animated shimmer for AGENT category microcopy."""
     from hermes_cli.tui.animation import lerp_color
+    accent = colors.accent if colors is not None else "#00ff99"
+    dim    = colors.muted  if colors is not None else "#446644"
     label = "Thinking…"
     phase = shimmer_phase % 2.0
     t = phase if phase <= 1.0 else 2.0 - phase
-    ACCENT = "#00ff99"
-    DIM = "#446644"
     result = Text("▸ ", style="dim")
     for i, ch in enumerate(label):
         char_t = (t + i / len(label)) % 1.0
-        color = lerp_color(DIM, ACCENT, char_t)
+        color = lerp_color(dim, accent, char_t)  # il-tok-1-exempt: resolved from SkinColors; fallbacks are documented no-app constants
         result.append(ch, style=f"bold {color}")
     elapsed_str = f"  {int(elapsed_s)}s" if elapsed_s >= 1.0 else ""
     result.append(elapsed_str, style="dim")
@@ -228,7 +233,7 @@ def microcopy_line(
             if stall is not None:
                 result.append_text(stall)
             return result
-        result = _thinking_shimmer(shimmer_phase, state.elapsed_s)
+        result = _thinking_shimmer(shimmer_phase, state.elapsed_s, colors=colors)
         if stall is not None:
             result.append_text(stall)
         return result

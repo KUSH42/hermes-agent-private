@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import time as _time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -13,6 +14,51 @@ from hermes_cli.tui.io_boundary import safe_open_url, safe_edit_cmd
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
     from hermes_cli.tui.tool_payload import ResultKind
+
+
+# TB-H2: KIND override cycle list — ordered cycle starting with None (revert).
+# Excludes TEXT (Fallback target) and EMPTY (meaningless override).
+def _build_cycle_kinds() -> "list":
+    from hermes_cli.tui.tool_payload import ResultKind
+    return [
+        None,
+        ResultKind.CODE,
+        ResultKind.DIFF,
+        ResultKind.SEARCH,
+        ResultKind.LOG,
+        ResultKind.JSON,
+        ResultKind.TABLE,
+    ]
+
+
+def _next_kind(current: "ResultKind | None") -> "ResultKind | None":
+    """Return the next KIND in the cycle after current, wrapping at end."""
+    cycle = _build_cycle_kinds()
+    try:
+        idx = cycle.index(current)
+    except ValueError:  # il-ex-1-exempt: off-cycle value (e.g. EMPTY) snaps to idx=-1 → next=None; swallow is correct
+        idx = -1
+    return cycle[(idx + 1) % len(cycle)]
+
+
+# Debounce window to prevent rapid accidental double-press (150 ms).
+_KIND_CYCLE_DEBOUNCE_S: float = 0.150
+
+# States in which kind cycling is permitted (terminal / post-streaming).
+_CYCLE_PERMITTED_STATES: frozenset = frozenset()
+
+
+def _get_cycle_permitted_states() -> frozenset:
+    global _CYCLE_PERMITTED_STATES
+    if not _CYCLE_PERMITTED_STATES:
+        from hermes_cli.tui.services.tools import ToolCallState
+        _CYCLE_PERMITTED_STATES = frozenset({
+            ToolCallState.COMPLETING,
+            ToolCallState.DONE,
+            ToolCallState.ERROR,
+            ToolCallState.CANCELLED,
+        })
+    return _CYCLE_PERMITTED_STATES
 
 
 class _ToolPanelActionsMixin:
@@ -613,10 +659,17 @@ class _ToolPanelActionsMixin:
             pass
 
     def force_renderer(self, kind: "ResultKind") -> None:
+        # TB-H2: write view state so override persists across density re-dispatch.
+        view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
+        if view is not None:
+            from hermes_cli.tui.services.tools import set_user_kind_override
+            set_user_kind_override(view, kind, source_widget=self)
         self._forced_renderer_kind = kind  # type: ignore[attr-defined]
         try:
             from hermes_cli.tui.body_renderers import pick_renderer
             from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult
+            from hermes_cli.tui.services.tools import ToolCallState
+            from hermes_cli.tui.tool_panel.density import DensityTier
 
             output_raw = self.copy_content()  # type: ignore[attr-defined]
             payload = ToolPayload(
@@ -627,12 +680,91 @@ class _ToolPanelActionsMixin:
                 output_raw=output_raw,
                 line_count=self._body_line_count(),  # type: ignore[attr-defined]
             )
-            cls_result = ClassificationResult(kind=kind, confidence=1.0)
-            renderer_cls = pick_renderer(cls_result, payload)
+            cls_result = ClassificationResult(kind=kind, confidence=1.0) if kind is not None else ClassificationResult(kind=__import__("hermes_cli.tui.tool_payload", fromlist=["ResultKind"]).ResultKind.TEXT, confidence=0.0)
+            phase = view.state if view is not None else ToolCallState.COMPLETING
+            density = view.density if view is not None else DensityTier.DEFAULT
+            renderer_cls = pick_renderer(
+                cls_result, payload,
+                phase=phase, density=density,
+                user_kind_override=kind,
+            )
             self._swap_renderer(renderer_cls, payload, cls_result)  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: renderer swap failure; block stays with current renderer
-            pass
+            _log.debug("force_renderer swap failed for kind=%r", kind, exc_info=True)
 
     def on_tool_header_clicked(self, event: "object") -> None:
         getattr(event, "stop", lambda: None)()
         self.collapsed = not self.collapsed  # type: ignore[attr-defined]
+
+
+# ---------------------------------------------------------------------------
+# TB-H2: KIND override cycle/revert actions for ToolPanel
+# ---------------------------------------------------------------------------
+
+class _ToolPanelKindMixin:
+    """TB-H2: action_cycle_kind / action_kind_revert for ToolPanel.
+
+    Owns the `t` / `T` binding resolution for post-streaming phases.
+    During STREAMING, the block-level _do_cycle_kind handles the mutation;
+    ToolPanel gets focus only after the block is done.
+    """
+
+    # Debounce timestamp — reset to 0.0 in tests to bypass the 150ms window.
+    _cycle_kind_last_fired: float = 0.0
+
+    def action_cycle_kind(self) -> None:
+        view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
+        if view is None:
+            return
+        # Guard: only cycle when in a terminal/post-streaming state.
+        permitted = _get_cycle_permitted_states()
+        if view.state not in permitted:
+            return
+        # Debounce.
+        now = _time.monotonic()
+        if now - self._cycle_kind_last_fired < _KIND_CYCLE_DEBOUNCE_S:
+            return
+        self._cycle_kind_last_fired = now  # type: ignore[attr-defined]
+
+        current_kind = view.user_kind_override
+        next_kind = _next_kind(current_kind)
+
+        from hermes_cli.tui.services.tools import set_user_kind_override
+        set_user_kind_override(view, next_kind, source_widget=self)
+        self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
+
+    def action_kind_revert(self) -> None:
+        view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
+        if view is None:
+            return
+        from hermes_cli.tui.services.tools import set_user_kind_override
+        set_user_kind_override(view, None, source_widget=self)
+        self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
+
+
+def _build_panel_payload(panel: Any) -> "Any":
+    """Build a ToolPayload from the panel's current block content."""
+    try:
+        from hermes_cli.tui.tool_payload import ToolPayload
+        output_raw = panel.copy_content()
+        line_count = panel._body_line_count()
+        return ToolPayload(
+            tool_name=panel._tool_name,
+            category=panel._category,
+            args=panel._tool_args or {},
+            input_display=None,
+            output_raw=output_raw,
+            line_count=line_count,
+        )
+    except Exception:
+        _log.debug("_build_panel_payload failed", exc_info=True)
+        from hermes_cli.tui.tool_payload import ToolPayload, ResultKind
+        from hermes_cli.tui.tool_category import ToolCategory
+        return ToolPayload(
+            tool_name="",
+            category=ToolCategory.FILE,
+            args={},
+            input_display=None,
+            output_raw="",
+            line_count=0,
+        )

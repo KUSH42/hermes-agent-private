@@ -40,6 +40,7 @@ class CharacterPacer:
         self._timer = None
         self._next_emit_at: float = 0.0
         self._reveal_failure_count: int = 0
+        self._warned_no_app: bool = False
 
     def feed(self, chars: str) -> None:
         """Accept new characters. Pass-through if cps=0."""
@@ -82,8 +83,14 @@ class CharacterPacer:
 
     def _start_timer(self) -> None:
         app = self._app
-        if app is not None:
-            self._timer = app.set_interval(1 / 60, self._tick)
+        if app is None:
+            if not self._warned_no_app:
+                _log.warning(
+                    "CharacterPacer: no app provided — pacing disabled, buffer will grow unbounded"
+                )
+                self._warned_no_app = True
+            return
+        self._timer = app.set_interval(1 / 60, self._tick)
 
     def _tick(self) -> None:
         """Timer callback — emit chars due at the configured cps rate."""

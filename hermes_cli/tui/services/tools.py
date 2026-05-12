@@ -813,10 +813,19 @@ class ToolRenderingService(AppService):
             except Exception:  # il-ex-1-exempt: best-effort panel update; panel may not be fully mounted
                 pass
 
-    def _pop_pending_gen_for(self, tool_name: str) -> "ToolCallViewState | None":
-        for gen_index, view in list(self._tool_views_by_gen_index.items()):
-            if view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
+    def _pop_pending_gen_for(
+        self, tool_name: str, gen_index: int | None = None
+    ) -> "ToolCallViewState | None":
+        if gen_index is not None:
+            view = self._tool_views_by_gen_index.get(gen_index)
+            if view is not None and view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
                 del self._tool_views_by_gen_index[gen_index]
+                return view
+            # exact-match miss — fall through to FIFO walk per concept v3.6.1
+        # FIFO walk: pop oldest matching GENERATED entry (insertion-order dict).
+        for gi, view in list(self._tool_views_by_gen_index.items()):
+            if view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
+                del self._tool_views_by_gen_index[gi]
                 return view
         return None
 
@@ -898,7 +907,10 @@ class ToolRenderingService(AppService):
             logger.warning("_create_write_fallback failed for %s", tool_call_id, exc_info=True)
             return None, None
 
-    def start_tool_call(self, tool_call_id: str, tool_name: str, args: "dict[str, Any]") -> None:
+    def start_tool_call(
+        self, tool_call_id: str, tool_name: str, args: "dict[str, Any]",
+        gen_index: int | None = None,
+    ) -> None:
         """Adopt a GENERATED view or open a new block; transition to STARTED. Event-loop only."""
         # Preemption: existing live view for same id → archive it
         existing = self._tool_views_by_id.get(tool_call_id)
@@ -921,7 +933,7 @@ class ToolRenderingService(AppService):
         turn_start = getattr(self.app, "_turn_start_monotonic", now) or now
         start_s = round(now - turn_start, 4)
 
-        gen_view = self._pop_pending_gen_for(tool_name)
+        gen_view = self._pop_pending_gen_for(tool_name, gen_index=gen_index)
 
         if gen_view is not None:
             # Adopt gen view: assign id, clear gen_index, update metadata

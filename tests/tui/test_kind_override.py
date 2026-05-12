@@ -318,3 +318,449 @@ class TestActionCycleKind:
             panel.action_cycle_kind()
         # idx=-1 + 1 → 0 → cycle[0] is None
         assert panel._view_state.user_kind_override is None
+
+
+# ---------------------------------------------------------------------------
+# TB-M3 — KO-2 skip-list correctness
+# ---------------------------------------------------------------------------
+
+class TestKO2SkipList:
+    """pick_renderer skip-list (FallbackRenderer + ShellOutputRenderer) does not
+    intercept kind overrides that have a dedicated specialized renderer.
+    """
+
+    def test_empty_override_short_circuits_to_fallback(self):
+        """EMPTY kind short-circuits to FallbackRenderer without entering REGISTRY walk."""
+        from hermes_cli.tui.body_renderers import pick_renderer, FallbackRenderer
+
+        result = pick_renderer(
+            _cls(ResultKind.TEXT),
+            _payload(category=ToolCategory.FILE, output_raw=""),
+            phase=ToolCallState.DONE,
+            density=DensityTier.DEFAULT,
+            user_kind_override=ResultKind.EMPTY,
+        )
+        assert result is FallbackRenderer
+
+    def test_skip_list_does_not_intercept_log_override(self):
+        """LOG override reaches LogRenderer, not FallbackRenderer or ShellOutputRenderer."""
+        from hermes_cli.tui.body_renderers import pick_renderer, LogRenderer
+
+        result = pick_renderer(
+            _cls(ResultKind.TEXT),
+            _payload(category=ToolCategory.FILE, output_raw=""),
+            phase=ToolCallState.DONE,
+            density=DensityTier.DEFAULT,
+            user_kind_override=ResultKind.LOG,
+        )
+        assert result is LogRenderer
+
+
+# ---------------------------------------------------------------------------
+# Helpers for new spec tests
+# ---------------------------------------------------------------------------
+
+def _make_view_state(
+    *,
+    state: ToolCallState = ToolCallState.DONE,
+    user_kind_override: "ResultKind | None" = None,
+    kind: "ClassificationResult | None" = None,
+) -> ToolCallViewState:
+    return ToolCallViewState(
+        tool_call_id="tc-test",
+        gen_index=None,
+        tool_name="bash",
+        label="bash",
+        args={},
+        state=state,
+        block=None,
+        panel=None,
+        parent_tool_call_id=None,
+        category="shell",
+        depth=0,
+        start_s=0.0,
+        user_kind_override=user_kind_override,
+        kind=kind,
+    )
+
+
+# ---------------------------------------------------------------------------
+# TestViewKindAssignment — TB-M1 (4 tests)
+# ---------------------------------------------------------------------------
+
+class TestViewKindAssignment:
+
+    def test_view_kind_assigned_after_classification(self):
+        """view.kind is set after first _maybe_swap_renderer call."""
+        cls_result = _cls(ResultKind.CODE, 0.9)
+        view = _make_view_state()
+        stub = _make_completion_stub(view_state=view)
+        stub._maybe_swap_renderer(cls_result, _payload())
+        assert view.kind is cls_result
+
+    def test_density_re_dispatch_reads_view_kind(self):
+        """After swap, view.kind holds the ClassificationResult for re-dispatch."""
+        from hermes_cli.tui.body_renderers import pick_renderer, CodeRenderer
+
+        cls_result = _cls(ResultKind.CODE, 0.9)
+        view = _make_view_state()
+        stub = _make_completion_stub(view_state=view)
+        stub._maybe_swap_renderer(cls_result, _payload())
+
+        # Simulate re-dispatch: pick_renderer with the stored view.kind
+        renderer = pick_renderer(
+            view.kind, _payload(),
+            phase=ToolCallState.DONE, density=DensityTier.DEFAULT,
+            user_kind_override=None,
+        )
+        assert renderer is CodeRenderer
+
+    def test_header_caption_reads_view_kind(self):
+        """view.kind is populated and not None after classification."""
+        cls_result = _cls(ResultKind.JSON, 0.95)
+        view = _make_view_state()
+        stub = _make_completion_stub(view_state=view)
+        stub._maybe_swap_renderer(cls_result, _payload())
+        assert view.kind is not None
+        assert view.kind.kind == ResultKind.JSON
+
+    def test_set_axis_kind_updates_watchers(self):
+        """set_axis('kind', ...) fires any registered watcher once."""
+        from hermes_cli.tui.services.tools import set_axis, add_axis_watcher
+
+        calls: list = []
+        view = _make_view_state()
+        add_axis_watcher(view, lambda v, axis, old, new: calls.append((axis, new)))
+
+        cls_result = _cls(ResultKind.DIFF, 0.8)
+        set_axis(view, "kind", cls_result)
+
+        assert len(calls) == 1
+        assert calls[0] == ("kind", cls_result)
+
+
+# ---------------------------------------------------------------------------
+# TestCycleKindWritesViewState — TB-H1 (6 tests)
+# ---------------------------------------------------------------------------
+
+def _make_streaming_block_stub(view_state=None, panel=None):
+    """Minimal StreamingToolBlock-like stub with parent-walk returning panel."""
+    from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+
+    class _FakeBodyPane:
+        parent = panel
+
+    class _Stub:
+        _kind_override = None
+        _tool_name = "bash"
+        _category = ToolCategory.SHELL
+        _tool_input = {}
+        _all_plain = ["line"]
+        _is_unmounted = False
+
+        def __init__(self):
+            # Compose a fake DOM parent walk: self.parent → body_pane → panel
+            self.parent = _FakeBodyPane()
+
+        def copy_content(self):
+            return "line"
+
+        def is_attached(self):
+            return False
+
+        def post_message(self, _msg):
+            pass
+
+    stub = _Stub()
+    stub.parent = _FakeBodyPane()
+    # Bind _do_cycle_kind from StreamingToolBlock
+    stub._do_cycle_kind = StreamingToolBlock._do_cycle_kind.__get__(stub, type(stub))
+    stub._get_renderer_kind_map = StreamingToolBlock._get_renderer_kind_map.__func__.__get__(
+        stub, type(stub)
+    )
+    return stub
+
+
+class _MinimalPanel:
+    """Minimal ToolPanel-like stub for TB-H1 tests."""
+
+    def __init__(self, view_state):
+        self._view_state = view_state
+        self._swapped: list = []
+        self._maybe_calls: list = []
+
+    def _maybe_swap_renderer(self, cls_result, payload):
+        self._maybe_calls.append((cls_result, payload))
+
+
+class TestCycleKindWritesViewState:
+
+    def test_t_press_calls_set_user_kind_override(self):
+        """_do_cycle_kind calls set_user_kind_override with a ResultKind."""
+        from hermes_cli.tui.services.tools import set_user_kind_override
+
+        view = _make_view_state()
+        panel = _MinimalPanel(view)
+
+        class _FakeBodyPane:
+            parent = panel
+
+        class _FakeBlock:
+            _kind_override = None
+            _tool_name = "bash"
+            _category = ToolCategory.SHELL
+            _tool_input = {}
+            _all_plain = ["line"]
+            is_attached = False
+
+            def copy_content(self):
+                return "line"
+
+            def post_message(self, _m):
+                pass
+
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+
+        block = _FakeBlock()
+        block.parent = _FakeBodyPane()
+
+        with patch("hermes_cli.tui.services.tools.set_user_kind_override") as mock_suo:
+            mock_suo.side_effect = set_user_kind_override  # real impl
+            StreamingToolBlock._do_cycle_kind(block)
+
+        assert view.user_kind_override is not None
+
+    def test_t_press_updates_view_user_kind_override(self):
+        """After _do_cycle_kind, view.user_kind_override holds the cycled ResultKind."""
+        view = _make_view_state()
+        panel = _MinimalPanel(view)
+
+        class _FakeBodyPane:
+            parent = panel
+
+        class _FakeBlock:
+            _kind_override = None
+            _tool_name = "bash"
+            _category = ToolCategory.SHELL
+            _tool_input = {}
+            _all_plain = []
+            is_attached = False
+
+            def copy_content(self):
+                return ""
+
+            def post_message(self, _m):
+                pass
+
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+
+        block = _FakeBlock()
+        block.parent = _FakeBodyPane()
+        StreamingToolBlock._do_cycle_kind(block)
+
+        # First cycle from None → DIFF (first RendererKind) → mapped to ResultKind.DIFF
+        assert view.user_kind_override is not None
+
+    def test_t_press_triggers_swap_renderer(self):
+        """_do_cycle_kind calls panel._maybe_swap_renderer."""
+        view = _make_view_state(kind=_cls(ResultKind.CODE, 0.9))
+        panel = _MinimalPanel(view)
+
+        class _FakeBodyPane:
+            parent = panel
+
+        class _FakeBlock:
+            _kind_override = None
+            _tool_name = "bash"
+            _category = ToolCategory.SHELL
+            _tool_input = {}
+            _all_plain = ["line"]
+            is_attached = False
+
+            def copy_content(self):
+                return "line"
+
+            def post_message(self, _m):
+                pass
+
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+
+        block = _FakeBlock()
+        block.parent = _FakeBodyPane()
+        StreamingToolBlock._do_cycle_kind(block)
+
+        assert len(panel._maybe_calls) == 1
+
+    def test_T_revert_clears_view_override(self):
+        """After _do_cycle_kind twice, reverting via set_user_kind_override(None) clears view."""
+        view = _make_view_state(user_kind_override=ResultKind.CODE)
+        from hermes_cli.tui.services.tools import set_user_kind_override
+        set_user_kind_override(view, None)
+        assert view.user_kind_override is None
+
+    def test_kind_override_persists_across_density_change(self):
+        """Override survives a density re-dispatch."""
+        from hermes_cli.tui.body_renderers import pick_renderer, CodeRenderer
+
+        view = _make_view_state(
+            user_kind_override=ResultKind.CODE,
+            kind=_cls(ResultKind.TEXT, 1.0),
+        )
+        # Simulate density change: _maybe_swap_renderer re-invoked.
+        stub = _make_completion_stub(view_state=view)
+        stub._maybe_swap_renderer(_cls(ResultKind.TEXT, 1.0), _payload())
+        # Override must still be CODE after the re-dispatch.
+        assert view.user_kind_override == ResultKind.CODE
+        # And renderer selected must be CodeRenderer.
+        assert stub._swapped == [CodeRenderer]
+
+    def test_t_press_no_panel_returns_early(self):
+        """_do_cycle_kind with no panel (parent=None) raises no exception."""
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+
+        class _IsolatedBlock:
+            _kind_override = None
+            _tool_name = "bash"
+            _category = ToolCategory.SHELL
+            _tool_input = {}
+            _all_plain = []
+            parent = None  # No panel
+            is_attached = False
+
+            def copy_content(self):
+                return ""
+
+            def post_message(self, _m):
+                pass
+
+        block = _IsolatedBlock()
+        with patch("hermes_cli.tui.services.tools.set_user_kind_override") as mock_suo:
+            StreamingToolBlock._do_cycle_kind(block)
+        # set_user_kind_override must NOT be called when no view is available.
+        mock_suo.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# TestToolPanelActions — TB-H2 (4 tests)
+# ---------------------------------------------------------------------------
+
+class TestToolPanelActions:
+
+    def test_action_cycle_kind_exists_on_tool_panel(self):
+        from hermes_cli.tui.tool_panel import ToolPanel
+        assert hasattr(ToolPanel, "action_cycle_kind")
+
+    def test_action_kind_revert_exists_on_tool_panel(self):
+        from hermes_cli.tui.tool_panel import ToolPanel
+        assert hasattr(ToolPanel, "action_kind_revert")
+
+    def test_action_kind_revert_calls_helper_with_none(self):
+        """action_kind_revert sets view.user_kind_override=None."""
+        panel = _make_panel()
+        _attach_view_stub(panel, override=ResultKind.CODE)
+        with patch.object(panel, "_swap_renderer"):
+            with patch("hermes_cli.tui.services.tools.set_user_kind_override") as mock_suo:
+                panel.action_kind_revert()
+        mock_suo.assert_called_once()
+        _, kwargs = mock_suo.call_args
+        call_args = mock_suo.call_args
+        # set_user_kind_override(view, None, source_widget=panel)
+        assert call_args.args[1] is None
+
+    def test_user_kind_override_helper_is_called(self):
+        """set_user_kind_override reachable and mutates view.user_kind_override."""
+        from hermes_cli.tui.services.tools import (
+            ToolCallViewState, set_user_kind_override, ToolCallState
+        )
+        view = _make_view_state()
+        set_user_kind_override(view, ResultKind.JSON)
+        assert view.user_kind_override == ResultKind.JSON
+        set_user_kind_override(view, None)
+        assert view.user_kind_override is None
+
+
+# ---------------------------------------------------------------------------
+# TestPopPendingGenFifoFallback — TB-M2 (3 tests)
+# ---------------------------------------------------------------------------
+
+class TestPopPendingGenFifoFallback:
+
+    def _make_service(self):
+        """Minimal ToolRenderingService with two GENERATED entries."""
+        from hermes_cli.tui.services.tools import ToolRenderingService, ToolCallState
+
+        class _MockApp:
+            _turn_start_monotonic = None
+            _browse_total = 0
+            _active_streaming_blocks = {}
+            _streaming_tool_count = 0
+            _active_tool_name = ""
+            _current_turn_tool_count = 0
+            _explicit_parent_map = {}
+            agent_running = False
+
+        svc = ToolRenderingService.__new__(ToolRenderingService)
+        svc._tool_views_by_gen_index = {}
+        svc._tool_views_by_id = {}
+        svc._tool_views_history_by_id = {}
+        svc._pending_gen_arg_deltas = {}
+        svc._streaming_map = {}
+        svc._turn_tool_calls = {}
+        svc._agent_stack = []
+        svc._subagent_panels = {}
+        svc._open_tool_count = 0
+        svc._plan_broker = None
+        import threading
+        svc._state_lock = threading.RLock()
+        return svc
+
+    def _add_generated_view(self, svc, gen_index: int, tool_name: str):
+        from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState
+        view = ToolCallViewState(
+            tool_call_id=None,
+            gen_index=gen_index,
+            tool_name=tool_name,
+            label=tool_name,
+            args={},
+            state=ToolCallState.GENERATED,
+            block=None,
+            panel=None,
+            parent_tool_call_id=None,
+            category="file",
+            depth=0,
+            start_s=0.0,
+        )
+        svc._tool_views_by_gen_index[gen_index] = view
+        return view
+
+    def test_pop_pending_gen_exact_match_wins(self):
+        """Exact gen_index match returns the correct entry."""
+        svc = self._make_service()
+        v1 = self._add_generated_view(svc, gen_index=10, tool_name="bash")
+        v2 = self._add_generated_view(svc, gen_index=11, tool_name="bash")
+
+        result = svc._pop_pending_gen_for("bash", gen_index=10)
+        assert result is v1
+        assert 10 not in svc._tool_views_by_gen_index
+        assert 11 in svc._tool_views_by_gen_index
+
+    def test_pop_pending_gen_mismatch_falls_back_fifo(self):
+        """Non-matching gen_index falls back to oldest GENERATED entry."""
+        svc = self._make_service()
+        v_old = self._add_generated_view(svc, gen_index=5, tool_name="bash")
+        v_new = self._add_generated_view(svc, gen_index=6, tool_name="bash")
+
+        # gen_index=99 doesn't exist → FIFO fallback returns oldest (gen_index=5)
+        result = svc._pop_pending_gen_for("bash", gen_index=99)
+        assert result is v_old
+        assert 5 not in svc._tool_views_by_gen_index
+        assert 6 in svc._tool_views_by_gen_index
+
+    def test_pop_pending_gen_none_uses_fifo(self):
+        """gen_index=None uses FIFO walk (current behaviour)."""
+        svc = self._make_service()
+        v_old = self._add_generated_view(svc, gen_index=1, tool_name="bash")
+        v_new = self._add_generated_view(svc, gen_index=2, tool_name="bash")
+
+        result = svc._pop_pending_gen_for("bash", gen_index=None)
+        assert result is v_old

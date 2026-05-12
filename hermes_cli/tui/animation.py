@@ -276,7 +276,7 @@ class PulseMixin:
                 self._pulse_stop()
 
         def render(self) -> RenderResult:
-            color = lerp_color("#888888", "#ffbf00", self._pulse_t)
+            color = lerp_color("#888888", "#ffbf00", self._pulse_t)  # il-tok-1-exempt: docstring example only — not production code
             return Text("●", style=f"bold {color}")
     """
 

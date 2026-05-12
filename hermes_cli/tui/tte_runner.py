@@ -182,7 +182,8 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
             # frame_rate=0 path emits 100k+ near-identical ticks.
             tc.frame_rate = max(0, _tc_fr)
     except Exception:
-        _log.debug("tte_runner: skin/gradient apply failed", exc_info=True)
+        # Skin regression most likely; see feedback_skin_design_md_overrides_tcss.md
+        _log.warning("tte_runner: skin/gradient apply failed", exc_info=True)
 
     for frame in effect:
         yield frame
@@ -409,8 +410,9 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
         if tc:
             tc.frame_rate = 0  # disable TTE's internal sleep; producer in cli.py paces via deadline loop
     except Exception:
-        _log.debug("tte_runner.run_effect_inline: skin/gradient apply failed", exc_info=True)
         # skin failure is non-fatal; default TTE colours apply
+        # Skin regression most likely; see feedback_skin_design_md_overrides_tcss.md
+        _log.warning("tte_runner.run_effect_inline: skin/gradient apply failed", exc_info=True)
 
     with effect.terminal_output() as terminal:
         for frame in effect:

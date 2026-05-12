@@ -5,6 +5,7 @@ Three render modes: filled, outline, dissolve. No scipy dependency required.
 """
 from __future__ import annotations
 
+import functools
 import logging
 import threading
 import time
@@ -39,7 +40,7 @@ def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 
 # ── SDF computation ───────────────────────────────────────────────────────────
 
-def _sdf_from_mask(mask: np.ndarray) -> np.ndarray:
+def _sdf_from_mask(mask: np.ndarray, deadline: float | None = None) -> np.ndarray:
     """Signed distance field from binary mask. scipy preferred, fallback numpy."""
     try:
         from scipy.ndimage import distance_transform_edt
@@ -47,9 +48,9 @@ def _sdf_from_mask(mask: np.ndarray) -> np.ndarray:
         inside = distance_transform_edt(mask).astype(np.float32)
         return outside - inside
     except ImportError:  # il-ex-1-exempt: swallow
-        return _dead_reckon_sdf(mask)
+        return _dead_reckon_sdf(mask, deadline=deadline)
 
-def _dead_reckon_sdf(mask: np.ndarray) -> np.ndarray:
+def _dead_reckon_sdf(mask: np.ndarray, deadline: float | None = None) -> np.ndarray:
     """Approximate signed distance transform via iterative numpy roll propagation."""
     h, w = mask.shape
     INF = float(h + w + 1)
@@ -58,6 +59,8 @@ def _dead_reckon_sdf(mask: np.ndarray) -> np.ndarray:
     def _dt(m: np.ndarray) -> np.ndarray:
         d = np.where(m, 0.0, INF).astype(np.float32)
         for _ in range(MAX_ITER):
+            if deadline is not None and time.monotonic() >= deadline:
+                raise TimeoutError("_dead_reckon_sdf exceeded deadline")
             prev_sum = d.sum()
             d = np.minimum(d, np.roll(d,  1, axis=0) + 1)
             d = np.minimum(d, np.roll(d, -1, axis=0) + 1)
@@ -87,14 +90,11 @@ class SDFBaker:
     def bake(self, chars: str) -> None:
         """Blocking. Call from worker thread only."""
         self._start_time = time.monotonic()
+        deadline = self._start_time + self._timeout_s
         try:
             for ch in set(chars):
                 if ch not in self._cache:
-                    # Check timeout between glyph renders
-                    if time.monotonic() - self._start_time > self._timeout_s:
-                        self.failed.set()
-                        return
-                    self._cache[ch] = self._bake_char(ch)
+                    self._cache[ch] = self._bake_char(ch, deadline=deadline)
             self.ready.set()
         except Exception:
             logger.warning("_SDFBaker.bake: glyph baking failed; splash will fall back", exc_info=True)
@@ -103,7 +103,7 @@ class SDFBaker:
     def get(self, ch: str) -> np.ndarray:
         return self._cache[ch]
 
-    def _bake_char(self, ch: str) -> np.ndarray:
+    def _bake_char(self, ch: str, deadline: float | None = None) -> np.ndarray:
         res = self._resolution
         img = Image.new("L", (res, res), 0)
         draw = ImageDraw.Draw(img)
@@ -117,7 +117,7 @@ class SDFBaker:
         draw.text((x, y), ch, fill=255, font=font)
 
         mask = np.array(img) > 127
-        sdf = _sdf_from_mask(mask)
+        sdf = _sdf_from_mask(mask, deadline=deadline)
 
         CLAMP = 20.0
         sdf = np.clip(sdf, -CLAMP, CLAMP) / CLAMP
@@ -158,31 +158,21 @@ def _apply_render_mode(sdf: np.ndarray, mode: str, t: float,
     elif mode == "outline":
         return np.abs(sdf) < outline_w
     else:  # dissolve
-        noise = _noise_grid(sdf.shape[1], sdf.shape[0], t)
+        t_q = round(t * 50) / 50.0
+        noise = _noise_grid(sdf.shape[1], sdf.shape[0], t_q)
         return sdf < (noise * dissolve_spread)
 
-# Module-level noise cache
-_noise_cache: dict[tuple, np.ndarray] = {}
 
-def _noise_grid(w: int, h: int, t: float) -> np.ndarray:
-    """Spatially coherent noise for dissolve effect. Cache-bounded at 200."""
-    t_q = round(t * 50) / 50.0
-    key = (w, h, t_q)
-    if key in _noise_cache:
-        return _noise_cache[key]
-
+@functools.lru_cache(maxsize=200)
+def _noise_grid(w: int, h: int, t_q: float) -> np.ndarray:
+    """Spatially coherent noise for dissolve effect. Thread-safe via lru_cache."""
     xs = np.linspace(0, 1, w, dtype=np.float32)
     ys = np.linspace(0, 1, h, dtype=np.float32)
     xx, yy = np.meshgrid(xs, ys)
-
     n = np.sin(xx * 6.28 * 2 + t_q * 2.1) * np.cos(yy * 6.28 * 3 + t_q * 1.7)
     n += np.sin(xx * 6.28 * 5 + t_q * 3.3) * np.cos(yy * 6.28 * 4 + t_q * 2.9) * 0.5
     n += np.sin(xx * 6.28 * 9 + t_q * 5.1) * np.cos(yy * 6.28 * 7 + t_q * 4.3) * 0.25
     n /= 1.75
-
-    _noise_cache[key] = n
-    if len(_noise_cache) > 200:
-        _noise_cache.pop(next(iter(_noise_cache)))
     return n
 
 def _mask_to_canvas(mask: np.ndarray, dot_w: int, dot_h: int) -> str:

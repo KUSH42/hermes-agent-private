@@ -35,5 +35,6 @@ class CrossfadeEngine:
             return self.engine_b.next_frame(params)
         fa = self.engine_a.next_frame(params)
         fb = self.engine_b.next_frame(params)
+        heat = 2.0 * self.progress - 1.0  # maps [0,1] → [-1,1]; heat=-1 → all a, heat=1 → all b
         self.progress = min(1.0, self.progress + self.speed)
-        return _layer_frames(fa, fb, "overlay")
+        return _layer_frames(fa, fb, "dissolve", heat=heat)

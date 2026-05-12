@@ -16,7 +16,7 @@ from ._footer import (
     FooterPane,
 )
 from ._completion import _ToolPanelCompletionMixin, _DISCOVERY_SHOWN_CATEGORIES
-from ._actions import _ToolPanelActionsMixin
+from ._actions import _ToolPanelActionsMixin, _ToolPanelKindMixin
 from ._core import ToolPanel
 from ._child import ChildPanel
 from .layout_resolver import DensityTier
@@ -40,6 +40,7 @@ __all__ = [
     "_artifact_icon",
     "_ToolPanelCompletionMixin",
     "_ToolPanelActionsMixin",
+    "_ToolPanelKindMixin",
     "_DISCOVERY_SHOWN_CATEGORIES",
     "DensityTier",
 ]

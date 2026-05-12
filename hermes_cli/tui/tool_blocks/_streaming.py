@@ -51,6 +51,25 @@ from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 
 _FLUSH_MAX_RETRIES = 32
 
+# TB-H1: module-level map from RendererKind (widget-local enum) to ResultKind
+# (service-layer enum) for set_user_kind_override.  PLAIN→TEXT (plain fallback).
+# Populated lazily on first use to avoid circular imports at module load time.
+_RENDERER_KIND_TO_RESULT_KIND: "dict" = {}
+
+
+def _ensure_renderer_kind_map() -> None:
+    """Populate _RENDERER_KIND_TO_RESULT_KIND on first call."""
+    global _RENDERER_KIND_TO_RESULT_KIND
+    if not _RENDERER_KIND_TO_RESULT_KIND:
+        from hermes_cli.tui.body_renderers import RendererKind as _RK
+        from hermes_cli.tui.tool_payload import ResultKind as _ResK
+        _RENDERER_KIND_TO_RESULT_KIND = {
+            _RK.DIFF:  _ResK.DIFF,
+            _RK.CODE:  _ResK.CODE,
+            _RK.PLAIN: _ResK.TEXT,
+        }
+
+
 # SK-1: pre-first-chunk skeleton row constants
 # B3: delay configurable via env var; 0 disables skeleton entirely.
 try:
@@ -671,11 +690,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         try:
             from hermes_cli.tui.body_renderers._grammar import SkinColors
             colors = SkinColors.from_app(self.app) if self.app is not None else None
-        except Exception:  # il-ex-1-exempt: logged via inline getLogger().debug with exc_info=True
-            import logging as _logging
-            _logging.getLogger(__name__).debug(
-                "streaming microcopy: SkinColors.from_app failed", exc_info=True
-            )
+        except Exception:
+            logger.debug("streaming microcopy: SkinColors.from_app failed", exc_info=True)
             colors = None
         text = microcopy_line(
             spec, state,
@@ -969,6 +985,12 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     # ------------------------------------------------------------------
 
     def _do_cycle_kind(self) -> None:
+        # TB-H1: wire cycle to view-state so KO-2 override path fires.
+        panel = getattr(self, "parent", None)
+        panel = getattr(panel, "parent", None) if panel is not None else None
+        view = getattr(panel, "_view_state", None) if panel is not None else None
+
+        # Cycle the widget-local kind mirror.
         kinds = list(RendererKind)
         if self._kind_override is None:
             next_kind = kinds[0]
@@ -976,43 +998,50 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             idx = kinds.index(self._kind_override)
             next_kind = kinds[(idx + 1) % len(kinds)]
         self._kind_override = next_kind
-        if self.is_attached:
+
+        if view is None:
+            # No view state (e.g. unit test without parent); update chip only.
+            if getattr(self, "is_attached", False):
+                self.post_message(KindOverrideChanged(
+                    override=next_kind,
+                    cycle_callback=self._do_cycle_kind,
+                ))
+            return
+
+        # Write through to view state via service helper.
+        _ensure_renderer_kind_map()
+        result_kind = _RENDERER_KIND_TO_RESULT_KIND.get(next_kind)
+        from hermes_cli.tui.services.tools import set_user_kind_override
+        set_user_kind_override(view, result_kind, source_widget=self)
+
+        # Trigger renderer swap so body re-renders immediately.
+        if panel is not None and hasattr(panel, "_maybe_swap_renderer"):
+            # Build a ToolPayload from current block content (same pattern as
+            # _auto_renderer_kind) so pick_renderer receives a real payload.
+            # view.kind is ClassificationResult | None; _maybe_swap_renderer
+            # handles None by routing to FallbackRenderer.
+            try:
+                from hermes_cli.tui.tool_payload import ToolPayload as _TP
+                from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS as _EMPTY
+                _output_raw = self.copy_content()
+                _tp_payload = _TP(
+                    tool_name=self._tool_name,
+                    category=self._category,
+                    args=self._tool_input or {},
+                    input_display=None,
+                    output_raw=_output_raw,
+                    line_count=len(self._all_plain),
+                )
+                _cls_result = view.kind if view.kind is not None else _EMPTY
+                panel._maybe_swap_renderer(_cls_result, _tp_payload)
+            except Exception:
+                logger.debug("_do_cycle_kind: _maybe_swap_renderer failed", exc_info=True)
+
+        if getattr(self, "is_attached", False):
             self.post_message(KindOverrideChanged(
                 override=next_kind,
                 cycle_callback=self._do_cycle_kind,
             ))
-
-    def action_cycle_kind(self) -> None:
-        self._do_cycle_kind()
-
-    def action_kind_revert(self) -> None:
-        if self._kind_override is None:
-            if self.is_attached:
-                try:
-                    from hermes_cli.tui.services import feedback as _fb
-                    self.app.feedback.flash(
-                        "hint-bar", "no override",
-                        duration=1.0,
-                        priority=_fb.LOW,
-                        key=_fb.HINT_KEY_DENSITY_CHANGE,
-                    )
-                except Exception:
-                    logger.debug("kind-revert flash (no override) failed", exc_info=True)
-            return
-        self._kind_override = None
-        auto_kind = self._auto_renderer_kind()
-        if self.is_attached:
-            self.post_message(KindOverrideChanged(override=None, cycle_callback=None))
-            try:
-                from hermes_cli.tui.services import feedback as _fb
-                self.app.feedback.flash(
-                    "hint-bar", f"kind: auto ({auto_kind.value.lower()})",
-                    duration=1.2,
-                    priority=_fb.LOW,
-                    key=_fb.HINT_KEY_DENSITY_CHANGE,
-                )
-            except Exception:
-                logger.debug("kind-revert flash (auto) failed", exc_info=True)
 
     def _auto_renderer_kind(self) -> RendererKind:
         """Return the renderer kind the classifier would choose without an override."""

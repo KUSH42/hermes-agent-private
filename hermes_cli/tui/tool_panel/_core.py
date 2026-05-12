@@ -19,7 +19,7 @@ from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Static
 
-from ._actions import _ToolPanelActionsMixin
+from ._actions import _ToolPanelActionsMixin, _ToolPanelKindMixin
 from ._completion import _ToolPanelCompletionMixin
 from ._footer import (
     BodyPane,
@@ -130,7 +130,7 @@ def density_flash_text(
     return _map.get(new_tier, "")
 
 
-class ToolPanel(_ToolPanelActionsMixin, _ToolPanelCompletionMixin, Widget):
+class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletionMixin, Widget):
     """Unified tool-call display container — binary collapse.
 
     Completion event:

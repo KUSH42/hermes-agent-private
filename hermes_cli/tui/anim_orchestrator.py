@@ -62,6 +62,7 @@ class AnimOrchestrator:
         self._sdf_crossfade: object | None = None
         self._sdf_baker_was_ready: bool = False
         self._sdf_permanently_failed: bool = False
+        self._sdf_failure_reason: str | None = None
 
         # Carousel state
         self._carousel_engines: list[str] = []
@@ -197,6 +198,11 @@ class AnimOrchestrator:
                 self._sdf_engine.on_mount(self._overlay)  # type: ignore[arg-type]
 
         return self._sdf_engine  # type: ignore[return-value]
+
+    def reset_sdf_failure(self) -> None:
+        """Allow SDF re-attempt after user-visible remediation (skin reload, font install)."""
+        self._sdf_permanently_failed = False
+        self._sdf_failure_reason = None
 
     # ── Carousel ───────────────────────────────────────────────────────────
 

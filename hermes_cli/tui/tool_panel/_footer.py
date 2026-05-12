@@ -184,11 +184,8 @@ class BodyPane(Widget):
                     density=DensityTier.DEFAULT,
                 )
                 self._renderer = renderer_cls(_payload, _STREAMING_EMPTY_CLS)
-            except Exception:  # il-ex-1-exempt: logged via inline getLogger().debug with exc_info=True
-                import logging
-                logging.getLogger(__name__).debug(
-                    "BodyPane renderer init failed for %r", category, exc_info=True
-                )
+            except Exception:
+                _log.debug("BodyPane renderer init failed for %r", category, exc_info=True)
                 from hermes_cli.tui.body_renderers.streaming import PlainBodyRenderer
                 self._renderer = PlainBodyRenderer()
                 self._renderer_degraded = True

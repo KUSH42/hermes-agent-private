@@ -339,6 +339,15 @@ class _ToolPanelCompletionMixin:
             phase = view.state if view is not None else ToolCallState.COMPLETING
             density = view.density if view is not None else DensityTier.DEFAULT
 
+            # TB-M1: stamp view.kind so density-driven re-dispatch reads the real
+            # ClassificationResult, not a synthetic empty one.  Guard _watchers
+            # for test stubs (SimpleNamespace) that don't have that attribute.
+            if view is not None and hasattr(view, "_watchers"):
+                from hermes_cli.tui.services.tools import set_axis as _set_axis
+                _set_axis(view, "kind", result)
+            elif view is not None:
+                view.kind = result  # type: ignore[attr-defined]
+
             renderer_cls = pick_renderer(
                 result, payload,
                 phase=phase, density=density,
@@ -346,7 +355,7 @@ class _ToolPanelCompletionMixin:
             )
             # TBC-2: if renderer_cls previously failed build_widget on this block,
             # skip it and use FallbackRenderer directly.
-            if view is not None and renderer_cls in view.failed_renderer_classes:
+            if view is not None and renderer_cls in getattr(view, "failed_renderer_classes", frozenset()):
                 renderer_cls = FallbackRenderer
             # When override is set and pick_renderer returns Fallback, that IS
             # the user's choice — swap to it. When override is None and

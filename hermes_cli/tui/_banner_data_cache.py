@@ -30,9 +30,11 @@ _DEFAULT_TTL = 24 * 60 * 60  # seconds
 
 _refresh_started = threading.Event()
 
+from hermes_cli.tui._env import is_truthy_env
+
 
 def is_cache_disabled() -> bool:
-    return os.environ.get("HERMES_NO_CACHE", "") not in ("", "0")
+    return is_truthy_env("HERMES_NO_CACHE")
 
 
 def banner_data_cache_dir() -> Path:
@@ -108,27 +110,35 @@ def gc_banner_data_cache() -> None:
 
 
 def _do_refresh() -> None:
+    _completed = False
     try:
-        from model_tools import check_tool_availability
-        _, unavailable_toolsets = check_tool_availability(quiet=True)
+        try:
+            from model_tools import check_tool_availability
+            _, unavailable_toolsets = check_tool_availability(quiet=True)
+        except Exception:
+            _log.exception("_do_refresh: check_tool_availability failed")
+            unavailable_toolsets = []
+        try:
+            from tools.mcp_tool import get_mcp_status
+            mcp_status = get_mcp_status()
+        except Exception:
+            # EH-OK: MCP status is cosmetic; cache write continues with empty list
+            _log.debug("_do_refresh: get_mcp_status failed", exc_info=True)
+            mcp_status = []
+        try:
+            from hermes_cli.banner import get_available_skills
+            skills_by_category = get_available_skills()
+        except Exception:
+            _log.exception("_do_refresh: get_available_skills failed")
+            skills_by_category = {}
+        save_banner_data(unavailable_toolsets, mcp_status, skills_by_category)
+        gc_banner_data_cache()
+        _completed = True
     except Exception:
-        _log.exception("_do_refresh: check_tool_availability failed")
-        unavailable_toolsets = []
-    try:
-        from tools.mcp_tool import get_mcp_status
-        mcp_status = get_mcp_status()
-    except Exception:
-        # EH-OK: MCP status is cosmetic; cache write continues with empty list
-        _log.debug("_do_refresh: get_mcp_status failed", exc_info=True)
-        mcp_status = []
-    try:
-        from hermes_cli.banner import get_available_skills
-        skills_by_category = get_available_skills()
-    except Exception:
-        _log.exception("_do_refresh: get_available_skills failed")
-        skills_by_category = {}
-    save_banner_data(unavailable_toolsets, mcp_status, skills_by_category)
-    gc_banner_data_cache()
+        _log.exception("_do_refresh: unexpected crash")
+    finally:
+        if not _completed:
+            _refresh_started.clear()  # allow retry
 
 
 def schedule_refresh() -> None:
@@ -145,3 +155,12 @@ def schedule_refresh() -> None:
         name="hermes-banner-data-refresh",
     )
     t.start()
+
+
+def reset_refresh_flag() -> None:
+    """Allow schedule_refresh to re-fire after a manual cache wipe.
+
+    Clears the _refresh_started Event so the next call to schedule_refresh
+    will spawn a new daemon thread.
+    """
+    _refresh_started.clear()

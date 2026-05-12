@@ -86,10 +86,13 @@ class TTEWidget(Widget):
                 if _sleep > 0:
                     time.sleep(_sleep)
         except Exception:
-            _log.debug("TTEWidget animation error", exc_info=True)
+            _log.warning("TTEWidget animation error", exc_info=True)
         finally:
             if self.is_mounted:
-                self.app.call_from_thread(self.remove_class, "active")
+                try:
+                    self.app.call_from_thread(self.remove_class, "active")
+                except Exception:
+                    _log.debug("tte active-class cleanup failed", exc_info=True)
             if done_event is not None:
                 done_event.set()
 
