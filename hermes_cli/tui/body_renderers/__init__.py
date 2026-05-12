@@ -222,6 +222,13 @@ def pick_renderer(
     # walk REGISTRY for specialized renderer; fall through to Fallback for
     # TEXT/EMPTY (intentional) or unmatched kinds.
     if user_kind_override is not None:
+        # KO-C: stamp the incoming cls_result so all downstream renderers (including
+        # FallbackRenderer for TEXT/EMPTY overrides) see _user_forced=True regardless
+        # of which return arm fires.
+        try:
+            object.__setattr__(cls_result, "_user_forced", True)
+        except AttributeError:
+            pass  # frozen dataclass enforcement or already-set; stamp is best-effort
         cls_eff = ClassificationResult(
             kind=user_kind_override,
             confidence=1.0,
