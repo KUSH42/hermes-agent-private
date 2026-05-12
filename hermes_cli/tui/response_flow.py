@@ -958,6 +958,11 @@ class ResponseFlowEngine:
         and rewrite the prose log via clear+rewrite (Textual's RichLog.write
         renders Text into Strip segments, so mutating _log_texts[i] in place is
         not visible — only clear+rewrite updates the displayed content).
+
+        CONSTRAINT: This method replays all entries via write_with_source. Lines
+        originally written via write_inline (ImageSpan lines) will lose their
+        inline images on rewrite. Callers MUST NOT route inline-image lines
+        through this method. See response_flow.py:1698-1701 for the audit rationale.
         """
         if logical_index < len(self._log_texts):
             self._log_texts[logical_index] = new_text

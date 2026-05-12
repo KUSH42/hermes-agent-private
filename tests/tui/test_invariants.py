@@ -3528,3 +3528,53 @@ class TestILEX3Gate:
             "        x = 1\n"
         )
         assert _ast_walk_workers(root=tmp_path) == []
+
+
+class TestCRLClearContract:
+    def test_clear_resets_all_five_fields(self):
+        """ILCRL-1: CopyableRichLog.clear must reset _plain_lines, _line_links,
+        _plain_replay_index, _source_ops, _rendered_max_width.
+        Memory: feedback_copyable_rich_log_clear.md.
+        """
+        import inspect
+        from hermes_cli.tui.widgets.renderers import CopyableRichLog
+        src = inspect.getsource(CopyableRichLog.clear)
+        for field in ("_plain_lines", "_line_links", "_plain_replay_index",
+                      "_source_ops", "_rendered_max_width"):
+            assert field in src, f"clear() does not reset {field}"
+
+
+# ILFALLBACK-1 (completion): FallbackRenderer calls in _completion.py must not use raw ClassificationResult literals
+# ---------------------------------------------------------------------------
+
+class TestILFallback1Completion:
+    """ILFALLBACK-1 extended: _completion.py must not construct FallbackRenderer with a bare
+    ClassificationResult literal (the _dummy_cls anti-pattern removed by SWAP-2).
+    All FallbackRenderer calls must receive cls_result via dataclasses.replace() or
+    an existing variable — never a direct ClassificationResult(...) literal inline.
+    """
+
+    def test_ilfallback_1_completion_no_dummy_cls(self):
+        """AST walk of _completion.py: no FallbackRenderer(...) uses a raw ClassificationResult(...) literal."""
+        src = (_REPO_ROOT / "hermes_cli" / "tui" / "tool_panel" / "_completion.py").read_text()
+        tree = ast.parse(src)
+        violations = []
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute))):
+                continue
+            func_name = node.func.id if isinstance(node.func, ast.Name) else node.func.attr
+            if func_name != "FallbackRenderer":
+                continue
+            # Check all positional + keyword args for a direct ClassificationResult(...) call
+            all_args = list(node.args) + [kw.value for kw in node.keywords]
+            for arg in all_args:
+                if isinstance(arg, ast.Call):
+                    arg_name = arg.func.id if isinstance(arg.func, ast.Name) else (
+                        arg.func.attr if isinstance(arg.func, ast.Attribute) else ""
+                    )
+                    if arg_name == "ClassificationResult":
+                        violations.append(node.lineno)
+        assert violations == [], (
+            f"_completion.py: FallbackRenderer at line(s) {violations} uses raw ClassificationResult literal "
+            "(SWAP-2: use dataclasses.replace(cls_result, ...) instead)"
+        )

@@ -26,6 +26,21 @@ class PartialJSONCodeExtractor:
         self._escape_next = False
         self._unicode_buf = ""
 
+    def reset(self) -> None:
+        """Reset incremental parse state. Safe to call mid-stream.
+
+        Resets _buf, _state, _escape_next, _unicode_buf to their __init__
+        values. Does NOT reset _field or _seek_needle — those are
+        construction-time constants.
+
+        Used by WriteFileBlock.reset_partial_state() when a new file path is
+        adopted before the previous extraction reached end-of-string.
+        """
+        self._buf = ""
+        self._state = "seek"
+        self._escape_next = False
+        self._unicode_buf = ""
+
     def feed(self, chunk: str) -> str:
         """Append chunk, return any newly-decoded field characters."""
         if self._state == "done":

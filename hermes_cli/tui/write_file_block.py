@@ -160,7 +160,7 @@ class WriteFileBlock(StreamingToolBlock):
         self._line_scratch = ""
         self._content_lines.clear()
         self._pre_mount_chunks.clear()
-        if self._extractor is not None and hasattr(self._extractor, "reset"):
+        if self._extractor is not None:
             try:
                 self._extractor.reset()
             except Exception:
