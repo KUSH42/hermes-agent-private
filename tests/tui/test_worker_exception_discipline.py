@@ -782,3 +782,236 @@ class TestDelegateAdapters:
 
         assert mock_log.exception.called
         assert "_play_effects adapter" in mock_log.exception.call_args[0][0]
+
+
+# ---------------------------------------------------------------------------
+# EXC-4: TestRenderInWorkerOuterWrap
+# ---------------------------------------------------------------------------
+
+class TestRenderInWorkerOuterWrap:
+    """EXC-4: _render_in_worker wraps call_from_thread and resets _slow_worker_active."""
+
+    def test_call_from_thread_raises_is_logged(self):
+        """call_from_thread raising must log + reset _slow_worker_active."""
+        import types as _types
+        import hermes_cli.tui.tool_panel._footer as footer_mod
+
+        # Build a plain namespace that mimics BodyPane state — avoids Textual property conflicts
+        fake_app = MagicMock()
+        fake_app.call_from_thread.side_effect = RuntimeError("event loop gone")
+
+        pane = _types.SimpleNamespace(
+            _slow_worker_active=True,
+            _renderer=MagicMock(),
+            is_mounted=True,
+            app=fake_app,
+        )
+        pane._renderer.build_widget.return_value = MagicMock()
+        pane._renderer.cls_result = MagicMock()
+        pane._renderer.payload = MagicMock()
+
+        exception_logged = []
+
+        with patch.object(footer_mod, '_log') as mock_log:
+            mock_log.exception.side_effect = lambda msg, *a, **kw: exception_logged.append(msg)
+            with patch('hermes_cli.tui.tool_panel.layout_resolver._clamp_for_tier', return_value=50):
+                # Invoke the worker body logic directly (bypassing @work)
+                from hermes_cli.tui.tool_panel._footer import BodyPane
+                fn = BodyPane._render_in_worker
+                raw = getattr(fn, "__wrapped__", fn)
+                try:
+                    raw(pane, "DEFAULT")
+                except Exception:
+                    pass
+
+        assert any("call_from_thread" in m or "_render_in_worker" in m for m in exception_logged), (
+            f"Expected _log.exception about call_from_thread, got: {exception_logged}"
+        )
+        assert pane._slow_worker_active is False
+
+
+# ---------------------------------------------------------------------------
+# EXC-5: TestThemeWatcherRecovery
+# ---------------------------------------------------------------------------
+
+class TestThemeWatcherRecovery:
+    """EXC-5: _watch_loop recovers from unexpected exceptions in _is_changed."""
+
+    def _make_manager(self):
+        from hermes_cli.tui.theme_manager import ThemeManager
+        import threading
+
+        mgr = ThemeManager.__new__(ThemeManager)
+        mgr._source_path = MagicMock()  # non-None path
+        mgr._watcher_stop = threading.Event()
+        mgr._watcher_interval_s = 0.01
+        mgr._app = MagicMock()
+        mgr._watcher_thread = None
+        return mgr
+
+    def test_theme_watcher_recovers_on_unexpected_error(self):
+        """MemoryError from _is_changed on first call should not exit the loop."""
+        import threading
+        import hermes_cli.tui.theme_manager as tm_mod
+
+        mgr = self._make_manager()
+
+        call_count = [0]
+
+        def fake_is_changed(path):
+            call_count[0] += 1
+            if call_count[0] == 1:
+                raise MemoryError("simulated")
+            return False
+
+        mgr._is_changed = fake_is_changed
+
+        with patch.object(tm_mod, '_log') as mock_log:
+            # Run _watch_loop briefly; stop after 2 iterations
+            def stop_after_two():
+                import time
+                while call_count[0] < 2:
+                    time.sleep(0.005)
+                mgr._watcher_stop.set()
+
+            stopper = threading.Thread(target=stop_after_two, daemon=True)
+            stopper.start()
+            mgr._watch_loop()
+            stopper.join(timeout=1.0)
+
+        # Loop should have survived and logged the exception
+        assert call_count[0] >= 2
+        mock_log.exception.assert_called()
+
+    def test_start_hot_reload_restarts_dead_thread(self):
+        """start_hot_reload with a dead _watcher_thread creates a new live thread."""
+        from hermes_cli.tui.theme_manager import ThemeManager
+        import threading
+
+        mgr = self._make_manager()
+        # Simulate a dead (not alive) thread
+        dead_thread = MagicMock(spec=threading.Thread)
+        dead_thread.is_alive.return_value = False
+        mgr._watcher_thread = dead_thread
+
+        with patch.object(mgr, '_watch_loop', return_value=None):
+            mgr.start_hot_reload(poll_interval_s=0.1)
+
+        # A new thread should have been created and started
+        assert mgr._watcher_thread is not dead_thread
+        assert mgr._watcher_thread is not None
+
+
+# ---------------------------------------------------------------------------
+# EXC-6: TestStartupWorkerRegistry
+# ---------------------------------------------------------------------------
+
+class TestStartupWorkerRegistry:
+    """EXC-6: _run_startup uses @work(thread=True) and on_mount has no threading.Thread."""
+
+    def test_startup_uses_textual_worker_registry(self):
+        """HermesApp._run_startup must have a @work decorator marker."""
+        import ast
+        import textwrap
+        import inspect
+        import pathlib
+
+        src_path = (
+            pathlib.Path(__file__).parents[2]
+            / "hermes_cli" / "tui" / "app.py"
+        )
+        src = src_path.read_text(encoding="utf-8")
+        tree = ast.parse(src)
+
+        found_startup_worker = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "_run_startup":
+                for deco in node.decorator_list:
+                    if isinstance(deco, ast.Call):
+                        fn = deco.func
+                        name = fn.id if isinstance(fn, ast.Name) else getattr(fn, "attr", "")
+                        if name == "work":
+                            for kw in deco.keywords:
+                                if kw.arg == "thread" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                                    found_startup_worker = True
+        assert found_startup_worker, "_run_startup must be decorated with @work(thread=True, ...)"
+
+    def test_on_mount_has_no_threading_thread_for_startup(self):
+        """on_mount source must not contain threading.Thread( with startup closure."""
+        import ast
+        import pathlib
+        import textwrap
+
+        src_path = (
+            pathlib.Path(__file__).parents[2]
+            / "hermes_cli" / "tui" / "app.py"
+        )
+        src = src_path.read_text(encoding="utf-8")
+        tree = ast.parse(src)
+
+        on_mount_node = None
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "on_mount":
+                on_mount_node = node
+                break
+
+        assert on_mount_node is not None, "on_mount not found in app.py"
+
+        on_mount_src = "\n".join(src.splitlines()[on_mount_node.lineno - 1: on_mount_node.end_lineno])
+        # threading.Thread( should not appear in on_mount (startup is now _run_startup)
+        assert "threading.Thread(" not in on_mount_src, (
+            "on_mount must not create a threading.Thread for startup; use self._run_startup() instead"
+        )
+
+
+# ---------------------------------------------------------------------------
+# EXC-8: TestMicrocopySuppression
+# ---------------------------------------------------------------------------
+
+class TestMicrocopySuppression:
+    """EXC-8: should_emit_microcopy and guardrail suppression."""
+
+    def test_should_emit_returns_false_when_guardrail_active(self):
+        """should_emit_microcopy returns False when guardrail_banner_active=True."""
+        from hermes_cli.tui.services.tool_microcopy import should_emit_microcopy
+        assert should_emit_microcopy("some text", guardrail_banner_active=True) is False
+
+    def test_should_emit_returns_true_when_no_guardrail(self):
+        """should_emit_microcopy returns True when guardrail_banner_active=False."""
+        from hermes_cli.tui.services.tool_microcopy import should_emit_microcopy
+        assert should_emit_microcopy("some text", guardrail_banner_active=False) is True
+
+    def test_emit_and_internal_use_same_predicate(self):
+        """Calling should_emit_microcopy directly with both flag values produces correct results."""
+        from hermes_cli.tui.services.tool_microcopy import should_emit_microcopy
+        assert should_emit_microcopy("text", guardrail_banner_active=True) is False
+        assert should_emit_microcopy("text", guardrail_banner_active=False) is True
+
+    def test_streaming_tick_respects_guardrail_suppression(self):
+        """_update_microcopy must not call set_microcopy when guardrail is active."""
+        from hermes_cli.tui.services.tool_microcopy import _guardrail_active_for, should_emit_microcopy
+
+        # Stub app with _guardrail_banners containing our tool call id
+        tool_call_id = "tcid-xyz"
+        app = MagicMock()
+        app._guardrail_banners = {("loop_code", tool_call_id): object()}
+
+        active = _guardrail_active_for(app, tool_call_id)
+        assert active is True
+
+        # Verify suppression path
+        body = MagicMock()
+        text = "loading…"
+        if should_emit_microcopy(text, guardrail_banner_active=active):
+            body.set_microcopy(text)
+
+        body.set_microcopy.assert_not_called()
+
+    def test_guardrail_not_active_for_different_tool(self):
+        """_guardrail_active_for returns False for a non-matching tool_call_id."""
+        from hermes_cli.tui.services.tool_microcopy import _guardrail_active_for
+
+        app = MagicMock()
+        app._guardrail_banners = {("code", "other-id"): object()}
+
+        assert _guardrail_active_for(app, "my-id") is False

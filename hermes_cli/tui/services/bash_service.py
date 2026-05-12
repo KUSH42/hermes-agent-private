@@ -75,38 +75,44 @@ class BashService(AppService):
 
         _extracted_cwd: str | None = None
         try:
-            self._proc = subprocess.Popen(  # allow-sync-io: long-lived Popen in @work(thread=True, group='bash'), off event loop
-                ["sh", "-c", wrapped],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                start_new_session=True,  # own process group → killpg works
-                cwd=self._bash_cwd,      # CWD-2c: persistent CWD
-            )
-            # CWD-2d: strip the sentinel line from display; capture the CWD it carries
-            for line in self._proc.stdout:
-                raw = line.rstrip("\n")
-                if raw.startswith(_CWD_SENTINEL):
-                    _extracted_cwd = raw[len(_CWD_SENTINEL):]
-                    continue  # do NOT push sentinel to display
-                self.app.call_from_thread(block.push_line, raw)
-            self._proc.wait()
-            exit_code = self._proc.returncode
-        except FileNotFoundError:  # il-ex-1-exempt: swallow
-            self.app.call_from_thread(block.push_line, "[error] sh not found")
-        except Exception as exc:
-            _log.debug("BashService._exec_sync: unexpected error: %s", exc, exc_info=True)
-            self.app.call_from_thread(block.push_line, f"[error] {exc}")
-        finally:
-            self._proc = None
+            try:
+                self._proc = subprocess.Popen(  # allow-sync-io: long-lived Popen in @work(thread=True, group='bash'), off event loop
+                    ["sh", "-c", wrapped],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    start_new_session=True,  # own process group → killpg works
+                    cwd=self._bash_cwd,      # CWD-2c: persistent CWD
+                )
+                # CWD-2d: strip the sentinel line from display; capture the CWD it carries
+                for line in self._proc.stdout:
+                    raw = line.rstrip("\n")
+                    if raw.startswith(_CWD_SENTINEL):
+                        _extracted_cwd = raw[len(_CWD_SENTINEL):]
+                        continue  # do NOT push sentinel to display
+                    self.app.call_from_thread(block.push_line, raw)
+                self._proc.wait()
+                exit_code = self._proc.returncode
+            except FileNotFoundError:  # il-ex-1-exempt: swallow
+                self.app.call_from_thread(block.push_line, "[error] sh not found")
+            except Exception as exc:
+                _log.debug("BashService._exec_sync: unexpected error: %s", exc, exc_info=True)
+                self.app.call_from_thread(block.push_line, f"[error] {exc}")
+            finally:
+                self._proc = None
 
-        elapsed = _time.monotonic() - start
-        # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
-        self.app.call_from_thread(
-            self._finalize, block, exit_code, elapsed, _extracted_cwd
-        )
+            elapsed = _time.monotonic() - start
+            # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
+            try:
+                self.app.call_from_thread(
+                    self._finalize, block, exit_code, elapsed, _extracted_cwd
+                )
+            except Exception:
+                _log.exception("BashService._exec_sync: call_from_thread(_finalize) failed")
+        finally:
+            self._running = False
 
     def _finalize(
         self,
@@ -115,8 +121,11 @@ class BashService(AppService):
         elapsed: float,
         new_cwd: str | None = None,
     ) -> None:
-        """Called on event loop via call_from_thread. Clears state + marks block done."""
-        self._running = False
+        """Called on event loop via call_from_thread. Clears state + marks block done.
+
+        Note: self._running is reset by the _exec_sync finally block (not here),
+        so the flag is always cleared even if call_from_thread fails.
+        """
         if new_cwd:
             self._bash_cwd = new_cwd
             self.app.status_cwd = new_cwd  # reactive → triggers StatusBar refresh

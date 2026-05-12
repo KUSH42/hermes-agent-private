@@ -362,22 +362,24 @@ class VirtualCompletionList(ScrollView, can_focus=True):
             self._maybe_schedule_auto_close()
 
     def watch_highlighted(self, idx: int) -> None:
+        if not self.is_mounted:
+            return
         if idx < 0:
-            self.app.highlighted_candidate = None
+            try:
+                self.app.highlighted_candidate = None
+            except Exception:
+                _log.debug("watch_highlighted: app reactive unavailable (idx<0)", exc_info=True)
             return
         self.scroll_to_region(
             Region(0, idx, max(self.size.width, 1), 1),
             animate=False,  # load-bearing: animation per keypress = frame drops
         )
         self.refresh()
-        # Publish the selected candidate so PreviewPanel picks it up via the
-        # HermesApp.highlighted_candidate watcher.  Polymorphic: only the
-        # PathCandidate branch actually triggers preview load; SlashCandidate
-        # hits the isinstance guard in the watcher and clears the panel.
-        if 0 <= idx < len(self.items):
-            self.app.highlighted_candidate = self.items[idx]
-        else:
-            self.app.highlighted_candidate = None
+        candidate = self.items[idx] if 0 <= idx < len(self.items) else None
+        try:
+            self.app.highlighted_candidate = candidate
+        except Exception:
+            _log.debug("watch_highlighted: app reactive unavailable", exc_info=True)
 
     # -------------------------------------------------------------------------
     # Rendering
