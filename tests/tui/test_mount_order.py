@@ -342,7 +342,7 @@ async def test_thinking_widget_activates_without_layout_shift():
         assert isinstance(children[-2], LiveLineWidget), (
             f"Second-to-last must still be LiveLineWidget, got {type(children[-2])}"
         )
-        # LiveLineWidget stays immediately above the thinking sentinel.
+        # LiveLineWidget is before ThinkingWidget
         ll = output.live_line
         i = children.index
         assert i(ll) < i(tw), (

@@ -253,10 +253,10 @@ class TestH5OutputPanelDuoInvariant:
         live_line = MagicMock(spec=LiveLineWidget)
 
         def _query_one(cls):
-            if cls is ThinkingWidget:
-                return thinking
             if cls is LiveLineWidget:
                 return live_line
+            if cls is ThinkingWidget:
+                return thinking
             raise NoMatches()
 
         panel.query_one = _query_one
@@ -284,6 +284,27 @@ class TestH5OutputPanelDuoInvariant:
 
         result = panel._live_anchor()
         assert result is live_line
+
+    def test_live_anchor_falls_back_to_thinking_widget(self):
+        """_live_anchor() falls back to ThinkingWidget when LiveLineWidget missing."""
+        from hermes_cli.tui.widgets import OutputPanel
+        from hermes_cli.tui.widgets.thinking import ThinkingWidget
+        from hermes_cli.tui.widgets import LiveLineWidget
+
+        panel = OutputPanel.__new__(OutputPanel)
+        thinking = MagicMock(spec=ThinkingWidget)
+
+        def _query_one(cls):
+            if cls is LiveLineWidget:
+                raise NoMatches()
+            if cls is ThinkingWidget:
+                return thinking
+            raise NoMatches()
+
+        panel.query_one = _query_one
+
+        result = panel._live_anchor()
+        assert result is thinking
 
 
 # ---------------------------------------------------------------------------
