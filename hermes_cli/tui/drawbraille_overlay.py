@@ -1088,6 +1088,7 @@ class DrawbrailleOverlay(Static):
                 )
                 self._failsafe_disable = True
             return
+        self._engine_failure_count = 0  # success: reset cumulative count
         params.t += params.dt
 
         # External trail for stateless engines (delegated to orchestrator)

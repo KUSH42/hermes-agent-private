@@ -235,6 +235,7 @@ class AnimationClock:
                     self._sub_names.pop(sub_id, None)
                     self._subscriber_failures.pop(sub_id, None)
                 continue
+            self._subscriber_failures.pop(sub_id, None)  # success: clear accumulated failures
             _s_ms = (_t.perf_counter() - _s0) * 1000
             if _s_ms > slowest_ms:
                 slowest_ms = _s_ms
