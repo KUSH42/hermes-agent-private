@@ -537,6 +537,46 @@ def fill_skin(skin_path: Path, defaults: dict[str, "str | VarSpec"]) -> int:
     return added
 
 
+# Keys in COMPONENT_VAR_DEFAULTS that have no TCSS $var: literal by design.
+# These are injected at runtime via get_css_variables() from COMPONENT_VAR_DEFAULTS
+# but the TCSS declaration is a no-op (SKIN-3 deletes the misleading decls).
+_PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
+    "nameplate-idle-color",
+    "nameplate-active-color",
+})
+
+
+def _check_drift() -> list[str]:
+    """Return a list of drift descriptions, or [] if everything is in sync.
+
+    Compares each hex key in COMPONENT_VAR_DEFAULTS against its $var: literal
+    value in hermes.tcss. Keys in _NON_HEX_COMPONENT_VARS or
+    _PYTHON_ONLY_COMPONENT_VARS are skipped (non-hex or legitimately have no
+    TCSS literal).
+
+    Used by the test suite to guard against edit-one-file-forget-the-other bugs.
+    Does NOT require the GENERATED block marker to be present.
+    """
+    from hermes_cli.tui.theme_manager import (
+        COMPONENT_VAR_DEFAULTS as _defaults,
+        _NON_HEX_COMPONENT_VARS as _skip,
+    )
+    tcss_decls = scan_tcss_declarations()
+    drifts: list[str] = []
+    for name, raw in _defaults.items():
+        if name in _skip or name in _PYTHON_ONLY_COMPONENT_VARS:
+            continue
+        py_val = _default_of(raw).strip().lower()
+        tcss_val = tcss_decls.get(name, "").strip().lower()
+        if not tcss_val:
+            drifts.append(f"DRIFT: {name!r} has no $var: declaration in hermes.tcss")
+        elif tcss_val != py_val:
+            drifts.append(
+                f"DRIFT: {name!r} Python={py_val!r} vs TCSS={tcss_val!r}"
+            )
+    return drifts
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------

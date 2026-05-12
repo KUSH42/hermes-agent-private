@@ -85,7 +85,7 @@ import threading
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 from textual import log
 
@@ -153,7 +153,24 @@ def _validate_hex(path: str, value: Any) -> str:
 
 # Component vars whose values are non-hex string config (Pygments theme names,
 # scheme keys), not colors. Skipped by hex validation. See SYN-1 / DM-E.
-_NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset({"syntax-theme", "syntax-scheme", "tool-header-max-gap", "thinking-hue-shift-speed"})
+_NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset({
+    "syntax-theme",
+    "syntax-scheme",
+    "tool-header-max-gap",
+    "thinking-hue-shift-speed",
+    "tool-glyph-mcp",
+})
+
+# Per-key type coercion map for non-hex component vars.
+# Each value is the expected constructor; validate_skin_payload uses it
+# to catch type mismatches before they surface as runtime errors.
+_NON_HEX_TYPES: dict[str, Callable[[Any], Any]] = {
+    "tool-header-max-gap": int,
+    "thinking-hue-shift-speed": float,
+    "syntax-theme": str,
+    "syntax-scheme": str,
+    "tool-glyph-mcp": str,
+}
 
 
 def validate_skin_payload(
@@ -180,9 +197,17 @@ def validate_skin_payload(
         )
     for name, value in cv.items():
         if name in _NON_HEX_COMPONENT_VARS:
-            if not isinstance(value, str):
+            expected_ctor = _NON_HEX_TYPES.get(name, str)
+            try:
+                expected_ctor(value)
+            except (ValueError, TypeError) as exc:
                 raise SkinValidationError(
-                    f"{source}.component_vars.{name}: expected string, got {type(value).__name__}"
+                    f"{source}.component_vars[{name!r}] must be coercible to"
+                    f" {expected_ctor.__name__}, got {value!r}"
+                ) from exc
+            if expected_ctor is str and not value:
+                raise SkinValidationError(
+                    f"{source}.component_vars[{name!r}] must be non-empty str"
                 )
             continue
         _validate_hex(f"{source}.component_vars.{name}", value)
@@ -238,7 +263,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # Tools overlay row selection background (tools_overlay.py highlighted row)
     "overlay-selection-bg": "#333399",
     # HermesInput placeholder text
-    "cursor-placeholder":   "#555555",
+    "cursor-placeholder":   "#8a8a8a",
     # Ghost text color — used for inline ghost/suggestion text
     "ghost-text-color":     "#555555",
     # Chevron phase colours
@@ -362,8 +387,8 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "pane-border-focused":  "#5f87d7",
     "pane-title-fg":        "#888888",
     "pane-divider":         "#2a2a2a",
-    # MCP tool glyph color — referenced by tool_category.CategoryDefaults for MCP
-    "tool-glyph-mcp":       "#9b59b6",
+    # MCP tool glyph — Nerd Font icon for MCP tools; referenced by tool_category.CategoryDefaults
+    "tool-glyph-mcp":       "󰡨",
     # v4 error-kind classification colors (tool_result_parse._ERROR_DISPLAY)
     "error-timeout":        "#f59e0b",
     "error-critical":       "#ef4444",
@@ -397,6 +422,9 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "tool-tier-file-accent":     "#4DB6AC",  # file-type tier accent
     "tool-tier-query-accent":    "#64B5F6",  # query-type tier accent
     "tool-tier-agent-accent":    "#CE93D8",  # agent/sub-agent tier accent
+    # User message rail accent — used by UserMessagePanel border-left vkey.
+    # Each bundled skin overrides this; #888888 is the neutral fallback.
+    "user-accent":               "#888888",
 }
 
 

@@ -61,6 +61,8 @@ $tool-tier-browse-accent:   #0178D4;
 $tool-tier-thinking-accent: #0178D4;
 $reasoning-accent:          #0178D4;
 $tool-tier-tooling-accent:  #0178D4;
+/* User message rail accent — used by UserMessagePanel border-left vkey; skins override */
+$user-accent: #888888;
 $error-timeout: #f59e0b;
 /* Browse mode visual marker colors */
 $browse-turn: #d4a017;
@@ -93,6 +95,9 @@ $completion-empty-bg: #2A2A2A;
 $fps-hud-bg: #1a1a2e;
 $scrollbar: #5f87d7;
 $drawbraille-canvas-color: #00d7ff;
+$drawbraille-fg: #00d7ff;
+$rule-streaming-color: #5f87d7;
+$rule-settled-color: #4a7aaa;
 $primary-darken-3: #4a7aaa;
 $brand-glyph-color: #FFD700;
 $status-error-color: #ef5350;
@@ -1076,12 +1081,6 @@ SourcesBar {
     margin-top: 1;
 }
 
-/* NOTE: $nameplate-idle-color is NOT runtime-read by Python (C-2 fix uses _lerp_hex at mount).
-   Left here as a documentation hint for skin authors only. */
-$nameplate-idle-color: #888888;
-/* NOTE: $nameplate-active-color is NOT runtime-read by Python (C-5 fix uses accent hex at mount).
-   Left here as a documentation hint for skin authors only. */
-$nameplate-active-color: #7b68ee;
 $nameplate-decrypt-color: #00ff41;
 $accent-interactive: #00bcd4;
 
