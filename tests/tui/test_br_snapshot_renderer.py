@@ -10,6 +10,7 @@ import pytest
 from hermes_cli.tui.body_renderers.browser_snapshot import (
     BrowserSnapshotRenderer,
     _count_nodes,
+    _render_text_snapshot,
     _walk_tree,
     _MAX_TREE_LINES,
 )
@@ -389,3 +390,102 @@ class TestBuildLoggingBRF1D:
         ]
         assert len(module_records) == 1
         assert "BrowserSnapshotRenderer.build failed" in module_records[0].getMessage()
+
+
+# ---------------------------------------------------------------------------
+# URLR-1 — regression: /url: span style isolation
+# ---------------------------------------------------------------------------
+
+class TestUrlHighlightScope:
+    """Guard that /url: tokens stay dim and never pick up link/underline/bold."""
+
+    def _spans_for(self, raw_line: str):
+        """Return (spans, plain) for the first Text produced by _render_text_snapshot."""
+        texts = _render_text_snapshot(raw_line)
+        assert texts, "expected at least one Text"
+        return texts[0]._spans, texts[0].plain
+
+    def test_url_span_is_dim(self):
+        raw = '   - /url: "https://x.test/"'
+        spans, plain = self._spans_for(raw)
+        url_start = plain.index('/url:')
+        url_end = plain.index('"', plain.index('"') + 1) + 1  # past closing "
+        # at least one dim span fully covers the /url: match
+        assert any(
+            str(s.style) == "dim" and s.start <= url_start and s.end >= url_end
+            for s in spans
+        ), f"no dim span covering /url: in {spans}"
+
+    def test_url_span_has_no_link_style(self):
+        raw = '   - /url: "#"'
+        spans, _ = self._spans_for(raw)
+        for s in spans:
+            style_str = str(s.style)
+            assert "link" not in style_str, f"unexpected link style: {style_str}"
+            assert "underline" not in style_str, f"unexpected underline style: {style_str}"
+            assert "bold" not in style_str, f"unexpected bold style: {style_str}"
+
+    def test_multiple_url_matches_styled_identically(self):
+        raw = '/url: "a" text /url: "b"'
+        spans, plain = self._spans_for(raw)
+        import re as _re
+        matches = list(_re.compile(r'/url:\s*"[^"]*"').finditer(plain))
+        assert len(matches) == 2, "expected two /url: matches"
+        for m in matches:
+            assert any(
+                str(s.style) == "dim" and s.start <= m.start() and s.end >= m.end()
+                for s in spans
+            ), f"no dim span for match at {m.start()}:{m.end()}"
+            for s in spans:
+                if s.start <= m.start() and s.end >= m.end():
+                    style_str = str(s.style)
+                    assert "link" not in style_str
+                    assert "underline" not in style_str
+
+    def test_unrelated_slash_token_not_styled(self):
+        raw = '   - /foo: bar'
+        spans, plain = self._spans_for(raw)
+        foo_start = plain.index('/foo:')
+        foo_end = foo_start + len('/foo:')
+        # no span should overlap the /foo: token
+        overlapping = [
+            s for s in spans
+            if s.start < foo_end and s.end > foo_start
+        ]
+        assert not overlapping, f"unexpected span over /foo: token: {overlapping}"
+
+    def test_ref_span_stays_dim(self):
+        raw = '- link "x" [ref=e1]:'
+        spans, plain = self._spans_for(raw)
+        ref_start = plain.index('[ref=e1]')
+        ref_end = ref_start + len('[ref=e1]')
+        assert any(
+            str(s.style) == "dim" and s.start <= ref_start and s.end >= ref_end
+            for s in spans
+        ), f"no dim span covering [ref=e1] in {spans}"
+
+    def test_mixed_url_and_text_line(self):
+        raw = '   - link "home" [ref=e2]: /url: "/x"'
+        spans, plain = self._spans_for(raw)
+        # [ref=e2] must be dim
+        ref_start = plain.index('[ref=e2]')
+        ref_end = ref_start + len('[ref=e2]')
+        assert any(
+            str(s.style) == "dim" and s.start <= ref_start and s.end >= ref_end
+            for s in spans
+        ), "[ref=e2] not covered by dim"
+        # /url: "/x" must be dim
+        url_start = plain.index('/url: "/x"')
+        url_end = url_start + len('/url: "/x"')
+        assert any(
+            str(s.style) == "dim" and s.start <= url_start and s.end >= url_end
+            for s in spans
+        ), "/url: not covered by dim"
+        # "home" label must not have a dim span
+        home_start = plain.index('"home"')
+        home_end = home_start + len('"home"')
+        dim_over_home = [
+            s for s in spans
+            if str(s.style) == "dim" and s.start < home_end and s.end > home_start
+        ]
+        assert not dim_over_home, f"unexpected dim over 'home': {dim_over_home}"
