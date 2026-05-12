@@ -26,7 +26,10 @@ from textual.widgets import Button, Static
 
 from hermes_cli.tui.body_renderers import RendererKind
 from hermes_cli.tui.widgets import CopyableRichLog, HintBar, KindOverrideChanged, _strip_ansi
-from hermes_cli.tui.stall_level import StallLevel, STALL_SOFT_THRESHOLD_S, _stall_level_for  # noqa: F401
+from hermes_cli.tui.stall_level import (  # noqa: F401
+    StallLevel, STALL_SOFT_THRESHOLD_S, _stall_level_for,
+    MotionState, compute_motion_state,
+)
 
 
 from ._shared import (
@@ -671,13 +674,16 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         if stall_level == StallLevel.DEAD and self._skeleton_widget is not None:
             self._dismiss_skeleton()
 
-        # 4. CL-4: freeze pulse when stalled; resume on next line.
-        # SC-2: also set ◌ glyph under reduced-motion so stall is observable without animation.
-        if stall_level != StallLevel.NONE and not self._header._pulse_paused:
+        # TB-M5: §455 motion-freeze at 1.5s (earlier than SOFT microcopy at 5s)
+        motion_state = compute_motion_state(elapsed_since_line)
+
+        # 4. CL-4 / TB-M5: freeze pulse on MotionState.FROZEN (≥1.5s); resume on new chunk.
+        # SC-2: also set ◌ glyph under reduced-motion.
+        if motion_state == MotionState.FROZEN and not self._header._pulse_paused:
             self._header._pulse_paused = True
             if reduced_motion:
                 self._header._stall_glyph_active = True
-        elif stall_level == StallLevel.NONE and self._header._pulse_paused:
+        elif motion_state == MotionState.ACTIVE and self._header._pulse_paused:
             self._header._pulse_paused = False
             self._header._stall_glyph_active = False
 
