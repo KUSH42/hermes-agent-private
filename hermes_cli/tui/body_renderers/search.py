@@ -446,11 +446,6 @@ class SearchRenderer(BodyRenderer):
     kind_icon: ClassVar[str] = "🔍"
 
     @classmethod
-    def accepts(cls, phase: "ToolCallState", density: "DensityTier") -> bool:
-        # FH-6: COMPACT now accepted; summary_line provides the one-line surface.
-        return super().accepts(phase, density)
-
-    @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
         from hermes_cli.tui.tool_payload import ResultKind
         if cls_result.kind == ResultKind.JSON:

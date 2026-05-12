@@ -1824,8 +1824,6 @@ class ResponseFlowEngine:
         # Drain any _block_buf state from process_line(_partial) above so
         # _emit_prose_line starts with an empty buffer (see R-18).
         self._flush_block_buf()
-        # Flush any prose pending in StreamingBlockBuffer (setext, tables)
-        self._flush_block_buf()
         self._flush_pending_heading()  # drain heading stashed with no following rule
         self._flush_code_fence_buffer()
         self._drain_cite_partial()  # flush any incomplete buffered CITE block as dim text

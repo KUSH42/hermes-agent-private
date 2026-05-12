@@ -19,7 +19,3 @@ _GUARDRAIL_SUFFIX_RE = re.compile(
     r"\n\n\[Tool loop (?:warning|hard stop): [^\]]+\]\s*\Z"
 )
 
-# Extracts code and count from the suffix text.
-_GW_META_RE = re.compile(
-    r"\[Tool loop (?:warning|hard stop): ([^;]+); count=(\d+);"
-)

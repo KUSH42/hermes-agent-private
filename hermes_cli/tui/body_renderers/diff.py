@@ -354,11 +354,6 @@ class DiffRenderer(BodyRenderer):
     truncation_bias: ClassVar = "hunk-aware"
     kind_icon: ClassVar[str] = "±"
 
-    @classmethod
-    def accepts(cls, phase: "ToolCallState", density: "DensityTier") -> bool:
-        # FH-6: COMPACT now accepted; summary_line provides the one-line surface.
-        return super().accepts(phase, density)
-
     def __init__(
         self,
         payload: "ToolPayload",

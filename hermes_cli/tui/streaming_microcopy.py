@@ -39,11 +39,6 @@ class StreamingState:
     rate_bps: float | None = None  # B2: streaming rate in bytes/s
 
 
-def _kb(b: int) -> str:
-    """Legacy alias — prefer _human_size for new call sites."""
-    return _human_size(b)
-
-
 def _human_size(b: int) -> str:
     """D1: human-readable byte count with B/kB/MB suffixes."""
     if b < 1024:
