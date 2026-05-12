@@ -47,7 +47,7 @@ class TTEWidget(Widget):
         self.stop()
         self._done_event = done_event
         self.add_class("active")
-        self._run_animation(effect_name, text, params)
+        self._run_animation(effect_name, text, params, done_event)  # pass explicitly
 
     def stop(self) -> None:
         """Stop current animation and hide widget."""
@@ -61,16 +61,16 @@ class TTEWidget(Widget):
             self._done_event.set()
             self._done_event = None
 
-    # il-w1: done_event capture precedes try; all animation paths wrapped inside
+    # il-w1: done_event is now an explicit parameter — no shared-state race with play()/stop()
     @work(thread=True, exclusive=True)
     def _run_animation(
         self,
         effect_name: str,
         text: str,
         params: dict[str, object] | None = None,
+        done_event: "Any | None" = None,
     ) -> None:
         """Background worker — generates TTE frames and pushes to UI."""
-        done_event = self._done_event  # capture once; avoids racing with play()/stop()
         try:
             from hermes_cli.tui.tte_runner import iter_frames
             from textual import constants as _tc

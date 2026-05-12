@@ -293,7 +293,11 @@ class ContextMenu(ModalOverlayMixin, Widget):
         """MOD-8: permanent-widget override.  Does NOT remove() self.
 
         MOD-M2: capture focus target first, then remove CSS, then pop stack, then focus.
+        COMP-AUDIT-M4: idempotency guard — on_blur fires after item-click moves focus,
+        which would chain a second pop_modal call. Guard on --visible CSS state.
         """
+        if not self.has_class("--visible"):
+            return
         target = self._restore_focus_to()  # capture before any state mutation
         # W-8 / R-2: if a browse-focused target opened this menu, restore its highlight
         if self._opener_browse_target is not None:

@@ -733,3 +733,35 @@ class TestOnSignalPaths:
         params = AnimParams(width=40, height=24, heat=-0.5, dt=1.0)
         e.next_frame(params)
         assert e._unwind is False
+
+
+# ---------------------------------------------------------------------------
+# TestEngineReset (LIFE-V2-12)
+# ---------------------------------------------------------------------------
+
+class TestEngineReset:
+    """LIFE-V2-12: on_reset() clears accumulated heat in trail-based engines."""
+
+    def test_sierpinski_on_reset_clears_heat(self):
+        """LIFE-V2-12: SierpinskiEngine.on_reset() clears _trail._heat."""
+        e = SierpinskiEngine()
+        # Populate heat by running a frame
+        params = AnimParams(width=40, height=24, heat=0.5)
+        e.next_frame(params)
+        assert len(e._trail._heat) > 0, "precondition: _heat must be non-empty after a frame"
+
+        e.on_reset()
+
+        assert len(e._trail._heat) == 0, "_trail._heat must be empty after on_reset()"
+
+    def test_matrixrain_on_reset_clears_heat(self):
+        """LIFE-V2-12: MatrixRainEngine.on_reset() clears _trail._heat."""
+        e = MatrixRainEngine()
+        # Populate heat by running a frame
+        params = AnimParams(width=40, height=24, heat=0.5)
+        e.next_frame(params)
+        assert len(e._trail._heat) > 0, "precondition: _heat must be non-empty after a frame"
+
+        e.on_reset()
+
+        assert len(e._trail._heat) == 0, "_trail._heat must be empty after on_reset()"

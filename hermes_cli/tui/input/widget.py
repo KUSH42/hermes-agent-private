@@ -253,6 +253,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
+        self._path_search_token += 1  # invalidate any in-flight batches
+        try:
+            from hermes_cli.tui.path_search import PathSearchProvider
+            provider = self.app.query_one(PathSearchProvider)
+            provider.workers.cancel_group("path-search")
+        except Exception:
+            _log.debug("HermesInput.on_unmount: PathSearchProvider not found", exc_info=True)
 
     # --- Placeholder management ---
 
@@ -384,6 +391,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 trigger_source=SKILL_PICKER_TRIGGER_PREFIX,
             )
             if not opened:
+                # COMP-AUDIT-M8: defensively dismiss any partially-mounted picker before
+                # rolling back to NONE, in case _open_skill_picker mounted but returned False.
+                self._dismiss_skill_picker()
                 # Picker mount failed; roll back to clean NONE state.
                 self.assist = AssistKind.NONE   # direct write permitted here: we are inside _resolve_assist
                 # self.suggestion was already cleared above; defensive re-clear for clarity.
@@ -741,13 +751,16 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             finally:
                 self._sanitizing = False
             return
-        self._update_autocomplete()
+        # COMP-AUDIT-M1: reorder — compute mode BEFORE _update_autocomplete so that
+        # _update_autocomplete reads the correct _mode (e.g. avoids opening SKILL picker
+        # during a bash-mode toggle keystroke).
         # Toggle bash-passthrough mode indicator
         _is_bash = self.text.startswith("!")
         if _is_bash != self.has_class("--bash-mode"):
             self.set_class(_is_bash, "--bash-mode")
             self._sync_bash_mode_ui(_is_bash)
         self._mode = self._compute_mode()
+        self._update_autocomplete()
         if not self._rev_mode and self.assist is not AssistKind.OVERLAY:
             self.update_suggestion()
 

@@ -4,12 +4,16 @@ No Textual dependency. Runs before HermesApp.run() in cli.py.
 """
 from __future__ import annotations
 
+import logging
 import shutil
 import sys
+import threading
 import time
 from typing import TYPE_CHECKING
 
 from hermes_cli.tui.sdf_morph import SDFBaker, SDFMorphEngine
+
+_log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     pass
@@ -32,7 +36,26 @@ def run_sdf_splash(cfg: object) -> None:
     canvas_w, canvas_h = tw, max(th - 2, 4)
 
     baker = SDFBaker(font_size=96)
-    baker.bake(text)  # blocking in main thread — acceptable pre-TUI
+    bake_done = threading.Event()
+    bake_exc: list[BaseException] = []
+
+    def _bake() -> None:
+        try:
+            baker.bake(text)
+        except BaseException as e:
+            bake_exc.append(e)
+        finally:
+            bake_done.set()
+
+    t = threading.Thread(target=_bake, daemon=True)
+    t.start()
+    if not bake_done.wait(timeout=10.0):
+        # Font load timed out — skip splash entirely.
+        _log.warning("sdf_splash: baker.bake timed out; skipping splash")
+        return
+    if bake_exc:
+        _log.warning("sdf_splash: baker.bake failed: %s", bake_exc[0])
+        return
 
     engine = SDFMorphEngine(
         text=text,

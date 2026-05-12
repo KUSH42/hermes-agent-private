@@ -260,6 +260,8 @@ class MpvPoller:
 
 def _fetch_youtube_thumbnail(url: str) -> str | None:
     """Fetch YouTube thumbnail to a temp file. Returns path or None."""
+    import os
+    tmp_path: str | None = None
     try:
         from urllib.request import urlretrieve
         parsed = urlparse(url)
@@ -272,11 +274,15 @@ def _fetch_youtube_thumbnail(url: str) -> str | None:
             return None
         thumb_url = f"https://img.youtube.com/vi/{vid_id}/mqdefault.jpg"
         fd, tmp_path = tempfile.mkstemp(suffix=".jpg")
-        import os
         os.close(fd)
         urlretrieve(thumb_url, tmp_path)
         return tmp_path
-    except Exception:  # il-ex-1-exempt: network or filesystem failure fetching thumbnail — return None
+    except Exception:  # il-ex-1-exempt: network or filesystem failure fetching thumbnail
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
         return None
 
 
@@ -284,10 +290,10 @@ def _extract_video_thumbnail(path_or_url: str) -> str | None:
     """Extract first frame from video via ffmpeg. Returns path or None."""
     if not shutil.which("ffmpeg"):
         return None
+    import os
+    fd, tmp_path = tempfile.mkstemp(suffix=".jpg")
+    os.close(fd)
     try:
-        fd, tmp_path = tempfile.mkstemp(suffix=".jpg")
-        import os
-        os.close(fd)
         result = subprocess.run(  # allow-sync-io: long-lived mpv handle, managed lifecycle, already in worker
             [
                 "ffmpeg", "-i", path_or_url,
@@ -299,6 +305,10 @@ def _extract_video_thumbnail(path_or_url: str) -> str | None:
         )
         if result.returncode == 0:
             return tmp_path
+        os.unlink(tmp_path)  # clean up on non-zero exit
     except Exception:  # il-ex-1-exempt: ffmpeg timed out or was killed — no thumbnail
-        pass
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
     return None

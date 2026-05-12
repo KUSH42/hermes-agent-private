@@ -35,19 +35,28 @@ _CLASSIFIER_EXECUTOR: concurrent.futures.ThreadPoolExecutor = (
 _pool_starvation_count: int = 0
 
 
+def _classify_with_cancel(payload: object, cancel_event: threading.Event) -> "ClassificationResult":
+    """classify_content wrapper that polls cancel_event and returns TEXT early if set."""
+    from hermes_cli.tui.content_classifier import classify_content, ClassificationResult
+    from hermes_cli.tui.tool_payload import ResultKind
+    if cancel_event.is_set():
+        return ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
+    return classify_content(payload)
+
+
 def _classify_with_timeout(payload: "Any") -> "Any":
     """Submit classify_content to bounded executor; fall back to TEXT on timeout."""
     global _pool_starvation_count
-    from hermes_cli.tui.content_classifier import classify_content
-    fut = _CLASSIFIER_EXECUTOR.submit(classify_content, payload)
+    cancel_event = threading.Event()
+    fut = _CLASSIFIER_EXECUTOR.submit(_classify_with_cancel, payload, cancel_event)
     try:
         return fut.result(timeout=_CLASSIFIER_TIMEOUT_S)
     except concurrent.futures.TimeoutError:  # il-ex-1-exempt: timeout is expected; fall back to TEXT
-        fut.cancel()
+        cancel_event.set()
         _pool_starvation_count += 1
         logger.warning(
             "classifier exceeded 50ms budget; falling back to TEXT (starvation_count=%d)",
-            _pool_starvation_count, exc_info=True,
+            _pool_starvation_count,
         )
         from hermes_cli.tui.content_classifier import ClassificationResult
         from hermes_cli.tui.tool_payload import ResultKind

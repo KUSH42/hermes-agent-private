@@ -36,6 +36,12 @@ class _PathCompletionMixin:
     _path_search_token: int = 0  # monotonic; incremented at each debounce-schedule
     _current_batch_key: str = ""  # token-prefixed key of the last dispatched search
     _current_search_cwd: "Path | None" = None  # cwd pinned at debounce-schedule time
+    # COMP-AUDIT-M2/M3: state variable tracking whether current overlay is commands-only
+    # (True → Up dismisses; False → Up navigates the list).
+    _overlay_commands_only: bool = False
+    # COMP-AUDIT-M9: True between _show_path_completions() and first batch arrival;
+    # defers assist=OVERLAY transition to avoid routing Up to empty list.
+    _path_overlay_pending: bool = False
 
     # --- Overlay visibility helpers ---
 
@@ -47,6 +53,10 @@ class _PathCompletionMixin:
             pass
 
     def _set_overlay_mode(self, *, slash_only: bool) -> None:
+        # COMP-AUDIT-M3: track commands-only as state, not just DOM class.
+        # slash_only=True  → slash/skill completions; Up dismisses rather than navigates.
+        # slash_only=False → path/subcommand completions; Up navigates the list.
+        self._overlay_commands_only = slash_only  # type: ignore[attr-defined]
         try:
             overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -79,6 +89,8 @@ class _PathCompletionMixin:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
         self._set_searching(False)
+        self._overlay_commands_only = False  # type: ignore[attr-defined]  # COMP-AUDIT-M2/M3: reset state
+        self._path_overlay_pending = False  # type: ignore[attr-defined]  # COMP-AUDIT-M9: cancel pending promotion
         try:
             overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -95,11 +107,12 @@ class _PathCompletionMixin:
         return self.assist == AssistKind.OVERLAY  # type: ignore[attr-defined]
 
     def _completion_overlay_slash_only(self) -> bool:
-        try:
-            overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
-            return overlay.has_class("--visible") and overlay.has_class("--slash-only")
-        except NoMatches:  # il-ex-1-exempt: swallow
+        # COMP-AUDIT-M2: read state variable, not DOM, so both methods agree under teardown.
+        # COMP-AUDIT-M3: _overlay_commands_only is True only for slash/skill completions;
+        # subcommand completions set slash_only=False so Up navigates the list.
+        if not self._completion_overlay_visible():
             return False
+        return self._overlay_commands_only  # type: ignore[attr-defined]
 
     def _move_highlight(self, delta: int) -> None:
         try:
@@ -146,7 +159,10 @@ class _PathCompletionMixin:
         else:
             dir_part, _, leaf = remainder.rpartition("/")
 
-        intended_base = (anchor / dir_part).resolve(strict=False) if dir_part else anchor
+        # COMP-AUDIT-M10: use .absolute() to avoid following symlinks.
+        # The previous .resolve() call would dereference symlinks (e.g. node_modules -> /);
+        # .absolute() keeps the logical path without resolving them.
+        intended_base = (anchor / dir_part).absolute() if dir_part else anchor
         base = intended_base
         missing_parts: list[str] = []
         while not (base.exists() and base.is_dir()):
@@ -208,8 +224,10 @@ class _PathCompletionMixin:
         self._set_overlay_mode(slash_only=False)
         self._set_searching(True)           # shimmer FIRST
         self._push_to_list([])              # clear list under shimmer
-        from ._assist import AssistKind
-        self._resolve_assist(AssistKind.OVERLAY)  # type: ignore[attr-defined]
+        # COMP-AUDIT-M9: defer assist=OVERLAY transition until first batch arrives.
+        # Setting it now would route Up to _move_highlight on an empty list for ~170ms.
+        # _path_overlay_pending=True signals on_path_search_provider_batch to promote.
+        self._path_overlay_pending = True  # type: ignore[attr-defined]
         self._path_debounce_timer = self.set_timer(  # type: ignore[attr-defined]
             0.12, partial(self._fire_path_search, fragment=fragment, token=token, cwd=cwd)
         )
@@ -241,6 +259,13 @@ class _PathCompletionMixin:
                 limit=200,
             )
         self._push_to_list(ranked)
+        # COMP-AUDIT-M9: promote assist=OVERLAY on first batch (or empty final fallthrough).
+        # Deferred from _show_path_completions to prevent Up routing to empty list.
+        if getattr(self, "_path_overlay_pending", False):
+            if ranked or message.final:
+                self._path_overlay_pending = False  # type: ignore[attr-defined]
+                from ._assist import AssistKind
+                self._resolve_assist(AssistKind.OVERLAY)  # type: ignore[attr-defined]
         if message.final:
             self._set_searching(False)
             self._current_search_cwd = None  # release pinned cwd after search completes
