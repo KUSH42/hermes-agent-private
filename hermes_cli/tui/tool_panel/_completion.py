@@ -1,6 +1,7 @@
 """_ToolPanelCompletionMixin — completion path and body-line helpers."""
 from __future__ import annotations
 
+import dataclasses
 import logging
 import time
 import traceback
@@ -262,25 +263,37 @@ class _ToolPanelCompletionMixin:
             new_widget = renderer.build_widget()
         except Exception:
             _log.exception(
-                "_swap_renderer: build_widget failed for %r; falling back to RawTextRenderer (FallbackRenderer)",
+                "_swap_renderer: build_widget failed for %r; falling back to FallbackRenderer",
                 type(renderer).__name__,
             )
-            # TBC-2: tag the block so this renderer class is skipped on density-change re-render.
             _lookup = getattr(self, "_lookup_view_state", lambda: None)
             view_state = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
             if view_state is not None:
                 view_state.failed_renderer_classes.add(type(renderer))
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
-            from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
-            _dummy_cls = ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
-            fallback = FallbackRenderer(payload, _dummy_cls, app=self.app)  # type: ignore[attr-defined]
-            # CRITICAL: reassign body-pane renderer pointer to the fallback so that
-            # subsequent apply_density() calls don't re-invoke the failed renderer.
-            self._body_pane._renderer = fallback  # type: ignore[attr-defined]
-            new_widget = fallback.build_widget()
+            fallback_cls = dataclasses.replace(cls_result, confidence=0.0)
+            fallback = FallbackRenderer(payload, fallback_cls, app=self.app)  # type: ignore[attr-defined]
+            saved_renderer = self._body_pane._renderer  # type: ignore[attr-defined]
+            fell_back = False
+            try:
+                new_widget = fallback.build_widget()
+                self._body_pane._renderer = fallback  # type: ignore[attr-defined]
+                fell_back = True
+            except Exception:
+                _log.warning(
+                    "_swap_renderer: fallback build_widget also raised; reverting to previous renderer",
+                    exc_info=True,
+                )
+                self._body_pane._renderer = saved_renderer  # type: ignore[attr-defined]
+                return  # leave existing body intact
         if hasattr(renderer, "diff_lines"):
             self._emit_diff_stat_for_renderer(renderer)
-        plain_text = renderer.copy_text() if hasattr(renderer, "copy_text") else payload.output_raw
+        effective_renderer = self._body_pane._renderer  # fallback if fell_back, else renderer  # type: ignore[attr-defined]
+        plain_text = (
+            effective_renderer.copy_text()
+            if hasattr(effective_renderer, "copy_text")
+            else payload.output_raw
+        )
         old_block = self._block  # type: ignore[attr-defined]
         if old_block is not None and hasattr(old_block, "replace_body_widget"):
             try:

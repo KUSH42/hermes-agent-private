@@ -471,7 +471,7 @@ class SessionsService(AppService):
     @work(thread=True)
     def resume_session(self, session_id: str) -> None:
         """Resume a session by ID (runs in worker thread)."""
-        # il-w1: cli bind precedes try; exception coverage complete
+        # il-w1: cli bind precedes try; outer crash logged + toasted — see below
         cli = self.app.cli
         try:
             if hasattr(cli, "_handle_resume_command"):
@@ -489,8 +489,14 @@ class SessionsService(AppService):
                 self.app.call_from_thread(
                     self.app.handle_session_resume, session_id, title, turn_count
                 )
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
+        except Exception:
+            _log.exception("resume_session worker crashed")
+            try:
+                self.app.call_from_thread(
+                    self.app.action_show_toast, "Resume failed — see logs", "error"
+                )
+            except Exception:
+                _log.debug("resume_session: toast dispatch failed", exc_info=True)
 
     def open_sessions(self) -> None:
         """Open the session browser overlay."""

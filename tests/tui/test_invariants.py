@@ -3471,6 +3471,50 @@ def _ast_walk_workers(root: "pathlib.Path | None" = None) -> list[tuple[str, int
     return offenders
 
 
+def _has_inline_rationale(src: str) -> bool:
+    """Return True if src contains `# il-w1: <text>` with ≥8-char text."""
+    marker_re = re.compile(r"#\s*il-w1:\s*(.+)$", re.MULTILINE)
+    for m in marker_re.finditer(src):
+        if len(m.group(1).strip()) >= 8:
+            return True
+    return False
+
+
+def collect_worker_functions() -> list:
+    """Return all @work(thread=True) functions from the real codebase."""
+    import importlib
+    import types
+    root = pathlib.Path(__file__).parents[2] / "hermes_cli"
+    workers = []
+    for path in sorted(root.rglob("*.py")):
+        try:
+            src = path.read_text(encoding="utf-8")
+            tree = ast.parse(src)
+        except (OSError, SyntaxError):
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            is_thread_worker = False
+            for deco in node.decorator_list:
+                if not isinstance(deco, ast.Call):
+                    continue
+                func = deco.func
+                name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+                if name != "work":
+                    continue
+                for kw in deco.keywords:
+                    if kw.arg == "thread" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                        is_thread_worker = True
+                        break
+            if not is_thread_worker:
+                continue
+            # Create a lightweight proxy that carries name + source path for error messages
+            fn = types.SimpleNamespace(__name__=node.name, _src_path=str(path), _node=node)
+            workers.append(fn)
+    return workers
+
+
 class TestILEX3Gate:
     """ILEX-3: @work(thread=True) bodies must have top-level Try OR il-w1 exempt tag."""
 
@@ -3528,3 +3572,135 @@ class TestILEX3Gate:
             "        x = 1\n"
         )
         assert _ast_walk_workers(root=tmp_path) == []
+
+    def test_worker_try_has_logging_or_reraise(self) -> None:
+        """Workers with a top-level try must log exceptions or re-raise (or have il-w1 rationale)."""
+        import inspect
+        import textwrap as _tw
+        workers = _ast_walk_workers()
+        violations = []
+        for path_str, lineno, name in workers:
+            src_path = pathlib.Path(path_str)
+            try:
+                src = src_path.read_text(encoding="utf-8")
+                tree = ast.parse(src)
+            except (OSError, SyntaxError):
+                continue
+            # Find the function node
+            fn_node = None
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name == name and node.lineno == lineno:
+                    fn_node = node
+                    break
+            if fn_node is None:
+                continue
+            fn_src = _tw.dedent(
+                "\n".join(src.splitlines()[fn_node.lineno - 1: fn_node.end_lineno])
+            )
+            fn_tree = ast.parse(fn_src)
+            body = fn_tree.body[0].body if fn_tree.body else []
+            first = body[0] if body else None
+            if isinstance(first, ast.Expr) and isinstance(first.value, (ast.Constant, ast.JoinedStr)):
+                first = body[1] if len(body) > 1 else None
+            if not isinstance(first, ast.Try):
+                continue
+            ok = any(
+                any(token in ast.unparse(h) for token in ("_log.exception", "logger.exception", "raise"))
+                for h in first.handlers
+            )
+            if not ok:
+                if _has_inline_rationale(fn_src):
+                    continue
+                violations.append(f"{path_str}:{lineno} {name}")
+        assert violations == [], (
+            "Workers with top-level try must have _log.exception/logger.exception/raise "
+            "in except handler or add `# il-w1: <rationale>` (≥8 chars): " + str(violations)
+        )
+
+    def test_il_w1_rationale_is_non_empty(self) -> None:
+        """Bare `# il-w1:` marker (no rationale) is rejected."""
+        bare = re.compile(r"#\s*il-w1:?\s*$", re.MULTILINE)
+        for path_str, lineno, name in _ast_walk_workers():
+            src_path = pathlib.Path(path_str)
+            try:
+                src = src_path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            fn_lines = src.splitlines()
+            # Find function extent from the offending line
+            fn_src = "\n".join(fn_lines[max(0, lineno - 2):])
+            if bare.search(fn_src):
+                # Only fail if it's in this function's region (rough check via name proximity)
+                assert False, (
+                    f"{path_str}:{lineno} {name}: bare `# il-w1:` marker with no rationale; "
+                    "write ≥8 chars explaining why swallowing is correct"
+                )
+
+    def test_worker_with_logging_passes(self) -> None:
+        """Synthetic: a worker with _log.exception in except must be accepted."""
+        import textwrap as _tw
+        src = _tw.dedent("""\
+            def compliant_worker():
+                try:
+                    pass
+                except Exception:
+                    _log.exception("crash")
+        """)
+        tree = ast.parse(src)
+        try_node = tree.body[0].body[0]
+        assert isinstance(try_node, ast.Try)
+        ok = any(
+            any(token in ast.unparse(h) for token in ("_log.exception", "logger.exception", "raise"))
+            for h in try_node.handlers
+        )
+        assert ok
+
+
+class TestCRLClearContract:
+    def test_clear_resets_all_five_fields(self):
+        """ILCRL-1: CopyableRichLog.clear must reset _plain_lines, _line_links,
+        _plain_replay_index, _source_ops, _rendered_max_width.
+        Memory: feedback_copyable_rich_log_clear.md.
+        """
+        import inspect
+        from hermes_cli.tui.widgets.renderers import CopyableRichLog
+        src = inspect.getsource(CopyableRichLog.clear)
+        for field in ("_plain_lines", "_line_links", "_plain_replay_index",
+                      "_source_ops", "_rendered_max_width"):
+            assert field in src, f"clear() does not reset {field}"
+
+
+# ILFALLBACK-1 (completion): FallbackRenderer calls in _completion.py must not use raw ClassificationResult literals
+# ---------------------------------------------------------------------------
+
+class TestILFallback1Completion:
+    """ILFALLBACK-1 extended: _completion.py must not construct FallbackRenderer with a bare
+    ClassificationResult literal (the _dummy_cls anti-pattern removed by SWAP-2).
+    All FallbackRenderer calls must receive cls_result via dataclasses.replace() or
+    an existing variable — never a direct ClassificationResult(...) literal inline.
+    """
+
+    def test_ilfallback_1_completion_no_dummy_cls(self):
+        """AST walk of _completion.py: no FallbackRenderer(...) uses a raw ClassificationResult(...) literal."""
+        src = (_REPO_ROOT / "hermes_cli" / "tui" / "tool_panel" / "_completion.py").read_text()
+        tree = ast.parse(src)
+        violations = []
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute))):
+                continue
+            func_name = node.func.id if isinstance(node.func, ast.Name) else node.func.attr
+            if func_name != "FallbackRenderer":
+                continue
+            # Check all positional + keyword args for a direct ClassificationResult(...) call
+            all_args = list(node.args) + [kw.value for kw in node.keywords]
+            for arg in all_args:
+                if isinstance(arg, ast.Call):
+                    arg_name = arg.func.id if isinstance(arg.func, ast.Name) else (
+                        arg.func.attr if isinstance(arg.func, ast.Attribute) else ""
+                    )
+                    if arg_name == "ClassificationResult":
+                        violations.append(node.lineno)
+        assert violations == [], (
+            f"_completion.py: FallbackRenderer at line(s) {violations} uses raw ClassificationResult literal "
+            "(SWAP-2: use dataclasses.replace(cls_result, ...) instead)"
+        )

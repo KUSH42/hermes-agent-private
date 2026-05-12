@@ -367,6 +367,8 @@ class CopyableRichLog(RichLog, can_focus=False):
         self._plain_lines.clear()
         self._line_links.clear()
         self._plain_replay_index = 0
+        self._source_ops.clear()
+        self._rendered_max_width = 0
         return super().clear()
 
     # ------------------------------------------------------------------ #

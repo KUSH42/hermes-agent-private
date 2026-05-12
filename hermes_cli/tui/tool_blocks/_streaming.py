@@ -707,8 +707,11 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             colors=colors,
         )
         if text:
-            self._body.set_microcopy(text)
-            self._microcopy_shown = True
+            from hermes_cli.tui.services.tool_microcopy import should_emit_microcopy, _guardrail_active_for
+            guardrail_active = _guardrail_active_for(self.app, self._tool_call_id)
+            if should_emit_microcopy(text, guardrail_banner_active=guardrail_active):
+                self._body.set_microcopy(text)
+                self._microcopy_shown = True
 
     def _flush_pending(self) -> None:
         if not self._flush_slow and not self._completed:
@@ -1019,6 +1022,17 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         result_kind = _RENDERER_KIND_TO_RESULT_KIND.get(next_kind)
         from hermes_cli.tui.services.tools import set_user_kind_override
         set_user_kind_override(view, result_kind, source_widget=self)
+
+        # Guard: do not swap mid-stream. The override is already persisted to view-state;
+        # the COMPLETING-phase swap will pick it up.
+        from hermes_cli.tui.services.tools import ToolCallState
+        if view is not None and view.state in (ToolCallState.STARTED, ToolCallState.STREAMING):
+            if getattr(self, "is_attached", False):
+                self.post_message(KindOverrideChanged(
+                    override=next_kind,
+                    cycle_callback=self._do_cycle_kind,
+                ))
+            return
 
         # Trigger renderer swap so body re-renders immediately.
         if panel is not None and hasattr(panel, "_maybe_swap_renderer"):

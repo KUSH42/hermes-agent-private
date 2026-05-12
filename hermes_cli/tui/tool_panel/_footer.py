@@ -1,6 +1,7 @@
 """Standalone footer/body widget classes for ToolPanel."""
 from __future__ import annotations
 
+import dataclasses
 import logging
 import sys
 import time
@@ -336,17 +337,29 @@ class BodyPane(Widget):
         if not self._slow_worker_active:
             return
         self.app.workers.cancel_group(self, "slow-render")
-        self._slow_worker_active = False
         _log.warning("renderer %s hard-deadline 2s exceeded; falling back",
                      type(self._renderer).__name__)
         from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
-        fallback = FallbackRenderer(self._renderer.payload, self._renderer.cls_result).build_widget(
-            density=self._last_tier, clamp_rows=_clamp_for_tier(self._last_tier)  # type: ignore[arg-type]
-        )
-        self._swap_in_real_widget(fallback)
+        cls_result = dataclasses.replace(self._renderer.cls_result, confidence=0.0)
+        try:
+            fallback_widget = FallbackRenderer(self._renderer.payload, cls_result).build_widget(
+                density=self._last_tier, clamp_rows=_clamp_for_tier(self._last_tier)  # type: ignore[arg-type]
+            )
+        except Exception:
+            _log.exception("_slow_kill: fallback build_widget failed; mounting placeholder")
+            fallback_widget = Static("(render failed — see log)")
+        # Clear flag and mount directly (bypass _swap_in_real_widget since we are
+        # already on the event loop and _slow_worker_active must stay True through
+        # _swap_in_real_widget's guard).
+        self._slow_worker_active = False
+        if self._hard_timer:
+            self._hard_timer.stop()
+            self._hard_timer = None
+        self.query(".slow-placeholder").remove()
+        self.mount(fallback_widget)
 
-    # il-w1: imports + pure clamp call before try; renderer.build_widget failure logged at line 327
+    # il-w1: non-raising preamble (imports + clamp) before try; widget assigned inside try
     @work(thread=True, exclusive=True, group="slow-render")
     def _render_in_worker(self, tier: "object") -> None:
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
@@ -357,9 +370,18 @@ class BodyPane(Widget):
         except Exception:
             _log.exception("worker render raised; falling back")
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
-            widget = FallbackRenderer(renderer.payload, renderer.cls_result).build_widget(density=tier, clamp_rows=clamp)
-        self._slow_worker_active = False
-        self.app.call_from_thread(self._swap_in_real_widget, widget)
+            cls_result = dataclasses.replace(renderer.cls_result, confidence=0.0)
+            widget = FallbackRenderer(renderer.payload, cls_result).build_widget(density=tier, clamp_rows=clamp)
+        # Do NOT clear _slow_worker_active here — _swap_in_real_widget owns that flag.
+        if not self.is_mounted:
+            _log.debug("_render_in_worker: BodyPane unmounted before call_from_thread; skipping")
+            self._slow_worker_active = False  # reset flag since _swap_in_real_widget won't run
+            return
+        try:
+            self.app.call_from_thread(self._swap_in_real_widget, widget)
+        except Exception:
+            _log.exception("_render_in_worker: call_from_thread failed; resetting slow-worker flag")
+            self._slow_worker_active = False
 
     def _swap_in_real_widget(self, widget: Widget) -> None:
         if not self._slow_worker_active:
@@ -369,6 +391,9 @@ class BodyPane(Widget):
             self._hard_timer = None
         self._slow_worker_active = False
         self.query(".slow-placeholder").remove()
+        if not self.is_mounted:
+            _log.debug("_swap_in_real_widget: BodyPane unmounted; skipping mount")
+            return
         self.mount(widget)
 
 

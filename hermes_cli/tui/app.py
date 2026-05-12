@@ -472,6 +472,7 @@ class HermesApp(App):
         self._cached_input_area = None  # cached DOM ref — avoids per-tick query_one
         self._cached_spinner_overlay = None  # cached DOM ref — avoids per-tick query_one
         self._event_loop: asyncio.AbstractEventLoop | None = None
+        self._io_dropped_chunks_this_turn: int = 0
 
         # ThemeManager handles skin loading, component vars, and hot reload.
         # Must be constructed after super().__init__() so App internals exist.
@@ -888,15 +889,7 @@ class HermesApp(App):
             except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
         if self._startup_fn is not None:
-            def _startup_thread_target() -> None:
-                try:
-                    self._startup_fn()
-                except Exception:
-                    logger.exception("_startup_fn crashed")
-
-            threading.Thread(
-                target=_startup_thread_target, daemon=True, name="hermes-startup"
-            ).start()
+            self._run_startup()
         import os as _os
         if _os.environ.get("HERMES_DENSITY", "").lower() == "compact":
             self._compact_manual = True
@@ -1103,6 +1096,19 @@ class HermesApp(App):
                 _exec()
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
+
+    # --- Startup worker ---
+
+    # il-w1: None-guard precedes try; _startup_fn crash is caught and logged below
+    @work(thread=True, group="startup")
+    def _run_startup(self) -> None:
+        """Run the caller-supplied startup function off the event loop."""
+        if self._startup_fn is None:
+            return
+        try:
+            self._startup_fn()
+        except Exception:
+            logger.exception("_startup_fn crashed")
 
     # --- Bash passthrough ---
 
@@ -1698,6 +1704,12 @@ class HermesApp(App):
         self._osc_progress_update(False)
 
     def _lc_clear_output_dropped(self, **_: object) -> None:
+        if self._io_dropped_chunks_this_turn > 0:
+            logger.warning(
+                "turn ended with %d chunk(s) dropped by output queue overflow",
+                self._io_dropped_chunks_this_turn,
+            )
+            self._io_dropped_chunks_this_turn = 0
         self.status_output_dropped = False
 
     def _lc_clear_spinner_label(self, **_: object) -> None:

@@ -958,6 +958,11 @@ class ResponseFlowEngine:
         and rewrite the prose log via clear+rewrite (Textual's RichLog.write
         renders Text into Strip segments, so mutating _log_texts[i] in place is
         not visible — only clear+rewrite updates the displayed content).
+
+        CONSTRAINT: This method replays all entries via write_with_source. Lines
+        originally written via write_inline (ImageSpan lines) will lose their
+        inline images on rewrite. Callers MUST NOT route inline-image lines
+        through this method. See response_flow.py:1698-1701 for the audit rationale.
         """
         if logical_index < len(self._log_texts):
             self._log_texts[logical_index] = new_text
@@ -1954,15 +1959,24 @@ class ResponseFlowEngine:
                 _log.exception("math render_block failed; falling back to unicode")
                 try:
                     unicode_repr = _get_math_renderer().render_unicode(latex_copy)
-                    _app2.call_from_thread(self._mount_math_unicode, unicode_repr)
+                    try:
+                        _app2.call_from_thread(self._mount_math_unicode, unicode_repr)
+                    except Exception:
+                        _log.exception("math fallback: call_from_thread(_mount_math_unicode) failed")
                 except Exception:
                     _log.exception("math fallback render_unicode also failed; dropping block")
                 return
             if path is None:
                 unicode_repr = _get_math_renderer().render_unicode(latex_copy)
-                _app2.call_from_thread(self._mount_math_unicode, unicode_repr)
+                try:
+                    _app2.call_from_thread(self._mount_math_unicode, unicode_repr)
+                except Exception:
+                    _log.exception("math: call_from_thread(_mount_math_unicode) failed")
             else:
-                _app2.call_from_thread(self._mount_math_image, path, max_rows, latex_copy)
+                try:
+                    _app2.call_from_thread(self._mount_math_image, path, max_rows, latex_copy)
+                except Exception:
+                    _log.exception("math: call_from_thread(_mount_math_image) failed")
 
         _app.run_worker(_render_worker, thread=True)
 

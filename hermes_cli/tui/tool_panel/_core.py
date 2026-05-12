@@ -329,11 +329,13 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         # Flush any renderer swap that arrived before compose() ran.
         if self._pending_renderer_swap is not None:
             renderer_cls, payload, cls_result = self._pending_renderer_swap
-            self._pending_renderer_swap = None
             try:
                 self._swap_renderer(renderer_cls, payload, cls_result)
+                self._pending_renderer_swap = None  # clear only on success
             except Exception:
-                _log.exception("deferred _swap_renderer failed in on_mount")
+                _log.exception(
+                    "deferred _swap_renderer failed in on_mount; pending slot retained (swap was not applied)"
+                )
 
         if self._result_summary_v4 is not None:
             self._apply_complete_auto_collapse()

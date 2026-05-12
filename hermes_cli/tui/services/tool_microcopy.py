@@ -25,6 +25,19 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 
+def _guardrail_active_for(app: "App", tool_call_id: str) -> bool:
+    """Return True if any guardrail banner is currently mounted for this tool call."""
+    banners: dict = getattr(app, "_guardrail_banners", {})
+    return any(tid == tool_call_id for (_code, tid) in banners)
+
+
+def should_emit_microcopy(text: str, *, guardrail_banner_active: bool) -> bool:
+    """Shared predicate. Consulted by emit_tool_microcopy AND _streaming.py hot path."""
+    if guardrail_banner_active:
+        return False
+    return True
+
+
 def _find_tool_block(app: "App", tool_call_id: str) -> "StreamingToolBlock | None":
     from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
     for block in app.query(StreamingToolBlock):
@@ -39,6 +52,8 @@ def emit_tool_microcopy(
     """Single chokepoint for tool-scoped microcopy.
     Drops the message if the referenced tool block is no longer open.
     """
+    if not should_emit_microcopy(text, guardrail_banner_active=_guardrail_active_for(app, tool_call_id)):
+        return
     block = _find_tool_block(app, tool_call_id)
     if block is None:
         _log.debug("tool microcopy dropped: block %s not found", tool_call_id)

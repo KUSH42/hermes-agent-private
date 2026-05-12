@@ -46,6 +46,14 @@ class CharacterPacer:
         """Accept new characters. Pass-through if cps=0."""
         if not chars:
             return
+        if self._app is None:
+            # No app to schedule a timer against; pass through directly.
+            # Matches the cps=0 fast-path semantics: caller receives chars immediately.
+            if not self._warned_no_app:
+                _log.warning("CharacterPacer: no app provided — pacing disabled, passing through directly")
+                self._warned_no_app = True
+            self._on_reveal(chars)
+            return
         if self._cps == 0:
             self._on_reveal(chars)
             return
@@ -128,6 +136,7 @@ class CharacterPacer:
         if batch:
             try:
                 self._on_reveal("".join(batch))
+                self._reveal_failure_count = 0  # success: reset cumulative count
             except Exception:
                 self._reveal_failure_count += 1
                 _log.exception("CharacterPacer._tick: on_reveal raised (failure %d)", self._reveal_failure_count)

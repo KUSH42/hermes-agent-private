@@ -178,6 +178,7 @@ class IOService(AppService):
                     app._output_queue.maxsize,
                 )
             app.status_output_dropped = True
+            app._io_dropped_chunks_this_turn += 1
         except RuntimeError:  # il-ex-1-exempt: swallow
             pass
 

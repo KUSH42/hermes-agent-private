@@ -733,6 +733,9 @@ class ThemeManager:
                     continue
             except OSError:  # il-ex-1-exempt: swallow
                 continue
+            except Exception:
+                _log.exception("[THEME] _watch_loop: unexpected error in _is_changed; continuing")
+                continue
             try:
                 css_vars, component_vars = load_skin_full(path)
             except Exception:
