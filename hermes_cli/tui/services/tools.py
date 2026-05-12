@@ -1054,6 +1054,16 @@ class ToolRenderingService(AppService):
                 result_lines=result_lines,
             )
 
+        # TB-H3: mirror stderr evidence onto view before ERROR transition so
+        # pick_err_body_widget sees real data when _apply_layout fires.
+        if is_error and summary is not None:
+            raw_tail: str = getattr(summary, "stderr_tail", "") or ""
+            if raw_tail:
+                view.stderr_tail = tuple(raw_tail.splitlines())
+                view.payload = raw_tail
+            # If raw_tail is empty, view.stderr_tail stays () and view.payload stays "".
+            # pick_err_body_widget will return EmptyOutputWidget() — correct per concept fallback.
+
         self._terminalize_tool_view(
             tool_call_id,
             terminal_state=terminal_state,
