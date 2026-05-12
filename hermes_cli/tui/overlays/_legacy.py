@@ -253,6 +253,8 @@ class SessionOverlay(ModalOverlayMixin, Widget):
 
     def _render_rows(self, sessions: list[dict], *, preserve_idx: int | None = None) -> None:
         """Render session rows after worker completes (event-loop only)."""
+        if not self.is_mounted:
+            return
         self._sessions = sessions
         try:
             scroll = self.query_one("#sess-scroll", ScrollableContainer)
@@ -449,6 +451,8 @@ class SessionOverlay(ModalOverlayMixin, Widget):
             self.app.call_from_thread(self._after_delete_failure, session, original_idx)
 
     def _after_delete_failure(self, session: dict, idx: int) -> None:
+        if not self.is_mounted:
+            return
         insert_at = min(idx, len(self._sessions))
         self._sessions.insert(insert_at, session)
         self._render_rows(self._sessions, preserve_idx=insert_at)

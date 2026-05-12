@@ -409,6 +409,8 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         current_model: str,
         configured_models: list[str] | None = None,
     ) -> None:
+        if not self.is_mounted:
+            return
         models = list(configured_models or [])
         if not models:
             cached = self._model_cache.get(provider)

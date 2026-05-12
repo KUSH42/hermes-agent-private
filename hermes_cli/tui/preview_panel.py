@@ -163,48 +163,53 @@ class PreviewPanel(RichLog):
         if worker.is_cancelled:
             return
         try:
-            path = Path(abs_path)
-            if path.is_dir():
-                try:
-                    all_entries = sorted(path.iterdir(), key=lambda e: (not e.is_dir(), e.name))
-                    lines = []
-                    for entry in all_entries[:40]:
-                        prefix = "d " if entry.is_dir() else "  "
-                        lines.append(f"{prefix}{entry.name}")
-                    if len(all_entries) > 40:
-                        lines.append(f"  … ({len(all_entries)} total)")
-                    # B4: prepend directory name + total count as header
-                    header = f"{path.name}/  ({len(all_entries)} items)"
-                    body = "\n".join(lines) if lines else "(empty)"
-                    text = f"{header}\n\n{body}"
-                except OSError as e:  # il-ex-1-exempt: swallow
-                    text = f"(cannot read directory: {e})"
+            try:
+                path = Path(abs_path)
+                if path.is_dir():
+                    try:
+                        all_entries = sorted(path.iterdir(), key=lambda e: (not e.is_dir(), e.name))
+                        lines = []
+                        for entry in all_entries[:40]:
+                            prefix = "d " if entry.is_dir() else "  "
+                            lines.append(f"{prefix}{entry.name}")
+                        if len(all_entries) > 40:
+                            lines.append(f"  … ({len(all_entries)} total)")
+                        # B4: prepend directory name + total count as header
+                        header = f"{path.name}/  ({len(all_entries)} items)"
+                        body = "\n".join(lines) if lines else "(empty)"
+                        text = f"{header}\n\n{body}"
+                    except OSError as e:  # il-ex-1-exempt: swallow
+                        text = f"(cannot read directory: {e})"
+                    if not worker.is_cancelled:
+                        self.post_message(self.PlainReady(abs_path, text))
+                    return
+                size = path.stat().st_size
+                if size > _MAX_PREVIEW_BYTES:
+                    if not worker.is_cancelled:
+                        self.post_message(self.PlainReady(abs_path, f"(too large: {size // 1024} KB)"))
+                    return
+                # Read raw bytes first so we can binary-sniff without corrupting
+                # the decode on a non-UTF-8 text file.
+                with path.open("rb") as fb:  # allow-sync-io: already in worker thread, PILImage.open is not event-loop-blocking
+                    raw = fb.read(_MAX_PREVIEW_BYTES)
+                # P0-C: check again after the blocking read — cancellation can't
+                # interrupt open().read(), so the earliest safe checkpoint is here.
+                if worker.is_cancelled:
+                    return
+                if _looks_binary(raw):
+                    self.post_message(self.PlainReady(abs_path, f"(binary file: {size} bytes)"))
+                    return
+                text = raw.decode("utf-8", errors="replace")
+                head = "\n".join(text.splitlines()[:_MAX_PREVIEW_LINES])
                 if not worker.is_cancelled:
-                    self.post_message(self.PlainReady(abs_path, text))
-                return
-            size = path.stat().st_size
-            if size > _MAX_PREVIEW_BYTES:
+                    self.post_message(self.PreviewReady(abs_path, head))
+            except OSError as e:  # il-ex-1-exempt: swallow
                 if not worker.is_cancelled:
-                    self.post_message(self.PlainReady(abs_path, f"(too large: {size // 1024} KB)"))
-                return
-            # Read raw bytes first so we can binary-sniff without corrupting
-            # the decode on a non-UTF-8 text file.
-            with path.open("rb") as fb:  # allow-sync-io: already in worker thread, PILImage.open is not event-loop-blocking
-                raw = fb.read(_MAX_PREVIEW_BYTES)
-            # P0-C: check again after the blocking read — cancellation can't
-            # interrupt open().read(), so the earliest safe checkpoint is here.
-            if worker.is_cancelled:
-                return
-            if _looks_binary(raw):
-                self.post_message(self.PlainReady(abs_path, f"(binary file: {size} bytes)"))
-                return
-            text = raw.decode("utf-8", errors="replace")
-            head = "\n".join(text.splitlines()[:_MAX_PREVIEW_LINES])
+                    self.post_message(self.PlainReady(abs_path, f"(cannot read: {e})"))
+        except Exception:
+            _log.exception("_load_preview crashed for path=%r", abs_path)
             if not worker.is_cancelled:
-                self.post_message(self.PreviewReady(abs_path, head))
-        except OSError as e:  # il-ex-1-exempt: swallow
-            if not worker.is_cancelled:
-                self.post_message(self.PlainReady(abs_path, f"(cannot read: {e})"))
+                self.post_message(self.PlainReady(abs_path, "(preview crashed — see log)"))
 
     # --- Message handlers (run on event loop) ---
 
