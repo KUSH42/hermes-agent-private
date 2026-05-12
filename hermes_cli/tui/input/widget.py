@@ -253,6 +253,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
+        self._path_search_token += 1  # invalidate any in-flight batches
+        try:
+            from hermes_cli.tui.path_search import PathSearchProvider
+            provider = self.app.query_one(PathSearchProvider)
+            provider.workers.cancel_group("path-search")
+        except Exception:
+            _log.debug("HermesInput.on_unmount: PathSearchProvider not found", exc_info=True)
 
     # --- Placeholder management ---
 

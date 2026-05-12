@@ -110,11 +110,14 @@ class AnimOrchestrator:
 
         if key != "sdf_morph":
             if self._current_engine_instance is None or self._current_engine_key != key:
+                old = self._current_engine_instance
                 cls = _ENGINES.get(key, _ENGINES["dna"])
                 self._current_engine_instance = cls()
                 self._current_engine_key = key
                 if hasattr(self._current_engine_instance, "on_mount"):
                     self._current_engine_instance.on_mount(self._overlay)  # type: ignore[arg-type]
+                if old is not None and hasattr(old, "on_reset"):
+                    old.on_reset()
             return self._current_engine_instance  # type: ignore[return-value]
 
         # sdf_morph path — delegate entirely to get_sdf_engine (handles warmup/crossfade/failure)
@@ -389,6 +392,10 @@ class AnimOrchestrator:
                 self._carousel_idx = self._carousel_engines.index(next_key)
             self._carousel_key = next_key
             return
+
+        # Commit predecessor when crossfade is in late flight (progress >= 0.5)
+        if self._carousel_crossfade is not None:
+            self._current_engine_instance = self._carousel_crossfade.engine_b
 
         eng_a = (self._current_engine_instance
                  or (_ENGINES.get(self._carousel_key) or _ENGINES["dna"])())

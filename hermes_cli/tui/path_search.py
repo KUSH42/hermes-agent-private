@@ -108,6 +108,9 @@ class PathSearchProvider(Widget):
         """Start a new walk; cancels any prior ``"path-search"`` worker."""
         self._walk(query, root, match_query or query, insert_prefix, ignore)
 
+    def on_unmount(self) -> None:
+        self.workers.cancel_group("path-search")
+
     @work(thread=True, exclusive=True, group="path-search")
     def _walk(
         self,

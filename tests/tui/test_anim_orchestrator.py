@@ -427,3 +427,55 @@ def test_o26_set_ambient_engine() -> None:
     assert isinstance(orch._current_engine_instance, PerlinFlowEngine)
     assert orch._current_engine_key == "perlin_flow"
     assert orch._carousel_key == "perlin_flow"
+
+
+# ---------------------------------------------------------------------------
+# TestPhaseSignalCrossfadeChain (LIFE-V2-7)
+# ---------------------------------------------------------------------------
+
+class TestPhaseSignalCrossfadeChain:
+    """LIFE-V2-7: on_phase_signal commits predecessor engine when crossfade is in late flight."""
+
+    def test_late_flight_crossfade_commits_engine_b(self):
+        """LIFE-V2-7: progress >= 0.5 causes engine_b to be committed as _current_engine_instance."""
+        ov = _make_overlay()
+        orch = AnimOrchestrator(ov)
+        cfg = _make_cfg(carousel=True, phase_aware_carousel=False,
+                        phase_crossfade_speed=0.08)
+        orch._carousel_engines = ["dna", "rotating", "classic", "vortex", "wave"]
+        orch._carousel_key = "dna"
+        old_engine_a = DnaHelixEngine()
+        old_engine_b = MagicMock()  # the "predecessor" engine_b that should be committed
+        orch._current_engine_instance = old_engine_a
+
+        crossfade = MagicMock(spec=CrossfadeEngine)
+        crossfade.progress = 0.7
+        crossfade.engine_b = old_engine_b
+        orch._carousel_crossfade = crossfade
+
+        orch.on_phase_signal("tool", cfg)
+
+        assert orch._current_engine_instance is old_engine_b, (
+            "engine_b must be committed as _current_engine_instance when progress >= 0.5"
+        )
+
+    def test_early_flight_crossfade_not_overwritten(self):
+        """LIFE-V2-7: progress < 0.5 leaves _carousel_crossfade unchanged."""
+        ov = _make_overlay()
+        orch = AnimOrchestrator(ov)
+        cfg = _make_cfg(carousel=True, phase_aware_carousel=False,
+                        phase_crossfade_speed=0.08)
+        orch._carousel_engines = ["dna", "rotating", "classic", "vortex", "wave"]
+        orch._carousel_key = "dna"
+        orch._current_engine_instance = DnaHelixEngine()
+
+        crossfade = MagicMock(spec=CrossfadeEngine)
+        crossfade.progress = 0.3
+        crossfade.engine_b = MagicMock()
+        orch._carousel_crossfade = crossfade
+
+        orch.on_phase_signal("tool", cfg)
+
+        assert orch._carousel_crossfade is crossfade, (
+            "_carousel_crossfade must not be replaced when progress < 0.5"
+        )

@@ -183,6 +183,9 @@ class SierpinskiEngine(_BaseEngine):
             self._x = 0.5
             self._y = 0.5
 
+    def on_reset(self) -> None:
+        self._trail._heat.clear()
+
     def next_frame(self, params: AnimParams) -> str:
         w, h = params.width, params.height
         if self._w != w or self._h != h:
@@ -357,6 +360,9 @@ class MatrixRainEngine(_BaseEngine):
             self._error_surge_frames = 22
         elif signal == "complete":
             self._complete_countdown = 20
+
+    def on_reset(self) -> None:
+        self._trail._heat.clear()
 
     def _init_columns(self, params: AnimParams) -> None:
         w, h = _safe_dims(params)

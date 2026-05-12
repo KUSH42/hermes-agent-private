@@ -30,6 +30,7 @@ class ClipboardService:
     def __init__(self) -> None:
         self._in_flight: threading.Thread | None = None
         self._cancel_evt: threading.Event = threading.Event()
+        self._probe_timer: threading.Timer | None = None
 
     def probe(self, on_done: Callable[[bool], None], timeout: float = 8.0) -> None:
         """Check whether clipboard has an image. Dispatches on_done via _dispatch."""
@@ -48,6 +49,9 @@ class ClipboardService:
         the background — but the callback is never dispatched.
         """
         self._cancel_evt.set()
+        if self._probe_timer is not None:
+            self._probe_timer.cancel()
+            self._probe_timer = None
 
     def _spawn(self, work: Callable[[], bool], on_done: Callable[[bool], None], timeout: float) -> None:
         self.cancel_in_flight()
@@ -60,6 +64,9 @@ class ClipboardService:
         def _maybe_dispatch(result: bool) -> None:
             if not evt.is_set() and not fired_once.is_set():
                 fired_once.set()
+                if self._probe_timer is not None:
+                    self._probe_timer.cancel()
+                    self._probe_timer = None
                 self._dispatch(on_done, result)
 
         def _run() -> None:
@@ -73,7 +80,8 @@ class ClipboardService:
         t = threading.Thread(target=_run, daemon=True)
         self._in_flight = t
         t.start()
-        threading.Timer(timeout, lambda: _maybe_dispatch(False)).start()
+        self._probe_timer = threading.Timer(timeout, lambda: _maybe_dispatch(False))
+        self._probe_timer.start()
 
     def _dispatch(self, on_done: Callable[[bool], None], result: bool) -> None:
         # Base implementation calls on_done on the current (worker) thread.

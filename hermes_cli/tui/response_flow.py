@@ -1161,6 +1161,10 @@ class ResponseFlowEngine:
             self._partial = chunk.rsplit("\n", 1)[1]
         else:
             self._partial += chunk
+            if len(self._partial) > 65536:
+                _log.warning("[STREAM-BUF] partial overflow; dropping oldest %d bytes",
+                             len(self._partial) - 65536)
+                self._partial = self._partial[-65536:]
         if self._partial:
             clean = _ORPHANED_CSI_RE.sub("", self._partial)
             if clean != self._partial:
