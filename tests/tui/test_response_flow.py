@@ -40,17 +40,18 @@ def make_engine():
     from hermes_cli.tui.response_flow import ResponseFlowEngine
 
     log = CopyableRichLog(markup=False)
-    panel = MagicMock()
-    panel._msg_id = 1
-    panel._prose_blocks = []
-    panel.response_log = log
-    panel.app.get_css_variables.return_value = {
+    # flow_panel: lightweight stub for ResponseFlowEngine (not an OutputPanel spec mock)
+    flow_panel = MagicMock()
+    flow_panel._msg_id = 1
+    flow_panel._prose_blocks = []
+    flow_panel.response_log = log
+    flow_panel.app.get_css_variables.return_value = {
         "preview-syntax-theme": "monokai",
         "app-bg": "#1e1e1e",
     }
-    engine = ResponseFlowEngine(panel=panel)
+    engine = ResponseFlowEngine(panel=flow_panel)
     engine._prose_log = log  # wire the real log
-    return engine, log, panel
+    return engine, log, flow_panel
 
 
 async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:

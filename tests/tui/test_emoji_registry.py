@@ -102,15 +102,8 @@ class TestNormalizeEmoji:
             result = normalize_emoji(p, 4, 1, 8, 16)
         assert result is None
 
-    @pytest.mark.skipif(
-        not pytest.importorskip("PIL", reason="PIL not available"),
-        reason="PIL not available",
-    )
     def test_cell_height_always_1(self, tmp_path):
-        try:
-            from PIL import Image as _PILImage
-        except ImportError:
-            pytest.skip("PIL not available")
+        from PIL import Image as _PILImage
         img = _PILImage.new("RGBA", (64, 128), (0, 0, 0, 255))
         p = tmp_path / "tall.png"
         img.save(str(p))
@@ -120,15 +113,8 @@ class TestNormalizeEmoji:
         _, cw, ch = result
         assert ch == 1
 
-    @pytest.mark.skipif(
-        not pytest.importorskip("PIL", reason="PIL not available"),
-        reason="PIL not available",
-    )
     def test_wide_image_clamped_to_max(self, tmp_path):
-        try:
-            from PIL import Image as _PILImage
-        except ImportError:
-            pytest.skip("PIL not available")
+        from PIL import Image as _PILImage
         img = _PILImage.new("RGBA", (512, 16), (0, 0, 0, 255))
         p = tmp_path / "wide.png"
         img.save(str(p))
@@ -139,15 +125,8 @@ class TestNormalizeEmoji:
         assert cw <= 4
         assert ch == 1
 
-    @pytest.mark.skipif(
-        not pytest.importorskip("PIL", reason="PIL not available"),
-        reason="PIL not available",
-    )
     def test_square_image_gets_sensible_width(self, tmp_path):
-        try:
-            from PIL import Image as _PILImage
-        except ImportError:
-            pytest.skip("PIL not available")
+        from PIL import Image as _PILImage
         img = _PILImage.new("RGBA", (32, 32), (0, 0, 0, 255))
         p = tmp_path / "sq.png"
         img.save(str(p))
@@ -159,10 +138,6 @@ class TestNormalizeEmoji:
         assert ch == 1
         assert pil is not None
 
-    @pytest.mark.skipif(
-        not pytest.importorskip("PIL", reason="PIL not available"),
-        reason="PIL not available",
-    )
     def test_bad_path_returns_none(self, tmp_path):
         from hermes_cli.tui.emoji_registry import normalize_emoji
         result = normalize_emoji(tmp_path / "nonexistent.png", 4, 1, 8, 16)

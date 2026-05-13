@@ -1,6 +1,7 @@
 """Content classifier — full Phase C heuristics."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -42,9 +43,27 @@ def _is_table(lines: list[str]) -> bool:
     return sum(1 for c in cols if c == modal) / len(cols) >= 0.85
 
 
-# STR-LRU-CACHE-PIN: maxsize × _CLASSIFY_MAX_BYTES caps cache memory at ~1 MiB (16 × 64 KiB).
-@lru_cache(maxsize=16)
+# PRF2-3: manual dict cache with MD5 hash key — avoids expensive large-string equality
+# checks that lru_cache performs. Maxsize 16 × 64 KiB ≈ 1 MiB memory cap.
+_classify_cache: dict[tuple[str, str, str | None], ClassificationResult] = {}
+_CLASSIFY_CACHE_MAXSIZE = 16
+
+
 def _cached_classify(output_raw: str, tool_name: str, arg_query: str | None) -> ClassificationResult:
+    # PRF2-3: use MD5 hash as cache key to avoid large-string equality checks.
+    _hash = hashlib.md5(output_raw.encode(), usedforsecurity=False).hexdigest()
+    _key = (_hash, tool_name, arg_query)
+    if _key in _classify_cache:
+        return _classify_cache[_key]
+    result = _classify_uncached(output_raw, tool_name, arg_query)
+    # Evict oldest entry when at capacity, then store new result.
+    if len(_classify_cache) >= _CLASSIFY_CACHE_MAXSIZE:
+        _classify_cache.pop(next(iter(_classify_cache)))
+    _classify_cache[_key] = result
+    return result
+
+
+def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -> ClassificationResult:
     # STR-7/STR2-20: callers already truncate to _CLASSIFY_MAX_BYTES before calling this
     # function (see classify_content at line 166). The inner slice is redundant.
     text = output_raw
@@ -167,5 +186,8 @@ def classify_content(payload: object) -> ClassificationResult:
     return _cached_classify(output_raw[:_CLASSIFY_MAX_BYTES], tool_name, query)
 
 
-# Expose cache_clear for tests
-classify_content.cache_clear = _cached_classify.cache_clear  # type: ignore[attr-defined]
+# Expose cache_clear for tests (mirrors lru_cache interface)
+def _cache_clear() -> None:
+    _classify_cache.clear()
+
+classify_content.cache_clear = _cache_clear  # type: ignore[attr-defined]

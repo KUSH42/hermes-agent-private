@@ -61,16 +61,19 @@ def _thinking_shimmer(
     colors: "SkinColors | None" = None,
 ) -> Text:
     """Animated shimmer for AGENT category microcopy."""
-    from hermes_cli.tui.animation import lerp_color
+    from hermes_cli.tui.animation import lerp_color_rgb, _rgb_cached
     accent = colors.accent if colors is not None else "#00ff99"
     dim    = colors.muted  if colors is not None else "#446644"
+    # PRF2-6: decode hex once before the loop; lerp_color_rgb avoids per-character parse
+    rgb_dim = _rgb_cached(dim)
+    rgb_accent = _rgb_cached(accent)
     label = "Thinking…"
     phase = shimmer_phase % 2.0
     t = phase if phase <= 1.0 else 2.0 - phase
     result = Text("▸ ", style="dim")
     for i, ch in enumerate(label):
         char_t = (t + i / len(label)) % 1.0
-        color = lerp_color(dim, accent, char_t)  # il-tok-1-exempt: resolved from SkinColors; fallbacks are documented no-app constants
+        color = lerp_color_rgb(rgb_dim, rgb_accent, char_t)  # il-tok-1-exempt: resolved from SkinColors; fallbacks are documented no-app constants
         result.append(ch, style=f"bold {color}")
     elapsed_str = f"  {int(elapsed_s)}s" if elapsed_s >= 1.0 else ""
     result.append(elapsed_str, style="dim")

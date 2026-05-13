@@ -239,6 +239,7 @@ class IOService(AppService):
         effect_name: str,
         text: str,
         params: "dict[str, object] | None" = None,
+        timeout: float = 30.0,
     ) -> bool:
         """Run a TTE animation and block caller until it completes."""
         app = self.app
@@ -249,9 +250,10 @@ class IOService(AppService):
             app._event_loop,
         )
         try:
-            return bool(future.result())
-        except concurrent.futures.TimeoutError:  # il-ex-1-exempt: swallow
+            return bool(future.result(timeout=timeout))
+        except concurrent.futures.TimeoutError:  # il-ex-1-route: logged + returns False
             _log.warning("play_effects_blocking: timed out waiting for effects future")
+            future.cancel()
             return False
         except Exception:
             _log.warning("play_effects_blocking: future failed", exc_info=True)

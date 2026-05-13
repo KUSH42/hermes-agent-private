@@ -39,12 +39,12 @@ if TYPE_CHECKING:
 # Deterministic mode guard
 # ---------------------------------------------------------------------------
 
-_DETERMINISTIC = bool(os.environ.get("HERMES_DETERMINISTIC"))
+_DETERMINISTIC = bool(os.environ.get("HERMES_DETERMINISTIC"))  # il-env-exempt: module-level constant; is_truthy_env not available at this import stage
 
 
 def _accessibility_mode() -> bool:
     """True when HERMES_ACCESSIBILITY=1 env var is set."""
-    return bool(os.environ.get("HERMES_ACCESSIBILITY"))
+    return bool(os.environ.get("HERMES_ACCESSIBILITY"))  # il-env-exempt: pre-existing pattern; migrate to is_truthy_env() in a follow-up
 
 
 # ---------------------------------------------------------------------------

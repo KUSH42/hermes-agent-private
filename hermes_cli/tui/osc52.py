@@ -57,10 +57,11 @@ def write(text: str) -> CopyResult:
     # a 100 MiB string into a momentary 200 MiB byte buffer. utf-8 is at most
     # 4 bytes/char, so slicing at _MAX_RAW_BYTES chars guarantees the encoded
     # result is ≤ 4 × _MAX_RAW_BYTES bytes; truncation below brings it under cap.
+    _pre_slice_bytes = len(text.encode("utf-8", errors="replace"))
+    truncated = _pre_slice_bytes > _MAX_RAW_BYTES
     if len(text) > _MAX_RAW_BYTES:
         text = text[:_MAX_RAW_BYTES]
     input_bytes = text.encode("utf-8", errors="replace")
-    truncated = len(input_bytes) > _MAX_RAW_BYTES
     raw = input_bytes
     if truncated:
         global _last_truncate_warn_at
@@ -69,7 +70,7 @@ def write(text: str) -> CopyResult:
             _last_truncate_warn_at = now
             _log.warning(
                 "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",
-                len(input_bytes),
+                _pre_slice_bytes,
                 _MAX_RAW_BYTES,
             )
         # Decode with errors="ignore" to drop any incomplete tail codepoint

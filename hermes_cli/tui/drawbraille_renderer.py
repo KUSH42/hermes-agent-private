@@ -149,8 +149,11 @@ class DrawbrailleRenderer:
             rows = frame_str.split("\n")
             n = max(len(rows), 1)
             pieces: list[tuple[str, Style]] = []
+            # PRF2-6: decode hex once before the loop; lerp_color_rgb avoids per-iteration parse
+            rgb_a = _rgb_cached(color_a)
+            rgb_b = _rgb_cached(color_b)
             for i, row in enumerate(rows):
-                hex_c = lerp_color(color_a, color_b, i / n)
+                hex_c = lerp_color_rgb(rgb_a, rgb_b, i / n)
                 pieces.append((row + "\n", Style(color=hex_c)))
             return Text.assemble(*pieces)
         else:

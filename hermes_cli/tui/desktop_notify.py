@@ -62,10 +62,14 @@ def notify(
     if last is not None and (now - last) < _DEDUP_WINDOW_S:
         return
     _last_fired[key] = now
-    # Trim stale entries lazily to keep the dict bounded under heavy bursts.
+    # Trim stale entries on every insert so the dict doesn't grow unboundedly.
+    cutoff = now - _DEDUP_WINDOW_S
+    for k in [k for k, t in _last_fired.items() if t < cutoff]:
+        del _last_fired[k]
+    # Hard cap: if still over limit after expiry pass, drop oldest entries.
     if len(_last_fired) > _MAX_TRACKED:
-        cutoff = now - _DEDUP_WINDOW_S
-        for k in [k for k, t in _last_fired.items() if t < cutoff]:
+        excess = len(_last_fired) - _MAX_TRACKED
+        for k in list(_last_fired)[:excess]:
             del _last_fired[k]
 
     if sys.platform == "darwin":

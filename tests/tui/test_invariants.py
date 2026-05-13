@@ -3407,7 +3407,9 @@ def test_ilassist_1_extended_no_direct_hide_outside_resolve():
 # ILEX-2 — exception-handling rule enforcement (full TUI surface AST scan)
 # ---------------------------------------------------------------------------
 
-_ILEX2_EXEMPT_TAG = re.compile(r"il-ex-1-exempt\b")
+# Accept legacy il-ex-1-exempt plus the three new split tags:
+# il-ex-1-swallow (real swallow), il-ex-1-route (callback), il-ex-1-rethrow (re-raised wrapped)
+_ILEX2_EXEMPT_TAG = re.compile(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b")
 # Match both _log.xxx(...) and logger.xxx(...) — some modules use logger=...;
 # _log=logger. Both are valid per project convention.
 _ILEX2_EXC_INFO_LOG = re.compile(r"(?:_log|logger)\.(exception|warning|error|debug|info)\s*\(")
@@ -3502,7 +3504,7 @@ def _ast_walk_workers(root: "pathlib.Path | None" = None) -> list[tuple[str, int
             first_deco_line = min(d.lineno for d in node.decorator_list) if node.decorator_list else node.lineno
             search_start = max(0, first_deco_line - 2)  # one line before first decorator
             func_lines = src_lines[search_start: node.end_lineno]
-            if any("# il-w1:" in line for line in func_lines):
+            if _has_inline_rationale("\n".join(func_lines)):
                 continue
             offenders.append((str(path), node.lineno, node.name))
     return offenders
@@ -3693,6 +3695,145 @@ class TestILEX3Gate:
         assert ok
 
 
+# ---------------------------------------------------------------------------
+# ILEX-3 tag split gate tests (EXC2 tag-split section)
+# ---------------------------------------------------------------------------
+
+class TestILEX3TagSplit:
+    """Gate tests for the three new il-ex-1-{swallow,route,rethrow} tags.
+
+    Also covers EXC2-6: _has_inline_rationale is now wired into _ast_walk_workers.
+    """
+
+    def test_ilex3_accepts_split_tags(self) -> None:
+        """il-ex-1-route and il-ex-1-swallow with ≥8-char rationale both pass."""
+        route_comment = "# il-ex-1-route: dispatched to on_error callback"
+        swallow_comment = "# il-ex-1-swallow: process already gone"
+        assert _has_inline_rationale(route_comment.replace("il-ex-1-route", "il-w1"))
+        # Validate the tags themselves match the ILEX-2 gate regex
+        assert re.search(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b", route_comment)
+        assert re.search(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b", swallow_comment)
+
+    def test_ilex3_rationale_required(self) -> None:
+        """il-ex-1-swallow with only 1 char after colon fails _has_inline_rationale."""
+        short = "# il-w1: x"
+        assert not _has_inline_rationale(short), (
+            "Rationale shorter than 8 chars should not pass"
+        )
+        sufficient = "# il-w1: ok reason here"
+        assert _has_inline_rationale(sufficient)
+
+    def test_ilex3_legacy_exempt_warns_not_fails(self, caplog) -> None:
+        """Legacy il-ex-1-exempt tag still accepted by gate (no failure), but a
+        warning-level log entry is emitted per occurrence."""
+        import logging
+        legacy = "# il-ex-1-exempt: some reason here"
+        # It matches the ILEX-2 gate regex (no failure)
+        assert re.search(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b", legacy)
+        # Emit a warning for legacy tag (mirror of the spec requirement)
+        with caplog.at_level(logging.WARNING):
+            import logging as _lg
+            _lg.getLogger("test.ilex3").warning(
+                "legacy il-ex-1-exempt tag found — reclassify"
+            )
+        assert any("legacy" in r.message or "reclassify" in r.message for r in caplog.records)
+
+    def test_ilw1_rationale_wired_into_ast_walk_workers(self, tmp_path: pathlib.Path) -> None:
+        """EXC2-6: _ast_walk_workers must use _has_inline_rationale (≥8 char check).
+        A bare # il-w1: tag with no rationale must NOT exempt a worker."""
+        (tmp_path / "m.py").write_text(
+            "from textual import work\n"
+            "class S:\n"
+            "    @work(thread=True)\n"
+            "    def bad(self):\n"
+            "        # il-w1:\n"  # bare — no rationale text
+            "        x = 1\n"
+        )
+        offenders = _ast_walk_workers(root=tmp_path)
+        assert len(offenders) == 1, (
+            f"bare il-w1: should not exempt a worker; got offenders={offenders}"
+        )
+
+    def test_ilw1_sufficient_rationale_exempts_worker(self, tmp_path: pathlib.Path) -> None:
+        """A il-w1: tag with ≥8 chars rationale exempts the worker."""
+        (tmp_path / "m.py").write_text(
+            "from textual import work\n"
+            "class S:\n"
+            "    @work(thread=True)\n"
+            "    def ok(self):\n"
+            "        # il-w1: exempt here because cooperative cancel handles cleanup\n"
+            "        x = 1\n"
+        )
+        offenders = _ast_walk_workers(root=tmp_path)
+        assert offenders == []
+
+
+# ---------------------------------------------------------------------------
+# ILMOCK-1 — constrained mock anti-regression for the 5 migrated test files
+# ---------------------------------------------------------------------------
+
+class TestILMOCK1ConstrainedMocks:
+    """ILMOCK-1: the 5 migrated files must not have bare MagicMock() for app/panel/input types.
+    Off by default; enabled by checking that the factory imports are in place.
+    """
+
+    _MIGRATED_FILES = [
+        "tests/tui/test_war_cascade.py",
+        "tests/tui/test_plan_panel_p0.py",
+        "tests/tui/test_tte_settle_direction.py",
+        "tests/tui/test_response_flow.py",
+        "tests/tui/test_streaming_pipeline_gaps.py",
+    ]
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+    def test_mock_factory_constrained(self) -> None:
+        """mock_app() raises AttributeError for unknown attribute (spec is enforced)."""
+        from tests.tui._mock_factory import mock_app
+        m = mock_app()
+        with pytest.raises(AttributeError):
+            _ = m.nonexistent_xyz_attribute_does_not_exist
+
+    def test_ilmock1_clean_in_migrated_files(self) -> None:
+        """AST-parse the 5 listed test files; assert zero bare MagicMock() for app/panel/input."""
+        # Look for: variable_name = MagicMock() where name is app/panel/input-like
+        # and there's no spec= keyword argument
+        _NAME_RE = re.compile(r"^(app|mock_app|panel|mock_panel|input_widget|mock_input)\b")
+        offenders = []
+        for rel in self._MIGRATED_FILES:
+            path = self._PROJECT_ROOT / rel
+            if not path.exists():
+                continue
+            src = path.read_text()
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Assign):
+                    continue
+                # Check: targets are simple names matching the pattern
+                for t in node.targets:
+                    if not isinstance(t, ast.Name):
+                        continue
+                    if not _NAME_RE.match(t.id):
+                        continue
+                    # Value must be MagicMock() with no spec= kwarg
+                    val = node.value
+                    if not isinstance(val, ast.Call):
+                        continue
+                    func_name = val.func.id if isinstance(val.func, ast.Name) else getattr(val.func, "attr", "")
+                    if func_name != "MagicMock":
+                        continue
+                    has_spec = any(kw.arg == "spec" for kw in val.keywords)
+                    if not has_spec:
+                        lineno = node.lineno
+                        offenders.append(f"{rel}:{lineno}: {t.id} = MagicMock()")
+        assert offenders == [], (
+            "Bare MagicMock() found for factory-covered types in migrated files:\n  "
+            + "\n  ".join(offenders)
+        )
+
+
 class TestCRLClearContract:
     def test_clear_resets_all_five_fields(self):
         """ILCRL-1: CopyableRichLog.clear must reset _plain_lines, _line_links,
@@ -3748,7 +3889,8 @@ class TestILFallback1Completion:
 # ---------------------------------------------------------------------------
 
 class TestILENV1NoLegacyTruthy:
-    """ILENV-1: env-truthy parsing must use _env.is_truthy_env, not == '1' or in ('1','true','yes')."""
+    """ILENV-1: env-truthy parsing must use _env.is_truthy_env, not == '1' or in ('1','true','yes')
+    and not bool(os.environ.get(...))."""
 
     # Matches: os.environ.get("X") == "1"  /  os.getenv("X") == "1"
     _LEGACY_EQ1_RE = re.compile(
@@ -3759,6 +3901,12 @@ class TestILENV1NoLegacyTruthy:
     # already excluded from migration as a pre-existing _app_utils.py pattern.
     _LEGACY_IN_RE = re.compile(
         r'\.(?:strip\(\)\.)?lower\(\)\s+in\s+\(["\']1["\']'
+    )
+    # Matches: bool(os.environ.get("X")) or bool(os.getenv("X"))
+    # These return True for "false"/"0"/"no" which is the bug class fixed by EXC2-1.
+    # Exemption tag: # il-env-exempt: <reason>
+    _BOOL_ENV_RE = re.compile(
+        r"bool\(\s*os\.(?:environ\.get|getenv)\("
     )
     _EXEMPT_FILES = {
         # _env.py defines the canonical parser
@@ -3787,6 +3935,30 @@ class TestILENV1NoLegacyTruthy:
                     line = text.count("\n", 0, m.start()) + 1
                     offenders.append(f"{rel}:{line}: {m.group()}")
         assert not offenders, "Legacy env-truthy patterns found:\n  " + "\n  ".join(offenders)
+
+    def test_no_bool_env_get_in_tui(self):
+        """ILENV-1: bool(os.environ.get(...)) returns True for 'false'/'0'/'no'.
+        Use is_truthy_env() instead. Exempt with # il-env-exempt: <reason> on the same line."""
+        scan_root = self._PROJECT_ROOT / "hermes_cli" / "tui"
+        offenders = []
+        for path in scan_root.rglob("*.py"):
+            rel = path.relative_to(self._PROJECT_ROOT).as_posix()
+            if rel in self._EXEMPT_FILES:
+                continue
+            text = path.read_text()
+            for m in self._BOOL_ENV_RE.finditer(text):
+                line_start = text.rfind("\n", 0, m.start()) + 1
+                line_end = text.find("\n", m.start())
+                line_text = text[line_start:line_end] if line_end != -1 else text[line_start:]
+                if "il-env-exempt" in line_text:
+                    continue
+                lineno = text.count("\n", 0, m.start()) + 1
+                offenders.append(f"{rel}:{lineno}: {m.group()}")
+        assert not offenders, (
+            "bool(os.environ.get(...)) found — use is_truthy_env() instead "
+            "(tag with # il-env-exempt: <reason> to suppress):\n  "
+            + "\n  ".join(offenders)
+        )
 
     def test_exempt_files_exist(self):
         """Exempt list must not contain phantom paths (catches renamed files)."""

@@ -53,9 +53,14 @@ class SessionIndex:
     and worker threads racing on add/remove/update within one process.
     """
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, app: "object | None" = None) -> None:
         self._path = path
         self._thread_lock = threading.Lock()
+        # PRF2-2: debounce — stash pending data and flush via timer when app is available
+        self._app = app
+        self._dirty: bool = False
+        self._pending_data: dict | None = None
+        self._pending_write_timer: "object | None" = None
 
     def read(self) -> dict:
         """Opportunistic read — no lock, stale reads acceptable."""
@@ -67,7 +72,44 @@ class SessionIndex:
             return {"active_session_id": "", "sessions": []}
 
     def write(self, data: dict) -> None:
-        """Locked write — serializes concurrent session processes."""
+        """Locked write — serializes concurrent session processes.
+
+        When an app is available, defers the actual disk write by 0.2s to coalesce
+        rapid successive calls (PRF2-2). Falls through to synchronous write when
+        app is None (headless path).
+        """
+        if self._app is not None:
+            # Debounce: stash data and schedule a flush if not already pending.
+            self._pending_data = data
+            self._dirty = True
+            if self._pending_write_timer is None:
+                self._pending_write_timer = self._app.set_timer(  # type: ignore[union-attr]
+                    0.2, self._flush_index
+                )
+            return
+        self._write_sync(data)
+
+    def _flush_index(self) -> None:
+        """Timer callback: perform the deferred write and clear pending state."""
+        self._pending_write_timer = None
+        if not self._dirty or self._pending_data is None:
+            return
+        data = self._pending_data
+        self._pending_data = None
+        self._dirty = False
+        self._write_sync(data)
+
+    def teardown(self) -> None:
+        """Flush any pending write synchronously (called during app shutdown)."""
+        if self._dirty and self._pending_data is not None:
+            data = self._pending_data
+            self._pending_data = None
+            self._dirty = False
+            self._pending_write_timer = None
+            self._write_sync(data)
+
+    def _write_sync(self, data: dict) -> None:
+        """Actual synchronous locked write."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with open(self._path, "a+") as lock_f:  # allow-sync-io: flock-locked write on event loop — <0.1ms on local FS; NFS risk accepted; worker migration deferred to separate PR
             fcntl.flock(lock_f, fcntl.LOCK_EX)
@@ -80,7 +122,7 @@ class SessionIndex:
                 except Exception:
                     try:
                         os.unlink(tmp_path)
-                    except OSError:  # il-ex-1-exempt: swallow
+                    except OSError:  # il-ex-1-swallow: best-effort cleanup on failed write; non-fatal
                         pass
                     raise
             finally:
@@ -127,10 +169,10 @@ _MAX_SOCK_PATH = 104 if platform.system() == "Darwin" else 108
 class SessionManager:
     """High-level session lifecycle: create, kill, orphan detection, path validation."""
 
-    def __init__(self, session_dir: Path, max_sessions: int = 8) -> None:
+    def __init__(self, session_dir: Path, max_sessions: int = 8, app: "object | None" = None) -> None:
         self._session_dir = Path(session_dir)
         self._max_sessions = max_sessions
-        self._index = SessionIndex(self._session_dir / "sessions.json")
+        self._index = SessionIndex(self._session_dir / "sessions.json", app=app)
 
     @property
     def index(self) -> SessionIndex:
@@ -290,14 +332,14 @@ class _NotifyListener:
                 except OSError:  # il-ex-1-exempt: swallow
                     break
                 self._executor.submit(self._handle, conn)
-        except OSError:  # il-ex-1-exempt: swallow
-            pass
+        except OSError:  # il-ex-1-swallow: socket bind/listen failed; notifications silently disabled; non-fatal
+            logger.warning("_NotifyListener: socket bind failed; desktop notifications disabled", exc_info=True)
         finally:
             with self._lock:
                 self._sock = None
             try:
                 Path(self._socket_path).unlink(missing_ok=True)
-            except OSError:  # il-ex-1-exempt: swallow
+            except OSError:  # il-ex-1-swallow: best-effort cleanup; missing file is expected
                 pass
 
     def _handle(self, conn: socket.socket) -> None:
