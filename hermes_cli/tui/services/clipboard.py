@@ -55,6 +55,12 @@ class ClipboardService:
 
     def _spawn(self, work: Callable[[], bool], on_done: Callable[[bool], None], timeout: float) -> None:
         self.cancel_in_flight()
+        old_thread = self._in_flight
+        if old_thread is not None and old_thread.is_alive():
+            old_thread.join(timeout=0.1)
+            # If still alive after 0.1s, log and proceed — it will be reaped as daemon.
+            if old_thread.is_alive():
+                _log.debug("ClipboardService: previous probe still running after 0.1s; proceeding")
         self._cancel_evt = threading.Event()
         evt = self._cancel_evt
         # fired_once ensures exactly one on_done call regardless of race between

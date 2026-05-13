@@ -249,14 +249,14 @@ class ToolRenderingService(AppService):
         # PG-1/PG-2: plan sync broker
         from hermes_cli.tui.services.plan_sync import PlanSyncBroker
         self._plan_broker: "Any | None" = PlanSyncBroker(self)
-        self._state_lock = threading.RLock()
+        self._state_lock = threading.Lock()
 
     # ------------------------------------------------------------------
     # PG-1: single choke-point for view state changes
     # ------------------------------------------------------------------
 
     def _set_view_state(self, view: "ToolCallViewState", new: "ToolCallState") -> None:
-        """Single choke-point for all view state changes.  Thread-safe via RLock.
+        """Single choke-point for all view state changes.  Thread-safe via Lock.
 
         TBM-4: watchers must not call _set_view_state re-entrantly.
         """

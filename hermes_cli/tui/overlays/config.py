@@ -447,6 +447,20 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
 
     # ── Background model catalog workers ─────────────────────────────────
 
+    def _install_prefetch(
+        self,
+        providers: list,
+        models: dict,
+    ) -> None:
+        """Apply full prefetch results to cache. Must run on the event loop."""
+        self._provider_list_cache = providers
+        self._model_cache.update(models)
+        self._model_prefetch_done = True
+
+    def _install_model_cache_entry(self, provider: str, ids: list) -> None:
+        """Install a single provider's model list into cache. Event-loop only."""
+        self._model_cache[provider] = ids
+
     # il-w1: lazy import precedes try; all error paths log with exc_info
     @work(thread=True, name="model-catalog-prefetch")
     def _prefetch_all_providers(self) -> None:
@@ -457,7 +471,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except Exception:
             _log.warning("_prefetch_all_providers: list_available_providers failed", exc_info=True)
             return  # _model_prefetch_done stays False; next open will retry
-        self._provider_list_cache = providers
+        local_models: dict = {}
         for p in providers:
             slug = p["id"]
             if slug in self._model_cache:
@@ -467,8 +481,8 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             except Exception:
                 _log.warning("_prefetch_all_providers: provider_model_ids(%r) failed", slug, exc_info=True)
                 continue  # Don't cache failure; targeted fetch will retry on highlight
-            self._model_cache[slug] = ids
-        self._model_prefetch_done = True  # set even if some providers failed; partial cache is valid
+            local_models[slug] = ids
+        self.app.call_from_thread(self._install_prefetch, providers, local_models)
 
     def _fetch_provider_models(self, provider: str, current_model: str) -> None:
         # MUST be called via run_worker(thread=True) — not directly
@@ -479,7 +493,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except Exception:
             _log.warning("_fetch_provider_models(%r) failed", provider, exc_info=True)
             return  # Don't cache failure; next highlight will retry via targeted fetch
-        self._model_cache[provider] = ids
+        self.app.call_from_thread(self._install_model_cache_entry, provider, ids)
         # Repopulate only if provider is still the one being browsed
         if self._browsed_provider == provider:
             self.app.call_from_thread(self._populate_model_list, provider, current_model)

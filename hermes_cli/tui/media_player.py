@@ -229,6 +229,10 @@ class MpvPoller:
 
     def stop(self) -> None:
         self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout=0.5)
+            # Do not raise on timeout — thread is daemon and will be reaped at process exit.
+            self._thread = None
 
     def _poll_once(self) -> bool:
         """One iteration of the poll loop. Returns False to stop."""

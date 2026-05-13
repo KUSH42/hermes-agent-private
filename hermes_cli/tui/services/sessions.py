@@ -86,6 +86,15 @@ class SessionsService(AppService):
                 pass
         self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)
 
+    def teardown(self) -> None:
+        """Stop notify listener on app exit. Called by AppService teardown loop."""
+        if self.app._notify_listener is not None:
+            try:
+                self.app._notify_listener.stop()
+            except Exception:  # il-ex-1-exempt: best-effort teardown
+                pass
+            self.app._notify_listener = None
+
     def get_session_records(self) -> list:
         """Return cached session records. Event-loop safe."""
         return list(self.app._session_records_cache)

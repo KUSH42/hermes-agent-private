@@ -484,6 +484,9 @@ ToolsScreen > #prefix-legend.--hidden {
                 self._rebuild_task = asyncio.create_task(
                     self._rebuild(), name="tools_overlay.rebuild"
                 )
+                self._rebuild_task.add_done_callback(
+                    lambda _: setattr(self, "_rebuild_in_flight", False)
+                )
 
     async def _auto_refresh(self) -> None:
         """Refresh snapshot from app state while in-progress tools exist."""
@@ -506,7 +509,6 @@ ToolsScreen > #prefix-legend.--hidden {
             self._refresh_timer = None
 
     async def _rebuild(self) -> None:
-        self._rebuild_in_flight = False
         try:
             listview = self.query_one("#tools-list", ListView)
         except Exception:  # il-ex-1-exempt: swallow

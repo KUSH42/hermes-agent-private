@@ -334,6 +334,10 @@ class BodyPane(Widget):
         self._render_in_worker(tier)
         self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)
 
+    def _clear_slow_placeholder(self) -> None:
+        """Remove all slow-render placeholder widgets. Event-loop only."""
+        self.query(".slow-placeholder").remove()
+
     def _slow_kill(self) -> None:
         if not self._slow_worker_active:
             return
@@ -357,7 +361,7 @@ class BodyPane(Widget):
         if self._hard_timer:
             self._hard_timer.stop()
             self._hard_timer = None
-        self.query(".slow-placeholder").remove()
+        self._clear_slow_placeholder()
         self.mount(fallback_widget)
 
     # il-w1: non-raising preamble (imports + clamp) before try; widget assigned inside try
@@ -378,10 +382,18 @@ class BodyPane(Widget):
             _log.debug("_render_in_worker: BodyPane unmounted before call_from_thread; skipping")
             self._slow_worker_active = False  # reset flag since _swap_in_real_widget won't run
             return
+        self._do_swap_from_thread(widget)
+
+    def _do_swap_from_thread(self, widget: "Widget") -> None:
+        """Marshal widget swap to event loop. Called from @work thread."""
         try:
             self.app.call_from_thread(self._swap_in_real_widget, widget)
+        except RuntimeError:
+            # Expected during shutdown when event loop is gone.
+            _log.debug("_do_swap_from_thread: call_from_thread rejected (shutdown race); resetting flag")
+            self._slow_worker_active = False
         except Exception:
-            _log.exception("_render_in_worker: call_from_thread failed; resetting slow-worker flag")
+            _log.exception("_do_swap_from_thread: call_from_thread failed; resetting slow-worker flag")
             self._slow_worker_active = False
 
     def _swap_in_real_widget(self, widget: Widget) -> None:
@@ -391,7 +403,7 @@ class BodyPane(Widget):
             self._hard_timer.stop()
             self._hard_timer = None
         self._slow_worker_active = False
-        self.query(".slow-placeholder").remove()
+        self._clear_slow_placeholder()
         if not self.is_mounted:
             _log.debug("_swap_in_real_widget: BodyPane unmounted; skipping mount")
             return

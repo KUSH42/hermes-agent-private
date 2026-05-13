@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Callable, Optional
@@ -242,6 +243,7 @@ class _NotifyListener:
         self._stop_event = threading.Event()
         self._sock: Optional[socket.socket] = None
         self._lock = threading.Lock()
+        self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="notify-")
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -262,6 +264,7 @@ class _NotifyListener:
                     self._sock.close()
                 except OSError:  # il-ex-1-exempt: swallow
                     pass
+        self._executor.shutdown(wait=False)
 
     def _run(self) -> None:
         try:
@@ -278,7 +281,7 @@ class _NotifyListener:
                     continue
                 except OSError:  # il-ex-1-exempt: swallow
                     break
-                threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
+                self._executor.submit(self._handle, conn)
         except OSError:  # il-ex-1-exempt: swallow
             pass
         finally:
@@ -305,6 +308,11 @@ class _NotifyListener:
                     self._on_event(json.loads(line))
                 except json.JSONDecodeError:  # il-ex-1-exempt: swallow
                     pass
+                except RuntimeError:
+                    # Expected during shutdown (call_from_thread with no active loop).
+                    logger.debug(
+                        "_NotifyListener._handle: on_event raised RuntimeError (shutdown race)"
+                    )
                 except Exception:
                     logger.warning(
                         "_NotifyListener._handle: on_event dispatch raised",

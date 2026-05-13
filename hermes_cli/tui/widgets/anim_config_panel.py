@@ -564,7 +564,6 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
             try:
                 from hermes_cli.tui.widgets import HintBar
                 self.app.query_one(HintBar).hint = "✓ Saved to config"  # type: ignore[attr-defined]
-                self.app.set_timer(2.0, lambda: None)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             try:
@@ -782,7 +781,6 @@ class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled vi
             cfg.animation = key
             ov.animation = key
             ov.show(cfg)
-            self.app.set_timer(5.0, lambda: None)  # type: ignore[attr-defined]
         except (NoMatches, Exception):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
