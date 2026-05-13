@@ -214,11 +214,15 @@ class PreviewPanel(RichLog):
     # --- Message handlers (run on event loop) ---
 
     def on_preview_panel_preview_ready(self, event: "PreviewPanel.PreviewReady") -> None:
+        if not self.is_mounted:
+            return  # message may arrive after unmount
         if not self._candidate_matches(event.abs_path):
             return
         self._render_syntax(event.abs_path, event.head)
 
     def on_preview_panel_plain_ready(self, event: "PreviewPanel.PlainReady") -> None:
+        if not self.is_mounted:
+            return  # message may arrive after unmount
         if not self._candidate_matches(event.abs_path):
             return
         self.clear()

@@ -158,18 +158,26 @@ class SubAgentPanel(Widget):
     # --- Reactive watchers ---
 
     def watch_child_count(self, v: int) -> None:
+        if not self.is_mounted:
+            return  # _header assigned in compose(); may not exist yet
         self._header.update(v, self.error_count, self.elapsed_ms, self.subtree_done,
                             error_kinds=self._child_error_kinds)
 
     def watch_error_count(self, v: int) -> None:
+        if not self.is_mounted:
+            return  # _header assigned in compose(); may not exist yet
         self._header.update(self.child_count, v, self.elapsed_ms, self.subtree_done,
                             error_kinds=self._child_error_kinds)
 
     def watch_elapsed_ms(self, v: int) -> None:
+        if not self.is_mounted:
+            return  # _header assigned in compose(); may not exist yet
         self._header.update(self.child_count, self.error_count, v, self.subtree_done,
                             error_kinds=self._child_error_kinds)
 
     def watch_subtree_done(self, v: bool) -> None:
+        if not self.is_mounted:
+            return  # _header assigned in compose(); may not exist yet
         self._header.update(self.child_count, self.error_count, self.elapsed_ms, v,
                             error_kinds=self._child_error_kinds)
 

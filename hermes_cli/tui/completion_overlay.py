@@ -62,6 +62,8 @@ class SlashDescPanel(RichLog):
         self.watch(self.app, "highlighted_candidate", self._on_candidate)
 
     def _on_candidate(self, c: object) -> None:
+        if not self.is_mounted:
+            return  # watch() callbacks survive on_unmount; guard DOM mutations
         if not isinstance(c, SlashCandidate):
             self.clear()
             return

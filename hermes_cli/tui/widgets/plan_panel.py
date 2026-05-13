@@ -674,6 +674,8 @@ class PlanPanel(Vertical):
                   # non-fatal — stale header is acceptable, a crash is not.
 
     def _on_collapse_changed(self, collapsed: bool) -> None:
+        if not self.is_mounted:
+            return  # watch() callbacks survive on_unmount; guard DOM mutations
         self._collapsed = collapsed
         if collapsed:
             self.add_class("--collapsed")

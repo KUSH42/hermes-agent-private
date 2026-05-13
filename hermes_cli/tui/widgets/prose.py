@@ -428,6 +428,8 @@ class InlineProseLog(CopyableRichLog):
             for span in spans:
                 if isinstance(span, ImageSpan):
                     self._image_cache.get_strips(span, mode, wid)
+            if not self.is_mounted:
+                return  # guard: app may have torn down between PIL work and callback dispatch
             self.app.call_from_thread(self.refresh)
         except Exception:
             _log.exception("_prerender_halfblock: PIL resize or refresh failed")

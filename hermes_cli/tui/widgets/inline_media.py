@@ -438,6 +438,8 @@ class InlineThumbnail(TooltipMixin, Widget):
             _log.exception("inline_media._load_strips: image load failed")
 
     def _apply_strips(self, strips: list[Strip]) -> None:
+        if not self.is_mounted:
+            return  # guard: widget may unmount between call_from_thread dispatch and execution
         self._strips = strips
         self.refresh()
 

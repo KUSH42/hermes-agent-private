@@ -929,11 +929,13 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             self._arm_settled_timer()  # FS-3: begin 600ms quiescence countdown
 
     def _remove_adopted(self) -> None:
-        if self.is_attached:
-            try:
-                self.remove_class("adopted")
-            except Exception:
-                logger.warning("failed to remove adopted class", exc_info=True)
+        if not self.is_mounted:  # guard: timer may fire in unmount window
+            self._remove_adopted_timer = None
+            return
+        try:
+            self.remove_class("adopted")
+        except Exception:
+            logger.warning("failed to remove adopted class", exc_info=True)
         self._remove_adopted_timer = None
 
     # ------------------------------------------------------------------
