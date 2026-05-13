@@ -36,6 +36,19 @@ class RendererKind(str, Enum):
     PLAIN = "plain"
 
 
+# ARC2-3: public re-exports from internal modules for cross-package imports
+from hermes_cli.tui.body_renderers._grammar import (  # noqa: F401
+    GLYPH_NO_DATA,
+    GLYPH_ERROR,
+    GLYPH_META_SEP,
+    GLYPH_WARNING,
+    glyph,
+    SkinColors,
+    build_rule,
+    build_path_header,
+)
+from hermes_cli.tui.body_renderers._frame import BodyFrame  # noqa: F401
+
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.body_renderers.search import SearchRenderer
 from hermes_cli.tui.body_renderers.diff import DiffRenderer
@@ -285,6 +298,16 @@ def pick_renderer(
 
 
 __all__ = [
+    # ARC2-3: public re-exports from internal modules
+    "GLYPH_NO_DATA",
+    "GLYPH_ERROR",
+    "GLYPH_META_SEP",
+    "GLYPH_WARNING",
+    "glyph",
+    "SkinColors",
+    "build_rule",
+    "build_path_header",
+    "BodyFrame",
     # ABC (new build API) renderers
     "BodyRenderer",
     "BrowserNavigateRenderer",

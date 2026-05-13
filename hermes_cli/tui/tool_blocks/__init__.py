@@ -50,6 +50,10 @@ from ._shared import (
     _format_duration_v4,
     _count_visible_diff_rows,
     header_label_v4,
+    # ARC2-3: public aliases
+    format_duration_v4,
+    DIFF_ARROW_RE,
+    DIFF_HEADER_RE,
 )
 from ._header import (
     ToolHeader,
@@ -117,4 +121,8 @@ __all__ = [
     "_count_visible_diff_rows",
     "header_label_v4",
     "_strip_ansi",
+    # ARC2-3: public aliases
+    "format_duration_v4",
+    "DIFF_ARROW_RE",
+    "DIFF_HEADER_RE",
 ]

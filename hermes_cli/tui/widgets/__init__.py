@@ -107,16 +107,6 @@ from .message_panel import (  # noqa: F401
 
 from .thinking import ThinkingWidget  # noqa: F401
 
-
-def _clear_thinking_reserve(tw: "ThinkingWidget") -> None:
-    """D-4 helper: safely call clear_reserve() on a ThinkingWidget."""
-    try:
-        tw.clear_reserve()
-    except Exception:  # il-ex-1-exempt: swallow
-        # best-effort UI update; widget may not be mounted
-        pass
-
-
 from .status_bar import (  # noqa: F401
     AnimatedCounter,
     AttachmentChip,

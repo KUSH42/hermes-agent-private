@@ -986,8 +986,10 @@ class HermesApp(App):
                 pane_center.set_content(self._output_panel)
                 pane_left.set_content(PlanPanelStub())
                 pane_right.set_content(ContextPanelStub())
+            except ImportError:
+                _log.warning("v2 layout: plan_panel_stub or context_panel_stub not importable", exc_info=True)
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+                _log.debug("v2 layout setup failed; continuing without v2 panes", exc_info=True)
         # Restore pane layout blob from previous session (worktree sessions only)
         try:
             if (
