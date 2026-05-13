@@ -257,11 +257,12 @@ class _ToolPanelCompletionMixin:
             _log.debug("_swap_renderer deferred (body_pane not yet mounted)")
             return
         renderer = new_renderer_cls(payload, cls_result, app=self.app)  # type: ignore[attr-defined]
-        # Update BodyPane renderer FIRST so apply_density() (fired later by the resolver
-        # on tier-change) uses real content instead of the initial empty renderer.
-        self._body_pane._renderer = renderer  # type: ignore[attr-defined]
+        # Capture the live renderer BEFORE any swap attempt so that double-failure
+        # can truly revert to the original (STR-1 fix: was captured after first assignment).
+        saved_renderer = self._body_pane._renderer  # type: ignore[attr-defined]
         try:
             new_widget = renderer.build_widget()
+            self._body_pane._renderer = renderer  # only on success  # type: ignore[attr-defined]
         except Exception:
             _log.exception(
                 "_swap_renderer: build_widget failed for %r; falling back to FallbackRenderer",
@@ -274,18 +275,17 @@ class _ToolPanelCompletionMixin:
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             fallback_cls = dataclasses.replace(cls_result, confidence=0.0)
             fallback = FallbackRenderer(payload, fallback_cls, app=self.app)  # type: ignore[attr-defined]
-            saved_renderer = self._body_pane._renderer  # type: ignore[attr-defined]
             fell_back = False
             try:
                 new_widget = fallback.build_widget()
-                self._body_pane._renderer = fallback  # type: ignore[attr-defined]
+                self._body_pane._renderer = fallback  # only on success  # type: ignore[attr-defined]
                 fell_back = True
             except Exception:
                 _log.warning(
                     "_swap_renderer: fallback build_widget also raised; reverting to previous renderer",
                     exc_info=True,
                 )
-                self._body_pane._renderer = saved_renderer  # type: ignore[attr-defined]
+                self._body_pane._renderer = saved_renderer  # truly the original  # type: ignore[attr-defined]
                 return  # leave existing body intact
         if hasattr(renderer, "diff_lines"):
             self._emit_diff_stat_for_renderer(renderer)
