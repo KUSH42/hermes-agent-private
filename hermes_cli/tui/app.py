@@ -871,6 +871,11 @@ class HermesApp(App):
         self._consume_output()  # starts the @work consumer
         self._anim_clock = AnimationClock()
         self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)
+        # APP-L2: these four set_interval timers (spinner/fps/duration/metrics)
+        # run at independent cadences and do not pause when the terminal loses
+        # focus. Unifying them through AnimationClock subscribers would give
+        # pause-on-blur and reduce wakeups but requires a subscriber API that
+        # supports varied cadences. Deferred — left as discrete timers.
         self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # ~7Hz — smooth enough, 30% less event-loop pressure vs 10Hz
         self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)
         self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)
@@ -974,6 +979,12 @@ class HermesApp(App):
         _kg._reset_cell_px_cache()
         if not self.is_mounted:
             return
+        # APP-L3: refuse to arm a new resize timer if on_unmount already swept.
+        # The existing sweep at on_unmount catches a single _resize_timer, but a
+        # late resize event firing after that sweep would silently leak a fresh
+        # timer past app shutdown.
+        if getattr(self, "_unmounting", False):
+            return
         self._pending_resize = event
         if self._resize_timer is not None:
             self._resize_timer.stop()
@@ -1044,11 +1055,28 @@ class HermesApp(App):
 
     def on_unmount(self) -> None:
         """Stop background helpers tied to app lifetime."""
+        # APP-L3: gate any late resize timer arming before the sweep below.
+        self._unmounting = True
         from hermes_cli.tui.io_boundary import cancel_all
         cancel_all(self)
         self._svc_bash.kill()
         self.hooks.shutdown()
         self._theme_manager.stop_hot_reload()
+        # SVC-M1: invoke each registered service's teardown() so subclasses can
+        # cancel timers / join workers without each maintainer wiring a custom
+        # on_unmount hook on HermesApp.
+        for _svc_attr in (
+            "_svc_theme", "_svc_spinner", "_svc_io", "_svc_tools",
+            "_svc_browse", "_svc_sessions", "_svc_context", "_svc_commands",
+            "_svc_bash", "_svc_watchers", "_svc_keys",
+        ):
+            _svc = getattr(self, _svc_attr, None)
+            if _svc is None:
+                continue
+            try:
+                _svc.teardown()
+            except Exception:  # il-ex-1-exempt: best-effort teardown
+                logger.exception("AppService.teardown failed for %s", _svc_attr)
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
                       "_sessions_poll_timer", "_git_poll_h", "_resize_timer",
                       "_metrics_h", "_status_error_timer"):
@@ -1135,6 +1163,11 @@ class HermesApp(App):
 
     # --- Workspace tracker ---
 
+    # APP-M1: this and the @work bodies below remain on HermesApp because they
+    # mutate app-level attributes (_workspace_tracker, _git_poller, _session_mgr)
+    # that the consumers read directly. Migration to services/watchers.py is a
+    # separate refactor — it needs an injection path so workers can publish via
+    # the service rather than via call_from_thread + attribute assignment.
     @work(thread=True)
     def _init_workspace_tracker(self) -> None:
         """Resolve repo root in a worker thread, then set tracker on event loop."""
@@ -1248,7 +1281,8 @@ class HermesApp(App):
     def on_workspace_updated(self, event: WorkspaceUpdated) -> None:
         import time as _t
 
-        self._git_poll_in_flight = False
+        # APP-L1: flag is already cleared by _run_git_poll's finally before this
+        # event is dispatched. No second reset needed.
         self._last_git_snapshot = event.snapshot
         tracker = getattr(self, "_workspace_tracker", None)
         if tracker is None:

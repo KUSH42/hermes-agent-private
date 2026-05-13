@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+import time as _time
 from typing import TYPE_CHECKING
 
 from hermes_cli.tui.io_boundary import safe_run
@@ -19,6 +20,13 @@ from hermes_cli.tui.io_boundary import safe_run
 if TYPE_CHECKING:
     from textual.app import App
     from textual.widget import Widget
+
+
+# SVC-M3: dedup window — identical (title, body) fired within this many seconds
+# is dropped silently. Prevents tool-loop error bursts from stacking notifications.
+_DEDUP_WINDOW_S: float = 10.0
+_last_fired: dict[tuple[str, str], float] = {}
+_MAX_TRACKED: int = 64
 
 
 def notify(
@@ -31,6 +39,9 @@ def notify(
 ) -> None:
     """Fire a native desktop notification via safe_run.
 
+    Identical (title, body) pairs fired within ``_DEDUP_WINDOW_S`` seconds of
+    the prior call are dropped silently.
+
     Args:
         title:      Notification title.
         body:       Notification body text.
@@ -38,6 +49,18 @@ def notify(
         sound:      Play a sound alongside the notification.
         sound_name: macOS sound name (ignored on Linux).
     """
+    now = _time.monotonic()
+    key = (title, body)
+    last = _last_fired.get(key)
+    if last is not None and (now - last) < _DEDUP_WINDOW_S:
+        return
+    _last_fired[key] = now
+    # Trim stale entries lazily to keep the dict bounded under heavy bursts.
+    if len(_last_fired) > _MAX_TRACKED:
+        cutoff = now - _DEDUP_WINDOW_S
+        for k in [k for k, t in _last_fired.items() if t < cutoff]:
+            del _last_fired[k]
+
     if sys.platform == "darwin":
         _notify_macos(title, body, caller=caller, sound=sound, sound_name=sound_name)
     else:

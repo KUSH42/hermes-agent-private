@@ -15,3 +15,15 @@ class AppService:
 
     def __init__(self, app: "HermesApp") -> None:
         self.app = app
+
+    def teardown(self) -> None:
+        """SVC-M1: optional shutdown hook.
+
+        Subclasses should override to cancel timers, terminate workers,
+        join threads, or clear caches. Called from HermesApp.on_unmount
+        for each registered service. Default is a no-op so subclasses
+        without resources to release don't need to implement it.
+
+        Must be safe to call multiple times.
+        """
+        return None

@@ -98,13 +98,26 @@ def load_skin_full(path: Path) -> tuple[dict[str, str], dict[str, str]]:
         _warn_if_not_hex(str(k), sv)  # SLO-1
         out[str(k)] = sv
 
-    # Pass 2 — semantic keys fan out; component_vars key is intentionally skipped
-    for semantic, value in data.items():
+    # Pass 2 — semantic keys fan out; component_vars key is intentionally skipped.
+    # SK-M4: sort keys so collisions resolve the same way across runs regardless
+    # of YAML/dict order. If two semantic keys map to the same target with
+    # different values, log a warning so the conflict is observable.
+    _target_writers: dict[str, tuple[str, str]] = {}
+    for semantic in sorted(data.keys()):
+        value = data[semantic]
         if semantic in ("vars", "component_vars") or not isinstance(value, str):
             continue
         _warn_if_not_hex(semantic, value)  # SLO-1
         for target in _SEMANTIC_MAP.get(semantic, ()):
+            prior = _target_writers.get(target)
+            if prior is not None and prior[1] != value:
+                _log.warning(
+                    "skin_loader: semantic collision on target %r — %r=%s wins; %r=%s ignored",
+                    target, prior[0], prior[1], semantic, value,
+                )
+                continue
             out.setdefault(target, value)
+            _target_writers[target] = (semantic, value)
         if semantic in _GLASS_KEYS:
             out.setdefault(semantic, value)
 
