@@ -166,6 +166,8 @@ class PathSearchProvider(Widget):
                             first_batch_ms = (time.perf_counter() - t_start) * 1000
                             _log_first_batch(first_batch_ms)
                             first_batch_sent = True
+                        if worker.is_cancelled:   # PRF-14: check before mid-loop post
+                            return
                         self.post_message(self.Batch(query, buf, final=False))
                         buf = []
 
@@ -174,6 +176,8 @@ class PathSearchProvider(Widget):
                 first_batch_ms = (time.perf_counter() - t_start) * 1000
                 _log_first_batch(first_batch_ms)
 
+            if worker.is_cancelled:   # PRF-14: check before final post
+                return
             self.post_message(self.Batch(query, buf, final=True))
             total_ms = (time.perf_counter() - t_start) * 1000
             log(f"[PERF] path-walker done: {total_ms:.0f}ms, {total_files} files scanned")

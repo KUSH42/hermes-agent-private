@@ -9,6 +9,7 @@ All subprocess calls are dispatched via safe_run (io_boundary) — off the event
 """
 from __future__ import annotations
 
+import functools
 import json
 import shutil
 import sys
@@ -20,6 +21,12 @@ from hermes_cli.tui.io_boundary import safe_run
 if TYPE_CHECKING:
     from textual.app import App
     from textual.widget import Widget
+
+
+@functools.lru_cache(maxsize=8)
+def _which(cmd: str) -> str | None:
+    """Cached shutil.which — PRF-9: avoids repeated filesystem scans per notification."""
+    return shutil.which(cmd)
 
 
 # SVC-M3: dedup window — identical (title, body) fired within this many seconds
@@ -75,7 +82,7 @@ def _notify_macos(
     sound: bool,
     sound_name: str,
 ) -> None:
-    if not shutil.which("osascript"):
+    if not _which("osascript"):
         return
     # json.dumps produces valid double-quoted AppleScript string literals.
     sound_clause = f" sound name {json.dumps(sound_name)}" if sound else ""
@@ -94,7 +101,7 @@ def _notify_linux(
     caller: "App | Widget",
     sound: bool,
 ) -> None:
-    if shutil.which("notify-send"):
+    if _which("notify-send"):
         safe_run(caller, ["notify-send", title, body], timeout=5, on_error=None)
     if sound:
         _play_linux_sound(caller=caller)
@@ -102,7 +109,7 @@ def _notify_linux(
 
 def _play_linux_sound(*, caller: "App | Widget", sound_name: str = "Glass") -> None:
     """Play freedesktop message sound. Tries canberra-gtk-play then paplay."""
-    if shutil.which("canberra-gtk-play"):
+    if _which("canberra-gtk-play"):
         safe_run(
             caller,
             ["canberra-gtk-play", "--id=message-new-instant"],
@@ -111,7 +118,7 @@ def _play_linux_sound(*, caller: "App | Widget", sound_name: str = "Glass") -> N
         )
         return
     _FALLBACK = "/usr/share/sounds/freedesktop/stereo/message.oga"
-    if shutil.which("paplay"):
+    if _which("paplay"):
         import os
         if os.path.exists(_FALLBACK):
             safe_run(caller, ["paplay", _FALLBACK], timeout=5, on_error=None)

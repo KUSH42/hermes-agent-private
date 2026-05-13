@@ -95,6 +95,7 @@ def save_geo(key: str, geo: dict[str, int | None]) -> None:
         p.write_text(json.dumps({**payload, "_v": _GEO_CACHE_FORMAT_VER}))
     except Exception:
         _log.debug("banner geo cache save failed", exc_info=True)
+    gc_geo_cache()   # PRF-16: run GC after each save; short-circuits when under cap
 
 
 def gc_geo_cache(cap: int = 20) -> None:
@@ -102,7 +103,10 @@ def gc_geo_cache(cap: int = 20) -> None:
     if cap <= 0:
         return
     try:
-        files = sorted(geo_cache_dir().glob("*.json"), key=lambda p: p.stat().st_mtime)
+        files = list(geo_cache_dir().glob("*.json"))
+        if len(files) <= cap:          # PRF-16: skip stat-sort when under cap
+            return
+        files.sort(key=lambda p: p.stat().st_mtime)
         for old in files[:-cap]:
             old.unlink(missing_ok=True)
     except Exception:

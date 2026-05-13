@@ -82,21 +82,16 @@ def _fnv1a_32(s: str) -> int:
 
 
 
-# Precomputed sine tables for common animation periods.
-# Key: period → list of float values (sin(2π*t/period)+1)/2 for t in range(period).
-# Eliminates per-character math.sin() calls in hot loops.
-# il-a1: lazy-populated sine cache; each key is written once and never mutated
-_SINE_TABLES: dict[int, list[float]] = {}
+@functools.lru_cache(maxsize=64)
+def _get_sine_table(period: int) -> tuple[float, ...]:
+    """Return precomputed sine table for period (capped at 2048). LRU-cached.
 
-
-def _get_sine_table(period: int) -> list[float]:
-    """Return precomputed sine table for given period. Cached indefinitely."""
-    tbl = _SINE_TABLES.get(period)
-    if tbl is None:
-        two_pi_over_period = 2.0 * math.pi / period
-        tbl = [(math.sin(i * two_pi_over_period) + 1.0) / 2.0 for i in range(period)]
-        _SINE_TABLES[period] = tbl
-    return tbl
+    PRF-4: replaces unbounded _SINE_TABLES dict; period capped at 2048 to prevent
+    large array allocation; lru_cache(maxsize=64) bounds memory usage.
+    """
+    period = min(period, 2048)
+    two_pi_over_period = 2.0 * math.pi / period
+    return tuple((math.sin(i * two_pi_over_period) + 1.0) / 2.0 for i in range(period))
 
 
 # ---------------------------------------------------------------------------

@@ -10,11 +10,28 @@ Usage (inside App.suspend()):
 
 from __future__ import annotations
 
+import importlib
 import logging
+import types as _types
 from typing import Any
 
 _log = logging.getLogger(__name__)
 _TTE_MISSING_LOGGED = False
+
+# ---------------------------------------------------------------------------
+# Module memo (PRF-12: avoid repeated importlib.import_module calls per run)
+# ---------------------------------------------------------------------------
+
+_TTE_MODS: dict[str, _types.ModuleType] = {}
+
+
+def _get_tte_module(name: str) -> _types.ModuleType:
+    """Import and cache TTE module by dotted name."""
+    mod = _TTE_MODS.get(name)
+    if mod is None:
+        mod = importlib.import_module(name)
+        _TTE_MODS[name] = mod
+    return mod
 
 # ---------------------------------------------------------------------------
 # Effect catalogue
@@ -118,7 +135,6 @@ def resolve_effect(name: str) -> tuple[str, str] | None:
 
 def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object] | None = None):
     """Yield TTE animation frames as ANSI strings without stdout takeover."""
-    import importlib
     global _TTE_MISSING_LOGGED
 
     spec = resolve_effect(effect_name)
@@ -126,7 +142,7 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
         return
 
     try:
-        mod = importlib.import_module(spec[0])
+        mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
     except ImportError:  # il-ex-1-exempt: swallow
         if not _TTE_MISSING_LOGGED:
@@ -142,7 +158,7 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
     color_cls = None
 
     try:
-        color_mod = importlib.import_module("terminaltexteffects.utils.graphics")
+        color_mod = _get_tte_module("terminaltexteffects.utils.graphics")
         color_cls = getattr(color_mod, "Color")
     except Exception:
         _log.debug("tte_runner: terminaltexteffects.utils.graphics import failed", exc_info=True)
@@ -315,13 +331,11 @@ def get_effect_gradient_direction(
     effect_config.  Returns the enum member name ('VERTICAL', 'HORIZONTAL',
     'DIAGONAL', 'RADIAL') or 'DIAGONAL' on any failure.
     """
-    import importlib
-
     spec = resolve_effect(effect_name)
     if spec is None:
         return "DIAGONAL"
     try:
-        mod = importlib.import_module(spec[0])
+        mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
     except (ImportError, AttributeError):  # il-ex-1-exempt: swallow
         return "DIAGONAL"
@@ -329,7 +343,7 @@ def get_effect_gradient_direction(
         effect = cls("x")
         color_cls = None
         try:
-            color_mod = importlib.import_module("terminaltexteffects.utils.graphics")
+            color_mod = _get_tte_module("terminaltexteffects.utils.graphics")
             color_cls = getattr(color_mod, "Color")
         except Exception:
             _log.debug("get_effect_gradient_direction: graphics import failed", exc_info=True)
@@ -362,8 +376,6 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
               When *None*, the active skin is loaded automatically.
         params: Optional validated startup-effect config overrides.
     """
-    import importlib
-
     spec = resolve_effect(effect_name)
     if spec is None:
         available = ", ".join(sorted(EFFECT_MAP))
@@ -372,7 +384,7 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
         return False
 
     try:
-        mod = importlib.import_module(spec[0])
+        mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
     except ImportError:  # il-ex-1-exempt: swallow
         print("  TerminalTextEffects is not installed.")
@@ -383,7 +395,7 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
     color_cls = None
 
     try:
-        color_mod = importlib.import_module("terminaltexteffects.utils.graphics")
+        color_mod = _get_tte_module("terminaltexteffects.utils.graphics")
         color_cls = getattr(color_mod, "Color")
     except Exception:
         _log.debug("tte_runner.run_effect_inline: terminaltexteffects.utils.graphics import failed", exc_info=True)

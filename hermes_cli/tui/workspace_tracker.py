@@ -441,11 +441,24 @@ class GitPoller:
         return " "
 
 
+# PRF-7: mtime memo for analyze_complexity. Key: (path, st_mtime_ns). Bounded at 2048 entries.
+_analyze_complexity_memo: dict[tuple[str, int], str | None] = {}
+
+
 def analyze_complexity(path: str) -> str | None:
     """Return a complexity warning string for a .py file, or None if under threshold."""
 
     if not path.endswith(".py"):
         return None
+    try:
+        st = Path(path).stat()
+    except OSError:  # il-ex-1-exempt: stat failure — file inaccessible; skip complexity check
+        return None
+    if st.st_size > 512 * 1024:
+        return None
+    memo_key = (path, st.st_mtime_ns)
+    if memo_key in _analyze_complexity_memo:
+        return _analyze_complexity_memo[memo_key]
     try:
         src = Path(path).read_text(encoding="utf-8", errors="ignore")
         tree = ast.parse(src)
@@ -473,12 +486,22 @@ def analyze_complexity(path: str) -> str | None:
 
     if total > 800:
         label = f"class {worst_class[1]} {worst_class[0]}L" if worst_class else ""
-        result = f"{total:,} lines"
+        result: str | None = f"{total:,} lines"
         if label:
             result += f" · {label}"
-        return result
-    if worst_class is not None and worst_class[0] > 300:
-        return f"{total:,} lines · class {worst_class[1]} {worst_class[0]}L"
-    if worst_fn is not None and worst_fn[0] > 150:
-        return f"{total:,} lines · fn {worst_fn[1]} {worst_fn[0]}L"
-    return None
+    elif worst_class is not None and worst_class[0] > 300:
+        result = f"{total:,} lines · class {worst_class[1]} {worst_class[0]}L"
+    elif worst_fn is not None and worst_fn[0] > 150:
+        result = f"{total:,} lines · fn {worst_fn[1]} {worst_fn[0]}L"
+    else:
+        result = None
+
+    # Evict oldest entry when memo exceeds cap (pathological large repos).
+    if len(_analyze_complexity_memo) >= 2048:
+        try:
+            oldest = next(iter(_analyze_complexity_memo))
+            del _analyze_complexity_memo[oldest]
+        except StopIteration:  # il-ex-1-exempt: dict is empty — no entry to evict; safe to skip
+            pass
+    _analyze_complexity_memo[memo_key] = result
+    return result

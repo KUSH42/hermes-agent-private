@@ -439,8 +439,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if payload is not None and resolve and payload.on_resolve is not None:
             try:
                 payload.on_resolve(value if value is not None else "")
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+            except Exception:  # il-ex-1-exempt: teardown; re-raise would crash overlay — log and continue
+                _log.exception(
+                    "InterruptOverlay: on_resolve(%r) raised — callback registered by caller may leave state inconsistent",
+                    payload.kind,
+                )
         # Clear body children.
         try:
             body = self.query_one("#interrupt-body", Vertical)

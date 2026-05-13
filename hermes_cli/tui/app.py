@@ -682,7 +682,7 @@ class HermesApp(App):
         if self._modal_stack:
             try:
                 self._modal_stack[-1].remove_class("--modal-suppressed")
-            except Exception:
+            except Exception:  # il-ex-1-exempt: best-effort CSS class removal on predecessor overlay
                 logger.debug("pop_modal: failed to clear predecessor suppression", exc_info=True)
 
     def top_modal(self) -> object | None:

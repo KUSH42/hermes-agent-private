@@ -102,10 +102,18 @@ def get_caps() -> GraphicsCap:
     return _caps
 
 
-def _reset_caps() -> None:
-    """Test-only: clear cached detection result."""
+def reset_kitty_caps() -> None:
+    """Clear cached capability detection result.
+
+    Call after a terminal swap (e.g. SIGCONT) so get_caps() re-probes the terminal
+    rather than returning a stale cached value.
+    """
     global _caps
     _caps = None
+
+
+# Backward-compatible alias — test files imported as _reset_caps before PRF-10 rename.
+_reset_caps = reset_kitty_caps
 
 
 def _detect_caps() -> GraphicsCap:

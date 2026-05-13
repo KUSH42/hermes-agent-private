@@ -65,6 +65,8 @@ from hermes_cli.tui.anim_engines import (
     MatrixRainEngine,
 )
 
+from hermes_cli.tui import sdf_morph as sdf_morph
+
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
 
@@ -560,8 +562,10 @@ class DrawbrailleOverlay(Static):
         if self._auto_hide_handle is not None:
             self._auto_hide_handle.stop()
             self._auto_hide_handle = None
+        sdf_morph._noise_grid.cache_clear()   # PRF-3: evict pinned numpy arrays
 
     def on_resize(self, event: Resize) -> None:
+        sdf_morph._noise_grid.cache_clear()   # PRF-3: evict stale (w,h) entries on resize
         if self._anim_params is None:
             return
         new_w = event.size.width * 2

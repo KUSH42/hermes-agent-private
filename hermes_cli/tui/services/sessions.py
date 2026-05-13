@@ -21,6 +21,7 @@ class SessionsService(AppService):
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
         # All session state lives on app for backward compat; service holds no extra state.
+        self._last_index_mtime_ns: int = 0
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -120,9 +121,17 @@ class SessionsService(AppService):
             pass
 
     def poll_session_index(self) -> None:
-        """Event-loop: re-read sessions.json every 2s and refresh bar on change."""
+        """Event-loop: re-read sessions.json only when mtime changes."""
         if not self.app._session_mgr:
             return
+        try:
+            idx_path = self.app._session_mgr.index._path
+            st = idx_path.stat()
+        except (AttributeError, FileNotFoundError, OSError):  # il-ex-1-exempt: index path unavailable — stat guard is an optimization, not a contract
+            return
+        if st.st_mtime_ns == self._last_index_mtime_ns:
+            return
+        self._last_index_mtime_ns = st.st_mtime_ns
         try:
             records = self.app._session_mgr.index.get_sessions()
             active_id = self.app._session_mgr.index.get_active_id()

@@ -1,6 +1,6 @@
 """Persistent disk cache for TTE startup animation frames.
 
-Stores raw ANSI frame strings as gzip+pickle so subsequent startups skip
+Stores raw ANSI frame strings as gzip+json so subsequent startups skip
 the CPU-bound iter_frames() call entirely.
 
 Cache key: SHA-1[:14] of effect_name, plain_hero, render_width, skin_colors,
@@ -15,7 +15,6 @@ import hashlib
 import json
 import logging
 import os
-import pickle
 import threading
 import time
 from pathlib import Path
@@ -23,7 +22,8 @@ from pathlib import Path
 _log = logging.getLogger(__name__)
 
 # bump to nuke all caches at next release
-_TTE_CACHE_FORMAT_VER: int = 1
+_TTE_CACHE_FORMAT_VER: int = 2   # was 1; bumped to 2 (PRF-5: pickle→json+gzip)
+_TTE_CACHE_EXT = ".json.gz"      # replaces inline ".pkl.gz"
 _GC_MAX_AGE_S: int = 7 * 86400  # 7 days
 _GC_MAX_FILES: int = 10
 
@@ -97,27 +97,27 @@ def load_tte_frames(key: str) -> list[str] | None:
     if _CACHE_DISABLED_FOR_RUN.is_set():
         return None
     try:
-        path = tte_cache_dir() / f"{key}.pkl.gz"
+        path = tte_cache_dir() / f"{key}{_TTE_CACHE_EXT}"
     except Exception:
         _log.debug("tte_cache: load failed (cannot access cache dir)", exc_info=True)
         return None
     try:
         if not path.exists():
             return None
-        with gzip.open(path, "rb") as fh:
-            data = pickle.load(fh)
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
         if not isinstance(data, dict) or data.get("v") != _TTE_CACHE_FORMAT_VER:
             try:
                 path.unlink(missing_ok=True)
-            except OSError:  # il-ex-1-exempt: swallow
-                pass  # file may have been deleted between check and unlink — ignore
+            except OSError:  # il-ex-1-exempt: race with concurrent delete — ignore
+                pass
             return None
         frames = data.get("frames")
         if not isinstance(frames, list) or not frames:
             try:
                 path.unlink(missing_ok=True)
-            except OSError:  # il-ex-1-exempt: swallow
-                pass  # file may have been deleted between check and unlink — ignore
+            except OSError:  # il-ex-1-exempt: race with concurrent delete — ignore
+                pass
             return None
         # str(f) coercion is intentionally lenient: frames are always written as
         # str by save_tte_frames, so str(f)==f for any valid cache file. The
@@ -128,8 +128,8 @@ def load_tte_frames(key: str) -> list[str] | None:
         _log.debug("tte_cache: load failed for key=%s", key, exc_info=True)
         try:
             path.unlink(missing_ok=True)
-        except FileNotFoundError:  # il-ex-1-exempt: swallow
-            pass  # raced with another process — fine
+        except FileNotFoundError:  # il-ex-1-exempt: raced with another process — fine
+            pass
         except OSError:
             _log.warning(
                 "tte_cache: cannot unlink corrupt cache file %s; disabling cache for this run",
@@ -149,19 +149,23 @@ def save_tte_frames(key: str, frames: list[str]) -> None:
     except Exception:
         _log.debug("tte_cache: save failed (cannot create cache dir)", exc_info=True)
         return
-    path = cache_dir / f"{key}.pkl.gz"
-    tmp = cache_dir / f"{key}.pkl.gz.tmp"
+    path = cache_dir / f"{key}{_TTE_CACHE_EXT}"
+    tmp = cache_dir / f"{key}{_TTE_CACHE_EXT}.tmp"
     try:
         data = {"v": _TTE_CACHE_FORMAT_VER, "frames": frames}
-        with gzip.open(tmp, "wb", compresslevel=6) as fh:
-            pickle.dump(data, fh, protocol=pickle.HIGHEST_PROTOCOL)
+        with gzip.open(tmp, "wt", encoding="utf-8", compresslevel=6) as fh:
+            json.dump(data, fh)
         tmp.replace(path)            # atomic rename
+        try:
+            path.chmod(0o600)        # restrict to owner-only read/write
+        except OSError:
+            _log.debug("tte_cache: chmod failed for %s", path, exc_info=True)
     except Exception:
         _log.debug("tte_cache: save failed for key=%s", key, exc_info=True)
         try:
             tmp.unlink(missing_ok=True)
-        except OSError:  # il-ex-1-exempt: swallow
-            pass  # tmp file may have been deleted already — ignore
+        except OSError:  # il-ex-1-exempt: tmp file may have been deleted already — ignore
+            pass
 
 
 def gc_tte_cache() -> None:
@@ -170,7 +174,7 @@ def gc_tte_cache() -> None:
         now = time.time()  # wall-clock; correct for mtime comparisons
 
         # Delete orphaned .tmp files (left by interrupted saves).
-        for tmp in cache_dir.glob("*.pkl.gz.tmp"):
+        for tmp in cache_dir.glob("*.json.gz.tmp"):
             try:
                 _st = tmp.stat()
                 if (now - _st.st_mtime) > _GC_MAX_AGE_S:
@@ -178,7 +182,7 @@ def gc_tte_cache() -> None:
             except OSError:  # il-ex-1-exempt: swallow
                 pass  # file deleted by concurrent process — ignore
 
-        files = list(cache_dir.glob("*.pkl.gz"))
+        files = list(cache_dir.glob("*.json.gz"))
         survivors = []
         for f in files:
             try:

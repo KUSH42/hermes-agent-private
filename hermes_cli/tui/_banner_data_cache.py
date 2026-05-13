@@ -30,20 +30,31 @@ _DEFAULT_TTL = 24 * 60 * 60  # seconds
 
 
 def _mtime_fingerprint() -> str:
-    """Return a short hash representing mtime of skills dir + MCP config files.
+    """Return a short hash representing mtime of skills dirs + SKILL.md files + MCP config.
 
     BDC-1: the 24h TTL alone won't catch skills installed / MCP configs edited
     between hermes restarts.  We record mtimes at save time and compare at load
     time; a mismatch forces an immediate refresh.
+
+    PRF-2: also walk one level of subdirs in each skills root, collecting per-SKILL.md
+    mtimes so that in-place SKILL.md edits (which don't change the dir mtime) are detected.
     """
     import hashlib as _hashlib
     parts: list[str] = []
     try:
         from hermes_constants import get_hermes_home
         hermes_home = get_hermes_home()
-        skills_dir = hermes_home / "skills"
-        if skills_dir.is_dir():
-            parts.append(str(skills_dir.stat().st_mtime_ns))
+        claude_home = Path.home() / ".claude"
+        for skills_root in (hermes_home / "skills", claude_home / "skills"):
+            if not skills_root.is_dir():
+                continue
+            parts.append(str(skills_root.stat().st_mtime_ns))
+            for subdir in skills_root.iterdir():
+                if not subdir.is_dir():
+                    continue
+                skill_md = subdir / "SKILL.md"
+                if skill_md.is_file():
+                    parts.append(f"{subdir.name}:{skill_md.stat().st_mtime_ns}")
         mcp_cfg = hermes_home / "config.yaml"
         if mcp_cfg.is_file():
             parts.append(str(mcp_cfg.stat().st_mtime_ns))

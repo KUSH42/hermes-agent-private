@@ -699,23 +699,27 @@ class ThemeManager:
         return False
 
     def check_for_changes(self) -> bool:
-        """Poll source mtime; reload if changed.
+        """Poll source mtime only (event-loop safe). Returns True if a reload was triggered.
 
-        Returns ``True`` if a reload was triggered (``refresh_css()`` already
-        called).  Returns ``False`` if no file is loaded or mtime unchanged.
+        PRF-8: uses mtime-only check; no sha256 on the event loop when mtime is equal.
+        The sha256 same-tick fallback in _is_changed is retained for _watch_loop use only.
         """
         if self._source_path is None:
             return False
         try:
-            if not self._is_changed(self._source_path):
-                return False
+            stat = self._source_path.stat()
         except OSError:  # il-ex-1-exempt: swallow
             return False
-        # File changed on disk — reload
+        if stat.st_mtime_ns == self._source_mtime_ns:
+            return False   # mtime equal — no sha256 on the event loop
+        # mtime changed → update stored mtime, then reload
+        self._source_mtime_ns = stat.st_mtime_ns
         try:
             self._load_path(self._source_path)
             log(f"[THEME] hot-reload triggered: {self._source_path}")
             self.apply()
+            from hermes_cli.tui import animation as _animation
+            _animation._rgb_cached.cache_clear()   # PRF-15
             return True
         except Exception:
             _log.warning("[THEME] hot-reload failed", exc_info=True)
@@ -771,6 +775,8 @@ class ThemeManager:
         self._source_mtime = path.stat().st_mtime
         log(f"[THEME] hot-reload triggered: {path}")
         self.apply()
+        from hermes_cli.tui import animation as _animation
+        _animation._rgb_cached.cache_clear()   # PRF-15
 
     # ------------------------------------------------------------------
     # CSS variable output (consumed by HermesApp.get_css_variables)

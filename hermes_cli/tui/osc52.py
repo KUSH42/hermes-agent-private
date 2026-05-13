@@ -13,6 +13,7 @@ import base64
 import logging
 import os
 import sys
+import time as _time
 from dataclasses import dataclass
 
 _log = logging.getLogger(__name__)
@@ -20,6 +21,10 @@ _log = logging.getLogger(__name__)
 # Terminals imposing a conservative base64 limit (e.g. xterm default: 74994 bytes).
 # 50 000 UTF-8 bytes → ≤ 68 000 base64 bytes — stays under the xterm cap.
 _MAX_RAW_BYTES = 50_000
+
+# PRF-17: coalesce truncation WARNING to at most once per 30 s
+_last_truncate_warn_at: float = 0.0
+_TRUNCATE_WARN_INTERVAL_S: float = 30.0
 
 
 @dataclass(frozen=True)
@@ -58,11 +63,15 @@ def write(text: str) -> CopyResult:
     truncated = len(input_bytes) > _MAX_RAW_BYTES
     raw = input_bytes
     if truncated:
-        _log.warning(
-            "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",
-            len(input_bytes),
-            _MAX_RAW_BYTES,
-        )
+        global _last_truncate_warn_at
+        now = _time.time()
+        if now - _last_truncate_warn_at >= _TRUNCATE_WARN_INTERVAL_S:
+            _last_truncate_warn_at = now
+            _log.warning(
+                "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",
+                len(input_bytes),
+                _MAX_RAW_BYTES,
+            )
         # Decode with errors="ignore" to drop any incomplete tail codepoint
         # before re-encoding, so the result is valid UTF-8 rather than a
         # byte sequence that straddles a multi-byte character boundary.
