@@ -3885,3 +3885,52 @@ class TestILANIM2:
             "ILANIM-2 violation — dict literal assignment reverted in drawbraille_overlay.py: "
             + ", ".join(offenders)
         )
+
+
+# ---------------------------------------------------------------------------
+# ILFLUSH-1 — flush() must reset all five per-line parser fields
+# ---------------------------------------------------------------------------
+
+class TestILFLUSH1:
+    """ILFLUSH-1: ResponseFlowEngine.flush() must contain direct assignments to all five
+    per-line parser state fields (STR-7/STR-20): _section_rule_pending_blank, _prev_raw,
+    _pending_code_intro, _list_cont_indent, _first_fence_in_turn.
+    """
+
+    _RESPONSE_FLOW = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+    _REQUIRED_FIELDS = {
+        "_section_rule_pending_blank",
+        "_prev_raw",
+        "_pending_code_intro",
+        "_list_cont_indent",
+        "_first_fence_in_turn",
+    }
+
+    def _get_flush_body(self) -> list[ast.stmt]:
+        import textwrap
+        import inspect
+        from hermes_cli.tui.response_flow import ResponseFlowEngine
+        src = inspect.getsource(ResponseFlowEngine.flush)
+        src = textwrap.dedent(src)
+        tree = ast.parse(src)
+        # The function is the first (and only) top-level node
+        func = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef))
+        return func.body
+
+    def test_ilflush1_all_fields_assigned(self) -> None:
+        """flush() method body must assign all five per-line parser state fields."""
+        body = self._get_flush_body()
+        assigned: set[str] = set()
+        for node in ast.walk(ast.Module(body=body, type_ignores=[])):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    # self._field = ...  → Attribute node
+                    if isinstance(target, ast.Attribute) and target.attr in self._REQUIRED_FIELDS:
+                        assigned.add(target.attr)
+            elif isinstance(node, ast.AugAssign):
+                if isinstance(node.target, ast.Attribute) and node.target.attr in self._REQUIRED_FIELDS:
+                    assigned.add(node.target.attr)
+        missing = self._REQUIRED_FIELDS - assigned
+        assert not missing, (
+            "ILFLUSH-1 violation — flush() does not assign: " + ", ".join(sorted(missing))
+        )

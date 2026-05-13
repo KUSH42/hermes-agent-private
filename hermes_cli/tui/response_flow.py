@@ -1167,6 +1167,7 @@ class ResponseFlowEngine:
             _log.exception("_route_partial: feed_partial raised (block likely unmounted); clearing")
             self._reset_fence_state()
             self._active_block = None
+            self._state = "NORMAL"  # STR-11: prevent stale state visible to _clear_partial_preview
 
     def _clear_partial_preview(self) -> None:
         if self._state in ("IN_CODE", "IN_INDENTED_CODE"):
@@ -1837,6 +1838,16 @@ class ResponseFlowEngine:
         self._guard_last_plain = None
         self._guard_tracking = False
         self._dup_body_ring.clear()
+        # STR-7/STR-20: reset per-line parser state that is not cleared above
+        self._section_rule_pending_blank = False
+        self._prev_raw = ""
+        self._pending_code_intro = False
+        self._list_cont_indent = ""
+        self._first_fence_in_turn = True
+        # Note: do NOT replace the direct assignment above with only
+        # reset_first_fence_for_turn() — ILFLUSH-1 gate requires the
+        # literal assignment to be present in this method body.
+        self.reset_first_fence_for_turn()  # belt-and-braces in case logic moves
 
     def _mount_sources_bar(self) -> None:
         """Mount SourcesBar below the panel after the next refresh."""
