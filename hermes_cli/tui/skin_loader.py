@@ -20,8 +20,10 @@ from typing import Any
 
 _log = logging.getLogger(__name__)
 
-# SLO-1: CSS hex colour pattern — 3, 4, 6, or 8 hex digits (with leading #).
-_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3,5})?$")
+# SKN2-17: canonical hex RE now lives in skin_loader (leaf module) and is imported
+# by theme_manager to avoid duplication.  Matches #RRGGBB (7) and #RRGGBBAA (9) only;
+# 3-char shorthand intentionally not accepted here (pipeline doesn't support it).
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 # CSS keyword or var() values are also valid (pass through without warning).
 _CSS_VALUE_RE = re.compile(r"^(var\(|[a-z])", re.IGNORECASE)
 
@@ -43,6 +45,8 @@ _SEMANTIC_MAP: dict[str, tuple[str, ...]] = {
     "fg":         ("foreground", "text"),
     "bg":         ("background", "surface", "panel"),
     "accent":     ("primary", "accent"),
+    # SKN2-10: accent-dim intentionally fans to primary-darken-3 only.
+    # To drive additional *-dim tokens, set them explicitly in the skin's `vars:` block.
     "accent-dim": ("primary-darken-3",),
     "success":    ("success",),
     "warning":    ("warning",),

@@ -238,7 +238,6 @@ x-hermes:
     thinking-chroma-a: '#cba6f7'
     thinking-chroma-b: '#f5c2e7'
     thinking-hue-shift-speed: '0.10'
-    tool-header-max-gap: '8'
 ---
 
 # Catppuccin

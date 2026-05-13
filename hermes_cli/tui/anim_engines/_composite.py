@@ -36,10 +36,18 @@ class CrossfadeEngine:
     # crossfade frame.  By computing heat from the post-advance progress the
     # dissolve function sees heat values that reach 1.0 exactly.
     _HEAT_EPSILON: float = 1e-6  # guards against float rounding keeping heat < 1.0
+    # SKN2-20: below this progress, engine_B's contribution is below the perceptible
+    # threshold — skip engine_B entirely to save a frame render.
+    _CROSSFADE_EPSILON: float = 1e-3
 
     def next_frame(self, params: AnimParams) -> str:
         if self.progress >= 1.0:
             return self.engine_b.next_frame(params)
+        if self.progress < self._CROSSFADE_EPSILON:
+            # engine_B contribution imperceptible — skip it; still advance progress
+            # so the crossfade timeline is unaffected by the skip.
+            self.progress = min(1.0, self.progress + self.speed)
+            return self.engine_a.next_frame(params)
         fa = self.engine_a.next_frame(params)
         fb = self.engine_b.next_frame(params)
         self.progress = min(1.0, self.progress + self.speed)

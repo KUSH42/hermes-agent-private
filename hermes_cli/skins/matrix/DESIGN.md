@@ -268,7 +268,6 @@ x-hermes:
     thinking-chroma-a: '#00a839'
     thinking-chroma-b: '#00ff41'
     thinking-hue-shift-speed: '0.30'
-    tool-header-max-gap: '8'
   tool_prefix: │
   tool_icons:
     search_files: ⌕

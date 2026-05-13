@@ -249,8 +249,9 @@ class AnimOrchestrator:
                 ambient_key = (cfg.ambient_engine if cfg else "perlin_flow") or "perlin_flow"
                 if ambient_key not in _ENGINES:
                     ambient_key = "perlin_flow"
-                self._current_engine_instance = _ENGINES[ambient_key]()
-                self._carousel_key = ambient_key
+                # SKN2-14: route through set_ambient_engine so any future logging or
+                # reset hooks there are not silently bypassed by the ambient guard.
+                self.set_ambient_engine(ambient_key)
             return self._current_engine_instance  # type: ignore[return-value]
 
         # If crossfade active and not done, return it

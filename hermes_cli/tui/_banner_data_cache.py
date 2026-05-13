@@ -140,15 +140,28 @@ def save_banner_data(
 
 
 def gc_banner_data_cache() -> None:
-    """Delete .tmp files older than TTL (orphaned by killed process)."""
+    """Delete .tmp orphans and expired .json entries older than TTL.
+
+    SKN2-21: adds a *.json expiry walk so stale cache entries don't accumulate
+    across sessions indefinitely.
+    """
     try:
         cutoff = time.time() - _DEFAULT_TTL
+        # Existing *.tmp cleanup (orphaned by killed process):
         for p in banner_data_cache_dir().glob("*.tmp"):
             try:
                 if p.stat().st_mtime < cutoff:
                     p.unlink(missing_ok=True)
             except Exception:
                 _log.debug("gc_banner_data_cache: failed to remove %s", p, exc_info=True)
+        # *.json expiry pass: read _ts from JSON payload, delete if past TTL.
+        for p in banner_data_cache_dir().glob("*.json"):
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if time.time() - data.get("_ts", 0) > _DEFAULT_TTL:
+                    p.unlink(missing_ok=True)
+            except Exception:
+                _log.debug("gc_banner_data_cache: failed to process %s", p, exc_info=True)
     except Exception:
         _log.debug("gc_banner_data_cache failed", exc_info=True)
 

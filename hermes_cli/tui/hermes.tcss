@@ -95,7 +95,6 @@ $fuzzy-match-color: #FFD866;
 $fps-hud-bg: #1a1a2e;
 $scrollbar: #5f87d7;
 $drawbraille-canvas-color: #00d7ff;
-$drawbraille-fg: #00d7ff;
 $rule-streaming-color: #5f87d7;
 $rule-settled-color: #4a7aaa;
 $primary-darken-3: #4a7aaa;
@@ -122,7 +121,6 @@ $rule-bg-color: #1e1e1e;
 $rule-accent-color: #FFD700;
 $rule-accent-dim-color: #B8860B;
 $tool-tier-mcp-accent: #9b59b6;
-$tool-header-max-gap: 8;
 
 /* --- Python-only component vars (no $var: declaration by design) ---
  * These are injected at runtime by ThemeManager.css_variables() but are

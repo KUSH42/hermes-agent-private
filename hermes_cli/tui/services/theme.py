@@ -68,6 +68,13 @@ class ThemeService(AppService):
 
     def _do_refresh_runtime_skin_consumers(self) -> None:
         """One DOM walk; refresh all skin consumers after current frame (SVC-13)."""
+        # SKN2-2: clear stale RGB / sine-table caches so shimmer/lerp use the new skin's
+        # colours from the very first frame after an interactive skin swap.  The hot-reload
+        # paths in theme_manager.py clear these independently; this covers apply_skin /
+        # apply_named_skin, which don't go through the hot-reload path.
+        from hermes_cli.tui import animation as _animation
+        _animation._rgb_cached.cache_clear()
+        _animation._get_sine_table_cached.cache_clear()
         from hermes_cli.tui.widgets import _clear_hint_cache, StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
         app = self.app

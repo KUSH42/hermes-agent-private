@@ -116,6 +116,9 @@ class CharacterPacer:
         """Timer callback — emit chars due at the configured cps rate."""
         if not self._buf:
             self._stop_timer()
+            # SKN2-8: idle tick clears accumulated failure count so a quiet period after a
+            # transient spike doesn't cause premature stop on the next failure.
+            self._reveal_failure_count = 0
             return
 
         if self._cps <= 0:
@@ -127,6 +130,8 @@ class CharacterPacer:
 
         # Not yet time to emit.
         if now < self._next_emit_at:
+            # SKN2-8: not-due tick also resets the count for the same reason.
+            self._reveal_failure_count = 0
             return
 
         # Burst guard: if we are more than 2 intervals behind schedule (e.g. after a
