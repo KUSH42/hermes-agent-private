@@ -3756,3 +3756,87 @@ class TestILENV1NoLegacyTruthy:
         for rel in self._EXEMPT_FILES:
             path = self._PROJECT_ROOT / rel
             assert path.exists(), f"Exempt file does not exist: {rel}"
+
+
+class TestILANSI1:
+    """ILANSI-1: All ANSI-stripping regexes and strip_ansi/normalize_ansi_for_render
+    must live exclusively in hermes_cli/tui/_ansi.py.
+
+    Gate 1: no re.compile() whose first string argument starts with ESC+'['
+            outside _ansi.py (catches rogue local _ANSI_RE / _ANSI_STRIP_RE defs).
+    Gate 2: no FunctionDef named _strip_ansi or strip_ansi outside _ansi.py
+            (one-line assignments like `_strip_ansi = strip_ansi` are ast.Assign,
+            not FunctionDef, so they pass naturally).
+    Tag: # il-ansi-1-exempt on the line above the re.compile or def to exempt.
+    """
+
+    _CANONICAL_FILE = "hermes_cli/tui/_ansi.py"
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+    _ESC_OPEN = "\x1b["  # ESC + '['
+
+    def _py_files(self):
+        scan_root = self._PROJECT_ROOT / "hermes_cli" / "tui"
+        for p in scan_root.rglob("*.py"):
+            rel = p.relative_to(self._PROJECT_ROOT).as_posix()
+            if rel == self._CANONICAL_FILE:
+                continue
+            yield p, rel
+
+    def test_no_esc_re_compile_outside_ansi_py(self):
+        """No re.compile(pattern) where pattern starts with ESC+[ outside _ansi.py."""
+        offenders = []
+        for path, rel in self._py_files():
+            source = path.read_text()
+            lines = source.splitlines()
+            try:
+                tree = ast.parse(source, filename=rel)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                is_re_compile = (
+                    (isinstance(func, ast.Attribute) and func.attr == "compile"
+                     and isinstance(func.value, ast.Name) and func.value.id == "re")
+                )
+                if not is_re_compile or not node.args:
+                    continue
+                try:
+                    pattern = ast.literal_eval(node.args[0])
+                except (ValueError, TypeError):
+                    continue
+                if not isinstance(pattern, str) or not pattern.startswith(self._ESC_OPEN):
+                    continue
+                lineno = node.lineno
+                prev_line = lines[lineno - 2].strip() if lineno >= 2 else ""
+                if "il-ansi-1-exempt" in prev_line:
+                    continue
+                offenders.append(f"{rel}:{lineno}: re.compile(r{pattern!r}...)")
+        assert not offenders, (
+            "ILANSI-1 violation — ANSI regex defined outside _ansi.py:\n  "
+            + "\n  ".join(offenders)
+        )
+
+    def test_no_strip_ansi_fundef_outside_ansi_py(self):
+        """No FunctionDef named _strip_ansi or strip_ansi outside _ansi.py."""
+        offenders = []
+        for path, rel in self._py_files():
+            source = path.read_text()
+            lines = source.splitlines()
+            try:
+                tree = ast.parse(source, filename=rel)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.FunctionDef) or node.name not in ("_strip_ansi", "strip_ansi"):
+                    continue
+                lineno = node.lineno
+                prev_line = lines[lineno - 2].strip() if lineno >= 2 else ""
+                if "il-ansi-1-exempt" in prev_line:
+                    continue
+                offenders.append(f"{rel}:{lineno}: def {node.name}()")
+        assert not offenders, (
+            "ILANSI-1 violation — strip_ansi FunctionDef outside _ansi.py:\n  "
+            + "\n  ".join(offenders)
+        )

@@ -15,14 +15,12 @@ from textual.cache import FIFOCache, LRUCache
 from textual.strip import Strip
 from textual.widget import Widget
 
+from hermes_cli.tui._ansi import _ANSI_RE, strip_ansi
+
 
 # ---------------------------------------------------------------------------
 # Module-level compiled regexes (shared across modules)
 # ---------------------------------------------------------------------------
-
-_ANSI_RE = re.compile(
-    r"\x1b\[[0-9;]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]"
-)
 _PRENUMBERED_LINE_RE = re.compile(r"^\s*(\d+)(?:\s*[│|:]\s?|\s{2,})(.*)$")
 
 # Matches complete ANSI/VT escape sequences as atomic units for typewriter animation.
@@ -134,9 +132,7 @@ def _apply_span_style(strip: Strip, start_x: int, end_x: int, style: Style) -> S
     return Strip(new_segs, strip.cell_length)
 
 
-def _strip_ansi(text: str) -> str:
-    """Strip ANSI CSI escape sequences from text."""
-    return _ANSI_RE.sub("", text)
+_strip_ansi = strip_ansi
 
 
 def _prewrap_code_line(highlighted: str, source_line: str = "", *, width: int) -> list[str]:

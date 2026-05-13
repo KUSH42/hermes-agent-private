@@ -40,6 +40,14 @@ from rich.text import Text
 from textual.widget import Widget
 from textual.app import ComposeResult
 
+from hermes_cli.tui._ansi import (
+    _ANSI_RE,
+    _NORM_ORPHAN_RE,
+    _ORPHANED_CSI_RE,
+    _STRIP_ORPHAN_RE,
+    normalize_ansi_for_render,
+    strip_ansi,
+)
 from hermes_cli.tui._env import is_truthy_env
 
 if TYPE_CHECKING:
@@ -279,13 +287,6 @@ def _replace_ansi_literals(text: str) -> str:
 
 _NUMBERED_LINE_RE = re.compile(r"^\s*\d{1,3}\s*\|\s+\S")
 
-_ORPHANED_CSI_RE = re.compile(r"(?<!\x1b)\[[0-9;]+[A-Za-z]")
-
-_ANSI_STRIP_RE = re.compile(
-    r"\x1b\[[0-9;]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]"
-)
-_STRIP_ORPHAN_RE = re.compile(r"(?<!\x1b)(?:;[0-9;]+[A-Za-z]|\[[0-9;]*m)")
-_NORM_ORPHAN_RE = re.compile(r"(?<![\x1b0-9;])(?:;[0-9;]+[A-Za-z]|\[[0-9;]*m)")
 
 
 class InlineCodeFence(Widget):
@@ -415,26 +416,6 @@ def _detect_lang(code: str) -> str:
         return "text"
 
 
-def _strip_ansi(text: str) -> str:
-    """Strip ANSI escape sequences, including orphaned CSI residuals.
-
-    Also strips bare `;digits...m` or `[digits...m` fragments that result from
-    interceptors stripping the ESC byte but leaving the rest of the sequence.
-    """
-    text = _ANSI_STRIP_RE.sub("", text)
-    return _STRIP_ORPHAN_RE.sub("", text)
-
-
-def _normalize_ansi_for_render(text: str) -> str:
-    """Normalize ANSI-like text before passing it to Rich."""
-    if not text:
-        return ""
-    if "\x9b" in text:
-        text = text.replace("\x9b", "\x1b[")
-    # (?<![\x1b0-9;]) prevents matching `;37m` inside `\x1b[1;37m` — the `;`
-    # there is preceded by a digit, not a true orphan.
-    return _NORM_ORPHAN_RE.sub("", text)
-
 
 def _looks_like_source_line(raw: str) -> bool:
     stripped = raw.strip()
@@ -515,7 +496,7 @@ def _apply_cont_indent(line: str, indent: str, width: int = _LIST_WRAP_WIDTH) ->
     """Pre-wrap *line* with hanging *indent* so indent survives RichLog wrapping."""
     if not indent:
         return line
-    visual_line_len = cell_len(_strip_ansi(line))
+    visual_line_len = cell_len(strip_ansi(line))
     if visual_line_len <= width:
         return line
     # Pre-wrap: first line up to (width), rest at (width - len(indent))
@@ -548,13 +529,13 @@ def _apply_cont_indent(line: str, indent: str, width: int = _LIST_WRAP_WIDTH) ->
 def _apply_cont_indent_ansi(line: str, indent: str, width: int = _LIST_WRAP_WIDTH) -> str:
     """Pre-wrap an ANSI-rendered list line with hanging *indent*.
 
-    Like _apply_cont_indent but uses _strip_ansi for word-width measurement so
+    Like _apply_cont_indent but uses strip_ansi for word-width measurement so
     ANSI escape sequences don't inflate estimates. Call this AFTER apply_block_line
     and apply_inline_markdown, not before.
     """
     if not indent:
         return line
-    visual_line_len = cell_len(_strip_ansi(line))
+    visual_line_len = cell_len(strip_ansi(line))
     if visual_line_len <= width:
         return line
     first_width = width
@@ -565,7 +546,7 @@ def _apply_cont_indent_ansi(line: str, indent: str, width: int = _LIST_WRAP_WIDT
     cur_vis = 0
     limit = first_width
     for word in words:
-        wlen = cell_len(_strip_ansi(word))  # ANSI- and wide-char-aware visual width
+        wlen = cell_len(strip_ansi(word))  # ANSI- and wide-char-aware visual width
         if cur:
             if cur_vis + 1 + wlen > limit:
                 out_lines.append(cur)
@@ -1392,8 +1373,8 @@ class ResponseFlowEngine:
                 label = f"{inline_label[0]}:"
                 block_ansi = apply_block_line(label)
                 inline_ansi = apply_inline_markdown(block_ansi)
-                plain = _strip_ansi(inline_ansi)
-                rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
+                plain = strip_ansi(inline_ansi)
+                rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
                 self._flush_pending_heading()
                 plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
                 self._write_prose(rich_text, plain)
@@ -1529,8 +1510,8 @@ class ResponseFlowEngine:
         if list_ci:
             inline_ansi = _apply_cont_indent_ansi(inline_ansi, list_ci, self._get_prose_width())
         self._sync_prose_log()
-        plain = _strip_ansi(inline_ansi)
-        rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
+        plain = strip_ansi(inline_ansi)
+        rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
         if not self._write_prose_inline_emojis(rich_text, plain):
             plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
             self._stash_or_commit_prose(block_result, inline_ansi, rich_text, plain)
@@ -2044,7 +2025,7 @@ class ResponseFlowEngine:
                 )
         else:
             self._flush_code_fence_buffer()
-            rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
+            rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
             if not self._write_prose_inline_emojis(rich_text, plain):
                 plain, rich_text = _substitute_unicode_shortcodes(
                     plain, rich_text, self._emoji_registry
@@ -2102,8 +2083,8 @@ class ResponseFlowEngine:
         block_ansi = apply_block_line(block_result)
         inline_ansi = apply_inline_markdown(block_ansi)
         self._sync_prose_log()
-        plain = _strip_ansi(inline_ansi)
-        rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
+        plain = strip_ansi(inline_ansi)
+        rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
         if not self._write_prose_inline_emojis(rich_text, plain):
             plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
             self._stash_or_commit_prose(block_result, inline_ansi, rich_text, plain)
@@ -2170,8 +2151,8 @@ class ResponseFlowEngine:
                 if list_ci:
                     inline_ansi = _apply_cont_indent_ansi(inline_ansi, list_ci, self._get_prose_width())
                 self._sync_prose_log()
-                plain = _strip_ansi(inline_ansi)
-                rich_text = Text.from_ansi(_normalize_ansi_for_render(inline_ansi))
+                plain = strip_ansi(inline_ansi)
+                rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
                 if not self._write_prose_inline_emojis(rich_text, plain):
                     plain, rich_text = _substitute_unicode_shortcodes(plain, rich_text, self._emoji_registry)
                     self._stash_or_commit_prose(line, inline_ansi, rich_text, plain)
