@@ -454,7 +454,7 @@ class TestPRF24SineTableWarn:
         """Period > _SINE_TABLE_WARN_THRESHOLD → warning logged exactly once (not twice)."""
         import hermes_cli.tui.animation as anim
         anim._warned_sine_periods.discard(500)  # reset state
-        anim._get_sine_table.cache_clear()  # clear lru_cache
+        anim._get_sine_table_cached.cache_clear()  # shim is uncached; clear the cached core
 
         with patch.object(anim._log, "warning") as mock_warn:
             anim._get_sine_table(500)
