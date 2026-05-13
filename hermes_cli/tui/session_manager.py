@@ -45,10 +45,16 @@ class SessionRecord:
 
 
 class SessionIndex:
-    """Read/write sessions.json with fcntl.flock exclusive locking on writes."""
+    """Read/write sessions.json with fcntl.flock exclusive locking on writes.
+
+    SVC-M5: also serialises intra-process read-modify-write via ``_thread_lock``.
+    fcntl protects across processes; this lock protects against the event loop
+    and worker threads racing on add/remove/update within one process.
+    """
 
     def __init__(self, path: Path) -> None:
         self._path = path
+        self._thread_lock = threading.Lock()
 
     def read(self) -> dict:
         """Opportunistic read — no lock, stale reads acceptable."""
@@ -80,22 +86,25 @@ class SessionIndex:
                 fcntl.flock(lock_f, fcntl.LOCK_UN)
 
     def add_session(self, record: SessionRecord) -> None:
-        data = self.read()
-        sessions = data.get("sessions", [])
-        sessions = [s for s in sessions if s.get("id") != record.id]
-        sessions.append(record.to_dict())
-        data["sessions"] = sessions
-        self.write(data)
+        with self._thread_lock:
+            data = self.read()
+            sessions = data.get("sessions", [])
+            sessions = [s for s in sessions if s.get("id") != record.id]
+            sessions.append(record.to_dict())
+            data["sessions"] = sessions
+            self.write(data)
 
     def remove_session(self, session_id: str) -> None:
-        data = self.read()
-        data["sessions"] = [s for s in data.get("sessions", []) if s.get("id") != session_id]
-        self.write(data)
+        with self._thread_lock:
+            data = self.read()
+            data["sessions"] = [s for s in data.get("sessions", []) if s.get("id") != session_id]
+            self.write(data)
 
     def update_active(self, session_id: str) -> None:
-        data = self.read()
-        data["active_session_id"] = session_id
-        self.write(data)
+        with self._thread_lock:
+            data = self.read()
+            data["active_session_id"] = session_id
+            self.write(data)
 
     def get_sessions(self) -> list[SessionRecord]:
         data = self.read()

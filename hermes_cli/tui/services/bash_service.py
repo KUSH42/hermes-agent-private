@@ -54,7 +54,11 @@ class BashService(AppService):
             except ProcessLookupError:  # il-ex-1-exempt: swallow
                 pass  # process already gone — expected
             except PermissionError:
-                _log.warning("BashService.kill: PermissionError — sandbox or capability issue", exc_info=True)
+                # SVC-L1: sandbox/capability blocked the kill — clear _running so new
+                # commands aren't refused. The worker's own finally clears _proc/_running
+                # eventually; this just unblocks the UI if the child outlives us.
+                _log.warning("BashService.kill: PermissionError — sandbox or capability issue; clearing _running", exc_info=True)
+                self._running = False
             except OSError:
                 _log.warning("BashService.kill: unexpected OSError", exc_info=True)
 

@@ -106,6 +106,17 @@ def _get_textual_builtins() -> frozenset[str]:
             f"installed {ver}. Audit build_skin_vars.TEXTUAL_BUILTIN_VARS_FALLBACK "
             f"and bump the pin."
         )
+        # SK-L1: fallback snapshot was taken at 8.2.3; warn if installed minor
+        # drifts so a maintainer audits the fallback list rather than silently
+        # diverging.
+        import logging as _logging
+        _PINNED_FALLBACK_VER = "8.2.3"
+        if ver != _PINNED_FALLBACK_VER:
+            _logging.getLogger(__name__).warning(
+                "TEXTUAL_BUILTIN_VARS_FALLBACK snapshot is pinned to %s; "
+                "installed Textual is %s. Audit the fallback list when convenient.",
+                _PINNED_FALLBACK_VER, ver,
+            )
         from textual.app import App
 
         class _Probe(App):  # type: ignore[misc]
@@ -570,6 +581,37 @@ def _scan_hardcoded_border_hex(path: Path = TCSS_PATH) -> list[str]:
     return drifts
 
 
+def _check_design_md_drift() -> list[str]:
+    """SK-M3: Bundled DESIGN.md drift gate.
+
+    Each key under `x-hermes.component-vars:` in a bundled skin DESIGN.md must
+    exist in COMPONENT_VAR_DEFAULTS — otherwise the skin is silently overriding
+    a typo'd or removed component var (the rule in
+    feedback_skin_design_md_overrides_tcss.md becomes enforced rather than
+    policy).
+
+    Returns a list of drift descriptions, or [] if everything is in sync.
+    """
+    from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _defaults
+    drifts: list[str] = []
+    known = set(_defaults.keys())
+    bundled_root = Path(__file__).resolve().parent.parent / "skins"
+    if not bundled_root.is_dir():
+        return drifts
+    for skin_dir in sorted(bundled_root.iterdir()):
+        design = skin_dir / "DESIGN.md"
+        if not design.is_file():
+            continue
+        keys = scan_skin_keys(design)
+        unknown = sorted(keys - known)
+        for k in unknown:
+            drifts.append(
+                f"DRIFT: bundled skin {skin_dir.name}/DESIGN.md sets component-var "
+                f"{k!r} that has no entry in COMPONENT_VAR_DEFAULTS"
+            )
+    return drifts
+
+
 def _check_drift() -> list[str]:
     """Return a list of drift descriptions, or [] if everything is in sync.
 
@@ -578,6 +620,7 @@ def _check_drift() -> list[str]:
     2. TCSS→Python (inverse): each $var: declaration in hermes.tcss must have
        a corresponding Python default (or be in _INVERSE_ALLOWLIST / builtins).
     3. Border scan: no hardcoded hex literals on border property lines.
+    4. Bundled DESIGN.md: each component-var key exists in COMPONENT_VAR_DEFAULTS.
 
     Used by the test suite to guard against edit-one-file-forget-the-other bugs.
     Does NOT require the GENERATED block marker to be present.
@@ -614,6 +657,9 @@ def _check_drift() -> list[str]:
 
     # --- border hex scan (SKIN-H2) ---
     drifts.extend(_scan_hardcoded_border_hex())
+
+    # --- bundled DESIGN.md component-var drift (SK-M3) ---
+    drifts.extend(_check_design_md_drift())
 
     return drifts
 
