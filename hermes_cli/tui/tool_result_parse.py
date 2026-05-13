@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal
 
 _log = logging.getLogger(__name__)
 
-from hermes_cli.tui.tool_category import ToolCategory as _TC
+from hermes_cli.tui.tool_category import ToolCategory as _TC, parse_mcp_name as _parse_mcp_name
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_category import ToolSpec
@@ -878,9 +878,9 @@ def _mcp_server_name(ctx: ParseContext) -> str:
         return prov[4:]
     # Fallback: parse tool name mcp__{server}__{tool}
     name = ctx.complete.name or ""
-    parts = name.split("__")
-    if len(parts) >= 3 and parts[0] == "mcp":
-        return parts[1]
+    parsed = _parse_mcp_name(name)
+    if parsed:
+        return parsed[0]
     return "?"
 
 

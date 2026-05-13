@@ -729,9 +729,10 @@ class MCPBodyRenderer(BodyRenderer):
         if not joined.strip():
             return None
 
-        # il-tbf2-exempt: explicit opt-out — skip all rendering, preserve streamed output.
-        raw_head = (self.payload.output_raw if self.payload else "" or "")[:200]
-        if "il-tbf2-exempt" in raw_head:
+        # STR-17: read opt-out from static ToolSpec, not from payload content.
+        from hermes_cli.tui.tool_category import spec_for
+        _spec = spec_for(self.payload.tool_name) if self.payload else None
+        if _spec is not None and _spec.disable_finalize_json:
             return None
 
         # Existing envelope-extract path (unchanged).

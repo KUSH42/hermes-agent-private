@@ -119,6 +119,7 @@ class ToolSpec:
     # Default True. Set False only when the renderer composes its own equivalent header
     # (e.g. terminal_inline=True mode). Any False override must have an adjacent comment.
     terminal_inline: bool = False
+    disable_finalize_json: bool = False
 
     def __post_init__(self) -> None:
         if not self.name:
@@ -180,6 +181,30 @@ _MCP_NAME_RE = re.compile(r"^mcp__(?P<server>[A-Za-z0-9_.-]+)__(?P<tool>.+)$")
 def _parse_mcp_name(name: str) -> tuple[str, str] | None:
     m = _MCP_NAME_RE.match(name)
     return (m["server"], m["tool"]) if m else None
+
+
+def parse_mcp_name(name: str) -> tuple[str, str] | None:
+    """Return (server, tool) for a canonical mcp__<server>__<tool> name, else None.
+
+    Casing is preserved — no .lower() applied.  The server token matches
+    [A-Za-z0-9_.-]+ and the tool token is everything after the second `__`.
+    """
+    return _parse_mcp_name(name)
+
+
+def strip_mcp_prefix(name: str) -> str:
+    """Return the <tool> part of mcp__<server>__<tool>, else return name unchanged.
+
+    Only strips when the full MCP pattern matches.
+    Casing is preserved.  Does NOT strip partial or non-MCP `__` separators.
+    """
+    parsed = parse_mcp_name(name)
+    return parsed[1] if parsed else name
+
+
+def is_mcp_name(name: str) -> bool:
+    """Return True iff name matches the canonical mcp__<server>__<tool> shape."""
+    return parse_mcp_name(name) is not None
 
 
 # ---------------------------------------------------------------------------
@@ -558,5 +583,8 @@ __all__ = [
     "classify_tool",          # back-compat legacy shim
     "resolve_icon_final",     # canonical public entry point — use this everywhere
     "display_tier_for",       # A-6: 4-tier display layer
+    "parse_mcp_name",         # Spec 02: unified MCP name parser
+    "strip_mcp_prefix",       # Spec 02: strip mcp__<server>__ prefix
+    "is_mcp_name",            # Spec 02: predicate for MCP name shape
     # Internal: _resolve_icon, _category_glyph, _classify_by_schema, _derive_mcp_spec
 ]

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
+from hermes_cli.tui.tool_category import strip_mcp_prefix as _canonical_strip_mcp_prefix
 
 _log = logging.getLogger(__name__)
 
@@ -28,10 +29,7 @@ _ACTION_TOOLS = frozenset({
 
 def _strip_mcp_prefix(tool_name: str) -> str:
     """Return the bare tool token; strips `mcp__<server>__` if present."""
-    name = (tool_name or "").lower()
-    if "__" in name:
-        return name.rsplit("__", 1)[-1]
-    return name
+    return _canonical_strip_mcp_prefix(tool_name or "").lower()
 
 
 def _status_color(status: int, c) -> str:
