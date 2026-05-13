@@ -295,7 +295,7 @@ async def test_undo_restores_input_text():
         await pilot.pause()
 
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             hi = app.query_one(HermesInput)
             assert hi.value == "restore this text"
         except Exception:
@@ -412,7 +412,7 @@ async def test_retry_sets_input_and_submits():
         submitted: list[str] = []
 
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             hi = app.query_one(HermesInput)
             original_action_submit = hi.action_submit
             hi.action_submit = lambda: submitted.append(hi.value)  # type: ignore[method-assign]
@@ -443,7 +443,7 @@ async def test_retry_does_not_open_overlay():
 
         # Patch action_submit so it doesn't actually submit
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             hi = app.query_one(HermesInput)
             hi.action_submit = MagicMock()
         except Exception:
@@ -670,7 +670,7 @@ async def test_input_unlocked_after_agent_auto_cancels_undo():
         await output.mount(panel)
         await pilot.pause()
 
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input.widget import HermesInput
         inp = app.query_one(HermesInput)
 
         # Open undo overlay → input locked

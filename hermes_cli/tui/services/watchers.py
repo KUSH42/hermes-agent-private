@@ -302,7 +302,7 @@ class WatchersService(AppService):
             self.app._flash_hint("file drop unavailable while prompt is open", 1.5)
             return
 
-        cwd = self.app.get_working_directory()
+        cwd = self.app.io.get_working_directory()
         link_tokens: list[str] = []
         image_paths: list[Path] = []
         rejected: list[str] = []

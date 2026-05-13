@@ -662,5 +662,5 @@ class TestF2ContextMenuPosition:
         svc_ctx.show_context_menu_for_focused = _fake_show_focused
         app._svc_context = svc_ctx
 
-        asyncio.run(app._show_context_menu_for_focused())
+        asyncio.run(app.ctx.show_context_menu_for_focused())
         assert shown_at == [(20, 6)]  # 10+20//2=20, 5+2//2=6

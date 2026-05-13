@@ -291,7 +291,7 @@ async def test_subagent_panels_registration():
             return original(widget, parent_tool_call_id)
 
         msg._mount_nonprose_block = side_effect
-        app.open_streaming_tool_block("sap-reg-1", "delegate task", tool_name="delegate")
+        app.tools.open_streaming_tool_block("sap-reg-1", "delegate task", tool_name="delegate")
         await _pause(pilot)
 
         assert registered_before_mount, "open_streaming_tool_block created no SubAgentPanel"

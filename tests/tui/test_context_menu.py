@@ -220,7 +220,7 @@ async def test_right_click_widget_none_no_menu():
         await pilot.pause()
         mock_event = MagicMock()
         mock_event.widget = None
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         assert items == []
 
 
@@ -245,7 +245,7 @@ async def test_build_context_items_tool_block():
         mock_event = MagicMock()
         mock_event.widget = block
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         assert len(items) == 3
         assert "Copy tool output" in items[0].label
         assert "Expand" in items[1].label or "Collapse" in items[1].label
@@ -274,7 +274,7 @@ async def test_build_context_items_tool_header():
         mock_event = MagicMock()
         mock_event.widget = header
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         assert len(items) == 3
         assert "Copy tool output" in items[0].label
 
@@ -298,7 +298,7 @@ async def test_build_context_items_message_panel():
 
         # Patch _get_selected_text to return None (no selection)
         with patch.object(app._svc_theme, "get_selected_text", return_value=None):
-            items = app._build_context_items(mock_event)
+            items = app.ctx.build_context_items(mock_event)
 
         assert len(items) == 1
         assert "Copy full response" in items[0].label
@@ -319,7 +319,7 @@ async def test_build_context_items_message_panel_with_selection():
         mock_event.widget = panel
 
         with patch.object(app._svc_theme, "get_selected_text", return_value="some selected text"):
-            items = app._build_context_items(mock_event)
+            items = app.ctx.build_context_items(mock_event)
 
         assert len(items) == 2
         assert "Copy selected" in items[0].label
@@ -339,7 +339,7 @@ async def test_build_context_items_hermes_input():
         mock_event = MagicMock()
         mock_event.widget = inp
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         assert len(items) == 2
         assert "Paste" in items[0].label
         assert "Clear" in items[1].label
@@ -358,7 +358,7 @@ async def test_build_context_items_fallback_no_selection():
         mock_event.widget = bar
 
         with patch.object(app._svc_theme, "get_selected_text", return_value=None):
-            items = app._build_context_items(mock_event)
+            items = app.ctx.build_context_items(mock_event)
 
         assert len(items) == 1
         assert "Paste" in items[0].label
@@ -379,7 +379,7 @@ async def test_build_context_items_separator_above_flag():
 
         mock_event = MagicMock()
         mock_event.widget = block
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
 
         # First two have no separator; third (Copy all) does
         assert items[0].separator_above is False
@@ -407,7 +407,7 @@ async def test_copy_tool_output_writes_clipboard():
 
         copied: list[str] = []
         with patch.object(app, "copy_to_clipboard", side_effect=copied.append):
-            app._copy_tool_output(block)
+            app.ctx.copy_tool_output(block)
 
         assert len(copied) == 1
         assert "plain1" in copied[0]
@@ -433,7 +433,7 @@ async def test_copy_all_output_joins_logs():
 
         copied: list[str] = []
         with patch.object(app, "copy_to_clipboard", side_effect=copied.append):
-            app._copy_all_output()
+            app.ctx.copy_all_output()
 
         assert len(copied) == 1
         assert "response1" in copied[0]
@@ -453,7 +453,7 @@ async def test_paste_into_input_inserts_local_clipboard_text():
         inp.cursor_position = len(inp.value)
         app._clipboard = "there"
 
-        app._paste_into_input()
+        app.ctx.paste_into_input()
         await pilot.pause()
 
         assert inp.value == "hi there"
@@ -480,7 +480,7 @@ async def test_paste_into_input_empty_clipboard_shows_hint_without_edit():
 
         app._clipboard_svc.read_text = _empty_os_clipboard
 
-        app._paste_into_input()
+        app.ctx.paste_into_input()
         await pilot.pause()
 
         assert inp.value == "unchanged"

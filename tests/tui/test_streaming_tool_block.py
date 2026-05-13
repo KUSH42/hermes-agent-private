@@ -272,18 +272,18 @@ async def test_app_open_append_close():
         await pilot.pause()
 
         tid = "tool-001"
-        app.open_streaming_tool_block(tid, "ls -la")
+        app.tools.open_streaming_tool_block(tid, "ls -la")
         await pilot.pause()
 
         assert tid in app._active_streaming_blocks
         block = app._active_streaming_blocks[tid]
 
         for line in ["total 4", "drwxr-xr-x 2 user", "-rw-r--r-- 1 user  README.md"]:
-            app.append_streaming_line(tid, line)
+            app.tools.append_streaming_line(tid, line)
         await asyncio.sleep(0.12)
         await pilot.pause()
 
-        app.close_streaming_tool_block(tid, "0.2s")
+        app.tools.close_streaming_tool_block(tid, "0.2s")
         await pilot.pause()
 
         # Block removed from active dict
@@ -300,7 +300,7 @@ async def test_app_append_unknown_id_is_noop():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Should not raise
-        app.append_streaming_line("nonexistent", "some line")
+        app.tools.append_streaming_line("nonexistent", "some line")
         await pilot.pause()
 
 
@@ -360,7 +360,7 @@ async def test_streaming_tool_block_mounts_tool_tail():
         await pilot.pause()
         output = app.query_one(OutputPanel)
 
-        app.open_streaming_tool_block("t1", "bash")
+        app.tools.open_streaming_tool_block("t1", "bash")
         await pilot.pause()
 
         block = output.query_one(StreamingToolBlock)
@@ -383,7 +383,7 @@ async def test_tool_tail_dismissed_on_complete():
         await pilot.pause()
         output = app.query_one(OutputPanel)
 
-        app.open_streaming_tool_block("t1", "bash")
+        app.tools.open_streaming_tool_block("t1", "bash")
         await pilot.pause()
 
         block = output.query_one(StreamingToolBlock)
@@ -395,7 +395,7 @@ async def test_tool_tail_dismissed_on_complete():
         assert tail.display is True
         assert tail._new_line_count == 5
 
-        app.close_streaming_tool_block("t1", "1.2s")
+        app.tools.close_streaming_tool_block("t1", "1.2s")
         await pilot.pause()
         assert tail.display is False
         assert tail._new_line_count == 0
@@ -414,7 +414,7 @@ async def test_scroll_to_bottom_dismisses_tool_tail():
         await pilot.pause()
         output = app.query_one(OutputPanel)
 
-        app.open_streaming_tool_block("t1", "bash")
+        app.tools.open_streaming_tool_block("t1", "bash")
         await pilot.pause()
 
         block = output.query_one(StreamingToolBlock)
@@ -447,13 +447,13 @@ async def test_refresh_skin_does_not_clear_body():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id-rs", "ls -la")
+        app.tools.open_streaming_tool_block("id-rs", "ls -la")
         await pilot.pause()
         for i in range(5):
-            app.append_streaming_line("id-rs", f"line {i}")
+            app.tools.append_streaming_line("id-rs", f"line {i}")
         await asyncio.sleep(0.12)
         await pilot.pause()
-        app.close_streaming_tool_block("id-rs", "0.5s")
+        app.tools.close_streaming_tool_block("id-rs", "0.5s")
         await pilot.pause()
 
         block = app.query_one(StreamingToolBlock)
@@ -476,12 +476,12 @@ async def test_refresh_skin_is_subclass_safe():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id-q", "test")
+        app.tools.open_streaming_tool_block("id-q", "test")
         await pilot.pause()
-        app.append_streaming_line("id-q", "output line")
+        app.tools.append_streaming_line("id-q", "output line")
         await asyncio.sleep(0.12)
         await pilot.pause()
-        app.close_streaming_tool_block("id-q", "0.1s")
+        app.tools.close_streaming_tool_block("id-q", "0.1s")
         await pilot.pause()
 
         # query(ToolBlock) should find the StreamingToolBlock

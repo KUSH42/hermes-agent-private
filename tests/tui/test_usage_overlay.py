@@ -427,7 +427,7 @@ async def test_t24b_c_key_hidden_does_not_call_do_copy():
         assert not ov.has_class("--visible")
 
         copy_calls: list[str] = []
-        app._copy_text_with_hint = lambda t: copy_calls.append(t)  # type: ignore[method-assign]
+        app.theming.copy_text_with_hint = lambda t: copy_calls.append(t)  # type: ignore[method-assign]
         do_copy_called = []
         original = ov._do_copy
         ov._do_copy = lambda: do_copy_called.append(True)  # type: ignore[method-assign]
@@ -445,10 +445,10 @@ async def test_t24b_c_key_hidden_does_not_call_do_copy():
 class TestCopyKeybindingGuard:
     """T8–T9: copy guard in _app_key_handler.py — verified via the integration
     tests T24a/T24b above. These unit tests verify the overlay's _do_copy
-    delegates to app._copy_text_with_hint with non-empty text."""
+    delegates to app.theming.copy_text_with_hint with non-empty text."""
 
     def test_t8_do_copy_calls_app_helper(self) -> None:
-        """T8/T9: _do_copy delegates to app._copy_text_with_hint with stored text."""
+        """T8/T9: _do_copy delegates to app.theming.copy_text_with_hint with stored text."""
         ov = _make_overlay()
         ov._last_plain_text = "Model: test\nInput:           1,000"
         calls: list[str] = []
@@ -492,7 +492,7 @@ async def test_t12_prevent_default_called_on_c_when_visible():
         assert ov.has_class("--visible")
 
         # Stub out _copy_text_with_hint to avoid real clipboard ops
-        app._copy_text_with_hint = MagicMock()  # type: ignore[method-assign]
+        app.theming.copy_text_with_hint = MagicMock()  # type: ignore[method-assign]
 
         # Record input value before pressing c
         inp = app.query_one(HermesInput)
@@ -513,7 +513,7 @@ class TestClipboardUnavailable:
     """T13: when clipboard unavailable, set_status_error is called."""
 
     def test_t13_no_clipboard_no_xclip_calls_set_status_error(self) -> None:
-        """T13: _do_copy → app._copy_text_with_hint → set_status_error if no clipboard."""
+        """T13: _do_copy → app.theming.copy_text_with_hint → set_status_error if no clipboard."""
         ov = _make_overlay()
         ov._last_plain_text = "Model: test"
         # Mock an app with no clipboard and no xclip

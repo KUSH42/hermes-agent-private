@@ -612,7 +612,7 @@ async def test_copy_flashes_border_class():
         assert block._state == "COMPLETE"
 
         with patch.object(app._svc_theme, "copy_text_with_hint") as mock_copy:
-            app._copy_code_block(block)
+            app.ctx.copy_code_block(block)
             await pilot.pause()
 
         mock_copy.assert_called_once()

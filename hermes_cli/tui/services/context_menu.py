@@ -59,7 +59,7 @@ class ContextMenuService(AppService):
                     return
                 node = getattr(node, "parent", None)
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 app.query_one(_HI).focus()
             except NoMatches:  # il-ex-1-exempt: swallow
                 pass
@@ -110,7 +110,7 @@ class ContextMenuService(AppService):
     def on_path_search_provider_batch(self, message: Any) -> None:
         """Relay PathSearchProvider.Batch to HermesInput (siblings can't bubble)."""
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             self.app.query_one(HermesInput).on_path_search_provider_batch(message)
         except (NoMatches, ImportError):  # il-ex-1-exempt: swallow
             pass
@@ -186,7 +186,7 @@ class ContextMenuService(AppService):
                 pass
 
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 if isinstance(node, _HI):
                     items = []
                     sel = getattr(node, "selection", None)

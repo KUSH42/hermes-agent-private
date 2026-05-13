@@ -50,7 +50,7 @@ def _make_panel(
 
     # app stubs
     panel.app = MagicMock()
-    panel.app._copy_text_with_hint = MagicMock()
+    panel.app.theming.copy_text_with_hint = MagicMock()
     panel.app.notify = MagicMock()
     panel.app.feedback = MagicMock()
     panel.id = "test-panel-id"
@@ -110,14 +110,14 @@ class TestFC1CopyActions:
         panel = _make_panel(copy_content="hello world")
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_body(panel)  # type: ignore[arg-type]
-        assert panel.app._copy_text_with_hint.called
+        assert panel.app.theming.copy_text_with_hint.called
         assert any("copied text" in msg for msg, _ in panel._flash_calls)
 
     def test_copy_body_flashes_nothing_when_empty(self) -> None:
         panel = _make_panel(copy_content="")
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_body(panel)  # type: ignore[arg-type]
-        assert not panel.app._copy_text_with_hint.called
+        assert not panel.app.theming.copy_text_with_hint.called
         assert any("nothing to copy" in msg and tone == "warning"
                    for msg, tone in panel._flash_calls)
 
@@ -126,7 +126,7 @@ class TestFC1CopyActions:
         panel = _make_panel(rs=rs)
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_err(panel)  # type: ignore[arg-type]
-        assert panel.app._copy_text_with_hint.called
+        assert panel.app.theming.copy_text_with_hint.called
         assert any("copied stderr" in msg for msg, _ in panel._flash_calls)
 
     def test_copy_err_flashes_nothing_when_no_payload(self) -> None:
@@ -134,7 +134,7 @@ class TestFC1CopyActions:
         panel = _make_panel(rs=rs)
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_err(panel)  # type: ignore[arg-type]
-        assert not panel.app._copy_text_with_hint.called
+        assert not panel.app.theming.copy_text_with_hint.called
         assert any("nothing to copy" in msg and tone == "warning"
                    for msg, tone in panel._flash_calls)
 
@@ -144,7 +144,7 @@ class TestFC1CopyActions:
         panel._result_summary_v4 = rs
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_paths(panel)  # type: ignore[arg-type]
-        assert not panel.app._copy_text_with_hint.called
+        assert not panel.app.theming.copy_text_with_hint.called
         assert any("nothing to copy" in msg and tone == "warning"
                    for msg, tone in panel._flash_calls)
 
@@ -153,7 +153,7 @@ class TestFC1CopyActions:
         panel = _make_panel(rs=rs)
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_urls(panel)  # type: ignore[arg-type]
-        assert not panel.app._copy_text_with_hint.called
+        assert not panel.app.theming.copy_text_with_hint.called
         assert any("nothing to copy" in msg and tone == "warning"
                    for msg, tone in panel._flash_calls)
 
@@ -162,7 +162,7 @@ class TestFC1CopyActions:
         panel._block._header._full_path = None
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_full_path(panel)  # type: ignore[arg-type]
-        assert not panel.app._copy_text_with_hint.called
+        assert not panel.app.theming.copy_text_with_hint.called
         assert any("nothing to copy" in msg and tone == "warning"
                    for msg, tone in panel._flash_calls)
 
@@ -170,7 +170,7 @@ class TestFC1CopyActions:
         panel = _make_panel(block_all_rich=None)
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_copy_html(panel)  # type: ignore[arg-type]
-        assert not panel.app._copy_text_with_hint.called
+        assert not panel.app.theming.copy_text_with_hint.called
         assert any("nothing to copy" in msg and tone == "warning"
                    for msg, tone in panel._flash_calls)
 

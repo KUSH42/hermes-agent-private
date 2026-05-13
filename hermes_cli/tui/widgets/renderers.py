@@ -479,7 +479,7 @@ CopyableBlock {
         if getattr(event.widget, "id", None) == "copy-btn":
             text = self.log.copy_content()
             try:
-                self.app._copy_text_with_hint(text)
+                self.app.theming.copy_text_with_hint(text)
             except Exception:  # il-ex-1-exempt: swallow
                 # widget absent during render update; skip gracefully
                 pass

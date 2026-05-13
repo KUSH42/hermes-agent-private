@@ -35,7 +35,7 @@ def _make_app() -> HermesApp:
 
 async def _open_block(app: HermesApp, pilot, tool_id: str, label: str) -> StreamingToolBlock:
     """Open a streaming block and return it."""
-    app.open_streaming_tool_block(tool_id, label)
+    app.tools.open_streaming_tool_block(tool_id, label)
     await pilot.pause()
     output = app.query_one(OutputPanel)
     blocks = list(output.query(StreamingToolBlock))
@@ -55,7 +55,7 @@ async def test_open_creates_block_in_output_panel():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "ls -la")
+        app.tools.open_streaming_tool_block("id1", "ls -la")
         await pilot.pause()
 
         output = app.query_one(OutputPanel)
@@ -85,7 +85,7 @@ async def test_open_stores_in_active_dict():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "bash")
+        app.tools.open_streaming_tool_block("id1", "bash")
         await pilot.pause()
 
         assert "id1" in app._active_streaming_blocks, (
@@ -111,9 +111,9 @@ async def test_append_line_increments_richlog():
 
         block = await _open_block(app, pilot, "id1", "cat file")
 
-        app.append_streaming_line("id1", "line one\n")
-        app.append_streaming_line("id1", "line two\n")
-        app.append_streaming_line("id1", "line three\n")
+        app.tools.append_streaming_line("id1", "line one\n")
+        app.tools.append_streaming_line("id1", "line two\n")
+        app.tools.append_streaming_line("id1", "line three\n")
 
         # Wait for the 60fps flush tick to fire
         await asyncio.sleep(0.1)
@@ -141,13 +141,13 @@ async def test_close_removes_from_active_dict():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "ls")
+        app.tools.open_streaming_tool_block("id1", "ls")
         await pilot.pause()
-        app.append_streaming_line("id1", "total 4\n")
+        app.tools.append_streaming_line("id1", "total 4\n")
         await asyncio.sleep(0.05)
         await pilot.pause()
 
-        app.close_streaming_tool_block("id1", "0.2s")
+        app.tools.close_streaming_tool_block("id1", "0.2s")
         await pilot.pause()
 
         assert "id1" not in app._active_streaming_blocks, (
@@ -173,7 +173,7 @@ async def test_close_shows_duration_in_header():
 
         block = await _open_block(app, pilot, "id1", "grep -r foo")
 
-        app.close_streaming_tool_block("id1", "1.23s")
+        app.tools.close_streaming_tool_block("id1", "1.23s")
         await pilot.pause()
 
         assert isinstance(block._header._duration, str), (
@@ -203,7 +203,7 @@ async def test_close_stops_spinner():
             "Header must not be complete while streaming"
         )
 
-        app.close_streaming_tool_block("id1", "0.5s")
+        app.tools.close_streaming_tool_block("id1", "0.5s")
         await pilot.pause()
 
         assert block._header._is_complete, (
@@ -232,12 +232,12 @@ async def test_collapse_hides_body_after_many_lines():
         block = await _open_block(app, pilot, "id1", "ls -la")
 
         for i in range(COLLAPSE_THRESHOLD + 2):
-            app.append_streaming_line("id1", f"line {i}\n")
+            app.tools.append_streaming_line("id1", f"line {i}\n")
 
         await asyncio.sleep(0.1)
         await pilot.pause()
 
-        app.close_streaming_tool_block("id1", "0.3s")
+        app.tools.close_streaming_tool_block("id1", "0.3s")
         await pilot.pause()
 
         # ToolPanel controls collapse — STB inner state no longer drives visibility.
@@ -262,12 +262,12 @@ async def test_expand_shows_body():
         block = await _open_block(app, pilot, "id1", "ls -la")
 
         for i in range(COLLAPSE_THRESHOLD + 2):
-            app.append_streaming_line("id1", f"line {i}\n")
+            app.tools.append_streaming_line("id1", f"line {i}\n")
 
         await asyncio.sleep(0.1)
         await pilot.pause()
 
-        app.close_streaming_tool_block("id1", "0.3s")
+        app.tools.close_streaming_tool_block("id1", "0.3s")
         await pilot.pause()
 
         # Collapsed — now expand
@@ -295,15 +295,15 @@ async def test_two_concurrent_blocks_tracked_independently():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "cmd-one")
+        app.tools.open_streaming_tool_block("id1", "cmd-one")
         await pilot.pause()
-        app.open_streaming_tool_block("id2", "cmd-two")
+        app.tools.open_streaming_tool_block("id2", "cmd-two")
         await pilot.pause()
 
         block1 = app._active_streaming_blocks["id1"]
         block2 = app._active_streaming_blocks["id2"]
 
-        app.append_streaming_line("id1", "only for id1\n")
+        app.tools.append_streaming_line("id1", "only for id1\n")
 
         await asyncio.sleep(0.1)
         await pilot.pause()
@@ -330,7 +330,7 @@ async def test_interrupt_mid_stream_clears_active_dict():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("tool-1", "bash")
+        app.tools.open_streaming_tool_block("tool-1", "bash")
         await pilot.pause()
 
         # Interrupt: set agent_running=False WITHOUT calling close
@@ -351,7 +351,7 @@ async def test_interrupt_mid_stream_block_stays_in_dom():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("tool-1", "bash")
+        app.tools.open_streaming_tool_block("tool-1", "bash")
         await pilot.pause()
 
         app.agent_running = False
@@ -377,12 +377,12 @@ async def test_overwrite_on_second_open_same_id():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "cmd")
+        app.tools.open_streaming_tool_block("id1", "cmd")
         await pilot.pause()
         first_block = app._active_streaming_blocks["id1"]
 
         # Open again with the same id (simulates turn reuse)
-        app.open_streaming_tool_block("id1", "cmd again")
+        app.tools.open_streaming_tool_block("id1", "cmd again")
         await pilot.pause()
         second_block = app._active_streaming_blocks["id1"]
 
@@ -407,7 +407,7 @@ async def test_tool_block_mount_order_before_duo():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "ls")
+        app.tools.open_streaming_tool_block("id1", "ls")
         await pilot.pause()
 
         output = app.query_one(OutputPanel)
@@ -454,18 +454,18 @@ async def test_completed_block_copy_via_context_menu():
         await pilot.pause()
 
         block = await _open_block(app, pilot, "id1", "cat")
-        app.append_streaming_line("id1", "output line\n")
+        app.tools.append_streaming_line("id1", "output line\n")
         await asyncio.sleep(0.05)
         await pilot.pause()
 
-        app.close_streaming_tool_block("id1", "0.1s")
+        app.tools.close_streaming_tool_block("id1", "0.1s")
         await pilot.pause()
 
         # Point the context event at the StreamingToolBlock directly (ToolHeader may be lifted)
         mock_event = MagicMock()
         mock_event.widget = block
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         copy_item = next(
             (i for i in items if "Copy tool output" in i.label), None
         )

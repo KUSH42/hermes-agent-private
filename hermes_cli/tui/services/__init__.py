@@ -1,4 +1,5 @@
 from .base import AppService
+from .app_hooks import AppHooksService
 from .bash_service import BashService
 from .io import IOService
 from .spinner import SpinnerService
@@ -12,7 +13,7 @@ from .watchers import WatchersService
 from .keys import KeyDispatchService
 
 __all__ = [
-    "AppService", "BashService", "IOService", "SpinnerService", "ToolRenderingService",
-    "BrowseService", "ContextMenuService", "SessionsService", "ThemeService",
-    "CommandsService", "WatchersService", "KeyDispatchService",
+    "AppService", "AppHooksService", "BashService", "IOService", "SpinnerService",
+    "ToolRenderingService", "BrowseService", "ContextMenuService", "SessionsService",
+    "ThemeService", "CommandsService", "WatchersService", "KeyDispatchService",
 ]

@@ -189,12 +189,12 @@ async def test_app_reasoning_helpers():
         await pilot.pause()
         msg = _ensure_message(app)
         await pilot.pause()
-        app.open_reasoning("Test")
+        app.tools.open_reasoning("Test")
         await pilot.pause()
         assert msg.reasoning.has_class("visible")
-        app.append_reasoning("thinking...\n")
+        app.tools.append_reasoning("thinking...\n")
         await pilot.pause()
-        app.close_reasoning()
+        app.tools.close_reasoning()
         await pilot.pause()
         # Panel stays visible as message history after close
         assert msg.reasoning.has_class("visible")
@@ -388,7 +388,7 @@ async def test_titled_rule_uses_brand_glyph_color_with_leading_space_label():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.apply_skin(
+        app.theming.apply_skin(
             {
                 "component_vars": {
                     "brand-glyph-color": "#00ff9f",

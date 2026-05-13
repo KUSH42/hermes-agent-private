@@ -103,7 +103,7 @@ async def test_swap_renderer_mounts_new_widget():
         app.agent_running = True
         await _pause(pilot)
         # Use the public API to mount a tool block
-        app.mount_tool_block(
+        app.tools.mount_tool_block(
             "bash", ["output line"], ["output line"], tool_name="bash"
         )
         await _pause(pilot, 5)
@@ -138,7 +138,7 @@ async def test_swap_renderer_keeps_original_block():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block(
+        app.tools.mount_tool_block(
             "bash", ["output line"], ["output line"], tool_name="bash"
         )
         await _pause(pilot, 5)
@@ -177,7 +177,7 @@ async def test_swap_renderer_on_failure_keeps_old():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block(
+        app.tools.mount_tool_block(
             "bash", ["output line"], ["output line"], tool_name="bash"
         )
         await _pause(pilot, 5)

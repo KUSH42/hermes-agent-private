@@ -86,7 +86,7 @@ class KeyDispatchService(AppService):
         # --- ctrl+p → path/file picker (@-completion) ---
         if key == "ctrl+p":
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 inp = self.app.query_one(_HI)
                 inp.focus()
                 inp.insert_text("@")
@@ -101,7 +101,7 @@ class KeyDispatchService(AppService):
         if getattr(event, "character", None) == "$" and key.startswith("alt+"):
             from hermes_cli.tui.input._mode import InputMode
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 inp = self.app.query_one(_HI)
                 if inp._mode is InputMode.BASH:
                     # BASH mode: Alt+$ has no meaning; do NOT stop the event
@@ -143,7 +143,7 @@ class KeyDispatchService(AppService):
         # --- E5: Shift+X: dismiss all error banners (only when input not focused) ---
         if key == "X":
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 inp = self.app.query_one(_HI)
                 if not inp.has_focus:
                     self.app.action_dismiss_all_error_banners()
@@ -155,7 +155,7 @@ class KeyDispatchService(AppService):
         # --- w: toggle workspace overlay (only when input not focused) ---
         if key == "w":
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 inp = self.app.query_one(_HI)
                 if inp.has_focus:
                     return  # let w type normally into input
@@ -175,7 +175,7 @@ class KeyDispatchService(AppService):
 
         # --- ctrl+c: copy / cancel overlay / clear / exit ---
         if key == "ctrl+c":
-            selected = self.app._get_selected_text()
+            selected = self.app.theming.get_selected_text()
             if selected:
                 self.app._svc_theme.copy_text_with_hint(selected)
                 event.prevent_default()
@@ -268,7 +268,7 @@ class KeyDispatchService(AppService):
                 return
 
             try:
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input.widget import HermesInput as _HI
                 from hermes_cli.tui.input._assist import AssistKind
                 _inp = self.app.query_one(_HI)
                 if _inp.assist is AssistKind.OVERLAY:
@@ -285,7 +285,7 @@ class KeyDispatchService(AppService):
                 from hermes_cli.tui.pane_manager import PaneId
                 if _pm._focused_pane != PaneId.CENTER:
                     try:
-                        from hermes_cli.tui.input_widget import HermesInput as _HI
+                        from hermes_cli.tui.input.widget import HermesInput as _HI
                         self.app.query_one(_HI).focus()
                         _pm.focus_pane(PaneId.CENTER)
                         event.prevent_default()
@@ -602,7 +602,7 @@ class KeyDispatchService(AppService):
 
         # Unconditionally clear ASSIST state on every submit path (CC-12).
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             from hermes_cli.tui.input._assist import AssistKind
             _inp = self.app.query_one(_HI)
             _inp._resolve_assist(AssistKind.NONE)

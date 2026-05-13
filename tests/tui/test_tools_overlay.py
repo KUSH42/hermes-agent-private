@@ -428,9 +428,9 @@ async def test_open_streaming_records_turn_entry():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(120, 40)) as pilot:
         await _pause(pilot)
-        app.open_streaming_tool_block("tc-track1", "read_file src/app.py", tool_name="read_file")
+        app.tools.open_streaming_tool_block("tc-track1", "read_file src/app.py", tool_name="read_file")
         await _pause(pilot)
-        calls = app.current_turn_tool_calls()
+        calls = app.tools.current_turn_tool_calls()
         assert len(calls) >= 1
         entry = calls[0]
         assert entry["tool_call_id"] == "tc-track1"
@@ -446,11 +446,11 @@ async def test_close_streaming_updates_dur_ms():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(120, 40)) as pilot:
         await _pause(pilot)
-        app.open_streaming_tool_block("tc-dur", "bash cmd", tool_name="bash")
+        app.tools.open_streaming_tool_block("tc-dur", "bash cmd", tool_name="bash")
         await _pause(pilot)
-        app.close_streaming_tool_block("tc-dur", "0.5s")
+        app.tools.close_streaming_tool_block("tc-dur", "0.5s")
         await _pause(pilot)
-        calls = app.current_turn_tool_calls()
+        calls = app.tools.current_turn_tool_calls()
         entry = next((e for e in calls if e["tool_call_id"] == "tc-dur"), None)
         assert entry is not None
         assert entry["dur_ms"] == 500
@@ -465,7 +465,7 @@ async def test_current_turn_tool_calls_returns_copy():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(120, 40)) as pilot:
         await _pause(pilot)
-        copy = app.current_turn_tool_calls()
+        copy = app.tools.current_turn_tool_calls()
         assert isinstance(copy, list)
         # Mutating the copy does not affect internal list
         copy.append({"tool_call_id": "injected"})
@@ -484,7 +484,7 @@ async def test_watch_agent_running_resets_turn_calls():
         app.agent_running = True
         await _pause(pilot)
         # After agent_running → True, turn calls reset
-        assert app.current_turn_tool_calls() == []
+        assert app.tools.current_turn_tool_calls() == []
 
 
 # ---------------------------------------------------------------------------

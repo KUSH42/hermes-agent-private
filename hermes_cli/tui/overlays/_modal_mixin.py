@@ -134,7 +134,7 @@ class ModalOverlayMixin:
                 )  # MOD-R5: diagnostic — race between unmount and focus restore
         # Fallback: try HermesInput
         try:
-            from hermes_cli.tui.input_widget import HermesInput  # local import to avoid circular
+            from hermes_cli.tui.input.widget import HermesInput  # local import to avoid circular
             return self.app.query_one(HermesInput)  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: swallow
             # NoMatches or ImportError — expected if HermesInput not in DOM

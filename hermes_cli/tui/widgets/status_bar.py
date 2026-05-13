@@ -640,7 +640,7 @@ class StatusBar(PulseMixin, Widget):
         if not self._full_session_id:
             return
         try:
-            self.app._copy_text_with_hint(self._full_session_id)
+            self.app.theming.copy_text_with_hint(self._full_session_id)
         except Exception:  # il-ex-1-exempt: _log_sb.debug with exc_info=True logged above
             _log_sb.debug("copy session id failed", exc_info=True)
 

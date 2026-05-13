@@ -1155,3 +1155,16 @@ class ToolRenderingService(AppService):
     def history_by_id(self, tool_call_id: str) -> "list[ToolCallViewState]":
         """Return a copy of the terminal-state history list for tool_call_id."""
         return list(self._tool_views_history_by_id.get(tool_call_id, []))
+
+    # --- lifecycle hooks ---
+
+    def lc_drain_gen_queue(self, **_: object) -> None:
+        """Lifecycle hook: drain _pending_gen_queue on turn end."""
+        pending = getattr(self.app.cli, "_pending_gen_queue", None)
+        if pending:
+            for block in pending:
+                try:
+                    block.remove()
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    pass
+            pending.clear()

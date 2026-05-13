@@ -36,7 +36,7 @@ async def test_static_header_is_complete():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        block = app.mount_tool_block("output", ["line"], ["line"])
+        block = app.tools.mount_tool_block("output", ["line"], ["line"])
         await pilot.pause()
         assert block._header._is_complete is True
 
@@ -46,7 +46,7 @@ async def test_static_flash_success_sets_no_error():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        block = app.mount_tool_block("output", ["line"], ["line"])
+        block = app.tools.mount_tool_block("output", ["line"], ["line"])
         await pilot.pause()
         assert block._header._tool_icon_error is False
 
@@ -56,7 +56,7 @@ async def test_static_flash_error_sets_tool_icon_error():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        block = app.mount_tool_block("output", ["line"], ["line"], is_error=True)
+        block = app.tools.mount_tool_block("output", ["line"], ["line"], is_error=True)
         await pilot.pause()
         assert block._header._tool_icon_error is True
 
@@ -71,7 +71,7 @@ async def test_static_result_summary_v4_set():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.mount_tool_block("output", ["line"], ["line"])
+        app.tools.mount_tool_block("output", ["line"], ["line"])
         await pilot.pause()
         panel = app.query_one(ToolPanel)
         assert panel._result_summary_v4 is not None
@@ -83,7 +83,7 @@ async def test_static_result_summary_not_error():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.mount_tool_block("output", ["line"], ["line"])
+        app.tools.mount_tool_block("output", ["line"], ["line"])
         await pilot.pause()
         panel = app.query_one(ToolPanel)
         assert panel._result_summary_v4.is_error is False
@@ -95,7 +95,7 @@ async def test_static_result_summary_is_error():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.mount_tool_block("output", ["line"], ["line"], is_error=True)
+        app.tools.mount_tool_block("output", ["line"], ["line"], is_error=True)
         await pilot.pause()
         panel = app.query_one(ToolPanel)
         assert panel._result_summary_v4.is_error is True
@@ -110,7 +110,7 @@ async def test_static_copy_body_returns_content():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        block = app.mount_tool_block("output", ["line"], ["line"])
+        block = app.tools.mount_tool_block("output", ["line"], ["line"])
         assert block.copy_content() == "line"
 
 
@@ -158,7 +158,7 @@ async def test_existing_callers_no_raise():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # old positional form (no is_error)
-        block = app.mount_tool_block("output", ["x"], ["x"])
+        block = app.tools.mount_tool_block("output", ["x"], ["x"])
         assert block is not None
 
 
@@ -172,7 +172,7 @@ async def test_streaming_path_unchanged():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.open_streaming_tool_block(
+        app.tools.open_streaming_tool_block(
             tool_call_id="tc-1", label="output", tool_name=None
         )
         await pilot.pause()
@@ -185,7 +185,7 @@ async def test_streaming_path_unchanged():
             artifacts=(),
             is_error=False,
         )
-        app.close_streaming_tool_block(
+        app.tools.close_streaming_tool_block(
             tool_call_id="tc-1", duration="1.0s", summary=summary
         )
         await pilot.pause()

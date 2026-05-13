@@ -53,12 +53,12 @@ async def test_agent_turn_lifecycle():
         await pilot.pause()
 
         # Open reasoning
-        app.open_reasoning("Thinking")
+        app.tools.open_reasoning("Thinking")
         await pilot.pause()
-        app.append_reasoning("step 1: analyze")
-        app.append_reasoning("step 2: synthesize")
+        app.tools.append_reasoning("step 1: analyze")
+        app.tools.append_reasoning("step 2: synthesize")
         await pilot.pause()
-        app.close_reasoning()
+        app.tools.close_reasoning()
         await pilot.pause()
 
         # End agent
@@ -156,9 +156,9 @@ async def test_skin_switch_mid_session():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.apply_skin({"primary": "#FF0000"})
+        app.theming.apply_skin({"primary": "#FF0000"})
         await pilot.pause()
-        app.apply_skin({"primary": "#00FF00", "background": "#111111"})
+        app.theming.apply_skin({"primary": "#00FF00", "background": "#111111"})
         await pilot.pause()
         css_vars = app.get_css_variables()
         assert css_vars["primary"] == "#00FF00"

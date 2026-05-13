@@ -630,14 +630,14 @@ async def test_streaming_blocks_dict_cleared_on_close():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("tool-1", "bash")
+        app.tools.open_streaming_tool_block("tool-1", "bash")
         await pilot.pause()
         assert "tool-1" in app._active_streaming_blocks
 
-        app.append_streaming_line("tool-1", "output line\n")
+        app.tools.append_streaming_line("tool-1", "output line\n")
         await pilot.pause()
 
-        app.close_streaming_tool_block("tool-1", "0.3s")
+        app.tools.close_streaming_tool_block("tool-1", "0.3s")
         await pilot.pause()
 
         assert "tool-1" not in app._active_streaming_blocks, (
@@ -661,7 +661,7 @@ async def test_streaming_blocks_dict_cleared_on_interrupt():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("tool-reused", "bash")
+        app.tools.open_streaming_tool_block("tool-reused", "bash")
         await pilot.pause()
         first_block = app._active_streaming_blocks.get("tool-reused")
         assert first_block is not None
@@ -677,13 +677,13 @@ async def test_streaming_blocks_dict_cleared_on_interrupt():
         # Turn 2: same tool id — creates a fresh block
         app.agent_running = True
         await pilot.pause()
-        app.open_streaming_tool_block("tool-reused", "bash")
+        app.tools.open_streaming_tool_block("tool-reused", "bash")
         await pilot.pause()
 
         second_block = app._active_streaming_blocks.get("tool-reused")
         assert second_block is not first_block, "second turn should create a new block, not reuse stale one"
 
-        app.close_streaming_tool_block("tool-reused", "0.1s")
+        app.tools.close_streaming_tool_block("tool-reused", "0.1s")
         app.agent_running = False
         await pilot.pause()
 

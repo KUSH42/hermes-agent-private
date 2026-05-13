@@ -155,7 +155,7 @@ class ThemeService(AppService):
 
         # 2. Input chevron glyph (NORMAL mode only; other modes have fixed glyphs)
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             from hermes_cli.tui.input._mode import InputMode
             hi = app.query_one(HermesInput)
             new_glyph = skin.get_branding("prompt_symbol", "❯ ")
@@ -241,7 +241,7 @@ class ThemeService(AppService):
         """Feed the canonical command list from COMMAND_REGISTRY into HermesInput."""
         app = self.app
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             from hermes_cli.commands import COMMAND_REGISTRY, SUBCOMMANDS, SUBCOMMAND_DESCRIPTIONS
             names: list[str] = []
             for cmd in COMMAND_REGISTRY:
@@ -287,7 +287,7 @@ class ThemeService(AppService):
         """Scan installed skills and push SkillCandidate list to HermesInput + KNOWN_SKILLS."""
         app = self.app
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = app.query_one(_HI)
         except NoMatches:  # il-ex-1-exempt: swallow
             # NoMatches is expected in headless/gateway mode where HermesInput

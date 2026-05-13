@@ -152,7 +152,7 @@ class _ToolPanelActionsMixin:
         if header is not None and getattr(header, "_path_clickable", False) and header._full_path:
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             try:
-                self.app._open_path_action(header, header._full_path, opener, False)  # type: ignore[attr-defined]
+                self.app.ctx.open_path_action(header, header._full_path, opener, False)  # type: ignore[attr-defined]
                 self._flash_header("opening…")
             except Exception:  # il-ex-1-exempt: open failure is safe; path may not be valid
                 pass
@@ -216,7 +216,7 @@ class _ToolPanelActionsMixin:
         text = self.copy_content()  # type: ignore[attr-defined]
         if not text:
             return
-        self.app._copy_text_with_hint(text)  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint(text)  # type: ignore[attr-defined]
         from hermes_cli.tui.streaming_microcopy import _human_size
         size = len(text.encode("utf-8"))
         size_suffix = f" ({_human_size(size)})" if size >= 1024 else ""
@@ -258,7 +258,7 @@ class _ToolPanelActionsMixin:
         if not payload:
             return
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one(HermesInput)  # type: ignore[attr-defined]
             existing = inp.text.strip() if hasattr(inp, "text") else ""
             if existing:
@@ -284,14 +284,14 @@ class _ToolPanelActionsMixin:
                     break
         if not payload:
             return
-        self.app._copy_text_with_hint(payload)  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint(payload)  # type: ignore[attr-defined]
         self._flash_header("copied stderr")
 
     def action_copy_paths(self) -> None:
         paths = self._result_paths_for_action()
         if not paths:
             return
-        self.app._copy_text_with_hint("\n".join(paths))  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint("\n".join(paths))  # type: ignore[attr-defined]
         self._flash_header(f"copied paths ({len(paths)})")
 
     def action_retry(self) -> None:
@@ -336,7 +336,7 @@ class _ToolPanelActionsMixin:
         separator = "─" * sep_len
         body = self.copy_content()  # type: ignore[attr-defined]
         text = "\n".join([header_line, separator, body])
-        self.app._copy_text_with_hint(text)  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint(text)  # type: ignore[attr-defined]
         self._flash_header("copied invocation")
 
     def action_copy_ansi(self) -> None:
@@ -363,7 +363,7 @@ class _ToolPanelActionsMixin:
         for t in all_rich:
             console.print(t, highlight=False)
         ansi_text = buf.getvalue()
-        self.app._copy_text_with_hint(ansi_text)  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint(ansi_text)  # type: ignore[attr-defined]
         from hermes_cli.tui.streaming_microcopy import _human_size
         size = len(ansi_text.encode("utf-8"))
         size_suffix = f" ({_human_size(size)})" if size >= 1024 else ""
@@ -397,7 +397,7 @@ class _ToolPanelActionsMixin:
             bg_hex = "#1e1e2e"  # noqa: hex
         html = html.replace('<pre style="', f'<pre style="background:{bg_hex}; ', 1)
         tmp_path = f"/tmp/hermes_copy_{int(_time.time())}.html"
-        self.app._copy_text_with_hint(html)  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint(html)  # type: ignore[attr-defined]
         from hermes_cli.tui.streaming_microcopy import _human_size as _hs
         _html_size = len(html.encode("utf-8"))
         _size_suffix = f" ({_hs(_html_size)})" if _html_size >= 1024 else ""
@@ -415,7 +415,7 @@ class _ToolPanelActionsMixin:
         urls = [a.path_or_url for a in rs.artifacts if a.kind == "url"]
         if not urls:
             return
-        self.app._copy_text_with_hint("\n".join(urls))  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint("\n".join(urls))  # type: ignore[attr-defined]
         self._flash_header(f"copied URLs ({len(urls)})")
 
     def action_copy_full_path(self) -> None:
@@ -425,7 +425,7 @@ class _ToolPanelActionsMixin:
         path = getattr(header, "_full_path", None)
         if not path:
             return
-        self.app._copy_text_with_hint(path)  # type: ignore[attr-defined]
+        self.app.theming.copy_text_with_hint(path)  # type: ignore[attr-defined]
         self._flash_header("copied path")
 
     def action_dismiss_error_banner(self) -> None:

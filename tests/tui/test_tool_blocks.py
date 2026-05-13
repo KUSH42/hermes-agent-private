@@ -65,7 +65,7 @@ async def test_toggle_adds_removes_expanded_class():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         from hermes_cli.tui.tool_panel import ToolPanel
@@ -115,7 +115,7 @@ async def test_toggle_is_noop_on_small_block():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -140,7 +140,7 @@ async def test_mount_tool_block_appears_in_dom():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"line {i}" for i in range(5)]
         plain = [f"plain {i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         blocks = list(app.query(ToolBlock))
@@ -157,7 +157,7 @@ async def test_mount_tool_block_resolves_header_icon_from_tool_name():
         async with app.run_test(size=(80, 24)) as pilot:
             lines = [f"line {i}" for i in range(5)]
             plain = [f"plain {i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain, tool_name="write_file")
+            app.tools.mount_tool_block("diff", lines, plain, tool_name="write_file")
             await pilot.pause()
 
             block = app.query_one(ToolBlock)
@@ -170,7 +170,7 @@ async def test_mount_tool_block_empty_lines_no_mount():
     """mount_tool_block() with empty lines list does not mount any ToolBlock."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
-        app.mount_tool_block("diff", [], [])
+        app.tools.mount_tool_block("diff", [], [])
         await pilot.pause()
 
         assert list(app.query(ToolBlock)) == []
@@ -182,7 +182,7 @@ async def test_open_streaming_tool_block_resolves_header_icon_from_tool_name():
     app = _make_app()
     with patch("agent.display.get_tool_icon", return_value="T"):
         async with app.run_test(size=(80, 24)) as pilot:
-            app.open_streaming_tool_block("tool-1", "bash -lc ls", "terminal")
+            app.tools.open_streaming_tool_block("tool-1", "bash -lc ls", "terminal")
             await pilot.pause()
 
             block = app.query_one(ToolBlock)
@@ -427,7 +427,7 @@ async def test_enter_browse_sets_focused_on_index0():
         # Mount a large block so there is something to browse
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -445,7 +445,7 @@ async def test_browse_index_change_moves_focus():
         for _ in range(3):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -474,7 +474,7 @@ async def test_browse_tab_cycles_forward():
         for _ in range(3):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -503,7 +503,7 @@ async def test_browse_shift_tab_cycles_backward():
         for _ in range(3):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -522,7 +522,7 @@ async def test_browse_enter_toggles_block():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -545,7 +545,7 @@ async def test_browse_c_triggers_flash_copy():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -570,7 +570,7 @@ async def test_browse_escape_exits():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -592,7 +592,7 @@ async def test_browse_a_expands_all():
         for _ in range(3):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -616,7 +616,7 @@ async def test_browse_A_collapses_all():
         for _ in range(3):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -643,7 +643,7 @@ async def test_browse_uses_increments_on_entry():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         assert app._browse_uses == 0
@@ -665,7 +665,7 @@ async def test_browse_printable_key_exits_and_inserts():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -688,7 +688,7 @@ async def test_statusbar_browse_full_width():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -714,7 +714,7 @@ async def test_statusbar_browse_compact_width():
     async with app.run_test(size=(50, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -738,7 +738,7 @@ async def test_statusbar_browse_minimal_width():
     async with app.run_test(size=(30, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -784,7 +784,7 @@ async def test_integration_tab_cycles_three_blocks():
         for _ in range(3):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -819,7 +819,7 @@ async def test_integration_enter_expand_c_flash():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(5)]
         plain = [f"P{i}" for i in range(5)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -851,7 +851,7 @@ async def test_integration_exit_clears_all_focused():
         for _ in range(2):
             lines = [f"L{i}" for i in range(5)]
             plain = [f"P{i}" for i in range(5)]
-            app.mount_tool_block("diff", lines, plain)
+            app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         app.browse_mode = True
@@ -878,7 +878,7 @@ async def test_click_left_toggles_expanded():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -899,7 +899,7 @@ async def test_click_left_toggles_back_to_collapsed():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -925,7 +925,7 @@ async def test_click_while_streaming_is_ignored():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -948,7 +948,7 @@ async def test_click_no_affordances_is_ignored():
         # Small block: ≤ COLLAPSE_THRESHOLD lines — no affordances
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -972,7 +972,7 @@ async def test_right_click_does_not_toggle():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -994,7 +994,7 @@ async def test_click_calls_toggle_exactly_once():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
 
         panel = app.query_one(ToolPanel)
@@ -1234,7 +1234,7 @@ async def test_T44_flash_success_adds_class():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
         header = app.query_one(ToolHeader)
         header.flash_success()
@@ -1253,7 +1253,7 @@ async def test_T45_flash_error_adds_class():
     async with app.run_test(size=(80, 24)) as pilot:
         lines = [f"L{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
         plain = [f"P{i}" for i in range(COLLAPSE_THRESHOLD + 1)]
-        app.mount_tool_block("diff", lines, plain)
+        app.tools.mount_tool_block("diff", lines, plain)
         await pilot.pause()
         header = app.query_one(ToolHeader)
         header.flash_error()
@@ -1589,7 +1589,7 @@ async def test_web_search_sets_adj_anchor():
         output = app.query_one(OutputPanel)
         msg = output.current_message or output.new_message()
 
-        app.open_streaming_tool_block("ws-001", "web_search query", "web_search")
+        app.tools.open_streaming_tool_block("ws-001", "web_search query", "web_search")
         await pilot.pause()
         await pilot.pause()
 
@@ -1609,7 +1609,7 @@ async def test_search_child_mounted_before_reasoning():
         msg = output.current_message or output.new_message()
 
         # Mount web_search block
-        app.open_streaming_tool_block("ws-001", "web_search query", "web_search")
+        app.tools.open_streaming_tool_block("ws-001", "web_search query", "web_search")
         await pilot.pause()
 
         # Simulate reasoning text appearing after web_search (via append_response_chunk)
@@ -1620,7 +1620,7 @@ async def test_search_child_mounted_before_reasoning():
         await pilot.pause()
 
         # Mount search sub-tool block
-        app.open_streaming_tool_block("ws-002", "search", "search")
+        app.tools.open_streaming_tool_block("ws-002", "search", "search")
         await pilot.pause()
         await pilot.pause()
 
@@ -1647,7 +1647,7 @@ async def test_execute_code_sets_adj_anchor():
         msg = output.current_message or output.new_message()
 
         # HermesApp.open_streaming_tool_block sets panel_id = f"tool-{tool_call_id}"
-        app.open_streaming_tool_block("ec-001", "print('hello')", "execute_code")
+        app.tools.open_streaming_tool_block("ec-001", "print('hello')", "execute_code")
         await pilot.pause()
         await pilot.pause()
 
@@ -1668,7 +1668,7 @@ async def test_execute_code_output_mounted_before_reasoning():
         msg = output.current_message or output.new_message()
 
         # Mount execute_code streaming block; app sets panel_id = "tool-ec-adj-1"
-        app.open_streaming_tool_block("ec-adj-1", "print('hello')", "execute_code")
+        app.tools.open_streaming_tool_block("ec-adj-1", "print('hello')", "execute_code")
         await pilot.pause()
 
         # Simulate reasoning text appearing after execute_code
@@ -1679,7 +1679,7 @@ async def test_execute_code_output_mounted_before_reasoning():
         await pilot.pause()
 
         # Mount result/output tool block with parent_id matching the streaming block's panel_id
-        app.mount_tool_block("output", ["ec-result"], ["ec-result"], tool_name="execute_code", parent_id="tool-ec-adj-1")
+        app.tools.mount_tool_block("output", ["ec-result"], ["ec-result"], tool_name="execute_code", parent_id="tool-ec-adj-1")
         await pilot.pause()
         await pilot.pause()
 

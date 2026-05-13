@@ -326,7 +326,7 @@ async def test_app_apply_skin_path_uses_theme_manager(tmp_path: Path) -> None:
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.apply_skin(p)
+        app.theming.apply_skin(p)
         await pilot.pause()
         css_vars = app.get_css_variables()
         assert css_vars["primary"] == "#7C3AED"
@@ -341,7 +341,7 @@ async def test_app_apply_skin_dict_preserves_component_defaults(tmp_path: Path) 
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.apply_skin({"primary": "#ff0000"})
+        app.theming.apply_skin({"primary": "#ff0000"})
         await pilot.pause()
         css_vars = app.get_css_variables()
         assert css_vars["cursor-color"] == COMPONENT_VAR_DEFAULTS["cursor-color"]
