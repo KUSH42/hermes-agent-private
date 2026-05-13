@@ -133,7 +133,7 @@ from hermes_cli.tui.overlays import (
     SessionOverlay,
     UsageOverlay,
     WorkspaceOverlay,
-    _SessionResumedBanner,
+    SessionResumedBanner as _SessionResumedBanner,  # ARC2-4: public name; keep alias for compat
 )
 from hermes_cli.tui.session_widgets import (
     SessionBar,

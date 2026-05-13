@@ -1,7 +1,8 @@
-"""ToolPayload, ResultKind, ClassificationResult — Phase B stub.
+"""ToolPayload, ResultKind, ClassificationResult — core TUI type definitions.
 
-Full ToolPayload pipeline (streaming, ANSI, etc.) lands in Phase C.
-For Phase B: ResultKind + ClassificationResult + minimal ToolPayload.
+ResultKind: enum of recognised output kinds (TEXT, CODE, DIFF, SEARCH, LOG, JSON, TABLE, EMPTY).
+ClassificationResult: frozen dataclass holding a (kind, confidence) pair.
+ToolPayload: frozen dataclass for a single tool-call's execution metadata and output.
 """
 from __future__ import annotations
 
@@ -18,7 +19,6 @@ class ResultKind(str, Enum):
     LOG    = "log"
     JSON   = "json"
     TABLE  = "table"
-    BINARY = "binary"  # NOTE: still referenced by content_classifier.py:58 — do not delete
     EMPTY  = "empty"
 
 

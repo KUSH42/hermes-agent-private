@@ -368,6 +368,10 @@ def _format_elapsed_compact(seconds: float) -> str:
     return _format_duration_v4(ms) or f"{seconds:.1f}s"
 
 
+# ARC2-13: public alias
+format_elapsed_compact = _format_elapsed_compact
+
+
 def format_elapsed_short(seconds: float) -> str:
     """Format reply elapsed time in short human form.
 
