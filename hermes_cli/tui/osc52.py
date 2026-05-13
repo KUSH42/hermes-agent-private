@@ -48,6 +48,12 @@ def write(text: str) -> CopyResult:
 
     Truncates to _MAX_RAW_BYTES and logs a WARNING if the payload is larger.
     """
+    # STR-OSC52-MAX-CAP-MISSING: pre-check character length to avoid encoding
+    # a 100 MiB string into a momentary 200 MiB byte buffer. utf-8 is at most
+    # 4 bytes/char, so slicing at _MAX_RAW_BYTES chars guarantees the encoded
+    # result is ≤ 4 × _MAX_RAW_BYTES bytes; truncation below brings it under cap.
+    if len(text) > _MAX_RAW_BYTES:
+        text = text[:_MAX_RAW_BYTES]
     input_bytes = text.encode("utf-8", errors="replace")
     truncated = len(input_bytes) > _MAX_RAW_BYTES
     raw = input_bytes

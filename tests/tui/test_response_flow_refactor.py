@@ -204,7 +204,7 @@ def test_D04_reasoning_engine_init_source_no_duplicate_assignments():
         "_fence_char", "_fence_depth", "_active_block",
         "_footnote_defs", "_footnote_order", "_footnote_def_open",
         "_cite_entries", "_cite_order",
-        "_emitted_media_urls", "_emitted_emoji_anchors",
+        "_emitted_media_urls",
         "_partial", "_prose_callback", "_pending_source_line",
         "_pending_code_intro", "_list_cont_indent",
         "_math_lines", "_math_env", "_prose_section_counter",

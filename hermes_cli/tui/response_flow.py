@@ -802,7 +802,6 @@ class ResponseFlowEngine:
         self._emitted_media_urls: set[str] = set()
         self._emoji_registry = None
         self._emoji_images_enabled: bool = True
-        self._emitted_emoji_anchors: set[int] = set()
         self._prose_callback: "Callable[[str], None] | None" = None
         self._code_fence_buffer: list[str] = []
         self._clf: _LineClassifier = _LineClassifier()
@@ -1823,7 +1822,7 @@ class ResponseFlowEngine:
             self._active_block.complete(self._skin_vars)
             self._active_block = None
             self._state = "NORMAL"
-            self._reset_fence_state()
+            # STR-FENCE-CHAR-STALE-IN-FLUSH: indented code has no fence; nothing to reset
         # Orphaned state: _active_block was already cleared by dispatch but
         # _state was not reset.  Reset BEFORE _flush_block_buf below so any
         # state-sensitive buffer logic sees NORMAL.  IN_MATH is handled by the

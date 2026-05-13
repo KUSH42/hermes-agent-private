@@ -42,7 +42,8 @@ def _is_table(lines: list[str]) -> bool:
     return sum(1 for c in cols if c == modal) / len(cols) >= 0.85
 
 
-@lru_cache(maxsize=32)
+# STR-LRU-CACHE-PIN: maxsize × _CLASSIFY_MAX_BYTES caps cache memory at ~1 MiB (16 × 64 KiB).
+@lru_cache(maxsize=16)
 def _cached_classify(output_raw: str, tool_name: str, arg_query: str | None) -> ClassificationResult:
     # STR-7: length cap — truncate before any processing; also prevents large strings being pinned in cache
     text = output_raw[:_CLASSIFY_MAX_BYTES]
