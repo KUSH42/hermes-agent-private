@@ -40,7 +40,7 @@ from rich.text import Text
 from textual.widget import Widget
 from textual.app import ComposeResult
 
-from hermes_cli.tui._ansi import (
+from hermes_cli.tui.ansi import (
     _ANSI_RE,
     _NORM_ORPHAN_RE,
     _ORPHANED_CSI_RE,

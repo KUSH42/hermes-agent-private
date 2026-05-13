@@ -698,7 +698,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
 
         # SCT-1: route stall warning through SkinColors so theme overrides apply.
         try:
-            from hermes_cli.tui.body_renderers._grammar import SkinColors
+            from hermes_cli.tui.body_renderers import SkinColors
             colors = SkinColors.from_app(self.app) if self.app is not None else None
         except Exception:
             logger.debug("streaming microcopy: SkinColors.from_app failed", exc_info=True)

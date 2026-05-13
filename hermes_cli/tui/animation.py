@@ -43,7 +43,7 @@ def _is_event_loop_thread() -> bool:
     return threading.current_thread() is _event_loop_thread
 
 try:
-    from hermes_cli.tui._app_utils import _log_lag
+    from hermes_cli.tui.app_utils import _log_lag
 except ImportError:  # il-ex-1-exempt: optional import; _log_lag degrades to None when unavailable
     _log_lag = None  # type: ignore[assignment]
 

@@ -23,6 +23,7 @@ from hermes_cli.tui.overlays._legacy import (
     _cfg_set_nested,
     _SessionResumedBanner,
     _SessionRow,
+    SessionResumedBanner,  # ARC2-4: public alias
 )
 
 # R3 Phase C: HelpOverlay, UsageOverlay, CommandsOverlay, WorkspaceOverlay
@@ -69,11 +70,11 @@ from hermes_cli.tui.overlays._aliases import (  # noqa: E402
 )
 
 __all__ = [
+    # ARC2-4: trimmed to actually-consumed names only
     "ApprovalWidget",
     "ClarifyWidget",
     "CommandsOverlay",
     "ConfigOverlay",
-    "FIXTURE_CODE",
     "HelpOverlay",
     "InputSpec",
     "InterruptChoice",
@@ -87,6 +88,7 @@ __all__ = [
     "ReferenceModal",
     "SecretWidget",
     "SessionOverlay",
+    "SessionResumedBanner",  # public name (ARC2-4); _SessionResumedBanner kept for compat
     "SkillPickerOverlay",
     "SkinPickerOverlay",
     "SudoWidget",
@@ -97,6 +99,4 @@ __all__ = [
     "VerbosePickerOverlay",
     "WorkspaceOverlay",
     "YoloConfirmOverlay",
-    "_SessionResumedBanner",
-    "_SessionRow",
 ]

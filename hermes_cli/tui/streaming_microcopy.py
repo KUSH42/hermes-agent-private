@@ -10,13 +10,13 @@ _log = logging.getLogger(__name__)
 
 from rich.text import Text
 
-from hermes_cli.tui.body_renderers._grammar import (
+from hermes_cli.tui.body_renderers import (
     GLYPH_ERROR,
     GLYPH_META_SEP,
     GLYPH_WARNING,
     glyph as _glyph,
 )
-from hermes_cli.tui.tool_blocks._shared import _format_duration_v4
+from hermes_cli.tui.tool_blocks import format_duration_v4 as _format_duration_v4
 from hermes_cli.tui.stall_level import (  # re-export for callers
     StallLevel,
     STALL_SOFT_THRESHOLD_S,
@@ -27,7 +27,7 @@ from hermes_cli.tui.stall_level import (  # re-export for callers
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_category import ToolSpec
-    from hermes_cli.tui.body_renderers._grammar import SkinColors
+    from hermes_cli.tui.body_renderers import SkinColors
 
 
 @dataclass

@@ -1,4 +1,5 @@
-# NOTE: still referenced by app.py:645,651 and hermes.tcss:1226,1236 — do not delete
+# Retire when: split-panel feature is fully implemented and this stub is replaced by the real widget.
+# NOTE: still referenced by app.py and hermes.tcss — do not delete
 """
 SplitTargetStub — pre-mounted placeholder for the split bottom slot.
 display: none until Ctrl+\\ toggles it.

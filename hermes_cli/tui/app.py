@@ -23,7 +23,7 @@ import queue
 import re
 import threading
 
-from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
+from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
 from hermes_cli.tui._env import is_truthy_env
 from hermes_cli.tui.agent_phase import Phase as _Phase
 
@@ -133,7 +133,7 @@ from hermes_cli.tui.overlays import (
     SessionOverlay,
     UsageOverlay,
     WorkspaceOverlay,
-    _SessionResumedBanner,
+    SessionResumedBanner as _SessionResumedBanner,  # ARC2-4: public name; keep alias for compat
 )
 from hermes_cli.tui.session_widgets import (
     SessionBar,
@@ -175,7 +175,7 @@ logger = logging.getLogger(__name__)
 
 import os as _os_mod
 
-from hermes_cli.tui._app_utils import (
+from hermes_cli.tui.app_utils import (
     _CPYTHON_FAST_PATH,
     _HELIX_DELAY_S,
     _HELIX_FRAME_COUNT,
@@ -614,9 +614,6 @@ class HermesApp(App):
             lifecycle_aware=True,
         )
 
-        # RX4: AgentLifecycleHooks — priority-ordered transition callback registry.
-        from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
-        self.hooks: AgentLifecycleHooks = AgentLifecycleHooks(self)
         # RX2: suspend-busy guard — prevents concurrent App.suspend() calls
         self._suspend_busy: bool = False
         # Interrupt source tag — set by interrupt handler before agent_running→False
@@ -624,7 +621,7 @@ class HermesApp(App):
 
         # ── R4 services (plain objects; init order is load-bearing — see services/) ──
         from hermes_cli.tui.services import (
-            AppHooksService, ThemeService, SpinnerService, IOService, ToolRenderingService,
+            LifecycleService, ThemeService, SpinnerService, IOService, ToolRenderingService,
             BrowseService, SessionsService, ContextMenuService, CommandsService,
             WatchersService, KeyDispatchService, BashService,
         )
@@ -636,7 +633,11 @@ class HermesApp(App):
         self._svc_sessions   = SessionsService(self)
         self._svc_context    = ContextMenuService(self)
         self._svc_commands   = CommandsService(self)
-        self._svc_app_hooks  = AppHooksService(self)
+        # ARC2-6: LifecycleService owns AgentLifecycleHooks + all lc_* implementations.
+        # self.hooks is a shortcut to _svc_lifecycle.hooks for call sites throughout app.py.
+        self._svc_lifecycle  = LifecycleService(self)
+        self._svc_app_hooks  = self._svc_lifecycle  # backward-compat alias
+        self.hooks           = self._svc_lifecycle.hooks
         # Public service aliases — callers use self.app.tools / .ctx / .theming / .io
         # Note: .theme is reserved by Textual's CSS theme reactive; use .theming instead.
         self.tools   = self._svc_tools
@@ -986,8 +987,10 @@ class HermesApp(App):
                 pane_center.set_content(self._output_panel)
                 pane_left.set_content(PlanPanelStub())
                 pane_right.set_content(ContextPanelStub())
+            except ImportError:
+                _log.warning("v2 layout: plan_panel_stub or context_panel_stub not importable", exc_info=True)
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+                _log.debug("v2 layout setup failed; continuing without v2 panes", exc_info=True)
         # Restore pane layout blob from previous session (worktree sessions only)
         try:
             if (

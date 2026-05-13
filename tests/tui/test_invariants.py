@@ -4494,3 +4494,138 @@ class TestILCFT1Gate:
             "ILCFT-1: bare call_from_thread in @work(thread=True) bodies:\n"
             + "\n".join(f"  {v}" for v in all_violations)
         )
+
+
+# ---------------------------------------------------------------------------
+# ARC2-3 invariant gate: no private cross-package imports
+# ---------------------------------------------------------------------------
+
+class TestNoCrossPackagePrivateImports:
+    """ARC2-3: AST gate — no `from X._internal import _Y` where X is a different sub-package.
+
+    This gate specifically targets sub-package boundary violations: importing private symbols
+    from another sub-package's internal modules (e.g. tool_blocks importing from
+    body_renderers._grammar, or services importing from tool_blocks._streaming).
+
+    A sub-package is a directory under hermes_cli/tui/ that has an __init__.py and is
+    listed in _SUB_PACKAGES.
+
+    Exempt:
+      - TYPE_CHECKING-guarded blocks
+      - overlays._aliases (cross-pkg re-export hub; structural)
+      - overlays._modal_mixin (structural mixin imported by multiple top-level files)
+    """
+
+    _TUI_ROOT = _TUI_ROOT
+
+    # Known sub-packages (directories with __init__.py under tui/)
+    _SUB_PACKAGES: frozenset[str] = frozenset({
+        "tool_blocks",
+        "body_renderers",
+        "tool_panel",
+        "services",
+        "overlays",
+        "widgets",
+        "types",
+        "anim_engines",
+        "input",
+    })
+
+    # Cross-pkg imports that are exempted for structural reasons.
+    _EXEMPT_MODULES: frozenset[str] = frozenset({
+        "hermes_cli.tui.overlays._aliases",
+        "hermes_cli.tui.overlays._modal_mixin",
+    })
+
+    def _importer_subpkg(self, file_path: pathlib.Path) -> str | None:
+        """Return the sub-package name for a file, or None if top-level tui/."""
+        rel = file_path.relative_to(self._TUI_ROOT)
+        parts = rel.parts
+        if len(parts) == 1:
+            return None  # top-level tui module
+        subpkg = parts[0]
+        return subpkg if subpkg in self._SUB_PACKAGES else None
+
+    def _imported_subpkg(self, module: str) -> str | None:
+        """Return the sub-package name for an imported module, or None if top-level."""
+        # hermes_cli.tui.SUBPKG._private => SUBPKG
+        # hermes_cli.tui.module => None (top-level)
+        parts = module.split(".")
+        if len(parts) <= 3:
+            return None
+        subpkg = parts[3]
+        return subpkg if subpkg in self._SUB_PACKAGES else None
+
+    def _is_type_checking_block(self, node: ast.AST, tree: ast.Module) -> bool:
+        """Return True if the node is inside an `if TYPE_CHECKING:` block."""
+        for top in ast.walk(tree):
+            if not isinstance(top, ast.If):
+                continue
+            test = top.test
+            is_tc = (
+                (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or
+                (isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING")
+            )
+            if not is_tc:
+                continue
+            for body_node in ast.walk(top):
+                if body_node is node:
+                    return True
+        return False
+
+    def _check_file(self, py_file: pathlib.Path) -> list[str]:
+        violations = []
+        src = py_file.read_text(encoding="utf-8")
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return violations
+
+        importer_subpkg = self._importer_subpkg(py_file)
+        rel_path = py_file.relative_to(self._TUI_ROOT.parent.parent)
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ImportFrom):
+                continue
+            mod = node.module or ""
+            if not mod.startswith("hermes_cli.tui."):
+                continue
+            # Check if any imported name starts with underscore
+            private_names = [alias.name for alias in node.names if alias.name.startswith("_")]
+            if not private_names:
+                continue
+            # Check exemptions
+            if mod in self._EXEMPT_MODULES:
+                continue
+            # Check TYPE_CHECKING guard
+            if self._is_type_checking_block(node, tree):
+                continue
+            # Determine sub-package of the imported module
+            imported_subpkg = self._imported_subpkg(mod)
+
+            # Only flag when BOTH sides are in known sub-packages AND they differ
+            if (
+                importer_subpkg is not None
+                and imported_subpkg is not None
+                and importer_subpkg != imported_subpkg
+            ):
+                for name in private_names:
+                    line = node.lineno
+                    violations.append(
+                        f"{rel_path}:{line}: cross-subpkg private import: "
+                        f"from {mod} import {name} (importer={importer_subpkg}, imported={imported_subpkg})"
+                    )
+        return violations
+
+    def test_no_private_cross_pkg_imports(self):
+        """ARC2-3: no cross-sub-package private imports in hermes_cli/tui/."""
+        all_violations = []
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            all_violations.extend(self._check_file(py_file))
+
+        assert not all_violations, (
+            "ARC2-3 ILARC-1: cross-sub-package private imports found:\n"
+            + "\n".join(f"  {v}" for v in all_violations)
+        )

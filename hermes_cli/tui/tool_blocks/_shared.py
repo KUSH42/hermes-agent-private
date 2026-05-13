@@ -746,3 +746,9 @@ class OmissionBar(TooltipMixin, Widget):
         elif "--ob-down-all" in classes:
             pb.rerender_window(vs, tot)
         event.stop()
+
+
+# ARC2-3: public aliases for cross-package imports
+format_duration_v4 = _format_duration_v4
+DIFF_ARROW_RE = _DIFF_ARROW_RE
+DIFF_HEADER_RE = _DIFF_HEADER_RE

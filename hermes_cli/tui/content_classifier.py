@@ -76,7 +76,8 @@ def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -
     sample = text[:4096].encode("utf-8", errors="replace")
     nonprint = sum(1 for b in sample if b < 0x20 and b not in (0x09, 0x0A, 0x0D, 0x1B))
     if nonprint / max(1, min(4096, len(sample))) > 0.05:
-        return ClassificationResult(ResultKind.BINARY, 0.95)
+        # ARC2-9: BINARY removed from ResultKind; binary content falls through to FallbackRenderer as TEXT
+        return ClassificationResult(ResultKind.TEXT, 0.95)
 
     # Diff: unified diff markers at line start
     if re.search(r"^(---|\+\+\+|@@)", text, re.MULTILINE):

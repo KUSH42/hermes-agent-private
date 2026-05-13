@@ -37,13 +37,13 @@ from rich.text import Text
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.perf import measure
 from hermes_cli.tui.services.tools import ToolCallState
-from hermes_cli.tui.tool_blocks._shared import _DIFF_ARROW_RE, _DIFF_HEADER_RE
+from hermes_cli.tui.tool_blocks import DIFF_ARROW_RE as _DIFF_ARROW_RE, DIFF_HEADER_RE as _DIFF_HEADER_RE
 from hermes_cli.tui.tool_payload import ResultKind
 
 if TYPE_CHECKING:
     from rich.console import ConsoleRenderable
     from hermes_cli.tui.tool_category import ToolCategory
-    from hermes_cli.tui.body_renderers._grammar import SkinColors
+    from hermes_cli.tui.body_renderers import SkinColors
 
 _log = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ class ShellRenderer(BodyRenderer):
         """
         import json as _json
         from rich.syntax import Syntax
-        from hermes_cli.tui.body_renderers._grammar import SkinColors, build_rule
+        from hermes_cli.tui.body_renderers import SkinColors, build_rule
 
         text = "\n".join(all_plain).strip()
 
@@ -345,7 +345,7 @@ class FileRenderer(BodyRenderer):
             except Exception:  # il-ex-1-exempt: config unavailable — proceed with swap (default=True behaviour)
                 pass
 
-        from hermes_cli.tui.body_renderers._grammar import SkinColors, build_rule
+        from hermes_cli.tui.body_renderers import SkinColors, build_rule
         colors = SkinColors.from_app(app)
         theme = colors.syntax_theme
 
@@ -374,7 +374,7 @@ class FileRenderer(BodyRenderer):
         - Diff lines: '+added', '-removed', ' context'
         - Hunk headers: '@@ ... @@'
         """
-        from hermes_cli.tui.body_renderers._grammar import SkinColors
+        from hermes_cli.tui.body_renderers import SkinColors
         app = kwargs.get("app")
         colors = SkinColors.from_app(app) if app else SkinColors.default()
 
@@ -454,7 +454,7 @@ def _render_web_search_results(
     colors: "SkinColors | None" = None,
 ) -> "ConsoleRenderable":
     """Render web_search JSON result list as a formatted Text block."""
-    from hermes_cli.tui.body_renderers._grammar import SkinColors
+    from hermes_cli.tui.body_renderers import SkinColors
     if colors is None:
         colors = SkinColors.default()
     t = Text()
@@ -514,7 +514,7 @@ class StreamingSearchRenderer(BodyRenderer):
         return Text(text, style="dim")
 
     def render_stream_line(self, raw: str, plain: str) -> "ConsoleRenderable":
-        from hermes_cli.tui.body_renderers._grammar import build_path_header
+        from hermes_cli.tui.body_renderers import build_path_header
         lines: list = []
 
         # R-X2: detect path from rg-style "file:line:content" format

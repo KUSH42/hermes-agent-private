@@ -303,8 +303,8 @@ class ThemeService(AppService):
             return
         try:
             from agent.skill_commands import get_skill_commands
-            from hermes_cli.tui.types.skill_candidate import SkillCandidate
-            from hermes_cli.tui._app_constants import refresh_known_skills
+            from hermes_cli.tui.types import SkillCandidate
+            from hermes_cli.tui.app_constants import refresh_known_skills
             skill_cmds = get_skill_commands()
             candidates = []
             for cmd_key, info in skill_cmds.items():

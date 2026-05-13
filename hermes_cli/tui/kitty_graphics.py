@@ -527,11 +527,16 @@ class KittyRenderer:
 _renderer: KittyRenderer | None = None
 
 
-def _get_renderer() -> KittyRenderer:
+def get_renderer() -> KittyRenderer:
+    """ARC2-13: public name; _get_renderer kept as alias for backward compat."""
     global _renderer
     if _renderer is None:
         _renderer = KittyRenderer()
     return _renderer
+
+
+# ARC2-13: backward-compat alias
+_get_renderer = get_renderer
 
 
 def _reset_renderer() -> None:

@@ -24,23 +24,13 @@ from .layout_resolver import DensityTier
 # Also expose DiffAffordance here as it was previously importable via tool_panel
 from hermes_cli.tui.diff_affordance import DiffAffordance
 
+# ARC2-5: __all__ reduced to actually-consumed public names.
+# Private names remain importable but are no longer advertised.
 __all__ = [
     "ToolPanel",
     "FooterPane",
     "BodyPane",
     "ChildPanel",
     "DiffAffordance",
-    "_format_age",
-    "_TONE_STYLES",
-    "_IMPLEMENTED_ACTIONS",
-    "_ArtifactButton",
-    "_build_collapsed_actions_map",
-    "_get_collapsed_actions",
-    "_CollapsedActionStrip",
-    "_artifact_icon",
-    "_ToolPanelCompletionMixin",
-    "_ToolPanelActionsMixin",
-    "_ToolPanelKindMixin",
-    "_DISCOVERY_SHOWN_CATEGORIES",
     "DensityTier",
 ]

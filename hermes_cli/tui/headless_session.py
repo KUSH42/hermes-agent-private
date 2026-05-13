@@ -1,4 +1,11 @@
-"""HeadlessSession — background agent pipeline without Textual TUI."""
+"""HeadlessSession — background (non-interactive) agent pipeline.
+
+Used when the TUI is not active: CI, scripted automation, or worktree sessions
+that run without a terminal. Writes structured JSONL output to disk and provides
+the same agent lifecycle API as HermesApp without any Textual widgets.
+
+This module is NOT a test harness. It is the production path for headless runs.
+"""
 from __future__ import annotations
 
 import json

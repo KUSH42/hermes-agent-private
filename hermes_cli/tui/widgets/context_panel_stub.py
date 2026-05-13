@@ -1,4 +1,5 @@
-# NOTE: still referenced by app.py:848,854 — do not delete
+# Retire when: R6/R9 Context Panel is implemented and app.py imports it directly.
+# NOTE: still referenced by app.py — do not delete
 """Placeholder for R6/R9 Context Panel."""
 from __future__ import annotations
 from textual.widgets import Static

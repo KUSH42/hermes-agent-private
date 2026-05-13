@@ -257,7 +257,7 @@ class ToolBlock(Widget):
     def _diff_fg_colors(self) -> tuple[str, str]:
         """Return (add_fg, del_fg) from skin error/success vars."""
         try:
-            from hermes_cli.tui.body_renderers._grammar import SkinColors
+            from hermes_cli.tui.body_renderers import SkinColors
             c = SkinColors.from_app(self.app)
             return c.success, c.error
         except Exception:  # il-ex-1-exempt: SkinColors/app attr unavailable; fall back to hardcoded fg constants

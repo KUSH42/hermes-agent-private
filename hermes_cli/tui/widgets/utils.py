@@ -15,7 +15,7 @@ from textual.cache import FIFOCache, LRUCache
 from textual.strip import Strip
 from textual.widget import Widget
 
-from hermes_cli.tui._ansi import _ANSI_RE, strip_ansi
+from hermes_cli.tui.ansi import _ANSI_RE, strip_ansi
 
 
 # ---------------------------------------------------------------------------
@@ -363,9 +363,13 @@ def _format_compact_tokens(value: int) -> str:
 
 def _format_elapsed_compact(seconds: float) -> str:
     """Format response elapsed time compactly for message headers."""
-    from hermes_cli.tui.tool_blocks._shared import _format_duration_v4
+    from hermes_cli.tui.tool_blocks import format_duration_v4 as _format_duration_v4
     ms = max(0.0, float(seconds)) * 1000
     return _format_duration_v4(ms) or f"{seconds:.1f}s"
+
+
+# ARC2-13: public alias
+format_elapsed_compact = _format_elapsed_compact
 
 
 def format_elapsed_short(seconds: float) -> str:

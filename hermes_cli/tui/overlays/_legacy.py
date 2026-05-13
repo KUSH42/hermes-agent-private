@@ -843,3 +843,6 @@ A sequence where each number is the sum of the two preceding ones.
 - Formula: `F(n) = F(n-1) + F(n-2)`
 """,
 }
+
+# ARC2-4: public alias for _SessionResumedBanner
+SessionResumedBanner = _SessionResumedBanner

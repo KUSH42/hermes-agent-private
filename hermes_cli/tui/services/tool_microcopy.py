@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from textual.app import App
-    from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+    from hermes_cli.tui.tool_blocks import StreamingToolBlock
 
 _log = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ def should_emit_microcopy(text: str, *, guardrail_banner_active: bool) -> bool:
 
 
 def _find_tool_block(app: "App", tool_call_id: str) -> "StreamingToolBlock | None":
-    from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+    from hermes_cli.tui.tool_blocks import StreamingToolBlock
     for block in app.query(StreamingToolBlock):
         if block._tool_call_id == tool_call_id:
             return block
