@@ -83,6 +83,7 @@ class ModalOverlayMixin:
         their own show_overlay()/dismiss_overlay() cycle instead.
         """
         if not self._push_modal_on_mount:
+            super().on_mount()  # still chain even when skipping push
             return
         self._capture_focus_caller()
         try:
@@ -90,6 +91,7 @@ class ModalOverlayMixin:
         except AttributeError:  # il-ex-1-exempt: swallow
             _log.debug("ModalOverlayMixin.on_mount: app has no push_modal (HermesApp not yet patched)")
         self.add_class("--modal")  # il-m1: owned by ModalOverlayMixin; do not set raw --modal elsewhere
+        super().on_mount()  # ← chain to next in MRO
 
     def on_unmount(self) -> None:
         """Restore focus, remove CSS class, deregister from stack."""
@@ -105,6 +107,7 @@ class ModalOverlayMixin:
                     target.focus()
             except Exception:
                 _log.debug("ModalOverlayMixin.on_unmount: focus() on target failed", exc_info=True)
+        super().on_unmount()  # ← chain to next in MRO
 
     # ------------------------------------------------------------------
     # Focus restoration

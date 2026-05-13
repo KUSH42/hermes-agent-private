@@ -1038,3 +1038,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 _log.warning("action_undo: attached_images reversion failed: %s", exc, exc_info=True)
             return
         super().action_undo()
+
+
+from hermes_cli.tui._mixin_check import assert_mixin_order  # noqa: E402
+assert_mixin_order(
+    HermesInput,
+    "_HistoryMixin",
+    "_AutocompleteMixin",
+    "_PathCompletionMixin",
+)

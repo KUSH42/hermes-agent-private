@@ -112,3 +112,4 @@ class TooltipMixin:
                 _log.debug("tooltip timer stop on unmount", exc_info=True)
             self._tooltip_timer = None
         self._dismiss_tooltip()
+        super().on_unmount()  # ← chain to next in MRO (PulseMixin or Widget)

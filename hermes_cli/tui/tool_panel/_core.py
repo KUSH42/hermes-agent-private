@@ -625,3 +625,12 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             density=getattr(self.density, "value", "default"),
             focused=self.has_focus,
         )
+
+
+from hermes_cli.tui._mixin_check import assert_mixin_order  # noqa: E402
+assert_mixin_order(
+    ToolPanel,
+    "_ToolPanelKindMixin",
+    "_ToolPanelActionsMixin",
+    "_ToolPanelCompletionMixin",
+)
