@@ -417,19 +417,19 @@ async def test_reasoning_via_app_helpers():
         await _pause(pilot)
 
         # Use the app-level helpers (what call_from_thread targets)
-        app.open_reasoning("Thinking")
+        app.tools.open_reasoning("Thinking")
         await _pause(pilot)
 
         msg = app.query_one(OutputPanel).current_message
         assert msg.reasoning.has_class("visible")
 
-        app.append_reasoning("Step 1\n")
-        app.append_reasoning("Step 2\n")
+        app.tools.append_reasoning("Step 1\n")
+        app.tools.append_reasoning("Step 2\n")
         await _pause(pilot)
 
         assert len(msg.reasoning._plain_lines) == 2
 
-        app.close_reasoning()
+        app.tools.close_reasoning()
         await _pause(pilot)
         # Panel stays visible as history
         assert msg.reasoning.has_class("visible")
@@ -453,13 +453,13 @@ async def test_reasoning_then_response_streaming():
         msg = app.query_one(OutputPanel).current_message
 
         # Reasoning phase
-        app.open_reasoning("Thinking")
-        app.append_reasoning("Analysis step\n")
+        app.tools.open_reasoning("Thinking")
+        app.tools.append_reasoning("Analysis step\n")
         await _pause(pilot)
         assert msg.reasoning.has_class("visible")
 
         # Transition to response (reasoning stays visible as history)
-        app.close_reasoning()
+        app.tools.close_reasoning()
         await _pause(pilot)
         assert msg.reasoning.has_class("visible")
 

@@ -514,18 +514,20 @@ class TestGuardrailBannerLifecycle:
         assert ("idempotent_no_progress_warning", "tc-g") in app._guardrail_banners
 
     def test_guardrail_banner_cleared_on_turn_end(self):
-        """_lc_dismiss_turn_warning_banner at turn-end clears guardrail state."""
-        from hermes_cli.tui.app import HermesApp
+        """FeedbackService.lc_dismiss_turn_warning_banner at turn-end clears guardrail state."""
+        from hermes_cli.tui.services.feedback import FeedbackService
 
-        app = MagicMock()
+        mock_app = MagicMock()
         b1 = MagicMock()
-        app._guardrail_banners = {("same_tool_failure_halt", "tc-x"): b1}
-        app._emitted_guardrail_keys = {("same_tool_failure_halt", "tc-x")}
-        app._turn_warning_banner = None
-        app._banner_dismissed_this_turn = False
+        mock_app._guardrail_banners = {("same_tool_failure_halt", "tc-x"): b1}
+        mock_app._emitted_guardrail_keys = {("same_tool_failure_halt", "tc-x")}
+        mock_app._turn_warning_banner = None
+        mock_app._banner_dismissed_this_turn = False
 
-        HermesApp._lc_dismiss_turn_warning_banner(app)
+        svc = FeedbackService.__new__(FeedbackService)
+        svc.app = mock_app
+        svc.lc_dismiss_turn_warning_banner()
 
         b1.remove.assert_called_once()
-        assert app._guardrail_banners == {}
-        assert app._emitted_guardrail_keys == set()
+        assert mock_app._guardrail_banners == {}
+        assert mock_app._emitted_guardrail_keys == set()

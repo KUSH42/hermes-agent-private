@@ -133,7 +133,7 @@ class CodeBlockFooter(Widget):
         target_id = getattr(getattr(event, "widget", None), "id", None)
         if target_id == "code-copy-action":
             try:
-                self.app._copy_code_block(parent)  # type: ignore[attr-defined]
+                self.app.ctx.copy_code_block(parent)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: swallow
                 # widget absent pre-mount; refresh skipped
                 pass
@@ -542,7 +542,7 @@ class StreamingCodeBlock(Widget):
             if getattr(self, "_state", "STREAMING") != "STREAMING":
                 code = "\n".join(self._display_code_lines())
                 try:
-                    self.app._copy_text_with_hint(code)
+                    self.app.theming.copy_text_with_hint(code)
                 except Exception:  # il-ex-1-exempt: swallow
                     # copy action best-effort; widget may not be mounted
                     pass

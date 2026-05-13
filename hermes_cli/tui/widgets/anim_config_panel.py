@@ -345,7 +345,7 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
     def action_dismiss(self) -> None:
         self.remove_class("--visible")
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             self.app.query_one(HermesInput).focus()
         except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
@@ -578,7 +578,7 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
                 pass
         except Exception as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             try:
-                self.app.set_status_error(f"save failed: {exc}", auto_clear_s=5.0)  # type: ignore[attr-defined]
+                self.app.theming.set_status_error(f"save failed: {exc}", auto_clear_s=5.0)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
@@ -765,7 +765,7 @@ class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled vi
     def action_dismiss(self) -> None:
         self.remove_class("--visible")
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             self.app.query_one(HermesInput).focus()
         except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass

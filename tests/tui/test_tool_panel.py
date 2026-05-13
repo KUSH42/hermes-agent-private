@@ -107,7 +107,7 @@ async def test_tool_panel_compose_order():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block("terminal", ["line1", "line2", "line3", "line4"],
+        app.tools.mount_tool_block("terminal", ["line1", "line2", "line3", "line4"],
                              ["line1", "line2", "line3", "line4"],
                              tool_name="terminal")
         await _pause(pilot)
@@ -260,7 +260,7 @@ async def test_tool_block_wrapped_in_tool_panel():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block(
+        app.tools.mount_tool_block(
             "read_file", ["l1", "l2", "l3", "l4"], ["l1", "l2", "l3", "l4"],
             tool_name="read_file"
         )
@@ -1191,7 +1191,7 @@ async def test_help_overlay_dismissed_by_escape():
         await _pause(pilot)
         assert overlay.has_class("--visible")
 
-        app._dismiss_all_info_overlays()
+        app.ctx.dismiss_all_info_overlays()
         await _pause(pilot)
 
         assert not overlay.has_class("--visible")
@@ -1416,7 +1416,7 @@ async def test_artifact_overflow_chip_has_url_remediation():
 # ---------------------------------------------------------------------------
 
 def test_action_copy_ansi_uses_copy_with_hint():
-    """action_copy_ansi calls app._copy_text_with_hint, not a raw clipboard dispatch."""
+    """action_copy_ansi calls app.theming.copy_text_with_hint, not a raw clipboard dispatch."""
     import inspect
     from hermes_cli.tui.tool_panel import ToolPanel
     src = inspect.getsource(ToolPanel.action_copy_ansi)
@@ -1520,7 +1520,7 @@ async def test_action_copy_html_copies_content_not_path():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block("read_file", ["result line"], ["result line"], tool_name="read_file")
+        app.tools.mount_tool_block("read_file", ["result line"], ["result line"], tool_name="read_file")
         await _pause(pilot)
 
         output = app.query_one(OutputPanel)
@@ -1532,7 +1532,7 @@ async def test_action_copy_html_copies_content_not_path():
             block._all_rich = [Text("result line")]
 
         captured: list[str] = []
-        app._copy_text_with_hint = lambda text: captured.append(text)
+        app.theming.copy_text_with_hint = lambda text: captured.append(text)
 
         panel.action_copy_html()
         await _pause(pilot)

@@ -123,24 +123,24 @@ class TestCopyDispatchUnified:
     def test_copy_output_calls_copy_text_with_hint(self):
         panel = _FakePanel(content="some output")
         panel.action_copy_output()
-        panel.app._copy_text_with_hint.assert_called_once_with("some output")
+        panel.app.theming.copy_text_with_hint.assert_called_once_with("some output")
 
     def test_copy_output_empty_flashes_warning(self):
         panel = _FakePanel(content="")
         panel.action_copy_output()
-        panel.app._copy_text_with_hint.assert_not_called()
+        panel.app.theming.copy_text_with_hint.assert_not_called()
         assert any("nothing to copy" in msg for msg, tone in panel._flash_calls)
         assert any(tone == "warning" for msg, tone in panel._flash_calls)
 
     def test_copy_input_calls_copy_text_with_hint(self):
         panel = _FakePanel(arg_summary="tool_name(foo=bar)")
         panel.action_copy_input()
-        panel.app._copy_text_with_hint.assert_called_once_with("tool_name(foo=bar)")
+        panel.app.theming.copy_text_with_hint.assert_called_once_with("tool_name(foo=bar)")
 
     def test_copy_input_empty_flashes_warning(self):
         panel = _FakePanel(arg_summary="")
         panel.action_copy_input()
-        panel.app._copy_text_with_hint.assert_not_called()
+        panel.app.theming.copy_text_with_hint.assert_not_called()
         assert any("nothing to copy" in msg for msg, tone in panel._flash_calls)
         assert any(tone == "warning" for msg, tone in panel._flash_calls)
 
@@ -161,12 +161,12 @@ class TestCopyDispatchUnified:
     def test_copy_session_id_calls_copy_text_with_hint(self):
         bar = self._make_bar("session-abc-123")
         bar.action_copy_session_id()
-        bar._mock_app._copy_text_with_hint.assert_called_once_with("session-abc-123")
+        bar._mock_app.theming.copy_text_with_hint.assert_called_once_with("session-abc-123")
 
     def test_copy_session_id_empty_is_noop(self):
         bar = self._make_bar("")
         bar.action_copy_session_id()
-        bar._mock_app._copy_text_with_hint.assert_not_called()
+        bar._mock_app.theming.copy_text_with_hint.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

@@ -250,7 +250,7 @@ async def test_action_open_primary_opens_header_path():
 
     async with _App().run_test() as pilot:
         panel = pilot.app.query_one(ToolPanel)
-        pilot.app._open_path_action = lambda *a, **kw: opened_paths.append(a[1])
+        pilot.app.ctx.open_path_action = lambda *a, **kw: opened_paths.append(a[1])
         panel.action_open_primary()
         assert len(opened_paths) == 1
         assert opened_paths[0] == "/tmp/test.py"

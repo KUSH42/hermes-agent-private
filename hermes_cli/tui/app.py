@@ -166,7 +166,7 @@ from wcwidth import wcswidth
 
 
 if TYPE_CHECKING:
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     from hermes_cli.tui.path_search import Candidate, PathCandidate
     from hermes_cli.tui.tool_blocks import ToolHeader
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
@@ -622,18 +622,25 @@ class HermesApp(App):
 
         # ── R4 services (plain objects; init order is load-bearing — see services/) ──
         from hermes_cli.tui.services import (
-            ThemeService, SpinnerService, IOService, ToolRenderingService,
+            AppHooksService, ThemeService, SpinnerService, IOService, ToolRenderingService,
             BrowseService, SessionsService, ContextMenuService, CommandsService,
             WatchersService, KeyDispatchService, BashService,
         )
-        self._svc_theme    = ThemeService(self)
-        self._svc_spinner  = SpinnerService(self)
-        self._svc_io       = IOService(self)
-        self._svc_tools    = ToolRenderingService(self)
-        self._svc_browse   = BrowseService(self)
-        self._svc_sessions = SessionsService(self)
-        self._svc_context  = ContextMenuService(self)
-        self._svc_commands = CommandsService(self)
+        self._svc_theme      = ThemeService(self)
+        self._svc_spinner    = SpinnerService(self)
+        self._svc_io         = IOService(self)
+        self._svc_tools      = ToolRenderingService(self)
+        self._svc_browse     = BrowseService(self)
+        self._svc_sessions   = SessionsService(self)
+        self._svc_context    = ContextMenuService(self)
+        self._svc_commands   = CommandsService(self)
+        self._svc_app_hooks  = AppHooksService(self)
+        # Public service aliases — callers use self.app.tools / .ctx / .theming / .io
+        # Note: .theme is reserved by Textual's CSS theme reactive; use .theming instead.
+        self.tools   = self._svc_tools
+        self.ctx     = self._svc_context
+        self.theming = self._svc_theme
+        self.io      = self._svc_io
         self._svc_bash     = BashService(self)
         self._svc_watchers = WatchersService(self)
         self._svc_keys     = KeyDispatchService(self)
@@ -661,7 +668,7 @@ class HermesApp(App):
         self._modal_stack.append(overlay)
         # WID-5: collapse completion overlay so it does not show under a modal
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             from hermes_cli.tui.input._assist import AssistKind
             inp = self.query_one(_HI)
             if inp.assist is not AssistKind.NONE:
@@ -795,7 +802,7 @@ class HermesApp(App):
         yield TitledRule(id="input-rule", show_state=True)
 
         if self._use_hermes_input:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             from hermes_cli.tui.completion_overlay import CompletionOverlay as _CO
             from hermes_cli.tui.path_search import PathSearchProvider as _PSP
             # CompletionOverlay must be composed BEFORE HermesInput so it sits
@@ -941,7 +948,7 @@ class HermesApp(App):
             pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
         if self._use_hermes_input:
-            self._populate_slash_commands()
+            self.theming.populate_slash_commands()
         # Initialize hint bar to idle phase — shows key-badge hints immediately
         self._svc_spinner.set_hint_phase("idle")
         # Apply InlineImageBar enabled state from config
@@ -1725,87 +1732,39 @@ class HermesApp(App):
     def _register_lifecycle_hooks(self) -> None:
         """Register cleanup callbacks on agent lifecycle transitions (RX4)."""
         h = self.hooks
+        ah = self._svc_app_hooks
         # ── on_turn_start ─────────────────────────────────────────────────
-        h.register("on_turn_start", self._lc_reset_turn_state, owner=self, priority=100, name="reset_turn_state")
-        h.register("on_turn_start", self._lc_osc_progress_start, owner=self, priority=10, name="osc_progress_start")
-        h.register("on_turn_start", self._lc_dismiss_info_overlays, owner=self, priority=50, name="dismiss_info_overlays")
+        h.register("on_turn_start", ah.lc_reset_turn_state, owner=self, priority=100, name="reset_turn_state")
+        h.register("on_turn_start", self._svc_io.lc_osc_progress_start, owner=self, priority=10, name="osc_progress_start")
+        h.register("on_turn_start", ah.lc_dismiss_info_overlays, owner=self, priority=50, name="dismiss_info_overlays")
         # ── on_turn_end_any ───────────────────────────────────────────────
-        h.register("on_turn_end_any", self._lc_osc_progress_end, owner=self, priority=10, name="osc_progress_end")
-        h.register("on_turn_end_any", self._lc_clear_output_dropped, owner=self, priority=100, name="clear_output_dropped_flag")
-        h.register("on_turn_end_any", self._lc_clear_spinner_label, owner=self, priority=100, name="clear_spinner_label")
-        h.register("on_turn_end_any", self._lc_clear_active_file, owner=self, priority=100, name="clear_active_file")
-        h.register("on_turn_end_any", self._lc_reset_response_metrics, owner=self, priority=100, name="reset_response_metrics")
-        h.register("on_turn_end_any", self._lc_clear_streaming_blocks, owner=self, priority=100, name="clear_streaming_blocks")
-        h.register("on_turn_end_any", self._lc_dismiss_turn_warning_banner, owner=self, priority=100, name="dismiss_turn_warning_banner")
-        h.register("on_turn_end_any", self._lc_drain_gen_queue, owner=self, priority=100, name="drain_gen_queue")
-        h.register("on_turn_end_any", self._lc_desktop_notify, owner=self, priority=10, name="desktop_notify")
-        h.register("on_turn_end_any", self._lc_restore_input_placeholder, owner=self, priority=900, name="restore_input_placeholder")
+        h.register("on_turn_end_any", self._svc_io.lc_osc_progress_end, owner=self, priority=10, name="osc_progress_end")
+        h.register("on_turn_end_any", ah.lc_clear_output_dropped, owner=self, priority=100, name="clear_output_dropped_flag")
+        h.register("on_turn_end_any", ah.lc_clear_spinner_label, owner=self, priority=100, name="clear_spinner_label")
+        h.register("on_turn_end_any", ah.lc_clear_active_file, owner=self, priority=100, name="clear_active_file")
+        h.register("on_turn_end_any", ah.lc_reset_response_metrics, owner=self, priority=100, name="reset_response_metrics")
+        h.register("on_turn_end_any", ah.lc_clear_streaming_blocks, owner=self, priority=100, name="clear_streaming_blocks")
+        h.register("on_turn_end_any", self.feedback.lc_dismiss_turn_warning_banner, owner=self, priority=100, name="dismiss_turn_warning_banner")
+        h.register("on_turn_end_any", self._svc_tools.lc_drain_gen_queue, owner=self, priority=100, name="drain_gen_queue")
+        h.register("on_turn_end_any", ah.lc_desktop_notify, owner=self, priority=10, name="desktop_notify")
+        h.register("on_turn_end_any", ah.lc_restore_input_placeholder, owner=self, priority=900, name="restore_input_placeholder")
         # ── on_turn_end_success ───────────────────────────────────────────
-        h.register("on_turn_end_success", self._lc_chevron_done_pulse, owner=self, priority=500, name="chevron_done_pulse")
-        h.register("on_turn_end_success", self._lc_auto_title, owner=self, priority=100, name="auto_title_first_turn")
+        h.register("on_turn_end_success", ah.lc_chevron_done_pulse, owner=self, priority=500, name="chevron_done_pulse")
+        h.register("on_turn_end_success", ah.lc_auto_title, owner=self, priority=100, name="auto_title_first_turn")
         # ── on_interrupt ──────────────────────────────────────────────────
-        h.register("on_interrupt", self._lc_osc_progress_end, owner=self, priority=10, name="osc_progress_end_interrupt")
+        h.register("on_interrupt", self._svc_io.lc_osc_progress_end, owner=self, priority=10, name="osc_progress_end_interrupt")
         # ── on_compact_complete ───────────────────────────────────────────
-        h.register("on_compact_complete", self._lc_reset_compact_flags, owner=self, priority=100, name="reset_compaction_warn_flags")
+        h.register("on_compact_complete", ah.lc_reset_compact_flags, owner=self, priority=100, name="reset_compaction_warn_flags")
         # ── on_error_set / on_error_clear ─────────────────────────────────
-        h.register("on_error_set", self._lc_schedule_error_autoclear, owner=self, priority=100, name="schedule_status_error_autoclear")
-        h.register("on_error_clear", self._lc_cancel_error_timer, owner=self, priority=100, name="cancel_status_error_timer")
+        h.register("on_error_set", ah.lc_schedule_error_autoclear, owner=self, priority=100, name="schedule_status_error_autoclear")
+        h.register("on_error_clear", ah.lc_cancel_error_timer, owner=self, priority=100, name="cancel_status_error_timer")
         # ── on_session_switch / on_session_resume ─────────────────────────
-        h.register("on_session_switch", self._lc_session_switch_cleanup, owner=self, priority=100, name="session_switch_cleanup")
-        h.register("on_session_resume", self._lc_session_resume_reset, owner=self, priority=100, name="session_resume_reset")
+        h.register("on_session_switch", self._svc_sessions.lc_session_switch_cleanup, owner=self, priority=100, name="session_switch_cleanup")
+        h.register("on_session_resume", self._svc_sessions.lc_session_resume_reset, owner=self, priority=100, name="session_resume_reset")
         # ── on_streaming_start / on_streaming_end ─────────────────────────
         h.register("on_streaming_start", self._on_streaming_start, owner=self, priority=100, name="streaming_start")
         h.register("on_streaming_end", self._on_streaming_end, owner=self, priority=100, name="streaming_end")
         h.register("on_turn_end_any", self._on_streaming_end, owner=self, priority=50, name="streaming_end_safety")
-
-    def _lc_reset_turn_state(self) -> None:
-        self._svc_tools._turn_tool_calls = {}
-        self._svc_tools._agent_stack = []
-        self._svc_tools._open_tool_count = 0  # A1: reset concurrent tool count
-        self._turn_start_monotonic = None
-        self._current_turn_tool_count = 0
-        self._turn_start_time = _time.monotonic()
-        self._response_metrics_active = False
-        self._response_wall_start_time = None
-        self._response_segment_start_time = None
-        self._response_token_window.clear()
-
-    def _lc_osc_progress_start(self) -> None:
-        self._osc_progress_update(True)
-
-    def _lc_osc_progress_end(self, **_: object) -> None:
-        self._osc_progress_update(False)
-
-    def _lc_clear_output_dropped(self, **_: object) -> None:
-        if self._io_dropped_chunks_this_turn > 0:
-            logger.warning(
-                "turn ended with %d chunk(s) dropped by output queue overflow",
-                self._io_dropped_chunks_this_turn,
-            )
-            self._io_dropped_chunks_this_turn = 0
-        self.status_output_dropped = False
-
-    def _lc_clear_spinner_label(self, **_: object) -> None:
-        self.spinner_label = ""
-
-    def _lc_clear_active_file(self, **_: object) -> None:
-        self.status_active_file = ""
-        self.status_active_file_offscreen = False  # S1-B
-
-    def _lc_reset_response_metrics(self, **_: object) -> None:
-        self._response_metrics_active = False
-        self._response_wall_start_time = None
-        self._response_segment_start_time = None
-        self._response_token_window.clear()
-
-    def _lc_clear_streaming_blocks(self, **_: object) -> None:
-        self._active_streaming_blocks.clear()
-        try:
-            msg = self.query_one(OutputPanel).current_message
-            if msg is not None:
-                msg._last_file_tool_block = None
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
 
     # ------------------------------------------------------------------
     # TH-1/TH-2: hallucination-while-dead detection + banner lifecycle
@@ -1890,125 +1849,6 @@ class HermesApp(App):
         if op.mount_turn_warning_banner(banner):
             self._guardrail_banners[key] = banner
             self._emitted_guardrail_keys.add(key)
-
-    def _lc_dismiss_turn_warning_banner(self, **_: object) -> None:
-        self._banner_dismissed_this_turn = False  # reset for next turn
-        self._dismiss_turn_warning_banner(byte_arrival=False)
-        # TLW-1: clear all active guardrail banners
-        for banner in list(self._guardrail_banners.values()):
-            try:
-                banner.remove()
-            except Exception:  # il-ex-1-exempt: banner may already be detached
-                pass
-        self._guardrail_banners.clear()
-        self._emitted_guardrail_keys.clear()
-
-    def _lc_drain_gen_queue(self, **_: object) -> None:
-        pending = getattr(self.cli, "_pending_gen_queue", None)
-        if pending:
-            for block in pending:
-                try:
-                    block.remove()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                    pass
-            pending.clear()
-
-    def _lc_desktop_notify(self, **_: object) -> None:
-        self._maybe_notify()
-
-    def _lc_restore_input_placeholder(self, **_: object) -> None:
-        try:
-            widget = self.query_one("#input-area")
-            if hasattr(widget, "placeholder"):
-                if self.status_error:
-                    err_snippet = self.status_error[:60]
-                    widget.placeholder = f"Error: {err_snippet}…  (Esc to clear)"
-                else:
-                    widget.placeholder = getattr(widget, "_idle_placeholder", "")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
-
-    def _lc_chevron_done_pulse(self, **_: object) -> None:
-        try:
-            from textual.widgets import Static as _Static
-            chevron = self.query_one("#input-chevron", _Static)
-            if not chevron.has_class("--phase-error"):
-                self._svc_spinner.set_chevron_phase("--phase-done")
-                self.set_timer(0.4, lambda: self._svc_spinner.set_chevron_phase(""))
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
-
-    def _lc_auto_title(self, **_: object) -> None:
-        if not self._auto_title_done:
-            self._svc_commands.try_auto_title()
-
-    def _lc_reset_compact_flags(self, **_: object) -> None:
-        self.context_pct = 0.0
-        self._compaction_warned = False
-        self._compaction_warn_99 = False
-
-    def _lc_schedule_error_autoclear(self, error: str = "", **_: object) -> None:
-        _timer = getattr(self, "_status_error_timer", None)
-        if _timer is not None:
-            try:
-                _timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
-            self._status_error_timer = None
-        if error:
-            self._status_error_timer = self.set_timer(
-                10.0, lambda v=error: self._svc_watchers.auto_clear_status_error(v)
-            )
-
-    def _lc_cancel_error_timer(self, **_: object) -> None:
-        _timer = getattr(self, "_status_error_timer", None)
-        if _timer is not None:
-            try:
-                _timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
-            self._status_error_timer = None
-
-    def _lc_dismiss_info_overlays(self, **_: object) -> None:
-        self._dismiss_all_info_overlays()
-
-    def _lc_session_switch_cleanup(self, target_id: str = "", **_: object) -> None:
-        """Release blocking queues before execvp so agent threads don't hang."""
-        for attr, sentinel in (
-            ("approval_state", None),
-            ("clarify_state", None),
-            ("sudo_state", ""),
-            ("secret_state", ""),
-            ("undo_state", None),
-        ):
-            state = getattr(self, attr, None)
-            if state is not None:
-                q = getattr(state, "response_queue", None)
-                if q is not None:
-                    try:
-                        q.put_nowait(sentinel)
-                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                        pass
-        if getattr(self, "agent_running", False):
-            try:
-                if hasattr(self.cli, "agent") and self.cli.agent:
-                    self.cli.agent.interrupt()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
-
-    def _lc_session_resume_reset(self, session_id: str = "", turn_count: int = 0, **_: object) -> None:
-        """Reset per-session ephemeral state on session load."""
-        _timer = getattr(self, "_status_error_timer", None)
-        if _timer is not None:
-            try:
-                _timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
-            self._status_error_timer = None
-        try:
-            self.status_error = ""
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
 
     def _on_streaming_start(self, **_: object) -> None:
         """S0-D: mark that assistant tokens are actively flowing."""
@@ -2279,7 +2119,7 @@ class HermesApp(App):
         if self.has_focus_capturing_modal():
             return
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             self.query_one(HermesInput).focus()
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
@@ -2354,7 +2194,7 @@ class HermesApp(App):
         self._browse_cursor = 0
         self._browse_total = 0
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             self.query_one(HermesInput).focus()
         except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
@@ -2443,22 +2283,6 @@ class HermesApp(App):
         """Async worker — delegates body to IOService.consume_output."""
         await self._svc_io.consume_output()
 
-    def write_output(self, text: str) -> None:
-        """Thread-safe: enqueue text for the output consumer."""
-        return self._svc_io.write_output(text)
-
-    def flush_output(self) -> None:
-        """Thread-safe: send flush sentinel to commit any trailing partial line."""
-        return self._svc_io.flush_output()
-
-    async def _play_effects_async(
-        self,
-        effect_name: str,
-        text: str,
-        params: "dict[str, object] | None" = None,
-    ) -> bool:
-        return await self._svc_io.play_effects_async(effect_name, text, params)
-
     @work
     async def _play_effects(
         self,
@@ -2469,55 +2293,6 @@ class HermesApp(App):
         """Suspend Textual, run a TTE animation, then resume."""
         await self._svc_io.play_effects_async(effect_name, text, params)
 
-    def play_effects_blocking(
-        self,
-        effect_name: str,
-        text: str,
-        params: "dict[str, object] | None" = None,
-    ) -> bool:
-        """Run a TTE animation and block caller until it completes."""
-        return self._svc_io.play_effects_blocking(effect_name, text, params)
-
-    def get_working_directory(self) -> Path:
-        """Return TUI workspace root used for path completion and file-drop links."""
-        return self._svc_io.get_working_directory()
-
-    def _play_tte_main(
-        self,
-        effect_name: str,
-        text: str,
-        params: "dict[str, object] | None" = None,
-        done_event: "threading.Event | None" = None,
-    ) -> bool:
-        return self._svc_io.play_tte_main(effect_name, text, params, done_event)
-
-    def play_tte(
-        self,
-        effect_name: str,
-        text: str,
-        params: "dict[str, object] | None" = None,
-        done_event: "threading.Event | None" = None,
-    ) -> bool:
-        """Play a TTE animation inline in TUI."""
-        return self._svc_io.play_tte(effect_name, text, params, done_event)
-
-    def play_tte_blocking(
-        self,
-        effect_name: str,
-        text: str,
-        params: "dict[str, object] | None" = None,
-        timeout_s: float = 15.0,
-    ) -> bool:
-        """Play a TTE animation inline and wait for completion."""
-        return self._svc_io.play_tte_blocking(effect_name, text, params, timeout_s)
-
-    def _stop_tte_main(self) -> None:
-        return self._svc_io.stop_tte_main()
-
-    def stop_tte(self) -> None:
-        """Stop any running inline TTE animation."""
-        return self._svc_io.stop_tte()
-
     # --- from _app_spinner.py ---
 
     def watch_fps_hud_visible(self, value: bool) -> None:
@@ -2525,126 +2300,6 @@ class HermesApp(App):
 
     def action_toggle_fps_hud(self) -> None:
         self.fps_hud_visible = not self.fps_hud_visible
-
-    # --- from _app_tool_rendering.py ---
-
-    def open_reasoning(self, title: str = "Reasoning") -> None:
-        return self._svc_tools.open_reasoning(title)
-
-    def append_reasoning(self, delta: str) -> None:
-        return self._svc_tools.append_reasoning(delta)
-
-    def close_reasoning(self) -> None:
-        return self._svc_tools.close_reasoning()
-
-    def mount_tool_block(
-        self,
-        label: str,
-        lines: "list[str]",
-        plain_lines: "list[str]",
-        rerender_fn: Any = None,
-        header_stats: Any = None,
-        tool_name: "str | None" = None,
-        parent_id: "str | None" = None,
-        is_error: bool = False,
-    ) -> "Widget | None":
-        return self._svc_tools.mount_tool_block(
-            label, lines, plain_lines,
-            rerender_fn=rerender_fn, header_stats=header_stats,
-            tool_name=tool_name, parent_id=parent_id,
-            is_error=is_error,
-        )
-
-    def start_tool_call(
-        self, tool_call_id: str, tool_name: str, args: "Any",
-        gen_index: int | None = None,
-    ) -> None:
-        return self._svc_tools.start_tool_call(tool_call_id, tool_name, args, gen_index=gen_index)
-
-    def append_tool_output(self, tool_call_id: str, line: str) -> None:
-        return self._svc_tools.append_tool_output(tool_call_id, line)
-
-    def complete_tool_call(
-        self,
-        tool_call_id: str,
-        tool_name: str,
-        args: "Any",
-        raw_result: str,
-        *,
-        is_error: bool,
-        summary: "Any | None",
-        diff_lines: "Any | None" = None,
-        header_stats: "Any | None" = None,
-        result_lines: "Any | None" = None,
-        duration: "str | None" = None,
-    ) -> None:
-        return self._svc_tools.complete_tool_call(
-            tool_call_id, tool_name, args, raw_result,
-            is_error=is_error, summary=summary,
-            diff_lines=diff_lines, header_stats=header_stats,
-            result_lines=result_lines, duration=duration,
-        )
-
-    def cancel_tool_call(
-        self,
-        tool_call_id: "str | None" = None,
-        gen_index: "int | None" = None,
-    ) -> None:
-        return self._svc_tools.cancel_tool_call(tool_call_id=tool_call_id, gen_index=gen_index)
-
-    def open_streaming_tool_block(self, tool_call_id: str, label: str, tool_name: "str | None" = None) -> None:
-        return self._svc_tools.open_streaming_tool_block(tool_call_id, label, tool_name=tool_name)
-
-    def open_tool_generation(self, gen_index: int, tool_name: str) -> None:
-        return self._svc_tools.open_tool_generation(gen_index, tool_name)
-
-    def append_generation_args_delta(
-        self, gen_index: int, tool_name: str, delta: str, accumulated: str
-    ) -> None:
-        return self._svc_tools.append_generation_args_delta(gen_index, tool_name, delta, accumulated)
-
-    def append_streaming_line(self, tool_call_id: str, line: str) -> None:
-        return self._svc_tools.append_streaming_line(tool_call_id, line)
-
-    def close_streaming_tool_block(
-        self,
-        tool_call_id: str,
-        duration: str,
-        is_error: bool = False,
-        summary: "Any | None" = None,
-        result_lines: "list[str] | None" = None,
-    ) -> None:
-        return self._svc_tools.close_streaming_tool_block(
-            tool_call_id, duration, is_error=is_error, summary=summary, result_lines=result_lines
-        )
-
-    def close_streaming_tool_block_with_diff(
-        self,
-        tool_call_id: str,
-        duration: str,
-        is_error: bool,
-        diff_lines: "list[str]",
-        header_stats: object,
-        summary: "Any | None" = None,
-    ) -> None:
-        return self._svc_tools.close_streaming_tool_block_with_diff(
-            tool_call_id, duration, is_error, diff_lines, header_stats, summary=summary
-        )
-
-    def remove_streaming_tool_block(self, tool_call_id: str) -> None:
-        return self._svc_tools.remove_streaming_tool_block(tool_call_id)
-
-    def set_plan_batch(self, batch: "list[tuple[str, str, str, dict]]") -> None:
-        return self._svc_tools.set_plan_batch(batch)
-
-    def mark_plan_running(self, tool_call_id: str) -> None:
-        return self._svc_tools.mark_plan_running(tool_call_id)
-
-    def mark_plan_done(self, tool_call_id: str, is_error: bool, dur_ms: int) -> None:
-        return self._svc_tools.mark_plan_done(tool_call_id, is_error, dur_ms)
-
-    def current_turn_tool_calls(self) -> "list[dict]":
-        return self._svc_tools.current_turn_tool_calls()
 
     # --- from _app_browse.py ---
 
@@ -2669,61 +2324,16 @@ class HermesApp(App):
     # --- from _app_context_menu.py ---
 
     async def on_click(self, event: Any) -> None:
-        return await self._svc_context.handle_click(event)
-
-    async def _show_context_menu_for_focused(self) -> None:
-        return await self._svc_context.show_context_menu_for_focused()
-
-    async def _show_context_menu_at(self, items: list, x: int, y: int) -> None:
-        return await self._svc_context.show_context_menu_at(items, x, y)
+        return await self.ctx.handle_click(event)
 
     def on_path_search_provider_batch(self, message: Any) -> None:
-        return self._svc_context.on_path_search_provider_batch(message)
-
-    def _build_context_items(self, event: Any) -> list:
-        return self._svc_context.build_context_items(event)
-
-    def _copy_code_block(self, block: Any) -> None:
-        return self._svc_context.copy_code_block(block)
-
-    def _copy_tool_output(self, block: Any) -> None:
-        return self._svc_context.copy_tool_output(block)
-
-    def _build_tool_block_menu_items(self, block: Any) -> list:
-        return self._svc_context.build_tool_block_menu_items(block)
-
-    def _copy_path_action(self, header: Any, path: str) -> None:
-        return self._svc_context.copy_path_action(header, path)
-
-    def _open_external_url(self, url: str) -> None:
-        return self._svc_context.open_external_url(url)
+        return self.ctx.on_path_search_provider_batch(message)
 
     def on_copyable_rich_log_link_clicked(self, event: Any) -> None:
-        return self._svc_context.on_copyable_rich_log_link_clicked(event)
-
-    def _open_path_action(self, header: Any, path: str, opener: str, folder: bool) -> None:
-        return self._svc_context.open_path_action(header, path, opener, folder)
-
-    def _copy_all_output(self) -> None:
-        return self._svc_context.copy_all_output()
-
-    def _copy_panel(self, panel: Any) -> None:
-        return self._svc_context.copy_panel(panel)
-
-    def _copy_text(self, text: str) -> None:
-        return self._svc_context.copy_text(text)
-
-    def _paste_into_input(self) -> None:
-        return self._svc_context.paste_into_input()
-
-    def _clear_input(self) -> None:
-        return self._svc_context.clear_input()
+        return self.ctx.on_copyable_rich_log_link_clicked(event)
 
     def on_tool_panel_path_focused(self, event: Any) -> None:
-        return self._svc_context.on_tool_panel_path_focused(event)
-
-    def _dismiss_all_info_overlays(self) -> None:
-        return self._svc_context.dismiss_all_info_overlays()
+        return self.ctx.on_tool_panel_path_focused(event)
 
     def _focus_blocking_overlay_visible(self) -> bool:
         """True when an overlay is visible that traps input focus.
@@ -2784,21 +2394,6 @@ class HermesApp(App):
                          if not k.startswith("tool-glyph-")}
         return {**base, **overrides}
 
-    def apply_skin(self, skin_vars: "dict[str, str] | Path") -> None:
-        return self._svc_theme.apply_skin(skin_vars)
-
-    def _apply_override_dict(self, overrides: dict) -> None:
-        return self._svc_theme._apply_override_dict(overrides)
-
-    def refresh_slash_commands(self, extra: "list[str] | None" = None) -> None:
-        return self._svc_theme.refresh_slash_commands(extra)
-
-    def _get_selected_text(self) -> "str | None":
-        return self._svc_theme.get_selected_text()
-
-    def _populate_slash_commands(self) -> None:
-        return self._svc_theme.populate_slash_commands()
-
     def _flash_hint(self, text: str, duration: float = 1.5, *, key: "str | None" = None, priority: int = 0) -> None:
         kwargs: dict = {"duration": duration}
         if key is not None:
@@ -2806,12 +2401,6 @@ class HermesApp(App):
         if priority:
             kwargs["priority"] = priority
         self.feedback.flash("hint-bar", text, **kwargs)
-
-    def set_status_error(self, msg: str, auto_clear_s: float = 0.0) -> None:
-        return self._svc_theme.set_status_error(msg, auto_clear_s)
-
-    def _copy_text_with_hint(self, text: str) -> None:
-        return self._svc_theme.copy_text_with_hint(text)
 
     # --- from _app_commands.py ---
 

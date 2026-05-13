@@ -327,7 +327,7 @@ async def test_copy_during_active_stream_no_crash():
 
         # Call with empty string — no clipboard content, just flash
         with patch.object(app, "copy_to_clipboard", return_value=None):
-            app._copy_text_with_hint("")
+            app.theming.copy_text_with_hint("")
             await pilot.pause()
 
         # No exception — hint may or may not be set (empty string → "0 chars copied")
@@ -358,7 +358,7 @@ async def test_context_menu_copy_during_stream_no_crash():
         mock_event = MagicMock()
         mock_event.widget = panel
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         assert len(items) > 0, "context items must be non-empty for MessagePanel"
 
         # Calling the first item's action must not raise
@@ -424,7 +424,7 @@ async def test_copy_during_active_stream_stable_plain_lines():
                 panels = list(output.query(MessagePanel))
                 if panels:
                     current = "\n".join(panels[-1].response_log._plain_lines)
-                    app._copy_text_with_hint(current)
+                    app.theming.copy_text_with_hint(current)
 
         app.agent_running = False
         await pilot.pause()
@@ -456,7 +456,7 @@ async def test_browse_mode_context_menu_shows_tool_items():
         mock_event = MagicMock()
         mock_event.widget = header
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         labels = [item.label for item in items]
         assert any("Copy tool output" in label for label in labels), (
             f"Expected 'Copy tool output' item, got: {labels}"
@@ -519,7 +519,7 @@ async def test_browse_mode_a_expands_all_blocks():
         await pilot.pause()
         lines = [f"output line {i}" for i in range(COLLAPSE_THRESHOLD + 2)]
         for i in range(3):
-            app.mount_tool_block(f"b{i}", lines, lines)
+            app.tools.mount_tool_block(f"b{i}", lines, lines)
         await pilot.pause()
 
         panels = list(app.query(ToolPanel))
@@ -548,7 +548,7 @@ async def test_browse_mode_shift_a_collapses_all_blocks():
         await pilot.pause()
         lines = [f"output line {i}" for i in range(COLLAPSE_THRESHOLD + 2)]
         for i in range(3):
-            app.mount_tool_block(f"b{i}", lines, lines)
+            app.tools.mount_tool_block(f"b{i}", lines, lines)
         await pilot.pause()
 
         panels = list(app.query(ToolPanel))

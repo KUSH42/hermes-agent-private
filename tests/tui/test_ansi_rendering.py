@@ -221,14 +221,14 @@ async def test_ansi_in_richlog_via_app_api():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("tool-api-test", "bash")
+        app.tools.open_streaming_tool_block("tool-api-test", "bash")
         await pilot.pause()
 
-        app.append_streaming_line("tool-api-test", DIFF_LINE_ADD)
-        app.append_streaming_line("tool-api-test", DIFF_LINE_REM)
+        app.tools.append_streaming_line("tool-api-test", DIFF_LINE_ADD)
+        app.tools.append_streaming_line("tool-api-test", DIFF_LINE_REM)
         await pilot.pause()
 
-        app.close_streaming_tool_block("tool-api-test", "0.5s")
+        app.tools.close_streaming_tool_block("tool-api-test", "0.5s")
         await pilot.pause()
 
         app.agent_running = False

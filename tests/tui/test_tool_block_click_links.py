@@ -434,7 +434,7 @@ class TestLinkClickedMessage:
 
         with patch("hermes_cli.tui.app.threading.Thread", side_effect=fake_thread):
             try:
-                app._open_external_url("https://example.com")
+                app.ctx.open_external_url("https://example.com")
             except Exception:
                 pass
         # Thread was created (scheme passed whitelist)
@@ -448,6 +448,6 @@ class TestLinkClickedMessage:
         # Should not raise even without app context
         try:
             with patch("threading.Thread"):
-                app._open_external_url("file:///tmp/test.txt")
+                app.ctx.open_external_url("file:///tmp/test.txt")
         except Exception:
             pass  # missing app context is fine; scheme guard is what we test

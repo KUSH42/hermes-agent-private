@@ -559,6 +559,19 @@ class FeedbackService:
         """Called at the start of each turn. No-op for flash state."""
         pass
 
+    def lc_dismiss_turn_warning_banner(self, **_: object) -> None:
+        """Lifecycle hook: dismiss turn-warning and guardrail banners on turn end."""
+        app = self.app
+        app._banner_dismissed_this_turn = False
+        app._dismiss_turn_warning_banner(byte_arrival=False)
+        for banner in list(app._guardrail_banners.values()):
+            try:
+                banner.remove()
+            except Exception:  # il-ex-1-exempt: banner may already be detached
+                pass
+        app._guardrail_banners.clear()
+        app._emitted_guardrail_keys.clear()
+
     def on_session_switch(self) -> None:
         """Called on session switch. No-op for flash state."""
         pass

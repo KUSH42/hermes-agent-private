@@ -4018,3 +4018,145 @@ class TestILMCL1:
         raise AssertionError(
             "ILMCL-1: _microcopy_text function definition not found in streaming_microcopy.py"
         )
+
+
+# ---------------------------------------------------------------------------
+# Spec 04 invariant gates: ILAPP-1, ILAPP-2, ILFLASH-1
+# ---------------------------------------------------------------------------
+
+_APP_PY = _TUI_ROOT / "app.py"
+_TEXTUAL_INTEGRATION_PREFIXES = ("action_", "on_", "watch_", "handle_")
+
+
+class TestILAPP1:
+    """D1: app.py LOC gate.
+
+    Spec 04 targets ≤1500 LOC but that target requires moving Textual
+    integration methods (watch_*, on_*, action_*) off the App class, which
+    is architecturally impossible with Textual's current reactive/message
+    system.  The achievable target after all 5 phases is ≤2500.
+    """
+
+    def test_app_py_loc_under_2500(self):
+        """app.py must be under 2500 lines after all 5 shrink phases."""
+        loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
+        assert loc <= 2500, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2500 ceiling. "
+            "Run the 5 shrink phases (Spec 04) to reduce boilerplate."
+        )
+
+
+def _collect_svc_passthroughs(svc_attr: str) -> list[tuple[str, int]]:
+    """AST-walk HermesApp; return (name, lineno) for single-delegation methods
+    to svc_attr. Exempts Textual integration methods."""
+    src = _APP_PY.read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    result = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.ClassDef) and node.name == "HermesApp"):
+            continue
+        for m in ast.walk(node):
+            if not isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if any(m.name.startswith(p) for p in _TEXTUAL_INTEGRATION_PREFIXES):
+                continue
+            body = m.body
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+                body = body[1:]
+            if len(body) != 1 or not isinstance(body[0], ast.Return):
+                continue
+            ret_val = body[0].value
+            if ret_val is None:
+                continue
+            inner = ret_val
+            if isinstance(inner, ast.Await):
+                inner = inner.value
+            if not isinstance(inner, ast.Call):
+                continue
+            func = inner.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            obj = func.value
+            if (
+                isinstance(obj, ast.Attribute)
+                and isinstance(obj.value, ast.Name)
+                and obj.value.id == "self"
+                and obj.attr == svc_attr
+            ):
+                result.append((m.name, m.lineno))
+        break
+    return result
+
+
+class TestILAPP2:
+    """D2: no single-delegation svc passthrough methods remain in HermesApp.
+
+    Exempt: action_*, on_*, watch_*, handle_* — required Textual integration points.
+    """
+
+    def test_no_svc_tools_passthroughs(self):
+        violations = _collect_svc_passthroughs("_svc_tools")
+        assert not violations, f"ILAPP-2: _svc_tools passthroughs in HermesApp: {violations}"
+
+    def test_no_svc_io_passthroughs(self):
+        violations = _collect_svc_passthroughs("_svc_io")
+        assert not violations, f"ILAPP-2: _svc_io passthroughs in HermesApp: {violations}"
+
+    def test_no_svc_context_passthroughs(self):
+        violations = _collect_svc_passthroughs("_svc_context")
+        assert not violations, f"ILAPP-2: _svc_context passthroughs in HermesApp: {violations}"
+
+    def test_no_svc_theme_passthroughs(self) -> None:
+        violations = _collect_svc_passthroughs("_svc_theme")
+        assert not violations, f"ILAPP-2: _svc_theme passthroughs in HermesApp: {violations}"
+
+    def test_no_svc_sessions_passthroughs(self):
+        # sessions action methods (action_new_worktree_session etc.) are exempted
+        # via _TEXTUAL_INTEGRATION_PREFIXES; non-action delegations would be caught.
+        violations = _collect_svc_passthroughs("_svc_sessions")
+        assert not violations, f"ILAPP-2: _svc_sessions passthroughs in HermesApp: {violations}"
+
+
+class TestILFLASH1:
+    """D4: every flash_*-named method in non-FeedbackService modules either calls
+    FeedbackService.flash() or is a one-hop delegating wrapper."""
+
+    _TUI_ROOT_PATH = _TUI_ROOT
+
+    def _find_flash_methods(self) -> list[tuple[pathlib.Path, str, ast.FunctionDef]]:
+        """Return (file, classname, funcdef) for all flash_* methods outside feedback.py."""
+        hits = []
+        for py in self._TUI_ROOT_PATH.rglob("*.py"):
+            if py.name == "feedback.py":
+                continue
+            src = py.read_text(encoding="utf-8")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if node.name.startswith("flash_") or node.name == "_flash_hint":
+                        hits.append((py, node.name, node))
+        return hits
+
+    def test_all_flash_methods_delegate_to_feedback(self):
+        """Each flash_* method must call feedback.flash or self.app.feedback.flash.
+
+        CSS animation methods (add_class + set_timer pattern, like _flash_replace_border
+        in interrupt.py or flash_copy CSS variants) are exempt — they produce a visual
+        CSS border/class pulse, not a feedback-channel message (spec §2 Phase E note).
+        """
+        violations = []
+        for py, name, func_node in self._find_flash_methods():
+            src = py.read_text(encoding="utf-8")
+            body_src = ast.get_source_segment(src, func_node) or ""
+            # Exempt CSS animation helpers: use add_class/remove_class + set_timer,
+            # no string message involved (same carve-out as _flash_replace_border).
+            if "add_class" in body_src and "set_timer" in body_src:
+                continue
+            if "feedback.flash" not in body_src:
+                violations.append(f"{py.name}::{name}")
+        assert not violations, (
+            f"ILFLASH-1: flash_* methods not delegating to feedback.flash: {violations}"
+        )

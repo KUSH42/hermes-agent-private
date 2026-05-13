@@ -118,7 +118,7 @@ async def test_T22_file_path_block_has_path_items_and_separator():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         block = _make_mock_block(path="/home/user/src/foo.py")
-        items = app._build_tool_block_menu_items(block)
+        items = app.ctx.build_tool_block_menu_items(block)
         labels = [i.label for i in items]
         assert "Open" in labels
         assert "Copy path" in labels
@@ -135,7 +135,7 @@ async def test_T23_url_block_has_open_link_copy_link():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         block = _make_mock_block(path="https://github.com/org/repo", is_url=True)
-        items = app._build_tool_block_menu_items(block)
+        items = app.ctx.build_tool_block_menu_items(block)
         labels = [i.label for i in items]
         assert "Open link" in labels
         assert "Copy link" in labels
@@ -148,7 +148,7 @@ async def test_T24_diff_block_uses_diff_file_path():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         block = _make_mock_block(path=None, diff_path="src/config.py")
-        items = app._build_tool_block_menu_items(block)
+        items = app.ctx.build_tool_block_menu_items(block)
         labels = [i.label for i in items]
         assert "Open" in labels
         assert "Copy path" in labels
@@ -160,7 +160,7 @@ async def test_T25_non_path_block_standard_items_only():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         block = _make_mock_block(path=None, diff_path=None)
-        items = app._build_tool_block_menu_items(block)
+        items = app.ctx.build_tool_block_menu_items(block)
         labels = [i.label for i in items]
         assert "Open" not in labels
         assert "Copy path" not in labels
@@ -175,7 +175,7 @@ async def test_T26_copy_path_action_calls_copy_and_flash():
         header = MagicMock()
         copied = []
         app._svc_theme.copy_text_with_hint = lambda t: copied.append(t)
-        app._copy_path_action(header, "/home/user/foo.py")
+        app.ctx.copy_path_action(header, "/home/user/foo.py")
         assert "/home/user/foo.py" in copied
         header.flash_success.assert_called_once()
 
@@ -187,7 +187,7 @@ async def test_T27_copy_path_action_header_none_no_crash():
     async with app.run_test(size=(80, 24)) as pilot:
         copied = []
         app._svc_theme.copy_text_with_hint = lambda t: copied.append(t)
-        app._copy_path_action(None, "/some/path.py")
+        app.ctx.copy_path_action(None, "/some/path.py")
         assert "/some/path.py" in copied
 
 
@@ -202,11 +202,11 @@ async def test_T28_open_path_action_non_folder_passes_path():
             mock_run.return_value = MagicMock(returncode=0)
             header = MagicMock()
             app.call_from_thread = lambda fn, *a: fn(*a)  # inline
-            app._open_path_action(header, "/home/user/foo.py", "xdg-open", False)
+            app.ctx.open_path_action(header, "/home/user/foo.py", "xdg-open", False)
             import time; time.sleep(0.05)  # let thread finish
         # Can't assert subprocess.run directly since it runs in a thread;
         # just verify no exception was raised and the method exists.
-        assert callable(app._open_path_action)
+        assert callable(app.ctx.open_path_action)
 
 
 @pytest.mark.asyncio
@@ -217,7 +217,7 @@ async def test_T29_open_path_action_folder_passes_parent():
         header = MagicMock()
         app.call_from_thread = lambda fn, *a: None  # suppress thread calls
         # Just verify it runs without exception
-        app._open_path_action(header, "/home/user/foo.py", "xdg-open", True)
+        app.ctx.open_path_action(header, "/home/user/foo.py", "xdg-open", True)
 
 
 @pytest.mark.asyncio
@@ -235,7 +235,7 @@ async def test_T30_open_path_action_subprocess_error_calls_flash_error():
         app.call_from_thread = fake_call_from_thread
 
         with patch("subprocess.run", side_effect=Exception("xdg-open not found")):
-            app._open_path_action(header, "/no/such/path.py", "xdg-open", False)
+            app.ctx.open_path_action(header, "/no/such/path.py", "xdg-open", False)
             import time; time.sleep(0.05)  # let daemon thread finish
 
         # flash_error should have been called (via call_from_thread)

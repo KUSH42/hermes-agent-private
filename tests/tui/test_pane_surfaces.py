@@ -221,13 +221,13 @@ def test_usage_no_q_binding():
 
 @pytest.mark.asyncio
 async def test_usage_do_copy_calls_app_helper():
-    """UsageOverlay._do_copy() calls app._copy_text_with_hint with stored text."""
+    """UsageOverlay._do_copy() calls app.theming.copy_text_with_hint with stored text."""
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
         ov = app.query_one(UsageOverlay)
         ov._last_plain_text = "some usage text"
-        with patch.object(app, "_copy_text_with_hint") as mock_copy:
+        with patch.object(app.theming, "copy_text_with_hint") as mock_copy:
             ov._do_copy()
             mock_copy.assert_called_once_with("some usage text")
 

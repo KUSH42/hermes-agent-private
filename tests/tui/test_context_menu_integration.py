@@ -7,7 +7,7 @@ These tests focus on:
   - Item click fires action AND dismisses the menu
   - Blur dismissal
   - Parent-chain routing from widgets nested inside ToolBlock
-  - ToolBlocks mounted via app.mount_tool_block() (real mount path)
+  - ToolBlocks mounted via app.tools.mount_tool_block() (real mount path)
   - StreamingToolBlock right-click
   - Selection copy from ToolBlock after write_with_source fix
   - Position: menu stays within viewport
@@ -146,7 +146,7 @@ async def test_right_click_on_streaming_tool_block_opens_menu():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.open_streaming_tool_block("stb1", "bash")
+        app.tools.open_streaming_tool_block("stb1", "bash")
         await _pause(pilot)
 
         output = app.query_one(OutputPanel)
@@ -165,13 +165,13 @@ async def test_right_click_on_streaming_tool_block_opens_menu():
 
 @pytest.mark.asyncio
 async def test_right_click_on_tool_block_via_mount_tool_block():
-    """ToolBlock mounted via app.mount_tool_block() is right-clickable."""
+    """ToolBlock mounted via app.tools.mount_tool_block() is right-clickable."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block("diff", ["line1", "line2", "line3", "line4"], ["line1", "line2", "line3", "line4"])
+        app.tools.mount_tool_block("diff", ["line1", "line2", "line3", "line4"], ["line1", "line2", "line3", "line4"])
         await _pause(pilot)
 
         output = app.query_one(OutputPanel)
@@ -245,8 +245,8 @@ async def test_item_click_copy_tool_flashes_hint():
         hint_bar = app.query_one(HintBar)
 
         with patch.object(app, "copy_to_clipboard"):
-            with patch.object(app, "_copy_text_with_hint", wraps=app._copy_text_with_hint) as spy:
-                app._copy_tool_output(block)
+            with patch.object(app, "_copy_text_with_hint", wraps=app.theming.copy_text_with_hint) as spy:
+                app.ctx.copy_tool_output(block)
                 await _pause(pilot)
 
         # HintBar should have received a flash (hint is non-empty)
@@ -457,7 +457,7 @@ async def test_streaming_tool_block_copy_content_after_lines():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.open_streaming_tool_block("stb2", "bash")
+        app.tools.open_streaming_tool_block("stb2", "bash")
         await _pause(pilot)
 
         output = app.query_one(OutputPanel)

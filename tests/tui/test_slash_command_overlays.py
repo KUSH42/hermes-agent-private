@@ -650,7 +650,7 @@ async def test_help_overlay_refreshes_after_plugin_register():
         register_plugin_command(test_cmd)
         try:
             # refresh_slash_commands also refreshes HelpOverlay cache
-            app.refresh_slash_commands()
+            app.theming.refresh_slash_commands()
             await pilot.pause()
 
             overlay = app.query_one(HelpOverlay)

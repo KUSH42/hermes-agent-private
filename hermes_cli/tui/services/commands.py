@@ -104,7 +104,7 @@ class CommandsService(AppService):
         )
 
         if stripped == "/help":
-            app._dismiss_all_info_overlays()
+            app.ctx.dismiss_all_info_overlays()
             try:
                 app.query_one(HelpOverlay).show_overlay()
             except NoMatches:  # il-ex-1-exempt: swallow
@@ -116,7 +116,7 @@ class CommandsService(AppService):
             if agent is None:
                 app._flash_hint("⚠  No active agent — send a message first", 2.0)
                 return True
-            app._dismiss_all_info_overlays()
+            app.ctx.dismiss_all_info_overlays()
             try:
                 overlay = app.query_one(UsageOverlay)
                 overlay.refresh_data(agent)
@@ -126,7 +126,7 @@ class CommandsService(AppService):
             return True
 
         if stripped == "/commands":
-            app._dismiss_all_info_overlays()
+            app.ctx.dismiss_all_info_overlays()
             try:
                 app.query_one(CommandsOverlay).show_overlay()
             except NoMatches:  # il-ex-1-exempt: swallow
@@ -155,7 +155,7 @@ class CommandsService(AppService):
             "/syntax":    "syntax",
         }
         if stripped in _TAB_FOR_CMD:
-            app._dismiss_all_info_overlays()
+            app.ctx.dismiss_all_info_overlays()
             try:
                 overlay = app.query_one(ConfigOverlay)
                 # refresh_data sets _last_cli before show_overlay calls _refresh_active_tab
@@ -253,7 +253,7 @@ class CommandsService(AppService):
                 pass
             app._flash_hint("✨  Fresh start!", 2.0)
             # W-7 / AT-Z3: restore focus to compose after /clear
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             try:
                 app.query_one(_HI).focus()
             except NoMatches:  # il-ex-1-exempt: widget not mounted
@@ -276,8 +276,8 @@ class CommandsService(AppService):
         if not read_raw_config().get("display", {}).get("tools_overlay", True):
             app._flash_hint("⚠  /tools disabled in config", 2.0)
             return
-        app._dismiss_all_info_overlays()
-        snapshot = app.current_turn_tool_calls()
+        app.ctx.dismiss_all_info_overlays()
+        snapshot = app.tools.current_turn_tool_calls()
         if not snapshot:
             app._flash_hint("⚠  No tool calls in this turn", 2.0)
             return
@@ -806,7 +806,7 @@ class CommandsService(AppService):
             user_text = getattr(panel, "_user_text", "")
             if user_text:
                 try:
-                    from hermes_cli.tui.input_widget import HermesInput
+                    from hermes_cli.tui.input.widget import HermesInput
                     hi = app.query_one(HermesInput)
                     hi.value = user_text
                     hi.cursor_position = len(user_text)
@@ -831,7 +831,7 @@ class CommandsService(AppService):
             app._flash_hint("⚠  No user message to retry", 1.5)
             return
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             hi = app.query_one(HermesInput)
             hi.value = last_user_text
             hi.cursor_position = len(last_user_text)

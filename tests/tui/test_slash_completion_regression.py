@@ -140,7 +140,7 @@ def test_slash_commands_populated_after_mount():
     avoid worker-pool saturation timeouts when running alongside other tests.
     """
     from hermes_cli.tui.services.theme import ThemeService
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     from textual.css.query import NoMatches
 
     # Build a minimal fake inp to capture set_slash_commands.
@@ -279,7 +279,7 @@ def _make_inp_harness():
     Returns (inp, _NoOpMeasure). Use patch('hermes_cli.tui.perf.measure', _NoOpMeasure)
     to suppress the perf context manager — measure is now an inline import in _autocomplete.
     """
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
 
     inp = HermesInput.__new__(HermesInput)
@@ -400,7 +400,7 @@ def test_typing_slash_does_not_trigger_file_drop_detection():
     Fix: added ``len(stripped) > 1`` guard before calling detect_file_drop_text.
     """
     from unittest.mock import MagicMock, patch, PropertyMock
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
 
     inp = object.__new__(HermesInput)
     inp._handling_file_drop = False

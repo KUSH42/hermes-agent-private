@@ -159,14 +159,14 @@ def test_osc8_no_injection_when_disabled():
 
 def test_hermes_input_has_debounce_attr():
     """HermesInput initialises _path_debounce_timer to None."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     w = HermesInput()
     assert w._path_debounce_timer is None
 
 
 def test_fire_path_search_returns_if_context_changed():
     """_fire_path_search is a no-op when trigger context changed."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
     w = HermesInput()
     # Set context to NONE (not PATH_REF) so _fire_path_search bails early
@@ -178,7 +178,7 @@ def test_fire_path_search_returns_if_context_changed():
 
 def test_fire_path_search_returns_if_fragment_changed():
     """_fire_path_search is a no-op when fragment changed since debounce scheduled."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
     w = HermesInput()
     w._current_trigger = CompletionTrigger(CompletionContext.PATH_REF, "new_fragment", 1)
@@ -190,7 +190,7 @@ def test_fire_path_search_returns_if_fragment_changed():
 @pytest.mark.asyncio
 async def test_hide_completion_overlay_cancels_debounce_timer():
     """_hide_completion_overlay cancels and clears _path_debounce_timer."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -208,7 +208,7 @@ async def test_hide_completion_overlay_cancels_debounce_timer():
 @pytest.mark.asyncio
 async def test_on_unmount_cancels_timer():
     """HermesInput.on_unmount cancels the debounce timer."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -225,7 +225,7 @@ async def test_on_unmount_cancels_timer():
 
 def test_show_path_completions_cancels_existing_timer():
     """_show_path_completions stops an existing debounce timer before scheduling."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     w = HermesInput()
     mock_timer = MagicMock()
     w._path_debounce_timer = mock_timer
@@ -243,7 +243,7 @@ def test_show_path_completions_cancels_existing_timer():
 
 def test_fire_path_search_method_exists():
     """HermesInput has _fire_path_search method."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     assert callable(getattr(HermesInput, "_fire_path_search", None))
 
 
@@ -497,7 +497,7 @@ async def test_clarify_state_cleared_restores_focus():
 @pytest.mark.asyncio
 async def test_did_you_mean_shown_for_near_match():
     """_show_slash_completions shows 'Did you mean' for close typos."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -518,7 +518,7 @@ async def test_did_you_mean_shown_for_near_match():
 @pytest.mark.asyncio
 async def test_unknown_command_flash_for_short_fragment():
     """Short (1-char) unknown command fragment shows 'Unknown command'."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -536,7 +536,7 @@ async def test_unknown_command_flash_for_short_fragment():
 
 def test_show_slash_completions_no_hint_on_empty_fragment():
     """_show_slash_completions with empty fragment does not flash a hint."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
     w = HermesInput()
     w._slash_commands = ["/undo"]
     hint_flashed: list[str] = []

@@ -134,7 +134,7 @@ async def test_tool_block_mounts_before_duo():
         # agent_running watcher creates a MessagePanel
         app.agent_running = True
         await _pause(pilot)
-        app.mount_tool_block("output", ["line1", "line2"], ["line1", "line2"])
+        app.tools.mount_tool_block("output", ["line1", "line2"], ["line1", "line2"])
         await _pause(pilot)
         output = app.query_one(OutputPanel)
         msg = output.current_message
@@ -159,7 +159,7 @@ async def test_streaming_tool_block_mounts_before_duo():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.open_streaming_tool_block("id1", "bash")
+        app.tools.open_streaming_tool_block("id1", "bash")
         await _pause(pilot)
         output = app.query_one(OutputPanel)
         msg = output.current_message
@@ -189,7 +189,7 @@ async def test_streaming_tool_block_is_in_output_panel_not_message_panel():
         await _pause(pilot)
         app.agent_running = True
         await _pause(pilot)
-        app.open_streaming_tool_block("id2", "bash")
+        app.tools.open_streaming_tool_block("id2", "bash")
         await _pause(pilot)
         output = app.query_one(OutputPanel)
         msg = output.current_message
@@ -214,9 +214,9 @@ async def test_completed_stb_stays_above_next_turn():
         # Turn 1: MessagePanel-1, open STB, close STB
         mp1 = output.new_message()
         await _pause(pilot)
-        app.open_streaming_tool_block("stb-t1", "grep")
+        app.tools.open_streaming_tool_block("stb-t1", "grep")
         await _pause(pilot)
-        app.close_streaming_tool_block("stb-t1", "0.1s")
+        app.tools.close_streaming_tool_block("stb-t1", "0.1s")
         await _pause(pilot)
 
         # Turn 2: MessagePanel-2
@@ -302,13 +302,13 @@ async def test_scroll_guard_on_close_streaming_tool_block():
         # Set up: need a MessagePanel to exist so open_streaming_tool_block succeeds
         app.agent_running = True
         await _pause(pilot)
-        app.open_streaming_tool_block("stb-sg", "cat")
+        app.tools.open_streaming_tool_block("stb-sg", "cat")
         await _pause(pilot)
         # Now enable scroll guard before close
         panel = app.query_one(OutputPanel)
         panel._user_scrolled_up = True
         scroll_before = panel.scroll_y
-        app.close_streaming_tool_block("stb-sg", "0.0s")
+        app.tools.close_streaming_tool_block("stb-sg", "0.0s")
         await _pause(pilot)
         assert panel.scroll_y == scroll_before, (
             f"scroll_y changed from {scroll_before} to {panel.scroll_y} "

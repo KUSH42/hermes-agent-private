@@ -429,10 +429,10 @@ class UsageOverlay(ReferenceModal):
     def _do_copy(self) -> None:
         """Copy last-rendered plain-text stats to clipboard via app helper."""
         try:
-            self.app._copy_text_with_hint(self._last_plain_text)  # type: ignore[attr-defined]
+            self.app.theming.copy_text_with_hint(self._last_plain_text)  # type: ignore[attr-defined]
         except Exception as exc:  # il-ex-1-exempt: swallow
             try:
-                self.app.set_status_error(f"copy failed: {exc}")  # type: ignore[attr-defined]
+                self.app.theming.set_status_error(f"copy failed: {exc}")  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: swallow
                 pass
 

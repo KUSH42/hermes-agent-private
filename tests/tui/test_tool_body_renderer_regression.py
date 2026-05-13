@@ -69,7 +69,7 @@ class TestRendererBodySwapContract:
             await _pause(pilot)
             app.agent_running = True
             await _pause(pilot)
-            app.mount_tool_block(
+            app.tools.mount_tool_block(
                 "bash", ['{"key": "val"}'], ['{"key": "val"}'], tool_name="bash"
             )
             await _pause(pilot, 5)
@@ -98,7 +98,7 @@ class TestRendererBodySwapContract:
             await _pause(pilot)
             app.agent_running = True
             await _pause(pilot)
-            app.mount_tool_block(
+            app.tools.mount_tool_block(
                 "bash", ['{"k": "v"}'], ['{"k": "v"}'], tool_name="bash"
             )
             await _pause(pilot, 5)
@@ -137,7 +137,7 @@ class TestRendererBodySwapContract:
             await _pause(pilot)
             app.agent_running = True
             await _pause(pilot)
-            app.mount_tool_block(
+            app.tools.mount_tool_block(
                 "bash", ['{"x": 1}'], ['{"x": 1}'], tool_name="bash"
             )
             await _pause(pilot, 5)
@@ -166,7 +166,7 @@ class TestRendererBodySwapContract:
             await _pause(pilot)
             app.agent_running = True
             await _pause(pilot)
-            app.mount_tool_block(
+            app.tools.mount_tool_block(
                 "bash", ['{"y": 2}'], ['{"y": 2}'], tool_name="bash"
             )
             await _pause(pilot, 5)

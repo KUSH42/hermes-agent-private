@@ -54,7 +54,7 @@ async def _open_block(app: HermesApp, pilot, tid: str = "t1", label: str = "cmd"
     if output.current_message is None:
         output.new_message()
     await pilot.pause()
-    app.open_streaming_tool_block(tid, label)
+    app.tools.open_streaming_tool_block(tid, label)
     await pilot.pause()
     return app._active_streaming_blocks[tid]
 
@@ -197,7 +197,7 @@ async def test_open_streaming_block_triggers_scroll():
         await pilot.pause()
 
         with patch.object(output, "scroll_end") as mock_se:
-            app.open_streaming_tool_block("t1", "ls")
+            app.tools.open_streaming_tool_block("t1", "ls")
             await pilot.pause()
             assert mock_se.called, "scroll_end must fire when a new streaming block is mounted"
 
@@ -213,7 +213,7 @@ async def test_open_streaming_block_suppressed_when_scrolled_up():
         output._user_scrolled_up = True
 
         with patch.object(output, "scroll_end") as mock_se:
-            app.open_streaming_tool_block("t1", "ls")
+            app.tools.open_streaming_tool_block("t1", "ls")
             await pilot.pause()
             assert not mock_se.called
 
@@ -238,7 +238,7 @@ async def test_append_streaming_line_triggers_scroll():
         app._svc_tools._tool_views_by_id["t1"] = view
 
         with patch.object(output, "scroll_end") as mock_se:
-            app.append_streaming_line("t1", "output line")
+            app.tools.append_streaming_line("t1", "output line")
             await pilot.pause()
             assert mock_se.called
 
@@ -253,7 +253,7 @@ async def test_append_streaming_line_suppressed_when_scrolled_up():
         output._user_scrolled_up = True
 
         with patch.object(output, "scroll_end") as mock_se:
-            app.append_streaming_line("t1", "output line")
+            app.tools.append_streaming_line("t1", "output line")
             await pilot.pause()
             assert not mock_se.called
 
@@ -265,12 +265,12 @@ async def test_close_streaming_block_triggers_scroll():
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
         await _open_block(app, pilot)
-        app.append_streaming_line("t1", "done")
+        app.tools.append_streaming_line("t1", "done")
         await asyncio.sleep(0.05)
         await pilot.pause()
 
         with patch.object(output, "scroll_end") as mock_se:
-            app.close_streaming_tool_block("t1", "0.1s")
+            app.tools.close_streaming_tool_block("t1", "0.1s")
             await pilot.pause()
             assert mock_se.called
 
@@ -285,7 +285,7 @@ async def test_close_streaming_block_suppressed_when_scrolled_up():
         output._user_scrolled_up = True
 
         with patch.object(output, "scroll_end") as mock_se:
-            app.close_streaming_tool_block("t1", "0.1s")
+            app.tools.close_streaming_tool_block("t1", "0.1s")
             await pilot.pause()
             assert not mock_se.called
 
@@ -514,8 +514,8 @@ async def test_multiple_blocks_tail_tracked_independently():
         output.new_message()
         await pilot.pause()
 
-        app.open_streaming_tool_block("t1", "cmd1")
-        app.open_streaming_tool_block("t2", "cmd2")
+        app.tools.open_streaming_tool_block("t1", "cmd1")
+        app.tools.open_streaming_tool_block("t2", "cmd2")
         await pilot.pause()
 
         b1 = app._active_streaming_blocks["t1"]

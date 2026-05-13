@@ -3859,7 +3859,7 @@ class HermesCLI:
             chunk = self._stream_buf
             self._stream_buf = ""
             if _hermes_app is not None and _hermes_app._event_loop is not None:
-                _hermes_app.write_output(chunk)
+                _hermes_app.io.write_output(chunk)
             else:
                 _cprint(f"{_tc}{chunk}{_RST}" if _tc else chunk)
 
@@ -13639,7 +13639,7 @@ class HermesCLI:
                 if skin.component_vars:
                     skin_vars["component_vars"] = dict(skin.component_vars)
                 if skin_vars:
-                    _hermes_app.call_from_thread(_hermes_app.apply_skin, skin_vars)
+                    _hermes_app.call_from_thread(_hermes_app.theming.apply_skin, skin_vars)
             except Exception:
                 pass
             return True
@@ -15859,7 +15859,7 @@ class HermesCLI:
                 if _startup_skin.component_vars:
                     _skin_vars["component_vars"] = dict(_startup_skin.component_vars)
                 if _skin_vars:
-                    _tui_app.apply_skin(_skin_vars)
+                    _tui_app.theming.apply_skin(_skin_vars)
             except Exception:
                 pass
         except ImportError:

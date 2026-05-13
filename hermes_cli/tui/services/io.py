@@ -333,3 +333,11 @@ class IOService(AppService):
         except Exception:
             logger.debug("get_working_directory: path resolve failed for candidate=%r", candidate, exc_info=True)
             return Path(_os_mod.getcwd()).resolve()
+
+    # --- lifecycle hooks ---
+
+    def lc_osc_progress_start(self) -> None:
+        self.app._osc_progress_update(True)
+
+    def lc_osc_progress_end(self, **_: object) -> None:
+        self.app._osc_progress_update(False)

@@ -829,7 +829,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             provider_changed = browsed != config_provider
         cmd_args = f"{value} --provider {browsed} --global" if provider_changed else f"{value} --global"
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one(HermesInput)
             try:
                 inp.save_draft_stash()
@@ -923,7 +923,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
 
     def _inject_reasoning_command(self, level: str) -> None:
         try:
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one(HermesInput)
             try:
                 inp.save_draft_stash()

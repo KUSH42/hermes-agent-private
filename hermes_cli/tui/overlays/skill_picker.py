@@ -165,7 +165,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
     def _load_candidates(self) -> None:
         """Pull SkillCandidates from HermesInput._skills if available."""
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = self.app.query_one(_HI)
             self._candidates = list(getattr(inp, "_skills", []))
             if not self._candidates:
@@ -328,7 +328,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             return
         self.dismiss()  # calls dismiss_overlay() per existing delegation
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = self.app.query_one(_HI)
             if inp.disabled:
                 self.app._flash_hint("composer locked — skill not run")
@@ -347,7 +347,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             return
         self.dismiss()
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = self.app.query_one(_HI)
             inp.focus()
             value = inp.value
@@ -374,7 +374,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         if candidate is None:
             return
         try:
-            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input.widget import HermesInput as _HI
             from agent.skill_commands import get_skill_commands
             cmds = get_skill_commands()
             info = cmds.get(f"/{candidate.name}", {})

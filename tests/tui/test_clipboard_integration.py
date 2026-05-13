@@ -170,14 +170,14 @@ async def test_context_menu_copy_tool_fires_hint():
         app.agent_running = True
         await pilot.pause()
 
-        app.open_streaming_tool_block("id1", "ls -la")
+        app.tools.open_streaming_tool_block("id1", "ls -la")
         await pilot.pause()
 
-        app.append_streaming_line("id1", "output\n")
+        app.tools.append_streaming_line("id1", "output\n")
         await asyncio.sleep(0.05)
         await pilot.pause()
 
-        app.close_streaming_tool_block("id1", "0.5s")
+        app.tools.close_streaming_tool_block("id1", "0.5s")
         await pilot.pause()
 
         output = app.query_one(OutputPanel)
@@ -188,7 +188,7 @@ async def test_context_menu_copy_tool_fires_hint():
         mock_event = MagicMock()
         mock_event.widget = block
 
-        items = app._build_context_items(mock_event)
+        items = app.ctx.build_context_items(mock_event)
         copy_item = next(
             (i for i in items if "Copy tool output" in i.label), None
         )
@@ -228,7 +228,7 @@ async def test_context_menu_copy_response_fires_hint():
         mock_event.widget = panel
 
         with patch.object(app, "_get_selected_text", return_value=None):
-            items = app._build_context_items(mock_event)
+            items = app.ctx.build_context_items(mock_event)
 
         copy_item = next(
             (i for i in items if "Copy full response" in i.label), None

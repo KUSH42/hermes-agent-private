@@ -163,7 +163,7 @@ class SessionsService(AppService):
 
     def flash_sessions_max(self) -> None:
         """Flash HintBar with max sessions message. Event-loop only."""
-        self.app._flash_hint("Max sessions reached", duration=2.0)
+        self.app.feedback.flash("hint-bar", "Max sessions reached", duration=2.0)
 
     def new_worktree_session(self) -> None:
         """Ctrl+W N — open new session overlay."""
@@ -523,4 +523,46 @@ class SessionsService(AppService):
         try:
             self.app.query_one(SessionOverlay).open_sessions()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+            pass
+
+    # --- lifecycle hooks ---
+
+    def lc_session_switch_cleanup(self, target_id: str = "", **_: object) -> None:
+        """Release blocking queues before execvp so agent threads don't hang."""
+        app = self.app
+        for attr, sentinel in (
+            ("approval_state", None),
+            ("clarify_state", None),
+            ("sudo_state", ""),
+            ("secret_state", ""),
+            ("undo_state", None),
+        ):
+            state = getattr(app, attr, None)
+            if state is not None:
+                q = getattr(state, "response_queue", None)
+                if q is not None:
+                    try:
+                        q.put_nowait(sentinel)
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                        pass
+        if getattr(app, "agent_running", False):
+            try:
+                if hasattr(app.cli, "agent") and app.cli.agent:
+                    app.cli.agent.interrupt()
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                pass
+
+    def lc_session_resume_reset(self, session_id: str = "", turn_count: int = 0, **_: object) -> None:
+        """Reset per-session ephemeral state on session load."""
+        app = self.app
+        _timer = getattr(app, "_status_error_timer", None)
+        if _timer is not None:
+            try:
+                _timer.stop()
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                pass
+            app._status_error_timer = None
+        try:
+            app.status_error = ""
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass

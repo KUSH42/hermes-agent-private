@@ -26,7 +26,7 @@ def _make_app() -> HermesApp:
 
 
 async def _submit(pilot, app, cmd: str) -> None:
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input.widget import HermesInput
 
     inp = app.query_one(HermesInput)
     inp.value = cmd
@@ -122,7 +122,7 @@ async def test_w_key_shows_overlay_when_input_not_focused():
 async def test_w_key_does_not_open_overlay_when_input_focused():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input.widget import HermesInput
 
         await pilot.pause()
         inp = app.query_one(HermesInput)
@@ -137,7 +137,7 @@ async def test_w_key_does_not_open_overlay_when_input_focused():
 async def test_esc_hides_workspace_overlay_and_restores_input_focus():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input.widget import HermesInput
 
         await pilot.pause()
         await _submit(pilot, app, "/workspace")
@@ -279,7 +279,7 @@ async def test_dismiss_all_hides_workspace_overlay():
         ov = app.query_one(WorkspaceOverlay)
         ov.add_class("--visible")
         await pilot.pause()
-        app._dismiss_all_info_overlays()
+        app.ctx.dismiss_all_info_overlays()
         await pilot.pause()
         assert not ov.has_class("--visible")
 

@@ -491,7 +491,7 @@ ToolsScreen > #prefix-legend.--hidden {
     async def _auto_refresh(self) -> None:
         """Refresh snapshot from app state while in-progress tools exist."""
         try:
-            new_snapshot = self.app.current_turn_tool_calls()
+            new_snapshot = self.app.tools.current_turn_tool_calls()
         except Exception as exc:
             _log.warning("_auto_refresh: current_turn_tool_calls failed: %s", exc, exc_info=True)
             return
@@ -783,7 +783,7 @@ ToolsScreen > #prefix-legend.--hidden {
 
     async def action_refresh(self) -> None:
         """Re-fetch snapshot from app and rebuild."""
-        new_snapshot = self.app.current_turn_tool_calls()
+        new_snapshot = self.app.tools.current_turn_tool_calls()
         # Preserve cursor by tool_call_id
         cursor_id: str | None = None
         if self._filtered and 0 <= self._cursor < len(self._filtered):

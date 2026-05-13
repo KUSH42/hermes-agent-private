@@ -383,7 +383,7 @@ class TestCO_L1_SyntaxCommand:
         overlay.refresh_data = MagicMock()
 
         app = MagicMock()
-        app._dismiss_all_info_overlays = MagicMock()
+        app.ctx.dismiss_all_info_overlays = MagicMock()
         app.cli = _fake_cli()
         app.query_one.return_value = overlay
 

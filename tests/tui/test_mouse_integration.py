@@ -423,7 +423,7 @@ async def test_code_block_copy_flashes_border():
         await _pause(pilot)
 
         with patch.object(app._svc_theme, "copy_text_with_hint") as mock_copy:
-            app._copy_code_block(block)
+            app.ctx.copy_code_block(block)
             await _pause(pilot)
 
         mock_copy.assert_called_once()

@@ -728,7 +728,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             import sys
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             try:
-                self.app._open_path_action(self, self._full_path, opener, False)  # type: ignore[attr-defined]
+                self.app.ctx.open_path_action(self, self._full_path, opener, False)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: _open_path_action failed (OS open error); click silently ignored per UX spec
                 pass
             return
@@ -736,7 +736,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             try:
                 parent = self.parent
                 summary = getattr(parent, "_result_summary", None) or self._label
-                self.app._copy_text_with_hint(str(summary))  # type: ignore[attr-defined]
+                self.app.theming.copy_text_with_hint(str(summary))  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: _copy_text_with_hint unavailable; double-click copy is best-effort
                 pass
             event.prevent_default()
@@ -795,7 +795,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             items.append(MenuItem(
                 label="Open file",
                 shortcut="",
-                action=lambda p=_path: self.app._open_path_action(self, p, opener, False),
+                action=lambda p=_path: self.app.ctx.open_path_action(self, p, opener, False),
             ))
         has_path = self._path_clickable or getattr(self, "_diff_file_path", None) is not None
         if has_path:
@@ -804,21 +804,21 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 items.append(MenuItem(
                     label="Copy path",
                     shortcut="",
-                    action=lambda cp=_copy_path: self.app._copy_text_with_hint(cp),
+                    action=lambda cp=_copy_path: self.app.theming.copy_text_with_hint(cp),
                 ))
         if is_shell:
             _cmd = str(self._header_args.get("command") or self._header_args.get("cmd") or self._label)
             items.append(MenuItem(
                 label="Copy full command",
                 shortcut="",
-                action=lambda c=_cmd: self.app._copy_text_with_hint(c),
+                action=lambda c=_cmd: self.app.theming.copy_text_with_hint(c),
             ))
         if self._path_clickable and self._full_path:
             _parent = str(Path(self._full_path).parent)
             items.append(MenuItem(
                 label="Reveal in file manager",
                 shortcut="",
-                action=lambda p=_parent: self.app._open_path_action(self, p, opener, False),
+                action=lambda p=_parent: self.app.ctx.open_path_action(self, p, opener, False),
             ))
         return items
 
@@ -843,7 +843,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             items.append(MenuItem(
                 label="Open file",
                 shortcut="",
-                action=lambda p=_path: self.app._open_path_action(self, p, opener, False),  # type: ignore[attr-defined]
+                action=lambda p=_path: self.app.ctx.open_path_action(self, p, opener, False),  # type: ignore[attr-defined]
             ))
 
         has_path = self._path_clickable or getattr(self, "_diff_file_path", None) is not None
@@ -853,7 +853,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 items.append(MenuItem(
                     label="Copy path",
                     shortcut="",
-                    action=lambda cp=_copy_path: self.app._copy_text_with_hint(cp),  # type: ignore[attr-defined]
+                    action=lambda cp=_copy_path: self.app.theming.copy_text_with_hint(cp),  # type: ignore[attr-defined]
                 ))
 
         if is_shell:
@@ -861,7 +861,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             items.append(MenuItem(
                 label="Copy full command",
                 shortcut="",
-                action=lambda c=_cmd: self.app._copy_text_with_hint(c),  # type: ignore[attr-defined]
+                action=lambda c=_cmd: self.app.theming.copy_text_with_hint(c),  # type: ignore[attr-defined]
             ))
 
         if self._path_clickable and self._full_path:
@@ -869,7 +869,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             items.append(MenuItem(
                 label="Reveal in file manager",
                 shortcut="",
-                action=lambda p=_parent: self.app._open_path_action(self, p, opener, False),  # type: ignore[attr-defined]
+                action=lambda p=_parent: self.app.ctx.open_path_action(self, p, opener, False),  # type: ignore[attr-defined]
             ))
 
         if not items:

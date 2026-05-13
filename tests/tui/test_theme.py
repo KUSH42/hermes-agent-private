@@ -20,7 +20,7 @@ async def test_apply_skin_injects_css_vars():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.apply_skin({"primary": "#FF0000", "background": "#000000"})
+        app.theming.apply_skin({"primary": "#FF0000", "background": "#000000"})
         await pilot.pause()
         css_vars = app.get_css_variables()
         assert css_vars["primary"] == "#FF0000"
@@ -47,7 +47,7 @@ async def test_bad_skin_does_not_crash():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # This should not crash — invalid CSS values are handled gracefully
-        app.apply_skin({"not-a-real-var": "invalid"})
+        app.theming.apply_skin({"not-a-real-var": "invalid"})
         await pilot.pause()
 
 
@@ -57,7 +57,7 @@ async def test_apply_skin_rehighlights_completed_historical_code_blocks():
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(100, 40)) as pilot:
         await pilot.pause()
-        app.apply_skin({"preview-syntax-theme": "monokai", "app-bg": "#1e1e1e"})
+        app.theming.apply_skin({"preview-syntax-theme": "monokai", "app-bg": "#1e1e1e"})
         await pilot.pause()
 
         msg = app.query_one(OutputPanel).new_message()
@@ -79,7 +79,7 @@ async def test_apply_skin_rehighlights_completed_historical_code_blocks():
         assert block._pygments_theme == "monokai"
 
         with patch.object(block._log, "clear", wraps=block._log.clear) as clear_spy:
-            app.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
+            app.theming.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
             await pilot.pause()
 
         assert clear_spy.called
@@ -101,7 +101,7 @@ async def test_apply_skin_updates_streaming_code_block_theme_without_state_chang
         await pilot.pause()
 
         block.append_line("x = 1")
-        app.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
+        app.theming.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
         await pilot.pause()
 
         assert block._state == "STREAMING"
@@ -134,7 +134,7 @@ async def test_apply_skin_rerenders_flushed_code_blocks():
         await pilot.pause()
         copy_before = block.copy_content()
 
-        app.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
+        app.theming.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
         await pilot.pause()
 
         assert block._state == "FLUSHED"
@@ -153,7 +153,7 @@ async def test_apply_skin_rerenders_tool_preview_blocks_with_callback():
 
     async with app.run_test(size=(100, 40)) as pilot:
         await pilot.pause()
-        app.mount_tool_block("code", ["old"], ["plain"], rerender)
+        app.tools.mount_tool_block("code", ["old"], ["plain"], rerender)
         await pilot.pause()
 
         block = app.query_one(ToolBlock)
@@ -161,7 +161,7 @@ async def test_apply_skin_rerenders_tool_preview_blocks_with_callback():
         assert block.copy_content() == "plain"
 
         phase["value"] = "new"
-        app.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
+        app.theming.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
         await pilot.pause()
 
         assert block._lines == ["new"]
@@ -188,7 +188,7 @@ async def test_apply_skin_rerenders_preview_panel_without_reloading_file(tmp_pat
 
         with patch.object(panel, "_render_syntax", wraps=panel._render_syntax) as render_spy, \
              patch.object(panel, "_load_preview", wraps=panel._load_preview) as load_spy:
-            app.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
+            app.theming.apply_skin({"preview-syntax-theme": "emacs", "app-bg": "#1e1e1e"})
             await pilot.pause()
 
         assert render_spy.called
