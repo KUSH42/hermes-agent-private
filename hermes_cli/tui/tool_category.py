@@ -38,10 +38,7 @@ class ToolCategory(Enum):
 
 @dataclass(frozen=True, slots=True)
 class CategoryDefaults:
-    accent_var: str             # TCSS variable name (without $) for accent color
-    glyph_var: str              # TCSS variable name for nerd-font glyph
     ascii_fallback: str         # single-char ASCII fallback when nerd-font absent
-    result_parser: str          # result parser function name
     default_collapsed_lines: int  # line threshold for auto-collapse at completion
     icon_nf: str = ""           # static nerd-font glyph; "" = no static glyph
 
@@ -51,15 +48,15 @@ class CategoryDefaults:
 # normal (SHELL, SEARCH, WEB, MCP): 10 — standard
 # compact (CODE, UNKNOWN): 6 — short output expected
 _CATEGORY_DEFAULTS: dict[ToolCategory, CategoryDefaults] = {
-    ToolCategory.FILE:    CategoryDefaults("tool-file-accent",    "tool-glyph-file",    "F", "file_result",    15, icon_nf="\uf718"),   # 
-    ToolCategory.SHELL:   CategoryDefaults("tool-shell-accent",   "tool-glyph-shell",   "$", "shell_result",   10, icon_nf="\ue795"),   # 
-    ToolCategory.CODE:    CategoryDefaults("tool-code-accent",    "tool-glyph-code",    "P", "code_result",    6,  icon_nf="\ue60c"),   # 
-    ToolCategory.SEARCH:  CategoryDefaults("tool-search-accent",  "tool-glyph-search",  ">", "search_result",  10, icon_nf="\uf002"),   #
-    ToolCategory.WEB:     CategoryDefaults("tool-web-accent",     "tool-glyph-web",     "@", "web_result",     10, icon_nf="\uf0ac"),   # 
-    ToolCategory.AGENT:   CategoryDefaults("tool-agent-accent",   "tool-glyph-agent",   "*", "agent_result",   15, icon_nf="\uf444"),   # 
-    ToolCategory.VISION:  CategoryDefaults("tool-vision-accent",  "tool-glyph-vision",  "V", "vision_result",  10, icon_nf="\uf03e"),   # 
-    ToolCategory.MCP:     CategoryDefaults("tool-mcp-accent",     "tool-glyph-mcp",     "#", "mcp_result",     10, icon_nf="\uf868"),   # 󰡨
-    ToolCategory.UNKNOWN: CategoryDefaults("tool-unknown-accent", "tool-glyph-unknown", ".", "generic_result", 6,  icon_nf="\uf059"),   #
+    ToolCategory.FILE:    CategoryDefaults("F", 15,  icon_nf="\uf718"),   # 
+    ToolCategory.SHELL:   CategoryDefaults("$", 10,  icon_nf="\ue795"),   # 
+    ToolCategory.CODE:    CategoryDefaults("P", 6,  icon_nf="\ue60c"),   # 
+    ToolCategory.SEARCH:  CategoryDefaults(">", 10,  icon_nf="\uf002"),   #
+    ToolCategory.WEB:     CategoryDefaults("@", 10,  icon_nf="\uf0ac"),   # 
+    ToolCategory.AGENT:   CategoryDefaults("*", 15,  icon_nf="\uf444"),   # 
+    ToolCategory.VISION:  CategoryDefaults("V", 10,  icon_nf="\uf03e"),   # 
+    ToolCategory.MCP:     CategoryDefaults("#", 10,  icon_nf="\uf868"),   # 󰡨
+    ToolCategory.UNKNOWN: CategoryDefaults(".", 6,  icon_nf="\uf059"),   #
 }
 
 

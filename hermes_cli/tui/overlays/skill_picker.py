@@ -45,7 +45,6 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
     """
 
     DEFAULT_CSS = """
-    $pane-border: #333333;
     SkillPickerOverlay {
         layer: overlay;
         dock: bottom;

@@ -15,10 +15,10 @@ class PaneContainer(Widget):
 
     DEFAULT_CSS = """
     PaneContainer {
-        border: round #333333;
+        border: round $pane-border;
     }
     PaneContainer:focus-within {
-        border: round #5f87d7;
+        border: round $pane-border-focused;
     }
     """
 

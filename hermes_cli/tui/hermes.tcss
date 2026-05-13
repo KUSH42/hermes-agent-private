@@ -38,6 +38,7 @@ $cite-chip-bg: #1a2030;
 $cite-chip-fg: #8899bb;
 $tool-mcp-accent: #9b59b6;
 $tool-vision-accent: #00bcd4;
+$tool-unknown-accent: #888888;
 /* A-6: 4 display tiers for post-completion icon tinting */
 $tool-tier-file-accent:  #4DB6AC;
 $tool-tier-exec-accent:  #81C784;
@@ -91,7 +92,6 @@ $chevron-completion: #5F9FD7;
 $chevron-locked: #666666;
 $sub-agent-border: #666666;
 $fuzzy-match-color: #FFD866;
-$completion-empty-bg: #2A2A2A;
 $fps-hud-bg: #1a1a2e;
 $scrollbar: #5f87d7;
 $drawbraille-canvas-color: #00d7ff;
@@ -121,9 +121,17 @@ $rule-dim-color: #888888;
 $rule-bg-color: #1e1e1e;
 $rule-accent-color: #FFD700;
 $rule-accent-dim-color: #B8860B;
-$user-echo-bullet-color: #FFBF00;
 $tool-tier-mcp-accent: #9b59b6;
 $tool-header-max-gap: 8;
+
+/* --- Python-only component vars (no $var: declaration by design) ---
+ * These are injected at runtime by ThemeManager.css_variables() but are
+ * consumed exclusively from Python (not referenced in any selector):
+ *   nameplate-idle-color   — AssistantNameplate idle animation color
+ *   nameplate-active-color — AssistantNameplate active/decrypt animation color
+ *   completion-empty-bg    — VirtualCompletionList empty-state background (Python css.get)
+ *   user-echo-bullet-color — UserEchoPanel bullet color (Python css.get)
+ */
 
 /*
  * Textual built-in CSS variables used (no declaration needed):
@@ -258,24 +266,6 @@ ReasoningPanel StreamingCodeBlock .code-block-footer {
 /* --- Input rule separator ---
  * TitledRule manages all its own colors via _live_colors() + inline Rich styles.
  * No CSS color override needed here — it would conflict with the inline styles. */
-
-/* --- Nameplate + HintBar row (BD-1) ---
- * Merged into one Horizontal row to save 1 chrome line.
- * AssistantNameplate is pinned at 24 cols; HintBar takes the remainder.
- */
-#nameplate-hint-row {
-    height: 1;
-    width: 1fr;
-}
-#nameplate-hint-row AssistantNameplate {
-    width: 24;
-    min-width: 12;
-    padding: 0 1;
-}
-#nameplate-hint-row HintBar {
-    width: 1fr;
-    padding: 0 0;
-}
 
 /* --- Hint bar ---
  * Always 1 line tall (no display:none toggling) to prevent layout reflow
@@ -518,12 +508,6 @@ CompletionOverlay.--no-preview VirtualCompletionList {
 VirtualCompletionList {
     background: $surface-lighten-1;
     color: $text;
-}
-
-/* Selected row — accent fill + bold; no border needed */
-VirtualCompletionList > .completion--row-selected {
-    background: $accent 18%;
-    text-style: bold;
 }
 
 /* Preview panel — one step darker than list, reads as "behind" */
@@ -786,7 +770,6 @@ HermesApp.density-compact UndoConfirmOverlay    { padding: 0 1; }
 /* AssistantNameplate is always hidden — animation state drives TitledRule via link_to_rule() */
 AssistantNameplate { display: none; }
 HermesApp.density-compact AssistantNameplate   { display: none; }
-HermesApp.density-compact #nameplate-hint-row AssistantNameplate { display: none; }
 HermesApp.density-compact SourcesBar           { display: none; }
 HermesApp.density-compact BrowseMinimap        { display: none; }
 
@@ -879,6 +862,7 @@ ToolPanel.category-web.tool-panel--accent    { border-left: vkey $success 60%; }
 ToolPanel.category-agent.tool-panel--accent  { border-left: vkey $accent 40%; }
 ToolPanel.category-mcp.tool-panel--accent    { border-left: vkey $tool-mcp-accent 60%; }
 ToolPanel.category-vision.tool-panel--accent { border-left: vkey $tool-vision-accent 80%; }
+ToolPanel.category-unknown.tool-panel--accent { border-left: vkey $tool-unknown-accent 60%; }
 ToolPanel.tool-panel--error                  { border-left: vkey $error 80%; }
 /* --completed overrides category accent with success green; must come after category rules */
 ToolPanel.--completed.tool-panel--accent     { border-left: vkey $success 80%; }
@@ -936,16 +920,6 @@ ToolPanel:hover                              { background: $accent 5%; }
 ToolPanel.first-in-turn                      { border-top: solid $accent 30%; }
 /* E1: empty result header — italic + dimmed to distinguish from normal muted status */
 ToolHeader.result-empty                      { color: $text-muted 70%; text-style: italic; }
-/* C1: heavier error banner — covers both static ToolBlock and StreamingToolBlock */
-.error-banner {
-    color: $error;
-    background: $error 10%;
-    border-left: vkey $error 80%;
-    padding: 0 1;
-    height: auto;
-    max-height: 3;
-    overflow: hidden;
-}
 /* B3: cap label hidden by default, shown when --visible class added */
 OmissionBar .--cap-label                     { color: $warning; display: none; }
 OmissionBar .--cap-label.--visible           { display: block; }
@@ -965,7 +939,6 @@ ToolPanel.--minified.tool-panel--error .--focus-hint { display: block; }
 
 /* --- Tool grouping --- */
 /* H1: v2 CSS classes (tool-panel--grouped, group-id-*) removed; v4 ToolGroup widget is the sole path */
-ToolPanel.group-hidden           { display: none; }
 ToolPanel.tool-panel--child-diff { margin-left: 2; }
 
 /* --- MathBlockWidget (math_renderer.py) --- */
@@ -1142,7 +1115,6 @@ ToolPanel.-l3 { background: $accent 8%; }
 /* --- v3-D: InputSection --- */
 InputSection { height: auto; padding: 0 0 0 2; margin-bottom: 1; display: none; }
 InputSection.-has-input { display: block; }
-InputSection > #input-content { padding: 0 0 0 1; color: $text-muted; }
 
 /* --- v3-D: SectionDivider --- */
 SectionDivider { height: 1; color: $text-muted; }

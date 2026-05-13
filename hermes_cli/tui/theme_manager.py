@@ -159,7 +159,6 @@ _NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset({
     "syntax-scheme",
     "tool-header-max-gap",
     "thinking-hue-shift-speed",
-    "tool-glyph-mcp",
 })
 
 # Per-key type coercion map for non-hex component vars.
@@ -170,7 +169,6 @@ _NON_HEX_TYPES: dict[str, Callable[[Any], Any]] = {
     "thinking-hue-shift-speed": float,
     "syntax-theme": str,
     "syntax-scheme": str,
-    "tool-glyph-mcp": str,
 }
 
 
@@ -196,6 +194,7 @@ def validate_skin_payload(
         raise SkinValidationError(
             f"{source}.component_vars: must be a mapping, got {type(cv).__name__}"
         )
+    _GLYPH_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3,8}$")
     for name, value in cv.items():
         if name in _NON_HEX_COMPONENT_VARS:
             expected_ctor = _NON_HEX_TYPES.get(name, str)
@@ -209,6 +208,11 @@ def validate_skin_payload(
             if expected_ctor is str and not value:
                 raise SkinValidationError(
                     f"{source}.component_vars[{name!r}] must be non-empty str"
+                )
+            if expected_ctor is str and isinstance(value, str) and _GLYPH_HEX_RE.match(value):
+                raise SkinValidationError(
+                    f"{source}.component_vars[{name!r}] is a glyph key; "
+                    f"got hex color {value!r} — store the Unicode character directly"
                 )
             continue
         _validate_hex(f"{source}.component_vars.{name}", value)
@@ -388,8 +392,8 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "pane-border-focused":  "#5f87d7",
     "pane-title-fg":        "#888888",
     "pane-divider":         "#2a2a2a",
-    # MCP tool glyph — Nerd Font icon for MCP tools; referenced by tool_category.CategoryDefaults
-    "tool-glyph-mcp":       "󰡨",
+    # Neutral-category tool accent — unknown-category tools get grey gutter accent
+    "tool-unknown-accent":  "#888888",
     # v4 error-kind classification colors (tool_result_parse._ERROR_DISPLAY)
     "error-timeout":        "#f59e0b",
     "error-critical":       "#ef4444",

@@ -90,7 +90,6 @@ def test_category_defaults_all_categories():
     for cat in ToolCategory:
         assert cat in _CATEGORY_DEFAULTS, f"Missing defaults for {cat}"
         d = _CATEGORY_DEFAULTS[cat]
-        assert d.accent_var
         assert d.ascii_fallback
         assert d.default_collapsed_lines > 0
 

@@ -4,6 +4,9 @@ No Textual dependency — only stdlib + optional rich.color.Color.
 """
 from __future__ import annotations
 
+from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS
+_DRAWBRAILLE_FALLBACK: str = _CVARS["drawbraille-canvas-color"]
+
 
 def _hex_to_rgb(h: str) -> tuple[int, int, int]:
     """'#rrggbb' → (r, g, b) integers."""
@@ -54,7 +57,7 @@ def _rich_to_hex(value: str) -> str:
         triplet = RichColor.parse(value).get_truecolor()
         return f"#{triplet.red:02x}{triplet.green:02x}{triplet.blue:02x}"
     except Exception:  # il-ex-1-exempt: rich colour parse failed — fall back to default cyan
-        return "#00d7ff"
+        return _DRAWBRAILLE_FALLBACK
 
 
 def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
@@ -75,9 +78,9 @@ def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
             elif raw:
                 resolved_hex = _rich_to_hex(raw)
             else:
-                resolved_hex = "#00d7ff"
+                resolved_hex = _DRAWBRAILLE_FALLBACK
         except Exception:  # il-ex-1-exempt: app.get_css_variables() unavailable (e.g. test env) — use default
-            resolved_hex = "#00d7ff"
+            resolved_hex = _DRAWBRAILLE_FALLBACK
     else:
         resolved_hex = _rich_to_hex(value)
 

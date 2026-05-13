@@ -43,7 +43,7 @@ _SEMANTIC_MAP: dict[str, tuple[str, ...]] = {
     "fg":         ("foreground", "text"),
     "bg":         ("background", "surface", "panel"),
     "accent":     ("primary", "accent"),
-    "accent-dim": ("primary-darken-2", "primary-darken-3"),
+    "accent-dim": ("primary-darken-3",),
     "success":    ("success",),
     "warning":    ("warning",),
     "error":      ("error",),

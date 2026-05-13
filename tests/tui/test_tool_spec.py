@@ -388,8 +388,8 @@ class TestVisionCategoryP23:
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS, ToolCategory
         assert ToolCategory.VISION in _CATEGORY_DEFAULTS
         defaults = _CATEGORY_DEFAULTS[ToolCategory.VISION]
-        assert defaults.accent_var == "tool-vision-accent"
         assert defaults.ascii_fallback == "V"
+        assert defaults.default_collapsed_lines > 0
 
     def test_view_image_classifies_as_vision(self):
         """view_image and analyze_image must classify as ToolCategory.VISION."""

@@ -1,7 +1,9 @@
-"""Tests for bottom chrome row consolidation (BD-1, BD-2).
+"""Tests for bottom chrome row consolidation (BD-2).
 
-BD-1: AssistantNameplate + HintBar merged into #nameplate-hint-row Horizontal.
 BD-2: SessionBar hidden; session indicator folded into StatusBar; S key opens sessions.
+
+Note: BD-1 (#nameplate-hint-row wrapper) was never implemented; AssistantNameplate and
+HintBar are bare siblings in compose(). The CSS wrapper rules have been removed (SKN-5).
 """
 import inspect
 import textwrap
@@ -15,110 +17,10 @@ import pytest
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _get_app_compose_source() -> str:
-    from hermes_cli.tui.app import HermesApp
-    return inspect.getsource(HermesApp.compose)
-
-
 def _get_tcss() -> str:
     import pathlib
     p = pathlib.Path(__file__).parent.parent.parent / "hermes_cli" / "tui" / "hermes.tcss"
     return p.read_text()
-
-
-# ---------------------------------------------------------------------------
-# TestNameplateHintMerge — BD-1
-# ---------------------------------------------------------------------------
-
-class TestNameplateHintMerge:
-
-    def test_nameplate_hint_row_in_compose(self):
-        """#nameplate-hint-row Horizontal wraps nameplate + hintbar; neither is a bare sibling."""
-        src = _get_app_compose_source()
-        assert 'Horizontal(id="nameplate-hint-row")' in src, (
-            "compose() must contain Horizontal(id='nameplate-hint-row')"
-        )
-        # Both must be indented inside the Horizontal block — they should not appear
-        # at the same indentation as the Horizontal itself.
-        lines = src.splitlines()
-        horizontal_indent = None
-        for line in lines:
-            if 'Horizontal(id="nameplate-hint-row")' in line:
-                horizontal_indent = len(line) - len(line.lstrip())
-                break
-        assert horizontal_indent is not None, "Could not find nameplate-hint-row in compose"
-        # AssistantNameplate must appear at a deeper indent than the Horizontal
-        for line in lines:
-            stripped = line.lstrip()
-            indent = len(line) - len(stripped)
-            if "AssistantNameplate(" in stripped:
-                assert indent > horizontal_indent, (
-                    f"AssistantNameplate indent ({indent}) must be deeper than "
-                    f"Horizontal indent ({horizontal_indent})"
-                )
-            if 'HintBar(' in stripped and 'id="hint-bar"' in stripped:
-                assert indent > horizontal_indent, (
-                    f"HintBar indent ({indent}) must be deeper than Horizontal indent ({horizontal_indent})"
-                )
-
-    def test_nameplate_hint_row_height(self):
-        """#nameplate-hint-row CSS sets height: 1."""
-        tcss = _get_tcss()
-        assert "#nameplate-hint-row" in tcss, "#nameplate-hint-row block missing from hermes.tcss"
-        # Find the block and assert height: 1
-        idx = tcss.index("#nameplate-hint-row")
-        block = tcss[idx: idx + 200]
-        assert "height: 1" in block, "#nameplate-hint-row must have height: 1"
-
-    def test_nameplate_width_pinned(self):
-        """AssistantNameplate inside #nameplate-hint-row has width: 24."""
-        tcss = _get_tcss()
-        assert "#nameplate-hint-row AssistantNameplate" in tcss
-        idx = tcss.index("#nameplate-hint-row AssistantNameplate")
-        block = tcss[idx: idx + 200]
-        assert "width: 24" in block, "#nameplate-hint-row AssistantNameplate must pin width: 24"
-
-    def test_hintbar_takes_remaining_width(self):
-        """HintBar inside #nameplate-hint-row has width: 1fr."""
-        tcss = _get_tcss()
-        assert "#nameplate-hint-row HintBar" in tcss
-        idx = tcss.index("#nameplate-hint-row HintBar")
-        block = tcss[idx: idx + 100]
-        assert "width: 1fr" in block, "#nameplate-hint-row HintBar must have width: 1fr"
-
-    def test_hintbar_render_uses_own_content_width(self):
-        """HintBar.render() reads self.content_size.width (not terminal width)."""
-        from hermes_cli.tui.widgets.status_bar import HintBar
-        src = inspect.getsource(HintBar.render)
-        assert "content_size.width" in src, (
-            "HintBar.render() must use self.content_size.width for variant selection"
-        )
-
-    def test_total_bottom_chrome_height_reduced(self):
-        """compose() wraps nameplate+hintbar in one Horizontal — 1 fewer top-level height:1 widget."""
-        src = _get_app_compose_source()
-        # Before BD-1: both AssistantNameplate and HintBar were bare yields.
-        # After BD-1: only one Horizontal yield at the top level. Verify they are
-        # not both bare yields at the same level (i.e., they're inside with-block).
-        lines = src.splitlines()
-        bare_nameplate = 0
-        bare_hintbar = 0
-        for line in lines:
-            stripped = line.lstrip()
-            indent = len(line) - len(stripped)
-            # A bare yield at compose body level is at exactly 8 spaces indent.
-            # Inside a with-block the indent is 12+.
-            if "yield AssistantNameplate(" in stripped and indent <= 8:
-                bare_nameplate += 1
-            if 'yield HintBar(' in stripped and indent <= 8:
-                bare_hintbar += 1
-        # Both must be zero — they are inside the with Horizontal block
-        assert bare_nameplate == 0, (
-            "AssistantNameplate must be inside Horizontal, not a bare yield in compose()"
-        )
-        assert bare_hintbar == 0, (
-            "HintBar must be inside Horizontal, not a bare yield in compose()"
-        )
 
 
 # ---------------------------------------------------------------------------

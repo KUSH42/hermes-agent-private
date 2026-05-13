@@ -551,12 +551,23 @@ def fill_skin(skin_path: Path, defaults: dict[str, "str | VarSpec"]) -> int:
     return added
 
 
+# --- Exemption lists for _check_drift() ---
+#
+# _PYTHON_ONLY_COMPONENT_VARS  — in COMPONENT_VAR_DEFAULTS; consumed from Python;
+#                                 no $var: declaration in hermes.tcss by design.
+# _INVERSE_ALLOWLIST           — declared as $var: in hermes.tcss; no entry in
+#                                 COMPONENT_VAR_DEFAULTS (layout integers, not colors).
+# _NON_HEX_COMPONENT_VARS      — (in theme_manager.py) in COMPONENT_VAR_DEFAULTS;
+#                                 value is not a hex color; exempt from hex validation.
+
 # Keys in COMPONENT_VAR_DEFAULTS that have no TCSS $var: literal by design.
 # These are injected at runtime via get_css_variables() from COMPONENT_VAR_DEFAULTS
 # but the TCSS declaration is a no-op (SKIN-3 deletes the misleading decls).
 _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "nameplate-idle-color",
     "nameplate-active-color",
+    "completion-empty-bg",      # consumed via Python css.get() only
+    "user-echo-bullet-color",   # consumed via Python css.get() only
 })
 
 # TCSS $var declarations that intentionally have no Python default in
@@ -578,6 +589,34 @@ def _scan_hardcoded_border_hex(path: Path = TCSS_PATH) -> list[str]:
             drifts.append(
                 f"DRIFT: hardcoded hex {m.group(0)!r} in border declaration at {path.name}:{line_no}"
             )
+    return drifts
+
+
+def _scan_default_css_hex(tui_dir: Path = TUI_DIR) -> list[str]:
+    """Return drift strings for hardcoded hex literals in DEFAULT_CSS triple-strings in .py files.
+
+    Only reports bare hex literals (not $var references) on border property lines.
+    """
+    drifts: list[str] = []
+    for py_file in sorted(tui_dir.rglob("*.py")):
+        text = py_file.read_text(encoding="utf-8", errors="replace")
+        for css_block_m in _DEFAULT_CSS_RE.finditer(text):
+            css_block = css_block_m.group(1)
+            # Count line offset to the start of the CSS block in the original file
+            prefix = text[: css_block_m.start(1)]
+            base_line = prefix.count("\n") + 1
+            for rel_no, line in enumerate(css_block.splitlines(), 0):
+                stripped = line.strip()
+                if not re.match(r"border[^:]*:", stripped):
+                    continue
+                rhs = stripped.split(":", 1)[1]
+                for m in _BORDER_HEX_RE.finditer(rhs):
+                    abs_line = base_line + rel_no
+                    rel = py_file.relative_to(tui_dir.parent.parent)
+                    drifts.append(
+                        f"DRIFT: hardcoded hex {m.group(0)!r} in DEFAULT_CSS border at "
+                        f"{rel}:{abs_line}"
+                    )
     return drifts
 
 
@@ -657,6 +696,9 @@ def _check_drift() -> list[str]:
 
     # --- border hex scan (SKIN-H2) ---
     drifts.extend(_scan_hardcoded_border_hex())
+
+    # --- DEFAULT_CSS border hex scan (ILSKIN-1) ---
+    drifts.extend(_scan_default_css_hex())
 
     # --- bundled DESIGN.md component-var drift (SK-M3) ---
     drifts.extend(_check_design_md_drift())
