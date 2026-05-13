@@ -485,6 +485,17 @@ class ThemeManager:
         self._watcher_stop = threading.Event()
         self._watcher_interval_s: float = 1.0
 
+    def _swap_source(self, path: "Path | None") -> None:
+        """THR2-4: atomically rebind _source_path and reset fingerprints.
+
+        Callers on the event loop must go through this setter so the watcher
+        thread never sees a path whose mtime/digest were cached against the
+        previous path.
+        """
+        self._source_path = path
+        self._source_mtime_ns = 0
+        self._source_digest = b""
+
     # ------------------------------------------------------------------
     # Public load API
     # ------------------------------------------------------------------
@@ -596,7 +607,7 @@ class ThemeManager:
         if isinstance(raw_component, dict):
             updated.update({str(k): str(v) for k, v in raw_component.items()})
         self._component_vars = updated
-        self._source_path = None  # dict loads cannot hot-reload
+        self._swap_source(None)  # dict loads cannot hot-reload
 
     def list_skins(self) -> list[str]:
         """Return the available skin names for TUI pickers."""
@@ -630,10 +641,10 @@ class ThemeManager:
             updated_component.update(payload.component_vars)
             self._css_vars = dict(payload.css_vars)
             self._component_vars = updated_component
-            self._source_path = skin_path
+            self._swap_source(skin_path)
             self._source_mtime = skin_path.stat().st_mtime
         else:
-            self._source_path = None
+            self._swap_source(None)
             self._source_mtime = 0.0
 
         self.apply()
@@ -836,5 +847,5 @@ class ThemeManager:
         updated_component.update(component_vars)
         self._css_vars = css_vars
         self._component_vars = updated_component
-        self._source_path = path
+        self._swap_source(path)
         self._source_mtime = path.stat().st_mtime

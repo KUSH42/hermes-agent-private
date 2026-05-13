@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import logging
 import math
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -16,6 +17,30 @@ from rich.style import Style
 from rich.text import Text
 
 _log = logging.getLogger(__name__)
+
+# THR2-11: thread-safety helper — AnimationClock subscribe/unsubscribe must only
+# be called from the event-loop thread (they mutate _subscribers without a lock).
+_event_loop_thread: threading.Thread | None = None
+
+
+def _set_event_loop_thread(t: threading.Thread | None = None) -> None:
+    """Record the event-loop thread so _is_event_loop_thread() can check it.
+
+    Call this from HermesApp.on_mount (event loop thread). If never called,
+    subscribe/unsubscribe asserts are skipped (safe degradation during tests).
+    """
+    global _event_loop_thread
+    _event_loop_thread = t if t is not None else threading.current_thread()
+
+
+def _is_event_loop_thread() -> bool:
+    """Return True if the current thread is the registered event-loop thread.
+
+    Returns True when not yet registered (test/headless environments).
+    """
+    if _event_loop_thread is None:
+        return True
+    return threading.current_thread() is _event_loop_thread
 
 try:
     from hermes_cli.tui._app_utils import _log_lag
@@ -182,7 +207,15 @@ class AnimationClock:
         self._subscriber_failures: dict[int, int] = {}
 
     def subscribe(self, divisor: int, callback: Callable[[], None]) -> _ClockSubscription:
-        """Register *callback* to fire every *divisor* ticks. Returns a stoppable handle."""
+        """Register *callback* to fire every *divisor* ticks. Returns a stoppable handle.
+
+        THR2-11: MUST be called from the event-loop thread — _subscribers is not
+        thread-safe. Use app.call_from_thread(clock.subscribe, ...) from workers.
+        """
+        assert _is_event_loop_thread(), (
+            "AnimationClock.subscribe called from non-event-loop thread; "
+            "use safe_call_from_thread or app.call_from_thread"
+        )
         original = divisor
         divisor = max(1, int(divisor))
         if original != divisor:
@@ -201,6 +234,11 @@ class AnimationClock:
         return _ClockSubscription(self, sub_id)
 
     def unsubscribe(self, sub_id: int) -> None:
+        """THR2-11: MUST be called from the event-loop thread."""
+        assert _is_event_loop_thread(), (
+            "AnimationClock.unsubscribe called from non-event-loop thread; "
+            "use safe_call_from_thread or app.call_from_thread"
+        )
         self._subscribers.pop(sub_id, None)
         self._sub_names.pop(sub_id, None)
         self._subscriber_failures.pop(sub_id, None)

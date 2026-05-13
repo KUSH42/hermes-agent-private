@@ -4240,3 +4240,85 @@ class TestILFLASH1:
         assert not violations, (
             f"ILFLASH-1: flash_* methods not delegating to feedback.flash: {violations}"
         )
+
+
+# ---------------------------------------------------------------------------
+# ILCFT-1: every .call_from_thread(...) inside a @work(thread=True) body must be
+# wrapped in try/except OR invoked via safe_call_from_thread.
+# Exemptions tagged # il-cft-exempt: <reason>.
+# ---------------------------------------------------------------------------
+
+class TestILCFT1Gate:
+    """ILCFT-1 — no bare call_from_thread in @work(thread=True) bodies."""
+
+    _OWNER_PATHS = [
+        "hermes_cli/tui/services/bash_service.py",
+        "hermes_cli/tui/services/sessions.py",
+        "hermes_cli/tui/overlays/_legacy.py",
+        "hermes_cli/tui/emoji_registry.py",
+    ]
+
+    def _check_file(self, rel_path: str) -> list[str]:
+        import ast
+        from pathlib import Path
+
+        root = Path(__file__).parent.parent.parent
+        path = root / rel_path
+        if not path.exists():
+            return []
+
+        src = path.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        tree = ast.parse(src)
+        violations = []
+
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            # Check for @work(thread=True) decorator
+            is_work_thread = False
+            for dec in node.decorator_list:
+                if isinstance(dec, ast.Call):
+                    name = getattr(dec.func, "attr", None) or getattr(dec.func, "id", None)
+                    if name == "work":
+                        for kw in dec.keywords:
+                            if (kw.arg == "thread"
+                                    and isinstance(kw.value, ast.Constant)
+                                    and kw.value.value is True):
+                                is_work_thread = True
+            if not is_work_thread:
+                continue
+
+            # Find .call_from_thread(...) calls in this function
+            for child in ast.walk(node):
+                if not isinstance(child, ast.Call):
+                    continue
+                if not isinstance(child.func, ast.Attribute):
+                    continue
+                if child.func.attr != "call_from_thread":
+                    continue
+                lineno = child.lineno
+                line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
+                if "il-cft-exempt" in line_text:
+                    continue
+                # Check if wrapped in a try block within this function
+                in_try = any(
+                    isinstance(n, ast.Try)
+                    and hasattr(n, "end_lineno")
+                    and n.lineno <= lineno <= n.end_lineno
+                    for n in ast.walk(node)
+                )
+                if not in_try:
+                    violations.append(
+                        f"{rel_path}:{lineno}: bare call_from_thread in {node.name}"
+                    )
+        return violations
+
+    def test_no_bare_call_from_thread_in_owner_files(self):
+        all_violations = []
+        for rel_path in self._OWNER_PATHS:
+            all_violations.extend(self._check_file(rel_path))
+        assert not all_violations, (
+            "ILCFT-1: bare call_from_thread in @work(thread=True) bodies:\n"
+            + "\n".join(f"  {v}" for v in all_violations)
+        )

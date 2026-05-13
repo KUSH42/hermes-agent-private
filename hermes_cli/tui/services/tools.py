@@ -249,6 +249,9 @@ class ToolRenderingService(AppService):
         # PG-1/PG-2: plan sync broker
         from hermes_cli.tui.services.plan_sync import PlanSyncBroker
         self._plan_broker: "Any | None" = PlanSyncBroker(self)
+        # THR2-10: holders of _state_lock MUST NOT call back into _set_view_state.
+        # The lock is NOT reentrant. Watcher callbacks fired from inside the lock
+        # must not trigger further state transitions — doing so causes deadlock.
         self._state_lock = threading.Lock()
 
     # ------------------------------------------------------------------

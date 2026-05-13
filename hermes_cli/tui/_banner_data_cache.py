@@ -66,6 +66,8 @@ def _mtime_fingerprint() -> str:
     return _hashlib.sha1(blob.encode()).hexdigest()[:8]
 
 _refresh_started = threading.Event()
+# THR2-18: stop event lets the daemon thread abort between phases (e.g. on app exit)
+_refresh_stop = threading.Event()
 
 from hermes_cli.tui._env import is_truthy_env
 
@@ -160,6 +162,9 @@ def _do_refresh() -> None:
         except Exception:
             _log.exception("_do_refresh: check_tool_availability failed")
             unavailable_toolsets = []
+        # THR2-18: check stop event between phases so app exit aborts early
+        if _refresh_stop.is_set():
+            return
         try:
             from tools.mcp_tool import get_mcp_status
             mcp_status = get_mcp_status()
@@ -167,12 +172,16 @@ def _do_refresh() -> None:
             # EH-OK: MCP status is cosmetic; cache write continues with empty list
             _log.debug("_do_refresh: get_mcp_status failed", exc_info=True)
             mcp_status = []
+        if _refresh_stop.is_set():
+            return
         try:
             from hermes_cli.banner import get_available_skills
             skills_by_category = get_available_skills()
         except Exception:
             _log.exception("_do_refresh: get_available_skills failed")
             skills_by_category = {}
+        if _refresh_stop.is_set():
+            return
         save_banner_data(unavailable_toolsets, mcp_status, skills_by_category)
         gc_banner_data_cache()
         _completed = True
@@ -206,3 +215,12 @@ def reset_refresh_flag() -> None:
     will spawn a new daemon thread.
     """
     _refresh_started.clear()
+
+
+def stop_refresh() -> None:
+    """THR2-18: signal the daemon thread to abort between phases.
+
+    Safe to call multiple times (idempotent). The thread checks _refresh_stop
+    between the three slow I/O phases in _do_refresh.
+    """
+    _refresh_stop.set()

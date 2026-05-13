@@ -31,6 +31,9 @@ class ClipboardService:
         self._in_flight: threading.Thread | None = None
         self._cancel_evt: threading.Event = threading.Event()
         self._probe_timer: threading.Timer | None = None
+        # THR2-6: guard reassignment of _cancel_evt so cancel_in_flight and _spawn
+        # cannot race between the old event check and the new event assignment
+        self._cancel_lock: threading.Lock = threading.Lock()
 
     def probe(self, on_done: Callable[[bool], None], timeout: float = 8.0) -> None:
         """Check whether clipboard has an image. Dispatches on_done via _dispatch."""
@@ -61,8 +64,10 @@ class ClipboardService:
             # If still alive after 0.1s, log and proceed — it will be reaped as daemon.
             if old_thread.is_alive():
                 _log.debug("ClipboardService: previous probe still running after 0.1s; proceeding")
-        self._cancel_evt = threading.Event()
-        evt = self._cancel_evt
+        # THR2-6: guard reassignment so cancel_in_flight cannot race with new evt creation
+        with self._cancel_lock:
+            self._cancel_evt = threading.Event()
+            evt = self._cancel_evt
         # fired_once ensures exactly one on_done call regardless of race between
         # the worker completing and the timeout timer firing.
         fired_once = threading.Event()

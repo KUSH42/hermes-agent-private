@@ -445,6 +445,8 @@ class ToolGroup(Widget):
         self._group_terminal_at: float | None = None
         # STALL-GC: True once _sweep_abandoned_children has run
         self._group_swept: bool = False
+        # THR2-8: handle for the 2s sweep timer (cancelled on unmount via explicit stop)
+        self._sweep_timer: object | None = None
 
     def compose(self) -> ComposeResult:
         header = GroupHeader()
@@ -689,7 +691,8 @@ class ToolGroup(Widget):
             # GHF-H1 + STALL-GC-H1/H2: capture terminal timestamp; schedule abandonment sweep
             if self._group_state in _TERMINAL_GROUP_STATES and self._group_terminal_at is None:
                 self._group_terminal_at = time.monotonic()
-                self.set_timer(2.0, self._sweep_abandoned_children)
+                # THR2-8: store handle so ManagedTimerMixin (or explicit stop) can cancel
+                self._sweep_timer = self.set_timer(2.0, self._sweep_abandoned_children)
             self.recompute_aggregate()
             # Reflect terminal group state on the ToolGroup widget via CSS classes
             try:
@@ -702,6 +705,9 @@ class ToolGroup(Widget):
 
     def _sweep_abandoned_children(self) -> None:
         """Fire 2s after group-terminal: mark non-completed children as abandoned (STALL-GC-H2)."""
+        # THR2-8: bail early if widget was unmounted before timer fired
+        if not self.is_mounted:
+            return
         if self._group_swept:
             return
         self._group_swept = True
@@ -723,6 +729,15 @@ class ToolGroup(Widget):
                 "ToolGroup._sweep_abandoned_children failed (group_id=%s)", self._group_id
             )
         self._sweep_coalesce_run()
+
+    def on_unmount(self) -> None:
+        """THR2-8: stop the sweep timer if it hasn't fired yet."""
+        if self._sweep_timer is not None:
+            try:
+                self._sweep_timer.stop()
+            except Exception:  # il-ex-1-exempt: best-effort timer cancel
+                pass
+            self._sweep_timer = None
 
     def on_streaming_tool_block_stall_level_changed(self, _: object) -> None:
         """STALL-CO-1: bubble from StreamingToolBlock → coalesce stalled siblings."""

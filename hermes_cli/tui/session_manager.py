@@ -223,22 +223,30 @@ class SessionManager:
 class _NotifyListener:
     """Daemon thread that listens on a UNIX socket for cross-session notifications.
 
-    Calls on_event(event_dict) on receipt. Socket is created fresh on start(),
-    closed on stop(). Messages are newline-delimited JSON.
+    THR2-12: when *app* is provided, ``on_event`` is treated as an event-loop
+    callback and marshalled via ``safe_call_from_thread`` — callers do not need
+    to wrap it themselves. When *app* is ``None``, ``on_event`` is called
+    directly (original contract; caller owns marshalling).
 
-    Threading contract: ``on_event`` is invoked from a worker thread. Callers
-    MUST marshal any UI mutation via ``app.call_from_thread(...)`` — do NOT
-    touch widget state directly. Direct mutation is a Textual contract
-    violation and will silently corrupt the UI under load.
+    Threading contract (app=None, legacy): ``on_event`` is invoked from a
+    worker thread. Callers MUST marshal any UI mutation via
+    ``app.call_from_thread(...)`` — do NOT touch widget state directly.
     """
 
     def __init__(
         self,
         socket_path: str,
-        on_event: Callable[[dict], None],  # invoked off-thread, see docstring
+        on_event: Callable[[dict], None],
+        app: object | None = None,  # THR2-12: if set, wraps on_event via safe_call_from_thread
     ) -> None:
         self._socket_path = socket_path
-        self._on_event = on_event
+        if app is not None:
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _fn = on_event
+            _a = app
+            self._on_event: Callable[[dict], None] = lambda ev: _scft(_a, _fn, ev)
+        else:
+            self._on_event = on_event
         self._thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
         self._sock: Optional[socket.socket] = None

@@ -79,8 +79,9 @@ class SessionsService(AppService):
                 sock_path = str(
                     _Path(session_dir) / self.app._own_session_id / "notify.sock"
                 )
+                # THR2-12: pass app= so _NotifyListener marshals via safe_call_from_thread
                 self.app._notify_listener = _NotifyListener(
-                    sock_path, self._on_session_notify_event
+                    sock_path, self.handle_session_event, app=self.app
                 )
                 self.app._notify_listener.start()
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore

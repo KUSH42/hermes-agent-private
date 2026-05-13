@@ -231,7 +231,11 @@ class MpvPoller:
         self._stop_event.set()
         if self._thread is not None:
             self._thread.join(timeout=0.5)
-            # Do not raise on timeout — thread is daemon and will be reaped at process exit.
+            # THR2-13: log if thread did not exit within the timeout
+            if self._thread.is_alive():
+                logger.warning(
+                    "MpvPoller.stop: poll thread did not exit within 0.5s; leaking as daemon"
+                )
             self._thread = None
 
     def _poll_once(self) -> bool:

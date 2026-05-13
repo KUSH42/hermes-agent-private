@@ -240,7 +240,8 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         except Exception:
             _log.warning("_load_sessions: session DB read failed", exc_info=True)
             sessions = []
-        self.app.call_from_thread(self._render_rows, sessions)
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+        _scft(self.app, self._render_rows, sessions)
 
     def _build_column_header(self, title_width: int) -> str:
         return (
@@ -448,7 +449,8 @@ class SessionOverlay(ModalOverlayMixin, Widget):
             # deleted=False treated as success — row already removed from UI
         except Exception:
             _log.exception("delete_session failed for %s", session_id)
-            self.app.call_from_thread(self._after_delete_failure, session, original_idx)
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _scft(self.app, self._after_delete_failure, session, original_idx)
 
     def _after_delete_failure(self, session: dict, idx: int) -> None:
         if not self.is_mounted:

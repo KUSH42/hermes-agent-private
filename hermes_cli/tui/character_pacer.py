@@ -4,6 +4,7 @@ from __future__ import annotations
 import collections
 import logging
 import time
+import weakref
 from typing import Callable
 
 _log = logging.getLogger(__name__)
@@ -34,7 +35,13 @@ class CharacterPacer:
         else:
             self._cps = 0
         self._on_reveal = on_reveal
-        self._app = app
+        # THR2-16: store app as weakref.proxy so CharacterPacer doesn't prevent
+        # owner GC. Falls back to a strong ref if app is not weakly referenceable.
+        try:
+            self._app = weakref.proxy(app) if app is not None else None
+        except TypeError:
+            # Not all objects support weak references (e.g. MagicMock in tests)
+            self._app = app
         self._clock = clock if clock is not None else time.monotonic
         self._buf: collections.deque[str] = collections.deque()
         self._timer = None
@@ -90,15 +97,20 @@ class CharacterPacer:
             self._timer = None
 
     def _start_timer(self) -> None:
-        app = self._app
-        if app is None:
-            if not self._warned_no_app:
-                _log.warning(
-                    "CharacterPacer: no app provided — pacing disabled, buffer will grow unbounded"
-                )
-                self._warned_no_app = True
-            return
-        self._timer = app.set_interval(1 / 60, self._tick)
+        try:
+            app = self._app
+            if app is None:
+                if not self._warned_no_app:
+                    _log.warning(
+                        "CharacterPacer: no app provided — pacing disabled, buffer will grow unbounded"
+                    )
+                    self._warned_no_app = True
+                return
+            self._timer = app.set_interval(1 / 60, self._tick)
+        except ReferenceError:
+            # THR2-16: weakref.proxy expired — owner was GC'd; stop pacing
+            _log.debug("CharacterPacer._start_timer: app weakref expired; stopping pacer")
+            self._app = None
 
     def _tick(self) -> None:
         """Timer callback — emit chars due at the configured cps rate."""

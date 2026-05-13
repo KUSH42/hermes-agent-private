@@ -378,18 +378,24 @@ class BodyPane(Widget):
             cls_result = dataclasses.replace(renderer.cls_result, confidence=0.0)
             widget = FallbackRenderer(renderer.payload, cls_result).build_widget(density=tier, clamp_rows=clamp)
         # Do NOT clear _slow_worker_active here — _swap_in_real_widget owns that flag.
-        if not self.is_mounted:
-            _log.debug("_render_in_worker: BodyPane unmounted before call_from_thread; skipping")
-            self._slow_worker_active = False  # reset flag since _swap_in_real_widget won't run
-            return
+        # THR2-5: always marshal; _swap_in_real_widget re-checks is_mounted on the event loop.
         self._do_swap_from_thread(widget)
 
     def _do_swap_from_thread(self, widget: "Widget") -> None:
-        """Marshal widget swap to event loop. Called from @work thread."""
+        """Marshal widget swap to event loop. Called from @work thread.
+
+        THR2-5: uses safe_call_from_thread; if app is shut down the call is
+        silently dropped, so we reset _slow_worker_active here since
+        _swap_in_real_widget won't run to clear it.
+        """
+        app = getattr(self, "app", None)
+        if app is None:
+            self._slow_worker_active = False
+            return
         try:
-            self.app.call_from_thread(self._swap_in_real_widget, widget)
+            app.call_from_thread(self._swap_in_real_widget, widget)
         except RuntimeError:
-            # Expected during shutdown when event loop is gone.
+            # Expected during shutdown — event loop is gone.
             _log.debug("_do_swap_from_thread: call_from_thread rejected (shutdown race); resetting flag")
             self._slow_worker_active = False
         except Exception:

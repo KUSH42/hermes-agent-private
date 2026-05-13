@@ -314,8 +314,10 @@ def _build_animated_emoji_widget() -> "type":
     from textual.widget import Widget
     from textual.app import ComposeResult
     from textual import work
+    from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
+    from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 
-    class _AnimatedEmojiWidget(Widget):
+    class _AnimatedEmojiWidget(ManagedTimerMixin, Widget):
         """Cycles through GIF frames at the GIF's native frame rate."""
 
         DEFAULT_CSS = """
@@ -357,9 +359,13 @@ def _build_animated_emoji_widget() -> "type":
                 # frames/delays remain whatever was decoded so far; fall through
             self._frames = frames
             self._delays = delays
-            self.app.call_from_thread(self._start_animation)
+            # THR2-2: use safe_call_from_thread to handle shutdown RuntimeError
+            safe_call_from_thread(self.app, self._start_animation)
 
         def _start_animation(self) -> None:
+            # THR2-2: guard against arriving after widget unmount
+            if not self.is_mounted:
+                return
             from hermes_cli.tui.kitty_graphics import get_caps, GraphicsCap
             cap = get_caps()
             if not self._frames or len(self._frames) <= 1 or cap in (GraphicsCap.HALFBLOCK, GraphicsCap.NONE):
@@ -369,14 +375,19 @@ def _build_animated_emoji_widget() -> "type":
             if self._img is not None:
                 self._img.image = self._frames[0]
             if len(self._frames) > 1:
-                self.set_timer(self._delays[0], self._advance_frame)
+                # THR2-1: register timer so ManagedTimerMixin stops it on unmount
+                self._register_timer(self.set_timer(self._delays[0], self._advance_frame))
 
         def _advance_frame(self) -> None:
+            # THR2-1: stop self-perpetuating chain if widget was unmounted
+            if not self.is_mounted:
+                return
             self._current_frame = (self._current_frame + 1) % max(len(self._frames), 1)
             if self._img is not None and self._frames:
                 self._img.image = self._frames[self._current_frame]
             delay = self._delays[self._current_frame] if self._delays else 0.1
-            self.set_timer(delay, self._advance_frame)
+            # THR2-1: register each perpetuating timer so the mixin tracks it
+            self._register_timer(self.set_timer(delay, self._advance_frame))
 
     _AnimatedEmojiWidget.__name__ = "AnimatedEmojiWidget"
     _AnimatedEmojiWidget.__qualname__ = "AnimatedEmojiWidget"

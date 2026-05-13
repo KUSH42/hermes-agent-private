@@ -98,6 +98,21 @@ class BashOutputBlock(Static):
             except Exception:
                 _log.debug("push_line: line append failed", exc_info=True)
 
+    def push_lines(self, lines: list) -> None:
+        """Append multiple output lines in one Rich write. Called on event loop.
+
+        THR2-3: coalesced batch endpoint — avoids per-line event-loop round-trips
+        under high-volume output (find /, large logs, etc.).
+        """
+        if self._body is None or not lines:
+            return
+        try:
+            from rich.text import Text
+            combined = Text("\n").join(Text.from_ansi(line) for line in lines)
+            self._body.write(combined)
+        except Exception:
+            _log.debug("push_lines: batch append failed", exc_info=True)
+
     def mark_done(self, exit_code: int, elapsed_s: float) -> None:
         """Transition to completed state. Called on event loop via call_from_thread."""
         if self._elapsed_timer is not None:

@@ -10,6 +10,7 @@ import time as _time
 from typing import TYPE_CHECKING
 
 from .base import AppService
+from ._thread_utils import safe_call_from_thread
 
 _log = logging.getLogger(__name__)
 
@@ -19,6 +20,10 @@ if TYPE_CHECKING:
 # CWD-2b: sentinel printed by the shell wrapper after every command to report
 # the final working directory. Chosen to be long/unique — collision negligible.
 _CWD_SENTINEL = "HERMES_CWD_8f7e2a1b="
+
+# THR2-3: coalescing constants — batch up to 32 lines OR flush every 40ms
+_BATCH_LINES = 32
+_BATCH_FLUSH_MS = 40
 
 
 class BashService(AppService):
@@ -91,30 +96,35 @@ class BashService(AppService):
                     cwd=self._bash_cwd,      # CWD-2c: persistent CWD
                 )
                 # CWD-2d: strip the sentinel line from display; capture the CWD it carries
+                # THR2-3: coalesce lines into batches to avoid event-loop flood
+                _batch: list[str] = []
+                _last_flush = _time.monotonic()
                 for line in self._proc.stdout:
                     raw = line.rstrip("\n")
                     if raw.startswith(_CWD_SENTINEL):
                         _extracted_cwd = raw[len(_CWD_SENTINEL):]
                         continue  # do NOT push sentinel to display
-                    self.app.call_from_thread(block.push_line, raw)
+                    _batch.append(raw)
+                    _now = _time.monotonic()
+                    if len(_batch) >= _BATCH_LINES or (_now - _last_flush) * 1000 >= _BATCH_FLUSH_MS:
+                        safe_call_from_thread(self.app, block.push_lines, list(_batch))
+                        _batch = []
+                        _last_flush = _now
+                if _batch:
+                    safe_call_from_thread(self.app, block.push_lines, _batch)
                 self._proc.wait()
                 exit_code = self._proc.returncode
             except FileNotFoundError:  # il-ex-1-exempt: swallow
-                self.app.call_from_thread(block.push_line, "[error] sh not found")
+                safe_call_from_thread(self.app, block.push_lines, ["[error] sh not found"])
             except Exception as exc:
                 _log.debug("BashService._exec_sync: unexpected error: %s", exc, exc_info=True)
-                self.app.call_from_thread(block.push_line, f"[error] {exc}")
+                safe_call_from_thread(self.app, block.push_lines, [f"[error] {exc}"])
             finally:
                 self._proc = None
 
             elapsed = _time.monotonic() - start
             # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
-            try:
-                self.app.call_from_thread(
-                    self._finalize, block, exit_code, elapsed, _extracted_cwd
-                )
-            except Exception:
-                _log.exception("BashService._exec_sync: call_from_thread(_finalize) failed")
+            safe_call_from_thread(self.app, self._finalize, block, exit_code, elapsed, _extracted_cwd)
         finally:
             self._running = False
 

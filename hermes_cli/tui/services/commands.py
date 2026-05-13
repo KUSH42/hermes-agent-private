@@ -46,6 +46,17 @@ class CommandsService(AppService):
 
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
+        # THR2-7: track preview-revert timers so teardown() can cancel them
+        self._revert_timers: list[Any] = []
+
+    def teardown(self) -> None:
+        """Cancel any active revert timers on service teardown."""
+        for _t in self._revert_timers:
+            try:
+                _t.stop()
+            except Exception:  # il-ex-1-exempt: best-effort timer cancel
+                pass
+        self._revert_timers = []
 
     def handle_tui_command(self, text: str) -> bool:
         """Intercept TUI-specific slash commands before agent sees them.
@@ -463,7 +474,8 @@ class CommandsService(AppService):
                     ov.animation = _overlay_config().animation
                     app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
-                app.set_timer(10.0, _revert_sdf)
+                # THR2-7: register so teardown() can cancel
+                self._revert_timers.append(app.set_timer(10.0, _revert_sdf))
             except NoMatches:  # il-ex-1-exempt: swallow
                 # Overlay not mounted; config already persisted — silent skip is correct
                 pass
@@ -689,7 +701,8 @@ class CommandsService(AppService):
             def _revert_engine() -> None:
                 app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
-            app.set_timer(preview_dur, _revert_engine)
+            # THR2-7: register so teardown() can cancel
+            self._revert_timers.append(app.set_timer(preview_dur, _revert_engine))
         except NoMatches:  # il-ex-1-exempt: swallow
             # DrawbrailleOverlay not mounted; preview skipped — correct
             pass
