@@ -471,38 +471,42 @@ class DrawbrailleOverlay(Static):
     life_seed:       reactive[str]   = reactive("gosper")
     depth_cues:      reactive[bool]  = reactive(True)
 
-    _anim_handle: "_ClockSubscription | Timer | None" = None
-    _anim_params: "AnimParams | None" = None
-    _auto_hide_handle: "Timer | None" = None
-    _cfg: "DrawbrailleOverlayCfg | None" = None  # last cfg passed to show()
-    # v2 heat / adaptive
-    _heat: float = 0.0
-    _heat_target: float = 0.0
-    _token_count_last: int = 0
-    # Phase A — signal enrichment
-    _error_hold_frames: int = 0
-    _waiting: bool = False
-    # Phase B — phase-aware carousel
-    _current_phase: str = "thinking"
-    _carousel_key: str = ""   # tracks carousel engine key (NOT _current_engine_key)
-    # Phase C — multi-tool burst + completion ceremony
-    _burst_counter: int = 0
-    _burst_decay_ticks: int = 0
-    _completion_burst_frames: int = 0
-    # Phase D — ambient idle
-    _visibility_state: str = "hidden"   # "hidden" | "active" | "ambient"
-    # D2 — mouse drag fields
-    _dragging: bool = False
-    _drag_base_ox: int = 0
-    _drag_base_oy: int = 0
-    _drag_start_sx: int = 0
-    _drag_start_sy: int = 0
-
-    # WRK-7 — engine failsafe
-    _engine_failure_count: int = 0
-    _failsafe_disable: bool = False
-
     # ── lifecycle ──────────────────────────────────────────────────────────
+
+    def __init__(self, **kwargs: object) -> None:
+        super().__init__(**kwargs)
+        # WID2-19: scalar state moved from class body to __init__ (per-instance, not shared)
+        self._anim_handle: "_ClockSubscription | Timer | None" = None
+        self._anim_params: "AnimParams | None" = None
+        self._auto_hide_handle: "Timer | None" = None
+        self._cfg: "DrawbrailleOverlayCfg | None" = None
+        # v2 heat / adaptive
+        self._heat: float = 0.0
+        self._heat_target: float = 0.0
+        self._token_count_last: int = 0
+        # Phase A — signal enrichment
+        self._error_hold_frames: int = 0
+        self._waiting: bool = False
+        # Phase B — phase-aware carousel
+        self._current_phase: str = "thinking"
+        self._carousel_key: str = ""
+        # Phase C — multi-tool burst + completion ceremony
+        self._burst_counter: int = 0
+        self._burst_decay_ticks: int = 0
+        self._completion_burst_frames: int = 0
+        # Phase D — ambient idle
+        self._visibility_state: str = "hidden"
+        # D2 — mouse drag fields
+        self._dragging: bool = False
+        self._drag_base_ox: int = 0
+        self._drag_base_oy: int = 0
+        self._drag_start_sx: int = 0
+        self._drag_start_sy: int = 0
+        # WRK-7 — engine failsafe
+        self._engine_failure_count: int = 0
+        self._failsafe_disable: bool = False
+
+    # ── lazy accessors ──────────────────────────────────────────────────────
 
     def _ensure_orchestrator(self) -> None:
         """Create orchestrator lazily if on_mount was not called (e.g. in tests)."""

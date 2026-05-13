@@ -109,13 +109,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         Binding("alt+down",     "jump_turn_next_from_composer", "", show=False, priority=True),
     ]
 
-    @property
-    def can_focus(self) -> bool:  # type: ignore[override]
-        """Deny focus when a focus-capturing modal overlay is active."""
-        try:
-            return not self.app.has_focus_capturing_modal()
-        except AttributeError:  # il-ex-1-exempt: swallow
-            return True  # app not yet attached (pre-mount) — allow
+    can_focus = True  # WID2-7: class attr; on_focus redirect below handles modal gating
 
     def on_focus(self, event: events.Focus) -> None:
         try:
@@ -129,6 +123,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     top.focus()
                 except Exception:
                     _log.debug("on_focus: modal focus redirect failed", exc_info=True)
+            event.stop()  # WID2-20: stop propagation after redirect
         except AttributeError:  # il-ex-1-exempt: swallow
             pass  # pre-mount — no app yet, nothing to redirect to
 
@@ -579,14 +574,16 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if self._rev_mode:
                 self._exit_rev_search()
                 return
+            # WID2-6: dismiss completion overlay before generic modal pipeline so
+            # stale modals on the stack don't misroute the escape.
+            if self._completion_overlay_visible():
+                self._resolve_assist(AssistKind.NONE)
+                return
             try:
                 if self.app.dismiss_top_modal():
                     return
             except Exception:  # il-ex-1-exempt: dismiss_top_modal absent in tests — proceed to next escape handler
                 pass
-            if self._completion_overlay_visible():
-                self._resolve_assist(AssistKind.NONE)
-                return
             try:
                 self.app.on_key(event)
             except Exception:  # il-ex-1-exempt: app.on_key unavailable — escape not forwarded to app

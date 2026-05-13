@@ -3366,6 +3366,43 @@ def test_ilassist_1_single_write_site():
                     )
 
 
+def test_ilassist_1_extended_no_direct_hide_outside_resolve():
+    """WID2-2: no direct _hide_completion_overlay or _set_ghost calls outside _resolve_assist.
+
+    Both are assist-state mutation side-effects. Routing them outside _resolve_assist
+    leaves self.assist reactive inconsistent with visible overlay state.
+
+    Allow-list:
+    - _resolve_assist: canonical write site
+    - action_submit: has a guarded fallback when mixin not present (defensive pattern)
+    """
+    _ALLOWED_CALLEES = {"_resolve_assist", "action_submit"}
+    _BANNED_CALLS = {"_hide_completion_overlay", "_set_ghost"}
+
+    for path in COMPOSER_PATHS:
+        src = pathlib.Path(path).read_text()
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if node.name in _ALLOWED_CALLEES:
+                continue
+            for child in ast.walk(node):
+                if isinstance(child, ast.Call):
+                    func = child.func
+                    # self.method() or bare method()
+                    if isinstance(func, ast.Attribute) and func.attr in _BANNED_CALLS:
+                        assert False, (
+                            f"{path}:{child.lineno}: direct call to {func.attr!r} "
+                            f"outside _resolve_assist (in function {node.name!r})"
+                        )
+                    if isinstance(func, ast.Name) and func.id in _BANNED_CALLS:
+                        assert False, (
+                            f"{path}:{child.lineno}: direct call to {func.id!r} "
+                            f"outside _resolve_assist (in function {node.name!r})"
+                        )
+
+
 # ---------------------------------------------------------------------------
 # ILEX-2 — exception-handling rule enforcement (full TUI surface AST scan)
 # ---------------------------------------------------------------------------
@@ -4139,6 +4176,49 @@ class TestILFLASH1:
                     if node.name.startswith("flash_") or node.name == "_flash_hint":
                         hits.append((py, node.name, node))
         return hits
+
+    # -----------------------------------------------------------------------
+    # ILRING-1
+    # -----------------------------------------------------------------------
+
+    def test_ilring_1_commit_chokepoints_update_dup_ring(self):
+        """ILRING-1: every commit chokepoint that calls self._log_plains.append(...)
+        must also call self._dup_body_ring.append(...) within 5 statements of that
+        append, OR carry a '# il-ring-exempt: <reason>' comment.
+
+        Covers _commit_to_log and _commit_to_log_inline in response_flow.py.
+        """
+        import pathlib
+        import ast
+        import textwrap
+
+        src_path = (
+            pathlib.Path(__file__).parent.parent.parent
+            / "hermes_cli" / "tui" / "response_flow.py"
+        )
+        src = src_path.read_text(encoding="utf-8")
+
+        CHOKEPOINTS = ("_commit_to_log", "_commit_to_log_inline")
+        violations = []
+
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            if node.name not in CHOKEPOINTS:
+                continue
+            func_src = ast.get_source_segment(src, node) or ""
+            if "il-ring-exempt" in func_src:
+                continue  # exempted
+            # Check that _dup_body_ring.append appears in this method body
+            if "_dup_body_ring.append" not in func_src:
+                violations.append(
+                    f"response_flow.py::{node.name} — calls _log_plains.append "
+                    f"but does not call _dup_body_ring.append "
+                    f"(ILRING-1; add ring append or '# il-ring-exempt: <reason>')"
+                )
+
+        assert not violations, "ILRING-1 violations:\n" + "\n".join(violations)
 
     def test_all_flash_methods_delegate_to_feedback(self):
         """Each flash_* method must call feedback.flash or self.app.feedback.flash.

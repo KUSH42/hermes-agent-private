@@ -10,6 +10,7 @@ from textual.widgets import Static
 
 _log = logging.getLogger(__name__)
 
+from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
 from hermes_cli.tui.resize_utils import THRESHOLD_MIN_HEIGHT, THRESHOLD_ULTRA_NARROW
 
 
@@ -54,16 +55,21 @@ class MinSizeBox(Widget):
             _log.debug("MinSizeBox.update_size: widget update failed", exc_info=True)
 
 
-class MinSizeBackdrop(Widget):
+class MinSizeBackdrop(ModalOverlayMixin, Widget):
     """Full-screen overlay shown when terminal falls below the minimum viable size.
 
     Mounts on Screen.overlay layer so it covers all content.  ``can_focus=False``
     so keyboard events pass through to the underlying app — the user can still
     resize back without being trapped.
+
+    WID2-1: participates in ModalOverlayMixin contract with _push_modal_on_mount=False
+    so that push/pop remains manual (only when window is too small), while on_unmount
+    from the mixin handles pop_modal automatically when the widget is removed.
     """
 
     can_focus = False
     ALLOW_MAXIMIZE = False
+    _push_modal_on_mount: bool = False  # manual push in _evaluate_min_size_overlay
 
     DEFAULT_CSS = """
     MinSizeBackdrop {
@@ -81,6 +87,9 @@ class MinSizeBackdrop(Widget):
 
     def compose(self) -> ComposeResult:
         yield self._box
+
+    def dismiss_overlay(self) -> None:
+        pass  # removal controlled by _evaluate_min_size_overlay, not Esc
 
     def update_size(self, w: int, h: int) -> None:
         self._box.update_size(w, h)

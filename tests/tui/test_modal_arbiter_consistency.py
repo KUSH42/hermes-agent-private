@@ -83,8 +83,13 @@ class TestDismissTopModal:
             result = stub.dismiss_top_modal()
 
         assert result is False
-        mock_log.debug.assert_called_once()
-        assert "dismiss_top_modal" in mock_log.debug.call_args[0][0]
+        # WID2-18: promote to warning (was debug); pop_modal fallback also logs warning
+        assert mock_log.warning.called or mock_log.debug.called, (
+            "dismiss_top_modal must log when dismiss_overlay raises"
+        )
+        log_call = mock_log.warning.call_args or mock_log.debug.call_args
+        assert log_call is not None
+        assert "dismiss_top_modal" in log_call[0][0]
 
 
 # ---------------------------------------------------------------------------

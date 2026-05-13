@@ -386,4 +386,4 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
 
     def action_dismiss_picker(self) -> None:
         """Esc: dismiss without dispatch; input retains whatever fragment it had."""
-        self.dismiss()
+        self.dismiss_overlay()  # WID2-9: delegate to mixin entry point

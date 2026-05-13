@@ -234,14 +234,16 @@ def _get_math_renderer() -> "MathRenderer":
 # §5.11.1 ANSI literal replacement
 # ---------------------------------------------------------------------------
 
-_LITERAL_ANSI_RE = re.compile(r"\\x1b\[[0-9;?]*[a-zA-Z]")
+_LITERAL_ANSI_RE = re.compile(r"(?:\\x1b|\\033|\\u001b)\[[0-9;?]*[a-zA-Z]")
 
-# ISPD-1: trailing isolated-emoji-grapheme(s) normaliser
-# STR-12: character class includes U+200D (ZWJ) and U+FE0F (variation selector-16)
-# so that modifier codepoints within ZWJ sequences and text-vs-emoji selectors are consumed.
-_TRAILING_EMOJI_RE = re.compile(
-    r"(?:\s*[\U0001F300-\U0001FAFF☀-➿‍️])+\s*$"
-)
+# ISPD-1: trailing isolated-emoji-grapheme(s) normaliser.
+# STR2-3: narrowed from blanket ☀-➿ (U+2600..U+27BF) which incorrectly matched
+# arrows (← → ↑ ↓) and checkmarks (✓ ✗). New pattern uses an explicit allowlist
+# of decorative emoji codepoints, with ZWJ/FE0F anchored to a base rather than
+# floating as standalone graphemes.
+_EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"
+_EMOJI_MOD = r"[‍️]"
+_TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
 
 
 def _normalise_trailing_emoji(s: str) -> str:
@@ -249,10 +251,9 @@ def _normalise_trailing_emoji(s: str) -> str:
 
 
 # CSDP-1: stray role-avatar glyph prefix sanitiser
+# STR2-3: narrowed to same _EMOJI_BASE allowlist as _TRAILING_EMOJI_RE.
 _SECTION_TITLE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 \-—:'\"().]{3,}$")
-_STRAY_ROLE_GLYPH_RE = re.compile(
-    r"^([\U0001F300-\U0001FAFF☀-➿])\s(?=[A-Z0-9])"
-)
+_STRAY_ROLE_GLYPH_RE = re.compile(rf"^({_EMOJI_BASE})\s(?=[A-Z0-9])")
 
 # CSDP-2: bounded ring for cross-section dup detection
 _DUP_BODY_RING_SIZE = 8
@@ -619,6 +620,11 @@ class _DimRichLogProxy:
         self._log.write_inline(wrapped)
         self._plain_list.append("".join(plain_parts))
 
+    def clear(self) -> None:
+        """STR2-23: clear the backing log AND reset _plain_list so copy buffer stays consistent."""
+        self._log.clear()
+        self._plain_list.clear()
+
     def __getattr__(self, name: str):
         return getattr(self._log, name)
 
@@ -778,6 +784,7 @@ class ResponseFlowEngine:
         self._partial: str = ""
         self._detached: bool = False
         self._emoji_mounts: int = 0
+        self._last_prose_plain: "str | None" = None  # STR2-15: canonical init (was getattr-guarded)
         self._cite_entries: dict[int, tuple[str, str]] = {}
         self._cite_order: list[int] = []
         self._citations_enabled: bool = True
@@ -931,6 +938,10 @@ class ResponseFlowEngine:
         self._log_plains.append(plain)
         self._logical_index += 1
         self._last_prose_idx = None  # cleared here; _write_prose sets it for non-blank prose
+        # STR2-13 / ILRING-1: mirror _commit_to_log_inline's ring append so both
+        # commit chokepoints update _dup_body_ring at the same logical point.
+        if len(plain) >= _DUP_BODY_MIN_LEN:
+            self._dup_body_ring.append(_normalise_trailing_emoji(plain))
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -955,7 +966,20 @@ class ResponseFlowEngine:
             norm_incoming = _normalise_trailing_emoji(plain)
             if (norm_last != last or norm_incoming != plain) and norm_last == norm_incoming:
                 if len(plain) > len(last):
-                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                    # STR2-2: never rewrite a prev line that carries ImageSpans.
+                    # _apply_write_to_log replays via write_with_source and would
+                    # destroy ImageSpans on the previous entry.
+                    from hermes_cli.tui.inline_prose import ImageSpan  # noqa: PLC0415
+                    prev_has_image = any(
+                        isinstance(s, ImageSpan)
+                        for s in getattr(self._log_texts[-1], "_spans", [])
+                    )
+                    if not prev_has_image:
+                        self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                    else:
+                        _log.debug(
+                            "STR2-2: ISPD-1 (inline) rewrite skipped — prev entry has ImageSpan"
+                        )
                 _log.debug(
                     "ISPD-1 (inline): trailing-emoji dup; len_last=%d len_new=%d",
                     len(last), len(plain),
@@ -1149,13 +1173,19 @@ class ResponseFlowEngine:
             self._commit_prose_line(inline_ansi, plain)
 
     def _get_prose_width(self) -> int:
-        """Return current prose log column width for pre-wrap calculations."""
+        """Return current prose log column width for pre-wrap calculations.
+
+        STR2-7: delegates to the module-level _resolve_log_width() cascade
+        (scrollable_content_region → size → app.size − 6) so fallback logic is
+        consistent with _make_rule(). The bare except is il-ex-1-exempt because
+        widget geometry is unavailable before layout; the fallback is a safe default.
+        """
+        log = getattr(self._prose_log, "_log", self._prose_log)  # unwrap _DimRichLogProxy
         try:
-            log = getattr(self._prose_log, "_log", self._prose_log)  # unwrap _DimRichLogProxy
-            w = log.scrollable_content_region.width
+            w = _resolve_log_width(log)
             if w > 0:
                 return w
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: pre-layout; geometry unavailable
             pass
         return _LIST_WRAP_WIDTH
 
@@ -1205,6 +1235,7 @@ class ResponseFlowEngine:
             self._reset_fence_state()
             self._active_block = None
             self._state = "NORMAL"  # STR-11: prevent stale state visible to _clear_partial_preview
+            self._partial = ""  # STR2-16: discard stale partial so next feed doesn't replay it
 
     def _clear_partial_preview(self) -> None:
         if self._state in ("IN_CODE", "IN_INDENTED_CODE"):
@@ -1441,7 +1472,12 @@ class ResponseFlowEngine:
                 )
         self._state = "NORMAL"
         self._active_block = None
-        self._prev_raw = ""   # clear so indented-code blank-line gate works on next NORMAL line
+        # STR2-6: _prev_raw is cleared here so the blank-line gate for IN_INDENTED_CODE
+        # detection (which checks _prev_raw == "" to decide if the prior line was blank)
+        # sees a clean slate when NORMAL classification runs on the next line.
+        # This is NOT the _skip_next_prev_raw_update sentinel from the spec — the existing
+        # try/finally in process_line handles prev_raw ordering correctly.
+        self._prev_raw = ""
         return False  # caller falls through to NORMAL classification + prose
 
     def _dispatch_non_normal_state(self, raw: str) -> bool:
@@ -1516,8 +1552,18 @@ class ResponseFlowEngine:
         return self._handle_unknown_state(raw)
 
     def _dispatch_prose(self, raw: str, intro_candidate: bool) -> None:
-        """Render raw as prose through StreamingBlockBuffer + markdown pipeline."""
+        """Render raw as prose through StreamingBlockBuffer + markdown pipeline.
+
+        STR2-9: _dispatch_prose is only called when self._state == "NORMAL" (either
+        directly from process_line's NORMAL branch or after a state fall-through in
+        _dispatch_non_normal_state).  _apply_inline_math may produce new $ markers
+        but does NOT change _state — the math substitution is purely textual.
+        """
         from agent.rich_output import apply_block_line, apply_inline_markdown
+        # Invariant: at this point _state == "NORMAL".
+        assert self._state == "NORMAL", (  # noqa: S101
+            f"_dispatch_prose called with _state={self._state!r}; expected NORMAL"
+        )
         # CITE lines that slipped past _handle_citation_line (e.g. mid-buffer URL lines)
         # are rendered dim so they don't appear as bright unstyled text.
         if raw.strip().startswith("[CITE:"):
@@ -1832,6 +1878,14 @@ class ResponseFlowEngine:
             self._math_env = ""
             self._math_delim = ""
             self._state = "NORMAL"
+            # STR2-1: flush any orphaned _active_block left by _handle_unknown_state
+            # recovery that retargeted state to IN_MATH without clearing the block.
+            if self._active_block is not None:
+                try:
+                    self._active_block.flush()
+                except Exception:
+                    _log.exception("flush(): IN_MATH active_block.flush raised")
+                self._active_block = None
         if self._active_block is not None and self._state == "IN_CODE":
             _log.warning(
                 "unclosed code fence at message finalize; closing gracefully. "
@@ -1891,6 +1945,9 @@ class ResponseFlowEngine:
         # reset_first_fence_for_turn() — ILFLUSH-1 gate requires the
         # literal assignment to be present in this method body.
         self.reset_first_fence_for_turn()  # belt-and-braces in case logic moves
+        # STR2-21: reset _block_buf so any lookahead state (setext, table) from
+        # the completed turn doesn't bleed into the next turn.
+        self._block_buf.reset()
 
     def _mount_sources_bar(self) -> None:
         """Mount SourcesBar below the panel after the next refresh."""
@@ -1919,6 +1976,9 @@ class ResponseFlowEngine:
         self._commit_to_log(sep, "─" * 40)
         ref_style = self._skin_vars.get("footnote-ref-color", "dim")
         for label in self._footnote_order:
+            # STR2-14: re-sync prose log identity each iteration so a panel switch
+            # mid-render doesn't write to a stale log instance.
+            self._sync_prose_log()
             body = self._footnote_defs.get(label, "")
             sup = _to_superscript(label)
             # STR-4: apply shortcode substitution before passing to apply_inline_markdown
@@ -2047,6 +2107,12 @@ class ResponseFlowEngine:
             _log.warning(
                 "ResponseFlowEngine._mount_math_image: mount failed (path=%s)", path, exc_info=True
             )
+            # STR2-10: delete the temp file when the panel is detached or unmounted
+            # so temporary math PNGs do not accumulate on disk.
+            try:
+                os.unlink(path)
+            except OSError:  # il-ex-1-exempt: best-effort cleanup; file may already be gone
+                pass
 
 
     def refresh_skin(self, css_vars: dict[str, str]) -> None:
@@ -2163,7 +2229,12 @@ class ResponseFlowEngine:
         If a heading was stashed in _pending_heading, combine heading + rule into
         one _commit_to_log call so Textual cannot interleave them.
         """
-        # CSDP-2.B: ring check before _sync_prose_log (_sync_prose_log has side effects; _make_rule is pure)
+        # STR2-8: _sync_prose_log() must run first so _prose_log identity is stable
+        # before the ring check and rule construction. (Prior order called _sync_prose_log
+        # after the ring check, meaning a log-identity change between ring-check and rule
+        # creation could produce a width-mismatch rule or mutate the wrong log state.)
+        self._sync_prose_log()
+        # CSDP-2.B: ring check after _sync_prose_log so prose_log identity is up-to-date.
         if self._pending_heading is not None:
             rt, plain = self._pending_heading
             heading_key = _normalise_trailing_emoji(plain)  # plain is pre-strip; see Known Limitation
@@ -2171,7 +2242,6 @@ class ResponseFlowEngine:
                 self._pending_heading = None
                 _log.debug("CSDP-2.B: suppressed duplicate heading+rule; key=%r", heading_key[:60])
                 return
-        self._sync_prose_log()
         rule = _make_rule(self._prose_log)
         if self._pending_heading is not None:
             rt, plain = self._pending_heading

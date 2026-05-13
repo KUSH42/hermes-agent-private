@@ -138,11 +138,14 @@ class ContextMenu(ModalOverlayMixin, Widget):
         Binding("enter", "execute_selected", show=False, priority=True),
     ]
 
+    _show_token: int = 0  # WID2-8: class-level default for __new__ compat; overwritten per-instance in __init__
+
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self._selected_index: int = -1  # -1 = no selection
         self._prev_focus: Widget | None = None  # widget focused before menu opened
         self._opener_browse_target: Widget | None = None  # W-8: browse target that opened this menu
+        self._show_token: int = 0  # WID2-8: monotonic re-entry guard; incremented on each show()
 
     def on_mount(self) -> None:
         # Intentionally does NOT call ModalOverlayMixin.on_mount().
@@ -215,6 +218,29 @@ class ContextMenu(ModalOverlayMixin, Widget):
                 self.dismiss_overlay()
             return
 
+        # WID2-8: increment token; a stale concurrent coroutine will see a mismatch and abort.
+        self._show_token += 1
+        my_token = self._show_token
+
+        # Capture all caller-side state synchronously BEFORE any await (WID2-8).
+        prev_focus = self.app.focused
+        opener_browse_target = next(
+            (w for w in self.app.query(".--browse-focused")), None
+        )
+        # Heuristic width: max of (label length + shortcut length + padding)
+        estimated_width = max(
+            len(item.label) + len(item.shortcut) + 4
+            for item in items
+        )
+        # Row count (items + separator rows)
+        total_rows = len(items) + sum(1 for i in items if i.separator_above)
+        menu_height = total_rows + 2  # +2 for border top/bottom
+        # Clamp to viewport
+        app_width = self.app.size.width
+        app_height = self.app.size.height
+        clamped_x = min(screen_x, max(0, app_width - estimated_width - 2))
+        clamped_y = min(screen_y, max(0, app_height - menu_height - 1))
+
         # Claim the modal slot BEFORE any await so that two concurrent show()
         # coroutines (rapid right-clicks) never accumulate duplicate stack entries.
         # If we already own a slot, pop it first (take-over), then push once.
@@ -234,21 +260,9 @@ class ContextMenu(ModalOverlayMixin, Widget):
         for child in list(self.children):
             await child.remove()
 
-        # Heuristic width: max of (label length + shortcut length + padding)
-        estimated_width = max(
-            len(item.label) + len(item.shortcut) + 4
-            for item in items
-        )
-
-        # Row count (items + separator rows)
-        total_rows = len(items) + sum(1 for i in items if i.separator_above)
-        menu_height = total_rows + 2  # +2 for border top/bottom
-
-        # Clamp to viewport
-        app_width = self.app.size.width
-        app_height = self.app.size.height
-        clamped_x = min(screen_x, max(0, app_width - estimated_width - 2))
-        clamped_y = min(screen_y, max(0, app_height - menu_height - 1))
+        # Abort if a newer show() call started while we were awaiting.
+        if self._show_token != my_token:
+            return
 
         self.styles.offset = (clamped_x, clamped_y)
         # Set explicit dimensions so the menu sizes correctly under
@@ -266,12 +280,13 @@ class ContextMenu(ModalOverlayMixin, Widget):
         if new_widgets:
             await self.mount(*new_widgets)
 
+        # Abort again after second await.
+        if self._show_token != my_token:
+            return
+
         self._selected_index = -1  # reset selection on each new show
-        self._prev_focus = self.app.focused  # save for focus restore on item click
-        # W-8 / MOD-M1: capture browse target at actual show time, not at DOM mount
-        self._opener_browse_target = next(
-            (w for w in self.app.query(".--browse-focused")), None
-        )
+        self._prev_focus = prev_focus
+        self._opener_browse_target = opener_browse_target
         # MOD-8: capture focus caller before stealing focus
         self._capture_focus_caller()  # record focus caller before stealing focus
         # --modal and push_modal already claimed synchronously above (before any await)

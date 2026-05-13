@@ -84,6 +84,8 @@ class ReferenceModal(ModalOverlayMixin, Widget):
         pass
 
     def show_overlay(self) -> None:
+        if self.has_class("--visible"):  # WID2-11: idempotency guard
+            return
         self._capture_focus_caller()  # record focus caller before we steal focus
         try:
             self.app.push_modal(self)  # register in arbiter stack  # il-m1: push via arbiter

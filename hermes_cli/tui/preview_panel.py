@@ -133,17 +133,21 @@ class PreviewPanel(RichLog):
             _log.debug("PreviewPanel: css var lookup failed", exc_info=True)
             theme = "monokai"
             background = "#1e1e1e"
-        syntax = Syntax(
-            head,
-            Syntax.guess_lexer(abs_path, head),
-            theme=theme,
-            line_numbers=True,
-            word_wrap=False,
-            indent_guides=False,
-            background_color=background,
-        )
+        try:
+            renderable = Syntax(
+                head,
+                Syntax.guess_lexer(abs_path, head),
+                theme=theme,
+                line_numbers=True,
+                word_wrap=False,
+                indent_guides=False,
+                background_color=background,
+            )
+        except Exception:  # WID2-16: fall back to plain text on Syntax construction failure
+            _log.debug("PreviewPanel._render_syntax: Syntax() failed, falling back to plain text", exc_info=True)
+            renderable = head  # type: ignore[assignment]
         self.clear()
-        self.write(syntax)
+        self.write(renderable)
         self._syntax_abs_path = abs_path
         self._syntax_head = head
         self._plain_text = None

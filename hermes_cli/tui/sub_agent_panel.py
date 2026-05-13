@@ -33,6 +33,8 @@ class SubAgentHeader(Widget):
     DEFAULT_CSS = "SubAgentHeader { height: 1; layout: horizontal; }"
 
     def compose(self) -> ComposeResult:
+        if hasattr(self, "_gutter"):  # WID2-14: guard against re-entrant compose
+            return
         # _gutter initialized with depth-0 text directly; _set_gutter(bool) called by add_child_panel for depth≥1
         self._gutter = Static("  ┃ ", classes="--gutter")
         yield self._gutter
@@ -136,7 +138,7 @@ class SubAgentPanel(Widget):
         super().__init__(**kwargs)
         self._depth: int = depth
         self._has_children: bool = False
-        self._open_time: float = _time.monotonic()
+        self._open_time: float = 0.0  # set in on_mount; time since panel mounted, not since created
         self._completed_child_count: int = 0
         # D-2: track distinct error kinds across child panels
         self._child_error_kinds: list[str] = []
@@ -150,6 +152,7 @@ class SubAgentPanel(Widget):
         yield self._body
 
     def on_mount(self) -> None:
+        self._open_time = _time.monotonic()  # WID2-4: start elapsed at mount, not at __init__
         if self._depth >= 1:
             self.collapsed = True
         if _accessibility_mode():

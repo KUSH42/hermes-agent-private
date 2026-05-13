@@ -265,6 +265,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             payload.selected = 0
             self._enter_blocked_until = _time.monotonic() + 0.25
             self._flash_replace_border()
+            # WID2-5: re-push synchronously so stack is never empty between teardown and activate
+            try:
+                self.app.push_modal(self)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug("InterruptOverlay.present: pre-push for replace failed", exc_info=True)
             try:
                 self.call_after_refresh(self._activate, payload)
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
@@ -277,6 +282,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             prior.deadline = 0  # force re-deadline on activate
             self._teardown_current(resolve=False, value=None)
             self._queue.insert(0, prior)
+            # WID2-5: re-push synchronously so stack is never empty between teardown and activate
+            try:
+                self.app.push_modal(self)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug("InterruptOverlay.present: pre-push for preempt failed", exc_info=True)
             try:
                 self.call_after_refresh(self._activate, payload)
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
@@ -306,6 +316,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 self._activate(nxt)
 
     def action_dismiss(self) -> None:  # BINDINGS
+        self.dismiss_current("__cancel__")
+
+    def action_dismiss_modal(self) -> None:  # WID2-10: ModalOverlayMixin Esc binding
         self.dismiss_current("__cancel__")
 
     def dismiss_overlay(self) -> None:
@@ -511,6 +524,10 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self._dismiss_timer = None
 
     def _tick_countdown(self) -> None:
+        # THR2-15: bail early if overlay unmounted while timer was pending
+        if not self.is_mounted:
+            self._stop_countdown_timer()
+            return
         payload = self._current_payload
         if payload is None or payload.countdown_s is None:
             self._stop_countdown_timer()

@@ -581,6 +581,8 @@ class HermesApp(App):
         # Resize debounce — coalesces rapid resize events before app-level work
         self._pending_resize: "object | None" = None
         self._resize_timer: "object | None" = None  # textual Timer
+        # THR2-14: app-level timer registry — on_unmount stops all entries
+        self._app_timers: "list[object]" = []
         # Panel-ready gate: cli.py waits on this Event before starting chat() so
         # streaming only begins after the new MessagePanel and its engine are
         # mounted.  Eliminates the multi-line-chunk race where lines arrive on the
@@ -707,8 +709,12 @@ class HermesApp(App):
             return False
         try:
             top.dismiss_overlay()
-        except Exception:  # il-ex-1-exempt: overlay may be in inconsistent state; log and report failure
-            logger.debug("dismiss_top_modal: dismiss_overlay raised for %r", top, exc_info=True)
+        except Exception:  # il-ex-1-exempt: overlay may be in inconsistent state; fallback pop so a broken overlay can still be cleared
+            logger.warning("dismiss_top_modal: dismiss_overlay raised for %r — forcing pop_modal", top, exc_info=True)
+            try:
+                self.pop_modal(top)  # WID2-18: fallback clear so stale entry is removed
+            except Exception:  # il-ex-1-exempt: pop_modal also failed; stack may be inconsistent
+                logger.warning("dismiss_top_modal: pop_modal fallback also failed for %r", top, exc_info=True)
             return False
         return True
 
@@ -1085,8 +1091,7 @@ class HermesApp(App):
             existing.first(MinSizeBackdrop).update_size(w, h)
         elif not too_small and existing:
             bd = existing.first(MinSizeBackdrop)
-            self.pop_modal(bd)
-            bd.remove()
+            bd.remove()  # ModalOverlayMixin.on_unmount handles pop_modal
 
     def on_unmount(self) -> None:
         """Stop background helpers tied to app lifetime."""
@@ -1121,6 +1126,13 @@ class HermesApp(App):
                     _h.stop()
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
+        # THR2-14: sweep any timers registered via _app_timers
+        for _h in getattr(self, "_app_timers", []):
+            try:
+                _h.stop()
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                pass
+        self._app_timers = []
         # Safety-net: stop any lingering media players
         try:
             from hermes_cli.tui.widgets import InlineMediaWidget as _IMW

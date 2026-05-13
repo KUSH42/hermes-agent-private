@@ -281,6 +281,5 @@ class _AutocompleteMixin:
         super().action_cursor_right()
 
     def action_dismiss_autocomplete(self) -> None:
-        """Dismiss completion overlay without affecting agent-interrupt semantics."""
-        if self._completion_overlay_visible():  # type: ignore[attr-defined]
-            self._hide_completion_overlay()  # type: ignore[attr-defined]
+        """Dismiss completion overlay; routes through _resolve_assist (ILASSIST-1)."""
+        self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]

@@ -624,6 +624,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # MCL-1.C AUDIT: already correctly routed via _completed guard; no migration needed.
         if self._completed:
             return
+        # STR2-12: also gate on _abandoned (mirrors _completed guard; abandoned blocks
+        # should not receive microcopy updates after _mark_abandoned runs).
+        if self._abandoned:
+            return
         started = getattr(self, "_stream_started_at", None)
         if started is None:
             return

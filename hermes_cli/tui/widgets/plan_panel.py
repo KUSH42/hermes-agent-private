@@ -114,6 +114,10 @@ class _PlanEntry(Static, can_focus=True):
         super().__init__(text, **kwargs)
         self._tool_call_id = tool_call_id
 
+    def update(self, text: str) -> None:  # type: ignore[override]
+        """Mutate text in place (WID2-3: avoids async remove+mount race)."""
+        super().update(text)
+
     def on_click(self) -> None:
         self._jump()
 
@@ -124,9 +128,9 @@ class _PlanEntry(Static, can_focus=True):
         elif event.key == "escape":
             try:
                 self.app.query_one("#input-area").focus()
+                event.stop()  # WID2-13: stop only on successful focus redirect
             except Exception:
                 _log.warning("_PlanEntry escape: could not focus #input-area", exc_info=True)
-            event.stop()
 
     def _jump(self) -> None:
         if not self._tool_call_id:
@@ -169,18 +173,17 @@ class _NowSection(Vertical):
         self._elapsed_s = 0
         label = call.label[:50] if len(call.label) > 50 else call.label
         self._base_text = f"{_glyph_running()} {label}"
-        try:
-            old = self.query_one("#now-line")
-            old.remove()
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
-            pass
         elapsed = 0 if _DETERMINISTIC else int(time.monotonic() - self._start_monotonic)
-        entry = _PlanEntry(
-            self._base_text if elapsed < 3 else f"{self._base_text}  [{elapsed}s]",
-            tool_call_id=call.tool_call_id,
-            id="now-line",
-        )
-        self.mount(entry)
+        new_text = self._base_text if elapsed < 3 else f"{self._base_text}  [{elapsed}s]"
+        try:
+            existing = self.query_one("#now-line", _PlanEntry)
+            existing._tool_call_id = call.tool_call_id
+            existing.update(new_text)
+        except NoMatches:
+            entry = _PlanEntry(new_text, tool_call_id=call.tool_call_id, id="now-line")
+            self.mount(entry)
+        except Exception:  # il-ex-1-exempt: swallow
+            pass
         self._ensure_timer()
 
     def clear(self) -> None:
@@ -339,6 +342,8 @@ class _BudgetSection(Horizontal):
         """Open UsageOverlay on click."""
         try:
             app = self.app
+            if app.has_focus_capturing_modal():  # WID2-15: suppress click when modal is active
+                return
             from hermes_cli.tui.overlays import UsageOverlay
             ov = app.query_one(UsageOverlay)
             if hasattr(ov, "show_overlay"):

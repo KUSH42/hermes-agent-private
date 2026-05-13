@@ -90,8 +90,13 @@ class TooltipMixin:
             y = min(region.y + region.height, app_h - 2)
             t = Tooltip(self._tooltip_text)
             t.styles.offset = (x, y)
-            self.app.screen.mount(t)  # type: ignore[attr-defined]
+            # WID2-17: assign _tooltip_widget before mount to prevent straggler if mount raises
             self._tooltip_widget = t
+            try:
+                self.app.screen.mount(t)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: DuplicateIds or other mount failure; widget reference already stored
+                _log.debug("TooltipMixin._show_tooltip: screen.mount failed", exc_info=True)
+                self._tooltip_widget = None
         except Exception:
             _log.debug("TooltipMixin._show_tooltip: tooltip mount failed", exc_info=True)
 
