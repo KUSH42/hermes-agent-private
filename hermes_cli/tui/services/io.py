@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from textual.css.query import NoMatches
 
-from hermes_cli.tui._app_utils import _CPYTHON_FAST_PATH, _run_effect_sync
+from hermes_cli.tui.app_utils import _CPYTHON_FAST_PATH, _run_effect_sync
 from hermes_cli.tui.perf import measure
 
 if TYPE_CHECKING:

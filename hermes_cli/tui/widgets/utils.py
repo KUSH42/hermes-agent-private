@@ -15,7 +15,7 @@ from textual.cache import FIFOCache, LRUCache
 from textual.strip import Strip
 from textual.widget import Widget
 
-from hermes_cli.tui._ansi import _ANSI_RE, strip_ansi
+from hermes_cli.tui.ansi import _ANSI_RE, strip_ansi
 
 
 # ---------------------------------------------------------------------------

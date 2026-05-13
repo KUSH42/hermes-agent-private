@@ -13,7 +13,7 @@ from wcwidth import wcswidth
 
 _log = logging.getLogger(__name__)
 
-from hermes_cli.tui._app_utils import (
+from hermes_cli.tui.app_utils import (
     _HELIX_DELAY_S,
     _HELIX_FRAME_COUNT,
     _HELIX_MIN_CELLS,

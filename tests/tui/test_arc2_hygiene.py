@@ -228,14 +228,17 @@ def test_no_dunder_import_hack():
 # ---------------------------------------------------------------------------
 
 def test_public_strip_ansi_only():
-    """ARC2-13: _ansi.py exposes strip_ansi (public), not _strip_ansi as the canonical name."""
-    from hermes_cli.tui._ansi import strip_ansi
+    """ARC2-13/ARC2-16: ansi.py (canonical) exposes strip_ansi (public), not _strip_ansi."""
+    from hermes_cli.tui.ansi import strip_ansi
     assert callable(strip_ansi)
-    # The canonical function in _ansi.py must be strip_ansi (public)
-    src = (TUI_ROOT / "_ansi.py").read_text()
+    # The canonical function in ansi.py must be strip_ansi (public)
+    src = (TUI_ROOT / "ansi.py").read_text()
     tree = ast.parse(src)
     func_names = [n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
     assert "strip_ansi" in func_names
+    # _ansi.py shim must still export strip_ansi for backward compat
+    from hermes_cli.tui._ansi import strip_ansi as _ansi_strip
+    assert _ansi_strip is strip_ansi
 
 
 def test_public_get_renderer():
@@ -301,3 +304,90 @@ def test_headless_session_active():
     assert len(src.split("\n")[0]) > 30 or '"""' in src[:200], "Module docstring too short"
     # Must mention its role
     assert "headless" in src.lower() or "HeadlessSession" in src[:500]
+
+
+# ---------------------------------------------------------------------------
+# ARC2-14: inline imports in app.py below threshold
+# ---------------------------------------------------------------------------
+
+def test_app_py_inline_imports_audited():
+    """ARC2-14: count of inline 'from hermes_cli' inside function bodies < 59."""
+    import ast as _ast
+    src = (TUI_ROOT / "app.py").read_text()
+    tree = _ast.parse(src)
+    count = 0
+    for node in _ast.walk(tree):
+        if isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+            for child in _ast.walk(node):
+                if isinstance(child, _ast.ImportFrom):
+                    if (child.module or "").startswith("hermes_cli"):
+                        count += 1
+    assert count < 59, (
+        f"ARC2-14: {count} inline 'from hermes_cli' imports found inside function "
+        f"bodies in app.py (threshold: 59). Promote documented ones to module level."
+    )
+
+
+# ---------------------------------------------------------------------------
+# ARC2-16: underscore-prefixed module files renamed
+# ---------------------------------------------------------------------------
+
+def test_underscore_module_filenames_renamed():
+    """ARC2-16: _ansi/_app_constants/_app_utils are shims; unprefixed names are canonical."""
+    import importlib
+
+    # New canonical names must be importable
+    for mod in ("hermes_cli.tui.ansi", "hermes_cli.tui.app_constants", "hermes_cli.tui.app_utils"):
+        m = importlib.import_module(mod)
+        assert m is not None, f"{mod} not importable"
+
+    # Canonical modules must expose the expected public symbols
+    import hermes_cli.tui.ansi as ansi_mod
+    assert hasattr(ansi_mod, "strip_ansi")
+    assert hasattr(ansi_mod, "_ANSI_RE")
+
+    import hermes_cli.tui.app_constants as ac_mod
+    assert hasattr(ac_mod, "KNOWN_SLASH_COMMANDS")
+    assert hasattr(ac_mod, "get_known_skills")
+
+    import hermes_cli.tui.app_utils as au_mod
+    assert hasattr(au_mod, "_log_lag")
+    assert hasattr(au_mod, "_CPYTHON_FAST_PATH")
+
+    # Old names still import (shims), but must re-export from canonical modules
+    import hermes_cli.tui._ansi as _ansi_mod
+    import hermes_cli.tui._app_constants as _ac_mod
+    import hermes_cli.tui._app_utils as _au_mod
+    assert _ansi_mod.strip_ansi is ansi_mod.strip_ansi
+    assert _ac_mod.get_known_skills is ac_mod.get_known_skills
+    assert _au_mod._log_lag is au_mod._log_lag
+
+    # Shim files must contain the "Retire when" comment
+    for fname in ("_ansi.py", "_app_constants.py", "_app_utils.py"):
+        src = (TUI_ROOT / fname).read_text()
+        assert "Retire when" in src, f"{fname} shim missing 'Retire when' comment"
+
+
+# ---------------------------------------------------------------------------
+# ARC2-17: no private names in __all__ exports
+# ---------------------------------------------------------------------------
+
+def test_no_private_names_in_all_exports():
+    """ARC2-17: __all__ in widgets/overlays/tool_panel has no underscore-prefixed names."""
+    import hermes_cli.tui.widgets as widgets_mod
+    import hermes_cli.tui.overlays as overlays_mod
+    import hermes_cli.tui.tool_panel as tool_panel_mod
+
+    for mod_name, mod in [
+        ("widgets", widgets_mod),
+        ("overlays", overlays_mod),
+        ("tool_panel", tool_panel_mod),
+    ]:
+        if not hasattr(mod, "__all__"):
+            # No __all__ is fine — nothing to police
+            continue
+        bad = [n for n in mod.__all__ if n.startswith("_")]
+        assert not bad, (
+            f"ARC2-17: {mod_name}.__all__ contains private names: {bad!r}. "
+            "Remove or rename them."
+        )

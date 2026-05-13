@@ -23,7 +23,7 @@ import queue
 import re
 import threading
 
-from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
+from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
 from hermes_cli.tui._env import is_truthy_env
 from hermes_cli.tui.agent_phase import Phase as _Phase
 
@@ -175,7 +175,7 @@ logger = logging.getLogger(__name__)
 
 import os as _os_mod
 
-from hermes_cli.tui._app_utils import (
+from hermes_cli.tui.app_utils import (
     _CPYTHON_FAST_PATH,
     _HELIX_DELAY_S,
     _HELIX_FRAME_COUNT,
