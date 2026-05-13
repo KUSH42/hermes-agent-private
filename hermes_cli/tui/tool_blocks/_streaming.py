@@ -708,8 +708,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         )
         if text:
             from hermes_cli.tui.services.tool_microcopy import should_emit_microcopy, _guardrail_active_for
-            guardrail_active = _guardrail_active_for(self.app, self._tool_call_id)
-            if should_emit_microcopy(text, guardrail_banner_active=guardrail_active):
+            if should_emit_microcopy(
+                text,
+                guardrail_banner_active=_guardrail_active_for(self.app, self._tool_call_id),
+            ):
                 self._body.set_microcopy(text)
                 self._microcopy_shown = True
 

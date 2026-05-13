@@ -121,7 +121,6 @@ def _microcopy_text(
     segments: list[tuple[str, str]],
     elapsed_s: float,
     stall: "Text | None",
-    header_has_timer: bool = True,
 ) -> Text:
     _SEP = _glyph(GLYPH_META_SEP)
     t = Text()
@@ -130,9 +129,6 @@ def _microcopy_text(
         if i > 0:
             t.append(f" {_SEP} ", style=_SEP_STYLE)
         t.append(frag, style=style)
-    if elapsed_s > 2.0 and not header_has_timer:
-        t.append(f" {_SEP} ", style=_SEP_STYLE)
-        t.append(_format_duration_v4(elapsed_s * 1000), style=_ELAPSED_STYLE)
     if stall is not None:
         t.append_text(stall)
     return t
@@ -149,7 +145,6 @@ def microcopy_line(
     """Return microcopy for current streaming state, or empty Text for no line.
 
     D2: reduced_motion=True → static text for AGENT category.
-    D3: all categories append elapsed when state.elapsed_s > 2.0 and header_has_timer=False.
     SCT-1: colors provides skin-aware warning style for stall indicator.
     MCC-1: all branches always return Text.
     """

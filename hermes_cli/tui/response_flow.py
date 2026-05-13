@@ -237,8 +237,10 @@ def _get_math_renderer() -> "MathRenderer":
 _LITERAL_ANSI_RE = re.compile(r"\\x1b\[[0-9;?]*[a-zA-Z]")
 
 # ISPD-1: trailing isolated-emoji-grapheme(s) normaliser
+# STR-12: character class includes U+200D (ZWJ) and U+FE0F (variation selector-16)
+# so that modifier codepoints within ZWJ sequences and text-vs-emoji selectors are consumed.
 _TRAILING_EMOJI_RE = re.compile(
-    r"(?:\s*[\U0001F300-\U0001FAFF☀-➿])+\s*$"
+    r"(?:\s*[\U0001F300-\U0001FAFF☀-➿‍️])+\s*$"
 )
 
 
@@ -934,6 +936,41 @@ class ResponseFlowEngine:
         if _SECTION_RULE_RE.match(plain.rstrip()):
             self._section_rule_pending_blank = True
 
+    def _commit_to_log_inline(
+        self,
+        spans: "list[object]",
+        rich_text: "Text",
+        plain: str,
+    ) -> None:
+        """Variant of _commit_to_log for inline-image lines.
+
+        Preserves ImageSpan objects via write_inline instead of write_with_source.
+        Runs ISPD-1 dedup check and _assert_log_invariant.
+        MUST NOT call _commit_to_log (would lose ImageSpans).
+        """
+        # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log
+        if self._log_plains:
+            last = self._log_plains[-1]
+            norm_last = _normalise_trailing_emoji(last)
+            norm_incoming = _normalise_trailing_emoji(plain)
+            if (norm_last != last or norm_incoming != plain) and norm_last == norm_incoming:
+                if len(plain) > len(last):
+                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                _log.debug(
+                    "ISPD-1 (inline): trailing-emoji dup; len_last=%d len_new=%d",
+                    len(last), len(plain),
+                )
+                return
+        self._prose_log.write_inline(spans)
+        self._log_texts.append(rich_text)
+        self._log_plains.append(plain)
+        self._logical_index += 1
+        self._last_prose_idx = self._logical_index - 1
+        self._guard_last_plain = plain
+        if len(plain) >= _DUP_BODY_MIN_LEN:
+            self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+        self._assert_log_invariant("_commit_to_log_inline")
+
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
         """R-B1 idempotency helper for late-arriving writes.
 
@@ -1318,6 +1355,7 @@ class ResponseFlowEngine:
             if open_with_head is not None:
                 self._flush_code_fence_buffer()
                 self._flush_block_buf()
+                self._flush_pending_heading()  # STR-3: flush stashed heading before math open
                 self._math_lines = []
                 self._math_delim, head = open_with_head
                 self._math_env = stripped
@@ -1331,6 +1369,7 @@ class ResponseFlowEngine:
             lang, fchar, fdepth = fence
             self._flush_code_fence_buffer()
             self._flush_block_buf()
+            self._flush_pending_heading()  # STR-3: flush stashed heading before fence open
             self._state = "IN_CODE"
             self._fence_opened_at = _time.monotonic()
             _log.debug("[STREAM-FENCE] opened lang=%r", lang)
@@ -1359,6 +1398,7 @@ class ResponseFlowEngine:
         if indent_content is not None and self._prev_raw.strip() == "":
             self._flush_code_fence_buffer()
             self._flush_block_buf()
+            self._flush_pending_heading()  # STR-3: flush stashed heading before indented-code start
             self._state = "IN_INDENTED_CODE"
             self._list_cont_indent = ""
             self._active_block = self._open_code_block("")
@@ -1684,21 +1724,24 @@ class ResponseFlowEngine:
         prev_plain = self._log_plains[prev_idx] if prev_idx is not None and prev_idx < len(self._log_plains) else ""
         if prev_idx is not None and prev_plain and plain.startswith(prev_plain):
             # Emoji-suffix decoration of the most-recently committed prose line.
-            # Route through _apply_write_to_log so no duplicate log entry is created.
-            self._apply_write_to_log(prev_idx, rich_text)
+            # STR-15: check whether prev_idx was written via write_inline (ImageSpan
+            # line). _apply_write_to_log replays via write_with_source and would
+            # destroy ImageSpans. If prev is an image line, fall through to a fresh
+            # _commit_to_log_inline instead.
+            from hermes_cli.tui.inline_prose import ImageSpan
+            prev_text = self._log_texts[prev_idx] if prev_idx < len(self._log_texts) else None
+            prev_has_image = prev_text is not None and any(
+                isinstance(s, ImageSpan) for s in getattr(prev_text, "_spans", [])
+            )
+            if not prev_has_image:
+                # Route through _apply_write_to_log so no duplicate log entry is created.
+                self._apply_write_to_log(prev_idx, rich_text)
+            else:
+                # Cannot overwrite an inline-image line via _apply_write_to_log (would
+                # lose ImageSpans). Fall through to a fresh _commit_to_log_inline.
+                self._commit_to_log_inline(spans, rich_text, plain)
         else:
-            prose_log.write_inline(spans)
-            # R-B1: track this committed line for count invariant. Note: rewrite
-            # fallback in _apply_write_to_log uses write_with_source and would lose
-            # ImageSpans; acceptable since no current late-arriving callback updates
-            # an inline-emoji line (audit confirms _mount_emoji is mount-only).
-            self._log_texts.append(rich_text)
-            self._log_plains.append(plain)
-            self._logical_index += 1
-            self._last_prose_idx = self._logical_index - 1
-            self._guard_last_plain = plain  # keep SCP-2 baseline current; do NOT touch _guard_tracking
-            if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+            self._commit_to_log_inline(spans, rich_text, plain)
 
         # SECT-2: arm flag when an emoji-bearing section rule (e.g. `── 🔥 X 🔥 ──`) commits here.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1878,12 +1921,16 @@ class ResponseFlowEngine:
         for label in self._footnote_order:
             body = self._footnote_defs.get(label, "")
             sup = _to_superscript(label)
-            styled_body = Text.from_ansi(apply_inline_markdown(body))
+            # STR-4: apply shortcode substitution before passing to apply_inline_markdown
+            body_plain = body
+            body_rt = Text(body)
+            body_plain, body_rt = _substitute_unicode_shortcodes(body_plain, body_rt, self._emoji_registry)
+            styled_body = Text.from_ansi(apply_inline_markdown(body_plain))
             line = Text()
             line.append(sup + " ", style=ref_style)
             line.append_text(styled_body)
-            self._dup_trace("footnote_ref", sup + " " + body)
-            self._commit_to_log(line, sup + " " + body)
+            self._dup_trace("footnote_ref", sup + " " + body_plain)
+            self._commit_to_log(line, sup + " " + body_plain)
 
     # ------------------------------------------------------------------
     # Math helpers
@@ -2075,12 +2122,20 @@ class ResponseFlowEngine:
                 # Fallback: write as plain prose
                 for line in buf:
                     self._dup_trace("ansi_block_fallback", line)
-                    self._commit_to_log(Text.from_ansi(line), line)
+                    rt = Text.from_ansi(line)
+                    plain = strip_ansi(line)
+                    # STR-4: apply shortcode substitution before committing
+                    plain, rt = _substitute_unicode_shortcodes(plain, rt, self._emoji_registry)
+                    self._commit_to_log(rt, plain)
         else:
             # Single line — write as plain prose
             for line in buf:
                 self._dup_trace("ansi_block_single", line)
-                self._commit_to_log(Text.from_ansi(line), line)
+                rt = Text.from_ansi(line)
+                plain = strip_ansi(line)
+                # STR-4: apply shortcode substitution before committing
+                plain, rt = _substitute_unicode_shortcodes(plain, rt, self._emoji_registry)
+                self._commit_to_log(rt, plain)
 
     def _emit_prose_line(self, raw: str) -> None:
         """Render one already-resolved prose line through the full inline pipeline."""
@@ -2126,9 +2181,13 @@ class ResponseFlowEngine:
             combined.append("\n")
             combined.append_text(rule)
             self._commit_to_log(combined, plain + "\n---")
-            # CSDP-2.A Part 3: add heading to ring so future duplicates are caught
+            # CSDP-2.A Part 3: add heading to ring so future duplicates are caught.
+            # STR-10: also add combined heading+rule key so the composite is independently
+            # ring-tracked, allowing standalone headings with the same text to emit later.
             if len(plain) >= _DUP_BODY_MIN_LEN:
                 self._dup_body_ring.append(heading_key)
+                combined_key = _normalise_trailing_emoji(plain + "\n---")
+                self._dup_body_ring.append(combined_key)
         else:
             self._dup_trace("hr", "---")
             self._commit_to_log(rule, "---")

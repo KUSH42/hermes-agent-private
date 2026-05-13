@@ -3934,3 +3934,87 @@ class TestILFLUSH1:
         assert not missing, (
             "ILFLUSH-1 violation — flush() does not assign: " + ", ".join(sorted(missing))
         )
+
+
+# ---------------------------------------------------------------------------
+# ILMCL-1 — _update_microcopy chokepoint + dead parameter gate (Spec 09)
+# ---------------------------------------------------------------------------
+
+class TestILMCL1:
+    """ILMCL-1: microcopy producer enforcement (STR-6 + STR-8).
+
+    1. _update_microcopy must not contain a bare self._body.set_microcopy call
+       outside a should_emit_microcopy guard.
+    2. streaming_microcopy._microcopy_text signature must not contain header_has_timer.
+    """
+
+    _STREAMING = _REPO_ROOT / "hermes_cli" / "tui" / "tool_blocks" / "_streaming.py"
+    _MICROCOPY = _REPO_ROOT / "hermes_cli" / "tui" / "streaming_microcopy.py"
+
+    def test_ilmcl1_no_bare_set_microcopy_in_update_microcopy(self) -> None:
+        """_update_microcopy must not contain a bare self._body.set_microcopy call
+        outside a should_emit_microcopy guard."""
+        import inspect
+        import textwrap
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+        src = inspect.getsource(StreamingToolBlock._update_microcopy)
+        dedented = textwrap.dedent(src)
+        tree = ast.parse(dedented)
+        func = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef))
+
+        def _is_set_microcopy_call(node: ast.stmt) -> bool:
+            if not isinstance(node, ast.Expr):
+                return False
+            call = node.value
+            if not isinstance(call, ast.Call):
+                return False
+            func_node = call.func
+            return isinstance(func_node, ast.Attribute) and func_node.attr == "set_microcopy"
+
+        def _has_should_emit_guard(if_node: ast.If) -> bool:
+            for child in ast.walk(if_node.test):
+                if isinstance(child, ast.Name) and child.id == "should_emit_microcopy":
+                    return True
+                if isinstance(child, ast.Attribute) and child.attr == "should_emit_microcopy":
+                    return True
+            return False
+
+        guarded_call_lines: set[int] = set()
+        for node in ast.walk(func):
+            if isinstance(node, ast.If) and _has_should_emit_guard(node):
+                for body_node in ast.walk(ast.Module(body=node.body, type_ignores=[])):
+                    if _is_set_microcopy_call(body_node):
+                        guarded_call_lines.add(body_node.lineno)
+
+        all_call_lines: set[int] = set()
+        for node in ast.walk(func):
+            if _is_set_microcopy_call(node):
+                all_call_lines.add(node.lineno)
+
+        bare = all_call_lines - guarded_call_lines
+        assert not bare, (
+            "ILMCL-1 violation — bare self._body.set_microcopy in _update_microcopy "
+            "without should_emit_microcopy guard at source lines: " + str(bare)
+        )
+
+    def test_ilmcl1_no_header_has_timer_in_microcopy_text_sig(self) -> None:
+        """streaming_microcopy._microcopy_text signature must not contain header_has_timer."""
+        src = self._MICROCOPY.read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "_microcopy_text":
+                param_names = [arg.arg for arg in node.args.args]
+                param_names += [arg.arg for arg in node.args.kwonlyargs]
+                if node.args.vararg:
+                    param_names.append(node.args.vararg.arg)
+                if node.args.kwarg:
+                    param_names.append(node.args.kwarg.arg)
+                param_names += [arg.arg for arg in (node.args.posonlyargs or [])]
+                assert "header_has_timer" not in param_names, (
+                    "ILMCL-1 violation — header_has_timer parameter still present in "
+                    "_microcopy_text signature"
+                )
+                return
+        raise AssertionError(
+            "ILMCL-1: _microcopy_text function definition not found in streaming_microcopy.py"
+        )

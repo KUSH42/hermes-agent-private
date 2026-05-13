@@ -4,7 +4,8 @@
 # grep -rn "'↓ \\|'↑ \\|'→ \\|paged\\|scrolled\\|set_microcopy\\|_log\\.write" hermes_cli/tui/ | grep -v __pycache__
 #
 # PRODUCER: tool_blocks/_streaming.py:508,510,512 — _mark_abandoned: internal self._body.set_microcopy()
-# PRODUCER: tool_blocks/_streaming.py:678 — _update_microcopy: internal self._body.set_microcopy(text)
+# PRODUCER: tool_blocks/_streaming.py — _update_microcopy: calls should_emit_microcopy predicate;
+#   cannot use emit_tool_microcopy directly (needs to set _microcopy_shown on self). MCL-1.C exempt.
 # PRODUCER: widgets/output_panel.py:669 — W-11 OutputPanelScrollBadge.render(): "↓ scrolled" / "↓ N new"
 #   NOTE: W-11 is a scroll-indicator widget, NOT a tool-microcopy producer. Layout/CSS issue if visible
 #   as prose; see MCL-1.A step 0 conclusion.

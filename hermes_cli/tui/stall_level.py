@@ -33,10 +33,10 @@ def compute_motion_state(elapsed_since_chunk_s: float) -> MotionState:
 
 
 def _stall_level_for(elapsed_s: float) -> StallLevel:
-    if elapsed_s > STALL_DEAD_THRESHOLD_S:
+    if elapsed_s >= STALL_DEAD_THRESHOLD_S:
         return StallLevel.DEAD
-    if elapsed_s > STALL_THRESHOLD_S:
+    if elapsed_s >= STALL_THRESHOLD_S:
         return StallLevel.LIKELY
-    if elapsed_s > STALL_SOFT_THRESHOLD_S:
+    if elapsed_s >= STALL_SOFT_THRESHOLD_S:
         return StallLevel.SOFT
     return StallLevel.NONE
