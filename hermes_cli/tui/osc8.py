@@ -93,9 +93,13 @@ def inject_osc8(text: str, *, _enabled: bool | None = None) -> str:
     if not enabled:
         return text
 
+    # STR-OSC8-PATH-RE-CWD: hoist os.getcwd() out of per-match closure — long
+    # search results trigger 1000s of getcwd syscalls otherwise.
+    _cwd = os.getcwd()
+
     def _path_replace(m: re.Match) -> str:
         path = m.group(0)
-        url = f"file://{path}" if path.startswith("/") else f"file://{os.getcwd()}/{path}"
+        url = f"file://{path}" if path.startswith("/") else f"file://{_cwd}/{path}"
         return _OSC8_OPEN.format(url=url) + path + _OSC8_CLOSE
 
     def _url_replace(m: re.Match) -> str:

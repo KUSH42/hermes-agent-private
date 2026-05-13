@@ -35,23 +35,23 @@ class TestB1CodeMicrocopyRate:
     def test_code_microcopy_shows_rate_when_positive(self):
         from hermes_cli.tui.streaming_microcopy import microcopy_line
         spec = self._code_spec()
-        state = self._make_state(rate_bps=20480.0)  # 20 kB/s
+        state = self._make_state(rate_bps=20480.0)  # 20 KiB/s
         result = microcopy_line(spec, state, reduced_motion=True)
-        assert "kB/s" in result, f"rate should appear in CODE microcopy, got: {result!r}"
+        assert "KiB/s" in result, f"rate should appear in CODE microcopy, got: {result!r}"
 
     def test_code_microcopy_no_rate_when_zero(self):
         from hermes_cli.tui.streaming_microcopy import microcopy_line
         spec = self._code_spec()
         state = self._make_state(rate_bps=0.0)
         result = microcopy_line(spec, state, reduced_motion=True)
-        assert "kB/s" not in result, f"rate should NOT appear when rate=0, got: {result!r}"
+        assert "KiB/s" not in result, f"rate should NOT appear when rate=0, got: {result!r}"
 
     def test_code_microcopy_no_rate_when_none(self):
         from hermes_cli.tui.streaming_microcopy import microcopy_line
         spec = self._code_spec()
         state = self._make_state(rate_bps=None)
         result = microcopy_line(spec, state, reduced_motion=True)
-        assert "kB/s" not in result, f"rate should NOT appear when rate=None, got: {result!r}"
+        assert "KiB/s" not in result, f"rate should NOT appear when rate=None, got: {result!r}"
 
     def test_code_microcopy_still_shows_lines_and_bytes(self):
         from hermes_cli.tui.streaming_microcopy import microcopy_line

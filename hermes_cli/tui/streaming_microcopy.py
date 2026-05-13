@@ -165,7 +165,7 @@ def microcopy_line(
             (_human_size(state.bytes_received), _VALUE_STYLE),
         ]
         if state.rate_bps is not None and state.rate_bps > 0:
-            segments.append((f"{state.rate_bps / 1024:.0f} kB/s", _VALUE_STYLE))
+            segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
         return _microcopy_text(segments, elapsed_s, stall)
 
     if cat == ToolCategory.FILE:
@@ -175,7 +175,7 @@ def microcopy_line(
                 (_human_size(state.bytes_received), _VALUE_STYLE),
             ]
             if state.rate_bps is not None and state.rate_bps > 0:
-                segments.append((f"{state.rate_bps / 1024:.0f} kB/s", _VALUE_STYLE))
+                segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
             return _microcopy_text(segments, elapsed_s, stall)
         segments = [(f"{state.lines_received} lines written", _VALUE_STYLE)]
         return _microcopy_text(segments, elapsed_s, stall)
@@ -218,7 +218,7 @@ def microcopy_line(
             (_human_size(state.bytes_received), _VALUE_STYLE),
         ]
         if state.rate_bps is not None and state.rate_bps > 0:
-            segments.append((f"{state.rate_bps / 1024:.0f} kB/s", _VALUE_STYLE))
+            segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
         return _microcopy_text(segments, elapsed_s, stall)
 
     # STALL-ESC-3: skill branch MUST precede AGENT branch (skill maps to AGENT category)

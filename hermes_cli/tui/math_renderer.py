@@ -124,6 +124,10 @@ class MathRenderer:
         Returns the path on success, None on any failure (matplotlib absent,
         parse error, etc.). Caller must delete the file after use.
         """
+        # STR-MATH-LATEX-EMPTY: short-circuit empty / whitespace-only before
+        # allocating a matplotlib figure.
+        if not latex or not latex.strip():
+            return None
         try:
             import matplotlib
             import matplotlib.pyplot as plt

@@ -87,9 +87,6 @@ _TERMINAL_STATES = frozenset({
     ToolCallState.REMOVED,
 })
 
-# TBM-2: cap streaming sniff-buffer growth.
-_SNIFF_BUFFER_CAP: int = 512
-
 # TLW-1: strip guardrail marker lines from body display (channel rule).
 _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s*$")
 
@@ -134,7 +131,6 @@ class ToolCallViewState:
     exit_code: "int | None" = None
     # SLR-3: glyph-only signal during STREAMING
     streaming_kind_hint: "Any | None" = None
-    _sniff_buffer: "str | None" = ""
     error_category: "Any | None" = None
     stderr_tail: "tuple[str, ...]" = ()
     payload: str = ""

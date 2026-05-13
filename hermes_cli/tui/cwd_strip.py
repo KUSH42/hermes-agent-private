@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import re
 
+# STR-CWD-DOTALL-OVERMATCH: backreference \1 on the hex tag ensures only matching
+# open/close pairs strip — two adjacent shell calls with different tags can't
+# overmatch across each other.
 _CWD_RE = re.compile(
-    r"__HERMES_CWD_[0-9a-f]{8,32}__(.*?)__HERMES_CWD_[0-9a-f]{8,32}__",
+    r"__HERMES_CWD_([0-9a-f]{8,32})__(.*?)__HERMES_CWD_\1__",
     re.DOTALL,
 )
 
@@ -23,7 +26,7 @@ def strip_cwd(text: str) -> tuple[str, str | None]:
     m = _CWD_RE.search(text)
     if not m:
         return text, None
-    cwd = m.group(1).strip()
+    cwd = m.group(2).strip()
     cleaned = _CWD_RE.sub("", text).rstrip()
     return cleaned, cwd or None
 
