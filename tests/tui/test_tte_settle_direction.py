@@ -223,10 +223,11 @@ class TestHeroAnsiWithStopsDirection:
 # ---------------------------------------------------------------------------
 
 def _make_mock_app():
-    app = MagicMock()
-    app.is_running = True
-    app._startup_output_panel_width = 0
-    return app
+    # cli_app: lightweight stub for startup TTE logic (not a HermesApp spec mock)
+    cli_app = MagicMock()
+    cli_app.is_running = True
+    cli_app._startup_output_panel_width = 0
+    return cli_app
 
 
 def _make_cfg(cli_module, **overrides):

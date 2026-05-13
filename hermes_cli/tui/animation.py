@@ -107,6 +107,10 @@ def _fnv1a_32(s: str) -> int:
 
 
 
+_SINE_TABLE_WARN_THRESHOLD: int = 360
+_warned_sine_periods: set[int] = set()
+
+
 def _get_sine_table(period: int) -> tuple[float, ...]:
     """Return precomputed sine table. Clamps period to [1, 2048] before caching.
 
@@ -126,6 +130,9 @@ def _get_sine_table_cached(period: int) -> tuple[float, ...]:
     PRF-4: replaces unbounded _SINE_TABLES dict; lru_cache(maxsize=128) bounds
     memory usage (128 × ≤2048 floats × 8 bytes ≈ 2 MB worst-case).
     """
+    if period > _SINE_TABLE_WARN_THRESHOLD and period not in _warned_sine_periods:
+        _log.warning("_get_sine_table: unusually large period %d", period)
+        _warned_sine_periods.add(period)
     two_pi_over_period = 2.0 * math.pi / period
     return tuple((math.sin(i * two_pi_over_period) + 1.0) / 2.0 for i in range(period))
 
@@ -279,7 +286,7 @@ class AnimationClock:
                     self._sub_names.pop(sub_id, None)
                     self._subscriber_failures.pop(sub_id, None)
                 continue
-            self._subscriber_failures.pop(sub_id, None)  # success: clear accumulated failures
+            self._subscriber_failures.pop(sub_id, None)  # PRF2-5: dict.pop with default is safe on empty dict; no guard needed.  success: clear accumulated failures
             _s_ms = (_t.perf_counter() - _s0) * 1000
             if _s_ms > slowest_ms:
                 slowest_ms = _s_ms

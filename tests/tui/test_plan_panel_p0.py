@@ -9,6 +9,8 @@ import types
 import unittest
 from unittest.mock import MagicMock, patch
 
+from tests.tui._mock_factory import mock_app as _mock_app
+
 # Ensure deterministic mode for timer-sensitive paths
 os.environ.setdefault("HERMES_DETERMINISTIC", "1")
 
@@ -331,7 +333,7 @@ class TestBudgetVisibility(unittest.TestCase):
         panel = types.SimpleNamespace()
         panel._collapsed = collapsed
         panel._active_hide_timer = None
-        app = MagicMock()
+        app = _mock_app()
         app.turn_cost_usd = cost_usd
         app.turn_tokens_in = tokens_in
         app.turn_tokens_out = tokens_out
@@ -414,7 +416,7 @@ class TestActiveDebounce(unittest.TestCase):
     def test_do_hide_active_removes_classes(self):
         panel = self._make_panel()
         panel.remove_class = MagicMock()
-        mock_app = MagicMock()
+        mock_app = _mock_app()
         panel.app = mock_app  # type: ignore[assignment]
         panel._do_hide_active()
         panel.remove_class.assert_called_with("--active")
@@ -440,7 +442,7 @@ class TestActiveDebounce(unittest.TestCase):
         panel.set_timer = MagicMock(return_value=MagicMock())
         panel.query_one = MagicMock(side_effect=Exception("no widget"))
         # Patch app
-        mock_app = MagicMock()
+        mock_app = _mock_app()
         panel.app = mock_app  # type: ignore[assignment]
         # Simulate has_any=True path via _on_planned_calls_changed
         from hermes_cli.tui.plan_types import PlanState
@@ -460,7 +462,7 @@ class TestActiveDebounce(unittest.TestCase):
         mock_timer = MagicMock()
         panel.set_timer = MagicMock(return_value=mock_timer)
         panel.query_one = MagicMock(side_effect=Exception("no widget"))
-        mock_app = MagicMock()
+        mock_app = _mock_app()
         panel.app = mock_app  # type: ignore[assignment]
         panel._rebuild = MagicMock()
         panel._refresh_budget_visibility = MagicMock()

@@ -46,26 +46,54 @@ class BashService(AppService):
         self._running = True
         try:
             self.app._start_bash_worker(cmd, block)
+            # EXC2-10: watchdog — if the worker fails to start and never sets _proc,
+            # _running stays True and blocks all subsequent commands. Clear it after 1.5s.
+            self.app.set_timer(1.5, self._watchdog_running)
         except Exception:
             self._running = False
             raise
 
+    def _watchdog_running(self) -> None:
+        """Clear _running if proc was never started (worker start failure guard)."""
+        if self._running and self._proc is None:
+            _log.warning("BashService: watchdog fired — _running=True but no proc after 1.5s; clearing")
+            self._running = False
+
     def kill(self) -> None:
-        """Send SIGINT to the entire process group of the running command."""
+        """Send SIGINT → SIGTERM → SIGKILL to the process group of the running command."""
         proc = self._proc
-        if proc is not None:
+        if proc is None:
+            return
+        try:
+            pgid = os.getpgid(proc.pid)
+        except ProcessLookupError:  # il-ex-1-swallow: process already gone before kill; expected
+            return
+        except OSError:
+            _log.warning("BashService.kill: getpgid failed", exc_info=True)
+            return
+        try:
+            os.killpg(pgid, signal.SIGINT)
             try:
-                os.killpg(os.getpgid(proc.pid), signal.SIGINT)
-            except ProcessLookupError:  # il-ex-1-exempt: swallow
-                pass  # process already gone — expected
-            except PermissionError:
-                # SVC-L1: sandbox/capability blocked the kill — clear _running so new
-                # commands aren't refused. The worker's own finally clears _proc/_running
-                # eventually; this just unblocks the UI if the child outlives us.
-                _log.warning("BashService.kill: PermissionError — sandbox or capability issue; clearing _running", exc_info=True)
-                self._running = False
-            except OSError:
-                _log.warning("BashService.kill: unexpected OSError", exc_info=True)
+                proc.wait(timeout=1.0)
+                return
+            except subprocess.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGTERM after 1s timeout
+                pass
+            os.killpg(pgid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=2.0)
+                return
+            except subprocess.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL after 2s timeout
+                pass
+            os.killpg(pgid, signal.SIGKILL)
+        except PermissionError:
+            # SVC-L1: sandbox/capability blocked the kill; clear _running so new commands
+            # aren't refused. The worker's own finally clears _proc/_running eventually.
+            _log.warning("BashService.kill: PermissionError — sandbox or capability issue; clearing _running", exc_info=True)
+            self._running = False
+        except OSError:
+            _log.warning("BashService.kill: unexpected OSError during escalation", exc_info=True)
+        except Exception:
+            _log.exception("BashService.kill: escalation failed unexpectedly")
 
     def _exec_sync(self, cmd: str, block: "BashOutputBlock") -> None:
         """Blocking execution — runs inside @work(thread=True, group='bash')."""
@@ -112,7 +140,10 @@ class BashService(AppService):
                         _last_flush = _now
                 if _batch:
                     safe_call_from_thread(self.app, block.push_lines, _batch)
-                self._proc.wait()
+                try:
+                    self._proc.wait(timeout=10.0)
+                except subprocess.TimeoutExpired:  # il-ex-1-swallow: leaving zombie is best-effort; returncode already captured
+                    _log.warning("BashService._exec_sync: proc.wait timed out after 10s; leaving zombie")
                 exit_code = self._proc.returncode
             except FileNotFoundError:  # il-ex-1-exempt: swallow
                 safe_call_from_thread(self.app, block.push_lines, ["[error] sh not found"])

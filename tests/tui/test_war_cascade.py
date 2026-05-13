@@ -10,12 +10,14 @@ from textual.css.query import NoMatches
 
 import pytest
 
+from tests.tui._mock_factory import mock_app as _make_constrained_app
+
 
 # ── helpers ────────────────────────────────────────────────────────────────────
 
 def _make_app(**overrides) -> MagicMock:
     """Minimal mock satisfying watch_agent_running's attribute contract."""
-    app = MagicMock()
+    app = _make_constrained_app()
     app.status_phase = None
     app._svc_spinner = MagicMock()
     app._svc_commands = MagicMock()
@@ -46,7 +48,7 @@ def _run_war(app: MagicMock, value: bool) -> None:
 def _make_spinner_svc(app: MagicMock | None = None):
     """Build a SpinnerService backed by a mock app."""
     from hermes_cli.tui.services.spinner import SpinnerService
-    mock_app = app or MagicMock()
+    mock_app = app or _make_constrained_app()
     svc = SpinnerService.__new__(SpinnerService)
     svc.app = mock_app
     return svc, mock_app
@@ -242,11 +244,12 @@ class TestWAR5ThinkingSignalViaShowHide:
         overlay = MagicMock()
         overlay.signal = MagicMock()
 
-        mock_app = MagicMock()
-        mock_app._anim_force = None
-        mock_app.query_one.return_value = overlay
+        # svc_app: lightweight stub for SpinnerService (not a HermesApp spec mock)
+        svc_app = MagicMock()
+        svc_app._anim_force = None
+        svc_app.query_one.return_value = overlay
 
-        svc, _ = _make_spinner_svc(mock_app)
+        svc, _ = _make_spinner_svc(svc_app)
 
         # Patch _overlay_config where it is defined (imported inside the function)
         with patch("hermes_cli.tui.drawbraille_overlay._overlay_config") as mock_cfg:
@@ -259,8 +262,8 @@ class TestWAR5ThinkingSignalViaShowHide:
 
         overlay.signal.assert_called_once_with("thinking")
         # query_one called once for the overlay (not again for the signal)
-        assert mock_app.query_one.call_count == 1, (
-            f"query_one called {mock_app.query_one.call_count} times, expected 1"
+        assert svc_app.query_one.call_count == 1, (
+            f"query_one called {svc_app.query_one.call_count} times, expected 1"
         )
 
     def test_war5_no_signal_on_hide(self):
@@ -268,11 +271,12 @@ class TestWAR5ThinkingSignalViaShowHide:
         overlay = MagicMock()
         overlay.signal = MagicMock()
 
-        mock_app = MagicMock()
-        mock_app._anim_force = None
-        mock_app.query_one.return_value = overlay
+        # svc_app: lightweight stub for SpinnerService (not a HermesApp spec mock)
+        svc_app = MagicMock()
+        svc_app._anim_force = None
+        svc_app.query_one.return_value = overlay
 
-        svc, _ = _make_spinner_svc(mock_app)
+        svc, _ = _make_spinner_svc(svc_app)
 
         with patch("hermes_cli.tui.drawbraille_overlay._overlay_config") as mock_cfg:
             cfg = MagicMock()
@@ -289,11 +293,12 @@ class TestWAR5ThinkingSignalViaShowHide:
         overlay = MagicMock()
         overlay.signal = MagicMock()
 
-        mock_app = MagicMock()
-        mock_app._anim_force = "on"
-        mock_app.query_one.return_value = overlay
+        # svc_app: lightweight stub for SpinnerService (not a HermesApp spec mock)
+        svc_app = MagicMock()
+        svc_app._anim_force = "on"
+        svc_app.query_one.return_value = overlay
 
-        svc, _ = _make_spinner_svc(mock_app)
+        svc, _ = _make_spinner_svc(svc_app)
 
         with patch("hermes_cli.tui.drawbraille_overlay._overlay_config") as mock_cfg:
             cfg = MagicMock()

@@ -51,14 +51,15 @@ def _make_flow_engine() -> tuple[ResponseFlowEngine, _ProseLogStub]:
     from collections import deque
 
     prose_log = _ProseLogStub()
-    panel = MagicMock()
-    panel.current_prose_log.return_value = prose_log
-    panel.show_response_rule = MagicMock()
+    # flow_panel: lightweight stub for ResponseFlowEngine (not an OutputPanel spec mock)
+    flow_panel = MagicMock()
+    flow_panel.current_prose_log.return_value = prose_log
+    flow_panel.show_response_rule = MagicMock()
     import threading
-    panel.app._thread_id = threading.get_ident()
-    panel.app.call_from_thread = MagicMock()
+    flow_panel.app._thread_id = threading.get_ident()
+    flow_panel.app.call_from_thread = MagicMock()
 
-    eng = ResponseFlowEngine(panel=panel)
+    eng = ResponseFlowEngine(panel=flow_panel)
     eng._prose_log = prose_log
     eng._tracked_prose_log = prose_log
     return eng, prose_log

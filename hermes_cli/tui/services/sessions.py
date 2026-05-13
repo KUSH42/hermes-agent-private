@@ -59,6 +59,7 @@ class SessionsService(AppService):
         self.app._session_mgr = SessionManager(
             _Path(session_dir),
             max_sessions=int(cfg.get("max_sessions", 8)),
+            app=self.app,
         )
         self.app._session_records_cache = self.app._session_mgr.index.get_sessions()
         self.app._session_active_id = self.app._session_mgr.index.get_active_id()

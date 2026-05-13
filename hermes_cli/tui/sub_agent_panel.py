@@ -17,6 +17,7 @@ from textual.widgets import Static
 
 from hermes_cli.tui.widgets.utils import _format_elapsed_compact
 from hermes_cli.tui.tool_panel.density import DensityTier
+from hermes_cli.tui._env import is_truthy_env
 
 
 class SubAgentBody(Vertical):
@@ -25,8 +26,7 @@ class SubAgentBody(Vertical):
 
 
 def _accessibility_mode() -> bool:
-    import os
-    return bool(os.environ.get("HERMES_NO_UNICODE") or os.environ.get("HERMES_ACCESSIBLE"))
+    return is_truthy_env("HERMES_NO_UNICODE") or is_truthy_env("HERMES_ACCESSIBLE")
 
 
 class SubAgentHeader(Widget):

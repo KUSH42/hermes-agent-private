@@ -305,12 +305,12 @@ def safe_run(
                     input=input_bytes,
                     check=False,
                 )
-        except subprocess.TimeoutExpired as exc_te:  # il-ex-1-exempt: swallow
+        except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback
             elapsed = float(timeout)
             if on_timeout is not None:
                 _safe_callback(app, on_timeout, elapsed)
             return
-        except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-exempt: swallow
+        except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-route: on_error callback
             _safe_callback(app, on_error, exc_os, "")
             return
 

@@ -394,8 +394,9 @@ def cell_height_px() -> int:
 
 def _reset_cell_px_cache() -> None:
     """Clear cell dimension cache. Called on terminal resize to pick up new dimensions."""
-    global _cell_px_cache
+    global _cell_px_cache, _tty_unavailable
     _cell_px_cache = None
+    _tty_unavailable = False
 
 
 # ---------------------------------------------------------------------------
@@ -483,10 +484,12 @@ class KittyRenderer:
         self._ch = ch if ch is not None else cell_height_px()
         self._next_id: int = 1
         self._id_lock = threading.Lock()
+        self._active_ids: set[int] = set()
 
     def render(self, image: "PILImage.Image") -> "tuple[str, int, int, int]":
         """Return (escape_sequence, image_id, actual_cols, actual_rows)."""
         image_id = self._alloc_id()
+        self._active_ids.add(image_id)
         resized, cols, rows = _fit_image(
             image.convert("RGBA"),
             self._max_cols,
@@ -498,6 +501,7 @@ class KittyRenderer:
         return seq, image_id, cols, rows
 
     def delete_sequence(self, image_id: int) -> str:
+        self._active_ids.discard(image_id)
         return f"\x1b_Ga=d,d=I,i={image_id};\x1b\\"
 
     def delete_all_sequence(self) -> str:
@@ -505,9 +509,15 @@ class KittyRenderer:
 
     def _alloc_id(self) -> int:
         with self._id_lock:
-            iid = self._next_id
-            self._next_id = (self._next_id % 4_294_967_295) + 1
-        return iid
+            # Skip IDs already in use (up to 256 attempts to avoid infinite loop
+            # if the pool is nearly exhausted).
+            for _ in range(256):
+                iid = self._next_id
+                self._next_id = (self._next_id % 4_294_967_295) + 1
+                if iid not in self._active_ids:
+                    return iid
+            # Fall through: all 256 probed IDs were live; reuse the last one anyway.
+            return iid
 
 
 # ---------------------------------------------------------------------------
