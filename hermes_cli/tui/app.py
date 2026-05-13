@@ -614,9 +614,6 @@ class HermesApp(App):
             lifecycle_aware=True,
         )
 
-        # RX4: AgentLifecycleHooks — priority-ordered transition callback registry.
-        from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
-        self.hooks: AgentLifecycleHooks = AgentLifecycleHooks(self)
         # RX2: suspend-busy guard — prevents concurrent App.suspend() calls
         self._suspend_busy: bool = False
         # Interrupt source tag — set by interrupt handler before agent_running→False
@@ -624,7 +621,7 @@ class HermesApp(App):
 
         # ── R4 services (plain objects; init order is load-bearing — see services/) ──
         from hermes_cli.tui.services import (
-            AppHooksService, ThemeService, SpinnerService, IOService, ToolRenderingService,
+            LifecycleService, ThemeService, SpinnerService, IOService, ToolRenderingService,
             BrowseService, SessionsService, ContextMenuService, CommandsService,
             WatchersService, KeyDispatchService, BashService,
         )
@@ -636,7 +633,11 @@ class HermesApp(App):
         self._svc_sessions   = SessionsService(self)
         self._svc_context    = ContextMenuService(self)
         self._svc_commands   = CommandsService(self)
-        self._svc_app_hooks  = AppHooksService(self)
+        # ARC2-6: LifecycleService owns AgentLifecycleHooks + all lc_* implementations.
+        # self.hooks is a shortcut to _svc_lifecycle.hooks for call sites throughout app.py.
+        self._svc_lifecycle  = LifecycleService(self)
+        self._svc_app_hooks  = self._svc_lifecycle  # backward-compat alias
+        self.hooks           = self._svc_lifecycle.hooks
         # Public service aliases — callers use self.app.tools / .ctx / .theming / .io
         # Note: .theme is reserved by Textual's CSS theme reactive; use .theming instead.
         self.tools   = self._svc_tools

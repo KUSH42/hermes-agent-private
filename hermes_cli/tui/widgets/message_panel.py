@@ -620,7 +620,7 @@ class MessagePanel(Widget):
             for child in pending:
                 panel.add_child_panel(child)
         elif parent_tool_call_id is not None:
-            from hermes_cli.tui.child_panel import ChildPanel
+            from hermes_cli.tui.tool_panel import ChildPanel
             parent_sap = self._subagent_panels.get(parent_tool_call_id)
             panel = ChildPanel(
                 block,

@@ -1,5 +1,8 @@
 from .base import AppService
-from .app_hooks import AppHooksService
+from .lifecycle_hooks import LifecycleService
+# ARC2-6: AppHooksService removed; use LifecycleService instead.
+# Backward-compat shim for any out-of-tree code that imported AppHooksService.
+AppHooksService = LifecycleService
 from .bash_service import BashService
 from .io import IOService
 from .spinner import SpinnerService
@@ -13,7 +16,8 @@ from .watchers import WatchersService
 from .keys import KeyDispatchService
 
 __all__ = [
-    "AppService", "AppHooksService", "BashService", "IOService", "SpinnerService",
-    "ToolRenderingService", "BrowseService", "ContextMenuService", "SessionsService",
-    "ThemeService", "CommandsService", "WatchersService", "KeyDispatchService",
+    "AppService", "LifecycleService", "AppHooksService", "BashService", "IOService",
+    "SpinnerService", "ToolRenderingService", "BrowseService", "ContextMenuService",
+    "SessionsService", "ThemeService", "CommandsService", "WatchersService",
+    "KeyDispatchService",
 ]

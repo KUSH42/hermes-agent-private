@@ -197,7 +197,7 @@ class SubAgentPanel(Widget):
     # --- Child management ---
 
     def _header_widget(self, panel: Any) -> "SubAgentHeader | Any | None":
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel import ChildPanel
         if isinstance(panel, ChildPanel):
             return panel._tool_header
         if isinstance(panel, SubAgentPanel):
@@ -258,7 +258,7 @@ class SubAgentPanel(Widget):
         self.collapsed = not self.collapsed
 
     def action_expand_all(self) -> None:
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel import ChildPanel
         for child in self.query(ChildPanel):
             child._parent_clamp_tier = None
             if child._result_summary_v4 is not None:  # type: ignore[attr-defined]
@@ -267,7 +267,7 @@ class SubAgentPanel(Widget):
                 child.set_compact(False)
 
     def action_compact_all(self) -> None:
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel import ChildPanel
         for child in self.query(ChildPanel):
             child._parent_clamp_tier = DensityTier.COMPACT
             if child._result_summary_v4 is not None:  # type: ignore[attr-defined]
