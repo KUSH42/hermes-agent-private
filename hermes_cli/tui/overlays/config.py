@@ -225,6 +225,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             _log.debug("ConfigOverlay.show_overlay: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by show_overlay (permanent widget override)
+        self.focus()
         self._refresh_active_tab()
         running = {w.name for w in self.workers if w.state not in _WORKER_DONE}
         if not self._model_prefetch_done and "model-catalog-prefetch" not in running:

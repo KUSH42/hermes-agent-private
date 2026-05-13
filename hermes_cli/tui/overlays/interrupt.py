@@ -285,6 +285,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # C-3: cap queue depth to _MAX_QUEUE_DEPTH, drop oldest if over limit
         if len(self._queue) >= _MAX_QUEUE_DEPTH:
             dropped = self._queue.pop(0)
+            if dropped.on_resolve is not None:
+                try:
+                    dropped.on_resolve("__cancel__")  # unblock awaiting caller
+                except Exception:  # il-ex-1-exempt: on_resolve is caller-provided; log and continue
+                    _log.exception("InterruptOverlay: on_resolve raised for dropped payload")
             _log.warning("InterruptOverlay queue cap hit; dropped %s", dropped.kind)
         self._queue.append(payload)
 
@@ -470,17 +475,17 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             self.app.pop_modal(self)  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             _log.debug("InterruptOverlay._teardown_current: pop_modal failed", exc_info=True)
-
-        if restore_target is not None:
-            try:
-                if restore_target.is_mounted:
-                    restore_target.focus()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                _log.debug(
-                    "InterruptOverlay._teardown_current: focus restore to %r failed",
-                    restore_target,
-                    exc_info=True,
-                )
+        finally:
+            if restore_target is not None:
+                try:
+                    if restore_target.is_mounted:
+                        restore_target.focus()
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    _log.debug(
+                        "InterruptOverlay._teardown_current: focus restore to %r failed",
+                        restore_target,
+                        exc_info=True,
+                    )
 
     # ── Countdown ──────────────────────────────────────────────────────────
 

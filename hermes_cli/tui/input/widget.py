@@ -580,12 +580,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self._exit_rev_search()
                 return
             try:
-                from hermes_cli.tui.widgets import HistorySearchOverlay
-                hs = self.app.query_one(HistorySearchOverlay)
-                if hs.has_class("--visible"):
-                    hs.action_dismiss()
+                if self.app.dismiss_top_modal():
                     return
-            except Exception:  # il-ex-1-exempt: HistorySearchOverlay absent — proceed to next escape handler
+            except Exception:  # il-ex-1-exempt: dismiss_top_modal absent in tests — proceed to next escape handler
                 pass
             if self._completion_overlay_visible():
                 self._resolve_assist(AssistKind.NONE)

@@ -263,25 +263,9 @@ class KeyDispatchService(AppService):
 
         # --- escape: cancel overlay, interrupt agent, browse mode, or enter browse ---
         if key == "escape":
-            from hermes_cli.tui.overlays import ToolPanelHelpOverlay as _TPHO
-            for _cls in (HelpOverlay, UsageOverlay, CommandsOverlay, WorkspaceOverlay, SessionOverlay, ConfigOverlay, _TPHO):
-                try:
-                    _ov = self.app.query_one(_cls)
-                    if _ov.has_class("--visible"):
-                        _ov.action_dismiss() if hasattr(_ov, "action_dismiss") else _ov.remove_class("--visible")
-                        event.prevent_default()
-                        return
-                except NoMatches:  # il-ex-1-exempt: swallow
-                    pass
-
-            try:
-                hs = self.app.query_one(HistorySearchOverlay)
-                if hs.has_class("--visible"):
-                    hs.action_dismiss()
-                    event.prevent_default()
-                    return
-            except NoMatches:  # il-ex-1-exempt: swallow
-                pass
+            if self.app.dismiss_top_modal():
+                event.prevent_default()
+                return
 
             try:
                 from hermes_cli.tui.input_widget import HermesInput as _HI

@@ -453,6 +453,7 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             _log.debug("KeymapOverlay.show: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by show (permanent widget override)
+        self.focus()
         self._update_content()
 
     def dismiss(self) -> None:

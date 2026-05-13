@@ -93,6 +93,7 @@ class ReferenceModal(ModalOverlayMixin, Widget):
             self.border_title = self._modal_title
         self.add_class("--modal")  # il-m1: owned by show_overlay (permanent widget pattern)
         self.add_class("--visible")
+        self.focus()
 
     def hide_overlay(self) -> None:
         self.remove_class("--visible")

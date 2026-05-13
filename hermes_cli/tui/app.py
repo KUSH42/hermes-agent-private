@@ -659,6 +659,15 @@ class HermesApp(App):
             except Exception:
                 logger.debug("push_modal: failed to mark predecessor suppressed", exc_info=True)
         self._modal_stack.append(overlay)
+        # WID-5: collapse completion overlay so it does not show under a modal
+        try:
+            from hermes_cli.tui.input_widget import HermesInput as _HI
+            from hermes_cli.tui.input._assist import AssistKind
+            inp = self.query_one(_HI)
+            if inp.assist is not AssistKind.NONE:
+                inp._resolve_assist(AssistKind.NONE)
+        except Exception:  # il-ex-1-exempt: best-effort; HermesInput may not be mounted yet
+            logger.debug("push_modal: could not collapse completion overlay", exc_info=True)
 
     def pop_modal(self, overlay: object) -> None:
         """Remove an overlay from the focus-arbiter stack.
@@ -684,15 +693,30 @@ class HermesApp(App):
         """Return True if any overlay is registered in the stack."""
         return bool(self._modal_stack)
 
+    def dismiss_top_modal(self) -> bool:
+        """Dispatch Esc to the top focus-capturing modal. Returns True if dismissed."""
+        top = self.top_modal()
+        if top is None:
+            return False
+        try:
+            top.dismiss_overlay()
+        except Exception:  # il-ex-1-exempt: overlay may be in inconsistent state; log and report failure
+            logger.debug("dismiss_top_modal: dismiss_overlay raised for %r", top, exc_info=True)
+            return False
+        return True
+
     def has_focus_capturing_modal(self) -> bool:
         """Return True if any focus-capturing modal is on the stack.
 
         WorkspaceOverlay is a permanent config pane — it is NOT focus-capturing.
+        MinSizeBackdrop covers the screen but has can_focus=False — NOT focus-capturing.
         All other overlay types are treated as focus-capturing.
         """
         from hermes_cli.tui.overlays.reference import WorkspaceOverlay  # local import — avoids cycle
+        from hermes_cli.tui.min_size_overlay import MinSizeBackdrop
+        _NON_FOCUS_CAPTURING = (WorkspaceOverlay, MinSizeBackdrop)
         return any(
-            not isinstance(w, WorkspaceOverlay)
+            not isinstance(w, _NON_FOCUS_CAPTURING)
             for w in self._modal_stack
         )
 
@@ -1047,11 +1071,15 @@ class HermesApp(App):
         except ScreenStackError:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             return
         if too_small and not existing:
-            self.screen.mount(MinSizeBackdrop(w, h))
+            backdrop = MinSizeBackdrop(w, h)
+            self.push_modal(backdrop)
+            self.screen.mount(backdrop)
         elif too_small and existing:
             existing.first(MinSizeBackdrop).update_size(w, h)
         elif not too_small and existing:
-            existing.first(MinSizeBackdrop).remove()
+            bd = existing.first(MinSizeBackdrop)
+            self.pop_modal(bd)
+            bd.remove()
 
     def on_unmount(self) -> None:
         """Stop background helpers tied to app lifetime."""
@@ -2306,7 +2334,7 @@ class HermesApp(App):
         try:
             ko = self.query_one(KeymapOverlay)
             if ko.has_class("--visible"):
-                ko.remove_class("--visible")
+                ko.dismiss_overlay()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
