@@ -164,9 +164,10 @@ from .media import (  # noqa: F401
     SeekBar,
 )
 
-# R3 Phase B: interrupt widget classes are aliases routing to InterruptOverlay.
-from hermes_cli.tui.perf import measure  # noqa: E402
-from hermes_cli.tui.overlays._aliases import (  # noqa: F401,E402
+# ARC2-15: overlays._aliases import moved to app.py. These names are kept as
+# re-exports here for callers that import them from widgets (backward compat).
+# Re-imported from overlays.__init__ (which imports them from _aliases).
+from hermes_cli.tui.overlays import (  # noqa: F401,E402
     ApprovalWidget,
     ClarifyWidget,
     MergeConfirmOverlay,
@@ -175,6 +176,7 @@ from hermes_cli.tui.overlays._aliases import (  # noqa: F401,E402
     SudoWidget,
     UndoConfirmOverlay,
 )
+from hermes_cli.tui.perf import measure  # noqa: E402
 
 from .status_bar import SourcesBar, _extract_domain, _truncate  # noqa: F401
 from .status_bar import (  # noqa: F401
