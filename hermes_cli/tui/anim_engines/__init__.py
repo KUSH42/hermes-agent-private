@@ -129,6 +129,9 @@ ENGINES: dict[str, type] = {
     "matrix_rain":       MatrixRainEngine,
 }
 
+# ── Engine metadata and phase categories (leaf — no Textual dep) ─────────────
+from .registry import ENGINE_META, PHASE_CATEGORIES  # noqa: F401
+
 # il-a1: animation label registry; written once at module load, never mutated at runtime
 ANIMATION_LABELS: dict[str, str] = {
     "dna":               "DNA Double Helix",

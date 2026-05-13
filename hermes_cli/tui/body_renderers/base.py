@@ -4,12 +4,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar, Literal, TYPE_CHECKING
 
+from hermes_cli.tui.tool_panel.density import DensityTier
+
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
     from textual.widget import Widget
     from hermes_cli.tui.body_renderers._grammar import SkinColors
     from hermes_cli.tui.services.tools import ToolCallState
-    from hermes_cli.tui.tool_panel.density import DensityTier
     from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
     from rich.console import ConsoleRenderable
     from rich.text import Text

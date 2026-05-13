@@ -3840,3 +3840,48 @@ class TestILANSI1:
             "ILANSI-1 violation — strip_ansi FunctionDef outside _ansi.py:\n  "
             + "\n  ".join(offenders)
         )
+
+
+class TestILANIM2:
+    """ILANIM-2: anim_orchestrator.py must have zero lazy drawbraille_overlay imports;
+    drawbraille_overlay.py must not assign _ENGINE_META or _PHASE_CATEGORIES as dict literals.
+    """
+
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+    _TUI = _PROJECT_ROOT / "hermes_cli" / "tui"
+
+    def test_no_lazy_overlay_import_in_orchestrator(self) -> None:
+        src = (self._TUI / "anim_orchestrator.py").read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        offenders: list[str] = []
+
+        def _scan(node: ast.AST) -> None:
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    for stmt in ast.walk(child):
+                        if (isinstance(stmt, ast.ImportFrom)
+                                and stmt.module == "hermes_cli.tui.drawbraille_overlay"):
+                            offenders.append(f"line {stmt.lineno}")
+                else:
+                    _scan(child)
+
+        _scan(tree)
+        assert not offenders, (
+            "ILANIM-2 violation — lazy drawbraille_overlay imports in anim_orchestrator.py: "
+            + ", ".join(offenders)
+        )
+
+    def test_no_dict_literal_engine_meta_in_drawbraille(self) -> None:
+        src = (self._TUI / "drawbraille_overlay.py").read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        offenders: list[str] = []
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Assign)
+                    and isinstance(node.value, ast.Dict)):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in ("_ENGINE_META", "_PHASE_CATEGORIES"):
+                        offenders.append(f"{target.id} at line {node.lineno}")
+        assert not offenders, (
+            "ILANIM-2 violation — dict literal assignment reverted in drawbraille_overlay.py: "
+            + ", ".join(offenders)
+        )

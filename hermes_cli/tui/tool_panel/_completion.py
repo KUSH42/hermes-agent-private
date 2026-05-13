@@ -6,6 +6,7 @@ import logging
 import time
 import traceback
 from typing import TYPE_CHECKING, Any
+from hermes_cli.tui.tool_panel.density import DensityTier
 
 _log = logging.getLogger(__name__)
 
@@ -335,7 +336,6 @@ class _ToolPanelCompletionMixin:
             from hermes_cli.tui.tool_payload import ResultKind
             from hermes_cli.tui.tool_category import ToolCategory
             from hermes_cli.tui.body_renderers import pick_renderer, FallbackRenderer
-            from hermes_cli.tui.tool_panel.density import DensityTier
             from hermes_cli.tui.services.tools import ToolCallState
 
             _lookup = getattr(self, "_lookup_view_state", lambda: None)
@@ -411,7 +411,7 @@ class _ToolPanelCompletionMixin:
 
     def _apply_complete_auto_collapse(self) -> None:
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
-        from hermes_cli.tui.tool_panel.density import DensityInputs, DensityTier
+        from hermes_cli.tui.tool_panel.density import DensityInputs
         from hermes_cli.tui.services.tools import ToolCallState
 
         # Only run after completion; no-op during live streaming.

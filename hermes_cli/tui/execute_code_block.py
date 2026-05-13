@@ -37,6 +37,7 @@ from hermes_cli.tui.tool_blocks import (
 # would collapse any non-trivial python script before the user sees its output.
 _EXECUTE_COLLAPSE_THRESHOLD = 20
 from hermes_cli.tui.widgets import CopyableRichLog
+from hermes_cli.tui.tool_panel.density import DensityTier
 
 
 class CodeSection(Widget):
@@ -306,7 +307,6 @@ class ExecuteCodeBlock(StreamingToolBlock):
         from hermes_cli.tui.tool_payload import ToolPayload
         from hermes_cli.tui.tool_category import ToolCategory
         from hermes_cli.tui.services.tools import ToolCallState
-        from hermes_cli.tui.tool_panel.density import DensityTier
 
         payload = ToolPayload(
             tool_name="execute_code", category=ToolCategory.CODE,
@@ -379,7 +379,6 @@ class ExecuteCodeBlock(StreamingToolBlock):
                 from hermes_cli.tui.tool_payload import ToolPayload
                 from hermes_cli.tui.tool_category import ToolCategory
                 from hermes_cli.tui.services.tools import ToolCallState
-                from hermes_cli.tui.tool_panel.density import DensityTier
 
                 _code_payload = ToolPayload(
                     tool_name="execute_code", category=ToolCategory.CODE,

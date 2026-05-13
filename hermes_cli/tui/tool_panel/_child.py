@@ -14,6 +14,7 @@ from textual.widgets import Static
 
 from ._core import ToolPanel
 from ._footer import BodyPane, FooterPane
+from hermes_cli.tui.tool_panel.density import DensityTier
 
 
 class ChildPanel(ToolPanel):
@@ -72,7 +73,6 @@ class ChildPanel(ToolPanel):
         self.set_compact(not self._compact_mode)
 
     def _on_parent_density_change(self, tier: "Any") -> None:
-        from hermes_cli.tui.tool_panel.density import DensityTier
         clamp = tier if tier != DensityTier.DEFAULT else None
         self._parent_clamp_tier = clamp
         if self._result_summary_v4 is not None:  # type: ignore[attr-defined]

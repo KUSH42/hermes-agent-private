@@ -7,9 +7,10 @@ from textual.app import ComposeResult
 from textual.widget import Widget
 from textual.widgets import Static
 
+from hermes_cli.tui.tool_panel.density import DensityTier
+
 if TYPE_CHECKING:
     from rich.console import RenderableType
-    from hermes_cli.tui.tool_panel.density import DensityTier
 
 _TIER_CLASS: dict[str, str] = {
     "hero":    "body-frame--hero",

@@ -9,6 +9,8 @@ from typing import Any, Final
 from rich.style import Style
 from rich.text import Text
 
+from hermes_cli.tui.tool_panel.density import DensityTier
+
 _log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -90,9 +92,7 @@ TIER_KEYS: Final[frozenset[str]] = frozenset({
 _TIER_ACCENTS_EMPTY: MappingProxyType[str, str] = MappingProxyType({})
 
 # FS-2: canonical tier→gutter glyph map (same shape under focus — only tint changes)
-# Import deferred to avoid circular import with tool_panel.density at module level.
 def _build_tier_gutter_glyphs() -> "MappingProxyType[Any, str]":
-    from hermes_cli.tui.tool_panel.density import DensityTier
     return MappingProxyType({
         DensityTier.HERO:    "│",     # boxed surround; outer frame rendered separately
         DensityTier.DEFAULT: "▸ │",

@@ -16,6 +16,9 @@ from hermes_cli.tui.anim_engines import (
     AnimParams,
     TrailCanvas,
     CrossfadeEngine,
+    ENGINES as _ENGINES,
+    ENGINE_META as _ENGINE_META,
+    PHASE_CATEGORIES as _PHASE_CATEGORIES,
 )
 from hermes_cli.tui.perf import measure
 
@@ -88,8 +91,6 @@ class AnimOrchestrator:
         resolved_color / resolved_color_b are passed here so get_sdf_engine
         can forward them to SDFMorphEngine at construction time.
         """
-        # Lazy import to avoid circular import at module load
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES
 
         # Carousel path: delegate to get_carousel_engine when carousel active
         if cfg and cfg.carousel and len(self._carousel_engines) >= 2:
@@ -132,7 +133,6 @@ class AnimOrchestrator:
         resolved_color_b: str | None,
     ) -> AnimEngine:
         """Return warmup or real SDF engine. Passes resolved colors to SDFMorphEngine."""
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES
 
         # Permanently failed → fallback
         if self._sdf_permanently_failed:
@@ -214,7 +214,6 @@ class AnimOrchestrator:
 
     def pick_carousel_candidate(self, phase: str, cfg: "DrawbrailleOverlayCfg") -> str | None:
         """Return a random engine key filtered by phase category, excluding current."""
-        from hermes_cli.tui.drawbraille_overlay import _PHASE_CATEGORIES, _ENGINE_META
 
         if not self._carousel_engines:
             return None
@@ -242,7 +241,6 @@ class AnimOrchestrator:
         Calls advance_carousel internally. If advance_carousel returns True
         (switch occurred), wraps the new engine in a CrossfadeEngine.
         """
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES, _PHASE_CATEGORIES, _ENGINE_META
 
         # Phase D: ambient guard — freeze carousel during ambient state
         visibility = getattr(self._overlay, "_visibility_state", "active")
@@ -293,7 +291,6 @@ class AnimOrchestrator:
         now is time.monotonic() (wall time). Interval tracking is wall-clock based.
         Returns False if the carousel interval has not elapsed yet.
         """
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES, _PHASE_CATEGORIES, _ENGINE_META
 
         if not self._carousel_engines:
             return False
@@ -347,7 +344,6 @@ class AnimOrchestrator:
         If cfg.carousel=False: clear _carousel_engines=[], _carousel_crossfade=None.
         Always called from show() — handles both branches internally.
         """
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES, _ENGINE_META
 
         if cfg.carousel:
             self._carousel_engines = [
@@ -374,7 +370,6 @@ class AnimOrchestrator:
         update _carousel_key and _carousel_idx to next_key so completing crossfade
         lands on the correct engine.
         """
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES
 
         if phase == "token":
             return
@@ -416,7 +411,6 @@ class AnimOrchestrator:
         from current engine → next candidate, sets _carousel_key = next_key.
         No-op if no carousel candidate available.
         """
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES
 
         next_key = self.pick_carousel_candidate("thinking", cfg)
         if not next_key:
@@ -436,7 +430,6 @@ class AnimOrchestrator:
         Sets _current_engine_instance = _ENGINES[key](),
         _current_engine_key = key, _carousel_key = key.
         """
-        from hermes_cli.tui.drawbraille_overlay import _ENGINES
 
         self._current_engine_instance = _ENGINES[key]()
         self._current_engine_key = key

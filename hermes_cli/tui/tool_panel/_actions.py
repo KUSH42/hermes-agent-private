@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 _log = logging.getLogger(__name__)
 
 from hermes_cli.tui.io_boundary import safe_open_url, safe_edit_cmd
+from hermes_cli.tui.tool_panel.density import DensityTier
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
@@ -68,7 +69,6 @@ _DENSITY_CYCLE: "tuple | None" = None
 def _density_cycle() -> "tuple":
     global _DENSITY_CYCLE
     if _DENSITY_CYCLE is None:
-        from hermes_cli.tui.tool_panel.density import DensityTier
         _DENSITY_CYCLE = (
             DensityTier.DEFAULT,
             DensityTier.COMPACT,
@@ -96,7 +96,6 @@ def _next_legal_tier_static(
     direction: +1 = forward, -1 = reverse.
     Returns start if no legal tier found (all cycled without a legal candidate).
     """
-    from hermes_cli.tui.tool_panel.density import DensityTier
     cycle = _density_cycle()
     try:
         idx = cycle.index(start)  # type: ignore[arg-type]
@@ -121,7 +120,6 @@ class _ToolPanelActionsMixin:
         Cycle: DEFAULT → COMPACT → TRACE → HERO → DEFAULT (concept §H5).
         Any tier outside the cycle resets to DEFAULT.
         """
-        from hermes_cli.tui.tool_panel.density import DensityTier
         cycle = _density_cycle()
         try:
             idx = cycle.index(current)  # type: ignore[arg-type]
@@ -135,7 +133,6 @@ class _ToolPanelActionsMixin:
 
         Any tier outside the cycle resets to DEFAULT.
         """
-        from hermes_cli.tui.tool_panel.density import DensityTier
         cycle = _density_cycle()
         try:
             idx = cycle.index(current)  # type: ignore[arg-type]
@@ -872,7 +869,6 @@ class _ToolPanelActionsMixin:
             from hermes_cli.tui.body_renderers import pick_renderer
             from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult
             from hermes_cli.tui.services.tools import ToolCallState
-            from hermes_cli.tui.tool_panel.density import DensityTier
 
             output_raw = self.copy_content()  # type: ignore[attr-defined]
             payload = ToolPayload(

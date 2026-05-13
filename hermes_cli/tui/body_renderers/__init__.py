@@ -66,11 +66,11 @@ from hermes_cli.tui.body_renderers.streaming import (
 )
 
 from hermes_cli.tui.content_classifier import THRESHOLDS as _CONF
+from hermes_cli.tui.tool_panel.density import DensityTier
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ClassificationResult, ToolPayload
     from hermes_cli.tui.services.tools import ToolCallState
-    from hermes_cli.tui.tool_panel.density import DensityTier
 
 REGISTRY: list[type[BodyRenderer]] = [
     # Phase C — high-specificity first
@@ -258,7 +258,6 @@ def pick_renderer(
         return FallbackRenderer
 
     # Phase C branch — existing R-2A-2 logic, unchanged.
-    from hermes_cli.tui.tool_panel.density import DensityTier  # noqa: F401
 
     # Rule 1: SHELL — TEXT always stays; non-TEXT with low confidence stays too
     if payload.category == ToolCategory.SHELL and cls_result.kind != ResultKind.EMPTY:

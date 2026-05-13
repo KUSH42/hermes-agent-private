@@ -22,6 +22,8 @@ from hermes_cli.tui.io_boundary import safe_open_url
 from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
 from hermes_cli.tui.tooltip import TooltipMixin
 
+from hermes_cli.tui.tool_panel.density import DensityTier
+
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
 
@@ -168,7 +170,6 @@ class BodyPane(Widget):
                 )
                 from hermes_cli.tui.tool_payload import ToolPayload
                 from hermes_cli.tui.services.tools import ToolCallState
-                from hermes_cli.tui.tool_panel.density import DensityTier
 
                 _payload = ToolPayload(
                     tool_name="",
@@ -464,8 +465,7 @@ class FooterPane(Widget):
         self._last_resize_w: int = 0
         self._diff_kind: str = ""
         self._narrow_diff_glyph: str = "±"
-        from hermes_cli.tui.tool_panel.density import DensityTier as _DT
-        self._density: "_DT" = _DT.DEFAULT
+        self._density: "DensityTier" = DensityTier.DEFAULT
 
     def on_mount(self) -> None:
         if getattr(self, "_mounted_once", False):
@@ -482,7 +482,6 @@ class FooterPane(Widget):
         self._refresh_visibility()
 
     def _refresh_visibility(self) -> None:
-        from hermes_cli.tui.tool_panel.density import DensityTier
         # FH-3: streaming gate — parallel to resolver. Mirror traversal at _render_footer:461.
         _block = getattr(getattr(self, "parent", None), "_block", None)
         if _block is not None and getattr(_block, "_completed", True) is False:

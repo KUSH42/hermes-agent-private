@@ -345,8 +345,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         else:
             # FS-2: tier-keyed glyph; focused = brighter accent, unfocused = border tint
             from hermes_cli.tui.body_renderers._grammar import get_tier_gutter_glyphs
-            from hermes_cli.tui.tool_panel.density import DensityTier as _DT2
-            _tier_for_gutter = getattr(self._panel, "density", _DT2.DEFAULT) if self._panel else _DT2.DEFAULT
+            _tier_for_gutter = getattr(self._panel, "density", DensityTier.DEFAULT) if self._panel else DensityTier.DEFAULT
             _tgg = get_tier_gutter_glyphs()
             raw_glyph = _tgg.get(_tier_for_gutter, "▸ │")
             if self._tool_icon_error:
@@ -540,8 +539,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         focus_cells = 2 if focused else 0
         FIXED_PREFIX_W = gutter_w + icon_cell_w + space_after_icon + focus_cells
         tail_budget = max(0, term_w - FIXED_PREFIX_W - MIN_LABEL_CELLS - 2) if term_w > 0 else 80
-        from hermes_cli.tui.tool_panel.density import DensityTier as _DT
-        _tier = getattr(self._panel, "density", _DT.DEFAULT) if self._panel else _DT.DEFAULT
+        _tier = getattr(self._panel, "density", DensityTier.DEFAULT) if self._panel else DensityTier.DEFAULT
         if self._panel is not None and getattr(self._panel, "_resolver", None) is not None:
             _resolver = self._panel._resolver
         else:

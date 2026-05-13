@@ -27,6 +27,7 @@ from hermes_cli.tui.tool_blocks import (
 from textual.widgets import Static
 
 from hermes_cli.tui.widgets import CopyableRichLog
+from hermes_cli.tui.tool_panel.density import DensityTier
 
 _LANG_MAP: dict[str, str] = {
     "py": "python", "js": "javascript", "ts": "typescript",
@@ -217,7 +218,6 @@ class WriteFileBlock(StreamingToolBlock):
             from hermes_cli.tui.tool_payload import ToolPayload
             from hermes_cli.tui.tool_category import ToolCategory
             from hermes_cli.tui.services.tools import ToolCallState
-            from hermes_cli.tui.tool_panel.density import DensityTier
 
             view = self._lookup_view_state()
             density = view.density if view is not None else DensityTier.DEFAULT
@@ -312,7 +312,6 @@ class WriteFileBlock(StreamingToolBlock):
             from hermes_cli.tui.tool_payload import ToolPayload
             from hermes_cli.tui.tool_category import ToolCategory
             from hermes_cli.tui.services.tools import ToolCallState
-            from hermes_cli.tui.tool_panel.density import DensityTier
 
             view = self._lookup_view_state()
             density = view.density if view is not None else DensityTier.DEFAULT
