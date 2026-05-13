@@ -568,6 +568,7 @@ _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "nameplate-active-color",
     "completion-empty-bg",      # consumed via Python css.get() only
     "user-echo-bullet-color",   # consumed via Python css.get() only
+    "drawbraille-fg",           # SKN2-11: injected at runtime; no $var: declaration in hermes.tcss
 })
 
 # TCSS $var declarations that intentionally have no Python default in
@@ -651,6 +652,38 @@ def _check_design_md_drift() -> list[str]:
     return drifts
 
 
+_VAR_USAGE_RE = re.compile(r"\$([a-z][a-z0-9-]*)")
+
+
+def _scan_tcss_var_usage_typos(path: Path = TCSS_PATH) -> list[str]:
+    """Flag $var usages in property values that don't resolve to a known var name.
+
+    Scans all non-declaration, non-comment lines in hermes.tcss for $name tokens
+    used as property values. Each must appear in python_keys ∪ TEXTUAL_BUILTIN_VARS ∪
+    _INVERSE_ALLOWLIST or be a var *declaration* (handled by the inverse pass).
+
+    SKN2-19: catches typos like ``color: $some-typo-var;`` that silently fall
+    back to the Textual default with no drift report.
+    """
+    from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _defaults
+    known = set(_defaults.keys()) | TEXTUAL_BUILTIN_VARS | _INVERSE_ALLOWLIST
+    decl_re = re.compile(r"^\s*\$[a-z][a-z0-9-]*\s*:")
+    comment_re = re.compile(r"^\s*(/\*|//|\*)")
+    drifts = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if decl_re.match(line):
+            continue  # skip declaration lines — covered by forward/inverse passes
+        if comment_re.match(line):
+            continue  # skip comment lines to avoid false positives on $var in docs
+        for name in _VAR_USAGE_RE.findall(line):
+            if name not in known:
+                drifts.append(
+                    f"DRIFT: hermes.tcss:{line_no}: ${name} used in property value "
+                    f"but not defined in COMPONENT_VAR_DEFAULTS or builtins"
+                )
+    return drifts
+
+
 def _check_drift() -> list[str]:
     """Return a list of drift descriptions, or [] if everything is in sync.
 
@@ -660,6 +693,7 @@ def _check_drift() -> list[str]:
        a corresponding Python default (or be in _INVERSE_ALLOWLIST / builtins).
     3. Border scan: no hardcoded hex literals on border property lines.
     4. Bundled DESIGN.md: each component-var key exists in COMPONENT_VAR_DEFAULTS.
+    5. TCSS var-usage typo scan: $var references in property values must be known.
 
     Used by the test suite to guard against edit-one-file-forget-the-other bugs.
     Does NOT require the GENERATED block marker to be present.
@@ -702,6 +736,9 @@ def _check_drift() -> list[str]:
 
     # --- bundled DESIGN.md component-var drift (SK-M3) ---
     drifts.extend(_check_design_md_drift())
+
+    # --- TCSS var-usage typo scan (SKN2-19) ---
+    drifts.extend(_scan_tcss_var_usage_typos())
 
     return drifts
 

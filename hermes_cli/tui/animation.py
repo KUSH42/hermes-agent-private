@@ -107,14 +107,25 @@ def _fnv1a_32(s: str) -> int:
 
 
 
-@functools.lru_cache(maxsize=64)
 def _get_sine_table(period: int) -> tuple[float, ...]:
-    """Return precomputed sine table for period (capped at 2048). LRU-cached.
+    """Return precomputed sine table. Clamps period to [1, 2048] before caching.
 
-    PRF-4: replaces unbounded _SINE_TABLES dict; period capped at 2048 to prevent
-    large array allocation; lru_cache(maxsize=64) bounds memory usage.
+    SKN2-1: shim clamps BEFORE the cache key is formed, so callers that pass
+    period=3000 and period=2048 both hit the same cache entry and receive a
+    2048-element table.  shimmer_text uses the clamped value for the modulo
+    index so IndexError is impossible.
     """
-    period = min(period, 2048)
+    period = min(max(int(period), 1), 2048)
+    return _get_sine_table_cached(period)
+
+
+@functools.lru_cache(maxsize=128)
+def _get_sine_table_cached(period: int) -> tuple[float, ...]:
+    """Internal LRU-cached sine table worker. Caller must pre-clamp period.
+
+    PRF-4: replaces unbounded _SINE_TABLES dict; lru_cache(maxsize=128) bounds
+    memory usage (128 × ≤2048 floats × 8 bytes ≈ 2 MB worst-case).
+    """
     two_pi_over_period = 2.0 * math.pi / period
     return tuple((math.sin(i * two_pi_over_period) + 1.0) / 2.0 for i in range(period))
 
@@ -433,9 +444,11 @@ def shimmer_text(
     dr, dg, db = _rgb_cached(dim)
     pr, pg, pb = _rgb_cached(peak)
 
+    # SKN2-1: clamp period before both the sine table call AND the modulo index
+    # so they always agree (table has _clamped_period entries, index wraps by same).
+    _clamped_period = min(max(int(period), 1), 2048)
     # Precomputed sine table — eliminates per-character math.sin()
-    sine_tbl = _get_sine_table(period)
-    period_int = period
+    sine_tbl = _get_sine_table(_clamped_period)
 
     # Pre-compute hex color strings for all positions, batched into runs.
     # Avoids intermediate list + per-char f-string formatting.
@@ -444,9 +457,9 @@ def shimmer_text(
         if i in protected:
             continue
         # integer math instead of float division: tick - int(i * period / n)
-        char_tick = tick - (i * period_int // n)
+        char_tick = tick - (i * _clamped_period // n)
         # table lookup instead of math.sin — index wraps via %
-        t = sine_tbl[char_tick % period_int]
+        t = sine_tbl[char_tick % _clamped_period]
         r = round(dr + (pr - dr) * t)
         g = round(dg + (pg - dg) * t)
         b = round(db + (pb - db) * t)

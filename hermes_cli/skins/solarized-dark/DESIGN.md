@@ -233,7 +233,6 @@ x-hermes:
     thinking-chroma-a: '#268bd2'
     thinking-chroma-b: '#2aa198'
     thinking-hue-shift-speed: '0.08'
-    tool-header-max-gap: '8'
 ---
 
 # Solarized-Dark

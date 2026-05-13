@@ -133,7 +133,11 @@ ENGINES: dict[str, type] = {
 from .registry import ENGINE_META, PHASE_CATEGORIES  # noqa: F401
 
 # il-a1: animation label registry; written once at module load, never mutated at runtime
-ANIMATION_LABELS: dict[str, str] = {
+# SKN2-13: _RAW_ANIMATION_LABELS includes all labels (incl. sdf_morph which is handled via
+# a special branch in anim_orchestrator and is NOT in ENGINES).  ANIMATION_LABELS is the
+# filtered view — only keys present in ENGINES — so callers can rely on ANIMATION_LABELS
+# ⊆ ENGINES without special-casing sdf_morph.
+_RAW_ANIMATION_LABELS: dict[str, str] = {
     "dna":               "DNA Double Helix",
     "rotating":          "Rotating 3D Helix",
     "double_helix":      "Double Helix 3D",
@@ -163,4 +167,7 @@ ANIMATION_LABELS: dict[str, str] = {
     "plasma":            "Plasma",
     "torus_3d":          "Torus 3D",
     "matrix_rain":       "Matrix Rain",
+}
+ANIMATION_LABELS: dict[str, str] = {
+    k: v for k, v in _RAW_ANIMATION_LABELS.items() if k in ENGINES
 }

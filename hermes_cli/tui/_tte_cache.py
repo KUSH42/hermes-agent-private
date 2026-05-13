@@ -182,6 +182,13 @@ def gc_tte_cache() -> None:
             except OSError:  # il-ex-1-exempt: swallow
                 pass  # file deleted by concurrent process — ignore
 
+        # SKN2-4: one-pass cleanup for legacy .pkl.gz orphans left by Spec-13 migration.
+        for legacy in cache_dir.glob("*.pkl.gz"):
+            try:
+                legacy.unlink(missing_ok=True)
+            except OSError:  # il-ex-1-exempt: concurrent deletion — ignore
+                pass
+
         files = list(cache_dir.glob("*.json.gz"))
         survivors = []
         for f in files:

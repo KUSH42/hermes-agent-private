@@ -272,7 +272,6 @@ x-hermes:
     rule-streaming-color: '#5f87d7'
     sub-agent-border: '#666666'
     error-critical: '#ef4444'
-    tool-header-max-gap: '8'
     tool-header-gutter-color: '#00bcd4'
 ---
 

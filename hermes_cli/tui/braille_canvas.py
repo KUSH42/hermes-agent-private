@@ -33,6 +33,13 @@ class BrailleCanvas:
         self._chars[key] = self._chars.get(key, 0) | _PIXEL_MAP[dy][dx]
 
     def frame(self) -> str:
+        """Return the canvas as a newline-separated string of Braille characters.
+
+        Assumption: every Braille block character (U+2800–U+28FF) and space
+        (U+0020) occupies exactly 1 terminal cell. This holds for all major
+        terminals on Linux/macOS/Windows Terminal. East-Asian-width overrides
+        and unusual wcwidth tables are not supported.
+        """
         if not self._chars:
             return ""
         max_col = max(c for c, _ in self._chars) + 1

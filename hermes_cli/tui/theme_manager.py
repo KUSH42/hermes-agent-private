@@ -90,7 +90,7 @@ from typing import Any, Callable, TYPE_CHECKING
 
 from textual import log
 
-from hermes_cli.tui.skin_loader import SkinError, load_skin_full
+from hermes_cli.tui.skin_loader import SkinError, load_skin_full, _HEX_RE  # SKN2-17: _HEX_RE canonical def in skin_loader
 
 _log = logging.getLogger(__name__)
 
@@ -136,8 +136,6 @@ def _defaults_as_strs() -> dict[str, str]:
 # Validator (RX3 §8)
 # ---------------------------------------------------------------------------
 
-_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
-
 
 class SkinValidationError(ValueError):
     """Raised when a skin file fails structural or type validation."""
@@ -157,7 +155,6 @@ def _validate_hex(path: str, value: Any) -> str:
 _NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset({
     "syntax-theme",
     "syntax-scheme",
-    "tool-header-max-gap",
     "thinking-hue-shift-speed",
 })
 
@@ -165,7 +162,6 @@ _NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset({
 # Each value is the expected constructor; validate_skin_payload uses it
 # to catch type mismatches before they surface as runtime errors.
 _NON_HEX_TYPES: dict[str, Callable[[Any], Any]] = {
-    "tool-header-max-gap": int,
     "thinking-hue-shift-speed": float,
     "syntax-theme": str,
     "syntax-scheme": str,
@@ -399,12 +395,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "error-critical":       "#ef4444",
     "error-auth":           "#eab308",
     "error-network":        "#f97316",
-    # Tool header label→stats max gap in cells (VN-2). Caps padding so stats
-    # don't fly to the far edge on wide terminals. Integer cell count, not hex.
-    # optional_in_skin=True: non-colour layout knobs need not appear in every
-    # skin's component_vars block; the default ("8") is always applied.
-    "tool-header-max-gap":  VarSpec(default="8", optional_in_skin=True,
-                                    description="Tool header label→stats max gap (cells)"),
     # SC-1: dim variants for exit-code ok, accessible markers, remediation hints
     "error-dim":    "#8B2020",   # desaturated dim-red
     "success-dim":  "#1E5C1E",   # desaturated dim-green
@@ -533,8 +523,11 @@ class ThemeManager:
                     self._apply_overrides(overrides)
                 except SkinValidationError:
                     raise
-                except Exception:  # il-ex-1-exempt: skin_overrides apply failed — partial overrides discarded
-                    pass
+                except Exception:
+                    _log.debug(
+                        "[THEME] skin_overrides apply failed — overrides discarded",
+                        exc_info=True,
+                    )
                 return True
             except (SkinError, SkinValidationError, OSError) as exc:  # il-ex-1-exempt: swallow
                 log.warning(f"[THEME] SKIN_LOAD_FAILED: {p}: {exc}")
@@ -602,6 +595,13 @@ class ThemeManager:
         # Shallow-copy so we don't mutate the caller's dict
         d = dict(skin_vars)
         raw_component = d.pop("component_vars", {})
+        # SKN2-12: validate before mutating state so type errors abort cleanly.
+        # warn_missing=False: dict loads are partial previews, not full skin files.
+        validate_skin_payload(
+            {"component_vars": raw_component, "vars": d},
+            source="<dict>",
+            warn_missing=False,
+        )
         self._css_vars = {str(k): str(v) for k, v in d.items()}
         updated = _defaults_as_strs()
         if isinstance(raw_component, dict):
@@ -723,10 +723,11 @@ class ThemeManager:
             return False
         if stat.st_mtime_ns == self._source_mtime_ns:
             return False   # mtime equal — no sha256 on the event loop
-        # mtime changed → update stored mtime, then reload
-        self._source_mtime_ns = stat.st_mtime_ns
+        # SKN2-16: write mtime ONLY after a successful load so a corrupt skin file
+        # does not permanently silence itself until its mtime changes again.
         try:
             self._load_path(self._source_path)
+            self._source_mtime_ns = stat.st_mtime_ns   # stored only on success
             log(f"[THEME] hot-reload triggered: {self._source_path}")
             self.apply()
             from hermes_cli.tui import animation as _animation

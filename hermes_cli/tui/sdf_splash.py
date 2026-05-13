@@ -49,7 +49,9 @@ def run_sdf_splash(cfg: object) -> None:
 
     t = threading.Thread(target=_bake, daemon=True)
     t.start()
-    if not bake_done.wait(timeout=10.0):
+    # SKN2-9: read bake timeout from cfg so tests and callers can override the 10s default.
+    _bake_timeout = float(getattr(cfg, "sdf_bake_timeout_s", 10.0))
+    if not bake_done.wait(timeout=_bake_timeout):
         # Font load timed out — skip splash entirely.
         _log.warning("sdf_splash: baker.bake timed out; skipping splash")
         return
