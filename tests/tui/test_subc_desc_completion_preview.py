@@ -117,7 +117,7 @@ class TestSUBCDescH2CompletionPlumbing:
         def fake_apply(self_arg, kind, suggestion=""):
             apply_calls.append(kind)
 
-        with patch("hermes_cli.tui.input._history._apply_assist", fake_apply):
+        with patch("hermes_cli.tui.input._history._apply_assist_for_tests", fake_apply):
             _HistoryMixin._show_subcommand_completions(inp, command, fragment)
 
         return apply_calls

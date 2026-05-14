@@ -332,6 +332,16 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             self.dismiss_current("__cancel__")
         else:
             # No active payload — just ensure we're hidden and off the stack.
+            # CMO3-8: surface unexpected dismiss routes for diagnosis.
+            try:
+                on_stack = self in self.app._modal_stack  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: app not mounted in tests
+                on_stack = False
+            if not on_stack:
+                _log.debug(
+                    "InterruptOverlay.dismiss_overlay: no payload and not on stack — "
+                    "unexpected route"
+                )
             try:
                 self.remove_class("--modal")
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
@@ -771,15 +781,28 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 return
 
         # F-2: single-char accelerators for choice-driven kinds
+        # CMO3-20: two-pass — exact id wins; first-char only when unambiguous.
         if payload.kind in (
             InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL
         ) and len(event.key) == 1 and event.key.isalpha():
+            # Pass 1: exact id match
             for choice in payload.choices:
-                # Match on full id OR first char of id
-                if event.key == choice.id or event.key == choice.id[:1]:
+                if event.key == choice.id:
                     self.dismiss_current(choice.id)
                     event.prevent_default()
                     return
+            # Pass 2: first-char match only when no other choice shares the same first char
+            candidates = [c for c in payload.choices if c.id[:1] == event.key]
+            if len(candidates) == 1:
+                self.dismiss_current(candidates[0].id)
+                event.prevent_default()
+                return
+            # Multiple candidates share the first letter → require explicit selection
+            if len(candidates) > 1:
+                _log.debug(
+                    "InterruptOverlay: ambiguous accelerator %r matches %d choices; key dropped",
+                    event.key, len(candidates),
+                )
 
     def on_blur(self, event: Any) -> None:  # type: ignore[override]
         payload = self._current_payload

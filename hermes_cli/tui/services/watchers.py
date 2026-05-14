@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os as _os_mod
+import threading
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
@@ -25,6 +26,15 @@ class WatchersService(AppService):
         super().__init__(app)
         self._phase_before_error: str = ""  # A1: phase saved before ERROR overlay
         self._compact_warn_flashed: bool = False  # A7-1: guard single warn flash per cycle
+        self._last_drop_undo_state: tuple[str, list] | None = None  # CMO3-6: typed explicitly
+        self._drop_undo_lock: threading.Lock = threading.Lock()  # CMO3-6: guards atomic pop
+
+    def pop_drop_undo_state(self) -> "tuple[str, list] | None":
+        """Atomic snapshot+clear; called by action_undo. CMO3-6."""
+        with self._drop_undo_lock:
+            state = self._last_drop_undo_state
+            self._last_drop_undo_state = None
+            return state
 
     # ------------------------------------------------------------------
     # Input change watchers

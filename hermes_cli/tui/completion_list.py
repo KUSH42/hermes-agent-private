@@ -350,7 +350,18 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         # height:auto overlay collapses to 0 when virtual_size.height=0.
         height = max(len(new), 1 if self.searching else 0)
         self.virtual_size = Size(max(width, 20), height)
-        self.highlighted = 0 if new else -1
+        # CMO3-2: preserve user selection across stale batch arrivals.
+        if old and new and 0 <= self.highlighted < len(old):
+            prev = old[self.highlighted]
+            # match on display+insert_text; both fields are caller-provided strings
+            for i, c in enumerate(new):
+                if c.display == prev.display and getattr(c, "insert_text", "") == getattr(prev, "insert_text", ""):
+                    self.highlighted = i
+                    break
+            else:
+                self.highlighted = 0 if new else -1
+        else:
+            self.highlighted = 0 if new else -1
         self.refresh()
 
         # P0-F: update pinned badge
