@@ -18,6 +18,7 @@ call_from_thread.
 """
 from __future__ import annotations
 
+import threading
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator
 
@@ -35,6 +36,9 @@ class TimerHandle:
     def one_shot(
         cls, app: Any, delay: float, callback: Callable[[], None], *, name: str
     ) -> "TimerHandle":
+        assert threading.current_thread() is threading.main_thread(), (
+            "TimerHandle.one_shot must be called from the event loop thread"
+        )
         holder: list[TimerHandle] = []
 
         def _wrapped() -> None:
@@ -54,6 +58,9 @@ class TimerHandle:
     def interval(
         cls, app: Any, interval: float, callback: Callable[[], None], *, name: str
     ) -> "TimerHandle":
+        assert threading.current_thread() is threading.main_thread(), (
+            "TimerHandle.interval must be called from the event loop thread"
+        )
         timer = app.set_interval(interval, callback, name=name)  # il-timer-exempt: this IS the managed-timer abstraction
         handle = cls(app, timer, one_shot=False)
         app._app_timers.append(timer)

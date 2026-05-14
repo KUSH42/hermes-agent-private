@@ -115,10 +115,8 @@ class TextualClipboardService(ClipboardService):
         self._app = app
 
     def _dispatch(self, on_done: Callable[[bool], None], result: bool) -> None:
-        try:
-            self._app.call_from_thread(on_done, result)
-        except Exception:
-            _log.warning("TextualClipboardService: call_from_thread failed", exc_info=True)
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+        safe_call_from_thread(self._app, on_done, result)
 
 
 class PromptToolkitClipboardService(ClipboardService):

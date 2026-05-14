@@ -154,6 +154,10 @@ class BashService(AppService):
         finally:
             self._running = False
 
+    def teardown(self) -> None:
+        """LIF3-6: kill any running process on service teardown."""
+        self.kill()
+
     def _finalize(
         self,
         block: "BashOutputBlock",

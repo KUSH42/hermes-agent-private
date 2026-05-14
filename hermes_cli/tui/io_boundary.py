@@ -48,6 +48,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from textual.worker import get_current_worker
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _safe_cft
 
 # SVC3-5: track live subprocess PIDs for SIGTERM on cancel_all
 _live_child_pids: set[int] = set()
@@ -230,18 +231,14 @@ def _dispatch_worker(app: "App", fn: "Callable") -> "Worker":
 def _safe_callback(app: "App", cb: "Callable | None", *args: object) -> None:
     """Schedule cb(*args) on the event loop from a worker thread.
 
-    Must only be called from inside a worker thread.
-    Swallows non-RuntimeError exceptions (broken callback logic).
-    Re-raises RuntimeError (programming bug: called from event loop).
+    Must only be called from inside a worker thread (not the event loop).
     """
     if cb is None:
         return
-    try:
-        app.call_from_thread(cb, *args)
-    except RuntimeError:
-        raise  # called from event loop — programming bug
-    except Exception:
-        _log.debug("_safe_callback: broken callback logic", exc_info=True)
+    assert threading.current_thread() is not threading.main_thread(), (
+        "_safe_callback must not be called from the event loop thread"
+    )
+    _safe_cft(app, cb, *args)
 
 
 def _is_gui_editor(cmd_argv: "list[str]") -> bool:

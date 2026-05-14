@@ -26,6 +26,7 @@ import threading
 from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
 from hermes_cli.tui._env import is_truthy_env
 from hermes_cli.tui.agent_phase import Phase as _Phase
+from hermes_cli.tui._timer_handle import TimerHandle as _TimerHandle
 # VOC-1: level constants for _flash_hint (values match feedback.py WARN=20, ERROR=30)
 _FLASH_WARN: int = 20
 _FLASH_ERROR: int = 30
@@ -632,6 +633,7 @@ class HermesApp(App):
             BrowseService, SessionsService, ContextMenuService, CommandsService,
             WatchersService, KeyDispatchService, BashService, MotionService,
         )
+        from hermes_cli.tui.services.clipboard import TextualClipboardService
         self._svc_theme      = ThemeService(self)
         self._svc_spinner    = SpinnerService(self)
         self._svc_io         = IOService(self)
@@ -656,6 +658,7 @@ class HermesApp(App):
         self._svc_keys     = KeyDispatchService(self)
         self._svc_motion   = MotionService(self)
         self.motion        = self._svc_motion
+        self._svc_clipboard = TextualClipboardService(self)
 
         # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
         # never as a class attribute (class-level list would be shared across instances).
@@ -1130,16 +1133,15 @@ class HermesApp(App):
         self._unmounting = True
         from hermes_cli.tui.io_boundary import cancel_all
         cancel_all(self)
-        self._svc_bash.kill()
-        self.hooks.shutdown()
         self._theme_manager.stop_hot_reload()
         # SVC-M1: invoke each registered service's teardown() so subclasses can
         # cancel timers / join workers without each maintainer wiring a custom
         # on_unmount hook on HermesApp.
         for _svc_attr in (
-            "_svc_theme", "_svc_spinner", "_svc_io", "_svc_tools",
+            "_svc_bash", "_svc_theme", "_svc_spinner", "_svc_io", "_svc_tools",
             "_svc_browse", "_svc_sessions", "_svc_context", "_svc_commands",
-            "_svc_bash", "_svc_watchers", "_svc_keys", "_svc_motion",
+            "_svc_watchers", "_svc_keys", "_svc_motion", "_svc_clipboard",
+            "_svc_lifecycle",
         ):
             _svc = getattr(self, _svc_attr, None)
             if _svc is None:
@@ -1158,12 +1160,13 @@ class HermesApp(App):
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
         # THR2-14 / SVC3-3: sweep any timers registered via _track_timer
-        while self._app_timers:
-            _h = self._app_timers.pop()
+        _timers = list(self._app_timers)
+        self._app_timers.clear()
+        for _h in _timers:
             try:
                 _h.stop()
-            except Exception:  # il-ex-1-swallow: timer already stopped or app loop gone
-                pass
+            except Exception:  # il-ex-1-swallow: timer already stopped during shutdown
+                _log.debug("timer stop during cleanup raised", exc_info=True)
         # Safety-net: stop any lingering media players
         try:
             from hermes_cli.tui.widgets import InlineMediaWidget as _IMW
@@ -1303,9 +1306,10 @@ class HermesApp(App):
         service that does not have its own teardown discipline. Returns the
         Timer handle for callers that need to cancel it early.
         """
-        timer = self.set_timer(delay, callback, name=name)
-        self._app_timers.append(timer)
-        return timer
+        assert threading.current_thread() is threading.main_thread(), (
+            "_track_timer must be called from the event loop thread"
+        )
+        return _TimerHandle.one_shot(self, delay, callback, name=name or "tracked")
 
     def _set_workspace_tracker(self, tracker: WorkspaceTracker, poller: GitPoller) -> None:
         self._workspace_tracker = tracker
@@ -2511,21 +2515,33 @@ class HermesApp(App):
         self._svc_watchers.on_input_changed(event)
 
     def watch_size(self, size: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_size(size)
 
     def watch_compact(self, value: bool) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_compact(value)
 
     def watch_status_compaction_progress(self, value: float) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_status_compaction_progress(value)
 
     def watch_voice_mode(self, value: bool) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_voice_mode(value)
 
     def watch_voice_recording(self, value: bool) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_voice_recording(value)
 
     def watch_attached_images(self, value: list) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_attached_images(value)
 
     def handle_file_drop(self, paths: "list[Path]") -> None:
@@ -2533,29 +2549,45 @@ class HermesApp(App):
         self._svc_watchers.handle_file_drop(paths)
 
     def watch_clarify_state(self, value: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_clarify_state(value)
 
     def watch_approval_state(self, value: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_approval_state(value)
 
     def watch_highlighted_candidate(self, c: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_highlighted_candidate(c)
 
     def watch_sudo_state(self, value: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_sudo_state(value)
 
     def watch_secret_state(self, value: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_secret_state(value)
 
     def watch_status_error(self, value: str) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_status_error(value)
 
     def watch_status_phase(self, old: str, new: str) -> None:
+        if self._unmounting:
+            return
         if old:
             self.remove_class(f"--phase-{old}")
         self.add_class(f"--phase-{new}")
 
     def watch_undo_state(self, value: Any) -> None:
+        if self._unmounting:
+            return
         self._svc_watchers.on_undo_state(value)
 
     # --- from _app_key_handler.py ---

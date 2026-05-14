@@ -19,6 +19,7 @@ from textual.widget import Widget
 from textual.widgets import Button, Static
 
 from hermes_cli.tui.io_boundary import safe_open_url
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
 from hermes_cli.tui.tooltip import TooltipMixin
 
@@ -440,14 +441,8 @@ class BodyPane(Widget):
         if app is None:
             self._slow_worker_active = False
             return
-        try:
-            app.call_from_thread(self._swap_in_real_widget, widget)
-        except RuntimeError:
-            # Expected during shutdown — event loop is gone.
-            _log.debug("_do_swap_from_thread: call_from_thread rejected (shutdown race); resetting flag")
-            self._slow_worker_active = False
-        except Exception:
-            _log.exception("_do_swap_from_thread: call_from_thread failed; resetting slow-worker flag")
+        safe_call_from_thread(app, self._swap_in_real_widget, widget)
+        if not getattr(app, "_is_running", True):
             self._slow_worker_active = False
 
     def _swap_in_real_widget(self, widget: Widget) -> None:
