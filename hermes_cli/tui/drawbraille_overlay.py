@@ -240,7 +240,7 @@ def _overlay_config() -> DrawbrailleOverlayCfg:
 # Helpers live in _color_utils.py (no Textual dep).  Re-exported here for
 # backward compat so existing call sites (services/, app.py, etc.) continue.
 
-from hermes_cli.tui._color_utils import (  # noqa: E402
+from hermes_cli.tui.color_utils import (  # noqa: E402
     _hex_to_rgb,
     _resolve_color,
     _expand_short_hex,

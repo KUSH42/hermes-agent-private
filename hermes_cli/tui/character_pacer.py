@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import collections
 import logging
+import math
 import time
 import weakref
 from typing import Callable
@@ -141,7 +142,7 @@ class CharacterPacer:
 
         # Emit as many chars as have become due since the last scheduled deadline.
         elapsed_since_deadline = now - self._next_emit_at
-        chars_due = max(1, int(elapsed_since_deadline / interval) + 1)
+        chars_due = max(1, math.floor(elapsed_since_deadline / interval) or 1)
 
         batch: list[str] = []
         for _ in range(chars_due):

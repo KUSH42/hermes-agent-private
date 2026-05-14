@@ -144,7 +144,7 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
     try:
         mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
-    except ImportError:  # il-ex-1-exempt: swallow
+    except (ImportError, AttributeError):  # il-ex-1-exempt: swallow
         if not _TTE_MISSING_LOGGED:
             _log.info(
                 "TTE animation requested (%s) but terminaltexteffects is not installed. "
@@ -386,7 +386,7 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
     try:
         mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
-    except ImportError:  # il-ex-1-exempt: swallow
+    except (ImportError, AttributeError):  # il-ex-1-exempt: swallow
         print("  TerminalTextEffects is not installed.")
         print('  Install it with: pip install "hermes-agent[fun]"')
         return False
@@ -428,8 +428,10 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
                 effect.effect_config.final_gradient_stops = tuple(color_cls(c) for c in gradient)
         tc = getattr(effect, "terminal_config", None)
         if tc:
-            # _frame_rate>0 honours configured cadence; =0 disables TTE's internal sleep (producer paces)
-            tc.frame_rate = max(0, _tc_fr)
+            if _tc_fr <= 0:
+                _tc_fr = 30  # sane floor for run_effect; no consumer pacing unlike iter_frames
+                _log.warning("tte_runner.run_effect: frame_rate=0; flooring to 30 fps")
+            tc.frame_rate = _tc_fr
     except Exception:
         # skin failure is non-fatal; default TTE colours apply
         # Skin regression most likely; see feedback_skin_design_md_overrides_tcss.md

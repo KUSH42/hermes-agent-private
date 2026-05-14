@@ -26,7 +26,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
-from hermes_cli.tui._color_utils import _hue_rotate, _lerp_hex
+from hermes_cli.tui.color_utils import _hue_rotate, _lerp_hex
 from hermes_cli.tui.animation import lerp_color_oklab as _lerp_color_oklab
 from hermes_cli.tui.widgets.utils import format_elapsed_short
 

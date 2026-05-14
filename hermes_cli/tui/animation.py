@@ -238,9 +238,9 @@ def _srgb_to_oklab(r: float, g: float, b: float) -> tuple[float, float, float]:
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
     lr, lg, lb = _lin(r), _lin(g), _lin(b)
-    l = (0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb) ** (1 / 3)
-    m = (0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb) ** (1 / 3)
-    s = (0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb) ** (1 / 3)
+    l = max(0.0, 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb) ** (1 / 3)
+    m = max(0.0, 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb) ** (1 / 3)
+    s = max(0.0, 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb) ** (1 / 3)
     return (
         0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
         1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
@@ -295,13 +295,17 @@ def lerp_color_oklab(a: str, b: str, t: float) -> str:
 class _ClockSubscription:
     """Adapter so clock subscriptions expose the same .stop() as Textual timer handles."""
 
-    __slots__ = ("_clock", "_sub_id")
+    __slots__ = ("_clock", "_sub_id", "evicted", "_on_evict")
 
     def __init__(self, clock: "AnimationClock", sub_id: int) -> None:
         self._clock = clock
         self._sub_id = sub_id
+        self.evicted: bool = False
+        self._on_evict: "Callable | None" = None
 
     def stop(self) -> None:
+        if self.evicted:
+            return  # already evicted; stop is a no-op
         self._clock.unsubscribe(self._sub_id)
 
 
@@ -325,6 +329,7 @@ class AnimationClock:
         self._sub_names: dict[int, str] = {}
         self._next_id: int = 0
         self._subscriber_failures: dict[int, int] = {}
+        self._handles: dict[int, "_ClockSubscription"] = {}
 
     def subscribe(self, divisor: int, callback: Callable[[], None]) -> _ClockSubscription:
         """Register *callback* to fire every *divisor* ticks. Returns a stoppable handle.
@@ -351,7 +356,9 @@ class AnimationClock:
         except Exception:
             _log.debug("AnimationClock.subscribe: qualname lookup failed", exc_info=True)
             self._sub_names[sub_id] = repr(callback)
-        return _ClockSubscription(self, sub_id)
+        handle = _ClockSubscription(self, sub_id)
+        self._handles[sub_id] = handle
+        return handle
 
     def unsubscribe(self, sub_id: int) -> None:
         """THR2-11: MUST be called from the event-loop thread."""
@@ -362,6 +369,7 @@ class AnimationClock:
         self._subscribers.pop(sub_id, None)
         self._sub_names.pop(sub_id, None)
         self._subscriber_failures.pop(sub_id, None)
+        self._handles.pop(sub_id, None)
 
     def tick(self) -> None:
         """15Hz interval callback — must be plain def, registered via set_interval(1/15, ...)."""
@@ -387,6 +395,14 @@ class AnimationClock:
                     self._subscribers.pop(sub_id, None)
                     self._sub_names.pop(sub_id, None)
                     self._subscriber_failures.pop(sub_id, None)
+                    handle = self._handles.pop(sub_id, None)
+                    if handle is not None:
+                        handle.evicted = True
+                        if handle._on_evict is not None:
+                            try:
+                                handle._on_evict()
+                            except Exception:
+                                _log.debug("AnimationClock: _on_evict callback raised", exc_info=True)
                 continue
             self._subscriber_failures.pop(sub_id, None)  # PRF2-5: dict.pop with default is safe on empty dict; no guard needed.  success: clear accumulated failures
             _s_ms = (_t.perf_counter() - _s0) * 1000

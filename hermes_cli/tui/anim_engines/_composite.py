@@ -1,20 +1,37 @@
 """Composite/crossfade animation engines."""
 from __future__ import annotations
 
+import logging
+
 from ._base import AnimParams, _layer_frames
+
+_log = logging.getLogger(__name__)
+
+_COMPOSITE_LAYER_CAP = 3
 
 
 class CompositeEngine:
     """Layers multiple engines and blends their frames."""
 
     def __init__(self, layers: list, blend_mode: str = "overlay") -> None:
+        if len(layers) > _COMPOSITE_LAYER_CAP:
+            _log.warning(
+                "CompositeEngine: %d layers exceeds cap of %d; excess layers ignored",
+                len(layers), _COMPOSITE_LAYER_CAP,
+            )
         self.layers = layers
         self.blend_mode = blend_mode
 
     def next_frame(self, params: AnimParams) -> str:
         if not self.layers:
             return ""
-        frames = [e.next_frame(params) for e in self.layers]
+        active_layers = self.layers[:_COMPOSITE_LAYER_CAP]
+        if len(self.layers) > _COMPOSITE_LAYER_CAP:
+            _log.warning(
+                "CompositeEngine.next_frame: %d layers exceeds cap of %d; rendering first %d only",
+                len(self.layers), _COMPOSITE_LAYER_CAP, _COMPOSITE_LAYER_CAP,
+            )
+        frames = [e.next_frame(params) for e in active_layers]
         result = frames[0]
         for f in frames[1:]:
             result = _layer_frames(result, f, self.blend_mode, params.heat)

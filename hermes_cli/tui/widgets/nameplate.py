@@ -14,6 +14,8 @@ from rich.text import Text
 from textual import events
 from textual.widget import Widget
 
+from hermes_cli.tui.messages import ReducedMotionChanged
+
 _log = logging.getLogger(__name__)
 _LOG = logging.getLogger(__name__)
 
@@ -192,6 +194,12 @@ class AssistantNameplate(Widget):
         if self.styles.display == "none":
             _log.debug("nameplate on_mount: skipped (display:none)")
             return  # hidden — skip animation setup; widget is paint-ready if display is later restored
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None and not _motion.should_animate_widget(self, _Ch.SHIMMER, _Ti.EXPRESSIVE):
+            return
+        if _motion is not None:
+            _motion.register(_Ch.SHIMMER)
         _log.debug("nameplate on_mount: starting decrypt animation for %r", self._target_name)
         self._init_decrypt()
         self._timer = self.set_interval(1 / 30, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
@@ -220,11 +228,36 @@ class AssistantNameplate(Widget):
 
     def on_unmount(self) -> None:
         self._stop_all_idle_timers()
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.SHIMMER)
         try:
             self.app.hooks.unregister_owner(self)
         except Exception:  # il-ex-1-exempt: swallow
             # best-effort UI update; widget may not be mounted
             pass
+
+    def on_reduced_motion_changed(self, message: ReducedMotionChanged) -> None:
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if message.enabled:
+            # reduced motion just turned ON — stop running timer and free channel
+            self._stop_all_idle_timers()
+            if _motion is not None:
+                _motion.unregister(_Ch.SHIMMER)
+        else:
+            # reduced motion just turned OFF — restart if timer never ran or was stopped
+            if not self._effects_enabled:
+                return
+            if self._timer is not None:
+                return  # already running
+            if _motion is not None and not _motion.should_animate_widget(self, _Ch.SHIMMER, _Ti.EXPRESSIVE):
+                return
+            if _motion is not None:
+                _motion.register(_Ch.SHIMMER)
+            self._init_decrypt()
+            self._timer = self.set_interval(1 / 30, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
 
     def on_resize(self, event: "events.Resize") -> None:
         from hermes_cli.tui.resize_utils import NAMEPLATE_REFRESH_DELTA

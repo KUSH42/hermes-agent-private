@@ -232,8 +232,10 @@ class AnimOrchestrator:
         if not self._carousel_engines:
             return None
         if cfg.phase_aware_carousel:
-            allowed = _PHASE_CATEGORIES.get(phase, [])
-            if allowed:
+            if phase in _PHASE_CATEGORIES:
+                allowed = _PHASE_CATEGORIES[phase]
+                if not allowed:
+                    return None  # explicit empty: don't switch during complete
                 candidates = [
                     k for k in self._carousel_engines
                     if _ENGINE_META.get(k, {}).get("category") in allowed
@@ -241,12 +243,9 @@ class AnimOrchestrator:
                     and k != "sdf_morph"
                 ]
             else:
-                candidates = []
+                candidates = self._carousel_engines  # unknown phase: full fallback pool
         else:
             candidates = [k for k in self._carousel_engines if k != self._carousel_key and k != "sdf_morph"]
-        if not candidates:
-            # Fallback: any engine excluding sdf_morph
-            candidates = [k for k in self._carousel_engines if k != "sdf_morph"]
         return random.choice(candidates) if candidates else None
 
     def get_carousel_engine(self, cfg: "DrawbrailleOverlayCfg") -> AnimEngine:
@@ -317,19 +316,18 @@ class AnimOrchestrator:
         current_phase = getattr(self._overlay, "_current_phase", "thinking")
 
         if cfg.phase_aware_carousel:
-            allowed = _PHASE_CATEGORIES.get(current_phase, [])
-            if allowed:
+            if current_phase in _PHASE_CATEGORIES:
+                allowed = _PHASE_CATEGORIES[current_phase]
+                if not allowed:
+                    return False  # explicit empty: don't switch during complete
                 candidates = [
                     k for k in self._carousel_engines
                     if _ENGINE_META.get(k, {}).get("category") in allowed
                 ]
             else:
-                candidates = []
+                candidates = self._carousel_engines  # unknown phase: full fallback
         else:
             candidates = self._carousel_engines
-
-        if not candidates:
-            candidates = self._carousel_engines  # fallback
 
         if len(candidates) < 1:
             return False

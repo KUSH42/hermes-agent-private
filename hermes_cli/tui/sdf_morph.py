@@ -190,10 +190,16 @@ def _noise_grid(w: int, h: int, t_q: float) -> np.ndarray:
     n /= 1.75
     return n
 
+_mask_canvas_cache: "BrailleCanvas | None" = None
+
 def _mask_to_canvas(mask: np.ndarray, dot_w: int, dot_h: int) -> str:
     """Convert boolean dot mask to braille frame string."""
+    global _mask_canvas_cache
     from hermes_cli.tui.braille_canvas import BrailleCanvas
-    canvas = BrailleCanvas()
+    if _mask_canvas_cache is None:
+        _mask_canvas_cache = BrailleCanvas()
+    canvas = _mask_canvas_cache
+    canvas._chars.clear()  # reuse allocation instead of fresh dict per frame
     ys, xs = np.where(mask[:dot_h, :dot_w])
     for x, y in zip(xs.tolist(), ys.tolist()):
         canvas.set(x, y)

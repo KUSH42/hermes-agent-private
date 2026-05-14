@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from rich.style import Style
 from rich.text import Text
 
-from hermes_cli.tui._color_utils import _resolve_color, _hex_to_rgb, _hue_rotate
+from hermes_cli.tui.color_utils import _resolve_color, _hex_to_rgb, _hue_rotate
 from hermes_cli.tui.animation import lerp_color, lerp_color_rgb, _parse_rgb, _rgb_cached
 
 if TYPE_CHECKING:
