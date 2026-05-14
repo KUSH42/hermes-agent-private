@@ -6,6 +6,7 @@ or ``from .tool_blocks import X`` continue to work unchanged.
 from ._shared import (
     # Constants
     COLLAPSE_THRESHOLD,
+    BlockRemoved,
     _VISIBLE_CAP,
     _LINE_BYTE_CAP,
     _PAGE_SIZE,
@@ -65,6 +66,9 @@ from ._streaming import (
     StreamingToolBlock,
 )
 
+# TB4-18: re-export StallLevelChanged so consumers don't need the deep import path.
+StallLevelChanged = StreamingToolBlock.StallLevelChanged
+
 # Re-export strip_ansi (HYG3-2: import from canonical owner ansi.py)
 from hermes_cli.tui.ansi import strip_ansi
 _strip_ansi = strip_ansi  # backward-compat alias for sub-module consumers
@@ -102,6 +106,8 @@ __all__ = [
     "ToolHeaderStats",
     # Message
     "ImageMounted",
+    "BlockRemoved",
+    "StallLevelChanged",  # TB4-18
     # Widgets
     "OmissionBar",
     "ToolHeader",

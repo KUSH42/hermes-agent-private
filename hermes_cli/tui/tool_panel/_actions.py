@@ -419,17 +419,22 @@ class _ToolPanelActionsMixin:
         self._flash_header(f"copied URLs ({len(urls)})")
 
     def action_copy_json(self) -> None:
-        """TB3-4: copy the raw JSON payload for MCP results."""
+        """TB3-4 + TB4-1: copy the raw JSON payload for MCP results.
+
+        Raises SkipAction when no copy_json payload exists so Textual falls
+        through to the next `j` binding (scroll_body_down).
+        """
+        from textual.actions import SkipAction
         rs = self._result_summary_v4  # type: ignore[attr-defined]
         if rs is None:
-            return
+            raise SkipAction
         payload: str | None = None
         for action in (rs.actions or ()):
             if action.kind == "copy_json" and action.payload:
                 payload = action.payload
                 break
         if not payload:
-            return
+            raise SkipAction
         self.app.theming.copy_text_with_hint(payload)  # type: ignore[attr-defined]
         self._flash_header("JSON copied")
 

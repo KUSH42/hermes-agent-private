@@ -145,6 +145,17 @@ class ImageMounted(Message):
         self.path = path
 
 
+class BlockRemoved(Message):
+    """TB4-8: posted by BodyPane.mount_static when a block is forcibly replaced.
+
+    Carries the tool_call_id (or None) so the owning ToolPanel can prune
+    its slow-renderer registry.
+    """
+    def __init__(self, *, tool_call_id: "str | None") -> None:
+        super().__init__()
+        self.tool_call_id = tool_call_id
+
+
 _MEDIA_EXTRACT_RE = re.compile(r"^MEDIA:\s*(.+)$", re.IGNORECASE)
 
 

@@ -11,6 +11,7 @@ from rich.rule import Rule
 from rich.text import Text
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.tool_category import strip_mcp_prefix
 
 _log = logging.getLogger(__name__)
 
@@ -112,11 +113,8 @@ class BrowserSnapshotRenderer(BodyRenderer):
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
-        name = (getattr(payload, "tool_name", "") or "").lower()
-        return any(
-            name == tok or name.endswith(f"__{tok}")
-            for tok in _SNAPSHOT_SUFFIX_TOKENS
-        )
+        name = strip_mcp_prefix((getattr(payload, "tool_name", "") or "").lower())
+        return name in _SNAPSHOT_SUFFIX_TOKENS
 
     def build(self):
         try:
@@ -187,7 +185,7 @@ class BrowserSnapshotRenderer(BodyRenderer):
         if isinstance(snapshot, str):
             node_count = sum(1 for _ in snapshot.splitlines() if _.strip())
         else:
-            node_count = _count_nodes(snapshot or {})
+            node_count = _count_nodes(snapshot) if snapshot else 0
         label = title or url or "snapshot"
         if node_count:
             return f"{label[:50]}  ({node_count} nodes)"

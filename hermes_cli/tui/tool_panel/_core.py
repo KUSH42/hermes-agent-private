@@ -357,6 +357,56 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
                     del self._slow_renderer_classes_by_block[tid]
         except Exception:  # il-ex-1-exempt: best-effort eviction; safe to swallow
             pass
+        # TB4-2: deregister axis watcher.
+        if getattr(self, "_axis_watcher_registered", False):
+            try:
+                vs = self._view_state
+                if vs is not None:
+                    from hermes_cli.tui.services.tools import remove_axis_watcher
+                    remove_axis_watcher(vs, self._on_view_axis_change)
+            except Exception:  # il-ex-1-exempt: best-effort on unmount
+                pass
+
+    def _attach_axis_watcher(self, vs: "Any") -> None:
+        """TB4-2: subscribe to view-state axis changes for err-body lock release and streaming flag."""
+        if getattr(self, "_axis_watcher_registered", False):
+            return
+        try:
+            from hermes_cli.tui.services.tools import add_axis_watcher
+            add_axis_watcher(vs, self._on_view_axis_change)
+            self._axis_watcher_registered = True
+        except Exception:  # il-ex-1-exempt: best-effort; axis watcher is an enhancement
+            pass
+
+    def _on_view_axis_change(self, view: "Any", axis: str, old: "Any", new: "Any") -> None:
+        """TB4-2 / TB4-14: react to view-state axis changes."""
+        if axis != "state":
+            return
+        from hermes_cli.tui.services.tools import ToolCallState
+        # TB4-14: set/clear _is_streaming on FooterPane.
+        if self._footer_pane is not None:  # type: ignore[attr-defined]
+            self._footer_pane._is_streaming = new in (  # type: ignore[attr-defined]
+                ToolCallState.STARTED, ToolCallState.STREAMING,
+            )
+            self._footer_pane._refresh_visibility()
+        # TB4-2: ERROR → any other state must unlock the err-body pane.
+        if old == ToolCallState.ERROR and new != ToolCallState.ERROR:
+            body_pane = self._body_pane  # type: ignore[attr-defined]
+            if body_pane is not None and getattr(body_pane, "_err_body_locked", False):
+                body_pane._unlock_err_body()
+                try:
+                    last = self._last_density_result  # type: ignore[attr-defined]
+                    from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+                    tier = last.tier if last is not None else DensityTier.DEFAULT
+                    body_pane.apply_density(tier)
+                except Exception:
+                    _log.exception("TB4-2: re-apply_density after err-body unlock failed")
+
+    def on_block_removed(self, message: "Any") -> None:
+        """TB4-8: prune slow-renderer registry for the replaced block."""
+        tc_id = getattr(message, "tool_call_id", None)
+        if tc_id is not None:
+            self._slow_renderer_classes_by_block.pop(tc_id, None)
 
     def watch_collapsed(self, old: bool, new: bool) -> None:
         if new:
@@ -417,6 +467,9 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         # axis bus catches up.
         if vs is not None and self._pending_layout_decisions:
             ToolPanel._replay_pending_layout(self, vs)
+        # TB4-2: register axis watcher on first successful lookup.
+        if vs is not None:
+            self._attach_axis_watcher(vs)
         return vs
 
     def _on_tier_change(self, decision: LayoutDecision) -> None:

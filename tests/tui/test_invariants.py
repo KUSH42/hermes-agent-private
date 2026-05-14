@@ -4868,3 +4868,217 @@ class TestILTimer1Gate:
         bad.write_text("def f(app):\n    app.set_timer(1.0, cb)\n", encoding="utf-8")
         violations = self._check_file(bad)
         assert violations, "ILTIMER-1 gate should have flagged bare set_timer"
+
+
+# ===========================================================================
+# ILAXIS-1: view-axis single-writer invariant (TB4-5, TB4-7)
+# ===========================================================================
+
+class TestILAXIS1Gate:
+    """ILAXIS-1: view-axis single-writer invariant (TB4-5, TB4-7).
+
+    Each managed axis on ToolCallViewState has exactly one writer site
+    outside services/tools.py.
+    """
+
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+    _OWNER = "hermes_cli/tui/services/tools.py"
+    _EXEMPT_TAG = "il-axis-1-exempt"
+
+    def _walk_tui(self):
+        root = self._PROJECT_ROOT / "hermes_cli" / "tui"
+        for py in root.rglob("*.py"):
+            rel = py.relative_to(self._PROJECT_ROOT).as_posix()
+            if rel == self._OWNER:
+                continue
+            if "/__pycache__/" in rel:
+                continue
+            src = py.read_text(encoding="utf-8")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            yield rel, tree, src.splitlines()
+
+    def _is_exempt(self, src_lines: list, lineno: int) -> bool:
+        if lineno - 1 >= len(src_lines):
+            return False
+        return self._EXEMPT_TAG in src_lines[lineno - 1]
+
+    def test_set_axis_kind_has_at_most_one_external_writer(self):
+        writers = []
+        for rel, tree, lines in self._walk_tui():
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                fname = (
+                    func.attr if isinstance(func, ast.Attribute)
+                    else func.id if isinstance(func, ast.Name)
+                    else None
+                )
+                if fname not in {"set_axis", "_set_axis"}:
+                    continue
+                if len(node.args) < 2:
+                    continue
+                axis_arg = node.args[1]
+                if not (isinstance(axis_arg, ast.Constant) and axis_arg.value == "kind"):
+                    continue
+                if self._is_exempt(lines, node.lineno):
+                    continue
+                writers.append(f"{rel}:{node.lineno}")
+        assert len(writers) == 1, (
+            f"ILAXIS-1: expected exactly 1 external writer of view.kind, "
+            f"found {len(writers)}: {writers}"
+        )
+
+    def test_set_axis_user_kind_override_zero_external_writers(self):
+        violations = []
+        for rel, tree, lines in self._walk_tui():
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                fname = (
+                    func.attr if isinstance(func, ast.Attribute)
+                    else func.id if isinstance(func, ast.Name)
+                    else None
+                )
+                if fname not in {"set_axis", "_set_axis"}:
+                    continue
+                if len(node.args) < 2:
+                    continue
+                axis_arg = node.args[1]
+                if not (isinstance(axis_arg, ast.Constant) and axis_arg.value == "user_kind_override"):
+                    continue
+                if self._is_exempt(lines, node.lineno):
+                    continue
+                violations.append(f"{rel}:{node.lineno}")
+        assert not violations, (
+            f"ILAXIS-1: direct set_axis('user_kind_override',...) outside services/tools.py: {violations}"
+        )
+
+    def test_no_direct_assignment_to_view_kind(self):
+        view_names = {"view", "vs", "_vs", "_view"}
+        violations = []
+        for rel, tree, lines in self._walk_tui():
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Assign):
+                    continue
+                for tgt in node.targets:
+                    if not isinstance(tgt, ast.Attribute):
+                        continue
+                    if tgt.attr != "kind":
+                        continue
+                    val = tgt.value
+                    if not (isinstance(val, ast.Name) and val.id in view_names):
+                        continue
+                    if self._is_exempt(lines, node.lineno):
+                        continue
+                    violations.append(f"{rel}:{node.lineno}")
+        assert not violations, (
+            f"ILAXIS-1: direct view.kind = ... found (use set_axis or # {self._EXEMPT_TAG} tag):\n"
+            + "\n".join(violations)
+        )
+
+    def test_no_kind_override_attribute_in_tool_blocks(self):
+        violations = []
+        for rel, tree, lines in self._walk_tui():
+            if not rel.startswith("hermes_cli/tui/tool_blocks/"):
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Attribute):
+                    continue
+                if node.attr != "_kind_override":
+                    continue
+                if self._is_exempt(lines, node.lineno):
+                    continue
+                violations.append(f"{rel}:{node.lineno}")
+        assert not violations, (
+            f"ILAXIS-1: _kind_override survived removal in tool_blocks (TB4-5):\n"
+            + "\n".join(violations)
+        )
+
+
+# ===========================================================================
+# ILMCP-1: every can_render() gating on tool_name must canonicalise MCP names
+# ===========================================================================
+
+class TestILMCP1Gate:
+    """ILMCP-1: every can_render() gating on tool_name must canonicalise MCP names (TB4-4, TB4-12)."""
+
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+    _TARGET_DIR = "hermes_cli/tui/body_renderers"
+    _EXEMPT_TAG = "il-mcp-1-exempt"
+    _CANONICAL_FUNCS = frozenset({
+        "strip_mcp_prefix", "_strip_mcp_prefix",
+        "parse_mcp_name", "_parse_mcp_name",
+    })
+
+    def _walk_body_renderers(self):
+        root = self._PROJECT_ROOT / self._TARGET_DIR
+        for py in root.rglob("*.py"):
+            rel = py.relative_to(self._PROJECT_ROOT).as_posix()
+            if "/__pycache__/" in rel:
+                continue
+            src = py.read_text(encoding="utf-8")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            yield rel, tree, src.splitlines()
+
+    def _can_render_funcs(self, tree):
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "can_render":
+                yield node
+
+    def _gates_on_tool_name(self, func) -> bool:
+        for node in ast.walk(func):
+            if isinstance(node, ast.Attribute) and node.attr == "tool_name":
+                return True
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "getattr"
+                and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)
+                and node.args[1].value == "tool_name"
+            ):
+                return True
+        return False
+
+    def _uses_canonical_func(self, func) -> bool:
+        for node in ast.walk(func):
+            if isinstance(node, ast.Call):
+                fname = (
+                    node.func.attr if isinstance(node.func, ast.Attribute)
+                    else node.func.id if isinstance(node.func, ast.Name)
+                    else None
+                )
+                if fname in self._CANONICAL_FUNCS:
+                    return True
+        return False
+
+    def _is_exempt(self, lines: list, func) -> bool:
+        start, end = func.lineno - 1, getattr(func, "end_lineno", func.lineno)
+        return any(
+            self._EXEMPT_TAG in lines[i]
+            for i in range(start, min(end, len(lines)))
+        )
+
+    def test_every_can_render_canonicalises_mcp_names(self):
+        violations = []
+        for rel, tree, lines in self._walk_body_renderers():
+            for func in self._can_render_funcs(tree):
+                if not self._gates_on_tool_name(func):
+                    continue
+                if self._uses_canonical_func(func):
+                    continue
+                if self._is_exempt(lines, func):
+                    continue
+                violations.append(f"{rel}:{func.lineno}")
+        assert not violations, (
+            f"ILMCP-1: can_render() gates on tool_name without strip_mcp_prefix/parse_mcp_name "
+            f"and no # {self._EXEMPT_TAG} tag:\n" + "\n".join(violations)
+        )
