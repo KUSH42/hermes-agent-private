@@ -40,7 +40,7 @@ def _hide_ghost_legend(widget: object) -> None:
         pass
 
 
-def _apply_assist(widget: object, kind: AssistKind, suggestion: str = "") -> None:
+def _apply_assist_for_tests(widget: object, kind: AssistKind, suggestion: str = "") -> None:
     """Compat shim for unit fakes that don't bind HermesInput._resolve_assist."""
     resolver = getattr(widget, "_resolve_assist", None)
     if callable(resolver):
@@ -105,6 +105,7 @@ class _HistoryMixin:
         except ValueError:  # il-ex-1-exempt: swallow
             pass
         self._history.append(text)
+        self._history_idx = -1  # CMO3-11: reset index before slow disk I/O
         payload = _serialize_history_entries(self._history)
         _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp_path: str | None = None
@@ -193,7 +194,7 @@ class _HistoryMixin:
             self._rev_match_idx = len(self._history)
             # Clear any ghost text and show persistent rev-search hint
             self.add_class("--rev-search")  # type: ignore[attr-defined]
-            _apply_assist(self, AssistKind.NONE)
+            _apply_assist_for_tests(self, AssistKind.NONE)
             self._refresh_placeholder()  # type: ignore[attr-defined]
             try:
                 from hermes_cli.tui.services import feedback as _fb
@@ -335,7 +336,12 @@ class _HistoryMixin:
         key = f"/{command}"
         options = subcommands.get(key, [])
         if not options:
-            _apply_assist(self, AssistKind.NONE)
+            # CMO3-17: prefer _resolve_assist; fall back to test shim for unit fakes.
+            resolver = getattr(self, "_resolve_assist", None)
+            if callable(resolver):
+                resolver(AssistKind.NONE)
+            else:
+                _apply_assist_for_tests(self, AssistKind.NONE)
             return
         if fragment:
             options = [o for o in options if o.lower().startswith(fragment.lower())]
@@ -349,13 +355,23 @@ class _HistoryMixin:
             for o in options
         ]
         if not candidates:
-            _apply_assist(self, AssistKind.NONE)
+            # CMO3-17: prefer _resolve_assist; fall back to test shim for unit fakes.
+            resolver = getattr(self, "_resolve_assist", None)
+            if callable(resolver):
+                resolver(AssistKind.NONE)
+            else:
+                _apply_assist_for_tests(self, AssistKind.NONE)
             return
         # COMP-AUDIT-M3: subcommand overlay is NOT commands-only; Up should navigate
         # the list, not dismiss. Only slash/skill completions use slash_only=True.
         self._set_overlay_mode(slash_only=False)  # type: ignore[attr-defined]
         self._push_to_list(candidates)  # type: ignore[attr-defined]
-        _apply_assist(self, AssistKind.OVERLAY)
+        # CMO3-17: prefer _resolve_assist; fall back to test shim for unit fakes.
+        resolver = getattr(self, "_resolve_assist", None)
+        if callable(resolver):
+            resolver(AssistKind.OVERLAY)
+        else:
+            _apply_assist_for_tests(self, AssistKind.OVERLAY)
 
     def update_suggestion(self) -> None:
         """Set ghost text from history. Called by TextArea after every edit."""
@@ -365,7 +381,7 @@ class _HistoryMixin:
         row, col = self.cursor_location  # type: ignore[attr-defined]
 
         if len(current) < 2:
-            _apply_assist(self, AssistKind.NONE)
+            _apply_assist_for_tests(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return
 
@@ -374,31 +390,31 @@ class _HistoryMixin:
             last_row = len(lines) - 1
             last_line = lines[-1]
             if not last_line or row != last_row or col != len(last_line):
-                _apply_assist(self, AssistKind.NONE)
+                _apply_assist_for_tests(self, AssistKind.NONE)
                 _hide_ghost_legend(self)
                 return
             for entry in reversed(self._history):
                 entry_last = entry.split("\n")[-1] if "\n" in entry else entry
                 if entry_last.startswith(last_line) and entry_last != last_line:
-                    _apply_assist(self, AssistKind.GHOST, entry_last[len(last_line):])
+                    _apply_assist_for_tests(self, AssistKind.GHOST,entry_last[len(last_line):])
                     _show_ghost_legend(self)
                     return
-            _apply_assist(self, AssistKind.NONE)
+            _apply_assist_for_tests(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return
 
         if not current:
-            _apply_assist(self, AssistKind.NONE)
+            _apply_assist_for_tests(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return
         if row != 0 or col != len(current):
-            _apply_assist(self, AssistKind.NONE)
+            _apply_assist_for_tests(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return
         for entry in reversed(self._history):
             if entry.startswith(current) and entry != current:
-                _apply_assist(self, AssistKind.GHOST, entry[len(current):])
+                _apply_assist_for_tests(self, AssistKind.GHOST,entry[len(current):])
                 _show_ghost_legend(self)
                 return
-        _apply_assist(self, AssistKind.NONE)
+        _apply_assist_for_tests(self, AssistKind.NONE)
         _hide_ghost_legend(self)

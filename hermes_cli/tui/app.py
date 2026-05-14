@@ -715,8 +715,17 @@ class HermesApp(App):
             logger.warning("dismiss_top_modal: dismiss_overlay raised for %r — forcing pop_modal", top, exc_info=True)
             try:
                 self.pop_modal(top)  # WID2-18: fallback clear so stale entry is removed
-            except Exception:  # il-ex-1-exempt: pop_modal also failed; stack may be inconsistent
-                logger.warning("dismiss_top_modal: pop_modal fallback also failed for %r", top, exc_info=True)
+            except Exception:  # il-ex-1-exempt: pop also failed; stack may be inconsistent
+                logger.warning(
+                    "dismiss_top_modal: pop_modal fallback also failed for %r", top,
+                    exc_info=True,
+                )
+            # CMO3-7: best-effort focus restoration after a botched dismiss.
+            try:
+                from hermes_cli.tui.input.widget import HermesInput
+                self.query_one(HermesInput).focus()
+            except Exception:  # il-ex-1-exempt: HermesInput unmounted; user must click composer
+                logger.debug("dismiss_top_modal: HermesInput refocus failed", exc_info=True)
             return False
         return True
 
@@ -752,11 +761,19 @@ class HermesApp(App):
         """
         from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
         try:
-            # Block if a different modal is covering the screen.
-            top = self.top_modal()
-            if top is not None and not isinstance(top, SkillPickerOverlay):
+            # CMO3-1: ignore non-focus-capturing entries (MinSizeBackdrop, WorkspaceOverlay)
+            # when deciding whether the picker is blocked.
+            from hermes_cli.tui.overlays.reference import WorkspaceOverlay
+            from hermes_cli.tui.min_size_overlay import MinSizeBackdrop
+            _NON_BLOCKING = (WorkspaceOverlay, MinSizeBackdrop)
+            for entry in reversed(self._modal_stack):
+                if isinstance(entry, _NON_BLOCKING):
+                    continue
+                if isinstance(entry, SkillPickerOverlay):
+                    # idempotent reuse path falls through to the query below
+                    break
                 logger.debug(
-                    "_open_skill_picker: blocked — non-picker modal at top: %r", top
+                    "_open_skill_picker: blocked — focus-capturing modal at top: %r", entry
                 )
                 return False
             results = self.query(SkillPickerOverlay)

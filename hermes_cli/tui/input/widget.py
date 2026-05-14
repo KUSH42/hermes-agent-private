@@ -183,6 +183,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._handling_file_drop: bool = False
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
+        from ._token_guard import _OverlayTokenGuard
+        self._paste_guard = _OverlayTokenGuard()  # CMO3-3: stale paste callback gating
 
         from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
         self._current_trigger: CompletionTrigger = CompletionTrigger(
@@ -231,18 +233,27 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if cmd is None:
             _log.debug("middle-click paste: no primary selection tool found (xclip/wl-paste)")
             return
+        my_token = self._paste_guard.stamp()
         safe_run(
             self,
             cmd,
             timeout=1,
-            on_success=lambda out, err, rc: self._handle_paste_result(out),
+            on_success=lambda out, err, rc: self._handle_paste_result(out, my_token),
         )
 
-    def _handle_paste_result(self, out: str) -> None:
+    def _handle_paste_result(self, out: str, captured_token: int) -> None:
         """Handle the output of the primary selection paste command."""
         if not self.is_mounted or self.disabled:
             return
+        if not self._paste_guard.is_current(captured_token):
+            return  # CMO3-3: stale paste from prior middle-click
         self.insert_text(out)  # insert_text() calls _sanitize_input_text() internally
+
+    def _clear_assist_for_drop(self) -> None:
+        """CMO3-5: clear ghost / overlay state before a drop wipes input text."""
+        resolver = getattr(self, "_resolve_assist", None)
+        if callable(resolver):
+            resolver(AssistKind.NONE)
 
     def on_unmount(self) -> None:
         if self._path_debounce_timer is not None:
@@ -373,6 +384,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             except Exception:  # il-ex-1-exempt: swallow
                 # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
                 _log.debug("_resolve_assist: could not propagate ghost state to app")
+            # CMO3-10: a slash/skill overlay supersedes any pending path promotion.
+            if getattr(self, "_path_overlay_pending", False):
+                self._path_overlay_pending = False  # type: ignore[attr-defined]
+                # also bump the path search token so stale batches drop at the batch_key guard
+                if hasattr(self, "_path_search_token"):
+                    self._path_search_token += 1
             self._show_completion_overlay()
         elif target is AssistKind.PICKER:
             self.suggestion = ""
@@ -531,6 +548,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 try:
                     drop_match = detect_file_drop_text(raw)
                     if drop_match is not None:
+                        self._clear_assist_for_drop()  # CMO3-5: clear ghost before drop
                         self.load_text("")
                         self.post_message(self.FilesDropped([drop_match.path]))
                         return
@@ -729,6 +747,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     if match is not None:
                         self._handling_file_drop = True
                         try:
+                            self._clear_assist_for_drop()  # CMO3-5: clear ghost before drop
                             self.post_message(self.FilesDropped([match.path]))
                             self.load_text("")
                         finally:
@@ -778,7 +797,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         sync_height = getattr(self, "_sync_height_to_content", None)
         if callable(sync_height):
             sync_height()
-        self._history_idx = -1
+        # CMO3-11: _history_idx = -1 moved into _save_to_history (before disk I/O);
+        # redundant reset removed from here.
         self._suppress_autocomplete_once = False
         if self._input_height_override != 3:
             self._input_height_override = 3
@@ -899,7 +919,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     ) -> None:
         """Handle auto-dismiss bubble from CompletionOverlay."""
         self._resolve_assist(AssistKind.NONE)
-        ev.stop()  # type: ignore[attr-defined]
+        try:
+            ev.stop()  # type: ignore[attr-defined]
+        except AttributeError:  # il-ex-1-exempt: CMO3-9; future Textual refactor may rename
+            _log.debug("auto-dismiss bubble has no stop(); message propagates")
 
     def watch__rev_query(self, old: str, new: str) -> None:
         if self._rev_mode:
@@ -1009,10 +1032,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     def action_jump_turn_prev_from_composer(self) -> None:
         """Alt+Up: jump to the previous turn in the output pane."""
+        if self.app.has_focus_capturing_modal():
+            return  # CMO3-12: modal owns the keyboard
         self.app.action_jump_turn_prev()
 
     def action_jump_turn_next_from_composer(self) -> None:
         """Alt+Down: jump to the next turn in the output pane."""
+        if self.app.has_focus_capturing_modal():
+            return  # CMO3-12
         self.app.action_jump_turn_next()
 
     def action_undo(self) -> None:
@@ -1020,13 +1047,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         from hermes_cli.tui.services.watchers import WatchersService
         try:
             ws = self.app.query_one(WatchersService)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: WatchersService not mounted
             super().action_undo()
             return
-        state = ws._last_drop_undo_state
+        state = ws.pop_drop_undo_state()  # CMO3-6: atomic snapshot+clear
         if state is not None:
             prior_text, prior_attached = state
-            ws._last_drop_undo_state = None
             self.load_text(prior_text)
             try:
                 self.app.attached_images.clear()

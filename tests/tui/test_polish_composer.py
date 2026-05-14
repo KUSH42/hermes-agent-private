@@ -139,7 +139,7 @@ def test_m2_slash_only_reads_state_not_dom():
 
 def test_m3_subcommand_does_not_set_commands_only():
     """_show_subcommand_completions sets slash_only=False so Up navigates."""
-    from hermes_cli.tui.input._history import _HistoryMixin, _apply_assist
+    from hermes_cli.tui.input._history import _HistoryMixin, _apply_assist_for_tests
     from hermes_cli.tui.path_search import SlashCandidate
 
     host = _OverlayMixin()
@@ -153,7 +153,7 @@ def test_m3_subcommand_does_not_set_commands_only():
         _HistoryMixin._show_subcommand_completions, host
     )
     host._apply_assist = types.MethodType(
-        lambda self, kind: _apply_assist(self, kind), host
+        lambda self, kind: _apply_assist_for_tests(self, kind), host
     )
     host._push_to_list = MagicMock()
     host._set_overlay_mode_calls: list = []

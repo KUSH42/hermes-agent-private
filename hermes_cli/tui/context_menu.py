@@ -283,6 +283,10 @@ class ContextMenu(ModalOverlayMixin, Widget):
         # Abort again after second await.
         if self._show_token != my_token:
             return
+        # CMO3-4: if a concurrent dismiss removed --modal while we were awaiting,
+        # do not re-introduce --visible — the user already dismissed.
+        if "--modal" not in self.classes:
+            return
 
         self._selected_index = -1  # reset selection on each new show
         self._prev_focus = prev_focus
@@ -313,6 +317,8 @@ class ContextMenu(ModalOverlayMixin, Widget):
         """
         if not self.has_class("--visible"):
             return
+        # CMO3-4 / CMO3-19: invalidate any in-flight show() coroutine before tearing down.
+        self._show_token += 1
         target = self._restore_focus_to()  # capture before any state mutation
         # W-8 / R-2: if a browse-focused target opened this menu, restore its highlight
         if self._opener_browse_target is not None:
