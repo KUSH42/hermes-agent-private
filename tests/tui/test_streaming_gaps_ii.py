@@ -308,23 +308,34 @@ class TestSTR25SurrogatePairs:
 # ---------------------------------------------------------------------------
 
 class TestSTR213CommitToLogRing:
+    """STR4 supersedes the original STR2-13/STR3-1 no-double-append clause:
+    double-append into _dup_body_ring is harmless because membership tests dedup
+    ring hits naturally. The remaining intent is that long prose commits END UP
+    in the ring (membership), not that the ring is touched from exactly one site.
+    """
+
     def test_commit_to_log_updates_ring_for_long_plain(self):
-        """STR3-1: _commit_to_log no longer appends to _dup_body_ring directly.
-        The canonical append is in _guard_cumulative_prefix (prose path) and
-        _commit_to_log_inline. Direct call to _commit_to_log must NOT append.
+        """STR4: a long-prose commit must leave its normalised plain text in the ring.
+
+        (STR2-13/STR3-1 originally asserted _commit_to_log did NOT append; STR4
+        routes through _record_committed_prose which DOES append. Membership is
+        the load-bearing property — the ring guards downstream dup detection.)
         """
-        from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
+        from hermes_cli.tui.response_flow import (
+            _DUP_BODY_MIN_LEN,
+            _normalise_trailing_emoji,
+        )
         from rich.text import Text
 
         engine = _make_engine()
         long_plain = "a" * _DUP_BODY_MIN_LEN
         rt = Text(long_plain)
         engine._commit_to_log(rt, long_plain)
-        # STR3-1: ring is NOT updated by _commit_to_log directly
-        assert len(engine._dup_body_ring) == 0
+        # STR4: ring must contain the normalised plain (membership, not exact count)
+        assert _normalise_trailing_emoji(long_plain) in engine._dup_body_ring
 
     def test_commit_to_log_no_ring_update_for_short_plain(self):
-        """_commit_to_log must NOT update ring for short plain."""
+        """_commit_to_log must NOT update ring for short plain (sub-threshold guard)."""
         from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
         from rich.text import Text
 
@@ -335,18 +346,23 @@ class TestSTR213CommitToLogRing:
         assert len(engine._dup_body_ring) == 0
 
     def test_ring_parity_between_commit_and_inline(self):
-        """STR3-1: _commit_to_log_inline must still update _dup_body_ring (unlike _commit_to_log)."""
-        from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
+        """STR4: both _commit_to_log and _commit_to_log_inline land the prose in
+        the ring. Original STR3-1 required only the inline path to append; STR4
+        unifies the contract via _record_committed_prose.
+        """
+        from hermes_cli.tui.response_flow import (
+            _DUP_BODY_MIN_LEN,
+            _normalise_trailing_emoji,
+        )
         from rich.text import Text
 
         engine = _make_engine()
         long_plain = "b" * _DUP_BODY_MIN_LEN
 
-        # _commit_to_log_inline appends; _commit_to_log does NOT (STR3-1)
         engine._commit_to_log_inline([], Text(long_plain), long_plain)
-        inline_ring_len = len(engine._dup_body_ring)
-
-        assert inline_ring_len == 1
+        # Membership semantics: the prose is recorded — double-append is harmless
+        # because `in self._dup_body_ring` is the only consumer-facing check.
+        assert _normalise_trailing_emoji(long_plain) in engine._dup_body_ring
 
 
 # ---------------------------------------------------------------------------

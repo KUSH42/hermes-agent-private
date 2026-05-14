@@ -41,7 +41,7 @@ class MinSizeBox(Widget):
             min_cols=THRESHOLD_ULTRA_NARROW, min_rows=THRESHOLD_MIN_HEIGHT
         )
         yield Static(
-            f"⚠  {_msg} ({self._w}×{self._h})",
+            f"⚠  {_msg} ({self._w}×{self._h})",  # il-glyph-exempt: pre-mount terminal-too-small banner; runs before glyph registry init
             classes="min-size-warning",
         )
         yield Static(
@@ -57,7 +57,7 @@ class MinSizeBox(Widget):
                 min_cols=THRESHOLD_ULTRA_NARROW, min_rows=THRESHOLD_MIN_HEIGHT
             )
             self.query_one(".min-size-warning", Static).update(
-                f"⚠  {_msg} ({w}×{h})"
+                f"⚠  {_msg} ({w}×{h})"  # il-glyph-exempt: pre-mount terminal-too-small banner; runs before glyph registry init
             )
         except Exception:
             _log.debug("MinSizeBox.update_size: widget update failed", exc_info=True)

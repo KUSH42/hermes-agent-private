@@ -141,7 +141,7 @@ class _AutocompleteMixin:
                     except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore
                         pass
                 try:
-                    self._dym_timer = self.set_timer(0.5, self._maybe_show_dym_hint)  # type: ignore[attr-defined]
+                    self._dym_timer = self.set_timer(0.5, self._maybe_show_dym_hint)  # type: ignore[attr-defined]  # il-timer-exempt: one-shot DYM debounce; prior timer stopped on rebind; auto-clears in _maybe_show_dym_hint
                 except Exception as exc:
                     # set_timer unavailable in test harness; fire immediately as fallback
                     _log.debug("dym debounce set_timer unavailable, firing immediately: %s", exc, exc_info=True)

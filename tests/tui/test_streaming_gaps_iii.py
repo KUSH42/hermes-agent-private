@@ -60,8 +60,16 @@ def _long(n: int = 45) -> str:
 # ---------------------------------------------------------------------------
 
 class TestSTR31DupBodyRingNoDoubleAppend:
+    """STR4 supersedes the original STR3-1 no-double-append clause: double-append
+    into _dup_body_ring is harmless because `in self._dup_body_ring` is the only
+    consumer check. The remaining intent is that each distinct prose commit
+    leaves its normalised plain text in the ring (membership guard).
+    """
+
     def test_dup_body_ring_no_double_append(self):
-        """Three distinct prose commits must add exactly one ring entry each."""
+        """STR4: three distinct prose commits each leave their plain in the ring."""
+        from hermes_cli.tui.response_flow import _normalise_trailing_emoji
+
         engine = _make_engine()
         from rich.text import Text
 
@@ -73,12 +81,15 @@ class TestSTR31DupBodyRingNoDoubleAppend:
         engine._write_prose(Text(p2), p2)
         engine._write_prose(Text(p3), p3)
 
-        assert len(engine._dup_body_ring) == 3, (
-            f"Expected 3 ring entries, got {len(engine._dup_body_ring)}"
-        )
+        # STR4: membership, not exact count. Double-append is benign because
+        # the ring is consumed by `in` checks only.
+        for p in (p1, p2, p3):
+            assert _normalise_trailing_emoji(p) in engine._dup_body_ring
 
     def test_dup_body_ring_inline_path_still_appends(self):
-        """_commit_to_log_inline must still append to the ring (regression guard)."""
+        """STR4: _commit_to_log_inline lands the prose in the ring (membership)."""
+        from hermes_cli.tui.response_flow import _normalise_trailing_emoji
+
         engine = _make_engine()
         from rich.text import Text
 
@@ -86,10 +97,10 @@ class TestSTR31DupBodyRingNoDoubleAppend:
         rich_text = Text(plain)
         spans = [MagicMock()]
 
-        prior_len = len(engine._dup_body_ring)
         engine._commit_to_log_inline(spans, rich_text, plain)
 
-        assert len(engine._dup_body_ring) == prior_len + 1
+        # STR4: ring contains the prose (was: count grew by exactly 1)
+        assert _normalise_trailing_emoji(plain) in engine._dup_body_ring
 
 
 # ---------------------------------------------------------------------------
@@ -522,10 +533,20 @@ class TestILRING2ASTGate:
         source = textwrap.dedent(source)
         tree = ast.parse(source)
 
-        # _guard_cumulative_prefix and _commit_to_log_inline are the prose-commit chokepoints.
-        # _emit_rule also appends for heading dedup (CSDP-2.A Part 3) — those are NOT
-        # prose-commit appends; they are heading-ring appends for a separate purpose.
-        allowed = {"_guard_cumulative_prefix", "_commit_to_log_inline", "_emit_rule"}
+        # STR4 supersedes the original STR3-1 chokepoint set: _record_committed_prose
+        # is the unified prose-commit choke for the post-STR4-1/2 routing
+        # (_commit_to_log + _commit_to_log_inline now both go through it).
+        # _guard_cumulative_prefix retains its STR3-1 role (cumulative-prefix path).
+        # _commit_to_log_inline still has a direct append on the STR4-3 rewrite branch
+        # (refresh path, not a fresh commit). _emit_rule appends for heading dedup
+        # (CSDP-2.A Part 3) — a separate ring purpose.
+        allowed = {
+            "_record_committed_prose",
+            "_guard_cumulative_prefix",
+            "_commit_to_log_inline",
+            "_emit_rule",
+            "_apply_write_to_log",  # STR4-3: ring refresh on inline rewrite
+        }
         violators: list[str] = []
 
         class _Visitor(ast.NodeVisitor):

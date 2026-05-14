@@ -2501,7 +2501,7 @@ class HermesApp(App):
         priority: int = 0,
     ) -> None:
         # VOC-1: level parameter maps to glyph prefix; INFO=0 (no prefix), WARN=20, ERROR=30
-        _PREFIXES: dict[int, str] = {0: "", 20: "⚠ ", 30: "✗ "}
+        _PREFIXES: dict[int, str] = {0: "", 20: "⚠ ", 30: "✗ "}  # il-glyph-exempt: VOC-1 toast level prefixes; intentional literals
         prefix = _PREFIXES.get(level, "")
         full_text = f"{prefix}{text}"
         kwargs: dict = {"duration": duration}

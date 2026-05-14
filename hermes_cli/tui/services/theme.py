@@ -28,7 +28,7 @@ _log = logger  # canonical alias per project convention
 SPINNER_FRAMES: dict[str, tuple[str, ...]] = {
     "dots":   ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"),
     "bounce": ("⠁", "⠂", "⠄", "⠂"),
-    "pulse":  ("·", "•", "●", "•"),
+    "pulse":  ("·", "•", "●", "•"),  # il-glyph-exempt: spinner frame literals; this IS the registry source
 }
 
 # SKN3-STRUCT: registry of cache-invalidation callables.  Consumers that own a

@@ -51,8 +51,17 @@ class TooltipMixin:
     _tooltip_text: str = ""
     _TOOLTIP_DELAY: float = 0.5
 
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        # CMO4-15: per-instance init (structural contract — subclasses must not
+        # share a class-level timer reference). _ensure_tooltip_state remains as
+        # defence-in-depth for callers that bypass super().__init__().
+        self._tooltip_timer: Any = None
+        self._tooltip_widget: "Tooltip | None" = None
+
     def _ensure_tooltip_state(self) -> None:
-        """Idempotent runtime-state init; called by _show_tooltip / on_mouse_enter / on_unmount."""
+        """Idempotent runtime-state init; defence-in-depth for subclasses that
+        skip super().__init__() (e.g. test fakes constructed via __new__)."""
         if "_tooltip_timer" not in self.__dict__:
             self._tooltip_timer: Any = None
         if "_tooltip_widget" not in self.__dict__:

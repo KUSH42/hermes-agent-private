@@ -35,10 +35,10 @@ class TurnWarningBanner(Static):
     def _render_msg(self) -> str:
         if self._title_override is not None or self._body_override is not None:
             # Explicit title/body override (e.g. guardrail banners)
-            return f"⚠ {self._title_override} — {self._body_override}"
+            return f"⚠ {self._title_override} — {self._body_override}"  # il-glyph-exempt: warning banner literal; intentional
         # VOC-6: grammar-correct form with count and optional jump binding hint
         tool_word = "tool" if self.count == 1 else "tools"
-        msg = f"⚠ {self.count} {tool_word} produced no output · output may be invented"
+        msg = f"⚠ {self.count} {tool_word} produced no output · output may be invented"  # il-glyph-exempt: warning banner literal; intentional
         if self._has_jump_binding:
             msg += " · press w to focus"
         return msg

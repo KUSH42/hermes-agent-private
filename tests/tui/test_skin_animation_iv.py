@@ -288,6 +288,15 @@ class TestSKN4_5:
         assert tc.frame_rate == 8
 
     def test_run_effect_default_frame_rate_zero(self):
+        """ANM audit safety-floor: run_effect floors _frame_rate=0 to 30 fps.
+
+        Unlike iter_frames (which is consumer-paced and CAN honour 0 as
+        "as-fast-as-the-consumer-asks"), run_effect drives the terminal_output
+        loop directly — 0 fps would emit 100k+ near-identical ticks and pin a
+        core. The floor is enforced in tte_runner.run_effect with a WARNING.
+        Original SKN4-5 test asserted honour-0; that contract was retired by
+        the ANM audit.
+        """
         tc = MagicMock()
         tc.frame_rate = None
 
@@ -310,7 +319,8 @@ class TestSKN4_5:
             from hermes_cli.tui import tte_runner
             tte_runner.run_effect("matrix", "x", skin=skin, params={"_frame_rate": 0})
 
-        assert tc.frame_rate == 0
+        # ANM safety-floor: 0 is replaced with 30 to prevent pinning a core.
+        assert tc.frame_rate == 30
 
 
 # ---------------------------------------------------------------------------
