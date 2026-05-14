@@ -369,6 +369,10 @@ class BodyPane(Widget):
                 slow_classes = getattr(panel, "_slow_renderer_classes_by_block", None)
                 if slow_classes is not None:
                     slow_classes.setdefault(block_id, set()).add(type(renderer))
+                    # FOOTER-SLOW-RENDERER-CACHE-GROWS: evict oldest entry when cap exceeded.
+                    from hermes_cli.tui.tool_panel._core import _SLOW_RENDERER_CACHE_MAXSIZE
+                    while len(slow_classes) > _SLOW_RENDERER_CACHE_MAXSIZE:
+                        slow_classes.popitem(last=False)
 
     def _start_slow_render(self, tier: "object") -> None:
         renderer = self._renderer

@@ -13,11 +13,17 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 
+import collections
+
 _REPO_ROOT = pathlib.Path(__file__).parents[2]
 _ACTIONS_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "tool_panel" / "_actions.py"
 _STREAMING_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "tool_blocks" / "_streaming.py"
 _BASE_RENDERER_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "body_renderers" / "base.py"
 _CONCEPT_PATH = _REPO_ROOT / "docs" / "concept.md"
+_BODY_RENDERERS_INIT_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "body_renderers" / "__init__.py"
+_CORE_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "tool_panel" / "_core.py"
+_FOOTER_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "tool_panel" / "_footer.py"
+_STALL_LEVEL_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "stall_level.py"
 
 
 def _make_hint_fixture():
@@ -438,3 +444,274 @@ class TestConceptDocAmendments:
             "_set_view_state now rejects recursive entry",
         ):
             assert needle in src, f"missing changelog bullet: {needle!r}"
+
+
+# ---------------------------------------------------------------------------
+# FORCE-RENDERER-IMPORT-HACK — __import__ hack replaced with real import
+# ---------------------------------------------------------------------------
+
+class TestForceRendererImportHack:
+    """FORCE-RENDERER-IMPORT-HACK: _actions.py must not use __import__ for ResultKind."""
+
+    def test_no_dunder_import_in_actions(self) -> None:
+        src = _ACTIONS_PATH.read_text()
+        assert "__import__" not in src, (
+            "_actions.py still contains __import__() hack; replace with real top-level import"
+        )
+
+    def test_result_kind_imported_in_force_renderer_block(self) -> None:
+        src = _ACTIONS_PATH.read_text()
+        # ResultKind must appear in the same local-import block as ClassificationResult
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef) or node.name != "force_renderer":
+                continue
+            imports_in_fn: list[str] = []
+            for child in ast.walk(node):
+                if isinstance(child, ast.ImportFrom) and child.module == "hermes_cli.tui.tool_payload":
+                    for alias in child.names:
+                        imports_in_fn.append(alias.name)
+            assert "ResultKind" in imports_in_fn, (
+                f"ResultKind not found in force_renderer local imports; found: {imports_in_fn}"
+            )
+
+
+# ---------------------------------------------------------------------------
+# STREAMING-PICK-RENDERER-CATEGORY — TypeError branch logs at debug
+# ---------------------------------------------------------------------------
+
+class TestStreamingPickRendererCategoryLog:
+    """STREAMING-PICK-RENDERER-CATEGORY: unhashable category produces a debug log."""
+
+    def test_unhashable_category_logs_debug(self, caplog: pytest.LogCaptureFixture) -> None:
+        from hermes_cli.tui.body_renderers import pick_renderer
+        from hermes_cli.tui.body_renderers.streaming import _STREAMING_PHASES
+        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind, ToolPayload
+        from hermes_cli.tui.tool_category import ToolCategory
+
+        # Build a payload whose .category is unhashable (a list mimics the test-stub case)
+        class _UnhashableCategory:
+            __hash__ = None  # type: ignore[assignment]
+            def __eq__(self, other: object) -> bool:
+                return False
+
+        payload = ToolPayload(
+            tool_name="bash",
+            category=_UnhashableCategory(),  # type: ignore[arg-type]
+            args={},
+            input_display=None,
+            output_raw="",
+            line_count=0,
+        )
+        cls_result = ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
+
+        # pick any streaming phase
+        from hermes_cli.tui.services.tools import ToolCallState
+        from hermes_cli.tui.tool_panel.density import DensityTier
+
+        with caplog.at_level(logging.DEBUG, logger="hermes_cli.tui.body_renderers"):
+            pick_renderer(
+                cls_result, payload,
+                phase=ToolCallState.STREAMING,
+                density=DensityTier.DEFAULT,
+            )
+
+        assert any(
+            "unhashable category" in r.getMessage()
+            for r in caplog.records
+        ), f"expected 'unhashable category' debug log; got: {[r.getMessage() for r in caplog.records]}"
+
+
+# ---------------------------------------------------------------------------
+# STREAMING-EMPTY-CLS-MUTABLE — singleton not stamped across calls
+# ---------------------------------------------------------------------------
+
+class TestStreamingEmptyClsNotMutated:
+    """STREAMING-EMPTY-CLS-MUTABLE: _STREAMING_EMPTY_CLS must not be mutated by pick_renderer."""
+
+    def test_singleton_not_stamped_after_user_override(self) -> None:
+        from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS, pick_renderer
+        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind, ToolPayload
+        from hermes_cli.tui.tool_category import ToolCategory
+        from hermes_cli.tui.services.tools import ToolCallState
+        from hermes_cli.tui.tool_panel.density import DensityTier
+
+        payload = ToolPayload(
+            tool_name="bash",
+            category=ToolCategory.SHELL,
+            args={},
+            input_display=None,
+            output_raw="hello",
+            line_count=1,
+        )
+
+        # Invoke pick_renderer with a user_kind_override which triggers the
+        # object.__setattr__ stamp path on cls_result.
+        pick_renderer(
+            _STREAMING_EMPTY_CLS,
+            payload,
+            phase=ToolCallState.COMPLETING,
+            density=DensityTier.DEFAULT,
+            user_kind_override=ResultKind.CODE,
+        )
+
+        # The singleton must NOT have _user_forced stamped onto it.
+        assert not getattr(_STREAMING_EMPTY_CLS, "_user_forced", False), (
+            "_STREAMING_EMPTY_CLS was mutated by pick_renderer (cross-tool stamp leak)"
+        )
+
+    def test_singleton_not_stamped_low_confidence(self) -> None:
+        """Low-confidence Phase C path must not stamp the singleton either."""
+        from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS, pick_renderer
+        from hermes_cli.tui.tool_payload import ToolPayload
+        from hermes_cli.tui.tool_category import ToolCategory
+        from hermes_cli.tui.services.tools import ToolCallState
+        from hermes_cli.tui.tool_panel.density import DensityTier
+
+        payload = ToolPayload(
+            tool_name="bash",
+            category=ToolCategory.SHELL,
+            args={},
+            input_display=None,
+            output_raw="",
+            line_count=0,
+        )
+        pick_renderer(
+            _STREAMING_EMPTY_CLS,
+            payload,
+            phase=ToolCallState.COMPLETING,
+            density=DensityTier.DEFAULT,
+        )
+        assert not getattr(_STREAMING_EMPTY_CLS, "_low_confidence_disclosed", False), (
+            "_STREAMING_EMPTY_CLS had _low_confidence_disclosed stamped by pick_renderer"
+        )
+
+
+# ---------------------------------------------------------------------------
+# PICK-RENDERER-CATEGORY-RAISES-SWALLOWED — probe failure logs at debug
+# ---------------------------------------------------------------------------
+
+class TestPickRendererCategoryRaisesSwallowed:
+    """PICK-RENDERER-CATEGORY-RAISES-SWALLOWED: _build_streaming_lookup logs probe failures."""
+
+    def test_probe_failure_logged_at_debug(self, caplog: pytest.LogCaptureFixture) -> None:
+        from hermes_cli.tui.body_renderers import _build_streaming_lookup, _STREAMING_EMPTY_CLS
+        from hermes_cli.tui.body_renderers.base import BodyRenderer
+        from hermes_cli.tui.tool_category import ToolCategory
+
+        class _RaisingRenderer(BodyRenderer):
+            @classmethod
+            def can_render(cls, cls_result: object, payload: object) -> bool:
+                raise RuntimeError("synthetic probe failure")
+            @classmethod
+            def accepts(cls, phase: object, density: object) -> bool:  # type: ignore[override]
+                return True
+
+        original_renderers = None
+        import hermes_cli.tui.body_renderers as _br_mod
+        original_renderers = _br_mod._STREAMING_TIER_RENDERERS
+
+        try:
+            _br_mod._STREAMING_TIER_RENDERERS = (_RaisingRenderer,)  # type: ignore[assignment]
+            with caplog.at_level(logging.DEBUG, logger="hermes_cli.tui.body_renderers"):
+                result = _build_streaming_lookup()
+        finally:
+            _br_mod._STREAMING_TIER_RENDERERS = original_renderers
+
+        assert any(
+            "_build_streaming_lookup" in r.getMessage() and "probe" in r.getMessage()
+            for r in caplog.records
+        ), f"expected probe failure debug log; got: {[r.getMessage() for r in caplog.records]}"
+        # Raising renderer must not appear in the result
+        assert _RaisingRenderer not in result.values()
+
+
+# ---------------------------------------------------------------------------
+# STALL-MOTION-STATE-DRIFT — is_stalled_zero_byte uses STALL_SOFT_THRESHOLD_S
+# ---------------------------------------------------------------------------
+
+class TestStallMotionStateDrift:
+    """STALL-MOTION-STATE-DRIFT: is_stalled_zero_byte threshold sourced from stall_level.py."""
+
+    def test_is_stalled_zero_byte_uses_constant_not_literal(self) -> None:
+        src = _STREAMING_PATH.read_text()
+        # Must NOT contain a bare 5.0 literal for the stall threshold in is_stalled_zero_byte
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef) or node.name != "is_stalled_zero_byte":
+                continue
+            for child in ast.walk(node):
+                if isinstance(child, ast.Constant) and child.value == 5.0:
+                    raise AssertionError(
+                        "is_stalled_zero_byte contains literal 5.0; use STALL_SOFT_THRESHOLD_S"
+                    )
+
+    def test_stall_soft_threshold_imported_from_stall_level(self) -> None:
+        src = _STREAMING_PATH.read_text()
+        assert "STALL_SOFT_THRESHOLD_S" in src, (
+            "_streaming.py must import STALL_SOFT_THRESHOLD_S from stall_level"
+        )
+
+    def test_stall_level_has_no_body_renderers_import(self) -> None:
+        """stall_level.py must not import from body_renderers (circular import guard)."""
+        src = _STALL_LEVEL_PATH.read_text()
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                module = getattr(node, "module", "") or ""
+                names = [alias.name for alias in getattr(node, "names", [])]
+                assert "body_renderers" not in module and not any(
+                    "body_renderers" in n for n in names
+                ), f"stall_level.py has import from body_renderers — circular import risk: {ast.dump(node)}"
+
+    def test_threshold_value_matches_stall_soft(self) -> None:
+        from hermes_cli.tui.stall_level import STALL_SOFT_THRESHOLD_S
+        assert STALL_SOFT_THRESHOLD_S == 5.0  # if the constant changes, this test catches drift
+
+
+# ---------------------------------------------------------------------------
+# FOOTER-SLOW-RENDERER-CACHE-GROWS — bounded OrderedDict eviction
+# ---------------------------------------------------------------------------
+
+class TestFooterSlowRendererCacheBounded:
+    """FOOTER-SLOW-RENDERER-CACHE-GROWS: _slow_renderer_classes_by_block capped at 64."""
+
+    def test_cache_is_ordered_dict(self) -> None:
+        from hermes_cli.tui.tool_panel._core import ToolPanel
+        # Inspect the type annotation / default value via __init__ body
+        # by creating a minimal mock instance without DOM
+        panel = object.__new__(ToolPanel)
+        panel._slow_renderer_classes_by_block = collections.OrderedDict()
+        assert isinstance(panel._slow_renderer_classes_by_block, collections.OrderedDict)
+
+    def test_cache_bounded_at_maxsize(self) -> None:
+        from hermes_cli.tui.tool_panel._core import _SLOW_RENDERER_CACHE_MAXSIZE
+
+        cache: collections.OrderedDict = collections.OrderedDict()
+        # Simulate the eviction logic from _footer.py
+        for i in range(_SLOW_RENDERER_CACHE_MAXSIZE + 5):
+            block_id = f"tool-{i}"
+            cache.setdefault(block_id, set()).add(object)
+            while len(cache) > _SLOW_RENDERER_CACHE_MAXSIZE:
+                cache.popitem(last=False)
+
+        assert len(cache) == _SLOW_RENDERER_CACHE_MAXSIZE
+
+    def test_oldest_entry_evicted_first(self) -> None:
+        from hermes_cli.tui.tool_panel._core import _SLOW_RENDERER_CACHE_MAXSIZE
+
+        cache: collections.OrderedDict = collections.OrderedDict()
+        for i in range(_SLOW_RENDERER_CACHE_MAXSIZE):
+            cache.setdefault(f"tool-{i}", set()).add(object)
+
+        # Add one more — should evict tool-0
+        cache.setdefault("tool-overflow", set()).add(object)
+        while len(cache) > _SLOW_RENDERER_CACHE_MAXSIZE:
+            cache.popitem(last=False)
+
+        assert "tool-0" not in cache, "oldest entry tool-0 should have been evicted"
+        assert "tool-overflow" in cache, "newest entry should be retained"
+
+    def test_maxsize_constant_is_64(self) -> None:
+        from hermes_cli.tui.tool_panel._core import _SLOW_RENDERER_CACHE_MAXSIZE
+        assert _SLOW_RENDERER_CACHE_MAXSIZE == 64

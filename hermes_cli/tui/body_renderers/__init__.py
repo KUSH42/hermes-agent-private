@@ -20,6 +20,7 @@ should pass phase=STREAMING to stay in the streaming tier.
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 from enum import Enum
 from typing import TYPE_CHECKING
@@ -157,8 +158,12 @@ def _build_streaming_lookup() -> "dict":
                 category = cat
             try:
                 matched = cls.can_render(_STREAMING_EMPTY_CLS, _FakePayload())  # type: ignore[arg-type]
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: probe failure treated as no-match; swallow is correct
                 # best-effort probe: streaming renderers may raise on synthetic payload; treat as no-match
+                _log.debug(
+                    "_build_streaming_lookup: can_render probe for %s/%r raised; treated as no-match",
+                    cls.__name__, cat, exc_info=True,
+                )
                 matched = False
             if matched:
                 if cat in result:
@@ -221,8 +226,8 @@ def pick_renderer(
         # category not in the prebuilt map (or non-hashable synthetic categories).
         try:
             cls = _STREAMING_RENDERER_BY_CATEGORY.get(payload.category)
-        except TypeError:  # il-ex-1-exempt: swallow
-            # category is unhashable (e.g. test stub); skip the dict path
+        except TypeError:  # il-ex-1-exempt: unhashable category falls back to linear walk; swallow is correct
+            _log.debug("pick_renderer: unhashable category %r; falling back to linear walk", payload.category)
             cls = None
         if cls is not None and cls.accepts(phase, density):
             return cls
@@ -238,13 +243,13 @@ def pick_renderer(
     # walk REGISTRY for specialized renderer; fall through to Fallback for
     # TEXT/EMPTY (intentional) or unmatched kinds.
     if user_kind_override is not None:
-        # KO-C: stamp the incoming cls_result so all downstream renderers (including
-        # FallbackRenderer for TEXT/EMPTY overrides) see _user_forced=True regardless
-        # of which return arm fires.
+        # KO-C: stamp a *copy* of cls_result so module-level singletons (e.g.
+        # _STREAMING_EMPTY_CLS) are never mutated across tool calls (STREAMING-EMPTY-CLS-MUTABLE).
         try:
+            cls_result = dataclasses.replace(cls_result)
             object.__setattr__(cls_result, "_user_forced", True)
-        except AttributeError:
-            pass  # frozen dataclass enforcement or already-set; stamp is best-effort
+        except (AttributeError, TypeError):
+            pass  # non-dataclass or already-set; stamp is best-effort
         cls_eff = ClassificationResult(
             kind=user_kind_override,
             confidence=1.0,

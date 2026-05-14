@@ -8,6 +8,7 @@ import logging
 
 _log = logging.getLogger(__name__)
 
+import collections
 import threading
 import time
 from typing import TYPE_CHECKING, Any
@@ -40,6 +41,10 @@ if TYPE_CHECKING:
     from hermes_cli.tui.services.tools import ToolCallViewState
     from textual.events import Key, Click, MouseScrollUp, MouseScrollDown
 
+
+# TBC-3: max entries in the slow-renderer tag cache; prevents unbounded growth over a
+# long session with many distinct tool_call_ids.
+_SLOW_RENDERER_CACHE_MAXSIZE: int = 64
 
 # ER-3: thin Static subclasses for ERR-phase body; never enter the renderer pipeline.
 
@@ -265,7 +270,8 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         self._pending_layout_decisions: list[LayoutDecision] = []
         # TBC-3: per-block set of renderer classes that exceeded _SLOW_DEADLINE_S on first build.
         # Keyed by tool_call_id (or str(id(self)) as fallback). Evicted on block unmount.
-        self._slow_renderer_classes_by_block: "dict[str, set[type]]" = {}
+        # Bounded to _SLOW_RENDERER_CACHE_MAXSIZE entries (FOOTER-SLOW-RENDERER-CACHE-GROWS).
+        self._slow_renderer_classes_by_block: "collections.OrderedDict[str, set[type]]" = collections.OrderedDict()
         self._resolver = ToolBlockLayoutResolver()
         self._resolver.subscribe(self._on_tier_change)
         # LL-1: track last density result to suppress redundant flashes
