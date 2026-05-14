@@ -267,7 +267,7 @@ class _HistoryMixin:
             self._history_loading = True  # type: ignore[attr-defined]
             try:
                 self.load_text(saved)  # type: ignore[attr-defined]
-                self.move_cursor((0, len(saved)))  # type: ignore[attr-defined]
+                self.cursor_pos = len(saved)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
                 pass
             finally:
@@ -329,7 +329,7 @@ class _HistoryMixin:
                     self._rev_match_idx = idx
                     try:
                         self.load_text(self._history[idx])  # type: ignore[attr-defined]
-                        self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
+                        self.cursor_pos = len(self._history[idx])  # type: ignore[attr-defined]
                     except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
                         pass
                     try:
@@ -344,7 +344,7 @@ class _HistoryMixin:
                     self._rev_match_idx = idx
                     try:
                         self.load_text(self._history[idx])  # type: ignore[attr-defined]
-                        self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
+                        self.cursor_pos = len(self._history[idx])  # type: ignore[attr-defined]
                     except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
                         pass
                     try:
@@ -360,7 +360,7 @@ class _HistoryMixin:
         self._history_loading = True  # type: ignore[attr-defined]
         try:
             self.load_text(text)  # type: ignore[attr-defined]
-            self.move_cursor((0, len(text)))  # type: ignore[attr-defined]
+            self.cursor_pos = len(text)  # type: ignore[attr-defined]
         finally:
             self._history_loading = False  # type: ignore[attr-defined]
 

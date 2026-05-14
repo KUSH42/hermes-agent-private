@@ -43,6 +43,11 @@ class ModalOverlayMixin:
 
     Subclasses that are *ephemeral* (removed on dismiss) can rely on the
     default ``dismiss_overlay()`` which calls ``self.remove()``.
+
+    **BINDINGS declared by this mixin are invisible to subclasses.** Textual's
+    ``_merge_bindings`` only visits ``issubclass(base, DOMNode)`` bases, which
+    excludes plain Python mixins. Subclasses MUST redeclare their own Esc
+    binding (or any other binding) to make it visible to the framework.
     """
 
     BINDINGS = [

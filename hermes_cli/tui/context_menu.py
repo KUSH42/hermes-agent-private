@@ -341,9 +341,4 @@ class ContextMenu(ModalOverlayMixin, Widget):
         """Dismiss when focus leaves the menu."""
         self.dismiss_overlay()
 
-    def on_key(self, event: Any) -> None:
-        """Dismiss on Escape; consume so it doesn't propagate."""
-        if event.key == "escape":
-            event.stop()
-            self.dismiss_overlay()
 

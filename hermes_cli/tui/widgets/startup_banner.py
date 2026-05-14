@@ -57,8 +57,7 @@ class StartupBannerWidget(Static):
         self.refresh()
 
     def action_open_skill_picker(self) -> None:
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        self.app.push_screen(SkillPickerOverlay())
+        self.app._open_skill_picker(trigger_source="banner")
 
     def set_frame(self, rich_text: Text) -> None:
         # Always layout=True: animation frames are the same size as each other

@@ -119,9 +119,10 @@ class TooltipMixin:
 
     def on_unmount(self) -> None:
         """Clean up tooltip when host widget is removed from DOM."""
-        if self._tooltip_timer is not None:
+        timer = getattr(self, "_tooltip_timer", None)
+        if timer is not None:
             try:
-                self._tooltip_timer.stop()
+                timer.stop()
             except Exception:
                 _log.debug("tooltip timer stop on unmount", exc_info=True)
             self._tooltip_timer = None
