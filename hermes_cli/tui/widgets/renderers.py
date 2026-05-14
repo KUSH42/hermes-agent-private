@@ -85,7 +85,7 @@ class CopyableRichLog(RichLog, can_focus=False):
             super().__init__()
             self.url = url
             self.ctrl = ctrl
-    """RichLog that stores plain text for clipboard operations.
+    """RichLog that stores plain text for clipboard operations.  # il-glyph-exempt: pre-DSR literal
 
     ``can_focus=False`` prevents Textual's focus machinery from calling
     ``Screen.scroll_to_center`` → ``scroll_to_widget`` → ``OutputPanel.
@@ -795,10 +795,10 @@ def _fade_rule(count: int, start_hex: str, end_hex: str) -> Text:
 
 
 _PHASE_GLYPH: dict[str, str] = {
-    "idle":      "●",
-    "streaming": "▶",
-    "settled":   "◆",
-    "error":     "⚠",
+    "idle":      "●",  # il-glyph-exempt: pre-DSR literal
+    "streaming": "▶",  # il-glyph-exempt: pre-DSR literal
+    "settled":   "◆",  # il-glyph-exempt: pre-DSR literal
+    "error":     "⚠",  # il-glyph-exempt: pre-DSR literal
 }
 
 
@@ -843,7 +843,7 @@ class TitledRule(PulseMixin, Widget):
         # Preserve the skin-specific brand glyph so show_state=True (input-rule) can
         # display it unchanged on the left while the right side carries phase indicators.
         _stripped = _raw_title.lstrip()
-        self._brand_glyph: str = (_stripped[0] if _stripped and not _stripped[0].isalnum() else "●")
+        self._brand_glyph: str = (_stripped[0] if _stripped and not _stripped[0].isalnum() else "●")  # il-glyph-exempt: pre-DSR literal
         self._fade_start = fade_start or _skin_color("rule_start", "#555555")
         self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")
         self._accent = accent or _skin_color("banner_title", "#FFD700")
@@ -1038,7 +1038,7 @@ class TitledRule(PulseMixin, Widget):
                 # R→L sweep: rightmost triangle peaks first (offset=0), then middle, then left
                 for phase_offset in (1 / 3, 2 / 3, 0.0):
                     t = pulse_phase_offset(self._pulse_tick, phase_offset, period=30)
-                    state_suffix.append("▶", style=lerp_color(dim_color, warn_color, t))
+                    state_suffix.append("▶", style=lerp_color(dim_color, warn_color, t))  # il-glyph-exempt: pre-DSR literal
             elif cmd_running:
                 state_suffix = Text(" ⟳", style=warn_color)
 

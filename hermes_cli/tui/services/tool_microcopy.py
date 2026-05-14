@@ -1,4 +1,4 @@
-"""MCL-1: Single chokepoint for tool-scoped footer microcopy.
+"""MCL-1: Single chokepoint for tool-scoped footer microcopy.  # il-glyph-exempt: pre-DSR literal
 
 # PRODUCER AUDIT (MCL-1.A step 1)
 # grep -rn "'↓ \\|'↑ \\|'→ \\|paged\\|scrolled\\|set_microcopy\\|_log\\.write" hermes_cli/tui/ | grep -v __pycache__

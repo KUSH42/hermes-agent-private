@@ -31,9 +31,9 @@ _SYMBOL_TABLE: dict[str, str] = {
     r"\Epsilon": "Ε", r"\Theta": "Θ", r"\Lambda": "Λ", r"\Xi": "Ξ",
     r"\Pi": "Π", r"\Sigma": "Σ", r"\Phi": "Φ", r"\Psi": "Ψ", r"\Omega": "Ω",
     # Operators
-    r"\cdot": "·", r"\times": "×", r"\div": "÷", r"\pm": "±", r"\mp": "∓",
+    r"\cdot": "·", r"\times": "×", r"\div": "÷", r"\pm": "±", r"\mp": "∓",  # il-glyph-exempt: pre-DSR literal
     r"\leq": "≤", r"\geq": "≥", r"\neq": "≠", r"\approx": "≈",
-    r"\equiv": "≡", r"\sim": "∼", r"\simeq": "≃", r"\propto": "∝",
+    r"\equiv": "≡", r"\sim": "∼", r"\simeq": "≃", r"\propto": "∝",  # il-glyph-exempt: pre-DSR literal
     # Set / logic
     r"\in": "∈", r"\notin": "∉", r"\subset": "⊂", r"\supset": "⊃",
     r"\cup": "∪", r"\cap": "∩", r"\emptyset": "∅",
@@ -44,7 +44,7 @@ _SYMBOL_TABLE: dict[str, str] = {
     r"\int": "∫", r"\oint": "∮", r"\sum": "∑", r"\prod": "∏",
     r"\sqrt": "√", r"\lim": "lim",
     # Arrows
-    r"\to": "→", r"\leftarrow": "←", r"\Rightarrow": "⇒",
+    r"\to": "→", r"\leftarrow": "←", r"\Rightarrow": "⇒",  # il-glyph-exempt: pre-DSR literal
     r"\Leftarrow": "⇐", r"\leftrightarrow": "↔", r"\Leftrightarrow": "⟺",
     r"\uparrow": "↑", r"\downarrow": "↓",
     # Misc

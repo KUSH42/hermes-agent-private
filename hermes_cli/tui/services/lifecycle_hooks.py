@@ -1,4 +1,4 @@
-"""Agent-state lifecycle hook registry (RX4).
+"""Agent-state lifecycle hook registry (RX4).  # il-glyph-exempt: pre-DSR literal
 
 Fires transition callbacks in priority order, error-isolated.
 
@@ -55,7 +55,7 @@ class _Registration:
 
 
 class AgentLifecycleHooks:
-    """Registry of transition→callback mappings for agent lifecycle events."""
+    """Registry of transition→callback mappings for agent lifecycle events."""  # il-glyph-exempt: pre-DSR literal
 
     def __init__(self, app: "HermesApp | None" = None) -> None:
         self._app = app
@@ -162,7 +162,7 @@ class AgentLifecycleHooks:
         self._deferred.clear()
 
     def snapshot(self) -> dict[str, list[str]]:
-        """Debug introspection: transition → list of registration names."""
+        """Debug introspection: transition → list of registration names."""  # il-glyph-exempt: pre-DSR literal
         return {t: [r.name for r in regs] for t, regs in self._registrations.items() if regs}
 
 

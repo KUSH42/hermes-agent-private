@@ -98,7 +98,7 @@ class OutputPanel(ScrollableContainer):
 
     @_user_scrolled_up.setter
     def _user_scrolled_up(self, v: bool) -> None:
-        """W-11: writing True → ANCHORED; writing False → PINNED.
+        """W-11: writing True → ANCHORED; writing False → PINNED.  # il-glyph-exempt: pre-DSR literal
 
         JUMPED → PINNED is not allowed via a bool write; that transition
         must only happen via watch_scroll_y confirming the live edge.
@@ -204,12 +204,12 @@ class OutputPanel(ScrollableContainer):
         # watch_scroll_y handles re-engaging auto-scroll when near the bottom.
 
     def on_scroll_up(self, _event: Any) -> None:
-        """W-11: keyboard scroll up → ANCHORED state."""
+        """W-11: keyboard scroll up → ANCHORED state."""  # il-glyph-exempt: pre-DSR literal
         self._last_scroll_origin = None
         self.scroll_state = ScrollState.ANCHORED
 
     def on_scroll_down(self, _event: Any) -> None:
-        """W-11: keyboard scroll down; JUMPED → ANCHORED (PINNED via watch_scroll_y)."""
+        """W-11: keyboard scroll down; JUMPED → ANCHORED (PINNED via watch_scroll_y)."""  # il-glyph-exempt: pre-DSR literal
         self._last_scroll_origin = None
         if self.scroll_state == ScrollState.JUMPED:
             self.scroll_state = ScrollState.ANCHORED

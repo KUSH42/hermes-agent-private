@@ -264,7 +264,7 @@ class InlineImageCache:
         if mode.cap == GraphicsCap.SIXEL and not _sixel_warned:
             _sixel_warned = True
             warnings.warn(
-                "InlineImageCache: SIXEL cap → halfblock fallback for inline images",
+                "InlineImageCache: SIXEL cap → halfblock fallback for inline images",  # il-glyph-exempt: pre-DSR literal
                 stacklevel=3,
             )
 

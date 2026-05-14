@@ -54,7 +54,7 @@ def _primary_selection_cmd() -> "list[str] | None":
 
 
 _CHEVRON_GLYPHS: dict[InputMode, str] = {
-    InputMode.NORMAL:     "❯ ",
+    InputMode.NORMAL:     "❯ ",  # il-glyph-exempt: pre-DSR literal
     InputMode.BASH:       "$ ",
     InputMode.REV_SEARCH: "⟲ ",
     InputMode.COMPLETION: "⊞ ",
@@ -174,7 +174,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._slash_keybind_hints: dict[str, str] = {}
         self._slash_subcommands: dict[str, list[str]] = {}
         self._idle_placeholder: str = _effective_placeholder
-        self._chevron_label: str = "❯ "
+        self._chevron_label: str = "❯ "  # il-glyph-exempt: pre-DSR literal
         self._rev_mode: bool = False
         self._rev_idx: int = -1
         self._input_height_override: int = 3
@@ -270,7 +270,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     # --- Placeholder management ---
 
     def _refresh_placeholder(self) -> None:
-        """Single source of truth for placeholder text.
+        """Single source of truth for placeholder text.  # il-glyph-exempt: pre-DSR literal
 
         Priority (highest→lowest): locked > picker > rev-search > bash > completion > error > idle.
         """
@@ -291,7 +291,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return  # leave placeholder from underlying mode
         if self.error_state:
             snippet = self.error_state[:40] + ("…" if len(self.error_state) > 40 else "")
-            self.placeholder = f"⚠ {snippet}  ·  Esc to clear"
+            self.placeholder = f"⚠ {snippet}  ·  Esc to clear"  # il-glyph-exempt: pre-DSR literal
             return
         self.placeholder = self._idle_placeholder
 

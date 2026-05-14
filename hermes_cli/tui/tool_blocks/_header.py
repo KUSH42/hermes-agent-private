@@ -60,7 +60,7 @@ _DROP_ORDER = _DROP_ORDER_DEFAULT
 
 
 def _split_glyph_hero(hero: str, glyph_style: str) -> "Text":
-    """Render 'GLYPH rest of text' with only GLYPH in glyph_style and rest dim.
+    """Render 'GLYPH rest of text' with only GLYPH in glyph_style and rest dim.  # il-glyph-exempt: pre-DSR literal
 
     e.g. '√ 5 matches' → bold-green '√' + dim ' 5 matches'
     """
@@ -89,19 +89,19 @@ def _remap_spans(seg: Text, strip_n: int) -> list:
 
 # C1: remediation hints for collapsed+error headers; keys are ErrorCategory .value strings
 _REMEDIATION_BY_CATEGORY: dict[str, str] = {
-    "EACCES":  "→ Approve & retry",
-    "timeout": "→ Retry",
-    "EINVAL":  "→ Edit args",
-    "usage":   "→ Edit args",
-    "ENOENT":  "→ Edit path",
-    "ENOTDIR": "→ Edit path",
-    "signal":  "→ Resume",
+    "EACCES":  "→ Approve & retry",  # il-glyph-exempt: pre-DSR literal
+    "timeout": "→ Retry",  # il-glyph-exempt: pre-DSR literal
+    "EINVAL":  "→ Edit args",  # il-glyph-exempt: pre-DSR literal
+    "usage":   "→ Edit args",  # il-glyph-exempt: pre-DSR literal
+    "ENOENT":  "→ Edit path",  # il-glyph-exempt: pre-DSR literal
+    "ENOTDIR": "→ Edit path",  # il-glyph-exempt: pre-DSR literal
+    "signal":  "→ Resume",  # il-glyph-exempt: pre-DSR literal
     # "error" (UNKNOWN), "ENETUNREACH", "runtime" — no hint
 }
 
 
 class ToolHeader(TooltipMixin, PulseMixin, Widget):
-    """Single-line header: '  ╌╌ {label}  {stats}  [▸/▾]'.
+    """Single-line header: '  ╌╌ {label}  {stats}  [▸/▾]'.  # il-glyph-exempt: pre-DSR literal
 
     After completion ``_duration`` is appended to the label.
 
@@ -208,16 +208,18 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         if cls._KIND_HINT_ICON:
             return
         try:
+            from hermes_cli.tui.constants import _get_kind_icons, KIND_ICONS
             from hermes_cli.tui.tool_payload import ResultKind
-            cls._KIND_HINT_ICON = {
-                ResultKind.DIFF: "±",
-                ResultKind.JSON: "{",
-                ResultKind.CODE: "#",
-            }
+            cls._KIND_HINT_ICON = dict(_get_kind_icons())
             cls._KIND_HINT_LABEL = {
-                ResultKind.DIFF: "diff",
-                ResultKind.JSON: "json",
-                ResultKind.CODE: "code",
+                ResultKind.TEXT:   "text",
+                ResultKind.CODE:   "code",
+                ResultKind.DIFF:   "diff",
+                ResultKind.SEARCH: "search",
+                ResultKind.LOG:    "log",
+                ResultKind.JSON:   "json",
+                ResultKind.TABLE:  "table",
+                ResultKind.EMPTY:  "empty",
             }
         except Exception:  # il-ex-1-exempt: ResultKind import failure (partial install); maps remain empty, no hint shown
             pass
@@ -331,7 +333,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             if self._tool_icon_error:
                 t.append("[!] ", style=f"bold {self._colors().error}")
             elif self._is_complete:
-                t.append("[✓] ", style=f"bold {self._colors().success}")
+                t.append("[✓] ", style=f"bold {self._colors().success}")  # il-glyph-exempt: pre-DSR literal
             else:
                 t.append("[>] ", style=f"bold {self._colors().accent}")
 
@@ -348,7 +350,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             from hermes_cli.tui.body_renderers._grammar import get_tier_gutter_glyphs
             _tier_for_gutter = getattr(self._panel, "density", DensityTier.DEFAULT) if self._panel else DensityTier.DEFAULT
             _tgg = get_tier_gutter_glyphs()
-            raw_glyph = _tgg.get(_tier_for_gutter, "▸ │")
+            raw_glyph = _tgg.get(_tier_for_gutter, "▸ │")  # il-glyph-exempt: pre-DSR literal
             if self._tool_icon_error:
                 # ERR overrides to heavy gutter for redundant-signal (shape encodes error)
                 from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_FOCUSED
@@ -356,7 +358,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             elif getattr(self, "_stall_glyph_active", False):
                 # SC-2: reduced-motion stall signal — static ◌ so stall is observable
                 # without relying on animation (concept §motion-intensity stall-honest-caveat)
-                raw_glyph = "◌"
+                raw_glyph = "◌"  # il-glyph-exempt: pre-DSR literal
             if focused:
                 glyph_color = self._colors().accent
             else:
@@ -472,13 +474,13 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             _c = self._colors()
             if self._flash_tone == "error":
                 _flash_style = f"dim {_c.error}"
-                _flash_glyph = "✗"
+                _flash_glyph = "✗"  # il-glyph-exempt: pre-DSR literal
             elif self._flash_tone == "warning":
                 _flash_style = f"dim {_c.warning}"
-                _flash_glyph = "⚠"
+                _flash_glyph = "⚠"  # il-glyph-exempt: pre-DSR literal
             else:
                 _flash_style = f"dim {_c.success}"
-                _flash_glyph = "✓"
+                _flash_glyph = "✓"  # il-glyph-exempt: pre-DSR literal
             _msg = self._flash_msg
             _tw = self.size.width
             if _tw > 0 and _tw < 80:
@@ -596,7 +598,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             if displayed_plain != self._full_path:
                 pass  # C5: _compute_tooltip_text reads _full_path directly at hover time
         if self.has_class("result-empty"):
-            label_text = Text(f"○ {label_text.plain}", style="italic")
+            label_text = Text(f"○ {label_text.plain}", style="italic")  # il-glyph-exempt: pre-DSR literal
         # FS-1: focus prefix glyph before label — never truncated
         if focused:
             from hermes_cli.tui.body_renderers._grammar import FOCUS_PREFIX
@@ -645,7 +647,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             return cat.value
         return ErrorCategory.UNKNOWN.value
 
-    def flash_copy(self, flash_label: str = "✓ copied", duration: float = 1.5) -> None:
+    def flash_copy(self, flash_label: str = "✓ copied", duration: float = 1.5) -> None:  # il-glyph-exempt: pre-DSR literal
         """RX1 Phase B: forward to FeedbackService tool-header channel."""
         try:
             from hermes_cli.tui.services.feedback import NORMAL
@@ -666,7 +668,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             from hermes_cli.tui.services.feedback import NORMAL
             self.app.feedback.flash(
                 self._feedback_channel_id(),
-                "✓",
+                "✓",  # il-glyph-exempt: pre-DSR literal
                 duration=0.45,
                 tone="success",
                 priority=NORMAL,
@@ -680,7 +682,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             from hermes_cli.tui.services.feedback import ERROR
             self.app.feedback.flash(
                 self._feedback_channel_id(),
-                "✗",
+                "✗",  # il-glyph-exempt: pre-DSR literal
                 duration=0.45,
                 tone="error",
                 priority=ERROR,

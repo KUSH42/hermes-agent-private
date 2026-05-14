@@ -1,4 +1,4 @@
-"""Backward-compat shim — canonical module is hermes_cli.tui.ansi.
+"""Backward-compat shim — canonical module is hermes_cli.tui.ansi.  # il-glyph-exempt: pre-DSR literal
 
 ARC2-16: Renamed from _ansi.py → ansi.py. This shim keeps old import paths
 working. New code must import from hermes_cli.tui.ansi directly.

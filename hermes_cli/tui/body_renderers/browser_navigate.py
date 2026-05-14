@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
+from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.tool_category import strip_mcp_prefix as _canonical_strip_mcp_prefix
 
 _log = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ def _status_color(status: int, c) -> str:
 
 class BrowserNavigateRenderer(BodyRenderer):
     kind: ClassVar  # set at module level below
-    kind_icon: ClassVar[str] = "🌐"
+    kind_icon: ClassVar[str] = "→"  # il-glyph-exempt: pre-DSR literal
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar[str] = "tail"
 
@@ -138,7 +139,7 @@ class BrowserNavigateRenderer(BodyRenderer):
             or data.get("text", "")[:40]
             or ""
         )
-        icon = "✓" if success else "✗"
+        icon = "✓" if success else GLYPH_ERR  # il-glyph-exempt: pre-DSR literal
         color_hex = c.success if success else c.error
         line = Text()
         line.append(f"{icon} {verb}", style=Style(color=color_hex, bold=True))
@@ -160,7 +161,7 @@ class BrowserNavigateRenderer(BodyRenderer):
         tok = _strip_mcp_prefix(tool_name)
         if tok in _ACTION_TOOLS:
             success = bool(data.get("success", True))
-            icon = "✓" if success else "✗"
+            icon = "✓" if success else GLYPH_ERR  # il-glyph-exempt: pre-DSR literal
             target = data.get("element") or data.get("ref") or data.get("text", "")[:30] or ""
             verb_map = {"browser_click": "click", "browser_type": "type",
                         "browser_scroll": "scroll", "browser_press": "press"}

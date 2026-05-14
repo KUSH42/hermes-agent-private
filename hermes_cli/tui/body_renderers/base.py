@@ -186,7 +186,7 @@ class BodyRenderer(ABC):
         """Return low-confidence disclosure caption (concept M6). Event loop only."""
         from rich.text import Text
         return Text(
-            f"⚠ low-confidence: {self.cls_result.kind.value} (press t to cycle)",
+            f"⚠ low-confidence: {self.cls_result.kind.value} (press t to cycle)",  # il-glyph-exempt: pre-DSR literal
             style=self.colors.muted,
         )
 

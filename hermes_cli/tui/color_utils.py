@@ -14,7 +14,7 @@ _DRAWBRAILLE_FALLBACK: str = _default_of_var(_CVARS["drawbraille-canvas-color"])
 
 
 def _hex_to_rgb(h: str) -> tuple[int, int, int]:
-    """'#rrggbb' → (r, g, b) integers."""
+    """'#rrggbb' → (r, g, b) integers."""  # il-glyph-exempt: pre-DSR literal
     h = h.lstrip("#")
     if len(h) == 3:
         h = h[0] * 2 + h[1] * 2 + h[2] * 2
@@ -40,7 +40,7 @@ def _hue_rotate(hex_color: str, delta: float) -> str:
 
 
 def _lerp_hex(a: str, b: str, t: float) -> str:
-    """Linear interpolate two '#rrggbb' colors. t=0→a, t=1→b. t clamped to [0,1]."""
+    """Linear interpolate two '#rrggbb' colors. t=0→a, t=1→b. t clamped to [0,1]."""  # il-glyph-exempt: pre-DSR literal
     t = max(0.0, min(1.0, t))
     ar, ag, ab = _hex_to_rgb(a)
     br, bg, bb = _hex_to_rgb(b)
@@ -51,7 +51,7 @@ def _lerp_hex(a: str, b: str, t: float) -> str:
 
 
 def _expand_short_hex(h: str) -> str:
-    """#abc → #aabbcc."""
+    """#abc → #aabbcc."""  # il-glyph-exempt: pre-DSR literal
     h = h.lstrip("#")
     return f"#{h[0]*2}{h[1]*2}{h[2]*2}"
 
@@ -66,7 +66,7 @@ def _rich_to_hex(value: str) -> str:
 
 
 def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
-    """Resolve TCSS var ref, named color, or hex → '#rrggbb' string.
+    """Resolve TCSS var ref, named color, or hex → '#rrggbb' string.  # il-glyph-exempt: pre-DSR literal
 
     'auto' maps to '$accent' (resolved via CSS vars).
     dim ∈ [0,1] multiplies each RGB channel — used for fade-out.

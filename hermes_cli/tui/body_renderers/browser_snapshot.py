@@ -11,6 +11,7 @@ from rich.rule import Rule
 from rich.text import Text
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.tool_category import strip_mcp_prefix
 
 _log = logging.getLogger(__name__)
@@ -56,7 +57,7 @@ def _walk_tree(node: dict, out: list, depth: int) -> None:
             line.append(f" {name}")
 
     if href:
-        line.append(f"  → {href}", style="dim link")
+        line.append(f"  → {href}", style="dim link")  # il-glyph-exempt: pre-DSR literal
 
     out.append(line)
 
@@ -107,7 +108,7 @@ def _count_nodes(node) -> int:
 
 class BrowserSnapshotRenderer(BodyRenderer):
     kind: ClassVar  # set at module level below
-    kind_icon: ClassVar[str] = "📸"
+    kind_icon: ClassVar[str] = "≣"
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar[str] = "priority"
 
@@ -149,7 +150,7 @@ class BrowserSnapshotRenderer(BodyRenderer):
         if not success:
             from rich.style import Style
             err = data.get("error") or "(snapshot failed)"
-            group.append(Text(f"✗ {err}", style=Style(color=self.colors.error)))
+            group.append(Text(f"{GLYPH_ERR} {err}", style=Style(color=self.colors.error)))
             return Group(*group)
 
         snapshot = data.get("snapshot") or data.get("tree")

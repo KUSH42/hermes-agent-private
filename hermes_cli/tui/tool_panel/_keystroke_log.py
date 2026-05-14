@@ -76,7 +76,7 @@ def _redact(key: str) -> str:
 
 
 def _rotate_if_needed(path: Path) -> None:
-    """Rotate path → path.1 when path exceeds _ROTATE_BYTES; keep one backup."""
+    """Rotate path → path.1 when path exceeds _ROTATE_BYTES; keep one backup."""  # il-glyph-exempt: pre-DSR literal
     try:
         if path.stat().st_size >= _ROTATE_BYTES:
             rotated = path.with_suffix(".jsonl.1")

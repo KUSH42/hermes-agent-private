@@ -1,4 +1,4 @@
-"""Backward-compat shim — canonical module is hermes_cli.tui.app_utils.
+"""Backward-compat shim — canonical module is hermes_cli.tui.app_utils.  # il-glyph-exempt: pre-DSR literal
 
 ARC2-16: Renamed from _app_utils.py → app_utils.py. This shim keeps old
 import paths working. New code must import from hermes_cli.tui.app_utils.

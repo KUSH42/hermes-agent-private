@@ -1,4 +1,4 @@
-"""DrawbrailleRenderer — frame string → Rich Text with color, gradient, fade.
+"""DrawbrailleRenderer — frame string → Rich Text with color, gradient, fade.  # il-glyph-exempt: pre-DSR literal
 
 No Textual dependency. Owned by DrawbrailleOverlay at self._renderer.
 Stateless w.r.t. heat/carousel — receives resolved colors + fade params.
@@ -22,7 +22,7 @@ _LOG = logging.getLogger(__name__)
 
 
 class DrawbrailleRenderer:
-    """Braille frame → Rich Text with color, gradient, fade.
+    """Braille frame → Rich Text with color, gradient, fade.  # il-glyph-exempt: pre-DSR literal
 
     Owned by DrawbrailleOverlay at self._renderer.
     Stateless w.r.t. heat/carousel — receives resolved colors + fade params.

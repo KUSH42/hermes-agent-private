@@ -58,7 +58,7 @@ SHORTCODE_TO_UNICODE: dict[str, str] = {
     "newspaper":         "\U0001F4F0",      # 📰
     "rocket":            "\U0001F680",      # 🚀
     "sparkles":          "✨",              # ✨
-    "warning":           "⚠️",             # ⚠️
+    "warning":           "⚠️",             # ⚠️  # il-glyph-exempt: pre-DSR literal
     "x":                 "❌",              # ❌
 }
 

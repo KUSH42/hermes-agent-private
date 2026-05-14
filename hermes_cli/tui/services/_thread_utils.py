@@ -1,4 +1,4 @@
-"""Thread-to-event-loop marshalling utilities.
+"""Thread-to-event-loop marshalling utilities.  # il-glyph-exempt: pre-DSR literal
 
 safe_call_from_thread is the canonical boundary between @work(thread=True)
 bodies (or other daemon threads) and the Textual event loop. It replaces
@@ -17,7 +17,7 @@ _log = logging.getLogger(__name__)
 
 
 def safe_call_from_thread(app: object, fn: object, *args: object, **kwargs: object) -> None:
-    """Marshal a call to the event loop, swallowing shutdown RuntimeError.
+    """Marshal a call to the event loop, swallowing shutdown RuntimeError.  # il-glyph-exempt: pre-DSR literal
 
     Replaces ad-hoc try/except RuntimeError patterns at every worker→loop site.
 

@@ -47,7 +47,7 @@ def _lang_for_path(path: str) -> str:
 
 
 class WriteFileBlock(StreamingToolBlock):
-    """StreamingToolBlock for write_file/create_file — streams content field.
+    """StreamingToolBlock for write_file/create_file — streams content field.  # il-glyph-exempt: pre-DSR literal
 
     Lifecycle: GEN_START → GEN_STREAMING (content chars via feed_delta) →
     TOOL_START (set_final_path) → TOOL_COMPLETE (complete())

@@ -69,7 +69,7 @@ def write(text: str) -> CopyResult:
         if now - _last_truncate_warn_at >= _TRUNCATE_WARN_INTERVAL_S:
             _last_truncate_warn_at = now
             _log.warning(
-                "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",
+                "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",  # il-glyph-exempt: pre-DSR literal
                 _pre_slice_bytes,
                 _MAX_RAW_BYTES,
             )

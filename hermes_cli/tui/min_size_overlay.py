@@ -36,7 +36,7 @@ class MinSizeBox(Widget):
 
     def compose(self) -> ComposeResult:
         yield Static(
-            f"⚠  Terminal too small ({self._w}×{self._h})",
+            f"⚠  Terminal too small ({self._w}×{self._h})",  # il-glyph-exempt: pre-DSR literal
             classes="min-size-warning",
         )
         yield Static(
@@ -49,7 +49,7 @@ class MinSizeBox(Widget):
         self._h = h
         try:
             self.query_one(".min-size-warning", Static).update(
-                f"⚠  Terminal too small ({w}×{h})"
+                f"⚠  Terminal too small ({w}×{h})"  # il-glyph-exempt: pre-DSR literal
             )
         except Exception:
             _log.debug("MinSizeBox.update_size: widget update failed", exc_info=True)

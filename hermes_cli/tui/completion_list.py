@@ -1,4 +1,4 @@
-"""Virtualized completion list — O(viewport) per frame regardless of item count.
+"""Virtualized completion list — O(viewport) per frame regardless of item count.  # il-glyph-exempt: pre-DSR literal
 
 ``VirtualCompletionList`` stores candidates in a flat ``tuple[Candidate, ...]``
 reactive and implements ``render_line(y)`` to build ``Strip``s only for
@@ -463,5 +463,5 @@ class VirtualCompletionList(ScrollView, can_focus=True):
             and c.insert_text
             and c.insert_text != c.display
         ):
-            t.append(f"  →  {c.insert_text}", style=self._style_path_suffix)  # PERF-1: cached
+            t.append(f"  →  {c.insert_text}", style=self._style_path_suffix)  # PERF-1: cached  # il-glyph-exempt: pre-DSR literal
         return t

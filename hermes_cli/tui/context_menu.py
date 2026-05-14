@@ -94,7 +94,7 @@ class _ContextItem(Static):
 
 
 class ContextMenu(ModalOverlayMixin, Widget):
-    """Floating context menu widget.
+    """Floating context menu widget.  # il-glyph-exempt: pre-DSR literal
 
     Positioned absolutely at arbitrary screen coordinates via
     ``position: absolute`` CSS (see ``DEFAULT_CSS``). Rendered on the

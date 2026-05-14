@@ -1,4 +1,4 @@
-"""InterruptOverlay — canonical interrupt fan-in for R3 Phase B.
+"""InterruptOverlay — canonical interrupt fan-in for R3 Phase B.  # il-glyph-exempt: pre-DSR literal
 
 Replaces 7 legacy interrupt widgets (ClarifyWidget, ApprovalWidget, SudoWidget,
 SecretWidget, UndoConfirmOverlay, NewSessionOverlay, MergeConfirmOverlay)
@@ -588,9 +588,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         result = Text()
         if not no_unicode:
             if remaining <= 1:
-                result.append("⚠⚠ ", Style(color="#ef5350", bold=True))
+                result.append("⚠⚠ ", Style(color="#ef5350", bold=True))  # il-glyph-exempt: pre-DSR literal
             elif remaining <= 3:
-                result.append("⚠ ", Style(color="#FFA726", bold=True))
+                result.append("⚠ ", Style(color="#FFA726", bold=True))  # il-glyph-exempt: pre-DSR literal
 
         ratio = min(1.0, remaining / max(1, total))
         filled = int(bar_width * ratio)
@@ -856,9 +856,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         base_row = Horizontal(id="ns-base-row")
         body.mount(base_row)
         base_row.mount(
-            Button("● current branch", id="ns-base-current", classes="--selected-base")
+            Button("● current branch", id="ns-base-current", classes="--selected-base")  # il-glyph-exempt: pre-DSR literal
         )
-        base_row.mount(Button("○ main", id="ns-base-main"))
+        base_row.mount(Button("○ main", id="ns-base-main"))  # il-glyph-exempt: pre-DSR literal
         body.mount(Static("", id="ns-error"))
         btns = Horizontal(id="ns-buttons")
         body.mount(btns)
@@ -881,7 +881,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         body.mount(strat)
         strat.mount(Button("Merge commit", id="mg-merge"))
         strat.mount(
-            Button("● Squash", id="mg-squash", classes="--selected-strategy")
+            Button("● Squash", id="mg-squash", classes="--selected-strategy")  # il-glyph-exempt: pre-DSR literal
         )
         strat.mount(Button("Rebase", id="mg-rebase"))
         btns = Horizontal(id="merge-buttons")
@@ -952,7 +952,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             try:
                 btn = self.query_one(f"#{btn_id}", Button)
                 is_sel = (self._ns_base == value)
-                label = ("● " if is_sel else "○ ") + ("current branch" if value == "current" else "main")
+                label = ("● " if is_sel else "○ ") + ("current branch" if value == "current" else "main")  # il-glyph-exempt: pre-DSR literal
                 btn.label = label
                 if is_sel:
                     btn.add_class("--selected-base")
@@ -973,7 +973,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             try:
                 btn = self.query_one(f"#{btn_id}", Button)
                 is_sel = (self._merge_strategy == value)
-                btn.label = ("● " if is_sel else "○ ") + label_map[value]
+                btn.label = ("● " if is_sel else "○ ") + label_map[value]  # il-glyph-exempt: pre-DSR literal
                 if is_sel:
                     btn.add_class("--selected-strategy")
                 else:
@@ -1082,7 +1082,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 # Show confirmation prompt in countdown strip
                 try:
                     self.query_one("#interrupt-countdown", Static).update(
-                        f"[bold yellow]⚠ Press Enter again to confirm '{chosen.id}'[/bold yellow]"
+                        f"[bold yellow]⚠ Press Enter again to confirm '{chosen.id}'[/bold yellow]"  # il-glyph-exempt: pre-DSR literal
                     )
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass

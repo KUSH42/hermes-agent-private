@@ -134,7 +134,8 @@ def _artifact_icon(kind: str) -> str:
     if _mode in ("auto", "nerdfont"):
         _icons = {"file": "", "url": "", "image": ""}
     elif _mode == "emoji":
-        _icons = {"file": "📎", "url": "🔗", "image": "🖼"}
+        from hermes_cli.tui.constants import ICON_ATTACHMENT, ICON_IMAGE, ICON_URL
+        _icons = {"file": ICON_ATTACHMENT, "url": ICON_URL, "image": ICON_IMAGE}
     else:
         _icons = {"file": "[F]", "url": "[L]", "image": "[I]"}
     return _icons.get(kind, "[?]")
@@ -530,7 +531,7 @@ class FooterPane(Widget):
         self._last_promoted: "frozenset[str]" = frozenset()
         self._last_resize_w: int = 0
         self._diff_kind: str = ""
-        self._narrow_diff_glyph: str = "±"
+        self._narrow_diff_glyph: str = "±"  # il-glyph-exempt: pre-DSR literal
         self._density: "DensityTier" = DensityTier.DEFAULT
         # TB4-14: explicit streaming gate set/cleared by panel axis watcher.
         self._is_streaming: bool = False
@@ -626,7 +627,7 @@ class FooterPane(Widget):
                 parts.append(f" hint: {remediation} ", style="dim italic")
 
         if any(getattr(a, "payload_truncated", False) for a in summary.actions):
-            parts.append(" ⚠ payload truncated ", style="bold " + _TONE_STYLES["warning"])
+            parts.append(" ⚠ payload truncated ", style="bold " + _TONE_STYLES["warning"])  # il-glyph-exempt: pre-DSR literal
 
         # P-4: recovery actions are injected at parse time (inject_recovery_actions in
         # tool_result_parse.py); render uses summary.actions directly without mutation.

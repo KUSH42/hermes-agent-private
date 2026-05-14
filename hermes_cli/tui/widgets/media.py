@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 
 class SeekBar(TooltipMixin, Widget):
-    """Horizontal seek bar — click to seek, ←→ for ±5s, space to pause/resume."""
+    """Horizontal seek bar — click to seek, ←→ for ±5s, space to pause/resume."""  # il-glyph-exempt: pre-DSR literal
 
     can_focus = True
 
@@ -56,7 +56,7 @@ class SeekBar(TooltipMixin, Widget):
         self.on_play_pause: "Callable[[], None] | None" = None
 
     def render(self) -> Text:
-        icon = "⏸ " if self.playing else "▶ "
+        icon = "⏸ " if self.playing else "▶ "  # il-glyph-exempt: pre-DSR literal
         pos_s = int(self.position)
         dur_s = int(self.duration)
         pos_str = f"{pos_s // 60}:{pos_s % 60:02d}"

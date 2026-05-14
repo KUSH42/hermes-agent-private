@@ -1,4 +1,4 @@
-"""ConfigOverlay — canonical picker fan-in for R3 consolidation.
+"""ConfigOverlay — canonical picker fan-in for R3 consolidation.  # il-glyph-exempt: pre-DSR literal
 
 Replaces VerbosePickerOverlay, ModelPickerOverlay, TabbedSkinOverlay,
 ReasoningPickerOverlay, YoloConfirmOverlay with a single tabbed overlay.
@@ -397,8 +397,8 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
                     continue
                 seen.add(pid)
                 label = p.get("label") or pid
-                auth_mark = " ✓" if p.get("authenticated") else ""
-                marker = "● " if pid == active_norm else "  "
+                auth_mark = " ✓" if p.get("authenticated") else ""  # il-glyph-exempt: pre-DSR literal
+                marker = "● " if pid == active_norm else "  "  # il-glyph-exempt: pre-DSR literal
                 ol.add_option(Option(f"{marker}{label}{auth_mark}", id=f"co-provider-opt-{pid}"))
             if active_norm in self._provider_slugs:
                 ol.highlighted = self._provider_slugs.index(active_norm)
@@ -439,7 +439,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             ol = self.query_one("#co-model-list", OptionList)
             ol.clear_options()
             for m in models:
-                marker = "● " if m == current_model else "  "
+                marker = "● " if m == current_model else "  "  # il-glyph-exempt: pre-DSR literal
                 ol.add_option(Option(f"{marker}{m}", id=f"co-model-opt-{m}"))
             if current_model in models:
                 ol.highlighted = models.index(current_model)
@@ -509,7 +509,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             ol = self.query_one("#co-verbose-list", OptionList)
             ol.clear_options()
             for value, label in _VERBOSE_CHOICES:
-                marker = "● " if value == current else "  "
+                marker = "● " if value == current else "  "  # il-glyph-exempt: pre-DSR literal
                 ol.add_option(Option(f"{marker}{label}", id=f"co-verbose-opt-{value}"))
             values = [v for v, _ in _VERBOSE_CHOICES]
             if current in values:
@@ -538,7 +538,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             ol = self.query_one("#co-rpo-list", OptionList)
             ol.clear_options()
             for lvl in _REASONING_LEVELS:
-                marker = "● " if lvl == self._reasoning_current_level else "  "
+                marker = "● " if lvl == self._reasoning_current_level else "  "  # il-glyph-exempt: pre-DSR literal
                 ol.add_option(Option(f"{marker}{lvl}", id=f"co-rpo-opt-{lvl}"))
             if self._reasoning_current_level in _REASONING_LEVELS:
                 ol.highlighted = _REASONING_LEVELS.index(self._reasoning_current_level)
@@ -622,7 +622,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             ol = self.query_one("#co-skin-list", OptionList)
             ol.clear_options()
             for n in names:
-                marker = "● " if n == self._current_skin else "  "
+                marker = "● " if n == self._current_skin else "  "  # il-glyph-exempt: pre-DSR literal
                 ol.add_option(Option(f"{marker}{n}", id=f"co-skin-opt-{n}"))
             if self._current_skin in names:
                 ol.highlighted = names.index(self._current_skin)
@@ -646,7 +646,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             ol = self.query_one("#co-syntax-list", OptionList)
             ol.clear_options()
             for s in schemes:
-                marker = "● " if s == self._current_syntax else "  "
+                marker = "● " if s == self._current_syntax else "  "  # il-glyph-exempt: pre-DSR literal
                 ol.add_option(Option(f"{marker}{s}", id=f"co-syntax-opt-{s}"))
             if self._current_syntax in schemes:
                 ol.highlighted = schemes.index(self._current_syntax)
@@ -854,7 +854,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
             _log.warning("Failed to apply model selection %r (provider=%r)", value, browsed, exc_info=True)
         label = f"{browsed}:{value}" if provider_changed else value
         try:
-            self.app._flash_hint(f"  Model → {label}", 2.0)  # type: ignore[attr-defined]
+            self.app._flash_hint(f"  Model → {label}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
         except Exception:  # il-ex-1-exempt: swallow
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
@@ -867,7 +867,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except Exception:
             _log.warning("Failed to persist verbose setting %r", value, exc_info=True)
         try:
-            self.app._flash_hint(f"  Tool progress → {value}", 2.0)  # type: ignore[attr-defined]
+            self.app._flash_hint(f"  Tool progress → {value}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
         except Exception:  # il-ex-1-exempt: swallow
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
@@ -900,7 +900,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
         try:
-            self.app._flash_hint(f"  Skin → {name}", 2.0)  # type: ignore[attr-defined]
+            self.app._flash_hint(f"  Skin → {name}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
         except Exception:  # il-ex-1-exempt: swallow
             pass  # flash hint is best-effort UI decoration; action already applied
 
@@ -925,7 +925,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except NoMatches:  # il-ex-1-exempt: swallow
             pass  # syntax tab may not be visible; label update is best-effort display
         try:
-            self.app._flash_hint(f"  Syntax → {value}", 2.0)  # type: ignore[attr-defined]
+            self.app._flash_hint(f"  Syntax → {value}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
         except Exception:  # il-ex-1-exempt: swallow
             pass  # flash hint is best-effort UI decoration; action already applied
 

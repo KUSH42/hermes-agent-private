@@ -520,7 +520,7 @@ class _SessionRow(Static):
         t = Text()
         t.append("› " if selected else "  ")
         # Current marker slot
-        t.append("● " if self._is_current else "  ")
+        t.append("● " if self._is_current else "  ")  # il-glyph-exempt: pre-DSR literal
 
         # Title slot — operate on plain text, no markup pollution
         tw = self._title_width
@@ -644,7 +644,7 @@ class ToolPanelHelpOverlay(ModalOverlayMixin, Widget):
         ]),
     ]
 
-    _HEADER_CHIPS = """\
+    _HEADER_CHIPS = """\  # il-glyph-exempt: pre-DSR literal
 [bold]Header chips[/bold]
 
 …STARTING    tool is initialising

@@ -5082,3 +5082,58 @@ class TestILMCP1Gate:
             f"ILMCP-1: can_render() gates on tool_name without strip_mcp_prefix/parse_mcp_name "
             f"and no # {self._EXEMPT_TAG} tag:\n" + "\n".join(violations)
         )
+
+
+class TestIlGlyph1NoLiteralGlyphs:
+    """Glyph literals must come from constants.py registry, not be inlined."""
+    FORBIDDEN_CODEPOINTS = {"✓", "✗", "✕", "✘", "⚠", "ℹ", "▸", "▾", "❯",
+                            "○", "●", "◌", "◆", "▶", "→", "≡", "▤", "±"}
+    ALLOWED_MODULES = {"tui/constants.py",
+                       "tui/body_renderers/_grammar.py"}
+
+    def _scan(self, root: str) -> list[tuple[str, int, str]]:
+        import ast, os
+        violations = []
+        for dirpath, _, filenames in os.walk(root):
+            for fname in filenames:
+                if not fname.endswith(".py"):
+                    continue
+                fpath = os.path.join(dirpath, fname)
+                rel = os.path.relpath(fpath, os.path.dirname(root))
+                if any(rel.startswith(a) or rel == a for a in self.ALLOWED_MODULES):
+                    continue
+                if "tests/" in rel.replace("\\", "/"):
+                    continue
+                try:
+                    tree = ast.parse(open(fpath, encoding="utf-8").read())
+                except SyntaxError:
+                    continue
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                        for cp in self.FORBIDDEN_CODEPOINTS:
+                            if cp in node.value:
+                                # check for exempt marker
+                                src = open(fpath, encoding="utf-8").readlines()
+                                line = src[node.lineno - 1] if node.lineno <= len(src) else ""
+                                if "il-glyph-exempt" not in line:
+                                    violations.append((rel, node.lineno, cp))
+        return violations
+
+    def test_il_glyph_1_no_literal_glyphs(self):
+        import os
+        root = os.path.join(os.path.dirname(__file__), "../../hermes_cli/tui")
+        violations = self._scan(root)
+        assert violations == [], f"Glyph literals found: {violations[:5]}"
+
+    def test_il_glyph_1_allows_exempt_marker(self, tmp_path):
+        f = tmp_path / "exempt_test.py"
+        f.write_text('x = "▸"  # il-glyph-exempt: legacy\n')
+        # should not appear in violations
+        violations = [v for v in self._scan(str(tmp_path)) if v[2] == "▸"]
+        assert violations == []
+
+    def test_il_glyph_1_blocks_new_literal_addition(self, tmp_path):
+        f = tmp_path / "bad.py"
+        f.write_text('x = "▸"\n')
+        violations = self._scan(str(tmp_path))
+        assert any(v[2] == "▸" for v in violations)

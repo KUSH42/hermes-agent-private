@@ -377,7 +377,7 @@ format_elapsed_compact = _format_elapsed_compact
 
 
 def format_elapsed_short(seconds: float) -> str:
-    """Format reply elapsed time in short human form.
+    """Format reply elapsed time in short human form.  # il-glyph-exempt: pre-DSR literal
 
     < 60s   → '12.3s'
     < 3600s → '2:08'    (mm:ss, zero-padded seconds)

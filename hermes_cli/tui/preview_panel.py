@@ -50,7 +50,7 @@ def _hex_luminance(hex_color: str) -> float:
 
 
 def _looks_binary(head_bytes: bytes) -> bool:
-    """Null-byte heuristic.  Matches git's is_binary check: any NUL in the
+    """Null-byte heuristic.  Matches git's is_binary check: any NUL in the  # il-glyph-exempt: pre-DSR literal
     first 4 KiB → binary.  Cheap and good enough for preview skip/fallback."""
     return b"\x00" in head_bytes[:_BINARY_SNIFF_BYTES]
 

@@ -21,7 +21,7 @@ from textual.widgets import Button, RichLog, Static
 
 
 class SessionBar(Widget):
-    """Bottom chrome strip showing parallel worktree sessions.
+    """Bottom chrome strip showing parallel worktree sessions.  # il-glyph-exempt: pre-DSR literal
 
     Shows active session (●) and background sessions (○). Pulsing [●]
     = agent running in background session.
@@ -81,12 +81,12 @@ class SessionBar(Widget):
             running = getattr(rec, "agent_running", False)
             branch = getattr(rec, "branch", "") or getattr(rec, "id", "?")
             if is_active:
-                marker = "●"
+                marker = "●"  # il-glyph-exempt: pre-DSR literal
                 suffix = ""
                 css = "--active-session"
             else:
-                marker = "○"
-                suffix = " [●]" if running else ""
+                marker = "○"  # il-glyph-exempt: pre-DSR literal
+                suffix = " [●]" if running else ""  # il-glyph-exempt: pre-DSR literal
                 css = "--bg-running" if running else ""
             label = f" {marker} {branch}{suffix} "
             btn = Button(label, id=f"sess-btn-{i}", classes=css)
@@ -163,7 +163,7 @@ class _WorktreeSessionRow(Horizontal):
         if is_orphan:
             self.add_class("--orphan")
             status = "orphan"
-        icon = "●" if self._is_active else ("⚠" if is_orphan else "○")
+        icon = "●" if self._is_active else ("⚠" if is_orphan else "○")  # il-glyph-exempt: pre-DSR literal
         yield Static(f"{icon}  {branch}  [{status}]")
         if is_orphan:
             yield Button("[reopen]", id=f"reopen-{getattr(rec, 'id', '')}", variant="warning")

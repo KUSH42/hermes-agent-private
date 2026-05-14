@@ -874,7 +874,7 @@ class DrawbrailleOverlay(Static):
     # ── Phase D helpers ────────────────────────────────────────────────────────────────────
 
     def _transition_to_active(self) -> None:
-        """Ambient → active light transition (no full show())."""
+        """Ambient → active light transition (no full show())."""  # il-glyph-exempt: pre-DSR literal
         cfg = self._cfg
         if cfg is None:
             return
@@ -884,7 +884,7 @@ class DrawbrailleOverlay(Static):
         # NOTE: does NOT call add_class("-visible") — overlay is already visible
 
     def _transition_to_ambient(self) -> None:
-        """Active → ambient transition after completion burst."""
+        """Active → ambient transition after completion burst."""  # il-glyph-exempt: pre-DSR literal
         cfg = self._cfg
         if cfg is None:
             return

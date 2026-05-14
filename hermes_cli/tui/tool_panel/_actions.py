@@ -115,7 +115,7 @@ class _ToolPanelActionsMixin:
 
     @staticmethod
     def _next_tier_in_cycle(current: "object") -> "object":
-        """Advance to the next tier in the forward density cycle.
+        """Advance to the next tier in the forward density cycle.  # il-glyph-exempt: pre-DSR literal
 
         Cycle: DEFAULT → COMPACT → TRACE → HERO → DEFAULT (concept §H5).
         Any tier outside the cycle resets to DEFAULT.

@@ -16,6 +16,7 @@ from hermes_cli.tui.body_renderers import (
     GLYPH_WARNING,
     glyph as _glyph,
 )
+from hermes_cli.tui.constants import GLYPH_CHEVRON
 from hermes_cli.tui.tool_blocks import format_duration_v4 as _format_duration_v4
 from hermes_cli.tui.stall_level import (  # re-export for callers
     StallLevel,
@@ -70,7 +71,7 @@ def _thinking_shimmer(
     label = "Thinking…"
     phase = shimmer_phase % 2.0
     t = phase if phase <= 1.0 else 2.0 - phase
-    result = Text("▸ ", style="dim")
+    result = Text(f"{GLYPH_CHEVRON} ", style="dim")
     for i, ch in enumerate(label):
         char_t = (t + i / len(label)) % 1.0
         color = lerp_color_rgb(rgb_dim, rgb_accent, char_t)  # il-tok-1-exempt: resolved from SkinColors; fallbacks are documented no-app constants
@@ -80,7 +81,7 @@ def _thinking_shimmer(
     return result
 
 
-_GUTTER = "▸ "
+_GUTTER = f"{GLYPH_CHEVRON} "
 _GUTTER_STYLE = "dim"
 _VALUE_STYLE = ""
 _SEP_STYLE = "dim"
@@ -103,7 +104,7 @@ def _stall_markup(stalled: bool) -> str:
     """
     if not stalled:
         return ""
-    return " [bold yellow]◌[/bold yellow] [dim]stalled?[/dim]"
+    return " [bold yellow]◌[/bold yellow] [dim]stalled?[/dim]"  # il-glyph-exempt: pre-DSR literal
 
 
 def _stall_text(stall_level: "StallLevel", colors: "SkinColors | None" = None) -> "Text | None":
@@ -149,7 +150,7 @@ def microcopy_line(
     stall_level: "StallLevel" = StallLevel.NONE,
     colors: "SkinColors | None" = None,
 ) -> Text:
-    """Return microcopy for current streaming state, or empty Text for no line.
+    """Return microcopy for current streaming state, or empty Text for no line.  # il-glyph-exempt: pre-DSR literal
 
     D2: reduced_motion=True → static text for AGENT category.
     SCT-1: colors provides skin-aware warning style for stall indicator.
@@ -234,7 +235,7 @@ def microcopy_line(
     if cat == ToolCategory.AGENT:
         # D2: static text when reduced_motion
         if reduced_motion:
-            result = Text("▸ thinking…")
+            result = Text(f"{GLYPH_CHEVRON} thinking…")
             if stall is not None:
                 result.append_text(stall)
             return result

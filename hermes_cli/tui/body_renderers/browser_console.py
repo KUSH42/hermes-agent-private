@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING, ClassVar
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.tool_category import strip_mcp_prefix
 
 _log = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ _DEFAULT_LEVEL_STYLE = "default"
 
 class BrowserConsoleRenderer(BodyRenderer):
     kind: ClassVar
-    kind_icon: ClassVar[str] = "⬛"
+    kind_icon: ClassVar[str] = "▣"
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar[str] = "tail"
 
@@ -118,10 +119,10 @@ class BrowserConsoleRenderer(BodyRenderer):
         total = len(messages) + len(js_errors)
 
         if err_count:
-            return f"✗ {err_count} error(s), {warn_count} warn(s) — {total} total"
+            return f"{GLYPH_ERR} {err_count} error(s), {warn_count} warn(s) — {total} total"
         if warn_count:
-            return f"⚠ {warn_count} warn(s) — {total} messages"
-        return f"✓ {total} message(s)"
+            return f"⚠ {warn_count} warn(s) — {total} messages"  # il-glyph-exempt: pre-DSR literal
+        return f"✓ {total} message(s)"  # il-glyph-exempt: pre-DSR literal
 
 
 def _set_kind() -> None:

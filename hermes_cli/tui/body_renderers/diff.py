@@ -26,6 +26,7 @@ from hermes_cli.tui.body_renderers._grammar import (
     diff_gutter,
     glyph,
 )
+from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 
 if TYPE_CHECKING:
@@ -171,7 +172,7 @@ def _build_body_text(
 ) -> Text:
     result = Text()
     ctx = _hunk_context(hunk_header)
-    first = _line_text(f"▾ @@ {ctx}", colors, context_dim=True)
+    first = _line_text(f"{GLYPH_COLLAPSE} @@ {ctx}", colors, context_dim=True)
     result.append_text(first)
     for line in body_lines:
         result.append("\n")
@@ -319,7 +320,7 @@ _HunkHeader:focus ._summary {
             f"  @@ {ctx}  {glyph('·')}  +{body_line_count} lines"
             f"  (c to copy {glyph('·')} space to expand)"
         )
-        self._summary = Static(f"▸{self._summary_base}", classes="_summary")
+        self._summary = Static(f"{GLYPH_EXPAND}{self._summary_base}", classes="_summary")
         self._body = Static(self._body_text, classes="_body")
         self._body.display = False
 
@@ -330,7 +331,7 @@ _HunkHeader:focus ._summary {
     def action_toggle_expand(self) -> None:
         self._expanded = not self._expanded
         self._body.display = self._expanded
-        prefix = "▾" if self._expanded else "▸"
+        prefix = GLYPH_COLLAPSE if self._expanded else GLYPH_EXPAND
         self._summary.update(f"{prefix}{self._summary_base}")
         if self._expanded:
             self.post_message(self.DiffHunkExpanded(self._hunk_idx))
@@ -352,7 +353,7 @@ class DiffRenderer(BodyRenderer):
     kind: ClassVar  # set at module level below
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar = "hunk-aware"
-    kind_icon: ClassVar[str] = "±"
+    kind_icon: ClassVar[str] = "±"  # il-glyph-exempt: pre-DSR literal
 
     def __init__(
         self,

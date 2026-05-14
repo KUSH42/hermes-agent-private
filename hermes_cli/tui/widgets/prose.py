@@ -439,7 +439,7 @@ class InlineProseLog(CopyableRichLog):
     # ------------------------------------------------------------------ #
 
     def _line_to_text(self, line: list) -> Text:
-        """Convert InlineLine to Rich Text. ImageSpans → spaces with sentinel meta."""
+        """Convert InlineLine to Rich Text. ImageSpans → spaces with sentinel meta."""  # il-glyph-exempt: pre-DSR literal
         from hermes_cli.tui.inline_prose import ImageSpan
         result = Text(no_wrap=False)
         for i, span in enumerate(line):

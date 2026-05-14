@@ -25,6 +25,7 @@ from textual.widgets import Button, Input, ListView, ListItem, Static
 from textual.containers import Horizontal
 from rich.text import Text
 
+from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
 
@@ -143,7 +144,7 @@ def render_tool_row(
         "search": "?",
         "web": "🌐",
         "code": "⚙",
-        "agent": "✓",
+        "agent": "✓",  # il-glyph-exempt: pre-DSR literal
         "mcp": "󰡨",
         "unknown": "·",
     }
@@ -251,7 +252,7 @@ _tools_state = _ToolsScreenState()
 # ---------------------------------------------------------------------------
 
 class ToolsScreen(ModalOverlayMixin, Screen):
-    """Full-screen /tools timeline overlay.
+    """Full-screen /tools timeline overlay.  # il-glyph-exempt: pre-DSR literal
 
     Lifecycle: push_screen(ToolsScreen(snapshot)) → user navigates → pop_screen().
     Snapshot is frozen at construction; no live update (use `r` to refresh).
@@ -418,7 +419,7 @@ ToolsScreen > #prefix-legend.--hidden {
             await result
         self._term_w = self.app.size.width
         if self._term_w < 60:
-            self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)
+            self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)  # il-glyph-exempt: pre-DSR literal
             self.call_after_refresh(self.dismiss_overlay)  # defer dismiss past mount
             return
         self.query_one("#filter-input", Input).display = False
@@ -451,7 +452,7 @@ ToolsScreen > #prefix-legend.--hidden {
         w = event.size.width
         self._term_w = w
         if crosses_threshold(self._last_resize_w, w, THRESHOLD_NARROW) and w < THRESHOLD_NARROW:
-            self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)
+            self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)  # il-glyph-exempt: pre-DSR literal
             self.dismiss_overlay()
         self._last_resize_w = w
 
@@ -460,13 +461,13 @@ ToolsScreen > #prefix-legend.--hidden {
         n = len(self._filtered)
         total_s = self._turn_total_s
         if elapsed < 5:
-            pip = "● live"
+            pip = "● live"  # il-glyph-exempt: pre-DSR literal
             pip_style = "green"
         elif elapsed < 30:
-            pip = "○ stale  press r to refresh"
+            pip = "○ stale  press r to refresh"  # il-glyph-exempt: pre-DSR literal
             pip_style = "dim"
         else:
-            pip = "○ stale — press r"
+            pip = "○ stale — press r"  # il-glyph-exempt: pre-DSR literal
             pip_style = "yellow dim"
         _SORT_LABELS = {0: "chrono", 1: "duration", 2: "category"}
         sort_label = _SORT_LABELS.get(self._sort_mode, "chrono")
@@ -725,7 +726,7 @@ ToolsScreen > #prefix-legend.--hidden {
                 try:
                     panel = self.app.query_one(f"#{panel_id}")
                 except NoMatches:  # il-ex-1-exempt: swallow
-                    self.app._flash_hint("⚠  panel not found", 2.0)
+                    self.app._flash_hint("⚠  panel not found", 2.0)  # il-glyph-exempt: pre-DSR literal
                     return
                 # Expand enclosing ToolGroup if collapsed
                 try:
@@ -779,11 +780,11 @@ ToolsScreen > #prefix-legend.--hidden {
                 "calls": self._snapshot,
             }
             path.write_text(json.dumps(payload, indent=2, default=str))
-            self.app._flash_hint(f"✓ exported → {path}", 3.0)
+            self.app._flash_hint(f"✓ exported → {path}", 3.0)  # il-glyph-exempt: pre-DSR literal
         except PermissionError as e:  # il-ex-1-exempt: swallow
-            self.app._flash_hint(f"✗ export failed: permission denied — {e}", 3.0)
+            self.app._flash_hint(f"{GLYPH_ERR} export failed: permission denied — {e}", 3.0)
         except OSError as e:  # il-ex-1-exempt: swallow
-            self.app._flash_hint(f"✗ export failed: {e}", 3.0)
+            self.app._flash_hint(f"{GLYPH_ERR} export failed: {e}", 3.0)
 
     async def action_refresh(self) -> None:
         """Re-fetch snapshot from app and rebuild."""

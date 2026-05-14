@@ -38,6 +38,7 @@ from textual.reactive import reactive
 from textual.message import Message
 from textual.widget import Widget
 
+from hermes_cli.tui.constants import GLYPH_ERR, GLYPH_WARN
 from hermes_cli.tui.resize_utils import THRESHOLD_TOOL_NARROW, crosses_threshold
 from hermes_cli.tui.services.tools import ToolCallState
 
@@ -150,8 +151,8 @@ _TERMINAL_GROUP_STATES = frozenset({
 
 # GHF-M1: group-state → (glyph, style) for outcome column.
 _OUTCOME_GLYPH: dict[str, tuple[str, str]] = {
-    "done":      ("✓", "green"),    # il-tok-1-exempt: semantic outcome colors, no SkinColors token defined
-    "err":       ("✗", "bold red"), # il-tok-1-exempt: semantic outcome colors, no SkinColors token defined
+    "done":      ("✓", "green"),      # il-tok-1-exempt: semantic outcome colors, no SkinColors token defined  # il-glyph-exempt: pre-DSR literal
+    "err":       (GLYPH_ERR, "bold red"), # il-tok-1-exempt: semantic outcome colors, no SkinColors token defined
     "cancelled": ("–", "dim"),
 }
 
@@ -212,7 +213,7 @@ class GroupBody(Widget):
 
 
 class GroupHeader(Widget):
-    """Single-line group header: '  ┊ ▾/▸ {summary}  {+N -N}  {N.Ns}  {N ops}'"""
+    """Single-line group header: '  ┊ ▾/▸ {summary}  {+N -N}  {N.Ns}  {N ops}'"""  # il-glyph-exempt: pre-DSR literal
 
     DEFAULT_CSS = """
     GroupHeader {
@@ -260,7 +261,7 @@ class GroupHeader(Widget):
     def render(self) -> Text:
         t = Text()
         t.append("  ┊ ", style="dim")
-        toggle = "▸" if self._collapsed else "▾"
+        toggle = "▸" if self._collapsed else "▾"  # il-glyph-exempt: pre-DSR literal
         t.append(toggle + " ", style="bold")
 
         # Summary text — truncate to terminal width budget
@@ -307,7 +308,7 @@ class GroupHeader(Widget):
 
 
 class CoalescedStallChip(Widget):
-    """Single-row replacement for a run of stalled-zero-byte siblings.
+    """Single-row replacement for a run of stalled-zero-byte siblings.  # il-glyph-exempt: pre-DSR literal
 
     Renders: ⚠ N× stalled  tool_a, tool_b, …
     Click or Enter expands back to the original panels.
@@ -340,7 +341,7 @@ class CoalescedStallChip(Widget):
             for p in self._original_panels
         )
         label = "no response" if self._dead else "stalled"
-        glyph = "✕" if self._dead else "⚠"
+        glyph = GLYPH_ERR if self._dead else GLYPH_WARN
         t = Text()
         t.append(f"{glyph} {n}× {label}  ", style="bold")
         t.append(names, style="dim")
@@ -740,7 +741,7 @@ class ToolGroup(Widget):
             self._sweep_timer = None
 
     def on_streaming_tool_block_stall_level_changed(self, _: object) -> None:
-        """STALL-CO-1: bubble from StreamingToolBlock → coalesce stalled siblings."""
+        """STALL-CO-1: bubble from StreamingToolBlock → coalesce stalled siblings."""  # il-glyph-exempt: pre-DSR literal
         self._sweep_coalesce_run()
 
     def _sweep_coalesce_run(self) -> None:

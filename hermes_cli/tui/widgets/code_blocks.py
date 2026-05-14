@@ -107,7 +107,7 @@ class CodeBlockFooter(Widget):
             self._sep.styles.display = "none"
             self._toggle.styles.display = "none"
 
-    def flash_copy(self, flash_label: str = "✓ copied", duration: float = 1.5) -> None:
+    def flash_copy(self, flash_label: str = "✓ copied", duration: float = 1.5) -> None:  # il-glyph-exempt: pre-DSR literal
         """Briefly swap the copy label to a success indicator.
 
         Routes through FeedbackService (RX1 Phase B).
@@ -150,7 +150,7 @@ class CodeBlockFooter(Widget):
 
 
 class StreamingCodeBlock(Widget):
-    """Fenced code block widget: streams per-line Pygments highlight, then
+    """Fenced code block widget: streams per-line Pygments highlight, then  # il-glyph-exempt: pre-DSR literal
     finalizes to full rich.Syntax on fence close.
 
     States
@@ -315,7 +315,7 @@ class StreamingCodeBlock(Widget):
         self._pending_render = False
         self._log.set_streaming(False)
         _log.debug(
-            "[STREAM-CODE] fence closed lang=%r %d lines STREAMING→COMPLETE",
+            "[STREAM-CODE] fence closed lang=%r %d lines STREAMING→COMPLETE",  # il-glyph-exempt: pre-DSR literal
             self._lang,
             len(self._code_lines),
         )
@@ -483,7 +483,7 @@ class StreamingCodeBlock(Widget):
         self._state = "FLUSHED"
         self._log.set_streaming(False)
         _log.debug(
-            "[STREAM-CODE] fence flushed (turn ended) lang=%r %d lines STREAMING→FLUSHED",
+            "[STREAM-CODE] fence flushed (turn ended) lang=%r %d lines STREAMING→FLUSHED",  # il-glyph-exempt: pre-DSR literal
             self._lang,
             len(self._code_lines),
         )

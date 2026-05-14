@@ -158,7 +158,7 @@ class ToolTail(Static):
 # ---------------------------------------------------------------------------
 
 class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
-    """ToolBlock with IDLE → STREAMING → COMPLETED lifecycle.
+    """ToolBlock with IDLE → STREAMING → COMPLETED lifecycle.  # il-glyph-exempt: pre-DSR literal
 
     LL-4: `t` cycles renderer kind; `Shift+T` reverts to auto.
     LL-5: adoption flash on GENERATED→STARTED transition.
@@ -421,7 +421,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         header_icon = getattr(self._header, "_tool_icon", "") or ""
         if header_icon:
             return header_icon
-        return "▸"
+        return "▸"  # il-glyph-exempt: pre-DSR literal
 
     def has_partial_visible_lines(self) -> bool:
         return self._visible_count < len(self._all_plain)
@@ -883,11 +883,11 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
 
         cap_msg: str | None = None
         if self._history_capped:
-            cap_msg = "⚠ history capped at 10k lines"
+            cap_msg = "⚠ history capped at 10k lines"  # il-glyph-exempt: pre-DSR literal
             if self._truncated_line_count > 0:
                 cap_msg += f" · {self._truncated_line_count} truncated"
         elif total > visible_cap:
-            cap_msg = f"⚠ {total} total · cap {visible_cap}"
+            cap_msg = f"⚠ {total} total · cap {visible_cap}"  # il-glyph-exempt: pre-DSR literal
             if self._truncated_line_count > 0:
                 cap_msg += f" · {self._truncated_line_count} truncated"
         elif self._truncated_line_count > 0:
@@ -896,7 +896,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 line_cap_str = _human_size(getattr(self, "_line_byte_cap", _LINE_BYTE_CAP))
             except Exception:  # il-ex-1-exempt: noqa: bare-except
                 line_cap_str = f"{getattr(self, '_line_byte_cap', _LINE_BYTE_CAP)}b"
-            cap_msg = f"⚠ {self._truncated_line_count} lines truncated ({line_cap_str} cap)"
+            cap_msg = f"⚠ {self._truncated_line_count} lines truncated ({line_cap_str} cap)"  # il-glyph-exempt: pre-DSR literal
 
         # FH-8: transient cap warnings drop after the 600 ms settled quiesce window.
         if self._settled:
@@ -1013,7 +1013,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._cancel_settled_timer()
 
     def is_settled(self) -> bool:
-        """SettledAware protocol implementation (FB-M3).
+        """SettledAware protocol implementation (FB-M3).  # il-glyph-exempt: pre-DSR literal
 
         Structural conformance only — do not add SettledAware to the base list
         (would force a circular import: tool_blocks → services/feedback).
@@ -1036,7 +1036,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     # ------------------------------------------------------------------
 
     def _do_cycle_kind(self) -> None:
-        """Cycle through RendererKind values: DIFF → CODE → PLAIN → JSON → TABLE → LOG → DIFF.
+        """Cycle through RendererKind values: DIFF → CODE → PLAIN → JSON → TABLE → LOG → DIFF.  # il-glyph-exempt: pre-DSR literal
 
         TB3-13 expanded the cycle from 3 to 6 kinds. Press `t` repeatedly to
         advance; `Shift+T` reverts to the auto-classified kind. The HintBar

@@ -83,7 +83,7 @@ def _rot3(x: float, y: float, z: float,
           crx: float, srx: float,
           cry: float, sry: float,
           crz: float, srz: float) -> tuple[float, float, float]:
-    """Apply Ry → Rx → Rz compound rotation."""
+    """Apply Ry → Rx → Rz compound rotation."""  # il-glyph-exempt: pre-DSR literal
     x1 = x * cry + z * sry;  z1 = -x * sry + z * cry
     y2 = y * crx - z1 * srx; z2 =  y * srx + z1 * crx
     x3 = x1 * crz - y2 * srz; y3 = x1 * srz + y2 * crz

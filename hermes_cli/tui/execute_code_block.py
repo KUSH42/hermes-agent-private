@@ -88,7 +88,7 @@ _STATE_COMPLETED = "completed"
 
 
 class ExecuteCodeBlock(StreamingToolBlock):
-    """StreamingToolBlock variant for execute_code with per-chunk code streaming.
+    """StreamingToolBlock variant for execute_code with per-chunk code streaming.  # il-glyph-exempt: pre-DSR literal
 
     Lifecycle: GEN_START → GEN_STREAMING → TOOL_START → EXEC_STREAMING → COMPLETED
     """

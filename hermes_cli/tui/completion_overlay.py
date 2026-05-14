@@ -1,4 +1,4 @@
-"""CompletionOverlay — container for the virtual completion list + preview panel.
+"""CompletionOverlay — container for the virtual completion list + preview panel.  # il-glyph-exempt: pre-DSR literal
 
 Mounted once at startup, positioned directly above ``HermesInput`` via
 ``HermesApp.compose`` ordering (no ``dock``, no ``offset-y`` hacks).

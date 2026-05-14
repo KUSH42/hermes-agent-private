@@ -120,7 +120,7 @@ class WatchersService(AppService):
         # DOM operations require a running app
         try:
             chev = self.app.query_one("#input-chevron", Static)
-            chev.update("❯" if value else "❯ ")
+            chev.update("❯" if value else "❯ ")  # il-glyph-exempt: pre-DSR literal
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
@@ -206,7 +206,7 @@ class WatchersService(AppService):
         try:
             bar = self.app.query_one(VoiceStatusBar)
             if value:
-                bar.update_status("● REC")
+                bar.update_status("● REC")  # il-glyph-exempt: pre-DSR literal
             elif self.app.voice_mode:
                 bar.update_status("🎤 Voice mode")
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
@@ -360,7 +360,7 @@ class WatchersService(AppService):
             return None
 
     def _post_interrupt_focus(self) -> None:
-        """Restore focus after any interrupt dismissal.
+        """Restore focus after any interrupt dismissal.  # il-glyph-exempt: pre-DSR literal
 
         Priority: input-area (if not agent-running) → app root.
         Called unconditionally from every on_*_state(None) branch.
@@ -490,7 +490,7 @@ class WatchersService(AppService):
             if value:
                 self.app.feedback.flash(
                     "hint-bar",
-                    f"⚠ {value}",
+                    f"⚠ {value}",  # il-glyph-exempt: pre-DSR literal
                     duration=9999,
                     priority=10,
                 )
