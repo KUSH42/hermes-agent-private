@@ -409,16 +409,22 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
 
+        # CMO4-11: push modal BEFORE render so that if _render_current raises,
+        # dismiss_overlay() can symmetrically pop the stack and Esc works correctly.
         self.current_kind = payload.kind
-        self._render_current()
-
         # MOD-R3: capture the currently-focused widget before stealing focus, then
         # register on the modal stack so the focus-arbiter knows an interrupt is active.
         self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-route: app pre-mount or no push_modal
             _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
+        try:
+            self._render_current()
+        except Exception:
+            _log.exception("InterruptOverlay._activate: render failed; tearing down")
+            self.dismiss_overlay()
+            return
 
         # Grab focus so the user can immediately act on the prompt, even if
         # another overlay (AnimConfigPanel, workspace, etc.) previously held

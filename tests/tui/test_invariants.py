@@ -5186,3 +5186,155 @@ class TestSKN4_8InvariantGate:
             + "\n".join(f"  {v}" for v in violations)
         )
 
+
+# ---------------------------------------------------------------------------
+# ILPICKER-1: overlay inject/dispatch/confirm methods must stash draft first
+# ---------------------------------------------------------------------------
+
+class TestILPICKER1Gate:
+    """ILPICKER-1: synthetic three-class fixture — stash/restore discipline for overlay writes."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    def _check_snippet(self, src: str) -> list[str]:
+        """Return violation strings for methods that write inp.value/text without stash."""
+        import textwrap
+        violations: list[str] = []
+        try:
+            tree = ast.parse(textwrap.dedent(src))
+        except SyntaxError:
+            return ["SyntaxError in source"]
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            for item in ast.walk(node):
+                if not isinstance(item, ast.FunctionDef):
+                    continue
+                name = item.name
+                if not (name.startswith("_inject_") or name.startswith("_dispatch_")
+                        or name.startswith("_confirm_")):
+                    continue
+                has_stash = False
+                has_violation = False
+                for stmt in ast.walk(item):
+                    if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+                        call = stmt.value
+                        if isinstance(call.func, ast.Attribute):
+                            if call.func.attr.startswith("_stash_draft_before_"):
+                                has_stash = True
+                    if isinstance(stmt, ast.Assign):
+                        for tgt in stmt.targets:
+                            if isinstance(tgt, ast.Attribute) and tgt.attr in ("value", "text"):
+                                if not has_stash:
+                                    has_violation = True
+                if has_violation:
+                    violations.append(f"{node.name}.{name}")
+        return violations
+
+    def test_ilpicker1_walks_overlay_subclasses(self):
+        """Synthetic: canonical stash not flagged; bare write flagged; exempt tag omitted here."""
+        canonical = """
+class GoodOverlay:
+    def _dispatch_selected(self, inp):
+        self._stash_draft_before_dispatch(inp)
+        inp.value = "$skill"
+"""
+        bare = """
+class BadOverlay:
+    def _dispatch_selected(self, inp):
+        inp.value = "$skill"
+"""
+        assert not self._check_snippet(canonical), "canonical stash must not be flagged"
+        assert self._check_snippet(bare), "bare write must be flagged"
+
+    def test_ilpicker1_approved_owners_present(self):
+        """SkillPickerOverlay and ConfigOverlay must have the approved stash methods."""
+        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
+        from hermes_cli.tui.overlays.config import ConfigOverlay
+        assert hasattr(SkillPickerOverlay, "_stash_draft_before_dispatch")
+        assert hasattr(SkillPickerOverlay, "_restore_draft_after_dispatch")
+        assert hasattr(ConfigOverlay, "_stash_draft_before_inject")
+
+
+# ---------------------------------------------------------------------------
+# ILMODAL-1: ModalOverlayMixin subclasses must not have class-level Widget|None defaults
+# ---------------------------------------------------------------------------
+
+class TestILMODAL1Gate:
+    """ILMODAL-1: synthetic two-class fixture — no class-level Widget|None without __init__."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    def _check_snippet(self, src: str) -> list[str]:
+        """Return violation strings 'ClassName.attr' for flagged class-level Widget defaults."""
+        import textwrap
+        violations: list[str] = []
+        try:
+            tree = ast.parse(textwrap.dedent(src))
+        except SyntaxError:
+            return ["SyntaxError"]
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            is_subclass = any(
+                (isinstance(b, ast.Name) and b.id == "ModalOverlayMixin")
+                for b in node.bases
+            )
+            if not is_subclass:
+                continue
+
+            init_assigns: set[str] = set()
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                    for stmt in ast.walk(item):
+                        if isinstance(stmt, ast.Assign):
+                            for tgt in stmt.targets:
+                                if (isinstance(tgt, ast.Attribute)
+                                        and isinstance(tgt.value, ast.Name)
+                                        and tgt.value.id == "self"):
+                                    init_assigns.add(tgt.attr)
+
+            for item in node.body:
+                if not isinstance(item, ast.AnnAssign):
+                    continue
+                if item.value is None:
+                    continue
+                ann_str = ast.dump(item.annotation)
+                if "Widget" not in ann_str and "Optional" not in ann_str:
+                    continue
+                if not isinstance(item.target, ast.Name):
+                    continue
+                attr = item.target.id
+                if attr not in init_assigns:
+                    violations.append(f"{node.name}.{attr}")
+        return violations
+
+    def test_ilmodal1_flags_class_level_widget_default(self):
+        """Class-level Widget|None without __init__ is flagged; with __init__ is not."""
+        bad_src = """
+from textual.widget import Widget
+class ModalOverlayMixin:
+    pass
+class BadOverlay(ModalOverlayMixin):
+    _x: "Widget | None" = None
+"""
+        good_src = """
+from textual.widget import Widget
+class ModalOverlayMixin:
+    pass
+class GoodOverlay(ModalOverlayMixin):
+    _x: "Widget | None" = None
+    def __init__(self):
+        self._x = None
+"""
+        assert self._check_snippet(bad_src), "bad case must be flagged"
+        assert not self._check_snippet(good_src), "good case must not be flagged"
+
+    def test_ilmodal1_focus_caller_not_class_attr(self):
+        """CMO4-4: _focus_caller must not be in ModalOverlayMixin class __dict__."""
+        from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
+        assert "_focus_caller" not in ModalOverlayMixin.__dict__, (
+            "ILMODAL-1: _focus_caller must live in __init__, not class scope"
+        )
+
