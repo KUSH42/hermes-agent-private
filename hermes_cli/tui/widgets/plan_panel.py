@@ -199,7 +199,7 @@ class _NowSection(Vertical):
         if _DETERMINISTIC:
             return
         if self._timer_handle is None:
-            self._timer_handle = self.set_interval(2.0, self._tick)
+            self._timer_handle = self.set_interval(2.0, self._tick)  # il-timer-exempt: stored in handle; stopped in _stop_timer
 
     def _stop_timer(self) -> None:
         if self._timer_handle is not None:
@@ -645,11 +645,13 @@ class PlanPanel(Vertical):
         else:
             # Defer hide by 3s
             if self._active_hide_timer is None:
-                self._active_hide_timer = self.set_timer(3.0, self._do_hide_active)
+                self._active_hide_timer = self.set_timer(3.0, self._do_hide_active)  # il-timer-exempt: stored in handle; _do_hide_active clears it
         # Budget visibility
         self._refresh_budget_visibility(has_active, calls)
 
     def _do_hide_active(self) -> None:
+        if not self.is_mounted:  # HYG4-4: guard against unmount race
+            return
         self._active_hide_timer = None
         try:
             self.remove_class("--active")

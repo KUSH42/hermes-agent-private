@@ -422,7 +422,7 @@ ToolsScreen > #prefix-legend.--hidden {
             self.call_after_refresh(self.dismiss_overlay)  # defer dismiss past mount
             return
         self.query_one("#filter-input", Input).display = False
-        self._stale_timer = self.set_interval(1.0, self._update_staleness_pip)
+        self._stale_timer = self.set_interval(1.0, self._update_staleness_pip)  # il-timer-exempt: stored in handle; stopped in on_unmount
         # DU-6: one-time per-process hint that `t`→`Shift+T` was rebound.
         if not getattr(self.app, "_t_rebind_hint_shown", False):
             self.app._t_rebind_hint_shown = True
@@ -433,7 +433,7 @@ ToolsScreen > #prefix-legend.--hidden {
         await self._rebuild()
         # Start auto-refresh if any tool is still in-progress
         if any(e.get("dur_ms") is None for e in self._snapshot):
-            self._refresh_timer = self.set_interval(2.0, self._auto_refresh)
+            self._refresh_timer = self.set_interval(2.0, self._auto_refresh)  # il-timer-exempt: stored in handle; stopped in on_unmount
 
     def on_unmount(self) -> None:
         for task in (self._rebuild_task, self._filter_task):

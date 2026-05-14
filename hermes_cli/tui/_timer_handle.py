@@ -44,7 +44,7 @@ class TimerHandle:
                 if holder:
                     holder[0].stop()
 
-        timer = app.set_timer(delay, _wrapped, name=name)
+        timer = app.set_timer(delay, _wrapped, name=name)  # il-timer-exempt: this IS the managed-timer abstraction
         handle = cls(app, timer, one_shot=True)
         holder.append(handle)
         app._app_timers.append(timer)
@@ -54,7 +54,7 @@ class TimerHandle:
     def interval(
         cls, app: Any, interval: float, callback: Callable[[], None], *, name: str
     ) -> "TimerHandle":
-        timer = app.set_interval(interval, callback, name=name)
+        timer = app.set_interval(interval, callback, name=name)  # il-timer-exempt: this IS the managed-timer abstraction
         handle = cls(app, timer, one_shot=False)
         app._app_timers.append(timer)
         return handle
@@ -76,7 +76,7 @@ class TimerHandle:
         self._stopped = True
         try:
             self._timer.stop()
-        except Exception:  # il-ex-1-swallow: timer already stopped at teardown
+        except Exception:  # il-ex-1-exempt: timer may already be stopped at teardown; safe to ignore
             pass
         try:
             self._app._app_timers.remove(self._timer)

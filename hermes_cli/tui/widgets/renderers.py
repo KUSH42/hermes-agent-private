@@ -912,7 +912,7 @@ class TitledRule(PulseMixin, Widget):
                     self._settled_timer.stop()
                 except Exception:
                     _log.debug("TitledRule: settled timer stop failed", exc_info=True)
-            self._settled_timer = self.set_timer(2.0, self._clear_settled)
+            self._settled_timer = self.set_timer(2.0, self._clear_settled)  # il-timer-exempt: stored in handle; stopped before re-arming
         else:
             self._pulse_stop()
         self._was_running = now_running

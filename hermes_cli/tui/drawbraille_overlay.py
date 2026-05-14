@@ -741,7 +741,7 @@ class DrawbrailleOverlay(Static):
         if cfg.auto_hide_delay > 0:
             if self._auto_hide_handle is not None:
                 self._auto_hide_handle.stop()
-            self._auto_hide_handle = self.set_timer(
+            self._auto_hide_handle = self.set_timer(  # il-timer-exempt: stored in handle; stopped before re-arming in show()
                 cfg.auto_hide_delay, self._auto_hide
             )
 
@@ -920,7 +920,7 @@ class DrawbrailleOverlay(Static):
             self._anim_handle = clock.subscribe(divisor, self._tick)
         else:
             try:
-                self._anim_handle = self.set_interval(1 / max(1, self.fps), self._tick)
+                self._anim_handle = self.set_interval(1 / max(1, self.fps), self._tick)  # il-timer-exempt: fallback; _stop_anim stops handle
             except Exception:  # il-ex-1-exempt: widget not yet mounted — interval start deferred
                 pass
 

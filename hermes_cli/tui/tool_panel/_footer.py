@@ -226,8 +226,11 @@ class BodyPane(Widget):
 
     def mount_static(self, widget: Widget) -> None:
         """ER-3: bypass renderer pipeline — unmount existing children and mount widget verbatim."""
+        _replaced_tc_id: "str | None" = None
         if self._block is not None:
             _old_block = self._block  # TB3-6: capture before nulling
+            # TB4-8: capture tool_call_id before nulling for BlockRemoved notification.
+            _replaced_tc_id = getattr(_old_block, "_tool_call_id", None)
             try:
                 _old_block.complete(duration="", is_error=True)
             except Exception:
@@ -244,6 +247,12 @@ class BodyPane(Widget):
         self.query("*").remove()
         self.mount(widget)
         self._err_body_locked = True
+        # TB4-8: notify owning panel to prune stale slow-renderer registry entry.
+        try:
+            from hermes_cli.tui.tool_blocks._shared import BlockRemoved
+            self.post_message(BlockRemoved(tool_call_id=_replaced_tc_id))
+        except Exception:
+            _log.exception("TB4-8: BlockRemoved post failed")
 
     def _unlock_err_body(self) -> None:
         """TB3-14: clear err-body lock when view transitions back to streaming.
@@ -320,12 +329,16 @@ class BodyPane(Widget):
 
     def _mount_body_with_deadline(self, tier: "object") -> None:
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
-        # Restore the original block if it was detached by _render_compact_body
-        # (TEXT/SHELL kind: renderer has no content, streaming block holds the data).
+        # TB4-13: restore the block if detached by _render_compact_body, regardless of
+        # which tier we're entering. Mid-stream cycles COMPACT → TRACE → DEFAULT must
+        # always re-attach before the renderer tries to query the body.
         if self._block is not None and not getattr(self._block, "is_attached", True):
             self.query("*").remove()
             self.mount(self._block)
-            return
+            # Streaming blocks own their renderer state; don't mount a separate
+            # renderer widget on top.
+            if not getattr(self._block, "_completed", True):
+                return
         renderer = self._renderer
         clamp = _clamp_for_tier(tier)  # type: ignore[arg-type]
 
@@ -367,7 +380,7 @@ class BodyPane(Widget):
         self.mount(self._make_slow_placeholder(renderer.kind_icon))
         self._slow_worker_active = True
         self._render_in_worker(tier)
-        self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)
+        self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)  # il-timer-exempt: stored in handle; one-shot hard deadline
 
     def _clear_slow_placeholder(self) -> None:
         """Remove all slow-render placeholder widgets. Event-loop only."""
@@ -519,6 +532,8 @@ class FooterPane(Widget):
         self._diff_kind: str = ""
         self._narrow_diff_glyph: str = "±"
         self._density: "DensityTier" = DensityTier.DEFAULT
+        # TB4-14: explicit streaming gate set/cleared by panel axis watcher.
+        self._is_streaming: bool = False
 
     def on_mount(self) -> None:
         if getattr(self, "_mounted_once", False):
@@ -535,9 +550,10 @@ class FooterPane(Widget):
         self._refresh_visibility()
 
     def _refresh_visibility(self) -> None:
-        # FH-3: streaming gate — parallel to resolver. Mirror traversal at _render_footer:461.
-        _block = getattr(getattr(self, "parent", None), "_block", None)
-        if _block is not None and getattr(_block, "_completed", True) is False:
+        # FH-3 / TB4-14: streaming gate. Set by panel axis watcher on STARTED/STREAMING entry;
+        # cleared on COMPLETING/ERROR/CANCELLED/DONE. The explicit flag replaces the
+        # fragile _block._completed read that broke after mount_static nulled _block (TB4-14).
+        if self._is_streaming:
             self.styles.display = "none"
             return
         if self._density == DensityTier.TRACE:

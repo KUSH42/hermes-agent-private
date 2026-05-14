@@ -23,6 +23,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from .renderers import CopyableRichLog, _WriteOp, _apply_span_style
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 from hermes_cli.tui.widgets._grapheme import suffix_grapheme_count as _suffix_grapheme_count
 
 # MSG-DEDUP Sub-fix C: max graphemes in the suffix delta for a prefix-extension rewrite.
@@ -430,7 +431,8 @@ class InlineProseLog(CopyableRichLog):
                     self._image_cache.get_strips(span, mode, wid)
             if not self.is_mounted:
                 return  # guard: app may have torn down between PIL work and callback dispatch
-            self.app.call_from_thread(self.refresh)
+            # il-cft-route: safe_call_from_thread
+            safe_call_from_thread(self.app, self.refresh)
         except Exception:
             _log.exception("_prerender_halfblock: PIL resize or refresh failed")
 

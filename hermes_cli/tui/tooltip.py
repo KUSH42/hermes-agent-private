@@ -50,21 +50,12 @@ class TooltipMixin:
     _tooltip_text: str = ""
     _TOOLTIP_DELAY: float = 0.5
 
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-        self._tooltip_timer: Any = None  # CMO4-15: per-instance init (structural contract)
-        self._tooltip_widget: "Tooltip | None" = None
-
     def _ensure_tooltip_state(self) -> None:
-        """Idempotent runtime-state init; defence in depth for subclasses not chaining super().__init__().
-
-        Note: __init__ now covers the normal case. This method is kept for backward compat
-        and for subclasses that construct without chaining super().__init__().
-        """
+        """Idempotent runtime-state init; called by _show_tooltip / on_mouse_enter / on_unmount."""
         if "_tooltip_timer" not in self.__dict__:
-            self._tooltip_timer = None
+            self._tooltip_timer: Any = None
         if "_tooltip_widget" not in self.__dict__:
-            self._tooltip_widget = None
+            self._tooltip_widget: "Tooltip | None" = None
 
     def on_mouse_enter(self, _event: Any) -> None:
         self._ensure_tooltip_state()
@@ -76,7 +67,7 @@ class TooltipMixin:
             except Exception:
                 _log.debug("tooltip timer already stopped (enter)", exc_info=True)
             self._tooltip_timer = None
-        self._tooltip_timer = self.set_timer(  # type: ignore[attr-defined]
+        self._tooltip_timer = self.set_timer(  # type: ignore[attr-defined]  # il-timer-exempt: TooltipMixin.on_unmount stops timer
             self._TOOLTIP_DELAY, self._show_tooltip
         )
 

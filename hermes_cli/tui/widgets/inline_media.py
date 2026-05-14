@@ -664,7 +664,7 @@ class InlineImageBar(AttachmentBar):
         if chip is None:
             return
         chip.add_class("--highlight-pulse")
-        self.set_timer(0.6, lambda: chip.remove_class("--highlight-pulse"))
+        self.set_timer(0.6, lambda: chip.remove_class("--highlight-pulse"))  # il-timer-exempt: one-shot lambda; remove_class idempotent
 
     def _sync_oldness_chip(self, container: Horizontal) -> None:
         """Mount or update the +M earlier images chip at the left of the bar."""

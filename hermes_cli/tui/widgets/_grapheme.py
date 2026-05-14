@@ -14,9 +14,13 @@ def suffix_grapheme_count(s: str) -> int:
     - ZWJ (U+200D): skip; the following codepoint belongs to the current cluster.
     - Variation selectors U+FE00–U+FE0F: skip (part of preceding cluster).
     - Emoji skin-tone modifiers U+1F3FB–U+1F3FF: skip (part of preceding cluster).
-    - Unicode general category Mn (non-spacing combining marks): skip.
-    - Anything else: start a new cluster, count += 1; then consume any trailing
-      modifiers listed above.
+    - Anything else (including Mn): start a new cluster, count += 1; then consume
+      any trailing modifiers (Mn, VS, skin-tone, or a valid ZWJ sequence) belonging
+      to this cluster.
+
+    Note: Mn only skips in the inner (trailing-modifier) loop. In the outer loop Mn
+    counts as its own cluster base — this handles lone combining marks and Mn chars
+    that appear after a rejected ZWJ (UTS#51 / HYG4-10).
 
     Example results: '👨‍👩‍👧' → 1, '👋🏽' → 1, '🛳️' → 1, ' 🛳️' → 2, 'foo' → 3.
     """
@@ -27,13 +31,11 @@ def suffix_grapheme_count(s: str) -> int:
     while i < n:
         c = cps[i]
         cp = ord(c)
-        cat = unicodedata.category(c)
-        # Skip: ZWJ, VS, skin-tone, non-spacing combining
+        # Skip in outer loop: ZWJ, VS, skin-tone only (not Mn — see docstring)
         if (
             cp == 0x200D
             or 0xFE00 <= cp <= 0xFE0F
             or 0x1F3FB <= cp <= 0x1F3FF
-            or cat == "Mn"
         ):
             i += 1
             continue
@@ -56,7 +58,7 @@ def suffix_grapheme_count(s: str) -> int:
                     # HYG3-17: ZWJ only joins if the next cp is a grapheme base
                     # category; prevents over-consuming ASCII or punctuation.
                     nxt = cps[i]
-                    if unicodedata.category(nxt) in {"Lo", "So", "Sm", "Mn", "Me"}:
+                    if unicodedata.category(nxt) in {"Lo", "So", "Sm"}:  # HYG4-10: Mn/Me are combining marks, not valid ZWJ successors per UTS#51
                         i += 1
                     else:
                         break

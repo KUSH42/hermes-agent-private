@@ -77,6 +77,24 @@ def _ensure_renderer_kind_map() -> None:
         }
 
 
+def _coerce_to_renderer_kind(value: "Any") -> "RendererKind | None":
+    """TB4-5: coerce view.user_kind_override to RendererKind, or None.
+
+    user_kind_override is typed RendererKind | None on the axis bus but test
+    stubs may inject ClassificationResult values. Tolerate both.
+    """
+    if value is None:
+        return None
+    if isinstance(value, RendererKind):
+        return value
+    rk_value = getattr(getattr(value, "kind", None), "value", None)
+    if rk_value is not None:
+        for rk in RendererKind:
+            if rk.value == rk_value:
+                return rk
+    return None
+
+
 # SK-1: pre-first-chunk skeleton row constants
 # B3: delay configurable via env var; 0 disables skeleton entirely.
 try:
@@ -218,8 +236,6 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # FS-3: settled state — arms 600ms after terminal phase; suppresses incidental flashes
         self._settled: bool = False
         self._settled_timer: "Timer | None" = None
-        # LL-4: renderer kind override cycling
-        self._kind_override: "RendererKind | None" = None
         # SK-1: skeleton row — single-use; never re-armed once dismissed.
         # Init in __init__ so _dismiss_skeleton()/complete() are safe on a
         # block whose on_mount never ran (unit tests).
@@ -423,11 +439,12 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # getattr defaults — tests construct partially-initialized blocks via __new__
         timer = getattr(self, "_skeleton_timer", None)
         if timer is not None:
-            timer.stop()
+            # TB4-15: deregister, not just stop, to prevent _managed_timers growth
+            self._deregister_timer(timer)
             self._skeleton_timer = None
         pulse = getattr(self, "_skeleton_pulse_timer", None)
         if pulse is not None:
-            pulse.stop()
+            self._deregister_timer(pulse)
             self._skeleton_pulse_timer = None
         widget = getattr(self, "_skeleton_widget", None)
         if widget is not None:
@@ -470,6 +487,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._dismiss_skeleton()
         # L4: use mixin — marks entries stopped=True so on_unmount skips them (no double-stop)
         self._stop_all_managed()
+        # TB4-6: null timer refs so any post-complete _replace_timer is a no-op, not a resurrection.
+        self._render_timer = None
+        self._duration_timer = None
         self._header._pulse_stop()
         self._header._streaming_phase = False
         self._header.set_error(is_error)
@@ -609,6 +629,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
 
     def _tick_duration(self) -> None:
         if self._completed:
+            return
+        if not self.is_mounted:  # TB4-10: don't write to detached widgets
             return
         started = getattr(self, "_stream_started_at", None)
         if started is None:
@@ -940,7 +962,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                     self.add_class("adopted")
                 except Exception:
                     logger.warning("failed to add adopted class", exc_info=True)
-                self._remove_adopted_timer = self.set_timer(0.6, self._remove_adopted)
+                self._remove_adopted_timer = self.set_timer(0.6, self._remove_adopted)  # il-timer-exempt: stored in handle; _remove_adopted has is_mounted guard
 
         elif new_state in (ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED):
             self._was_generated = False
@@ -970,7 +992,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         """
         self._settled = False
         self._cancel_settled_timer()
-        self._settled_timer = self.set_timer(0.6, self._on_settled_timer)
+        self._settled_timer = self.set_timer(0.6, self._on_settled_timer)  # il-timer-exempt: intentionally NOT registered — complete() calls _stop_all_managed which would cancel prematurely
 
     def _cancel_settled_timer(self) -> None:
         if self._settled_timer is not None:
@@ -1014,19 +1036,27 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     # ------------------------------------------------------------------
 
     def _do_cycle_kind(self) -> None:
+        """Cycle through RendererKind values: DIFF → CODE → PLAIN → JSON → TABLE → LOG → DIFF.
+
+        TB3-13 expanded the cycle from 3 to 6 kinds. Press `t` repeatedly to
+        advance; `Shift+T` reverts to the auto-classified kind. The HintBar
+        shows the current override; no extra microcopy is needed because the
+        six-step cycle is documented in the binding table.
+        """
         # TB-H1: wire cycle to view-state so KO-2 override path fires.
         panel = getattr(self, "parent", None)
         panel = getattr(panel, "parent", None) if panel is not None else None
         view = getattr(panel, "_view_state", None) if panel is not None else None
 
-        # Cycle the widget-local kind mirror.
+        # TB4-5: read current override from view (single source of truth).
         kinds = list(RendererKind)
-        if self._kind_override is None:
+        current_kind = view.user_kind_override if view is not None else None
+        current_rk = _coerce_to_renderer_kind(current_kind)
+        if current_rk is None:
             next_kind = kinds[0]
         else:
-            idx = kinds.index(self._kind_override)
+            idx = kinds.index(current_rk)
             next_kind = kinds[(idx + 1) % len(kinds)]
-        self._kind_override = next_kind
 
         if view is None:
             # No view state (e.g. unit test without parent); update chip only.
@@ -1144,14 +1174,45 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._do_kind_revert()
 
     def _do_kind_revert(self) -> None:
-        """Clear the kind override and notify via view state."""
-        self._kind_override = None
+        """Clear the kind override and notify via view state.
+
+        TB4-3: post-stream paths trigger a renderer swap so the body
+        re-renders. Mid-stream paths (STARTED/STREAMING) leave the swap to
+        the COMPLETING-phase classifier, mirroring _do_cycle_kind.
+        TB4-5: self._kind_override removed; view is single source of truth.
+        """
         panel = getattr(self, "parent", None)
         panel = getattr(panel, "parent", None) if panel is not None else None
         view = getattr(panel, "_view_state", None) if panel is not None else None
         if view is not None:
             from hermes_cli.tui.services.tools import set_user_kind_override
             set_user_kind_override(view, None, source_widget=self)
+
+        # Post-stream: trigger renderer swap so body re-renders immediately.
+        from hermes_cli.tui.services.tools import ToolCallState
+        if (
+            view is not None
+            and view.state not in (ToolCallState.STARTED, ToolCallState.STREAMING)
+            and panel is not None
+            and hasattr(panel, "_maybe_swap_renderer")
+        ):
+            try:
+                from hermes_cli.tui.tool_payload import ToolPayload as _TP
+                # il-arc-3-exempt: pre-existing cross-subpkg import; scheduled for cleanup
+                from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS as _EMPTY
+                _tp = _TP(
+                    tool_name=self._tool_name,
+                    category=panel._category,
+                    args=panel._tool_args or {},
+                    input_display=None,
+                    output_raw=self.copy_content(),
+                    line_count=panel._body_line_count(),
+                )
+                _cls = view.kind if view.kind is not None else _EMPTY
+                panel._maybe_swap_renderer(_cls, _tp)
+            except Exception:
+                logger.exception("_do_kind_revert: _maybe_swap_renderer failed")
+
         if getattr(self, "is_attached", False):
             self.post_message(KindOverrideChanged(
                 override=None,
@@ -1163,10 +1224,19 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     # ------------------------------------------------------------------
 
     def copy_content(self) -> str:
+        """Return the plain-text content of the body.
+
+        TB4-9: when history eviction has fired (_history_capped=True), the
+        returned string is the TAIL of the stream, not the full output. Callers
+        that need full content should check _history_capped.
+        """
         rendered = getattr(self, "_rendered_plain_text", "")
         if rendered:
             return rendered
-        return "\n".join(self._all_plain)
+        body = "\n".join(self._all_plain)
+        if getattr(self, "_history_capped", False):
+            body = f"… (history capped at {self._MAX_HISTORY_LINES} lines)\n{body}"
+        return body
 
     def replace_body_widget(self, widget, *, plain_text: str = "") -> None:
         # Regression guard: stop live timers before body replacement.

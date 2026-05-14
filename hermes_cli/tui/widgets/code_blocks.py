@@ -18,6 +18,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from .renderers import CopyableRichLog
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 from .utils import (
     _PRENUMBERED_LINE_RE,
     _boost_layout_caches,
@@ -341,7 +342,7 @@ class StreamingCodeBlock(Widget):
         ):
             self.add_class("--browse-newly-anchored")
             try:
-                self.set_timer(0.6, lambda: self.remove_class("--browse-newly-anchored"))
+                self.set_timer(0.6, lambda: self.remove_class("--browse-newly-anchored"))  # il-timer-exempt: one-shot lambda; remove_class idempotent
             except Exception:  # il-ex-1-exempt: swallow
                 # widget absent during refresh; skip silently
                 pass
@@ -367,7 +368,8 @@ class StreamingCodeBlock(Widget):
         if result is None:
             rendered = render_mermaid(code)
             try:
-                self.app.call_from_thread(self._on_mermaid_rendered, rendered)
+                # il-cft-route: safe_call_from_thread
+                safe_call_from_thread(self.app, self._on_mermaid_rendered, rendered)
             except Exception:
                 _log.debug("mermaid render subprocess failed", exc_info=True)
                 self._on_mermaid_rendered(rendered)
@@ -516,7 +518,7 @@ class StreamingCodeBlock(Widget):
     def flash_copy(self) -> None:
         """Flash copy confirmation via border highlight."""
         self.add_class("--copy-flash")
-        self.set_timer(1.5, lambda: self.remove_class("--copy-flash"))
+        self.set_timer(1.5, lambda: self.remove_class("--copy-flash"))  # il-timer-exempt: one-shot lambda; remove_class idempotent
 
     def _update_controls(self) -> None:
         """Update _controls_text_plain for backward compat (tests)."""

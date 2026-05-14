@@ -57,21 +57,6 @@ class _ReasonText(str):
 
 
 _NO_MATCH_PREFIX = "  no results"
-
-
-def _highlight_key(c) -> tuple:
-    """CMO4-12: type-specific tuple key for preserving highlight across item batch updates.
-
-    Differentiates SlashCandidate on ``command`` and PathCandidate on ``insert_text``.
-    Including ``type(c).__name__`` prevents cross-type collisions when display strings
-    match across different candidate types.
-    """
-    return (
-        type(c).__name__,
-        c.display,
-        getattr(c, "command", None),
-        getattr(c, "insert_text", None),
-    )
 _EMPTY_REASON_TEXT: dict[str, str] = {
     "":               "  no results",
     "too_short":      _ReasonText("  keep typing — 2+ chars to match", "  type 2+ chars to match"),
@@ -234,7 +219,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
             if clock is not None:
                 self._shimmer_timer = clock.subscribe(2, self._advance_shimmer)
             else:
-                self._shimmer_timer = self.set_interval(1 / 8, self._advance_shimmer)
+                self._shimmer_timer = self.set_interval(1 / 8, self._advance_shimmer)  # il-timer-exempt: fallback; _stop_shimmer stops via handle
 
     def _stop_shimmer(self) -> None:
         if self._shimmer_timer is not None:
@@ -315,7 +300,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         delay = 3.0 if self.empty_reason in {"too_short", "no_slash_match"} else 1.5
         self._auto_close_delay = delay
         self._auto_close_started_at = time.monotonic()
-        self._auto_close_timer = self.set_timer(delay, self._fire_auto_dismiss)
+        self._auto_close_timer = self.set_timer(delay, self._fire_auto_dismiss)  # il-timer-exempt: stored in handle; one-shot that posts message
 
     def _fire_auto_dismiss(self) -> None:
         self._auto_close_timer = None
@@ -365,13 +350,12 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         # height:auto overlay collapses to 0 when virtual_size.height=0.
         height = max(len(new), 1 if self.searching else 0)
         self.virtual_size = Size(max(width, 20), height)
-        # CMO3-2 / CMO4-12: preserve user selection across stale batch arrivals.
-        # Use _highlight_key for type-specific matching to distinguish slash aliases
-        # that share display strings but map to different commands.
+        # CMO3-2: preserve user selection across stale batch arrivals.
         if old and new and 0 <= self.highlighted < len(old):
-            prev_key = _highlight_key(old[self.highlighted])
+            prev = old[self.highlighted]
+            # match on display+insert_text; both fields are caller-provided strings
             for i, c in enumerate(new):
-                if _highlight_key(c) == prev_key:
+                if c.display == prev.display and getattr(c, "insert_text", "") == getattr(prev, "insert_text", ""):
                     self.highlighted = i
                     break
             else:

@@ -61,6 +61,24 @@ class ManagedTimerMixin:
         self._managed_pacers.append({"pacer": pacer, "stopped": False})
         return pacer
 
+    def _deregister_timer(self, timer: "object") -> None:
+        """TB4-15: remove a timer entry from _managed_timers without replacement.
+
+        Use when a timer is stopped early (e.g. one-shot fired, skeleton
+        dismissed) and there is no successor. _replace_timer requires a real
+        new timer; this helper does not.
+        """
+        if timer is None:
+            return
+        try:
+            timer.stop()  # type: ignore[union-attr]
+        except Exception:  # il-ex-1-exempt: timer may already be stopped; deregister is idempotent
+            pass
+        if hasattr(self, "_managed_timers"):
+            self._managed_timers = [
+                e for e in self._managed_timers if e.get("timer") is not timer
+            ]
+
     def _stop_all_managed(self) -> None:
         """Stop all registered timers and pacers; mark each stopped=True (idempotent)."""
         for entry in getattr(self, "_managed_timers", []):

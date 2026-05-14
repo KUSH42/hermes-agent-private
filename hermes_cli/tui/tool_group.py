@@ -692,7 +692,7 @@ class ToolGroup(Widget):
             if self._group_state in _TERMINAL_GROUP_STATES and self._group_terminal_at is None:
                 self._group_terminal_at = time.monotonic()
                 # THR2-8: store handle so ManagedTimerMixin (or explicit stop) can cancel
-                self._sweep_timer = self.set_timer(2.0, self._sweep_abandoned_children)
+                self._sweep_timer = self.set_timer(2.0, self._sweep_abandoned_children)  # il-timer-exempt: stored in handle; THR2-8 documents explicit stop path
             self.recompute_aggregate()
             # Reflect terminal group state on the ToolGroup widget via CSS classes
             try:
@@ -1181,7 +1181,7 @@ async def _do_append_to_group(
         group.collapsed = False  # reveal the new panel
         if group._header is not None:
             group._header.add_class("--group-appended")
-            group.set_timer(0.6, lambda: group._header.remove_class("--group-appended"))
+            group.set_timer(0.6, lambda: group._header.remove_class("--group-appended"))  # il-timer-exempt: one-shot lambda; remove_class is idempotent
     try:
         group.app._svc_browse.rebuild_browse_anchors()
     except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore

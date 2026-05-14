@@ -100,6 +100,8 @@ class _ToolPanelCompletionMixin:
         for hotkey, label in filtered:
             t.append(f"[{hotkey}]", style="dim bold")
             t.append(f" {label}  ", style="dim")
+        if not strip.is_mounted:  # TB4-11: ChildPanel creates strip but doesn't yield it
+            return
         strip.update(t)
         strip.add_class("--visible")
 
@@ -142,7 +144,7 @@ class _ToolPanelCompletionMixin:
                 prior.stop()
             except Exception:
                 _log.debug("age tick prior-timer stop failed", exc_info=True)
-        self._age_timer = self.set_timer(10.0, self._tick_age)  # type: ignore[attr-defined]
+        self._age_timer = self.set_timer(10.0, self._tick_age)  # type: ignore[attr-defined]  # il-timer-exempt: stored in handle; stopped before re-arming; callback has is_mounted guard
 
     def _tick_age(self) -> None:
         if not self.is_mounted:  # type: ignore[attr-defined]
@@ -165,7 +167,7 @@ class _ToolPanelCompletionMixin:
             next_delay = 30.0
         else:
             next_delay = 600.0
-        self._age_timer = self.set_timer(next_delay, self._tick_age)  # type: ignore[attr-defined]
+        self._age_timer = self.set_timer(next_delay, self._tick_age)  # type: ignore[attr-defined]  # il-timer-exempt: self-rescheduling; callback has is_mounted guard
 
     # ------------------------------------------------------------------
     # Tool args
@@ -222,6 +224,15 @@ class _ToolPanelCompletionMixin:
                 line_count=line_count,
             )
             result = classify_content(payload)
+            # TB4-7: single writer for view.kind axis. Stamp BEFORE _maybe_swap_renderer
+            # consumes view.kind. _maybe_swap_renderer must not re-write this axis.
+            _lookup = getattr(self, "_lookup_view_state", lambda: None)
+            view = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
+            if view is not None and hasattr(view, "_watchers"):
+                from hermes_cli.tui.services.tools import set_axis as _set_axis
+                _set_axis(view, "kind", result)
+            elif view is not None:
+                view.kind = result  # il-axis-1-exempt: test-stub fallback for SimpleNamespace views
             self._maybe_swap_renderer(result, payload)
         except Exception:
             _log.debug("Tool output classification failed", exc_info=True)
@@ -354,14 +365,14 @@ class _ToolPanelCompletionMixin:
             phase = view.state if view is not None else ToolCallState.COMPLETING
             density = view.density if view is not None else DensityTier.DEFAULT
 
-            # TB-M1: stamp view.kind so density-driven re-dispatch reads the real
-            # ClassificationResult, not a synthetic empty one.  Guard _watchers
-            # for test stubs (SimpleNamespace) that don't have that attribute.
-            if view is not None and hasattr(view, "_watchers"):
-                from hermes_cli.tui.services.tools import set_axis as _set_axis
-                _set_axis(view, "kind", result)
-            elif view is not None:
-                view.kind = result  # type: ignore[attr-defined]
+            # TB4-7: view.kind axis is now owned by the classifier path (_update_kind_from_classifier);
+            # _maybe_swap_renderer must not write it. Sanity-check in debug builds.
+            if __debug__ and view is not None:
+                if view.kind is not None and view.kind is not result:
+                    _log.debug(
+                        "_maybe_swap_renderer: result %r but view.kind is %r "
+                        "(axis writer drift?)", result, view.kind,
+                    )
 
             renderer_cls = pick_renderer(
                 result, payload,

@@ -81,7 +81,7 @@ class ImageBar(AttachmentBar):
 
         if self._shimmer_timer is not None:
             self._shimmer_timer.stop()  # type: ignore[union-attr]
-        self._shimmer_timer = self.set_interval(1 / fps, _step)
+        self._shimmer_timer = self.set_interval(1 / fps, _step)  # il-timer-exempt: ImageBar.on_unmount calls _shimmer_stop
 
     def render(self) -> "RenderResult":
         if self._shimmer_base is not None and self._shimmer_timer is not None:
@@ -128,6 +128,10 @@ class ImageBar(AttachmentBar):
         # Dual-call: private toggles CSS; public writes app.status_attachment_count_hidden.
         self._recompute_visibility()
         self.recompute_visibility()
+
+    def on_unmount(self) -> None:
+        """HYG4-12: stop shimmer interval on widget removal to prevent in-flight tick races."""
+        self._shimmer_stop()
 
 
 __all__ = ["ImageBar"]

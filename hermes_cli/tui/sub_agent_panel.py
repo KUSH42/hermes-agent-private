@@ -288,4 +288,7 @@ class SubAgentPanel(Widget):
             self._header.set_error(getattr(summary, "error_kind", None))
 
     def set_result_summary(self, summary: Any) -> None:
+        """Dispatcher (HYG3-8). Subclasses override `set_result_summary_v4`
+        rather than this method to participate in the v4 result-summary path.
+        """
         return self.set_result_summary_v4(summary)

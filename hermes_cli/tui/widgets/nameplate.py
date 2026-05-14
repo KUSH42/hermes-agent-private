@@ -194,7 +194,7 @@ class AssistantNameplate(Widget):
             return  # hidden — skip animation setup; widget is paint-ready if display is later restored
         _log.debug("nameplate on_mount: starting decrypt animation for %r", self._target_name)
         self._init_decrypt()
-        self._timer = self.set_interval(1 / 30, self._advance)
+        self._timer = self.set_interval(1 / 30, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
         # A2: watch status_phase to pause/resume pulse
         try:
             self.watch(self.app, "status_phase", self._on_phase_change)
@@ -401,9 +401,10 @@ class AssistantNameplate(Widget):
         elif self._state == _NPState.ERROR_FLASH:
             self._tick_error_flash()
         self.refresh()
-        if self._linked_rule is not None:
+        rule = getattr(self, "_linked_rule", None)
+        if rule is not None and rule.is_mounted:  # HYG4-8: guard stale linked-rule
             try:
-                self._linked_rule.refresh()
+                rule.refresh()
             except Exception:  # il-ex-1-exempt: swallow
                 # best-effort turn-boundary cleanup; widget may be absent
                 pass
@@ -582,7 +583,7 @@ class AssistantNameplate(Widget):
     def _set_timer_rate(self, fps: int) -> None:
         if self._timer:
             self._timer.stop()
-        self._timer = self.set_interval(1 / fps, self._advance)
+        self._timer = self.set_interval(1 / fps, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
 
     def _stop_timer(self) -> None:
         if self._timer:
@@ -603,7 +604,7 @@ class AssistantNameplate(Widget):
         delay = _random.uniform(self._idle_beat_min_s, self._idle_beat_max_s)
         if self._idle_beat_timer is not None:
             self._idle_beat_timer.stop()
-        self._idle_beat_timer = self.set_timer(delay, self._start_idle_beat)
+        self._idle_beat_timer = self.set_timer(delay, self._start_idle_beat)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
 
     def _start_idle_beat(self) -> None:
         self._idle_beat_timer = None

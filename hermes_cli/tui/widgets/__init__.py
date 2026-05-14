@@ -67,8 +67,8 @@ from ._events import (  # noqa: F401
     STARTUP_TTE_SKIP,
 )
 
-# Public alias for cross-package import (HYG3-2)
-from .status_bar import clear_hint_cache  # noqa: F401
+# HYG4-17: clear_hint_cache moved to _LAZY_MAP so status_bar isn't eagerly loaded.
+# (Previously: from .status_bar import clear_hint_cache  # noqa: F401)
 
 # perf.measure is cheap and used by multiple modules
 from hermes_cli.tui.perf import measure  # noqa: E402
@@ -85,14 +85,12 @@ _LOG = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _LAZY_MAP: dict[str, str] = {
-    # renderers
+    # renderers (public names only — HYG4-6 strips all underscore keys)
     "CopyableBlock": "renderers",
     "CopyableRichLog": "renderers",
     "LiveLineWidget": "renderers",
     "PlainRule": "renderers",
     "TitledRule": "renderers",
-    "_CopyBtn": "renderers",
-    "_fade_rule": "renderers",
     # code_blocks
     "CodeBlockFooter": "code_blocks",
     "StreamingCodeBlock": "code_blocks",
@@ -103,10 +101,6 @@ _LAZY_MAP: dict[str, str] = {
     "InlineImageBar": "inline_media",
     "InlineThumbnail": "inline_media",
     "OverflowChip": "inline_media",
-    "_layout_chips": "inline_media",
-    "_render_attachment_thumb": "inline_media",
-    "_size_str_for_path": "inline_media",
-    "_size_suffix": "inline_media",
     # prose
     "InlineProseLog": "prose",
     "MathBlockWidget": "prose",
@@ -114,10 +108,9 @@ _LAZY_MAP: dict[str, str] = {
     "MessagePanel": "message_panel",
     "ReasoningPanel": "message_panel",
     "UserMessagePanel": "message_panel",
-    "_EchoBullet": "message_panel",
     # thinking
     "ThinkingWidget": "thinking",
-    # status_bar (heavy names only; cheap ones are eager above)
+    # status_bar — public names only; clear_hint_cache moved here (HYG4-17)
     "AnimatedCounter": "status_bar",
     "AttachmentChip": "status_bar",
     "HintBar": "status_bar",
@@ -126,20 +119,6 @@ _LAZY_MAP: dict[str, str] = {
     "StatusBar": "status_bar",
     "VoiceStatusBar": "status_bar",
     "SourcesBar": "status_bar",
-    "_BAR_EMPTY": "status_bar",
-    "_BAR_FILLED": "status_bar",
-    "_BAR_WIDTH": "status_bar",
-    "_SEP": "status_bar",
-    "_STREAMING_PROMOTE_PRIORITY": "status_bar",
-    "_ATTACHMENT_CSS_DEFAULTS": "status_bar",
-    "_check_attachment_tokens": "status_bar",
-    "_get_attachment_css_vars": "status_bar",
-    "_build_hints": "status_bar",
-    "_build_streaming_hint": "status_bar",
-    "_clear_hint_cache": "status_bar",
-    "_hint_cache": "status_bar",
-    "_hint_to_text": "status_bar",
-    "_hints_for": "status_bar",
     "KEY_ENTER": "status_bar",
     "KEY_TAB": "status_bar",
     "KEY_SPACE": "status_bar",
@@ -152,36 +131,21 @@ _LAZY_MAP: dict[str, str] = {
     "KEY_CTRL_J": "status_bar",
     "KEY_CTRL_Z": "status_bar",
     "HINT_MAX_PRIMARY": "status_bar",
-    "_extract_domain": "status_bar",
-    "_truncate": "status_bar",
-    # overlays (widgets sub-package's overlays shim, not hermes_cli.tui.overlays)
+    "clear_hint_cache": "status_bar",
+    # overlays — public names only
     "HistorySearchOverlay": "overlays",
     "KeymapOverlay": "overlays",
     "TurnCandidate": "overlays",
     "TurnResultItem": "overlays",
-    "_CrossSessionResult": "overlays",
-    "_ModeBar": "overlays",
-    "_SearchResult": "overlays",
-    "_TurnEntry": "overlays",
-    "_build_cross_session_label": "overlays",
-    "_build_result_label": "overlays",
-    "_escape_markup": "overlays",
-    "_extract_snippet": "overlays",
-    "_highlight_spans": "overlays",
-    "_substring_search": "overlays",
-    "_turn_result_label": "overlays",
     # media
     "InlineMediaWidget": "media",
     "SeekBar": "media",
     # image_bar
     "ImageBar": "image_bar",
-    # _stream_effect
-    "_stream_effect_cfg": "_stream_effect",
-    # output_panel
+    # output_panel — public names only
     "OutputPanel": "output_panel",
     "OutputPanelScrollBadge": "output_panel",
     "ScrollState": "output_panel",
-    "_clear_thinking_reserve": "output_panel",
     # fps_counter
     "FPSCounter": "fps_counter",
     # tte_widget
@@ -190,24 +154,23 @@ _LAZY_MAP: dict[str, str] = {
     "StartupBannerWidget": "startup_banner",
     # turn_warning_banner
     "TurnWarningBanner": "turn_warning_banner",
-    # nameplate
+    # nameplate — public names only
     "AssistantNameplate": "nameplate",
-    "_NPChar": "nameplate",
-    "_NPIdleBeat": "nameplate",
-    "_NPState": "nameplate",
-    "_lerp_hex": "nameplate",
-    "_NP_ACTIVE_COLOR": "nameplate",
-    "_NP_DECRYPT_COLOR": "nameplate",
-    "_NP_DIM_COLOR": "nameplate",
-    "_NP_ERROR_COLOR": "nameplate",
-    "_NP_IDLE_COLOR": "nameplate",
-    "_NP_POOL": "nameplate",
     # plan_panel_stub (ARC2-1)
     "plan_panel_stub": "plan_panel_stub",
 }
 
 
 def __getattr__(name: str) -> Any:
+    # ARC2-17 + HYG4-1: package-level access only resolves public names (those in
+    # __all__). Private names must be imported from the owner submodule directly so
+    # ARC2-3 / IL gates can see them.
+    if name.startswith("_") and name not in __all__:
+        raise AttributeError(
+            f"module {__name__!r} has no attribute {name!r}; "
+            f"underscore-prefixed names are private — import from the "
+            f"owner submodule (e.g. hermes_cli.tui.widgets.renderers)"
+        )
     submod = _LAZY_MAP.get(name)
     if submod is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

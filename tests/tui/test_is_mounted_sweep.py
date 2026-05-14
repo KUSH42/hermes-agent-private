@@ -213,9 +213,16 @@ class TestILGUARD1:
         return None, None
 
     def _has_is_mounted_first(self, fn_node) -> bool:
-        if not fn_node.body:
+        stmts = fn_node.body
+        if not stmts:
             return False
-        first = fn_node.body[0]
+        # Skip leading docstring (Expr with a Constant value)
+        idx = 0
+        if isinstance(stmts[0], ast.Expr) and isinstance(getattr(stmts[0], "value", None), ast.Constant):
+            idx = 1
+        if idx >= len(stmts):
+            return False
+        first = stmts[idx]
         if not isinstance(first, ast.If):
             return False
         test = first.test
@@ -240,3 +247,125 @@ class TestILGUARD1:
                     f"first statement is not 'if not self.is_mounted: return'"
                 )
         assert not failures, "ILGUARD-1 failures:\n" + "\n".join(failures)
+
+
+class TestILGUARD1Discovery:
+    """HYG4-4: auto-discover timer callbacks; assert each is guarded or registered."""
+
+    @staticmethod
+    def _is_managed_call(call: ast.Call, src_lines: list[str]) -> bool:
+        """True iff the set_timer/set_interval call is a direct arg to _register_timer/_replace_timer/_track_timer."""
+        # Walk up: look for a parent Call whose func attr is one of the managed wrappers.
+        # We cannot walk UP in ast.walk, so we detect by checking if the set_timer call
+        # appears on a line that also contains _register_timer/_replace_timer/_track_timer
+        # within the same logical expression (same or adjacent lines up to 3 above).
+        start = max(0, call.lineno - 3)
+        end = call.lineno
+        snippet = "\n".join(src_lines[start:end])
+        return any(
+            kw in snippet
+            for kw in ("_register_timer", "_replace_timer", "_track_timer")
+        )
+
+    @staticmethod
+    def _has_is_mounted_guard(fn_node: ast.FunctionDef) -> bool:
+        """True iff the first non-docstring statement is `if not self.is_mounted: return`."""
+        stmts = fn_node.body
+        # Skip leading docstring (Expr with a Constant)
+        idx = 0
+        if stmts and isinstance(stmts[0], ast.Expr) and isinstance(getattr(stmts[0], "value", None), ast.Constant):
+            idx = 1
+        if idx >= len(stmts):
+            return False
+        first = stmts[idx]
+        return (
+            isinstance(first, ast.If)
+            and isinstance(first.test, ast.UnaryOp)
+            and isinstance(first.test.op, ast.Not)
+            and isinstance(first.test.operand, ast.Attribute)
+            and first.test.operand.attr == "is_mounted"
+        )
+
+    @staticmethod
+    def _collect_timer_callbacks(tree: ast.Module, src_lines: list[str]) -> list[tuple[str, str, int]]:
+        """Return list of (class_name, method_name, lineno) for unguarded timer callbacks.
+
+        A callback is unguarded if:
+        - the timer line lacks `# il-guard-exempt` or `# il-timer-exempt`, AND
+        - the timer call is NOT wrapped by _register_timer/_replace_timer/_track_timer, AND
+        - the method is not in GUARDED_METHODS, AND
+        - the method body does not start (after optional docstring) with
+          `if not self.is_mounted: return`.
+        """
+        from tests.tui._guarded_methods import GUARDED_METHODS
+        guarded_set = {(m, c) for (_, c, m) in GUARDED_METHODS}  # (method, class)
+
+        candidates = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            class_name = node.name
+            method_map: dict[str, ast.FunctionDef] = {}
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef):
+                    method_map[item.name] = item
+
+            for method_node in method_map.values():
+                for call in ast.walk(method_node):
+                    if not isinstance(call, ast.Call):
+                        continue
+                    fn = call.func
+                    attr_or_name = (
+                        getattr(fn, "attr", None) if isinstance(fn, ast.Attribute)
+                        else getattr(fn, "id", None) if isinstance(fn, ast.Name)
+                        else None
+                    )
+                    if attr_or_name not in {"set_timer", "set_interval"}:
+                        continue
+                    # callback is 2nd positional arg (index 1)
+                    if len(call.args) < 2:
+                        continue
+                    cb = call.args[1]
+                    if not (
+                        isinstance(cb, ast.Attribute)
+                        and isinstance(cb.value, ast.Name)
+                        and cb.value.id == "self"
+                    ):
+                        continue
+                    cb_method = cb.attr
+                    lineno = call.lineno
+                    line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
+                    # Exempt: explicit tag on the timer line
+                    if "il-guard-exempt" in line_text or "il-timer-exempt" in line_text:
+                        continue
+                    # Exempt: managed wrapper — ManagedTimerMixin.on_unmount cancels it
+                    if TestILGUARD1Discovery._is_managed_call(call, src_lines):
+                        continue
+                    # Exempt: registered in GUARDED_METHODS
+                    if (cb_method, class_name) in guarded_set:
+                        continue
+                    # Exempt: callback has is_mounted guard (after optional docstring)
+                    cb_fn = method_map.get(cb_method)
+                    if cb_fn is not None and TestILGUARD1Discovery._has_is_mounted_guard(cb_fn):
+                        continue
+                    candidates.append((class_name, cb_method, lineno))
+        return candidates
+
+    def test_discovered_timer_callbacks_guarded_or_registered(self):
+        """GS-1/HYG4-4: every discovered timer callback is guarded or registered."""
+        from tests.tui._gate_scope import _collect_scoped_files, _has_timer_callbacks
+        failures = []
+        for path in _collect_scoped_files(_has_timer_callbacks):
+            src = path.read_text(encoding="utf-8")
+            src_lines = src.splitlines()
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            unguarded = self._collect_timer_callbacks(tree, src_lines)
+            for cls, meth, lineno in unguarded:
+                failures.append(f"{path}:{lineno} {cls}.{meth} — unguarded timer callback")
+        assert not failures, (
+            "ILGUARD-1 auto-discovery: timer callbacks lacking is_mounted guard or registry entry:\n"
+            + "\n".join(failures)
+        )

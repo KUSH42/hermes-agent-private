@@ -15,6 +15,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from ._events import OUTPUT_PANEL_WIDTH_READY
+from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 
 _log = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ class ScrollState(StrEnum):
 # ---------------------------------------------------------------------------
 
 
-class OutputPanel(ScrollableContainer):
+class OutputPanel(ManagedTimerMixin, ScrollableContainer):
     """Scrollable output area containing MessagePanels + live in-progress line.
 
     ``_user_scrolled_up`` is ``True`` when the user has manually scrolled away
@@ -226,7 +227,9 @@ class OutputPanel(ScrollableContainer):
             self.app._startup_output_panel_width = max(1, w - 1)
             OUTPUT_PANEL_WIDTH_READY.set()
         # else: on_resize will set it once Textual completes initial layout
-        self.set_timer(2.0, self._force_width_ready_fallback)
+        self._width_fallback_timer = self._register_timer(  # HYG4-5: lifecycle-tracked
+            self.set_timer(2.0, self._force_width_ready_fallback)
+        )
         # W-11: mount the scroll-state badge before the live-output duo so the
         # [LiveLineWidget, ThinkingWidget] suffix invariant is preserved.
         badge = OutputPanelScrollBadge()
@@ -238,9 +241,18 @@ class OutputPanel(ScrollableContainer):
 
     def on_unmount(self) -> None:
         OUTPUT_PANEL_WIDTH_READY.clear()
+        try:
+            if getattr(self, "_width_fallback_timer", None) is not None:
+                self._width_fallback_timer.stop()
+        except Exception:
+            _log.debug("OutputPanel: width fallback timer stop on unmount failed", exc_info=True)
+        self._width_fallback_timer = None
+        super().on_unmount()  # ManagedTimerMixin._stop_all_managed -> chain
 
     def _force_width_ready_fallback(self) -> None:
         """RZ-OP-L3: 2s deadline fallback — sets OUTPUT_PANEL_WIDTH_READY if no resize delivered width>0."""
+        if not self.is_mounted:  # HYG4-5: guard against unmount race
+            return
         if OUTPUT_PANEL_WIDTH_READY.is_set():
             return
         _log.warning(
@@ -408,7 +420,7 @@ class OutputPanel(ScrollableContainer):
             tw = self.query_one(ThinkingWidget)
             tw.deactivate()
             # D-4: clear the layout reserve row after the 150ms fade-out timer fires
-            self.set_timer(0.20, lambda: _clear_thinking_reserve(tw))
+            self.set_timer(0.20, lambda: _clear_thinking_reserve(tw))  # il-timer-exempt: one-shot lambda; _clear_thinking_reserve is exception-safe
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
         live = self.live_line

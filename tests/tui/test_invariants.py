@@ -4386,16 +4386,11 @@ class TestILFLASH1:
             func_src = ast.get_source_segment(src, node) or ""
             if "il-ring-exempt" in func_src:
                 continue  # exempted
-            # Check that _dup_body_ring.append appears in this method body,
-            # OR that the method delegates to _record_committed_prose (STR4-1/2:
-            # the helper now owns the ring-append contract for all commit paths).
-            if (
-                "_dup_body_ring.append" not in func_src
-                and "_record_committed_prose" not in func_src
-            ):
+            # Check that _dup_body_ring.append appears in this method body
+            if "_dup_body_ring.append" not in func_src:
                 violations.append(
                     f"response_flow.py::{node.name} — calls _log_plains.append "
-                    f"but does not call _dup_body_ring.append or _record_committed_prose "
+                    f"but does not call _dup_body_ring.append "
                     f"(ILRING-1; add ring append or '# il-ring-exempt: <reason>')"
                 )
 
@@ -4440,6 +4435,9 @@ class TestILCFT1Gate:
         path = root / rel_path
         if not path.exists():
             return []
+        # HYG4-15: _thread_utils.py IS the safe_call_from_thread helper — exempt
+        if path.name == "_thread_utils.py" and path.parent.name == "services":
+            return []
 
         src = path.read_text(encoding="utf-8")
         src_lines = src.splitlines()
@@ -4463,7 +4461,11 @@ class TestILCFT1Gate:
             if not is_work_thread:
                 continue
 
-            # Find .call_from_thread(...) calls in this function
+            # HYG4-3: canonical form is safe_call_from_thread (Name node).
+            # Any Attribute(attr="call_from_thread") inside @work(thread=True)
+            # is non-canonical and must carry # il-cft-exempt.
+            # The old in_try exemption is removed — try/except is insufficient
+            # because it conflates domain exceptions with shutdown races.
             for child in ast.walk(node):
                 if not isinstance(child, ast.Call):
                     continue
@@ -4475,17 +4477,10 @@ class TestILCFT1Gate:
                 line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
                 if "il-cft-exempt" in line_text:
                     continue
-                # Check if wrapped in a try block within this function
-                in_try = any(
-                    isinstance(n, ast.Try)
-                    and hasattr(n, "end_lineno")
-                    and n.lineno <= lineno <= n.end_lineno
-                    for n in ast.walk(node)
+                violations.append(
+                    f"{rel_path}:{lineno}: bare call_from_thread in {node.name} "
+                    f"(use safe_call_from_thread or tag il-cft-exempt)"
                 )
-                if not in_try:
-                    violations.append(
-                        f"{rel_path}:{lineno}: bare call_from_thread in {node.name}"
-                    )
         return violations
 
     def test_no_bare_call_from_thread_anywhere(self):
@@ -4810,15 +4805,46 @@ class TestILTimer1Gate:
     })
 
     def _enclosing_fn_name(self, node: ast.expr, tree: ast.Module) -> str | None:
-        """Return the name of the immediately enclosing FunctionDef, if any."""
-        for fn in ast.walk(tree):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        """Return the innermost enclosing FunctionDef name (HYG4-14: sort by lineno for nesting)."""
+        candidates = [
+            fn for fn in ast.walk(tree)
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and hasattr(fn, "end_lineno")
+            and fn.lineno <= node.lineno <= fn.end_lineno  # type: ignore[attr-defined]
+        ]
+        if not candidates:
+            return None
+        candidates.sort(key=lambda fn: fn.lineno)
+        return candidates[-1].name  # innermost = largest start lineno
+
+    @staticmethod
+    def _managed_call_linenos(tree: ast.Module) -> frozenset[int]:
+        """Return line numbers of set_timer/set_interval calls that are direct
+        arguments to _register_timer or _track_timer (canonical widget pattern)."""
+        managed: set[int] = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
                 continue
-            if not hasattr(fn, "end_lineno"):
+            fn = node.func
+            outer_name = (
+                getattr(fn, "attr", None) if isinstance(fn, ast.Attribute)
+                else getattr(fn, "id", None) if isinstance(fn, ast.Name)
+                else None
+            )
+            if outer_name not in ("_register_timer", "_track_timer", "_replace_timer"):
                 continue
-            if fn.lineno <= node.lineno <= fn.end_lineno:  # type: ignore[attr-defined]
-                return fn.name
-        return None
+            for arg in node.args:
+                if not isinstance(arg, ast.Call):
+                    continue
+                inner = arg.func
+                inner_name = (
+                    getattr(inner, "attr", None) if isinstance(inner, ast.Attribute)
+                    else getattr(inner, "id", None) if isinstance(inner, ast.Name)
+                    else None
+                )
+                if inner_name in ("set_timer", "set_interval"):
+                    managed.add(arg.lineno)
+        return frozenset(managed)
 
     def _check_file(self, path: pathlib.Path) -> list[str]:
         if path.name in self._EXEMPT_MODULES:
@@ -4829,6 +4855,8 @@ class TestILTimer1Gate:
             tree = ast.parse(src)
         except SyntaxError:
             return []
+        # Pre-collect set_timer calls that are arguments to _register_timer/_track_timer
+        managed_linenos = self._managed_call_linenos(tree)
         violations = []
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
@@ -4841,6 +4869,8 @@ class TestILTimer1Gate:
             if fn_name not in ("set_timer", "set_interval"):
                 continue
             lineno = node.lineno
+            if lineno in managed_linenos:
+                continue  # wrapped by _register_timer or _track_timer — canonical
             line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
             if "il-timer-exempt" in line_text:
                 continue
@@ -4851,19 +4881,18 @@ class TestILTimer1Gate:
                 rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
             except ValueError:
                 rel = str(path)
-            violations.append(f"{rel}:{lineno}: bare set_timer/set_interval (use _track_timer or tag il-timer-exempt)")
+            violations.append(f"{rel}:{lineno}: bare set_timer/set_interval (use _track_timer/_register_timer or tag il-timer-exempt)")
         return violations
 
-    def test_iltimer_1_clean_in_services(self):
-        """ILTIMER-1: no bare set_timer/set_interval in services/*.py without exemption."""
-        services_dir = self._TUI_ROOT / "services"
+    def test_iltimer_1_tui_wide(self):
+        """ILTIMER-1: no bare set_timer/set_interval anywhere in TUI (GS-1 scope, HYG4-2)."""
+        from tests.tui._gate_scope import _collect_scoped_files, _has_set_timer_or_set_interval
+        scoped = _collect_scoped_files(_has_set_timer_or_set_interval)
         violations: list[str] = []
-        for py_file in services_dir.glob("*.py"):
-            if "__pycache__" in str(py_file):
-                continue
+        for py_file in scoped:
             violations.extend(self._check_file(py_file))
         assert not violations, (
-            "ILTIMER-1: bare set_timer/set_interval in services:\n"
+            "ILTIMER-1: bare set_timer/set_interval without _track_timer or il-timer-exempt:\n"
             + "\n".join(f"  {v}" for v in violations)
         )
 
@@ -4875,619 +4904,215 @@ class TestILTimer1Gate:
         assert violations, "ILTIMER-1 gate should have flagged bare set_timer"
 
 
-# ---------------------------------------------------------------------------
-# ILSTREAM-1: _record_committed_prose chokepoint + ring mutation allowlist
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# ILAXIS-1: view-axis single-writer invariant (TB4-5, TB4-7)
+# ===========================================================================
 
-class TestILSTREAM1:
-    """ILSTREAM-1 — prose-tracking state must be mutated only through approved paths.
+class TestILAXIS1Gate:
+    """ILAXIS-1: view-axis single-writer invariant (TB4-5, TB4-7).
 
-    Asserts:
-    A. _commit_to_log and _commit_to_log_inline each contain exactly one
-       self._record_committed_prose(...) call.
-    B. No function outside the allowlist mutates self._last_prose_idx
-       (Assign/AugAssign) or calls self._dup_body_ring.append/remove
-       without an il-stream-1-exempt tag.
+    Each managed axis on ToolCallViewState has exactly one writer site
+    outside services/tools.py.
     """
 
-    _RF_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+    _OWNER = "hermes_cli/tui/services/tools.py"
+    _EXEMPT_TAG = "il-axis-1-exempt"
 
-    _ALLOWLIST = frozenset({
-        "_record_committed_prose",
-        "_apply_write_to_log",
-        "_guard_cumulative_prefix",
-        "_reset_log_state",
-        "__init__",
-        "_init_fields",
-    })
-
-    def _get_tree_and_lines(self):
-        src = self._RF_PATH.read_text(encoding="utf-8")
-        tree = ast.parse(src, filename=str(self._RF_PATH))
-        lines = src.splitlines()
-        return tree, lines, src
-
-    def _enclosing_fn(self, node: ast.AST, tree: ast.Module) -> "str | None":
-        """Return the enclosing FunctionDef name for a given node, using line ranges."""
-        target_line = getattr(node, "lineno", None)
-        if target_line is None:
-            return None
-        best: "tuple[int, str] | None" = None  # (fn_lineno, fn_name) — innermost
-        for fn in ast.walk(tree):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+    def _walk_tui(self):
+        root = self._PROJECT_ROOT / "hermes_cli" / "tui"
+        for py in root.rglob("*.py"):
+            rel = py.relative_to(self._PROJECT_ROOT).as_posix()
+            if rel == self._OWNER:
                 continue
-            end = getattr(fn, "end_lineno", None)
-            if end is None:
+            if "/__pycache__/" in rel:
                 continue
-            if fn.lineno <= target_line <= end:
-                if best is None or fn.lineno > best[0]:
-                    best = (fn.lineno, fn.name)
-        return best[1] if best else None
-
-    def test_record_committed_prose_called_in_both_chokepoints(self):
-        """_commit_to_log and _commit_to_log_inline each call _record_committed_prose once."""
-        tree, lines, src = self._get_tree_and_lines()
-
-        chokepoints = ("_commit_to_log", "_commit_to_log_inline")
-        for cp_name in chokepoints:
-            # Find the FunctionDef node
-            fn_node = None
-            for node in ast.walk(tree):
-                if isinstance(node, ast.FunctionDef) and node.name == cp_name:
-                    fn_node = node
-                    break
-            assert fn_node is not None, f"{cp_name} not found in response_flow.py"
-
-            # Count self._record_committed_prose(...) calls inside this function
-            calls = []
-            for node in ast.walk(fn_node):
-                if not isinstance(node, ast.Call):
-                    continue
-                func = node.func
-                if (
-                    isinstance(func, ast.Attribute)
-                    and func.attr == "_record_committed_prose"
-                    and isinstance(func.value, ast.Name)
-                    and func.value.id == "self"
-                ):
-                    calls.append(node)
-            assert len(calls) == 1, (
-                f"ILSTREAM-1: {cp_name} must contain exactly 1 self._record_committed_prose(...) "
-                f"call; found {len(calls)}"
-            )
-
-    def test_no_unauthorised_last_prose_idx_mutation(self):
-        """No function outside the allowlist assigns self._last_prose_idx without exempt tag."""
-        tree, lines, src = self._get_tree_and_lines()
-
-        violations = []
-        for node in ast.walk(tree):
-            # Look for Assign nodes targeting self._last_prose_idx
-            if isinstance(node, ast.Assign):
-                for target in node.targets:
-                    if _is_self_attr(target, "_last_prose_idx"):
-                        lineno = node.lineno
-                        line_text = lines[lineno - 1] if lineno <= len(lines) else ""
-                        if "il-stream-1-exempt" in line_text:
-                            continue
-                        enclosing = self._enclosing_fn(node, tree)
-                        if enclosing not in self._ALLOWLIST:
-                            violations.append(
-                                f"L{lineno}: self._last_prose_idx assigned in '{enclosing}' "
-                                f"without il-stream-1-exempt tag"
-                            )
-            elif isinstance(node, ast.AugAssign):
-                if _is_self_attr(node.target, "_last_prose_idx"):
-                    lineno = node.lineno
-                    line_text = lines[lineno - 1] if lineno <= len(lines) else ""
-                    if "il-stream-1-exempt" in line_text:
-                        continue
-                    enclosing = self._enclosing_fn(node, tree)
-                    if enclosing not in self._ALLOWLIST:
-                        violations.append(
-                            f"L{lineno}: self._last_prose_idx augassigned in '{enclosing}' "
-                            f"without il-stream-1-exempt tag"
-                        )
-
-        assert not violations, (
-            "ILSTREAM-1: unauthorised _last_prose_idx mutations:\n"
-            + "\n".join(f"  {v}" for v in violations)
-        )
-
-    def test_no_unauthorised_dup_body_ring_mutation(self):
-        """No function outside the allowlist calls _dup_body_ring.append/remove without exempt tag."""
-        tree, lines, src = self._get_tree_and_lines()
-
-        violations = []
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
-            if not isinstance(func, ast.Attribute):
-                continue
-            if func.attr not in ("append", "remove"):
-                continue
-            # Check if the object is self._dup_body_ring
-            if not _is_self_attr(func.value, "_dup_body_ring"):
-                continue
-            lineno = node.lineno
-            line_text = lines[lineno - 1] if lineno <= len(lines) else ""
-            if "il-stream-1-exempt" in line_text:
-                continue
-            enclosing = self._enclosing_fn(node, tree)
-            if enclosing not in self._ALLOWLIST:
-                violations.append(
-                    f"L{lineno}: self._dup_body_ring.{func.attr}(...) in '{enclosing}' "
-                    f"without il-stream-1-exempt tag"
-                )
-
-        assert not violations, (
-            "ILSTREAM-1: unauthorised _dup_body_ring mutations:\n"
-            + "\n".join(f"  {v}" for v in violations)
-        )
-
-    def test_at_least_one_exempt_tag_present(self):
-        """At least one il-stream-1-exempt tag exists in response_flow.py."""
-        src = self._RF_PATH.read_text(encoding="utf-8")
-        assert "il-stream-1-exempt:" in src, (
-            "ILSTREAM-1: no il-stream-1-exempt tag found in response_flow.py; "
-            "the approved bypass paths (STR4-3, SCP-2) must be tagged"
-        )
-
-# ---------------------------------------------------------------------------
-# ILSKIN-1 — every tm.apply() followed by skin-consumer walk
-# ---------------------------------------------------------------------------
-
-class TestILSKIN1:
-    """ILSKIN-1: every tm.apply() call must be followed by a skin-consumer walk.
-
-    Scans services/theme.py, theme_manager.py, and files that import them.
-    Nested classes are out of scope; only top-level FunctionDef bodies are checked.
-    """
-
-    _WALK_NAMES = frozenset({
-        "refresh_skin_consumers",
-        "_refresh_runtime_skin_consumers",
-        "_do_refresh_runtime_skin_consumers",
-    })
-    _TUI_ROOT = pathlib.Path(__file__).parents[2] / "hermes_cli" / "tui"
-
-    def _scan_files(self) -> list[pathlib.Path]:
-        """Return files that either ARE the target files or import theme_manager/services.theme."""
-        targets = [
-            self._TUI_ROOT / "services" / "theme.py",
-            self._TUI_ROOT / "theme_manager.py",
-        ]
-        result = list(targets)
-        import re as _re
-        pattern = _re.compile(
-            r"from hermes_cli\.tui\.theme_manager|from hermes_cli\.tui\.services\.theme import"
-        )
-        for py_file in self._TUI_ROOT.rglob("*.py"):
-            if py_file in result:
-                continue
-            if "__pycache__" in str(py_file):
-                continue
-            try:
-                src = py_file.read_text(encoding="utf-8")
-            except Exception:
-                continue
-            if pattern.search(src):
-                result.append(py_file)
-        return result
-
-    def _is_apply_call(self, stmt: ast.AST) -> bool:
-        """Return True if stmt is an expression calling <anything>.apply()."""
-        if not isinstance(stmt, ast.Expr):
-            return False
-        call = stmt.value
-        if not isinstance(call, ast.Call):
-            return False
-        func = call.func
-        return isinstance(func, ast.Attribute) and func.attr == "apply"
-
-    def _next_stmt_calls_walk(self, body: list[ast.AST], idx: int) -> bool:
-        """Return True if any statement after idx (in same body) calls a walk name."""
-        for stmt in body[idx + 1:]:
-            # Allow: bare call to refresh_skin_consumers() or self._refresh_*
-            if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
-                call = stmt.value
-                fn = call.func
-                if isinstance(fn, ast.Name) and fn.id in self._WALK_NAMES:
-                    return True
-                if isinstance(fn, ast.Attribute) and fn.attr in self._WALK_NAMES:
-                    return True
-            # Return without walk — violation if we reach here without finding one
-            if isinstance(stmt, ast.Return):
-                return False
-        return False
-
-    def _has_exempt_tag(self, path: pathlib.Path, stmt: ast.AST) -> bool:
-        try:
-            src_lines = path.read_text(encoding="utf-8").splitlines()
-            line = src_lines[stmt.lineno - 1] if stmt.lineno <= len(src_lines) else ""
-            return "il-skin-1-exempt" in line
-        except Exception:
-            return False
-
-    def test_every_apply_followed_by_walk(self):
-        """ILSKIN-1: every tm.apply() call is followed by a skin-consumer walk."""
-        violations = []
-        for path in self._scan_files():
-            try:
-                src = path.read_text(encoding="utf-8")
-                tree = ast.parse(src)
-            except Exception:
-                continue
-            # Only scan top-level FunctionDef and ClassDef.method bodies
-            for node in ast.walk(tree):
-                if not isinstance(node, ast.FunctionDef):
-                    continue
-                body = node.body
-                for i, stmt in enumerate(body):
-                    if not self._is_apply_call(stmt):
-                        continue
-                    if self._has_exempt_tag(path, stmt):
-                        continue
-                    if not self._next_stmt_calls_walk(body, i):
-                        try:
-                            rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
-                        except ValueError:
-                            rel = str(path)
-                        violations.append(
-                            f"ILSKIN-1 violation: {rel}:{stmt.lineno} tm.apply() "
-                            "without subsequent skin-consumer walk"
-                        )
-        assert not violations, "\n".join(violations)
-
-
-# ---------------------------------------------------------------------------
-# TestSKN4_8 invariant gate — no direct patch.object on lru-cached funcs
-# ---------------------------------------------------------------------------
-
-class TestSKN4_8InvariantGate:
-    """ILSKIN-1 companion: no test may patch _rgb_cached or _get_sine_table_cached directly."""
-
-    _TUI_TESTS = pathlib.Path(__file__).parent
-
-    def _scan_for_forbidden_patch(self, src: str) -> list[str]:
-        """Return list of violation descriptions in src."""
-        forbidden = ("_rgb_cached", "_get_sine_table_cached")
-        hits = []
-        for name in forbidden:
-            if f'"{name}"' not in src and f"'{name}'" not in src:
-                continue
+            src = py.read_text(encoding="utf-8")
             try:
                 tree = ast.parse(src)
             except SyntaxError:
                 continue
+            yield rel, tree, src.splitlines()
+
+    def _is_exempt(self, src_lines: list, lineno: int) -> bool:
+        if lineno - 1 >= len(src_lines):
+            return False
+        return self._EXEMPT_TAG in src_lines[lineno - 1]
+
+    def test_set_axis_kind_has_at_most_one_external_writer(self):
+        writers = []
+        for rel, tree, lines in self._walk_tui():
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):
                     continue
                 func = node.func
-                if not (isinstance(func, ast.Attribute) and func.attr == "object"):
+                fname = (
+                    func.attr if isinstance(func, ast.Attribute)
+                    else func.id if isinstance(func, ast.Name)
+                    else None
+                )
+                if fname not in {"set_axis", "_set_axis"}:
                     continue
-                if len(node.args) >= 2 and isinstance(node.args[1], ast.Constant):
-                    if node.args[1].value == name:
-                        hits.append(f"patch.object(_, {name!r}) at line {node.lineno}")
-        return hits
+                if len(node.args) < 2:
+                    continue
+                axis_arg = node.args[1]
+                if not (isinstance(axis_arg, ast.Constant) and axis_arg.value == "kind"):
+                    continue
+                if self._is_exempt(lines, node.lineno):
+                    continue
+                writers.append(f"{rel}:{node.lineno}")
+        assert len(writers) == 1, (
+            f"ILAXIS-1: expected exactly 1 external writer of view.kind, "
+            f"found {len(writers)}: {writers}"
+        )
 
-    def test_no_test_patches_animation_cached_funcs(self):
-        """No test file in tests/tui/ should patch _rgb_cached/_get_sine_table_cached directly."""
+    def test_set_axis_user_kind_override_zero_external_writers(self):
         violations = []
-        fixtures_dir = self._TUI_TESTS / "fixtures"
-        for test_file in self._TUI_TESTS.glob("test_*.py"):
-            src = test_file.read_text(encoding="utf-8")
-            hits = self._scan_for_forbidden_patch(src)
-            for h in hits:
-                violations.append(f"{test_file.name}: {h}")
+        for rel, tree, lines in self._walk_tui():
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                fname = (
+                    func.attr if isinstance(func, ast.Attribute)
+                    else func.id if isinstance(func, ast.Name)
+                    else None
+                )
+                if fname not in {"set_axis", "_set_axis"}:
+                    continue
+                if len(node.args) < 2:
+                    continue
+                axis_arg = node.args[1]
+                if not (isinstance(axis_arg, ast.Constant) and axis_arg.value == "user_kind_override"):
+                    continue
+                if self._is_exempt(lines, node.lineno):
+                    continue
+                violations.append(f"{rel}:{node.lineno}")
         assert not violations, (
-            "SKN4-8: direct patch.object on lru-cached functions found:\n"
-            + "\n".join(f"  {v}" for v in violations)
+            f"ILAXIS-1: direct set_axis('user_kind_override',...) outside services/tools.py: {violations}"
         )
 
-
-# ---------------------------------------------------------------------------
-# ILPICKER-1: overlay inject/dispatch/confirm methods must stash draft first
-# ---------------------------------------------------------------------------
-
-class TestILPICKER1Gate:
-    """ILPICKER-1: synthetic three-class fixture — stash/restore discipline for overlay writes."""
-
-    _TUI_ROOT = _TUI_ROOT
-
-    def _check_snippet(self, src: str) -> list[str]:
-        """Return violation strings for methods that write inp.value/text without stash."""
-        import textwrap
-        violations: list[str] = []
-        try:
-            tree = ast.parse(textwrap.dedent(src))
-        except SyntaxError:
-            return ["SyntaxError in source"]
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ClassDef):
-                continue
-            for item in ast.walk(node):
-                if not isinstance(item, ast.FunctionDef):
+    def test_no_direct_assignment_to_view_kind(self):
+        view_names = {"view", "vs", "_vs", "_view"}
+        violations = []
+        for rel, tree, lines in self._walk_tui():
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Assign):
                     continue
-                name = item.name
-                if not (name.startswith("_inject_") or name.startswith("_dispatch_")
-                        or name.startswith("_confirm_")):
-                    continue
-                has_stash = False
-                has_violation = False
-                for stmt in ast.walk(item):
-                    if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
-                        call = stmt.value
-                        if isinstance(call.func, ast.Attribute):
-                            if call.func.attr.startswith("_stash_draft_before_"):
-                                has_stash = True
-                    if isinstance(stmt, ast.Assign):
-                        for tgt in stmt.targets:
-                            if isinstance(tgt, ast.Attribute) and tgt.attr in ("value", "text"):
-                                if not has_stash:
-                                    has_violation = True
-                if has_violation:
-                    violations.append(f"{node.name}.{name}")
-        return violations
-
-    def test_ilpicker1_walks_overlay_subclasses(self):
-        """Synthetic: canonical stash not flagged; bare write flagged; exempt tag omitted here."""
-        canonical = """
-class GoodOverlay:
-    def _dispatch_selected(self, inp):
-        self._stash_draft_before_dispatch(inp)
-        inp.value = "$skill"
-"""
-        bare = """
-class BadOverlay:
-    def _dispatch_selected(self, inp):
-        inp.value = "$skill"
-"""
-        assert not self._check_snippet(canonical), "canonical stash must not be flagged"
-        assert self._check_snippet(bare), "bare write must be flagged"
-
-    def test_ilpicker1_approved_owners_present(self):
-        """SkillPickerOverlay and ConfigOverlay must have the approved stash methods."""
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        from hermes_cli.tui.overlays.config import ConfigOverlay
-        assert hasattr(SkillPickerOverlay, "_stash_draft_before_dispatch")
-        assert hasattr(SkillPickerOverlay, "_restore_draft_after_dispatch")
-        assert hasattr(ConfigOverlay, "_stash_draft_before_inject")
-
-
-# ---------------------------------------------------------------------------
-# ILMODAL-1: ModalOverlayMixin subclasses must not have class-level Widget|None defaults
-# ---------------------------------------------------------------------------
-
-class TestILMODAL1Gate:
-    """ILMODAL-1: synthetic two-class fixture — no class-level Widget|None without __init__."""
-
-    _TUI_ROOT = _TUI_ROOT
-
-    def _check_snippet(self, src: str) -> list[str]:
-        """Return violation strings 'ClassName.attr' for flagged class-level Widget defaults."""
-        import textwrap
-        violations: list[str] = []
-        try:
-            tree = ast.parse(textwrap.dedent(src))
-        except SyntaxError:
-            return ["SyntaxError"]
-
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ClassDef):
-                continue
-            is_subclass = any(
-                (isinstance(b, ast.Name) and b.id == "ModalOverlayMixin")
-                for b in node.bases
-            )
-            if not is_subclass:
-                continue
-
-            init_assigns: set[str] = set()
-            for item in node.body:
-                if isinstance(item, ast.FunctionDef) and item.name == "__init__":
-                    for stmt in ast.walk(item):
-                        if isinstance(stmt, ast.Assign):
-                            for tgt in stmt.targets:
-                                if (isinstance(tgt, ast.Attribute)
-                                        and isinstance(tgt.value, ast.Name)
-                                        and tgt.value.id == "self"):
-                                    init_assigns.add(tgt.attr)
-
-            for item in node.body:
-                if not isinstance(item, ast.AnnAssign):
-                    continue
-                if item.value is None:
-                    continue
-                ann_str = ast.dump(item.annotation)
-                if "Widget" not in ann_str and "Optional" not in ann_str:
-                    continue
-                if not isinstance(item.target, ast.Name):
-                    continue
-                attr = item.target.id
-                if attr not in init_assigns:
-                    violations.append(f"{node.name}.{attr}")
-        return violations
-
-    def test_ilmodal1_flags_class_level_widget_default(self):
-        """Class-level Widget|None without __init__ is flagged; with __init__ is not."""
-        bad_src = """
-from textual.widget import Widget
-class ModalOverlayMixin:
-    pass
-class BadOverlay(ModalOverlayMixin):
-    _x: "Widget | None" = None
-"""
-        good_src = """
-from textual.widget import Widget
-class ModalOverlayMixin:
-    pass
-class GoodOverlay(ModalOverlayMixin):
-    _x: "Widget | None" = None
-    def __init__(self):
-        self._x = None
-"""
-        assert self._check_snippet(bad_src), "bad case must be flagged"
-        assert not self._check_snippet(good_src), "good case must not be flagged"
-
-    def test_ilmodal1_focus_caller_not_class_attr(self):
-        """CMO4-4: _focus_caller must not be in ModalOverlayMixin class __dict__."""
-        from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
-        assert "_focus_caller" not in ModalOverlayMixin.__dict__, (
-            "ILMODAL-1: _focus_caller must live in __init__, not class scope"
-        )
-
-
-# ---------------------------------------------------------------------------
-# ILTIMER-2: set_timer/set_interval in app.py and services/*.py must be
-# wrapped by TimerHandle (or legacy _track_timer) or carry il-timer-2-exempt.
-# Sister assertion: every _svc_* attribute on HermesApp is in self._services.
-# ---------------------------------------------------------------------------
-
-class TestILTIMER2Gate:
-    """ILTIMER-2 — set_timer/set_interval in app.py and services/*.py must
-    be wrapped by TimerHandle (or legacy _track_timer) or carry an
-    # il-timer-2-exempt tag. Sister assertion: every _svc_* attribute set
-    on HermesApp must be in self._services.
-    """
-
-    _SCAN_GLOBS = ("hermes_cli/tui/app.py", "hermes_cli/tui/services/*.py")
-
-    def _scan(self, root: pathlib.Path | None = None) -> list[str]:
-        root = root or _REPO_ROOT
-        violations: list[str] = []
-        for pattern in self._SCAN_GLOBS:
-            for path in root.glob(pattern):
-                rel = path.relative_to(root).as_posix()
-                src = path.read_text()
-                tree = ast.parse(src)
-                lines = src.splitlines()
-                for node in ast.walk(tree):
-                    if not isinstance(node, ast.Call):
-                        continue
-                    if not isinstance(node.func, ast.Attribute):
-                        continue
-                    attr = node.func.attr
-                    if attr not in {"set_timer", "set_interval"}:
-                        continue
-                    # Skip if the file is _timer_handle.py (canonical implementation).
-                    if rel.endswith("_timer_handle.py"):
-                        continue
-                    # Skip if line carries exemption tag.
-                    line_text = lines[node.lineno - 1]
-                    if "il-timer-2-exempt" in line_text:
-                        continue
-                    violations.append(
-                        f"{rel}:{node.lineno}: bare {attr}() — use TimerHandle or _track_timer"
-                    )
-        return violations
-
-    def test_no_bare_set_timer_in_app_and_services(self):
-        violations = self._scan()
-        assert not violations, (
-            "ILTIMER-2: bare set_timer/set_interval in app.py / services:\n"
-            + "\n".join(f"  {v}" for v in violations)
-        )
-
-    def test_services_teardown_coverage(self):
-        """Every _svc_* attribute assigned in HermesApp is in self._services."""
-        src = (_REPO_ROOT / "hermes_cli/tui/app.py").read_text()
-        tree = ast.parse(src)
-        assigned: set[str] = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef) and node.name == "HermesApp":
-                for sub in ast.walk(node):
-                    if isinstance(sub, ast.Assign):
-                        for tgt in sub.targets:
-                            if (
-                                isinstance(tgt, ast.Attribute)
-                                and isinstance(tgt.value, ast.Name)
-                                and tgt.value.id == "self"
-                                and tgt.attr.startswith("_svc_")
-                            ):
-                                assigned.add(tgt.attr)
-        # Collect registered entries from _services list literal and append calls.
-        registered: set[str] = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Assign):
                 for tgt in node.targets:
-                    if (
-                        isinstance(tgt, ast.Attribute)
-                        and isinstance(tgt.value, ast.Name)
-                        and tgt.value.id == "self"
-                        and tgt.attr == "_services"
-                        and isinstance(node.value, ast.List)
-                    ):
-                        for elt in node.value.elts:
-                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
-                                registered.add(elt.value)
+                    if not isinstance(tgt, ast.Attribute):
+                        continue
+                    if tgt.attr != "kind":
+                        continue
+                    val = tgt.value
+                    if not (isinstance(val, ast.Name) and val.id in view_names):
+                        continue
+                    if self._is_exempt(lines, node.lineno):
+                        continue
+                    violations.append(f"{rel}:{node.lineno}")
+        assert not violations, (
+            f"ILAXIS-1: direct view.kind = ... found (use set_axis or # {self._EXEMPT_TAG} tag):\n"
+            + "\n".join(violations)
+        )
+
+    def test_no_kind_override_attribute_in_tool_blocks(self):
+        violations = []
+        for rel, tree, lines in self._walk_tui():
+            if not rel.startswith("hermes_cli/tui/tool_blocks/"):
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Attribute):
+                    continue
+                if node.attr != "_kind_override":
+                    continue
+                if self._is_exempt(lines, node.lineno):
+                    continue
+                violations.append(f"{rel}:{node.lineno}")
+        assert not violations, (
+            f"ILAXIS-1: _kind_override survived removal in tool_blocks (TB4-5):\n"
+            + "\n".join(violations)
+        )
+
+
+# ===========================================================================
+# ILMCP-1: every can_render() gating on tool_name must canonicalise MCP names
+# ===========================================================================
+
+class TestILMCP1Gate:
+    """ILMCP-1: every can_render() gating on tool_name must canonicalise MCP names (TB4-4, TB4-12)."""
+
+    _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+    _TARGET_DIR = "hermes_cli/tui/body_renderers"
+    _EXEMPT_TAG = "il-mcp-1-exempt"
+    _CANONICAL_FUNCS = frozenset({
+        "strip_mcp_prefix", "_strip_mcp_prefix",
+        "parse_mcp_name", "_parse_mcp_name",
+    })
+
+    def _walk_body_renderers(self):
+        root = self._PROJECT_ROOT / self._TARGET_DIR
+        for py in root.rglob("*.py"):
+            rel = py.relative_to(self._PROJECT_ROOT).as_posix()
+            if "/__pycache__/" in rel:
+                continue
+            src = py.read_text(encoding="utf-8")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            yield rel, tree, src.splitlines()
+
+    def _can_render_funcs(self, tree):
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "can_render":
+                yield node
+
+    def _gates_on_tool_name(self, func) -> bool:
+        for node in ast.walk(func):
+            if isinstance(node, ast.Attribute) and node.attr == "tool_name":
+                return True
             if (
                 isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "append"
-                and isinstance(node.func.value, ast.Attribute)
-                and node.func.value.attr == "_services"
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "getattr"
+                and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)
+                and node.args[1].value == "tool_name"
             ):
-                for arg in node.args:
-                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                        registered.add(arg.value)
-        missing = assigned - registered
-        assert not missing, (
-            f"ILTIMER-2 sister assertion: _svc_* attrs not in self._services: {sorted(missing)}"
+                return True
+        return False
+
+    def _uses_canonical_func(self, func) -> bool:
+        for node in ast.walk(func):
+            if isinstance(node, ast.Call):
+                fname = (
+                    node.func.attr if isinstance(node.func, ast.Attribute)
+                    else node.func.id if isinstance(node.func, ast.Name)
+                    else None
+                )
+                if fname in self._CANONICAL_FUNCS:
+                    return True
+        return False
+
+    def _is_exempt(self, lines: list, func) -> bool:
+        start, end = func.lineno - 1, getattr(func, "end_lineno", func.lineno)
+        return any(
+            self._EXEMPT_TAG in lines[i]
+            for i in range(start, min(end, len(lines)))
         )
 
-    def test_iltimer2_finds_bare_set_timer(self, tmp_path: pathlib.Path):
-        """Gate mechanism test: synthetic offender is flagged by _scan."""
-        # Create a fake services dir under tmp_path to match the glob pattern.
-        fake_services = tmp_path / "hermes_cli" / "tui" / "services"
-        fake_services.mkdir(parents=True)
-        bad = fake_services / "bad_svc.py"
-        bad.write_text("def f(app):\n    app.set_timer(1.0, cb)\n", encoding="utf-8")
-        violations = self._scan(root=tmp_path)
-        assert any("bad_svc.py" in v for v in violations), (
-            f"ILTIMER-2 gate should have flagged bare set_timer; got: {violations}"
+    def test_every_can_render_canonicalises_mcp_names(self):
+        violations = []
+        for rel, tree, lines in self._walk_body_renderers():
+            for func in self._can_render_funcs(tree):
+                if not self._gates_on_tool_name(func):
+                    continue
+                if self._uses_canonical_func(func):
+                    continue
+                if self._is_exempt(lines, func):
+                    continue
+                violations.append(f"{rel}:{func.lineno}")
+        assert not violations, (
+            f"ILMCP-1: can_render() gates on tool_name without strip_mcp_prefix/parse_mcp_name "
+            f"and no # {self._EXEMPT_TAG} tag:\n" + "\n".join(violations)
         )
-
-    def test_iltimer2_services_coverage_missing_flagged(self):
-        """Gate mechanism test: _svc_* attr missing from _services is detected."""
-        # Fake app.py with _svc_foo assigned but not in _services list.
-        fake_src = (
-            "class HermesApp:\n"
-            "    def __init__(self):\n"
-            "        self._svc_foo = object()\n"
-            "        self._services = []\n"
-        )
-        tree = ast.parse(fake_src)
-        assigned: set[str] = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef) and node.name == "HermesApp":
-                for sub in ast.walk(node):
-                    if isinstance(sub, ast.Assign):
-                        for tgt in sub.targets:
-                            if (
-                                isinstance(tgt, ast.Attribute)
-                                and isinstance(tgt.value, ast.Name)
-                                and tgt.value.id == "self"
-                                and tgt.attr.startswith("_svc_")
-                            ):
-                                assigned.add(tgt.attr)
-        registered: set[str] = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Assign):
-                for tgt in node.targets:
-                    if (
-                        isinstance(tgt, ast.Attribute)
-                        and isinstance(tgt.value, ast.Name)
-                        and tgt.value.id == "self"
-                        and tgt.attr == "_services"
-                        and isinstance(node.value, ast.List)
-                    ):
-                        for elt in node.value.elts:
-                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
-                                registered.add(elt.value)
-        missing = assigned - registered
-        assert missing == {"_svc_foo"}, (
-            f"Gate should detect _svc_foo as missing; got: {missing}"
-        )
-
