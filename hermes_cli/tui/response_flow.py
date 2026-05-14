@@ -234,7 +234,7 @@ def _get_math_renderer() -> "MathRenderer":
 # §5.11.1 ANSI literal replacement
 # ---------------------------------------------------------------------------
 
-_LITERAL_ANSI_RE = re.compile(r"(?:\\x1b|\\033|\\u001b)\[[0-9;?]*[a-zA-Z]")
+_LITERAL_ANSI_RE = re.compile(r"(?:\\x1b|\\033|\\u001b|\\e)\[[0-9;?]*[a-zA-Z]")
 
 # ISPD-1: trailing isolated-emoji-grapheme(s) normaliser.
 # STR2-3: narrowed from blanket ☀-➿ (U+2600..U+27BF) which incorrectly matched
@@ -265,6 +265,11 @@ def _strip_stray_role_glyph_prefix(plain: str, rich_text: "Text") -> "tuple[str,
 
     Only strips when the remainder matches _SECTION_TITLE_RE (ALL-CAPS, ≥4 chars).
     Fast path: returns (plain, rich_text) unchanged when no match.
+
+    INVARIANT (STR3-14): m.end() is a codepoint index. plain and rich_text.plain
+    must share codepoint indexing — both are Python str / Rich Text, both indexed
+    by codepoint, so the offset aligns. Do NOT switch either to byte indexing
+    without revisiting this slice.
     """
     m = _STRAY_ROLE_GLYPH_RE.match(plain)
     if not m:
@@ -279,7 +284,9 @@ def _strip_stray_role_glyph_prefix(plain: str, rich_text: "Text") -> "tuple[str,
 def _replace_ansi_literals(text: str) -> str:
     """Replace literal \\x1b[...X strings with dim bracket notation [?...X]."""
     def _replace(m: re.Match) -> str:
-        seq = m.group(0)[4:]  # strip leading "\\x1b" — remaining is [...]X
+        # STR3-17: find the [ bracket regardless of prefix length (\e=2, \033=4, \x1b=4, =6).
+        bracket_pos = m.group(0).index("[")
+        seq = m.group(0)[bracket_pos:]  # remaining is [...]X
         return f"[?{seq}]"
     return _LITERAL_ANSI_RE.sub(_replace, text)
 
@@ -502,9 +509,9 @@ def _apply_cont_indent(line: str, indent: str, width: int = _LIST_WRAP_WIDTH) ->
     visual_line_len = cell_len(strip_ansi(line))
     if visual_line_len <= width:
         return line
-    # Pre-wrap: first line up to (width), rest at (width - len(indent))
+    # Pre-wrap: first line up to (width), rest at (width - cell_len(indent))
     first_width = width
-    rest_width = max(width - len(indent), 20)
+    rest_width = max(width - cell_len(indent), 20)  # STR3-15: cell_len not len()
     words = line.split(" ")
     out_lines: list[str] = []
     cur = ""
@@ -542,7 +549,7 @@ def _apply_cont_indent_ansi(line: str, indent: str, width: int = _LIST_WRAP_WIDT
     if visual_line_len <= width:
         return line
     first_width = width
-    rest_width = max(width - len(indent), 20)
+    rest_width = max(width - cell_len(indent), 20)  # STR3-15: cell_len not len()
     words = line.split(" ")
     out_lines: list[str] = []
     cur = ""
@@ -937,11 +944,13 @@ class ResponseFlowEngine:
         self._log_texts.append(rich_text)
         self._log_plains.append(plain)
         self._logical_index += 1
-        self._last_prose_idx = None  # cleared here; _write_prose sets it for non-blank prose
-        # STR2-13 / ILRING-1: mirror _commit_to_log_inline's ring append so both
-        # commit chokepoints update _dup_body_ring at the same logical point.
-        if len(plain) >= _DUP_BODY_MIN_LEN:
-            self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+        # STR3-2: previously set to None unconditionally, which silently disarmed NEP-3
+        # boundary dedup after every non-prose commit (footnote, math, rule, code-fence,
+        # cite-dim). Mirror _commit_to_log_inline:992 — point at the just-committed line.
+        self._last_prose_idx = self._logical_index - 1
+        # STR3-1: removed duplicate _dup_body_ring append. _guard_cumulative_prefix
+        # is the canonical ring-update chokepoint for the prose path; double-appending
+        # here halved effective ring capacity from 8 to 4.
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1472,11 +1481,11 @@ class ResponseFlowEngine:
                 )
         self._state = "NORMAL"
         self._active_block = None
-        # STR2-6: _prev_raw is cleared here so the blank-line gate for IN_INDENTED_CODE
-        # detection (which checks _prev_raw == "" to decide if the prior line was blank)
-        # sees a clean slate when NORMAL classification runs on the next line.
-        # This is NOT the _skip_next_prev_raw_update sentinel from the spec — the existing
-        # try/finally in process_line handles prev_raw ordering correctly.
+        # STR3-6: clear _prev_raw so the current-line IN_INDENTED_CODE blank-line gate
+        # in _dispatch_normal_state (which checks _prev_raw == "" to decide if the
+        # prior line was blank) sees a clean slate during state recovery. The clear is
+        # WITHIN-LINE only — process_line's try/finally re-assigns _prev_raw = raw at
+        # function exit, so the next line still sees its actual predecessor.
         self._prev_raw = ""
         return False  # caller falls through to NORMAL classification + prose
 

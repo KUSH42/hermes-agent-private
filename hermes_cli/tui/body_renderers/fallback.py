@@ -26,14 +26,19 @@ def _contains_ansi(s: str) -> bool:
     return bool(_ANSI_SEQ_RE.search(s))
 
 
-def _maybe_json_pretty(raw: str, colors: "SkinColors") -> "Syntax | None":
+def _maybe_json_pretty(raw: str, colors: "SkinColors") -> "Syntax | Text | None":
     from rich.syntax import Syntax
+    from rich.text import Text
     import json
     from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
     try:
         obj = json.loads(raw)
     except (json.JSONDecodeError, ValueError):  # il-ex-1-exempt: non-JSON input is expected; None signals "not parseable"
         return None
+    # STR3-10: a top-level JSON-encoded string is a common MCP escape-hatch — unwrap
+    # rather than displaying literal `\n` to the user.
+    if isinstance(obj, str):
+        return Text(obj)
     if not isinstance(obj, (dict, list)):
         return None
     obj = filter_result_dict(obj)

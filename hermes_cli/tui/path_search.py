@@ -209,6 +209,7 @@ class PathSearchProvider(Widget):
                             else:
                                 files.append(entry.name)
                         except OSError:  # il-ex-1-exempt: swallow
+                            _log.debug("path_search: entry stat failed in %s", dirpath, exc_info=True)
                             continue
                     # Deterministic order: alphabetical within each category.
                     dirs.sort()
@@ -218,4 +219,5 @@ class PathSearchProvider(Widget):
                         stack.append(os.path.join(dirpath, d))
                     yield dirpath, dirs, files
             except OSError:  # il-ex-1-exempt: swallow
+                _log.debug("path_search: scandir failed for %s", dirpath, exc_info=True)
                 continue
