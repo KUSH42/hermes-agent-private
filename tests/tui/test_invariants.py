@@ -4386,11 +4386,16 @@ class TestILFLASH1:
             func_src = ast.get_source_segment(src, node) or ""
             if "il-ring-exempt" in func_src:
                 continue  # exempted
-            # Check that _dup_body_ring.append appears in this method body
-            if "_dup_body_ring.append" not in func_src:
+            # Check that _dup_body_ring.append appears in this method body,
+            # OR that the method delegates to _record_committed_prose (STR4-1/2:
+            # the helper now owns the ring-append contract for all commit paths).
+            if (
+                "_dup_body_ring.append" not in func_src
+                and "_record_committed_prose" not in func_src
+            ):
                 violations.append(
                     f"response_flow.py::{node.name} — calls _log_plains.append "
-                    f"but does not call _dup_body_ring.append "
+                    f"but does not call _dup_body_ring.append or _record_committed_prose "
                     f"(ILRING-1; add ring append or '# il-ring-exempt: <reason>')"
                 )
 
@@ -4868,3 +4873,163 @@ class TestILTimer1Gate:
         bad.write_text("def f(app):\n    app.set_timer(1.0, cb)\n", encoding="utf-8")
         violations = self._check_file(bad)
         assert violations, "ILTIMER-1 gate should have flagged bare set_timer"
+
+
+# ---------------------------------------------------------------------------
+# ILSTREAM-1: _record_committed_prose chokepoint + ring mutation allowlist
+# ---------------------------------------------------------------------------
+
+class TestILSTREAM1:
+    """ILSTREAM-1 — prose-tracking state must be mutated only through approved paths.
+
+    Asserts:
+    A. _commit_to_log and _commit_to_log_inline each contain exactly one
+       self._record_committed_prose(...) call.
+    B. No function outside the allowlist mutates self._last_prose_idx
+       (Assign/AugAssign) or calls self._dup_body_ring.append/remove
+       without an il-stream-1-exempt tag.
+    """
+
+    _RF_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+
+    _ALLOWLIST = frozenset({
+        "_record_committed_prose",
+        "_apply_write_to_log",
+        "_guard_cumulative_prefix",
+        "_reset_log_state",
+        "__init__",
+        "_init_fields",
+    })
+
+    def _get_tree_and_lines(self):
+        src = self._RF_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(self._RF_PATH))
+        lines = src.splitlines()
+        return tree, lines, src
+
+    def _enclosing_fn(self, node: ast.AST, tree: ast.Module) -> "str | None":
+        """Return the enclosing FunctionDef name for a given node, using line ranges."""
+        target_line = getattr(node, "lineno", None)
+        if target_line is None:
+            return None
+        best: "tuple[int, str] | None" = None  # (fn_lineno, fn_name) — innermost
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            end = getattr(fn, "end_lineno", None)
+            if end is None:
+                continue
+            if fn.lineno <= target_line <= end:
+                if best is None or fn.lineno > best[0]:
+                    best = (fn.lineno, fn.name)
+        return best[1] if best else None
+
+    def test_record_committed_prose_called_in_both_chokepoints(self):
+        """_commit_to_log and _commit_to_log_inline each call _record_committed_prose once."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        chokepoints = ("_commit_to_log", "_commit_to_log_inline")
+        for cp_name in chokepoints:
+            # Find the FunctionDef node
+            fn_node = None
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name == cp_name:
+                    fn_node = node
+                    break
+            assert fn_node is not None, f"{cp_name} not found in response_flow.py"
+
+            # Count self._record_committed_prose(...) calls inside this function
+            calls = []
+            for node in ast.walk(fn_node):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and func.attr == "_record_committed_prose"
+                    and isinstance(func.value, ast.Name)
+                    and func.value.id == "self"
+                ):
+                    calls.append(node)
+            assert len(calls) == 1, (
+                f"ILSTREAM-1: {cp_name} must contain exactly 1 self._record_committed_prose(...) "
+                f"call; found {len(calls)}"
+            )
+
+    def test_no_unauthorised_last_prose_idx_mutation(self):
+        """No function outside the allowlist assigns self._last_prose_idx without exempt tag."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        violations = []
+        for node in ast.walk(tree):
+            # Look for Assign nodes targeting self._last_prose_idx
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if _is_self_attr(target, "_last_prose_idx"):
+                        lineno = node.lineno
+                        line_text = lines[lineno - 1] if lineno <= len(lines) else ""
+                        if "il-stream-1-exempt" in line_text:
+                            continue
+                        enclosing = self._enclosing_fn(node, tree)
+                        if enclosing not in self._ALLOWLIST:
+                            violations.append(
+                                f"L{lineno}: self._last_prose_idx assigned in '{enclosing}' "
+                                f"without il-stream-1-exempt tag"
+                            )
+            elif isinstance(node, ast.AugAssign):
+                if _is_self_attr(node.target, "_last_prose_idx"):
+                    lineno = node.lineno
+                    line_text = lines[lineno - 1] if lineno <= len(lines) else ""
+                    if "il-stream-1-exempt" in line_text:
+                        continue
+                    enclosing = self._enclosing_fn(node, tree)
+                    if enclosing not in self._ALLOWLIST:
+                        violations.append(
+                            f"L{lineno}: self._last_prose_idx augassigned in '{enclosing}' "
+                            f"without il-stream-1-exempt tag"
+                        )
+
+        assert not violations, (
+            "ILSTREAM-1: unauthorised _last_prose_idx mutations:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_no_unauthorised_dup_body_ring_mutation(self):
+        """No function outside the allowlist calls _dup_body_ring.append/remove without exempt tag."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            if func.attr not in ("append", "remove"):
+                continue
+            # Check if the object is self._dup_body_ring
+            if not _is_self_attr(func.value, "_dup_body_ring"):
+                continue
+            lineno = node.lineno
+            line_text = lines[lineno - 1] if lineno <= len(lines) else ""
+            if "il-stream-1-exempt" in line_text:
+                continue
+            enclosing = self._enclosing_fn(node, tree)
+            if enclosing not in self._ALLOWLIST:
+                violations.append(
+                    f"L{lineno}: self._dup_body_ring.{func.attr}(...) in '{enclosing}' "
+                    f"without il-stream-1-exempt tag"
+                )
+
+        assert not violations, (
+            "ILSTREAM-1: unauthorised _dup_body_ring mutations:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_at_least_one_exempt_tag_present(self):
+        """At least one il-stream-1-exempt tag exists in response_flow.py."""
+        src = self._RF_PATH.read_text(encoding="utf-8")
+        assert "il-stream-1-exempt:" in src, (
+            "ILSTREAM-1: no il-stream-1-exempt tag found in response_flow.py; "
+            "the approved bypass paths (STR4-3, SCP-2) must be tagged"
+        )

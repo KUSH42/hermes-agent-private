@@ -65,6 +65,14 @@ _SUB_SINGLE = re.compile(r"_([^\\])")   # STR3-16: same fix on subscript side
 _MATHBF_RE  = re.compile(r"\\mathbf\{([^{}]+)\}")
 _MATHIT_RE  = re.compile(r"\\mathit\{([^{}]+)\}")
 
+# STR4-15: _apply_inline_math re-checks `"$" not in line` between the
+# double-$ and single-$ passes. That invariant holds only if no symbol
+# replacement re-introduces $. Assert at module load.
+assert not any("$" in v for v in _SYMBOL_TABLE.values()), (
+    "_SYMBOL_TABLE values must not contain '$' — would break "
+    "_apply_inline_math two-pass invariant"
+)
+
 # STR3-7: precompute longest-first key order once; re-sorting per call is wasted work.
 _SYMBOL_KEYS_DESC: tuple[str, ...] = tuple(sorted(_SYMBOL_TABLE, key=len, reverse=True))
 

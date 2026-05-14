@@ -38,7 +38,10 @@ def _maybe_json_pretty(raw: str, colors: "SkinColors") -> "Syntax | Text | None"
     # STR3-10: a top-level JSON-encoded string is a common MCP escape-hatch — unwrap
     # rather than displaying literal `\n` to the user.
     if isinstance(obj, str):
-        return Text(obj)
+        # STR4-8: JSON-decoded string may contain real ANSI bytes (`\x1b[31m...`
+        # in the encoded form). Use Text.from_ansi so escapes render as
+        # style spans, not literal glyphs.
+        return Text.from_ansi(obj)
     if not isinstance(obj, (dict, list)):
         return None
     obj = filter_result_dict(obj)
