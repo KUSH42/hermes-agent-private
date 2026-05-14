@@ -11,7 +11,7 @@ colors:
   success: '#4caf50'
   warning: '#ffa726'
   error: '#ef5350'
-  muted: '#555555'
+  muted: '#858585'
   border: '#333333'
   selection: '#153C73'
   glass-tint: '#1E1E1E'
@@ -214,6 +214,7 @@ x-hermes:
     nameplate-idle-color: '#1E4A6E'
     nameplate-active-color: '#7FD8FF'
     nameplate-decrypt-color: '#26C6DA'
+    shimmer-dim: '#153c73'
     spinner-shimmer-dim: '#153c73'
     spinner-shimmer-peak: '#eaf7ff'
     attachment-chip-fg: '{colors.ui-accent}'
@@ -239,6 +240,7 @@ x-hermes:
     sub-agent-border: '#666666'
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
+    tool-unknown-accent: '#888888'
 ---
 
 # Poseidon

@@ -971,18 +971,14 @@ class HermesApp(App):
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
         if is_truthy_env("HERMES_REDUCED_MOTION"):
-            self.add_class("reduced-motion")
+            # SKN2-13: all reduced-motion state flows through set_reduced_motion (single chokepoint)
             self._svc_motion.set_reduced_motion(True)
-            from hermes_cli.tui.messages import ReducedMotionChanged
-            self.post_message(ReducedMotionChanged(enabled=True))
         # G-1: also read tui.reduced_motion from config file
         try:
             from hermes_cli.config import read_raw_config
             if read_raw_config().get("tui", {}).get("reduced_motion"):
-                self.add_class("reduced-motion")
+                # SKN2-13: single chokepoint — CSS class + ReducedMotionChanged posted inside
                 self._svc_motion.set_reduced_motion(True)
-                from hermes_cli.tui.messages import ReducedMotionChanged
-                self.post_message(ReducedMotionChanged(enabled=True))
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
@@ -2475,10 +2471,10 @@ class HermesApp(App):
         if tm is not None:
             overrides = tm.css_variables
         else:
-            from hermes_cli.tui.theme_manager import _defaults_as_strs
+            from hermes_cli.tui.theme_manager import _defaults_as_strs, is_runtime_css_var
             # Exclude glyph variables: Nerd Font chars crash the CSS tokenizer.
             overrides = {k: v for k, v in _defaults_as_strs().items()
-                         if not k.startswith("tool-glyph-")}
+                         if not is_runtime_css_var(k)}
         return {**base, **overrides}
 
     def _flash_hint(

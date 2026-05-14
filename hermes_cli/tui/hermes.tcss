@@ -71,15 +71,8 @@ $text-muted-dim: #3A3A3A;
 /* SC-4: focused tool-block gutter (default mirrors $accent-interactive) */
 /* @skin-optional */
 $tool-header-gutter-color: #00bcd4;
-/* DEPRECATED: remove in next release — use $tool-tier-{file,exec,query,agent}-accent */
-$tool-tier-read-accent:     $tool-tier-file-accent;
-$tool-tier-write-accent:    $tool-tier-file-accent;
-$tool-tier-search-accent:   $tool-tier-query-accent;
-$tool-tier-shell-accent:    $tool-tier-exec-accent;
-$tool-tier-browse-accent:   $tool-tier-query-accent;
-$tool-tier-thinking-accent: $tool-tier-agent-accent;
-$reasoning-accent:          $tool-tier-agent-accent;
-$tool-tier-tooling-accent:  $tool-tier-agent-accent;
+/* SKN2-6: deprecated tool-tier aliases removed from TCSS; now live in COMPONENT_VAR_DEFAULTS only */
+$reasoning-accent: #CE93D8;
 /* User message rail accent — used by UserMessagePanel border-left vkey; skins override */
 /* @skin-required */
 $user-accent: #D4A017;
@@ -123,14 +116,14 @@ $rule-settled-color: #4a7aaa;
 $primary-darken-3: #4a7aaa;
 $brand-glyph-color: #FFD700;
 $status-error-color: #ef5350;
-$status-running-color: $accent;
+$status-running-color: #FFBF00;
 $status-warn-color: #FFA726;
 $status-context-color: #5f87d7;
 $running-indicator-hi-color: #FFA726;
 $shimmer-dim: #555555;
 /* DEPRECATED: remove in next release */
-$running-indicator-dim-color: $shimmer-dim;
-$spinner-shimmer-dim: $shimmer-dim;
+$running-indicator-dim-color: #6e6e6e;
+$spinner-shimmer-dim: #555555;
 $spinner-shimmer-peak: #d8d8d8;
 $thinking-spinner-dim: #4a4a4a;
 $thinking-spinner-peak: #d8d8d8;
@@ -149,17 +142,33 @@ $rule-accent-color: #FFD700;
 $rule-accent-dim-color: #B8860B;
 $tool-tier-mcp-accent: #9b59b6;
 /* @skin-optional */
-$tooltip-bg: $panel;
+$tooltip-bg: #242F38;
 /* @skin-optional */
-$tooltip-fg: $text;
+$tooltip-fg: #cccccc;
 /* @skin-optional */
-$tooltip-border: $panel-lighten-2;
+$tooltip-border: #45505A;
 /* @skin-optional */
 $fps-hud-fg: #d8d8d8;
 /* @skin-optional */
 $fps-hud-fg-dim: #888888;
 /* @skin-optional */
 $yolo-fg: #000000;
+/* SKN2-3: attachment chip skin tokens (consumed via widget DEFAULT_CSS) */
+/* @skin-optional */
+$attachment-chip-fg: #a0a0a0;
+/* @skin-optional */
+$attachment-chip-bg: #1e1e2e;
+/* @skin-optional */
+$attachment-chip-shimmer-dim: #6e6e6e;
+/* @skin-optional */
+$attachment-chip-shimmer-peak: #cccccc;
+/* @skin-optional */
+$attachment-chip-remove-fg: #ef5350;
+/* SKN2-3: plan panel widget colors (consumed via widget DEFAULT_CSS) */
+/* @skin-optional */
+$plan-now-fg: #ffb454;
+/* @skin-optional */
+$plan-pending-fg: #888888;
 
 /* --- Python-only component vars (no $var: declaration by design) ---
  * These are injected at runtime by ThemeManager.css_variables() but are

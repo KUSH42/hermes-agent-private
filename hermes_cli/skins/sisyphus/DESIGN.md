@@ -11,7 +11,7 @@ colors:
   success: '#919191'
   warning: '#B7B7B7'
   error: '#E7E7E7'
-  muted: '#656565'
+  muted: '#858585'
   border: '#4A4A4A'
   selection: '#3A3A3A'
   glass-tint: '#1E1E1E'
@@ -217,6 +217,7 @@ x-hermes:
     nameplate-idle-color: '#4A4A4A'
     nameplate-active-color: '#E7E7E7'
     nameplate-decrypt-color: '#919191'
+    shimmer-dim: '#4a4a4a'
     spinner-shimmer-dim: '#4a4a4a'
     spinner-shimmer-peak: '#f5f5f5'
     attachment-chip-fg: '{colors.ui-accent}'
@@ -242,6 +243,7 @@ x-hermes:
     sub-agent-border: '#666666'
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
+    tool-unknown-accent: '#888888'
 ---
 
 # Sisyphus

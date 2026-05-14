@@ -73,14 +73,22 @@ def _expand_short_hex(h: str) -> str:
 @functools.lru_cache(maxsize=64)
 def _rich_to_hex(value: str) -> str:
     # SKN4-14: cached to avoid ~30 parses/sec at 15fps for pathological skins.
-    # Cache is registered as a skin consumer in animation._register_animation_skin_consumers
-    # so skin swaps invalidate it.
+    # Cache is invalidated on skin swap via _clear_rich_to_hex_cached (SKN2-9).
     try:
         from rich.color import Color as RichColor
         triplet = RichColor.parse(value).get_truecolor()
         return f"#{triplet.red:02x}{triplet.green:02x}{triplet.blue:02x}"
     except Exception:  # il-ex-1-exempt: rich colour parse failed — fall back to default cyan
         return _DRAWBRAILLE_FALLBACK
+
+
+def _clear_rich_to_hex_cached() -> None:
+    """SKN2-9: invalidation hook for _rich_to_hex lru_cache on skin reload.
+
+    Named wrapper (not a lambda) so the identity is stable for the skin consumer
+    registry dedup guard. Registered via register_skin_consumer in animation.py.
+    """
+    _rich_to_hex.cache_clear()
 
 
 def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:

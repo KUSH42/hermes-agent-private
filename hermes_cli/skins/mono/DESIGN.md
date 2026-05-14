@@ -11,7 +11,7 @@ colors:
   success: '#888888'
   warning: '#999999'
   error: '#cccccc'
-  muted: '#555555'
+  muted: '#858585'
   border: '#555555'
   selection: '#3A3A3A'
   glass-tint: '#1E1E1E'
@@ -184,6 +184,7 @@ x-hermes:
     nameplate-idle-color: '#444444'
     nameplate-active-color: '#dddddd'
     nameplate-decrypt-color: '#888888'
+    shimmer-dim: '#444444'
     spinner-shimmer-dim: '#444444'
     spinner-shimmer-peak: '#c9d1d9'
     attachment-chip-fg: '{colors.ui-accent}'
@@ -209,6 +210,7 @@ x-hermes:
     sub-agent-border: '#666666'
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
+    tool-unknown-accent: '#888888'
 ---
 
 # Mono

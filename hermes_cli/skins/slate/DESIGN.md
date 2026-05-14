@@ -11,7 +11,7 @@ colors:
   success: '#63D0A6'
   warning: '#e6a855'
   error: '#F7A072'
-  muted: '#555555'
+  muted: '#858585'
   border: '#4b5563'
   selection: '#2d3748'
   glass-tint: '#1E1E1E'
@@ -182,6 +182,7 @@ x-hermes:
     nameplate-idle-color: '#4b5563'
     nameplate-active-color: '#7eb8f6'
     nameplate-decrypt-color: '#63D0A6'
+    shimmer-dim: '#4b5563'
     spinner-shimmer-dim: '#4b5563'
     spinner-shimmer-peak: '#c9d1d9'
     attachment-chip-fg: '{colors.ui-accent}'
@@ -207,6 +208,7 @@ x-hermes:
     sub-agent-border: '#666666'
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
+    tool-unknown-accent: '#888888'
 ---
 
 # Slate

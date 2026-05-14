@@ -440,15 +440,16 @@ class CommandsService(AppService):
                 return
             current = app.has_class("reduced-motion")
             enable = (not current) if target == "toggle" else (target == "on")
-            if enable:
-                app.add_class("reduced-motion")
-            else:
-                app.remove_class("reduced-motion")
+            # SKN2-13: route through set_reduced_motion (single chokepoint for CSS class + message)
             motion = getattr(app, "motion", None)
             if motion is not None:
                 motion.set_reduced_motion(enable)
-            from hermes_cli.tui.messages import ReducedMotionChanged
-            app.post_message(ReducedMotionChanged(enabled=enable))
+            else:
+                # Fallback when motion service unavailable (should not happen in production)
+                if enable:
+                    app.add_class("reduced-motion")
+                else:
+                    app.remove_class("reduced-motion")
             app._flash_hint(f"Reduced motion {'on' if enable else 'off'}", 1.5)
             return
 

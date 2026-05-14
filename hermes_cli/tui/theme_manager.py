@@ -127,6 +127,15 @@ def _default_of(x: "str | VarSpec") -> str:
     return x if isinstance(x, str) else x.default
 
 
+def is_runtime_css_var(name: str) -> bool:
+    """Return True if name is a runtime-only CSS variable (excluded from CSS tokenizer).
+
+    SKN2-14: single source of truth for the tool-glyph- exclusion predicate,
+    used in both ThemeManager.css_variables and HermesApp.get_css_variables.
+    """
+    return name.startswith("tool-glyph-")
+
+
 def _defaults_as_strs() -> dict[str, str]:
     """Return COMPONENT_VAR_DEFAULTS with all values coerced to strings."""
     return {k: _default_of(v) for k, v in COMPONENT_VAR_DEFAULTS.items()}
@@ -146,6 +155,15 @@ def _validate_hex(path: str, value: Any) -> str:
     if not isinstance(value, str) or not _HEX_RE.match(value):
         raise SkinValidationError(
             f"{path}: expected #RRGGBB or #RRGGBBAA hex color, got {value!r}"
+        )
+    # SKN2-12: warn on 8-digit hex (alpha channel) — alpha is silently stripped
+    # by the drawbraille pipeline; authors likely intended a 6-digit value.
+    if len(value) == 9:
+        warnings.warn(
+            f"{path}: 8-digit hex {value!r} has alpha channel — alpha is silently "
+            f"stripped at render time; use a 6-digit hex instead.",
+            UserWarning,
+            stacklevel=3,
         )
     return value
 
@@ -190,7 +208,7 @@ def validate_skin_payload(
         raise SkinValidationError(
             f"{source}.component_vars: must be a mapping, got {type(cv).__name__}"
         )
-    _GLYPH_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+    _GLYPH_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6,8}$")  # SKN2-15: reject 3/4-char shorthand
     for name, value in cv.items():
         if name in _NON_HEX_COMPONENT_VARS:
             expected_ctor = _NON_HEX_TYPES.get(name, str)
@@ -349,8 +367,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # Spinner shimmer colors — F1: skinnable so light-bg skins stay readable
     "spinner-shimmer-dim":  "#555555",  # DEPRECATED: use shimmer-dim
     "spinner-shimmer-peak": "#d8d8d8",
-    # TOK-11: running indicator dim color deprecated alias
-    "running-indicator-dim-color": "#555555",  # DEPRECATED: use shimmer-dim
     # ThinkingWidget braille-surface gradient colors
     "thinking-spinner-dim": VarSpec(
         "#4a4a4a",
@@ -410,6 +426,17 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "tool-tier-exec-accent":    "#81C784",   # exec/shell tier accent
     "tool-tier-query-accent":    "#64B5F6",  # query/browse/search tier accent
     "tool-tier-agent-accent":    "#CE93D8",  # agent/reasoning/sub-agent tier accent
+    # SKN2-2: 7× deprecated tool-tier aliases — resolved to canonical tier values
+    # (matches hermes.tcss DEPRECATED alias declarations L75-82)
+    "tool-tier-read-accent":    "#4DB6AC",   # → tool-tier-file-accent
+    "tool-tier-write-accent":   "#4DB6AC",   # → tool-tier-file-accent
+    "tool-tier-search-accent":  "#64B5F6",   # → tool-tier-query-accent
+    "tool-tier-shell-accent":   "#81C784",   # → tool-tier-exec-accent
+    "tool-tier-browse-accent":  "#64B5F6",   # → tool-tier-query-accent
+    "tool-tier-thinking-accent": "#CE93D8",  # → tool-tier-agent-accent
+    "tool-tier-tooling-accent": "#CE93D8",   # → tool-tier-agent-accent
+    # reasoning-accent — alias to tool-tier-agent-accent value
+    "reasoning-accent":         "#CE93D8",   # → tool-tier-agent-accent
     # DEPRECATED: aliases for old 8-key names — resolved at runtime via TCSS cascade
     "tool-tier-mcp-accent":     "#9b59b6",   # MCP-specific accent (non-tier, kept for compat)
     # User message rail accent — used by UserMessagePanel border-left vkey.
@@ -418,6 +445,24 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # SubAgentBody left border — distinct from pane-border (#333333); brighter
     # so sub-agent nesting is visible against dark bg.
     "sub-agent-border":          "#666666",
+    # SKN2-2: FPS HUD foreground colors (from hermes.tcss ~L158-160)
+    "fps-hud-fg":                "#d8d8d8",
+    "fps-hud-fg-dim":            "#888888",
+    # SKN2-2: yolo mode foreground (from hermes.tcss ~L162)
+    "yolo-fg":                   "#000000",
+    # SKN2-2: tooltip colors (defaults match Textual dark theme $panel / $text / $panel-lighten-2)
+    "tooltip-bg":                "#242F38",
+    "tooltip-fg":                "#cccccc",
+    "tooltip-border":            "#45505A",
+    # SKN2-3: attachment chip skin tokens (from status_bar._ATTACHMENT_CSS_DEFAULTS)
+    "attachment-chip-fg":        "#a0a0a0",
+    "attachment-chip-bg":        "#1e1e2e",
+    "attachment-chip-shimmer-dim":  "#6e6e6e",
+    "attachment-chip-shimmer-peak": "#cccccc",
+    "attachment-chip-remove-fg": "#ef5350",
+    # SKN2-3: plan panel colors (from plan_panel._NowSection / _NextSection DEFAULT_CSS)
+    "plan-now-fg":               "#ffb454",
+    "plan-pending-fg":           "#888888",
 }
 
 
@@ -461,6 +506,8 @@ class ThemeManager:
         self._css_vars: dict[str, str] = {}
         # Component-part vars (cursor-color, etc.) merged on top
         self._component_vars: dict[str, str] = _defaults_as_strs()
+        # SKN2-11: lock guarding _component_vars — watcher thread reads it concurrently
+        self._component_vars_lock: threading.Lock = threading.Lock()
         # Hot-reload tracking
         self._source_path: Path | None = None
         self._source_mtime_ns: int = 0
@@ -811,7 +858,7 @@ class ThemeManager:
         merged = {**self._css_vars, **self._component_vars}
         # Exclude glyph variables: they contain Nerd Font Unicode characters that
         # Textual's CSS tokenizer cannot parse as CSS variable values.
-        merged = {k: v for k, v in merged.items() if not k.startswith("tool-glyph-")}
+        merged = {k: v for k, v in merged.items() if not is_runtime_css_var(k)}
         if __debug__:
             for k, v in merged.items():
                 if isinstance(v, (dict, list, set, VarSpec)):
@@ -833,7 +880,9 @@ class ThemeManager:
         would overwrite the preview value immediately.
         """
         self._css_vars.update(overrides.get("vars", {}))
-        self._component_vars.update(overrides.get("component_vars", {}))
+        # SKN2-11: lock _component_vars access — watcher thread reads the same dict
+        with self._component_vars_lock:
+            self._component_vars.update(overrides.get("component_vars", {}))
 
     def _load_path(self, path: Path) -> None:
         # DM-H: when given a skin directory, watch <dir>/DESIGN.md only.

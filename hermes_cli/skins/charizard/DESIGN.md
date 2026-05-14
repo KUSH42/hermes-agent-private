@@ -11,7 +11,7 @@ colors:
   success: '#4caf50'
   warning: '#ffa726'
   error: '#ef5350'
-  muted: '#555555'
+  muted: '#858585'
   border: '#333333'
   selection: '#3A5A8C'
   glass-tint: '#1E1E1E'
@@ -214,6 +214,7 @@ x-hermes:
     nameplate-idle-color: '#5A2A14'
     nameplate-active-color: '#F29C38'
     nameplate-decrypt-color: '#FFD54F'
+    shimmer-dim: '#7a3511'
     spinner-shimmer-dim: '#7a3511'
     spinner-shimmer-peak: '#fff0d4'
     attachment-chip-fg: '{colors.ui-accent}'
@@ -239,6 +240,7 @@ x-hermes:
     sub-agent-border: '#666666'
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
+    tool-unknown-accent: '#888888'
 ---
 
 # Charizard

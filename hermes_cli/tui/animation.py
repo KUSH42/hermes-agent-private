@@ -152,11 +152,13 @@ def _clear_sine_table_cached() -> None:
 
 def _register_animation_skin_consumers() -> None:
     from hermes_cli.tui.services.theme import register_skin_consumer
+    from hermes_cli.tui.color_utils import _clear_rich_to_hex_cached
     # Named module-level wrappers: stable identity for dedup guard; late-binding
     # so patch.object on cache_clear is respected by tests (SKN2 test compat).
     register_skin_consumer(_clear_rgb_cached)
     register_skin_consumer(_clear_sine_table_cached)
     register_skin_consumer(_warned_sine_periods.clear)   # SKN3-9
+    register_skin_consumer(_clear_rich_to_hex_cached)   # SKN2-9
 
 
 # Registration deferred to first ThemeService construction; see services/theme.py:__init__.

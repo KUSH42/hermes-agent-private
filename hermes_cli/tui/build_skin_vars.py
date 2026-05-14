@@ -569,6 +569,15 @@ _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "completion-empty-bg",      # consumed via Python css.get() only
     "user-echo-bullet-color",   # consumed via Python css.get() only
     "drawbraille-fg",           # SKN2-11: injected at runtime; no $var: declaration in hermes.tcss
+    # SKN2-6: deprecated tool-tier aliases removed from TCSS (SKN2-6), live in
+    # COMPONENT_VAR_DEFAULTS only for backwards-compat runtime resolution
+    "tool-tier-read-accent",
+    "tool-tier-write-accent",
+    "tool-tier-search-accent",
+    "tool-tier-shell-accent",
+    "tool-tier-browse-accent",
+    "tool-tier-thinking-accent",
+    "tool-tier-tooling-accent",
 })
 
 # TCSS $var declarations that intentionally have no Python default in
@@ -632,9 +641,11 @@ def _check_design_md_drift() -> list[str]:
 
     Returns a list of drift descriptions, or [] if everything is in sync.
     """
-    from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _defaults
+    from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _defaults, _NON_HEX_COMPONENT_VARS as _non_hex
     drifts: list[str] = []
-    known = set(_defaults.keys())
+    # SKN2-Drift-Gate: union with _NON_HEX_COMPONENT_VARS so syntax-theme/syntax-scheme
+    # (valid non-hex skin keys) don't get falsely flagged
+    known = set(_defaults.keys()) | _non_hex
     bundled_root = Path(__file__).resolve().parent.parent / "skins"
     if not bundled_root.is_dir():
         return drifts

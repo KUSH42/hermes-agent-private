@@ -77,8 +77,25 @@ class MotionService(AppService):
         return self.should_animate(ch, tier)
 
     def set_reduced_motion(self, enabled: bool) -> None:
-        """Sync the reduced-motion flag. Call from app.py when the CSS class changes."""
+        """SKN2-13: single chokepoint for reduced-motion state.
+
+        Syncs the internal flag, toggles the CSS class on the app, and posts
+        ReducedMotionChanged. All callers must go through here — do NOT call
+        app.add_class/remove_class("reduced-motion") directly elsewhere.
+        """
         self._reduced_motion = enabled
+        try:
+            if enabled:
+                self.app.add_class("reduced-motion")
+            else:
+                self.app.remove_class("reduced-motion")
+        except Exception:  # il-ex-1-exempt: swallow — app may not be mounted yet
+            pass
+        try:
+            from hermes_cli.tui.messages import ReducedMotionChanged
+            self.app.post_message(ReducedMotionChanged(enabled=enabled))
+        except Exception:  # il-ex-1-exempt: swallow — message bus may not be running
+            pass
 
     def set_budget(self, n: int) -> None:
         """Set the max concurrent non-ESSENTIAL channels. Clamps to [1, 10]."""
