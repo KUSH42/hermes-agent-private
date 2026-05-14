@@ -83,13 +83,12 @@ def run_sdf_splash(cfg: object) -> None:
     )
     engine._baker = baker  # inject pre-baked baker (ready already set)
 
-    # Hide cursor, clear screen
-    sys.stdout.write("\x1b[?25l\x1b[2J\x1b[H")
-    sys.stdout.flush()
-
     deadline = time.monotonic() + total_duration_s
     last = time.monotonic()
     try:
+        # SKN4-3: hide-cursor write moved inside try so the finally always restores it.
+        sys.stdout.write("\x1b[?25l\x1b[2J\x1b[H")
+        sys.stdout.flush()
         while time.monotonic() < deadline:
             now = time.monotonic()
             dt_ms = (now - last) * 1000.0

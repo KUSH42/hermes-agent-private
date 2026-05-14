@@ -403,6 +403,14 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
 
     has_colors_override = _apply_effect_params(effect_name, effect, color_cls, params)
 
+    # SKN4-5: read _frame_rate from params, symmetrising with iter_frames path.
+    _tc_fr = 0
+    if params is not None:
+        try:
+            _tc_fr = int(params.get("_frame_rate", 0))
+        except (TypeError, ValueError):
+            _tc_fr = 0
+
     # Skin-aware gradient — applied to effects that support final_gradient_stops
     # Skip if colors were explicitly overridden via config params
     try:
@@ -420,7 +428,8 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
                 effect.effect_config.final_gradient_stops = tuple(color_cls(c) for c in gradient)
         tc = getattr(effect, "terminal_config", None)
         if tc:
-            tc.frame_rate = 0  # disable TTE's internal sleep; producer in cli.py paces via deadline loop
+            # _frame_rate>0 honours configured cadence; =0 disables TTE's internal sleep (producer paces)
+            tc.frame_rate = max(0, _tc_fr)
     except Exception:
         # skin failure is non-fatal; default TTE colours apply
         # Skin regression most likely; see feedback_skin_design_md_overrides_tcss.md

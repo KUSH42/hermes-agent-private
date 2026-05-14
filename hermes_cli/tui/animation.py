@@ -140,8 +140,16 @@ def _get_sine_table_cached(period: int) -> tuple[float, ...]:
 # SKN3-STRUCT: register caches with the skin consumer registry so an interactive
 # skin swap clears them in one place.  Lazy import to avoid services/theme.py
 # being imported at TUI module-load time (it depends on the App).
+# SKN4-8: tests MUST patch _clear_rgb_cached / _clear_sine_table_cached
+# (the wrappers), not _rgb_cached / _get_sine_table_cached themselves.
+# Patching the cached function replaces the late-bound name, so the
+# wrapper's .cache_clear() lands on the patch instead of the real cache,
+# leaking cache state across tests.
 def _clear_rgb_cached() -> None:
-    """Wrapper so _rgb_cached.cache_clear() is looked up at call time (patch-safe)."""
+    """Late-binding so _rgb_cached.cache_clear() is looked up at call time (patch-safe).
+
+    See SKN4-8: patch _clear_rgb_cached itself, never _rgb_cached.
+    """
     _rgb_cached.cache_clear()
 
 
@@ -157,9 +165,19 @@ def _register_animation_skin_consumers() -> None:
     register_skin_consumer(_clear_rgb_cached)
     register_skin_consumer(_clear_sine_table_cached)
     register_skin_consumer(_warned_sine_periods.clear)   # SKN3-9
+    # SKN4-14: _rich_to_hex is now cached; register its cache_clear as a consumer.
+    from hermes_cli.tui import color_utils as _color_utils
+    register_skin_consumer(_color_utils._rich_to_hex.cache_clear)
 
 
-# Registration deferred to first ThemeService construction; see services/theme.py:__init__.
+# SKN3-STRUCT: register at module load.  services.theme.register_skin_consumer
+# is a leaf function (no app dependency) so circularity is not a concern.
+try:
+    _register_animation_skin_consumers()
+except Exception:
+    # If services.theme is mid-import (genuine circular case), fall
+    # back to lazy registration on first ThemeService construction.
+    pass
 
 
 # ---------------------------------------------------------------------------

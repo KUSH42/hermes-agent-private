@@ -5033,3 +5033,156 @@ class TestILSTREAM1:
             "ILSTREAM-1: no il-stream-1-exempt tag found in response_flow.py; "
             "the approved bypass paths (STR4-3, SCP-2) must be tagged"
         )
+
+# ---------------------------------------------------------------------------
+# ILSKIN-1 — every tm.apply() followed by skin-consumer walk
+# ---------------------------------------------------------------------------
+
+class TestILSKIN1:
+    """ILSKIN-1: every tm.apply() call must be followed by a skin-consumer walk.
+
+    Scans services/theme.py, theme_manager.py, and files that import them.
+    Nested classes are out of scope; only top-level FunctionDef bodies are checked.
+    """
+
+    _WALK_NAMES = frozenset({
+        "refresh_skin_consumers",
+        "_refresh_runtime_skin_consumers",
+        "_do_refresh_runtime_skin_consumers",
+    })
+    _TUI_ROOT = pathlib.Path(__file__).parents[2] / "hermes_cli" / "tui"
+
+    def _scan_files(self) -> list[pathlib.Path]:
+        """Return files that either ARE the target files or import theme_manager/services.theme."""
+        targets = [
+            self._TUI_ROOT / "services" / "theme.py",
+            self._TUI_ROOT / "theme_manager.py",
+        ]
+        result = list(targets)
+        import re as _re
+        pattern = _re.compile(
+            r"from hermes_cli\.tui\.theme_manager|from hermes_cli\.tui\.services\.theme import"
+        )
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if py_file in result:
+                continue
+            if "__pycache__" in str(py_file):
+                continue
+            try:
+                src = py_file.read_text(encoding="utf-8")
+            except Exception:
+                continue
+            if pattern.search(src):
+                result.append(py_file)
+        return result
+
+    def _is_apply_call(self, stmt: ast.AST) -> bool:
+        """Return True if stmt is an expression calling <anything>.apply()."""
+        if not isinstance(stmt, ast.Expr):
+            return False
+        call = stmt.value
+        if not isinstance(call, ast.Call):
+            return False
+        func = call.func
+        return isinstance(func, ast.Attribute) and func.attr == "apply"
+
+    def _next_stmt_calls_walk(self, body: list[ast.AST], idx: int) -> bool:
+        """Return True if any statement after idx (in same body) calls a walk name."""
+        for stmt in body[idx + 1:]:
+            # Allow: bare call to refresh_skin_consumers() or self._refresh_*
+            if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+                call = stmt.value
+                fn = call.func
+                if isinstance(fn, ast.Name) and fn.id in self._WALK_NAMES:
+                    return True
+                if isinstance(fn, ast.Attribute) and fn.attr in self._WALK_NAMES:
+                    return True
+            # Return without walk — violation if we reach here without finding one
+            if isinstance(stmt, ast.Return):
+                return False
+        return False
+
+    def _has_exempt_tag(self, path: pathlib.Path, stmt: ast.AST) -> bool:
+        try:
+            src_lines = path.read_text(encoding="utf-8").splitlines()
+            line = src_lines[stmt.lineno - 1] if stmt.lineno <= len(src_lines) else ""
+            return "il-skin-1-exempt" in line
+        except Exception:
+            return False
+
+    def test_every_apply_followed_by_walk(self):
+        """ILSKIN-1: every tm.apply() call is followed by a skin-consumer walk."""
+        violations = []
+        for path in self._scan_files():
+            try:
+                src = path.read_text(encoding="utf-8")
+                tree = ast.parse(src)
+            except Exception:
+                continue
+            # Only scan top-level FunctionDef and ClassDef.method bodies
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.FunctionDef):
+                    continue
+                body = node.body
+                for i, stmt in enumerate(body):
+                    if not self._is_apply_call(stmt):
+                        continue
+                    if self._has_exempt_tag(path, stmt):
+                        continue
+                    if not self._next_stmt_calls_walk(body, i):
+                        try:
+                            rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
+                        except ValueError:
+                            rel = str(path)
+                        violations.append(
+                            f"ILSKIN-1 violation: {rel}:{stmt.lineno} tm.apply() "
+                            "without subsequent skin-consumer walk"
+                        )
+        assert not violations, "\n".join(violations)
+
+
+# ---------------------------------------------------------------------------
+# TestSKN4_8 invariant gate — no direct patch.object on lru-cached funcs
+# ---------------------------------------------------------------------------
+
+class TestSKN4_8InvariantGate:
+    """ILSKIN-1 companion: no test may patch _rgb_cached or _get_sine_table_cached directly."""
+
+    _TUI_TESTS = pathlib.Path(__file__).parent
+
+    def _scan_for_forbidden_patch(self, src: str) -> list[str]:
+        """Return list of violation descriptions in src."""
+        forbidden = ("_rgb_cached", "_get_sine_table_cached")
+        hits = []
+        for name in forbidden:
+            if f'"{name}"' not in src and f"'{name}'" not in src:
+                continue
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                if not (isinstance(func, ast.Attribute) and func.attr == "object"):
+                    continue
+                if len(node.args) >= 2 and isinstance(node.args[1], ast.Constant):
+                    if node.args[1].value == name:
+                        hits.append(f"patch.object(_, {name!r}) at line {node.lineno}")
+        return hits
+
+    def test_no_test_patches_animation_cached_funcs(self):
+        """No test file in tests/tui/ should patch _rgb_cached/_get_sine_table_cached directly."""
+        violations = []
+        fixtures_dir = self._TUI_TESTS / "fixtures"
+        for test_file in self._TUI_TESTS.glob("test_*.py"):
+            src = test_file.read_text(encoding="utf-8")
+            hits = self._scan_for_forbidden_patch(src)
+            for h in hits:
+                violations.append(f"{test_file.name}: {h}")
+        assert not violations, (
+            "SKN4-8: direct patch.object on lru-cached functions found:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+

@@ -655,7 +655,7 @@ class ThemeManager:
         else:
             self._swap_source(None)
 
-        self.apply()
+        self.apply()  # il-skin-1-exempt: caller (apply_named_skin/apply_skin) walks consumers after load_skin returns
         return True
 
     def apply(self) -> None:
@@ -738,8 +738,8 @@ class ThemeManager:
             self._source_mtime_ns = stat.st_mtime_ns   # stored only on success
             log(f"[THEME] hot-reload triggered: {self._source_path}")
             self.apply()
-            from hermes_cli.tui import animation as _animation
-            _animation._rgb_cached.cache_clear()   # PRF-15
+            from hermes_cli.tui.services.theme import refresh_skin_consumers
+            refresh_skin_consumers()  # SKN4-1: walk all registered consumers
             return True
         except Exception:
             _log.warning("[THEME] hot-reload failed", exc_info=True)
@@ -794,8 +794,8 @@ class ThemeManager:
         self._component_vars = updated_component
         log(f"[THEME] hot-reload triggered: {path}")
         self.apply()
-        from hermes_cli.tui import animation as _animation
-        _animation._rgb_cached.cache_clear()   # PRF-15
+        from hermes_cli.tui.services.theme import refresh_skin_consumers
+        refresh_skin_consumers()  # SKN4-1: walk all registered consumers
 
     # ------------------------------------------------------------------
     # CSS variable output (consumed by HermesApp.get_css_variables)
@@ -845,6 +845,13 @@ class ThemeManager:
         # lint-report.md and tokens.dtcg.json edits do not retrigger reload.
         if path.is_dir():
             path = path / "DESIGN.md"
+        # SKN4-12: read bytes once for digest; load_skin_full reads the file again
+        # internally (signature unchanged for back-compat).  Two reads total vs
+        # three reads pre-fix (two explicit + one in load_skin_full).
+        try:
+            raw_bytes = path.read_bytes()
+        except OSError:
+            raw_bytes = b""
         css_vars, component_vars = load_skin_full(path)
         # Validate against COMPONENT_VAR_DEFAULTS — §8.1
         validate_skin_payload(
@@ -862,6 +869,6 @@ class ThemeManager:
         try:
             import hashlib as _hashlib
             self._source_mtime_ns = path.stat().st_mtime_ns
-            self._source_digest = _hashlib.sha256(path.read_bytes()).digest()
+            self._source_digest = _hashlib.sha256(raw_bytes).digest() if raw_bytes else b""
         except OSError:  # il-ex-1-exempt: stat race — leave at 0, watcher will retry
             self._source_mtime_ns = 0

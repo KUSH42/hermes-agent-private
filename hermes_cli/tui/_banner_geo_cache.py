@@ -9,7 +9,7 @@ import hashlib, json, logging, os
 from pathlib import Path
 
 _log = logging.getLogger(__name__)
-_GEO_CACHE_FORMAT_VER = 5  # bumped: logo_row/logo_col persisted in cache
+_GEO_CACHE_FORMAT_VER = 6  # bumped: SKN4-7 combined css_vars+component_vars hash
 
 from hermes_cli.tui._env import is_truthy_env
 
@@ -28,11 +28,27 @@ def geo_cache_dir() -> Path:
 
 
 def _hash_component_vars(component_vars: dict[str, str] | None) -> str:
-    """Return an 8-hex-char hash of the component_vars dict (order-independent)."""
-    if not component_vars:
+    """Back-compat shim; delegates to _hash_skin_vars with no css_vars."""
+    return _hash_skin_vars(None, component_vars)
+
+
+def _hash_skin_vars(
+    css_vars: dict[str, str] | None,
+    component_vars: dict[str, str] | None,
+) -> str:
+    """Return an 8-hex-char hash of the combined css_vars + component_vars dicts.
+
+    SKN4-7: replaces _hash_component_vars; includes css_vars so palette-only
+    DESIGN.md edits properly invalidate the geo cache.
+    """
+    merged: dict[str, str] = {}
+    if css_vars:
+        merged.update(css_vars)
+    if component_vars:
+        merged.update(component_vars)
+    if not merged:
         return "0" * 8
-    # Sort for determinism; encode as k=v pairs separated by NUL.
-    blob = "\x00".join(f"{k}={v}" for k, v in sorted(component_vars.items()))
+    blob = "\x00".join(f"{k}={v}" for k, v in sorted(merged.items()))
     return hashlib.sha1(blob.encode()).hexdigest()[:8]
 
 
@@ -43,6 +59,7 @@ def geo_cache_key(
     tall_layout: bool,
     logo_tte_active: bool = False,
     component_vars: dict[str, str] | None = None,
+    css_vars: dict[str, str] | None = None,
 ) -> str:
     """Compute a 12-hex-char cache key from layout inputs.
 
@@ -52,6 +69,8 @@ def geo_cache_key(
     component_vars: skin component_vars dict; changes invalidate geo cache.
       SKR-1: same-name DESIGN.md edits previously shared a cache slot because
       the key was keyed only on skin_name, not on the actual colour tokens.
+    css_vars: skin css_vars dict (accent palette etc); SKN4-7 includes this
+      so palette-only DESIGN.md edits invalidate geometry.
     These must mirror the gate in hermes_cli/banner.py build_welcome_banner.
     """
     blob = "\x00".join([
@@ -61,7 +80,7 @@ def geo_cache_key(
         "1" if wide_layout else "0",
         "1" if tall_layout else "0",
         "1" if logo_tte_active else "0",
-        _hash_component_vars(component_vars),
+        _hash_skin_vars(css_vars, component_vars),
     ])
     return hashlib.sha1(blob.encode()).hexdigest()[:12]
 
