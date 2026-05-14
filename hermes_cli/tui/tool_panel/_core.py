@@ -347,6 +347,15 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         if self._result_summary_v4 is not None:
             self._apply_complete_auto_collapse()
 
+        # STR-2: notify OutputPanel of new content arrival for badge counting.
+        try:
+            from textual.css.query import NoMatches
+            from hermes_cli.tui.widgets.output_panel import OutputPanel
+            op = self.app.query_one(OutputPanel)
+            op._increment_anchored_pending_count()
+        except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update
+            pass
+
     def on_unmount(self) -> None:
         try:
             _panel_key = self.id if self.id is not None else str(id(self))

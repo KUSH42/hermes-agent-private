@@ -253,14 +253,25 @@ class AssistantNameplate(Widget):
         elif self._state == _NPState.MORPH_TO_IDLE:
             self._init_morph(self._morph_src, new_name)
 
-    def transition_to_active(self, label: str = "● thinking") -> None:  # il-glyph-exempt: pre-DSR literal
+    def transition_to_active(self, label: str = "● thinking", *, tier: "str | None" = None) -> None:  # il-glyph-exempt: pre-DSR literal
+        """STR-3/STR-13: transition nameplate to ACTIVE state.
+
+        When called from STARTUP, snaps immediately to IDLE first (bypasses
+        _MIN_ANIM_S decrypt animation). When tier is provided, updates accent colour.
+        """
         _log.debug(
-            "nameplate transition_to_active: prev_state=%s label=%r",
-            self._state.value, label,
+            "nameplate transition_to_active: prev_state=%s label=%r tier=%r",
+            self._state.value, label, tier,
         )
+        # STR-3: snap to IDLE immediately when still in STARTUP — bypass decrypt animation
+        if self._state == _NPState.STARTUP:
+            self._snap_to_idle()
         self._active_label = label
         if self._state == _NPState.MORPH_TO_IDLE:
             self._snap_to_idle()
+        # STR-13: apply tier accent when provided
+        if tier is not None:
+            self.set_tier(tier)
         self._state = _NPState.MORPH_TO_ACTIVE
         self._init_morph(self._target_name, self._active_label)
         self._set_timer_rate(30)

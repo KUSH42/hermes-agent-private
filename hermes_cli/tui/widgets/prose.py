@@ -598,6 +598,15 @@ class InlineProseLog(CopyableRichLog):
         # Guard: if the prefix-sum array is stale (e.g. set from tests or direct dict
         # mutations without going through write()), rebuild it before querying.
         if len(self._visual_row_offsets) != self._logical_count + 1:
+            # STR-15: warn once when stale prefix-sum triggers a full rebuild in production
+            if not getattr(self, "_stale_rebuild_warned", False):
+                self._stale_rebuild_warned = True
+                _log.warning(
+                    "InlineProseLog: stale prefix-sum (offsets=%d expected=%d); "
+                    "triggering full rebuild — check for direct _logical_visual_rows mutations",
+                    len(self._visual_row_offsets),
+                    self._logical_count + 1,
+                )
             self._rebuild_visual_row_offsets()
         # bisect_right gives the first offset strictly greater than content_y;
         # subtract 1 to get the logical line that owns this visual row.

@@ -393,6 +393,14 @@ class MessagePanel(Widget):
         except Exception:  # il-ex-1-exempt: swallow
             # widget absent during refresh; skip gracefully
             pass
+        # STR-2: notify OutputPanel of new content arrival for badge counting.
+        try:
+            from hermes_cli.tui.widgets.output_panel import OutputPanel
+            from textual.css.query import NoMatches
+            op = self.app.query_one(OutputPanel)
+            op._increment_anchored_pending_count()
+        except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update
+            pass
 
     @property
     def response_log(self) -> CopyableRichLog:

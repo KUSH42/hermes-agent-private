@@ -91,6 +91,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         self._last_resize_geom: tuple[int, int] = (-1, -1)
         # VFD-D1: geom-keyed gate so underfill warning fires at most once per resize key.
         self._underfill_logged_for_geom: tuple[int, int] | None = None
+        # STR-6: tracked reserve-clear timer so it can be cancelled on re-flush
+        self._reserve_clear_timer: "object | None" = None
 
     @property
     def _user_scrolled_up(self) -> bool:
@@ -123,6 +125,14 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """D6: route Esc to cli.agent.interrupt() during streaming."""
         if not getattr(self.app, "status_streaming", False):
             return
+        # STR-18: cancel any pending reserve-clear timer so the thinking reserve
+        # doesn't flash briefly after interrupt on rapid interrupt→new-turn cycles.
+        if self._reserve_clear_timer is not None:
+            try:
+                self._reserve_clear_timer.stop()  # type: ignore[union-attr]
+            except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore
+                pass
+            self._reserve_clear_timer = None
         try:
             cli = getattr(self.app, "cli", None)
             agent = getattr(cli, "agent", None) if cli is not None else None
@@ -265,6 +275,16 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
     # W-9/W-11: gated scroll_end -----------------------------------------------
 
+    def _increment_anchored_pending_count(self, count: int = 1) -> None:
+        """STR-2: increment the pending-content count and refresh badge.
+
+        Called by ToolPanel.on_mount and MessagePanel.on_mount when the user is
+        not at the bottom, so non-streaming arrivals are counted in the badge.
+        """
+        if self._user_scrolled_up:
+            self._anchored_pending_count += count
+            self._update_scroll_badge()
+
     def scroll_end_if_pinned(self, *, animate: bool = False) -> None:
         """W-9/W-11: call scroll_end only when pinned; increment pending count when not."""
         if not self._user_scrolled_up:
@@ -329,7 +349,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         return None
 
     def mount_turn_warning_banner(self, banner: "TurnWarningBanner") -> bool:
-        """Mount a turn-scoped warning banner directly before the current response panel.
+        """Mount a turn-scoped warning banner as a child of the current MessagePanel.
+
+        STR-10: mounting as MessagePanel child ensures the banner is automatically
+        removed when MessagePanel is evicted on the next turn, preventing stacking.
 
         Returns True if mounted, False if skipped (no MessagePanel present yet or
         if the MessagePanel is evicted between query and mount).
@@ -340,7 +363,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             _log.debug("mount_turn_warning_banner: no current MessagePanel, skipping")
             return False
         try:
-            self.mount(banner, before=mp)
+            mp.mount(banner)
         except Exception:
             _log.warning("mount_turn_warning_banner: mount failed (MessagePanel evicted?)", exc_info=True)
             return False
@@ -419,8 +442,17 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         try:
             tw = self.query_one(ThinkingWidget)
             tw.deactivate()
-            # D-4: clear the layout reserve row after the 150ms fade-out timer fires
-            self.set_timer(0.20, lambda: _clear_thinking_reserve(tw))  # il-timer-exempt: one-shot lambda; _clear_thinking_reserve is exception-safe
+            # STR-6: D-4: cancel any pending reserve-clear timer, then register a new one
+            # so rapid interrupt→new-turn sequences don't leave phantom rows.
+            if self._reserve_clear_timer is not None:
+                try:
+                    self._reserve_clear_timer.stop()  # type: ignore[union-attr]
+                except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore
+                    pass
+                self._reserve_clear_timer = None
+            # STR-6: reserve-clear timer is lifecycle-tracked so it stops on unmount
+            _rc_handle = self.set_timer(0.20, lambda: _clear_thinking_reserve(tw))  # il-timer-exempt: wrapped in _register_timer on next line; _clear_thinking_reserve is exception-safe
+            self._reserve_clear_timer = self._register_timer(_rc_handle)
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
         live = self.live_line
