@@ -33,7 +33,7 @@ _STDERR_RULES: tuple[tuple[re.Pattern[str], ErrorCategory], ...] = (
 
 
 def classify_error(stderr: str | None, exit_code: int | None) -> ErrorCategory:
-    """Three-stage resolver: stderr-regex → exit-code class → UNKNOWN."""
+    """Three-stage resolver: stderr-regex → exit-code class → UNKNOWN."""  # il-glyph-exempt: pre-DSR literal
     if stderr:
         for pat, cat in _STDERR_RULES:
             if pat.search(stderr):

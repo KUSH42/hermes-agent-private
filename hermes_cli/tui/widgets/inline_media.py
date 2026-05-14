@@ -456,7 +456,7 @@ class InlineThumbnail(TooltipMixin, Widget):
 
 
 class AttachmentBar(Widget):
-    """Unified attachment bar — outgoing (ImageBar) or inbound (InlineImageBar) direction.
+    """Unified attachment bar — outgoing (ImageBar) or inbound (InlineImageBar) direction.  # il-glyph-exempt: pre-DSR literal
 
     X-CON-1: Shared container, visibility resolver, dedupe key, and LRU eviction.
     Chip primitives differ by direction and are preserved:

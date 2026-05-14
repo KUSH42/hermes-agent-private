@@ -1,4 +1,4 @@
-"""State → InterruptPayload adapters (R3 Phase B).
+"""State → InterruptPayload adapters (R3 Phase B).  # il-glyph-exempt: pre-DSR literal
 
 Keeps the existing `ChoiceOverlayState` / `SecretOverlayState` /
 `UndoOverlayState` wire formats (agent-side depends on them) and converts

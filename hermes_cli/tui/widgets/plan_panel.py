@@ -52,19 +52,19 @@ def _accessibility_mode() -> bool:
 # ---------------------------------------------------------------------------
 
 def _glyph_running() -> str:
-    return "*" if _accessibility_mode() else "●"
+    return "*" if _accessibility_mode() else "●"  # il-glyph-exempt: pre-DSR literal
 
 
 def _glyph_pending() -> str:
-    return ">" if _accessibility_mode() else "▸"
+    return ">" if _accessibility_mode() else "▸"  # il-glyph-exempt: pre-DSR literal
 
 
 def _glyph_done() -> str:
-    return "[ok]" if _accessibility_mode() else "✓"
+    return "[ok]" if _accessibility_mode() else "✓"  # il-glyph-exempt: pre-DSR literal
 
 
 def _glyph_error() -> str:
-    return "[X]" if _accessibility_mode() else "✗"
+    return "[X]" if _accessibility_mode() else "✗"  # il-glyph-exempt: pre-DSR literal
 
 
 # ---------------------------------------------------------------------------
@@ -457,7 +457,7 @@ class _PlanPanelHeader(Horizontal):
                       next_tool_name: str = "", tokens_in: int = 0,
                       tokens_out: int = 0) -> None:
         """Refresh the header line."""
-        chevron = "▸" if collapsed else "▾"
+        chevron = "▸" if collapsed else "▾"  # il-glyph-exempt: pre-DSR literal
         if collapsed:
             self._show_chip(chevron, running, pending, done, errors, cost_usd, next_tool_name,
                             tokens_in=tokens_in, tokens_out=tokens_out)
@@ -511,7 +511,7 @@ class _PlanPanelHeader(Horizontal):
             e_seg = self.query_one("#chip-errors", _ChipSegment)
             e_seg.display = errors > 0
             if errors:
-                e_seg.update(RichText.from_markup(f"[bold red]{errors}✗[/bold red]"))
+                e_seg.update(RichText.from_markup(f"[bold red]{errors}✗[/bold red]"))  # il-glyph-exempt: pre-DSR literal
 
             c_seg = self.query_one("#chip-cost", _ChipSegment)
             budget_non_zero = cost_usd > 0 or tokens_in > 0 or tokens_out > 0

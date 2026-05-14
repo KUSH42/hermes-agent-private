@@ -13,7 +13,7 @@ class TurnWarningBanner(Static):
         padding: 0 1;
     }
     """
-    DEFAULT_CONTENT = "⚠ tools returning no output - content below may be invented"
+    DEFAULT_CONTENT = "⚠ tools returning no output - content below may be invented"  # il-glyph-exempt: pre-DSR literal
 
     def __init__(
         self,
@@ -24,4 +24,4 @@ class TurnWarningBanner(Static):
         if title is None and body is None:
             super().__init__(self.DEFAULT_CONTENT)
         else:
-            super().__init__(f"⚠ {title} — {body}")
+            super().__init__(f"⚠ {title} — {body}")  # il-glyph-exempt: pre-DSR literal

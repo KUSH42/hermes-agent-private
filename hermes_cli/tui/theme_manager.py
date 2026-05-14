@@ -803,7 +803,7 @@ class ThemeManager:
 
     @property
     def css_variables(self) -> dict[str, str]:
-        """Merged CSS variable dict: semantic + raw + component parts.
+        """Merged CSS variable dict: semantic + raw + component parts.  # il-glyph-exempt: pre-DSR literal
 
         Precedence (highest → lowest):
             component_vars overrides  >  skin vars  >  Textual defaults

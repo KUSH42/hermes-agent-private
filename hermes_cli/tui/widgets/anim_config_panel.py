@@ -563,7 +563,7 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
                 save_config(cfg)
             try:
                 from hermes_cli.tui.widgets import HintBar
-                self.app.query_one(HintBar).hint = "✓ Saved to config"  # type: ignore[attr-defined]
+                self.app.query_one(HintBar).hint = "✓ Saved to config"  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             try:

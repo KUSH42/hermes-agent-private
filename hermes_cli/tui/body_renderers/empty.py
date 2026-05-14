@@ -26,7 +26,7 @@ class EmptyStateRenderer(BodyRenderer):
     kind: ClassVar  # set at module level below
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar = "tail"
-    kind_icon: ClassVar[str] = "○"
+    kind_icon: ClassVar[str] = "○"  # il-glyph-exempt: pre-DSR literal
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:

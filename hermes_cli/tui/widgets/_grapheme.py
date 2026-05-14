@@ -8,7 +8,7 @@ import unicodedata
 
 
 def suffix_grapheme_count(s: str) -> int:
-    """Count grapheme clusters in *s* using a ZWJ-aware codepoint scanner.
+    """Count grapheme clusters in *s* using a ZWJ-aware codepoint scanner.  # il-glyph-exempt: pre-DSR literal
 
     Rules applied in order for each codepoint:
     - ZWJ (U+200D): skip; the following codepoint belongs to the current cluster.

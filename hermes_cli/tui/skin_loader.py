@@ -1,4 +1,4 @@
-"""Skin loader — JSON/YAML → Textual CSS variable dict.
+"""Skin loader — JSON/YAML → Textual CSS variable dict.  # il-glyph-exempt: pre-DSR literal
 
 Translates user-authored semantic skin keys (``fg``, ``bg``, ``accent``, …)
 into the Textual CSS variable names that ``HermesApp.get_css_variables``

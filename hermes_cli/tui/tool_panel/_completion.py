@@ -123,7 +123,7 @@ class _ToolPanelCompletionMixin:
             from hermes_cli.tui.services import feedback as _fb_mod
             self.app.feedback.flash(  # type: ignore[attr-defined]
                 "hint-bar",
-                "  [?] or F1 → tool keys",
+                "  [?] or F1 → tool keys",  # il-glyph-exempt: pre-DSR literal
                 duration=3.0,
                 priority=_fb_mod.LOW,
                 key="tool-discovery",
@@ -485,7 +485,7 @@ class _ToolPanelCompletionMixin:
             if self._saved_visible_start is None and self._block is not None:  # type: ignore[attr-defined]
                 visible_cap = int(getattr(self._block, "_visible_cap", 200) or 200)  # type: ignore[attr-defined]
                 self._saved_visible_start = max(0, line_count - visible_cap)  # type: ignore[attr-defined]
-            self._flash_header(f"▾ auto-collapsed ({line_count} lines)", tone="success")  # type: ignore[attr-defined]
+            self._flash_header(f"▾ auto-collapsed ({line_count} lines)", tone="success")  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
 
     # ------------------------------------------------------------------
     # Main completion entry point
@@ -549,7 +549,7 @@ class _ToolPanelCompletionMixin:
 
         if self._footer_pane is not None:  # type: ignore[attr-defined]
             promoted: frozenset[str] = frozenset()
-            if summary.primary and summary.primary.startswith("✓"):
+            if summary.primary and summary.primary.startswith("✓"):  # il-glyph-exempt: pre-DSR literal
                 promoted = frozenset(
                     c.text for c in summary.chips if c.text in summary.primary
                 )

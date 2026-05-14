@@ -689,7 +689,7 @@ class WorkspaceOverlay(ReferenceModal):
             return
 
         if snapshot is not None and isinstance(snapshot, GitSnapshot):
-            dirty_chip = f" ● {snapshot.dirty_count} dirty" if snapshot.dirty_count else ""
+            dirty_chip = f" ● {snapshot.dirty_count} dirty" if snapshot.dirty_count else ""  # il-glyph-exempt: pre-DSR literal
             branch = f"  [dim]{snapshot.branch}[/dim]" if snapshot.branch else ""
             header_widget.update(f"[bold]Workspace[/bold]{branch}{dirty_chip}")
             summary_widget.update(
@@ -737,5 +737,5 @@ class WorkspaceOverlay(ReferenceModal):
             complexity_widget.mount(Static(""))
             for rel, warn in warnings:
                 complexity_widget.mount(
-                    Static(f"⚠  {rel}  ·  {warn}", classes="ws-complexity")
+                    Static(f"⚠  {rel}  ·  {warn}", classes="ws-complexity")  # il-glyph-exempt: pre-DSR literal
                 )

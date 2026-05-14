@@ -990,6 +990,29 @@ When this doc drifts from the code: flag it, don't silently edit. Bump the versi
 
 ---
 
+## Appendix — Glyph-to-Affordance Table (DSR-3)
+
+All glyph literals used in the visual grammar must come from `constants.py`. The
+table below is the authoritative affordance→glyph mapping; the il-glyph-1 gate
+enforces no stray literals outside `constants.py` and `_grammar.py`.
+
+| Glyph | Codepoint | Constant        | Affordance / use |
+|-------|-----------|-----------------|------------------|
+| ✓     | U+2713    | (inline)        | success / copy-ok |
+| ✗     | U+2717    | `GLYPH_ERR`     | error status (canonical — never ✕ for status) |
+| ✕     | U+2715    | `GLYPH_DISMISS` | dismiss button only |
+| ⚠     | U+26A0    | `GLYPH_WARN`    | warning / stall |
+| ℹ     | U+2139    | `GLYPH_INFO`    | informational |
+| ▸     | U+25B8    | `GLYPH_EXPAND`  | collapsed / expand affordance |
+| ▾     | U+25BE    | `GLYPH_COLLAPSE`| expanded / collapse affordance |
+| ◂     | U+25C2    | `GLYPH_COLLAPSE_LEFT` | left-collapse button |
+| ❯     | U+276F    | `GLYPH_CHEVRON` | turn-start pip, gutter leader, input prompt |
+| ●     | U+25CF    | `GLYPH_RUNNING` | running / active state |
+| ○     | U+25CB    | `GLYPH_PEND`    | pending / empty |
+| ·     | U+00B7    | `GLYPH_BULLET`  | meta separator |
+
+---
+
 ## Changelog
 
 ### v3.6.1 — 2026-05-12 — TAUD-3: exact gen_index pairing for `_pop_pending_gen_for`

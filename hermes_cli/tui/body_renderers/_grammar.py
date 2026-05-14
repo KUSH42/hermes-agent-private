@@ -17,7 +17,10 @@ _log = logging.getLogger(__name__)
 # Glyphs
 # ---------------------------------------------------------------------------
 
-GLYPH_HEADER   = "▸"
+from hermes_cli.tui.constants import GLYPH_ERR as GLYPH_ERROR    # back-compat alias
+from hermes_cli.tui.constants import GLYPH_WARN as GLYPH_WARNING  # back-compat alias
+from hermes_cli.tui.constants import GLYPH_EXPAND as GLYPH_HEADER # back-compat alias
+
 GLYPH_GUTTER        = "│"
 GLYPH_GUTTER_FOCUSED = "┃"   # GV: focused/active gutter bar (bold box)
 GLYPH_META_SEP = "·"
@@ -31,8 +34,7 @@ GLYPH_GUTTER_CHILD_DIFF  = "╰─"   # child diff lead-in
 GLYPH_GUTTER_CHILD_PLAIN = "    " # child / default 4-cell pad
 GLYPH_CHIP_OPEN          = "["    # chip key bracket open
 GLYPH_CHIP_CLOSE         = "]"    # chip key bracket close
-GLYPH_WARNING            = "⚠"    # SCT-1: stall/warning marker
-GLYPH_ERROR              = "✕"    # STALL-ESC-1: dead/error marker
+# GLYPH_WARNING and GLYPH_ERROR are imported from constants above (back-compat aliases)
 GLYPH_NO_DATA            = "—"    # U+2014 em-dash: no-data-yet placeholder (not truncation)
 
 GUTTER_LINE_NUM_WIDTH = 6
@@ -55,7 +57,7 @@ _ASCII_GLYPHS: dict[str, str] = {
     # SCT-1: warning glyph
     "⚠": "!",
     # STALL-ESC-1: error glyph
-    "✕": "x",
+    "✗": "x",   # U+2717 canonical error
 }
 
 
@@ -95,8 +97,8 @@ _TIER_ACCENTS_EMPTY: MappingProxyType[str, str] = MappingProxyType({})
 def _build_tier_gutter_glyphs() -> "MappingProxyType[Any, str]":
     return MappingProxyType({
         DensityTier.HERO:    "│",     # boxed surround; outer frame rendered separately
-        DensityTier.DEFAULT: "▸ │",
-        DensityTier.COMPACT: "▸",
+        DensityTier.DEFAULT: f"{GLYPH_HEADER} │",
+        DensityTier.COMPACT: GLYPH_HEADER,
         DensityTier.TRACE:   "·",
     })
 

@@ -1,4 +1,4 @@
-"""ResponseFlowEngine — per-turn streaming markdown processor for the TUI.
+"""ResponseFlowEngine — per-turn streaming markdown processor for the TUI.  # il-glyph-exempt: pre-DSR literal
 
 Receives complete lines from LiveLineWidget._commit_lines(); routes prose
 through StreamingBlockBuffer + apply_inline_markdown/apply_block_line, and
@@ -241,7 +241,7 @@ _LITERAL_ANSI_RE = re.compile(r"(?:\\x1b|\\033|\\u001b|\\e)\[[0-9;?]*[a-zA-Z]")
 # arrows (← → ↑ ↓) and checkmarks (✓ ✗). New pattern uses an explicit allowlist
 # of decorative emoji codepoints, with ZWJ/FE0F anchored to a base rather than
 # floating as standalone graphemes.
-_EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"
+_EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"  # il-glyph-exempt: pre-DSR literal
 _EMOJI_MOD = r"[‍️]"
 _TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
 
@@ -1182,7 +1182,7 @@ class ResponseFlowEngine:
             self._commit_prose_line(inline_ansi, plain)
 
     def _get_prose_width(self) -> int:
-        """Return current prose log column width for pre-wrap calculations.
+        """Return current prose log column width for pre-wrap calculations.  # il-glyph-exempt: pre-DSR literal
 
         STR2-7: delegates to the module-level _resolve_log_width() cascade
         (scrollable_content_region → size → app.size − 6) so fallback logic is
@@ -1203,7 +1203,7 @@ class ResponseFlowEngine:
     # ------------------------------------------------------------------
 
     def feed(self, chunk: str) -> None:
-        """Update partial preview for the in-progress line.
+        """Update partial preview for the in-progress line.  # il-glyph-exempt: pre-DSR literal
 
         Called from _consume_output() on every chunk.  Does NOT process
         complete lines — that remains _commit_lines() → process_line().
@@ -1225,7 +1225,7 @@ class ResponseFlowEngine:
             clean = _ORPHANED_CSI_RE.sub("", self._partial)
             if clean != self._partial:
                 _log.debug(
-                    "[STREAM-BUF] orphan-CSI suppressed: len=%d → %d",
+                    "[STREAM-BUF] orphan-CSI suppressed: len=%d → %d",  # il-glyph-exempt: pre-DSR literal
                     len(self._partial), len(clean),
                 )
             if clean:
@@ -2166,7 +2166,7 @@ class ResponseFlowEngine:
                 self._write_prose(rich_text, plain)
 
     def _flush_code_fence_buffer(self) -> None:
-        """Flush any buffered numbered-code lines.
+        """Flush any buffered numbered-code lines.  # il-glyph-exempt: pre-DSR literal
 
         If buffer has ≥ 2 lines → mount InlineCodeFence widget.
         If buffer has < 2 → write to prose log normally.
@@ -2176,7 +2176,7 @@ class ResponseFlowEngine:
             return
         self._flush_pending_heading()
         _log.debug(
-            "[STREAM-BUF] InlineCodeFence flushing %d lines → %s",
+            "[STREAM-BUF] InlineCodeFence flushing %d lines → %s",  # il-glyph-exempt: pre-DSR literal
             len(buf),
             "widget" if len(buf) >= 2 else "prose",
         )

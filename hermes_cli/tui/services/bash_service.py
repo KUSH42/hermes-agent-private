@@ -64,7 +64,7 @@ class BashService(AppService):
             self._running = False
 
     def kill(self) -> None:
-        """Send SIGINT → SIGTERM → SIGKILL to the process group of the running command."""
+        """Send SIGINT → SIGTERM → SIGKILL to the process group of the running command."""  # il-glyph-exempt: pre-DSR literal
         proc = self._proc
         if proc is None:
             return

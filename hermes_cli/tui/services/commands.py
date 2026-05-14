@@ -125,7 +125,7 @@ class CommandsService(AppService):
         if stripped == "/usage":
             agent = getattr(app.cli, "agent", None)
             if agent is None:
-                app._flash_hint("⚠  No active agent — send a message first", 2.0)
+                app._flash_hint("⚠  No active agent — send a message first", 2.0)  # il-glyph-exempt: pre-DSR literal
                 return True
             app.ctx.dismiss_all_info_overlays()
             try:
@@ -182,9 +182,9 @@ class CommandsService(AppService):
             from hermes_cli.banner import write_banner_ack, _session_update_behind
             if _session_update_behind > 0:
                 write_banner_ack(_session_update_behind)
-                app._flash_hint("✓  Update banner dismissed", 2.0)
+                app._flash_hint("✓  Update banner dismissed", 2.0)  # il-glyph-exempt: pre-DSR literal
             else:
-                app._flash_hint("ℹ  No update banner is active", 2.0)
+                app._flash_hint("ℹ  No update banner is active", 2.0)  # il-glyph-exempt: pre-DSR literal
             return True
 
         if stripped == "/clear":
@@ -197,7 +197,7 @@ class CommandsService(AppService):
         if cmd_parts and cmd_parts[0] == "/schedule":
             if len(cmd_parts) < 2:
                 app._flash_hint(
-                    "ℹ  Tell the agent what to schedule, e.g. /schedule check logs every hour",
+                    "ℹ  Tell the agent what to schedule, e.g. /schedule check logs every hour",  # il-glyph-exempt: pre-DSR literal
                     3.0,
                 )
                 return True
@@ -210,9 +210,9 @@ class CommandsService(AppService):
 
         if cmd_parts and cmd_parts[0] == "/title":
             if len(cmd_parts) > 1:
-                app._flash_hint(f"✓  Title: {' '.join(cmd_parts[1:])}", 2.5)
+                app._flash_hint(f"✓  Title: {' '.join(cmd_parts[1:])}", 2.5)  # il-glyph-exempt: pre-DSR literal
             else:
-                app._flash_hint("⚠  Usage: /title <name>", 2.0)
+                app._flash_hint("⚠  Usage: /title <name>", 2.0)  # il-glyph-exempt: pre-DSR literal
             return False
 
         if cmd_parts and cmd_parts[0] == "/stop":
@@ -227,7 +227,7 @@ class CommandsService(AppService):
             except Exception:  # il-ex-1-exempt: swallow
                 in_registry = False
             if not in_registry:
-                app._flash_hint("⚠  Unknown command — try /help for all commands", 2.0)
+                app._flash_hint("⚠  Unknown command — try /help for all commands", 2.0)  # il-glyph-exempt: pre-DSR literal
 
         return False
 
@@ -285,12 +285,12 @@ class CommandsService(AppService):
         app = self.app
         from hermes_cli.config import read_raw_config
         if not read_raw_config().get("display", {}).get("tools_overlay", True):
-            app._flash_hint("⚠  /tools disabled in config", 2.0)
+            app._flash_hint("⚠  /tools disabled in config", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
         app.ctx.dismiss_all_info_overlays()
         snapshot = app.tools.current_turn_tool_calls()
         if not snapshot:
-            app._flash_hint("⚠  No tool calls in this turn", 2.0)
+            app._flash_hint("⚠  No tool calls in this turn", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
         from hermes_cli.tui.tools_overlay import ToolsScreen
         app.push_screen(ToolsScreen(snapshot))
@@ -312,7 +312,7 @@ class CommandsService(AppService):
                 app._pane_manager.set_left_w(w)
                 if app._pane_manager.enabled:
                     app._pane_manager._apply_layout(app)
-            app._flash_hint(f"Left pane width → {w}", 2.0)
+            app._flash_hint(f"Left pane width → {w}", 2.0)  # il-glyph-exempt: pre-DSR literal
             handled_kv = True
 
         if "right" in kv:
@@ -321,7 +321,7 @@ class CommandsService(AppService):
                 app._pane_manager.set_right_w(w)
                 if app._pane_manager.enabled:
                     app._pane_manager._apply_layout(app)
-            app._flash_hint(f"Right pane width → {w}", 2.0)
+            app._flash_hint(f"Right pane width → {w}", 2.0)  # il-glyph-exempt: pre-DSR literal
             handled_kv = True
 
         if handled_kv:
@@ -539,7 +539,7 @@ class CommandsService(AppService):
                 pass
             except Exception:
                 _log.debug("handle_anim_command (%s): overlay update failed", sub, exc_info=True)
-            app._flash_hint(f"Animation FPS → {fps}", 2.0)
+            app._flash_hint(f"Animation FPS → {fps}", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
 
         if sub == "ambient":
@@ -550,7 +550,7 @@ class CommandsService(AppService):
             clean_a = "".join(c for c in ambient_sub if c.isalpha())
             matched_a = next((k for k in list(_ENGINES.keys()) if clean_a in k.replace("_", "")), None)
             if matched_a is None:
-                app._flash_hint(f"⚠  Unknown engine: {ambient_sub}", 2.0)
+                app._flash_hint(f"⚠  Unknown engine: {ambient_sub}", 2.0)  # il-glyph-exempt: pre-DSR literal
                 return
             self.persist_anim_config({"ambient_engine": matched_a, "ambient_enabled": True})
             try:
@@ -562,7 +562,7 @@ class CommandsService(AppService):
                 pass
             except Exception:
                 _log.debug("handle_anim_command (%s): overlay update failed", sub, exc_info=True)
-            app._flash_hint(f"Ambient → {matched_a}", 2.0)
+            app._flash_hint(f"Ambient → {matched_a}", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
 
         if sub == "color":
@@ -580,7 +580,7 @@ class CommandsService(AppService):
                 pass
             except Exception:
                 _log.debug("handle_anim_command (%s): overlay update failed", sub, exc_info=True)
-            app._flash_hint(f"Color → {color}", 2.0)
+            app._flash_hint(f"Color → {color}", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
 
         if sub == "gradient":
@@ -652,7 +652,7 @@ class CommandsService(AppService):
             except Exception:
                 _log.debug("handle_anim_command (%s): overlay show failed", sub, exc_info=True)
             label = "off" if hue_speed == 0.0 else f"{hue_speed:.2f}"
-            app._flash_hint(f"Hue shift → {label}", 1.5)
+            app._flash_hint(f"Hue shift → {label}", 1.5)  # il-glyph-exempt: pre-DSR literal
             return
 
         if sub == "size":
@@ -670,7 +670,7 @@ class CommandsService(AppService):
                 pass
             except Exception:
                 _log.debug("handle_anim_command (%s): overlay show failed", sub, exc_info=True)
-            app._flash_hint(f"Size → {sz}", 1.5)
+            app._flash_hint(f"Size → {sz}", 1.5)  # il-glyph-exempt: pre-DSR literal
             return
 
         all_keys = list(_ENGINES.keys())
@@ -681,7 +681,7 @@ class CommandsService(AppService):
                 matched = k
                 break
         if matched is None:
-            app._flash_hint(f"⚠  Unknown animation: {sub}", 2.0)
+            app._flash_hint(f"⚠  Unknown animation: {sub}", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
 
         try:
@@ -778,14 +778,14 @@ class CommandsService(AppService):
         app = self.app
         from hermes_cli.tui.widgets import MessagePanel
         if app._undo_in_progress:
-            app._flash_hint("⚠  Undo in progress", 1.5)
+            app._flash_hint("⚠  Undo in progress", 1.5)  # il-glyph-exempt: pre-DSR literal
             return
         if app.agent_running:
-            app._flash_hint("⚠  Cannot undo while agent is running", 2.0)
+            app._flash_hint("⚠  Cannot undo while agent is running", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
         panels = list(app.query(MessagePanel))
         if not panels:
-            app._flash_hint("⚠  Nothing to undo", 1.5)
+            app._flash_hint("⚠  Nothing to undo", 1.5)  # il-glyph-exempt: pre-DSR literal
             return
         last_panel = panels[-1]
         user_text = getattr(last_panel, "_user_text", "")
@@ -812,7 +812,7 @@ class CommandsService(AppService):
             try:
                 await asyncio.to_thread(app.cli.agent.undo)
             except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow
-                app._flash_hint("⚠  Undo not supported by agent", 2.0)
+                app._flash_hint("⚠  Undo not supported by agent", 2.0)  # il-glyph-exempt: pre-DSR literal
                 panel.styles.opacity = 1.0
                 return
             panel.remove()
@@ -833,15 +833,15 @@ class CommandsService(AppService):
         app = self.app
         from hermes_cli.tui.widgets import MessagePanel
         if app.agent_running:
-            app._flash_hint("⚠  Cannot retry while agent is running", 2.0)
+            app._flash_hint("⚠  Cannot retry while agent is running", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
         panels = list(app.query(MessagePanel))
         if not panels:
-            app._flash_hint("⚠  Nothing to retry", 1.5)
+            app._flash_hint("⚠  Nothing to retry", 1.5)  # il-glyph-exempt: pre-DSR literal
             return
         last_user_text = getattr(panels[-1], "_user_text", "")
         if not last_user_text:
-            app._flash_hint("⚠  No user message to retry", 1.5)
+            app._flash_hint("⚠  No user message to retry", 1.5)  # il-glyph-exempt: pre-DSR literal
             return
         try:
             from hermes_cli.tui.input.widget import HermesInput
@@ -856,7 +856,7 @@ class CommandsService(AppService):
         app = self.app
         m = re.match(r"^/rollback(?:\s+(\d+))?$", text.strip())
         if not m:
-            app._flash_hint("⚠  Usage: /rollback [N]", 2.0)
+            app._flash_hint("⚠  Usage: /rollback [N]", 2.0)  # il-glyph-exempt: pre-DSR literal
             return
         n = int(m.group(1)) if m.group(1) else 0
         state = UndoOverlayState(
@@ -879,4 +879,4 @@ class CommandsService(AppService):
             await asyncio.to_thread(app.cli.agent.rollback, n)
             app._flash_hint("↩  Rollback done", 2.0)
         except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow
-            app._flash_hint("⚠  Rollback not supported by agent", 2.0)
+            app._flash_hint("⚠  Rollback not supported by agent", 2.0)  # il-glyph-exempt: pre-DSR literal

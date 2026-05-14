@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 _log = logging.getLogger(__name__)
 
 class RendererKind(str, Enum):
-    """User-selectable renderer kind for `t` / `Shift+T` keybinds (LL-4).
+    """User-selectable renderer kind for `t` / `Shift+T` keybinds (LL-4).  # il-glyph-exempt: pre-DSR literal
 
     Definition order determines cycle order for _do_cycle_kind: DIFF → CODE → PLAIN → DIFF.
     """
@@ -142,7 +142,7 @@ _STREAMING_TIER_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
 
 
 def _build_streaming_lookup() -> "dict":
-    """TBM-6: build category→renderer map for the streaming branch.
+    """TBM-6: build category→renderer map for the streaming branch.  # il-glyph-exempt: pre-DSR literal
 
     Each streaming-tier renderer's can_render checks payload.category == X for
     exactly one ToolCategory; probe once at import to avoid the per-chunk
@@ -182,7 +182,7 @@ def pick_renderer(
     density: "DensityTier",
     user_kind_override: "ResultKind | None" = None,
 ) -> type[BodyRenderer]:
-    """Select best renderer for (cls_result, payload, phase, density).
+    """Select best renderer for (cls_result, payload, phase, density).  # il-glyph-exempt: pre-DSR literal
 
     The ``phase`` argument selects the renderer *tier*, not the lifecycle
     position of the caller. Callers that run after streaming ends but want

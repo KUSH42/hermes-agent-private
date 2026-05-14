@@ -54,7 +54,7 @@ def _clip_segment(
 
 
 def _bresenham_pts(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
-    """Return integer pixel coords along segment (x0,y0)→(x1,y1) using Bresenham."""
+    """Return integer pixel coords along segment (x0,y0)→(x1,y1) using Bresenham."""  # il-glyph-exempt: pre-DSR literal
     pts: list[tuple[int, int]] = []
     dx, dy = abs(x1 - x0), abs(y1 - y0)
     sx = 1 if x0 < x1 else -1

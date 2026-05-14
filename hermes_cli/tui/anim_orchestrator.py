@@ -406,7 +406,7 @@ class AnimOrchestrator:
         self._carousel_last_switch = time.monotonic()
 
     def transition_to_active(self, cfg: "DrawbrailleOverlayCfg") -> None:
-        """Set up carousel crossfade for ambient→active transition.
+        """Set up carousel crossfade for ambient→active transition.  # il-glyph-exempt: pre-DSR literal
 
         Calls pick_carousel_candidate("thinking"), constructs CrossfadeEngine
         from current engine → next candidate, sets _carousel_key = next_key.

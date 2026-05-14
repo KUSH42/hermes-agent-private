@@ -339,14 +339,14 @@ def print_matrix(rows: list[dict]) -> None:
     for r in rows:
         vals = [
             r["name"],
-            "✓" if r["referenced"] else "—",
-            "✓" if r["in_tcss_decl"] else "—",
-            "✓" if r["in_py_default"] else "—",
-            "✓" if r["in_docstring"] else "—",
+            "✓" if r["referenced"] else "—",  # il-glyph-exempt: pre-DSR literal
+            "✓" if r["in_tcss_decl"] else "—",  # il-glyph-exempt: pre-DSR literal
+            "✓" if r["in_py_default"] else "—",  # il-glyph-exempt: pre-DSR literal
+            "✓" if r["in_docstring"] else "—",  # il-glyph-exempt: pre-DSR literal
             "B" if r["builtin"] else "—",
         ]
         for s in skins:
-            vals.append("✓" if r.get(f"skin_{s}", False) else "—")
+            vals.append("✓" if r.get(f"skin_{s}", False) else "—")  # il-glyph-exempt: pre-DSR literal
         print(fmt.format(*vals))
         if _row_has_drift(r, skins):
             drift_count += 1
@@ -685,7 +685,7 @@ def _scan_tcss_var_usage_typos(path: Path = TCSS_PATH) -> list[str]:
 
 
 def _check_drift() -> list[str]:
-    """Return a list of drift descriptions, or [] if everything is in sync.
+    """Return a list of drift descriptions, or [] if everything is in sync.  # il-glyph-exempt: pre-DSR literal
 
     1. Python→TCSS: each hex key in COMPONENT_VAR_DEFAULTS must match its
        $var: literal in hermes.tcss.

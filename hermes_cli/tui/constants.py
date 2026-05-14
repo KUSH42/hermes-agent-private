@@ -6,6 +6,7 @@ the icon everywhere.
 """
 
 import os as _os
+from types import MappingProxyType
 
 from hermes_cli.tui._env import is_truthy_env
 
@@ -22,8 +23,31 @@ def accessibility_mode() -> bool:
             return True
     return False
 
+# ---------------------------------------------------------------------------
+# Status glyphs — canonical source; import these, never use literals
+# ---------------------------------------------------------------------------
+GLYPH_OK      = "✓"
+GLYPH_ERR     = "✗"       # U+2717 — canonical error (NOT U+2715)
+GLYPH_WARN    = "⚠"
+GLYPH_INFO    = "ℹ"
+GLYPH_PEND    = "○"
+GLYPH_RUNNING = "●"
+GLYPH_DISMISS = "✕"       # U+2715 — dismiss button only (NOT error status)
+
+# Stall aliases
+GLYPH_STALL_SOFT   = GLYPH_WARN
+GLYPH_STALL_LIKELY = GLYPH_WARN
+GLYPH_STALL_DEAD   = GLYPH_ERR
+
+# Affordance glyphs
+GLYPH_EXPAND        = "▸"
+GLYPH_COLLAPSE      = "▾"
+GLYPH_CHEVRON       = "❯"
+GLYPH_BULLET        = "·"
+GLYPH_COLLAPSE_LEFT = "◂"
+
 # Input prompt
-CHEVRON          = "❯"
+CHEVRON          = GLYPH_CHEVRON   # back-compat alias
 
 # Hermes brand / response separator
 CADUCEUS         = "⚕"
@@ -31,7 +55,7 @@ CADUCEUS         = "⚕"
 # Streaming / reasoning gutter bar
 BAR_CURSOR       = "▌"
 
-# Tool block state
+# Tool block state (legacy names kept for back-compat; prefer GLYPH_* below)
 ICON_EXPAND      = "▸"
 ICON_COLLAPSE    = "▾"
 ICON_COPY        = "⎘"
@@ -39,7 +63,9 @@ ICON_COPY_OK     = "✓"
 
 # File / path references (used in StatusBar breadcrumb AND path autocomplete)
 ICON_FILE        = "📄"
-ICON_IMAGE       = "📎"
+ICON_ATTACHMENT  = "📎"   # U+1F4CE paperclip — attachment chip
+ICON_IMAGE       = "🖼"   # U+1F5BC frame with picture — inline image
+ICON_URL         = "🔗"   # U+1F517 link — URL artifact
 
 # Agent state
 ICON_RUNNING     = "●"
@@ -47,3 +73,29 @@ ICON_ROTATE      = "⟳"
 
 # Severity
 ICON_WARNING     = "⚠"
+
+
+def _build_kind_icons() -> "MappingProxyType":
+    """Lazily build KIND_ICONS to avoid import-time circular dep with tool_payload."""
+    from hermes_cli.tui.tool_payload import ResultKind
+    return MappingProxyType({
+        ResultKind.TEXT:   "▢",
+        ResultKind.CODE:   "▷",
+        ResultKind.DIFF:   "±",
+        ResultKind.SEARCH: "⌕",
+        ResultKind.LOG:    "≡",
+        ResultKind.JSON:   "{}",
+        ResultKind.TABLE:  "▤",
+        ResultKind.EMPTY:  "○",
+    })
+
+
+def _get_kind_icons() -> "MappingProxyType":
+    global KIND_ICONS
+    if KIND_ICONS is None:
+        KIND_ICONS = _build_kind_icons()
+    return KIND_ICONS
+
+
+# Populated lazily on first access to avoid circular import with tool_payload
+KIND_ICONS: "MappingProxyType | None" = None

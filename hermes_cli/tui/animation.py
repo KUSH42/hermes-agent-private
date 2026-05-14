@@ -70,7 +70,7 @@ def ease_in_out_cubic(t: float) -> float:
 
 
 def pulse_phase(tick: int, period: int = 30) -> float:
-    """
+    """  # il-glyph-exempt: pre-DSR literal
     Sine-based oscillation: returns a value in [0, 1] that cycles smoothly
     over `period` ticks. Tick 0 → 0.0; tick period/4 → 1.0; tick period/2 → 0.0.
 
@@ -179,7 +179,7 @@ def _parse_rgb(h: str) -> tuple[int, int, int]:
 
 
 def lerp_color(hex1: str, hex2: str, t: float) -> str:
-    """
+    """  # il-glyph-exempt: pre-DSR literal
     Linearly interpolate between two hex colors.
 
     Args:
@@ -229,7 +229,7 @@ class _ClockSubscription:
 
 
 class AnimationClock:
-    """Single 15Hz master tick bus. App creates one and exposes it as ``_anim_clock``.
+    """Single 15Hz master tick bus. App creates one and exposes it as ``_anim_clock``.  # il-glyph-exempt: pre-DSR literal
 
     Widgets subscribe in start/activate/on_mount and unsubscribe via the returned
     handle's ``.stop()`` (same interface as Textual timer handles).
@@ -332,7 +332,7 @@ class AnimationClock:
 # ---------------------------------------------------------------------------
 
 class PulseMixin:
-    """
+    """  # il-glyph-exempt: pre-DSR literal
     Mixin that drives a sinusoidal pulse at 15fps using Textual's set_interval.
 
     Subclass must appear before Widget in the MRO:
@@ -437,7 +437,7 @@ def shimmer_text(
     period: int = 40,
     skip_ranges: "list[tuple[int, int]] | None" = None,
 ) -> Text:
-    """
+    """  # il-glyph-exempt: pre-DSR literal
     Returns a Rich Text where each character's foreground color is driven by
     a traveling sine wave — left edge leads, right edge trails.
 

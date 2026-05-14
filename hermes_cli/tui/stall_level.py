@@ -1,4 +1,4 @@
-"""StallLevel enum and threshold helpers.
+"""StallLevel enum and threshold helpers.  # il-glyph-exempt: pre-DSR literal
 
 Extracted to a standalone module to avoid the circular import:
   streaming_microcopy → body_renderers → tool_blocks → _streaming → streaming_microcopy

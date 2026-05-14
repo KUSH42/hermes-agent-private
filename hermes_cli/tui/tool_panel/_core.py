@@ -107,7 +107,7 @@ def density_flash_text(
     new_tier: "DensityTier",
     reason: str,
 ) -> str:
-    """Return flash text for an auto tier change, or '' if suppressed.
+    """Return flash text for an auto tier change, or '' if suppressed.  # il-glyph-exempt: pre-DSR literal
 
     Suppression rules (first match wins):
       1. last is None → initial resolve, no flash
@@ -123,15 +123,15 @@ def density_flash_text(
         return ""
     _map = {
         DensityTier.HERO:    "★ hero view",
-        DensityTier.COMPACT: "▤ compact view",
-        DensityTier.TRACE:   "≡ trace view",
+        DensityTier.COMPACT: "▤ compact view",  # il-glyph-exempt: pre-DSR literal
+        DensityTier.TRACE:   "≡ trace view",  # il-glyph-exempt: pre-DSR literal
         DensityTier.DEFAULT: "default view",
     }
     return _map.get(new_tier, "")
 
 
 class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletionMixin, Widget):
-    """Unified tool-call display container — binary collapse.
+    """Unified tool-call display container — binary collapse.  # il-glyph-exempt: pre-DSR literal
 
     Completion event:
     ToolPanel.Completed is posted on set_result_summary so ToolGroup can

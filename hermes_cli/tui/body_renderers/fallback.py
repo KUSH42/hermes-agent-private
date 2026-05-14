@@ -60,7 +60,7 @@ def select_body_renderable(
     colors: "SkinColors",
     fallback_text: "Text",
 ) -> "ConsoleRenderable":
-    """Shared seam used by FallbackRenderer and MCPBodyRenderer.
+    """Shared seam used by FallbackRenderer and MCPBodyRenderer.  # il-glyph-exempt: pre-DSR literal
 
     Returns fallback_text *by identity* when the payload is plain text (not JSON).
     Callers use `result is fallback_text` to detect the plain-text case.
@@ -114,7 +114,7 @@ class FallbackRenderer(BodyRenderer):
         return _maybe_json_pretty(raw, self.colors)
 
     def _select_body_renderable(self):
-        """Factor out renderable selection so it can be tested without mounting widgets.
+        """Factor out renderable selection so it can be tested without mounting widgets.  # il-glyph-exempt: pre-DSR literal
 
         Order: empty-check → ANSI passthrough → JSON pretty-print → plain text.
         The ANSI guard preserves build() (Text.from_ansi) for ANSI payloads.

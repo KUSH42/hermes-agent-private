@@ -123,7 +123,7 @@ class BashOutputBlock(Static):
         if exit_code != 0:
             self.add_class("--error")
         if self._status is not None:
-            icon = "✓" if exit_code == 0 else f"✗ exit {exit_code}"
+            icon = "✓" if exit_code == 0 else f"✗ exit {exit_code}"  # il-glyph-exempt: pre-DSR literal
             self._status.update(f"{elapsed_s:.2f}s  {icon}")
 
     def _tick_elapsed(self) -> None:

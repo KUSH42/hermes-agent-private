@@ -147,7 +147,7 @@ def measure(
         if not silent:
             msg = f"[PERF] {label}: {result.elapsed_ms:.2f}ms"
             if result.over_budget:
-                log.warning(f"{msg} ⚠ OVER {budget_ms:.0f}ms budget")
+                log.warning(f"{msg} ⚠ OVER {budget_ms:.0f}ms budget")  # il-glyph-exempt: pre-DSR literal
             else:
                 log(msg)
 
@@ -303,7 +303,7 @@ class SuspicionDetector:
 # ---------------------------------------------------------------------------
 
 class EventLoopLatencyProbe:
-    """Samples event-loop delivery jitter as a proxy for frame latency.
+    """Samples event-loop delivery jitter as a proxy for frame latency.  # il-glyph-exempt: pre-DSR literal
 
     ``tick()`` measures the wall-clock gap between consecutive calls and
     computes jitter relative to the *expected_interval_s*.  Call it from
@@ -367,7 +367,7 @@ class EventLoopLatencyProbe:
         if jitter_ms > count_threshold_ms:
             self._over_budget_count += 1
             log.warning(
-                f"[LOOP] latency spike: actual={actual_ms:.0f}ms "
+                f"[LOOP] latency spike: actual={actual_ms:.0f}ms "  # il-glyph-exempt: pre-DSR literal
                 f"jitter=+{jitter_ms:.0f}ms "
                 f"⚠ ({self._over_budget_count} total spikes)"
             )
@@ -395,7 +395,7 @@ class EventLoopLatencyProbe:
 # ---------------------------------------------------------------------------
 
 class FrameRateProbe:
-    """Rolling FPS and avg-ms tracker for the TUI HUD.
+    """Rolling FPS and avg-ms tracker for the TUI HUD.  # il-glyph-exempt: pre-DSR literal
 
     Call ``tick()`` from a ``set_interval(0.1)`` callback (10 Hz target).
     The probe computes smoothed FPS and average ms-per-tick over a sliding
@@ -588,7 +588,7 @@ class ToolCallProbe:
             f"dur={dur_ms:.0f}ms status={status}"
         )
         if dur_ms > self._BUDGET_MS:
-            log.warning(f"{msg} ⚠ OVER {self._BUDGET_MS/1000:.0f}s budget")
+            log.warning(f"{msg} ⚠ OVER {self._BUDGET_MS/1000:.0f}s budget")  # il-glyph-exempt: pre-DSR literal
         else:
             log(msg)
 

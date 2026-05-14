@@ -67,7 +67,7 @@ def _log_first_batch(ms: float) -> None:
     """Emit first-batch latency to Textual console with budget check."""
     budget = 50.0
     if ms > budget:
-        log.warning(f"[PERF] path-walker first-batch: {ms:.1f}ms ⚠ OVER {budget:.0f}ms budget")
+        log.warning(f"[PERF] path-walker first-batch: {ms:.1f}ms ⚠ OVER {budget:.0f}ms budget")  # il-glyph-exempt: pre-DSR literal
     else:
         log(f"[PERF] path-walker first-batch: {ms:.1f}ms (target <{budget:.0f}ms)")
 

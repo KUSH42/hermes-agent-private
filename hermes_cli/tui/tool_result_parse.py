@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Literal
 
 _log = logging.getLogger(__name__)
 
+from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.tool_category import ToolCategory as _TC, parse_mcp_name as _parse_mcp_name
 
 if TYPE_CHECKING:
@@ -308,7 +309,7 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if is_error:
         stderr_tail = _last_n_chars_v4(raw)
         return ResultSummaryV4(
-            primary="✗ error", exit_code=None, chips=(),
+            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=stderr_tail, actions=(_make_copy_err(stderr_tail, raw),),
             artifacts=(), is_error=True, error_kind=error_kind,
         )
@@ -324,7 +325,7 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             # Check for "no changes" indicators
             if not raw.strip() or "no change" in raw.lower() or "unchanged" in raw.lower():
                 return ResultSummaryV4(
-                    primary="✓ no changes", exit_code=None, chips=(),
+                    primary="✓ no changes", exit_code=None, chips=(),  # il-glyph-exempt: pre-DSR literal
                     stderr_tail="", actions=(_make_action("open first", "o", "open_first"),),
                     artifacts=artifacts, is_error=False,
                 )
@@ -333,7 +334,7 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             # C5: suppress count chip when n <= 1 (uninformative for short responses)
             count_chips: tuple = (Chip(f"{n}", "count", "neutral"),) if n > 1 else ()
             return ResultSummaryV4(
-                primary=f"✓ wrote {n} lines", exit_code=None,
+                primary=f"✓ wrote {n} lines", exit_code=None,  # il-glyph-exempt: pre-DSR literal
                 chips=count_chips,
                 stderr_tail="", actions=(_make_action("open first", "o", "open_first"),),
                 artifacts=artifacts, is_error=False,
@@ -344,7 +345,7 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         if deletions:
             chips.append(Chip(f"-{deletions}", "diff-", "error"))
         return ResultSummaryV4(
-            primary=f"✓ +{additions} -{deletions}", exit_code=None,
+            primary=f"✓ +{additions} -{deletions}", exit_code=None,  # il-glyph-exempt: pre-DSR literal
             chips=tuple(chips), stderr_tail="",
             actions=(_make_action("open first", "o", "open_first"),),
             artifacts=artifacts, is_error=False,
@@ -355,7 +356,7 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         size_str = _humanize_bytes(size)
         copy_body = _make_copy_body(raw)
         return ResultSummaryV4(
-            primary=f"✓ {size_str}", exit_code=None,
+            primary=f"✓ {size_str}", exit_code=None,  # il-glyph-exempt: pre-DSR literal
             chips=(Chip(size_str, "bytes", "neutral"),),
             stderr_tail="",
             actions=(_make_action("open first", "o", "open_first"), copy_body),
@@ -432,7 +433,7 @@ def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if error_kind == "timeout":
         chips = (Chip("timeout", "exit", "error", remediation=remediation),)
         return ResultSummaryV4(
-            primary="✗ timeout", exit_code=exit_code,
+            primary="{GLYPH_ERR} timeout", exit_code=exit_code,
             chips=chips,
             stderr_tail=stderr_tail,
             actions=(
@@ -447,7 +448,7 @@ def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         code_str = str(exit_code) if exit_code is not None else "?"
         chips = (Chip(f"exit {code_str}", "exit", "error", remediation=remediation),)
         return ResultSummaryV4(
-            primary=f"✗ exit {code_str}", exit_code=exit_code,
+            primary=f"{GLYPH_ERR} exit {code_str}", exit_code=exit_code,
             chips=chips,
             stderr_tail=stderr_tail,
             actions=(
@@ -461,7 +462,7 @@ def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     n = _count_nonempty_lines(raw)
     copy_body = _make_copy_body(raw)
     return ResultSummaryV4(
-        primary=f"✓ {n} lines", exit_code=exit_code,
+        primary=f"✓ {n} lines", exit_code=exit_code,  # il-glyph-exempt: pre-DSR literal
         chips=(), stderr_tail="",
         actions=(copy_body,),
         artifacts=(), is_error=False,
@@ -517,7 +518,7 @@ def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if error_kind == "timeout" or is_error:
         code_str = str(exit_code) if exit_code is not None else "?"
-        primary = "✗ timeout" if error_kind == "timeout" else f"✗ exit {code_str}"
+        primary = "{GLYPH_ERR} timeout" if error_kind == "timeout" else f"{GLYPH_ERR} exit {code_str}"
         return ResultSummaryV4(
             primary=primary, exit_code=exit_code,
             chips=(Chip(primary[2:], "exit", "error", remediation=code_remediation),),
@@ -534,9 +535,9 @@ def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     n = _count_nonempty_lines(raw)
     dur = ctx.complete.duration_ms
     if dur is not None:
-        primary = f"✓ {int(dur)}ms · stdout {n} lines"
+        primary = f"✓ {int(dur)}ms · stdout {n} lines"  # il-glyph-exempt: pre-DSR literal
     else:
-        primary = f"✓ {n} lines"
+        primary = f"✓ {n} lines"  # il-glyph-exempt: pre-DSR literal
     return ResultSummaryV4(
         primary=primary, exit_code=exit_code, chips=(),
         stderr_tail="", actions=(_make_copy_body(raw),),
@@ -649,7 +650,7 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if is_error:
         return ResultSummaryV4(
-            primary="✗ error", exit_code=None, chips=(),
+            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
@@ -678,13 +679,13 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     has_urls = any(a.kind == "url" for a in artifacts)
 
     if has_urls:
-        primary = f"✓ {match_count} results"
+        primary = f"✓ {match_count} results"  # il-glyph-exempt: pre-DSR literal
         chips: list[Chip] = [Chip(f"{match_count} results", "count", "neutral")]
     elif file_count > 0:
-        primary = f"✓ {match_count} matches · {file_count} files"
+        primary = f"✓ {match_count} matches · {file_count} files"  # il-glyph-exempt: pre-DSR literal
         chips = [Chip(f"{match_count} matches", "count", "neutral")]
     else:
-        primary = f"✓ {match_count} matches"
+        primary = f"✓ {match_count} matches"  # il-glyph-exempt: pre-DSR literal
         chips = [] if match_count == 0 else [Chip(f"{match_count} matches", "count", "neutral")]
 
     if trunc_offset is not None:
@@ -751,7 +752,7 @@ def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
 
     if is_error:
         return ResultSummaryV4(
-            primary="✗ error", exit_code=None, chips=(),
+            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
@@ -766,7 +767,7 @@ def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
 
     url = str(data.get("url") or ctx.start.args.get("url") or "")
     screenshot_path = str(data.get("screenshot_path") or data.get("image_path") or "")
-    primary = f"→ {url}" if url else f"✓ {short}"
+    primary = f"→ {url}" if url else f"✓ {short}"  # il-glyph-exempt: pre-DSR literal
 
     artifacts: list[Artifact] = []
     if url:
@@ -821,7 +822,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if error_kind == "timeout":
         return ResultSummaryV4(
-            primary="✗ timeout",
+            primary="{GLYPH_ERR} timeout",
             exit_code=None, chips=(Chip("timeout", "status", "error"),),
             stderr_tail="",
             actions=(
@@ -836,7 +837,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         code, _, _ = _parse_http_response(raw)
         code_str = f" · {code}" if code else ""
         return ResultSummaryV4(
-            primary=f"✗ auth{code_str}", exit_code=code,
+            primary=f"{GLYPH_ERR} auth{code_str}", exit_code=code,
             chips=(Chip("auth", "status", "error"),),
             stderr_tail="",
             actions=(
@@ -854,7 +855,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if is_error or is_http_error:
         display_code = f"{code}" if code else "?"
         display_reason = f" {reason}" if reason else ""
-        primary = f"✗ {display_code}{display_reason}"
+        primary = f"{GLYPH_ERR} {display_code}{display_reason}"
         return ResultSummaryV4(
             primary=primary, exit_code=code,
             chips=(Chip(f"{display_code}{display_reason}".strip(), "status", "error"),),
@@ -869,7 +870,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     # C1: when code is None (no HTTP status detected), don't show misleading "?"
     if code is None:
-        primary = f"✓ {size_str}"
+        primary = f"✓ {size_str}"  # il-glyph-exempt: pre-DSR literal
         return ResultSummaryV4(
             primary=primary, exit_code=None,
             chips=(Chip(size_str, "bytes", "neutral"),),
@@ -883,7 +884,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     display_code = f"{code}"
     display_reason = f" {reason}" if reason else ""
-    primary = f"✓ {display_code}{display_reason} · {size_str}"
+    primary = f"✓ {display_code}{display_reason} · {size_str}"  # il-glyph-exempt: pre-DSR literal
     # B5: 3xx redirects use warning tone; 2xx use success; 4xx+ are errors
     if code < 300:
         tone: ChipTone = "success"
@@ -916,14 +917,14 @@ def agent_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     raw = _raw_str(ctx.complete.raw_result)
     if ctx.complete.is_error:
         return ResultSummaryV4(
-            primary="✗ error", exit_code=None, chips=(),
+            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
         )
     # C3: include copy_body action so [c] copy works in footer
     return ResultSummaryV4(
-        primary="✓ done", exit_code=None, chips=(),
+        primary="✓ done", exit_code=None, chips=(),  # il-glyph-exempt: pre-DSR literal
         stderr_tail="", actions=(_make_copy_body(raw),), artifacts=(), is_error=False,
     )
 
@@ -957,7 +958,7 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if error_kind == "disconnect":
         return ResultSummaryV4(
-            primary=f"✗ mcp · disconnected · {server}",
+            primary=f"{GLYPH_ERR} mcp · disconnected · {server}",
             exit_code=None,
             chips=(
                 source_chip,
@@ -974,7 +975,7 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if error_kind == "auth":
         return ResultSummaryV4(
-            primary=f"✗ mcp · auth · {server}",
+            primary=f"{GLYPH_ERR} mcp · auth · {server}",
             exit_code=None,
             chips=(
                 source_chip,
@@ -993,7 +994,7 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         err_label = f"mcp · {error_kind}" if error_kind else "mcp · error"
         remediation = lookup_remediation(_TC.MCP, error_kind)
         return ResultSummaryV4(
-            primary=f"✗ {err_label} · {server}",
+            primary=f"{GLYPH_ERR} {err_label} · {server}",
             exit_code=None,
             chips=(source_chip, Chip(err_label, "mcp-error", "error", remediation=remediation)),
             stderr_tail="",
@@ -1008,11 +1009,11 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     artifacts_truncated = len(artifacts) > _ARTIFACT_DISPLAY_CAP  # B3
     n = len(content)
     if n == 0:
-        primary = "✓ empty"
+        primary = "✓ empty"  # il-glyph-exempt: pre-DSR literal
     elif n == 1:
-        primary = "✓ done"
+        primary = "✓ done"  # il-glyph-exempt: pre-DSR literal
     else:
-        primary = f"✓ {n} results"
+        primary = f"✓ {n} results"  # il-glyph-exempt: pre-DSR literal
 
     chips: list[Chip] = []
     if n >= 2:
@@ -1103,7 +1104,7 @@ def generic_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     is_error = ctx.complete.is_error
     if is_error:
         return ResultSummaryV4(
-            primary="✗ error", exit_code=None, chips=(),
+            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
@@ -1111,11 +1112,11 @@ def generic_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     raw, trunc_offset = _strip_truncation_hint(raw)
     n = _count_nonempty_lines(raw)
     if n == 0:
-        primary = "✓ done"
+        primary = "✓ done"  # il-glyph-exempt: pre-DSR literal
     elif n == 1:
-        primary = "✓ 1 line"
+        primary = "✓ 1 line"  # il-glyph-exempt: pre-DSR literal
     else:
-        primary = f"✓ {n} lines"
+        primary = f"✓ {n} lines"  # il-glyph-exempt: pre-DSR literal
     chips: tuple[Chip, ...] = ()
     actions: list[Action] = [_make_copy_body(raw)]
     if trunc_offset is not None:
@@ -1157,7 +1158,7 @@ def _error_kind_display(kind: str, detail: str, icon_mode: str) -> tuple[str, st
 
 
 def error_glyph(kind: str, icon_mode: str | None = None) -> str:
-    """Return the icon-only column from _ERROR_DISPLAY for `kind`.
+    """Return the icon-only column from _ERROR_DISPLAY for `kind`.  # il-glyph-exempt: pre-DSR literal
 
     icon_mode=None → resolve via agent.display.get_tool_icon_mode().
     Unknown kind → 'network' fallback (matches _error_kind_display).

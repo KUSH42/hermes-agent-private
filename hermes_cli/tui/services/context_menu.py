@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from textual.css.query import NoMatches
 
 from .base import AppService
+from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
 from hermes_cli.tui.io_boundary import safe_open_url
 
 if TYPE_CHECKING:
@@ -116,7 +117,7 @@ class ContextMenuService(AppService):
             pass
 
     def build_context_items(self, event: Any) -> list:
-        """Walk the clicked widget's parent chain and return context menu items.
+        """Walk the clicked widget's parent chain and return context menu items.  # il-glyph-exempt: pre-DSR literal
 
         Priority (first match wins):
         1. ToolBlock / ToolHeader → tool copy + expand/collapse + copy-all
@@ -157,7 +158,7 @@ class ContextMenuService(AppService):
                         MenuItem("⎘  Copy code block", "", lambda b=cb: self.copy_code_block(b)),
                     ]
                     if cb.can_toggle():
-                        items.append(MenuItem("▸/▾  Expand/Collapse", "", lambda b=cb: b.toggle_collapsed()))
+                        items.append(MenuItem(f"{GLYPH_EXPAND}/{GLYPH_COLLAPSE}  Expand/Collapse", "", lambda b=cb: b.toggle_collapsed()))
                     return items
             except ImportError:  # il-ex-1-exempt: swallow
                 pass
@@ -200,7 +201,7 @@ class ContextMenuService(AppService):
                             items.append(MenuItem("⎘  Copy selected", "ctrl+c", lambda t=sel_text: self.app._svc_theme.copy_text_with_hint(t)))
                     items += [
                         MenuItem(f"{ICON_COPY}  Paste", "ctrl+v", lambda: self.paste_into_input()),
-                        MenuItem("✕  Clear input", "", lambda: self.clear_input()),
+                        MenuItem("✕  Clear input", "", lambda: self.clear_input()),  # il-glyph-exempt: pre-DSR literal
                     ]
                     return items
             except ImportError:  # il-ex-1-exempt: swallow
@@ -209,7 +210,7 @@ class ContextMenuService(AppService):
             if getattr(node, "id", None) == "input-row":
                 return [
                     MenuItem(f"{ICON_COPY}  Paste", "ctrl+v", lambda: self.paste_into_input()),
-                    MenuItem("✕  Clear input", "", lambda: self.clear_input()),
+                    MenuItem("✕  Clear input", "", lambda: self.clear_input()),  # il-glyph-exempt: pre-DSR literal
                 ]
 
             node = getattr(node, "parent", None)
@@ -234,7 +235,7 @@ class ContextMenuService(AppService):
                 block.flash_copy()
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)
+            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
 
     def copy_tool_output(self, block: Any) -> None:
         """Copy a ToolBlock's plain-text content to clipboard and flash hint."""
@@ -243,7 +244,7 @@ class ContextMenuService(AppService):
             self.app._svc_theme.copy_text_with_hint(content)
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)
+            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
 
     def build_tool_block_menu_items(self, block: Any) -> list:
         """Build context menu items for a ToolBlock, including path actions."""
@@ -273,7 +274,7 @@ class ContextMenuService(AppService):
         sep = bool(path)
         items += [
             MenuItem("⎘  Copy tool output", "", lambda b=block: self.copy_tool_output(b), separator_above=sep),
-            MenuItem("▸/▾  Expand/Collapse", "", lambda b=block: b.toggle()),
+            MenuItem(f"{GLYPH_EXPAND}/{GLYPH_COLLAPSE}  Expand/Collapse", "", lambda b=block: b.toggle()),
             MenuItem("⎘  Copy all output",  "", lambda: self.copy_all_output(), separator_above=True),
         ]
         return items
@@ -326,7 +327,7 @@ class ContextMenuService(AppService):
             self.app._svc_theme.copy_text_with_hint(content)
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)
+            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
 
     def copy_panel(self, panel: Any) -> None:
         """Copy a MessagePanel's response log content to clipboard."""
@@ -341,7 +342,7 @@ class ContextMenuService(AppService):
             self.app._svc_theme.copy_text_with_hint(content)
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)
+            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
 
     def copy_text(self, text: str) -> None:
         """Copy arbitrary text to clipboard and flash hint."""

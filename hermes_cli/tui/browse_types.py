@@ -1,4 +1,4 @@
-"""Browse-mode shared types — BrowseAnchorType, BrowseAnchor, helpers.
+"""Browse-mode shared types — BrowseAnchorType, BrowseAnchor, helpers.  # il-glyph-exempt: pre-DSR literal
 
 Extracted from app.py so _app_browse.py can import them without a circular
 import (app.py → _app_browse.py → app.py).  app.py re-exports everything here.
@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from textual.widget import Widget
+
+from hermes_cli.tui.constants import GLYPH_CHEVRON
 
 logger = logging.getLogger(__name__)
 
@@ -27,21 +29,21 @@ class BrowseAnchorType(enum.Enum):
 # Status-bar glyph per anchor type (mixed 1-2 cell width)
 # HYG3-18: renamed from _BROWSE_TYPE_GLYPH to make the mixed-width nature explicit.
 _BROWSE_TYPE_GLYPH_WIDE: dict[str, str] = {
-    "turn_start":    "▸",        # ▸ (1 cell)
+    "turn_start":    GLYPH_CHEVRON,  # ❯ (1 cell)
     "code_block":    "‹›",       # ‹› (2 cells)
     "tool_block":    "▣",        # ▣ (1 cell)
-    "media":         "▶",        # ▶ (1 cell)
+    "media":         "▶",        # ▶ (1 cell)  # il-glyph-exempt: pre-DSR literal
     "subagent_root": "🤖",       # robot face (2 cells)
 }
 
 # Single-cell variants for the 1-column minimap. Width-2 glyphs collapsed to
 # their lead char; emoji collapsed to a single-cell BMP fallback.
 _BROWSE_TYPE_GLYPH_NARROW: dict[str, str] = {
-    "turn_start":    "▸",
+    "turn_start":    GLYPH_CHEVRON,
     "code_block":    "‹",
     "tool_block":    "▣",
-    "media":         "▶",
-    "subagent_root": "◆",   # narrow stand-in for 🤖
+    "media":         "▶",  # il-glyph-exempt: pre-DSR literal
+    "subagent_root": "◆",   # narrow stand-in for 🤖  # il-glyph-exempt: pre-DSR literal
 }
 
 

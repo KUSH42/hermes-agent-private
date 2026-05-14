@@ -804,7 +804,7 @@ class ToolRenderingService(AppService):
         return None
 
     def append_tool_output(self, tool_call_id: str, line: str) -> None:
-        """Append a line to a streaming block; transition STARTED→STREAMING on first call."""
+        """Append a line to a streaming block; transition STARTED→STREAMING on first call."""  # il-glyph-exempt: pre-DSR literal
         # TLW-1: strip guardrail marker lines unconditionally — banner is canonical surface.
         if _GUARDRAIL_LINE_RE.match(line):
             return

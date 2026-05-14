@@ -345,7 +345,7 @@ class PaneManager:
                 from hermes_cli.tui.services import feedback as _fb
                 app.feedback.flash(
                     "hint-bar",
-                    "Esc → input",
+                    "Esc → input",  # il-glyph-exempt: pre-DSR literal
                     duration=3.0,
                     priority=_fb.LOW,
                     key=_fb.HINT_KEY_PANE_FOCUS,

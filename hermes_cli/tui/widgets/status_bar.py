@@ -649,7 +649,7 @@ class StatusBar(PulseMixin, Widget):
             _log_sb.debug("copy session id failed", exc_info=True)
 
     def compose(self) -> "ComposeResult":
-        yield Static("⚠ no clipboard", id="status-clipboard-warning")
+        yield Static("⚠ no clipboard", id="status-clipboard-warning")  # il-glyph-exempt: pre-DSR literal
 
     def _get_key_color(self) -> str:
         """Read key badge color from CSS variables."""
@@ -801,7 +801,7 @@ class StatusBar(PulseMixin, Widget):
         _status_err_early = getattr(app, "status_error", "")
         if _status_err_early:
             err_text = Text()
-            err_text.append(f"⚠ {_status_err_early[:40]}", style=f"bold {_err_color_early}")
+            err_text.append(f"⚠ {_status_err_early[:40]}", style=f"bold {_err_color_early}")  # il-glyph-exempt: pre-DSR literal
             err_text.append("  ")
             _model_early = str(getattr(app, "status_model", ""))
             if _model_early:
@@ -818,7 +818,7 @@ class StatusBar(PulseMixin, Widget):
             browse_uses = getattr(app, "_browse_uses", 0)
             browse_detail = getattr(app, "browse_detail_level", 0)
             detail_badge = f" L{browse_detail}" if browse_detail else ""
-            left = Text(f"BROWSE{detail_badge} ▸{browse_idx + 1}/{browse_total}", style="bold")
+            left = Text(f"BROWSE{detail_badge} ▸{browse_idx + 1}/{browse_total}", style="bold")  # il-glyph-exempt: pre-DSR literal
             if width >= 60:
                 if browse_uses <= 3:
                     left.append("  Tab · Enter · c copy · a expand-all · Esc exit", style="dim")
@@ -1024,7 +1024,7 @@ class StatusBar(PulseMixin, Widget):
             state_t = Text()
             if label == "streaming":
                 # Static dot \u2014 pulse competes with the token stream; shimmer the text instead
-                state_t.append(" \u25cf ", style=f"bold {_run_theme}")
+                state_t.append(" \u25cf ", style=f"bold {_run_theme}")  # il-glyph-exempt: pre-DSR literal
                 _streaming_elapsed = getattr(app, "status_streaming_elapsed_s", 0.0)
                 _streaming_label = (
                     f"streaming \u00b7 {format_elapsed_short(_streaming_elapsed)}"
@@ -1043,7 +1043,7 @@ class StatusBar(PulseMixin, Widget):
                     _append_status_segment(state_t, _streaming_label, f"dim {_run_dim}", streaming=streaming)
             elif label == "command":
                 # Plain command label \u2014 no shimmer for command execution
-                state_t.append(" \u25cf ", style=f"bold {_run_theme}")
+                state_t.append(" \u25cf ", style=f"bold {_run_theme}")  # il-glyph-exempt: pre-DSR literal
                 _append_status_segment(state_t, "command", f"bold {_run_dim}", streaming=streaming)
             else:
                 # thinking / tools \u2014 pulse is the only liveness signal; keep it
@@ -1051,7 +1051,7 @@ class StatusBar(PulseMixin, Widget):
                     glyph_color = lerp_color(_run_dim, _run_theme, self._pulse_t)
                 else:
                     glyph_color = _run_theme
-                state_t.append(" \u25cf ", style=f"bold {glyph_color}")
+                state_t.append(" \u25cf ", style=f"bold {glyph_color}")  # il-glyph-exempt: pre-DSR literal
                 if getattr(app, "_animations_enabled", True):
                     phase_shimmer = shimmer_text(
                         label,
@@ -1064,12 +1064,12 @@ class StatusBar(PulseMixin, Widget):
                 else:
                     _append_status_segment(state_t, label, f"bold {_run_dim}", streaming=streaming)
         elif _status_err:
-            state_t = Text(f" \u26a0 {_status_err}", style=f"bold {_err_color}")
+            state_t = Text(f" \u26a0 {_status_err}", style=f"bold {_err_color}")  # il-glyph-exempt: pre-DSR literal
         else:
             state_t = Text("  ", style="dim")  # S1-E / A8: key hints are HintBar's responsibility
 
         if dropped:
-            state_t = Text(f" \u26a0 output truncated", style=_err_color) + state_t
+            state_t = Text(f" \u26a0 output truncated", style=_err_color) + state_t  # il-glyph-exempt: pre-DSR literal
 
         # IB-VIS-RESOLVER-2: \ud83d\udcceN chip when images are attached but bar is hidden by short height
         _hidden_count = getattr(self, "_attachment_count_hidden", 0)
@@ -1091,7 +1091,7 @@ class StatusBar(PulseMixin, Widget):
 
     @staticmethod
     def _compaction_color(progress: float, css_vars: dict) -> str:
-        """Lerp context-bar colour from CSS variables.
+        """Lerp context-bar colour from CSS variables.  # il-glyph-exempt: pre-DSR literal
 
         Three zones: normal (< 70%), yellow→red (70–85%), red (>= 90%).
         Order matters — >= _COMPACT_COLOR_CRIT checked first to avoid unreachable code.
@@ -1307,16 +1307,19 @@ class AttachmentChip(Static, can_focus=True):
             if y == self._name_row:
                 # Strip.join() is the correct Textual 8.x API for concatenating
                 # two Strip objects; the + operator is not defined on Strip.
-                return _Strip.join([thumb, _Strip([_Segment(f"  {self._display_name}  ✕")])])
+                from hermes_cli.tui.constants import GLYPH_DISMISS
+                return _Strip.join([thumb, _Strip([_Segment(f"  {self._display_name}  {GLYPH_DISMISS}")])])
             return thumb
         # Fallback: 1-row text mode (thumbnails disabled, loading, or decode failed).
         # Only y==0 is meaningful here; chip height is 1 in this mode.
-        return _Strip([_Segment(f"📎 {self._display_name}  ✕")])
+        from hermes_cli.tui.constants import ICON_ATTACHMENT, GLYPH_DISMISS
+        return _Strip([_Segment(f"{ICON_ATTACHMENT} {self._display_name}  {GLYPH_DISMISS}")])
 
     def render(self) -> RenderResult:
         # render() is used by Textual when render_line() is not sufficient,
         # and as a fallback for non-line rendering. Provide the basic text representation.
-        return Text.assemble(("📎 ", "dim"), (_truncate(self._path.name, 24), ""), ("  ✕", "dim"))
+        from hermes_cli.tui.constants import ICON_ATTACHMENT, GLYPH_DISMISS
+        return Text.assemble((f"{ICON_ATTACHMENT} ", "dim"), (_truncate(self._path.name, 24), ""), (f"  {GLYPH_DISMISS}", "dim"))
 
     def on_click(self, event: events.Click) -> None:
         # Hit-test ✕ tail: last 3 cells of the chip.
@@ -1347,7 +1350,7 @@ class AttachmentChip(Static, can_focus=True):
 # ---------------------------------------------------------------------------
 
 def _extract_domain(url: str) -> str:
-    """'https://www.example.com/path' → 'example.com'"""
+    """'https://www.example.com/path' → 'example.com'"""  # il-glyph-exempt: pre-DSR literal
     from urllib.parse import urlparse
     try:
         host = urlparse(url).netloc

@@ -1,4 +1,4 @@
-"""ModalOverlayMixin — shared focus-stack and CSS-class discipline for all overlays.
+"""ModalOverlayMixin — shared focus-stack and CSS-class discipline for all overlays.  # il-glyph-exempt: pre-DSR literal
 
 Every overlay that uses --modal must inherit this mixin. It owns:
   - Capturing the focus caller on mount
@@ -153,7 +153,7 @@ class ModalOverlayMixin:
     # ------------------------------------------------------------------
 
     def dismiss_overlay(self) -> None:
-        """Close the overlay.
+        """Close the overlay.  # il-glyph-exempt: pre-DSR literal
 
         Default (ephemeral): calls self.remove(). on_unmount fires → stack pop + focus restore.
         Permanent widgets override: hide themselves, call app.pop_modal, restore focus directly.

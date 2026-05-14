@@ -1,4 +1,4 @@
-"""Shared constants, helpers, and the OmissionBar widget.
+"""Shared constants, helpers, and the OmissionBar widget.  # il-glyph-exempt: pre-DSR literal
 
 Kept in a separate module to break the circular dependency:
   _block.py  → needs OmissionBar (used by StreamingToolBlock.on_mount)
@@ -24,6 +24,7 @@ from textual.message import Message
 from textual.widget import Widget
 from textual.widgets import Button, Static
 
+from hermes_cli.tui.constants import GLYPH_COLLAPSE_LEFT, GLYPH_EXPAND
 from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
 from hermes_cli.tui.tooltip import TooltipMixin
 from hermes_cli.tui.widgets import CopyableRichLog
@@ -132,7 +133,7 @@ _DIFF_PATH_RE = re.compile(r"^(?:---|\+\+\+)\s+(?:[ab]/)?(.+)$")
 _DIFF_OLD_RE = re.compile(r"^--- (a/(.+)|/dev/null)")
 _DIFF_NEW_RE = re.compile(r"^\+\+\+ (b/(.+)|/dev/null)")
 _DIFF_HEADER_RE = re.compile(r"^((?:---|\+\+\+)\s+)(?:[ab]/)?(.+)$")
-_DIFF_ARROW_RE = re.compile(r"^(.+?)\s+→\s+(.+)$")
+_DIFF_ARROW_RE = re.compile(r"^(.+?)\s+→\s+(.+)$")  # il-glyph-exempt: pre-DSR literal
 
 _IMAGE_EXTS: frozenset[str] = frozenset({".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff"})
 _MEDIA_LINE_RE = re.compile(r"(?m)^MEDIA:\s*\S.*$")
@@ -319,7 +320,7 @@ def _secondary_args_text(category: "Any", tool_input: "dict | None") -> str:
 # ---------------------------------------------------------------------------
 
 def _format_duration_v4(elapsed_ms: float) -> str:
-    """E4: extended duration formatter covering ms → hours."""
+    """E4: extended duration formatter covering ms → hours."""  # il-glyph-exempt: pre-DSR literal
     if elapsed_ms < 50:
         return ""
     if elapsed_ms < 5000:
@@ -516,7 +517,7 @@ def header_label_v4(
 # ---------------------------------------------------------------------------
 
 class OmissionBar(TooltipMixin, Widget):
-    """Dual-position omission bar for StreamingToolBlock.
+    """Dual-position omission bar for StreamingToolBlock.  # il-glyph-exempt: pre-DSR literal
 
     G1: Two visible buttons by default; advanced buttons behind [more ▸] toggle.
 
@@ -566,7 +567,7 @@ class OmissionBar(TooltipMixin, Widget):
             yield Button("[↑all]", classes="--ob-up-all")
             # G1: advanced (hidden by default)
             yield Button("[↑+50]", classes="--ob-up-page --ob-advanced", disabled=False)
-            yield Button("[more ▸]", classes="--ob-more")
+            yield Button(f"[more {GLYPH_EXPAND}]", classes="--ob-more")
         else:
             # G1: default visible — show all / hide (Rich Text avoids markup bracket parsing)
             from rich.text import Text as _T
@@ -575,7 +576,7 @@ class OmissionBar(TooltipMixin, Widget):
             # G1: advanced (hidden by default)
             yield Button("[↑]",          classes="--ob-up --ob-advanced")
             yield Button("[↓]",          classes="--ob-down --ob-advanced")
-            yield Button("[more ▸]", classes="--ob-more")
+            yield Button(f"[more {GLYPH_EXPAND}]", classes="--ob-more")
 
     @staticmethod
     def _reset_label() -> str:
@@ -587,13 +588,13 @@ class OmissionBar(TooltipMixin, Widget):
         self._set_advanced_visible(False)
 
     def _set_advanced_visible(self, visible: bool) -> None:
-        """G1: show/hide advanced buttons and update [more ▸] label."""
+        """G1: show/hide advanced buttons and update [more GLYPH_EXPAND] label."""
         self._advanced_visible = visible
         try:
             for btn in self.query(".--ob-advanced"):
                 btn.display = visible
             more_btn = self.query_one(".--ob-more", Button)
-            more_btn.label = "[less ◂]" if visible else "[more ▸]"
+            more_btn.label = f"[less {GLYPH_COLLAPSE_LEFT}]" if visible else f"[more {GLYPH_EXPAND}]"
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
 

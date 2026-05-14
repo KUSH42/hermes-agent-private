@@ -576,7 +576,7 @@ def render_halfblock(
     *,
     dark_threshold: float | None = None,
 ) -> "list[Strip]":
-    """Render image as halfblock art. Returns list[Strip], one per output row.
+    """Render image as halfblock art. Returns list[Strip], one per output row.  # il-glyph-exempt: pre-DSR literal
 
     dark_threshold: luminance < this → treat pixel as dark (default: module _dark_threshold).
     """

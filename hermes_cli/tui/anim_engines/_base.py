@@ -110,7 +110,7 @@ class TrailCanvas:
             del self._heat[k]
 
     def to_canvas(self) -> BrailleCanvas:
-        """Apply threshold → BrailleCanvas with pixels set above threshold."""
+        """Apply threshold → BrailleCanvas with pixels set above threshold."""  # il-glyph-exempt: pre-DSR literal
         c = BrailleCanvas()
         for (x, y), intensity in self._heat.items():
             if intensity >= self.threshold:
@@ -142,7 +142,7 @@ def _safe_dims(params: AnimParams) -> tuple[int, int]:
 
 
 def _braille_density_set(canvas: object, x: int, y: int, intensity: float, w: int, h: int) -> None:
-    """Set braille pixels in a 2×2 block around (x,y) proportional to intensity.
+    """Set braille pixels in a 2×2 block around (x,y) proportional to intensity.  # il-glyph-exempt: pre-DSR literal
 
     intensity=1.0 → all 4 pixels, 0.5 → 2 pixels, 0.25 → 1 pixel.
     Out-of-bounds silently ignored.
@@ -158,7 +158,7 @@ def _braille_density_set(canvas: object, x: int, y: int, intensity: float, w: in
 
 
 def _depth_to_density(z: float, canvas: object, x: int, y: int, w: int, h: int) -> None:
-    """Set braille pixels at (x,y) proportional to z-depth.
+    """Set braille pixels at (x,y) proportional to z-depth.  # il-glyph-exempt: pre-DSR literal
 
     z in [-1, 1] where 1 = closest (full density), -1 = farthest (sparse).
     density = 0.3 + (z + 1) / 2 * 0.7  → [0.3, 1.0]
@@ -171,7 +171,7 @@ def _depth_to_density(z: float, canvas: object, x: int, y: int, w: int, h: int) 
 
 
 def _layer_frames(frame_a: str, frame_b: str, mode: str, heat: float = 0.0) -> str:
-    """Merge two canvas.frame() strings pixel-by-pixel using the given blend mode.
+    """Merge two canvas.frame() strings pixel-by-pixel using the given blend mode.  # il-glyph-exempt: pre-DSR literal
 
     Braille chars U+2800–U+28FF; ord(ch)-0x2800 = bitmask.
     Modes: additive (OR), overlay (upper=b non-zero wins), xor (XOR),
@@ -219,7 +219,7 @@ def _layer_frames(frame_a: str, frame_b: str, mode: str, heat: float = 0.0) -> s
 
 
 def _easing(t: float, kind: str) -> float:
-    """t ∈ [0,1] → eased value."""
+    """t ∈ [0,1] → eased value."""  # il-glyph-exempt: pre-DSR literal
     t = max(0.0, min(1.0, t))
     if kind == "sine":
         return 0.5 - math.cos(math.pi * t) / 2

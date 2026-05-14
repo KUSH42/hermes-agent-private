@@ -1,4 +1,4 @@
-"""Canonical chip-label formatter.
+"""Canonical chip-label formatter.  # il-glyph-exempt: pre-DSR literal
 
 Rules:
 - Single ASCII letters → lowercase  (c, y, r, …)

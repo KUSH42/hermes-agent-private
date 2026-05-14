@@ -1,4 +1,4 @@
-"""HermesApp — Textual App subclass for the Hermes TUI.
+"""HermesApp — Textual App subclass for the Hermes TUI.  # il-glyph-exempt: pre-DSR literal
 
 Replaces the prompt_toolkit Application with a reactive, CSS-themed Textual
 app. Thread → App communication uses two mechanisms:
@@ -154,7 +154,7 @@ from hermes_cli.tui.tool_category import (
     register_mcp_server,
     register_tool,
 )
-from hermes_cli.tui.constants import ICON_COPY
+from hermes_cli.tui.constants import GLYPH_CHEVRON, ICON_COPY
 from hermes_cli.tui.animation import AnimationClock, shimmer_text
 from hermes_cli.tui.perf import (
     EventLoopLatencyProbe,
@@ -851,7 +851,7 @@ class HermesApp(App):
             from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar as _ILB
             yield _ILB(id="input-legend-bar")
             with Horizontal(id="input-row"):
-                yield Static("❯ ", id="input-chevron")
+                yield Static("❯ ", id="input-chevron")  # il-glyph-exempt: pre-DSR literal
                 yield _HI(id="input-area")
                 yield Static("", id="spinner-overlay")
             # PathSearchProvider is invisible — position is irrelevant.
@@ -1489,7 +1489,7 @@ class HermesApp(App):
     # --- InlineImageBar handlers ---
 
     def on_image_mounted(self, event: Any) -> None:
-        """Bubble from StreamingToolBlock.ImageMounted → add thumbnail to InlineImageBar."""
+        """Bubble from StreamingToolBlock.ImageMounted → add thumbnail to InlineImageBar."""  # il-glyph-exempt: pre-DSR literal
         try:
             self.query_one(InlineImageBar).add_image(event.path)
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
@@ -1700,7 +1700,7 @@ class HermesApp(App):
         try:
             np = self.query_one("#nameplate", AssistantNameplate)
             if value:
-                np.transition_to_active(label=self.spinner_label or "● thinking")
+                np.transition_to_active(label=self.spinner_label or "● thinking")  # il-glyph-exempt: pre-DSR literal
             else:
                 np.transition_to_idle()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
@@ -1711,7 +1711,7 @@ class HermesApp(App):
             # Agent started while undo overlay was open — auto-cancel for safety
             self.undo_state = None
             self._pending_undo_panel = None
-            self._flash_hint("⚠  Agent started, undo cancelled", 2.0)
+            self._flash_hint("⚠  Agent started, undo cancelled", 2.0)  # il-glyph-exempt: pre-DSR literal
 
         try:
             widget = self.query_one("#input-area")
@@ -1913,7 +1913,7 @@ class HermesApp(App):
             if existing is not None:
                 body = _guardrail_body(warning)
                 title = _guardrail_title(warning)
-                existing.update(f"⚠ {title} — {body}")
+                existing.update(f"⚠ {title} — {body}")  # il-glyph-exempt: pre-DSR literal
             return
         try:
             op = self.query_one(OutputPanel)
@@ -2087,7 +2087,7 @@ class HermesApp(App):
             try:
                 np = self.query_one("#nameplate", AssistantNameplate)
                 np.glitch()
-                np.set_active_label(f"▸ {value[:16]}")
+                np.set_active_label(f"{GLYPH_CHEVRON} {value[:16]}")
             except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
 

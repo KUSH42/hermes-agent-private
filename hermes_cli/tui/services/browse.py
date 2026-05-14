@@ -12,6 +12,7 @@ from hermes_cli.tui.browse_types import (
     _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH,
     _is_in_reasoning,
 )
+from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
 from hermes_cli.tui.widgets import ScrollState
 from .base import AppService
 
@@ -198,7 +199,7 @@ class BrowseService(AppService):
                     except AttributeError:  # il-ex-1-exempt: swallow
                         # child_count is best-effort; zero is a safe fallback for display
                         pass
-                collapsed_mark = " ▸" if widget.collapsed else " ▾"
+                collapsed_mark = f" {GLYPH_EXPAND}" if widget.collapsed else f" {GLYPH_COLLAPSE}"
                 anchors.append(BrowseAnchor(
                     anchor_type=BrowseAnchorType.TOOL_BLOCK,
                     widget=widget,
@@ -410,7 +411,7 @@ class BrowseService(AppService):
                     pass
             elif pip_cls == "--anchor-pip-diff" and len(app._browse_badge_widgets) < 200:
                 try:
-                    w._browse_badge = "± diff"
+                    w._browse_badge = "± diff"  # il-glyph-exempt: pre-DSR literal
                     app._browse_badge_widgets.append(w)
                     w.refresh()
                 except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow

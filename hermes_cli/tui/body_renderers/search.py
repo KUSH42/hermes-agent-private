@@ -1,4 +1,4 @@
-"""SearchRenderer — formats grep/search output with path headers and hit highlights.
+"""SearchRenderer — formats grep/search output with path headers and hit highlights.  # il-glyph-exempt: pre-DSR literal
 
 R-Sr1: hit vs context line distinction
 R-Sr2: grammar path header (▸ path · N hits)

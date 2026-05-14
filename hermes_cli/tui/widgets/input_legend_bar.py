@@ -38,7 +38,7 @@ class InputLegendBar(Static):
         "bash":       [(None, "shell mode"), ("Tab", "path"), ("Enter", "run"), ("⌃C", "clear")],
         "rev_search": [(None, "rev-search"), ("↑↓", "cycle"), ("Esc", "accept"), ("⌃G", "abort")],
         "completion": [(None, "@file"), ("Tab", "accept"), ("Enter", "accept"), ("Esc", "cancel")],
-        "ghost":      [(None, "suggestion"), ("Tab", "accept"), ("→", "accept")],
+        "ghost":      [(None, "suggestion"), ("Tab", "accept"), ("→", "accept")],  # il-glyph-exempt: pre-DSR literal
         "locked":     [("⌃C", "interrupt")],
         "picker":     [("Enter", "run"), ("Tab", "paste"), ("?", "docs"), ("Esc", "cancel")],
     }

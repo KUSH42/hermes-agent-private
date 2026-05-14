@@ -60,7 +60,7 @@ THRESHOLDS: dict[str, int] = {
 
 
 class DensityTier(str, Enum):
-    """Tier ordering: HERO < DEFAULT < COMPACT < TRACE (more → tighter)."""
+    """Tier ordering: HERO < DEFAULT < COMPACT < TRACE (more → tighter)."""  # il-glyph-exempt: pre-DSR literal
     HERO    = "hero"
     DEFAULT = "default"
     COMPACT = "compact"
@@ -303,7 +303,7 @@ def _clamp_for_tier(tier: "DensityTier") -> "int | None":
 
 
 def _pressure_band(pressure: float) -> int:
-    """Map a pressure float to a coarse band index (0–3).
+    """Map a pressure float to a coarse band index (0–3).  # il-glyph-exempt: pre-DSR literal
 
     Used by the two-pass fixed-point to detect band crossings between passes.
     Bands correspond to concept.md §"Per-tier behavior contract" crossing table

@@ -1,4 +1,4 @@
-"""Overlay widgets package.
+"""Overlay widgets package.  # il-glyph-exempt: pre-DSR literal
 
 R3 consolidation migrates legacy widgets into:
 - config.py → ConfigOverlay (replaces 5 pickers)

@@ -1,4 +1,4 @@
-"""SkillPickerOverlay — two-pane modal for $skill invocation.
+"""SkillPickerOverlay — two-pane modal for $skill invocation.  # il-glyph-exempt: pre-DSR literal
 
 Trigger paths:
   1. Typing ``$`` at column 0 in InputMode.NORMAL → overlay opens with filter

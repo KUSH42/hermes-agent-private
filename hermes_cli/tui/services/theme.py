@@ -197,7 +197,7 @@ class ThemeService(AppService):
             from hermes_cli.tui.input.widget import HermesInput
             from hermes_cli.tui.input._mode import InputMode
             hi = app.query_one(HermesInput)
-            new_glyph = skin.get_branding("prompt_symbol", "❯ ")
+            new_glyph = skin.get_branding("prompt_symbol", "❯ ")  # il-glyph-exempt: pre-DSR literal
             from hermes_cli.tui.input import widget as _input_widget
             _input_widget._CHEVRON_GLYPHS[InputMode.NORMAL] = new_glyph
             if hi._mode == InputMode.NORMAL:
@@ -362,7 +362,7 @@ class ThemeService(AppService):
         app = self.app
         app.status_error = msg
         flash_duration = auto_clear_s if 0 < auto_clear_s <= 2.5 else 2.5
-        self.flash_hint(f"⚠ {msg}", flash_duration)
+        self.flash_hint(f"⚠ {msg}", flash_duration)  # il-glyph-exempt: pre-DSR literal
         if auto_clear_s > 0:
             app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""))
 

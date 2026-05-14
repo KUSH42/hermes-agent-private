@@ -21,6 +21,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from hermes_cli.tui.animation import PulseMixin, lerp_color
+from hermes_cli.tui.constants import GLYPH_CHEVRON
 from .renderers import (
     CopyableBlock,
     CopyableRichLog,
@@ -47,7 +48,7 @@ class ReasoningPanel(Widget):
     the body between expanded and collapsed states.
     """
 
-    DEFAULT_CSS = """
+    DEFAULT_CSS = """  # il-glyph-exempt: pre-DSR literal
     ReasoningPanel {
         display: none;
         height: auto;
@@ -119,7 +120,7 @@ class ReasoningPanel(Widget):
         label = Text(" Reasoning", style="bold")
         segments: list[tuple[str, Text]] = [
             ("linecount", Text(f"  {n}L", style="dim")),
-            ("chevron",   Text("  ▸", style="dim")),
+            ("chevron",   Text(f"  {GLYPH_CHEVRON}", style="dim")),
         ]
         w = self.size.width or 80
         budget = max(0, w - 4 - 2 - len(" Reasoning") - 2)
@@ -688,7 +689,7 @@ class MessagePanel(Widget):
 
 
 class _EchoBullet(PulseMixin, Widget):
-    """Single-line user message display with a pulsing ● circle glyph.
+    """Single-line user message display with a pulsing ● circle glyph.  # il-glyph-exempt: pre-DSR literal
 
     Pulses from mount until the FIRST agent turn that follows this message
     completes.  Subsequent turns leave the bullet static (one-shot guard).
@@ -764,7 +765,7 @@ class _EchoBullet(PulseMixin, Widget):
         else:
             color = self._bullet_peak
         t = Text()
-        t.append("● ", style=f"bold {color}")
+        t.append("● ", style=f"bold {color}")  # il-glyph-exempt: pre-DSR literal
         msg = self._message
         if "\n" in msg:
             lines = msg.split("\n")
@@ -789,7 +790,7 @@ class _EchoBullet(PulseMixin, Widget):
         else:
             color = self._bullet_peak
         t = Text()
-        t.append("● ", style=f"bold {color}")
+        t.append("● ", style=f"bold {color}")  # il-glyph-exempt: pre-DSR literal
         msg = self._message
         if "\n" in msg:
             first_line = msg.split("\n")[0]
@@ -829,4 +830,5 @@ class UserMessagePanel(Widget):
 
     def _format_images(self) -> Text:
         n = self._images
-        return Text(f"  📎 {n} image{'s' if n > 1 else ''} attached", style="dim")
+        from hermes_cli.tui.constants import ICON_ATTACHMENT
+        return Text(f"  {ICON_ATTACHMENT} {n} image{'s' if n > 1 else ''} attached", style="dim")

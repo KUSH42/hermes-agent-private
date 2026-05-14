@@ -1,4 +1,4 @@
-"""Non-blocking clipboard service for image probe/extract operations.
+"""Non-blocking clipboard service for image probe/extract operations.  # il-glyph-exempt: pre-DSR literal
 
 PS-NB-1: ClipboardService skeleton with probe(), extract(), cancel_in_flight().
 

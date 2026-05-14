@@ -83,7 +83,7 @@ _DIFF_DEL_BG_FALLBACK = "#3a1a1a"
 
 
 def _get_streaming_renderer_map() -> "dict":
-    """Return the pre-built category→renderer map from body_renderers.
+    """Return the pre-built category→renderer map from body_renderers.  # il-glyph-exempt: pre-DSR literal
 
     Imported lazily to avoid a circular-import at module load (body_renderers
     imports ToolCallState from services/tools; _block imports from services/tools

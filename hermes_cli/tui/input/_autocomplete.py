@@ -273,7 +273,7 @@ class _AutocompleteMixin:
         return row == len(lines) - 1 and col == len(lines[-1])
 
     def action_cursor_right(self) -> None:
-        """→: accept ghost suggestion when cursor is at end of text; otherwise plain right."""
+        """→: accept ghost suggestion when cursor is at end of text; otherwise plain right."""  # il-glyph-exempt: pre-DSR literal
         if self.suggestion and self._cursor_at_end():  # type: ignore[attr-defined]
             self.insert(self.suggestion)  # type: ignore[attr-defined]
             self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]

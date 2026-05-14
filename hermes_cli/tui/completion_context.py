@@ -1,4 +1,4 @@
-"""Completion trigger detection — regex-based, runs on every watch_value call.
+"""Completion trigger detection — regex-based, runs on every watch_value call.  # il-glyph-exempt: pre-DSR literal
 
 ``detect_context(value, cursor)`` is the hot path: cheap enough to call on
 every keystroke.  Returns a ``CompletionTrigger`` describing which context

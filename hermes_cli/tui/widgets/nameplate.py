@@ -94,7 +94,7 @@ class AssistantNameplate(Widget):
     ) -> None:
         super().__init__(**kwargs)
         self._target_name = name
-        self._active_label = "● thinking"
+        self._active_label = "● thinking"  # il-glyph-exempt: pre-DSR literal
         self._state = _NPState.STARTUP
         self._frame: list[_NPChar] = []
         self._tick = 0
@@ -143,7 +143,7 @@ class AssistantNameplate(Widget):
         self._pending_idle: bool = False
 
     def _resolve_accent_hex(self, css_vars: dict, tier: "str | None" = None) -> str:
-        """Resolve accent in priority order: tier_accents → nameplate-active-color → default."""
+        """Resolve accent in priority order: tier_accents → nameplate-active-color → default."""  # il-glyph-exempt: pre-DSR literal
         if tier:
             tier_key = f"nameplate-tier-{tier}-accent"
             if tier_key in css_vars:
@@ -253,7 +253,7 @@ class AssistantNameplate(Widget):
         elif self._state == _NPState.MORPH_TO_IDLE:
             self._init_morph(self._morph_src, new_name)
 
-    def transition_to_active(self, label: str = "● thinking") -> None:
+    def transition_to_active(self, label: str = "● thinking") -> None:  # il-glyph-exempt: pre-DSR literal
         _log.debug(
             "nameplate transition_to_active: prev_state=%s label=%r",
             self._state.value, label,

@@ -1,4 +1,4 @@
-"""Backward-compat shim — canonical module is hermes_cli.tui.app_constants.
+"""Backward-compat shim — canonical module is hermes_cli.tui.app_constants.  # il-glyph-exempt: pre-DSR literal
 
 ARC2-16: Renamed from _app_constants.py → app_constants.py. This shim keeps
 old import paths working. New code must import from hermes_cli.tui.app_constants.

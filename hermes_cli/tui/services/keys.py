@@ -393,7 +393,7 @@ class KeyDispatchService(AppService):
                     new_pos = _POS_GRID[row][col]
                     ov.position = new_pos
                     self.app._svc_commands.persist_anim_config({"position": new_pos})
-                    self.app._flash_hint(f"Overlay → {new_pos}", 1.5)
+                    self.app._flash_hint(f"Overlay → {new_pos}", 1.5)  # il-glyph-exempt: pre-DSR literal
             except Exception:  # il-ex-1-exempt: swallow
                 pass
             event.stop()

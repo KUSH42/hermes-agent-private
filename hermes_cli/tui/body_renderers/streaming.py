@@ -156,7 +156,7 @@ class ShellRenderer(BodyRenderer):
 
 
 class StreamingCodeRenderer(BodyRenderer):
-    """execute_code: per-line Pygments during streaming, rich.Syntax on finalize.
+    """execute_code: per-line Pygments during streaming, rich.Syntax on finalize.  # il-glyph-exempt: pre-DSR literal
 
     Extends the base interface with three specialised methods (§5.3.1):
         render_code_line   — python line → Pygments ANSI → Text (GEN_STREAMING)
@@ -200,11 +200,11 @@ class StreamingCodeRenderer(BodyRenderer):
     def render_code_line(
         self, raw: str, plain: str, theme: str = "ansi_dark"
     ) -> "ConsoleRenderable":
-        """Python source line → per-line Pygments highlighted Text."""
+        """Python source line → per-line Pygments highlighted Text."""  # il-glyph-exempt: pre-DSR literal
         return Text.from_ansi(self._highlight_python(plain, theme))
 
     def render_output_line(self, raw: str, plain: str) -> "ConsoleRenderable":
-        """Stdout line → ANSI passthrough Text."""
+        """Stdout line → ANSI passthrough Text."""  # il-glyph-exempt: pre-DSR literal
         return Text.from_ansi(raw)
 
     def finalize_code(
@@ -273,7 +273,7 @@ def _lang_for_path(path: str) -> str:
 
 
 class FileRenderer(BodyRenderer):
-    """read_file / write_file / patch / diff rendering.
+    """read_file / write_file / patch / diff rendering.  # il-glyph-exempt: pre-DSR literal
 
     render_stream_line — per-line Syntax (write_file streaming path)
     finalize           — full-body Syntax (write_file completion re-highlight)
@@ -363,7 +363,7 @@ class FileRenderer(BodyRenderer):
         return Group(notice, syntax)
 
     def render_diff_line(self, plain: str, **kwargs: object) -> "ConsoleRenderable | None":
-        """Return styled Rich Text for diff lines with skin-colored gutter.
+        """Return styled Rich Text for diff lines with skin-colored gutter.  # il-glyph-exempt: pre-DSR literal
 
         R-X3: extend beyond header-only styling to full +/-/context gutter with
         skin-derived colors and background tints. No word-diff during streaming.
@@ -406,7 +406,7 @@ class FileRenderer(BodyRenderer):
                 dir_part, fname = parts[0] + "/", parts[1]
             else:
                 dir_part, fname = "", new_path
-            prefix_str = m2.group(1) + " → " + (dir_part if dir_part else "")
+            prefix_str = m2.group(1) + " → " + (dir_part if dir_part else "")  # il-glyph-exempt: pre-DSR literal
             t = Text(prefix_str, style="dim")
             t.append(fname, style="bold underline")
             return t
