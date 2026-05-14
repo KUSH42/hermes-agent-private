@@ -344,9 +344,13 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "nameplate-idle-color":    "#888888",
     "nameplate-active-color":  "#7b68ee",
     "nameplate-decrypt-color": "#00ff41",
+    # TOK-11: unified dim token; old names kept as deprecated aliases
+    "shimmer-dim": "#555555",
     # Spinner shimmer colors — F1: skinnable so light-bg skins stay readable
-    "spinner-shimmer-dim":  "#555555",
+    "spinner-shimmer-dim":  "#555555",  # DEPRECATED: use shimmer-dim
     "spinner-shimmer-peak": "#d8d8d8",
+    # TOK-11: running indicator dim color deprecated alias
+    "running-indicator-dim-color": "#555555",  # DEPRECATED: use shimmer-dim
     # ThinkingWidget braille-surface gradient colors
     "thinking-spinner-dim": VarSpec(
         "#4a4a4a",
@@ -380,9 +384,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     ),
     # Second accent color — used for interactive key badges in HintBar
     "accent-interactive":   "#00bcd4",
-    # PlanPanel (R1) — now-section foreground and pending-section foreground
-    "plan-now-fg":          "#ffb454",
-    "plan-pending-fg":      "#888888",
+    # PlanPanel (R1) colors moved to widget-scoped DEFAULT_CSS (TOK-10)
     # Pane layout border colors — used by PaneContainer in v2 layout
     "pane-border":          "#333333",
     "pane-border-focused":  "#5f87d7",
@@ -403,23 +405,16 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "text-muted-dim": "#3A3A3A",
     # SC-4: independently-themable focused-tool-block gutter (default = $accent-interactive)
     "tool-header-gutter-color": "#00bcd4",
-    # SC-2: per-tier completion icon accents — one concrete entry per TIER_KEY
-    "tool-tier-read-accent":    "#0178D4",
-    "tool-tier-write-accent":   "#0178D4",
-    "tool-tier-exec-accent":    "#81C784",  # keep existing green for exec
-    "tool-tier-search-accent":  "#0178D4",
-    "tool-tier-shell-accent":   "#81C784",
-    "tool-tier-browse-accent":  "#0178D4",
-    "tool-tier-mcp-accent":     "#9b59b6",
-    "tool-tier-thinking-accent": "#0178D4",  # pseudo-tier: reasoning blocks
-    "reasoning-accent":          "#0178D4",  # ReasoningPanel gutter (Primary tier)
-    "tool-tier-tooling-accent":  "#0178D4",  # pseudo-tier: meta/sub-agent calls
+    # TOK-1: canonical 4-tier accent tokens
     "tool-tier-file-accent":     "#4DB6AC",  # file-type tier accent
-    "tool-tier-query-accent":    "#64B5F6",  # query-type tier accent
-    "tool-tier-agent-accent":    "#CE93D8",  # agent/sub-agent tier accent
+    "tool-tier-exec-accent":    "#81C784",   # exec/shell tier accent
+    "tool-tier-query-accent":    "#64B5F6",  # query/browse/search tier accent
+    "tool-tier-agent-accent":    "#CE93D8",  # agent/reasoning/sub-agent tier accent
+    # DEPRECATED: aliases for old 8-key names — resolved at runtime via TCSS cascade
+    "tool-tier-mcp-accent":     "#9b59b6",   # MCP-specific accent (non-tier, kept for compat)
     # User message rail accent — used by UserMessagePanel border-left vkey.
-    # Each bundled skin overrides this; #888888 is the neutral fallback.
-    "user-accent":               "#888888",
+    # TOK-2: #D4A017 warm gold passes WCAG AA; skins override per brand.
+    "user-accent":               "#D4A017",
     # SubAgentBody left border — distinct from pane-border (#333333); brighter
     # so sub-agent nesting is visible against dark bg.
     "sub-agent-border":          "#666666",

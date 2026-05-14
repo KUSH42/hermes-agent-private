@@ -20,12 +20,12 @@ class Tooltip(Widget):
     Tooltip {
         layer: tooltip;
         position: absolute;
-        background: $surface;
-        border: tall $accent 40%;
+        background: $tooltip-bg;
+        border: tall $tooltip-border;
         padding: 0 1;
         width: auto;
         height: 1;
-        color: $text-muted;
+        color: $tooltip-fg;
     }
     """
 

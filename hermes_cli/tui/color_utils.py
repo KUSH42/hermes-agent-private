@@ -24,6 +24,19 @@ def _hex_to_rgb(h: str) -> tuple[int, int, int]:
     return r, g, b
 
 
+def contrast_ratio(fg: str, bg: str) -> float:
+    """WCAG relative luminance contrast ratio for two #rrggbb hex strings."""
+    def _lum(hex_color: str) -> float:
+        r, g, b = _hex_to_rgb(hex_color)
+        def _linearize(c: float) -> float:
+            c /= 255.0
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * _linearize(r) + 0.7152 * _linearize(g) + 0.0722 * _linearize(b)
+    l1, l2 = _lum(fg), _lum(bg)
+    lighter, darker = max(l1, l2), min(l1, l2)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
 def _hue_rotate(hex_color: str, delta: float) -> str:
     """Rotate the hue of '#rrggbb' by delta turns (0..1). Preserves lightness/saturation."""
     import colorsys

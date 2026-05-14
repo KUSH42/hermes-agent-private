@@ -341,7 +341,7 @@ class HintBar(Widget):
         """Return (dim, peak) shimmer hex colors from CSS vars."""
         v = vars_ if vars_ is not None else self._vars()
         return (
-            v.get("spinner-shimmer-dim",  "#6e6e6e"),
+            v.get("shimmer-dim", v.get("spinner-shimmer-dim", "#555555")),
             v.get("spinner-shimmer-peak", "#909090"),
         )
 
@@ -599,8 +599,27 @@ class HintBar(Widget):
 # ---------------------------------------------------------------------------
 
 def _append_status_segment(text_obj: "Text", label: str, style: str, *, streaming: bool) -> None:
-    """Append label to text_obj; adds `dim` when streaming to visually calm the bar."""
+    """Append label to text_obj; adds `dim` when streaming to visually calm the bar.
+
+    TOK-5: when both `dim` and an explicit hex color are present in the style and the
+    hex color has insufficient contrast against the app background, drop the explicit
+    hex and rely solely on Rich `dim` for dimming.
+    """
     final_style = f"{style} dim" if streaming else style
+    # TOK-5: if both 'dim' and an explicit hex color are present, check WCAG contrast.
+    if "dim" in final_style:
+        import re as _re
+        hex_match = _re.search(r'#[0-9a-fA-F]{6}', final_style)
+        if hex_match:
+            dim_hex = hex_match.group(0)
+            try:
+                from hermes_cli.tui.color_utils import contrast_ratio
+                app_bg = "#1e1e1e"  # TOK-5: default; real bg resolved at render time
+                if contrast_ratio(dim_hex, app_bg) < 4.5:
+                    # Drop the explicit hex — rely on Rich dim SGR only
+                    final_style = _re.sub(r'\s*#[0-9a-fA-F]{6}', '', final_style).strip()
+            except Exception:
+                _log_sb.debug("_append_status_segment: contrast check failed", exc_info=True)
     text_obj.append(label, style=final_style)
 
 
@@ -925,7 +944,15 @@ class StatusBar(PulseMixin, Widget):
         # S1-A: fixed left-edge YOLO stripe (before all width branches)
         if yolo_mode:
             _yolo_bg = _vars.get("status-warn-color", "#FFA726")
-            t.append(" ⚡ YOLO ", style=f"bold black on {_yolo_bg}")
+            _yolo_fg_raw = _vars.get("yolo-fg", "#000000")
+            # TOK-8: auto-contrast — if configured fg is too low contrast, flip to white
+            try:
+                from hermes_cli.tui.color_utils import contrast_ratio as _cr
+                _yolo_fg = _yolo_fg_raw if _cr(_yolo_fg_raw, _yolo_bg) >= 4.5 else "#ffffff"
+            except Exception:
+                _log_sb.debug("YOLO stripe: contrast check failed", exc_info=True)
+                _yolo_fg = _yolo_fg_raw
+            t.append(" ⚡ YOLO ", style=f"bold {_yolo_fg} on {_yolo_bg}")
             t.append(" ")
 
         if width < 40 or (compact and width < 70):
@@ -1009,7 +1036,7 @@ class StatusBar(PulseMixin, Widget):
 
         if running:
             _run_theme = _vars.get("status-running-color", "#FFBF00")
-            _run_dim = _vars.get("running-indicator-dim-color", "#6e6e6e")
+            _run_dim = _vars.get("shimmer-dim", _vars.get("running-indicator-dim-color", "#555555"))
             streaming = _status_streaming
             phase = str(getattr(app, "status_phase", "") or "")
             # STATUS-2: map app state to distinct phase label

@@ -82,12 +82,7 @@ def chip(key: str, label: str, *, bracketed: bool = True) -> "Text":
 # Tier keys — canonical set for tool-tier-{k}-accent skin vars
 # ---------------------------------------------------------------------------
 
-TIER_KEYS: Final[frozenset[str]] = frozenset({
-    "read", "write", "exec", "search", "shell", "browse", "mcp",
-    # pseudo-tiers: not tool categories but rendered as tier-accented blocks
-    "thinking",  # ReasoningPanel / extended-thinking blocks
-    "tooling",   # meta/sub-agent call blocks
-})
+TIER_KEYS: Final[frozenset[str]] = frozenset({"file", "exec", "query", "agent"})
 
 _TIER_ACCENTS_EMPTY: MappingProxyType[str, str] = MappingProxyType({})
 
@@ -203,10 +198,10 @@ class SkinColors:
             text_muted_dim=_get("text-muted-dim", d.text_muted_dim),
             # SC-4 gutter
             tool_header_gutter=_get("tool-header-gutter-color", _gutter_fb),
-            # SC-2 tier accents — TIER_KEYS plus legacy display-tier keys (file/exec/query/agent)
+            # SC-2 tier accents — TIER_KEYS (file/exec/query/agent)
             tier_accents=MappingProxyType({
                 k: _get(f"tool-tier-{k}-accent", accent)
-                for k in TIER_KEYS | frozenset({"file", "exec", "query", "agent"})
+                for k in TIER_KEYS
             }),
         )
 
