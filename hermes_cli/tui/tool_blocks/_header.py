@@ -330,12 +330,13 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         t = Text()
 
         if self._accessible_mode():
+            # TBV-14: text labels [ERR]/[OK]/[..] for accessible mode (no colour reliance)
             if self._tool_icon_error:
-                t.append("[!] ", style=f"bold {self._colors().error}")
+                t.append("[ERR] ", style=f"bold {self._colors().error}")
             elif self._is_complete:
-                t.append("[✓] ", style=f"bold {self._colors().success}")  # il-glyph-exempt: pre-DSR literal
+                t.append("[OK] ", style=f"bold {self._colors().success}")
             else:
-                t.append("[>] ", style=f"bold {self._colors().accent}")
+                t.append("[..] ", style=f"bold {self._colors().accent}")
 
         if self._is_child:
             # D2: ChildPanel — 4-cell gutter (was 1) for column alignment
@@ -435,7 +436,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         elif self._is_complete and not self._tool_icon_error and not self._line_count:
             if getattr(self, "is_attached", False):  # guard: add_class needs DOM context
                 self.add_class("result-empty")
-            tail_segments.append(("hero", Text("  —", style="dim")))
+            # TBV-9: em-dash removed; header keeps ○ glyph only; body sentence owns content
         # A2: chips removed from header; always served by FooterPane only
         if self._stats and self._stats.has_diff_counts:
             add_color = getattr(self, "_diff_add_color", _DIFF_ADD_FALLBACK)
@@ -488,13 +489,13 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             tail_segments.append(("flash", Text(f"  {_flash_glyph} {_msg}", style=_flash_style)))
 
         # A-5: exit code visible regardless of collapsed state
+        # TBV-4: always emit ✓ ok for exit_code=0 (remove primary_hero guard)
         if self._is_complete:
             code = getattr(self, "_exit_code", None)
             if code is not None:
                 _c = self._colors()
                 if code == 0:
-                    if not self._primary_hero:
-                        tail_segments.append(("exit", Text("  ok", style=_c.success_dim)))
+                    tail_segments.append(("exit", Text("  ✓ ok", style=_c.success_dim)))  # il-glyph-exempt: pre-DSR literal
                 else:
                     tail_segments.append(("exit", Text(f"  exit {code}", style=f"bold {_c.error}")))
 
@@ -503,13 +504,14 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             tail_segments.append(("duration", Text(f"  {_pending_dur}", style="dim")))
 
         # ML-1: kind override caption — visible only when user_kind_override is set
+        # TBV-6: override is bracketed [as json] with accent dim italic; distinguishable from prediction
         if self._panel is not None:
             _view = getattr(self._panel, "_view_state", None)
             _override = getattr(_view, "user_kind_override", None) if _view else None
             if _override is not None:
                 kind_label = _override.value.lower()
                 tail_segments.append(("kind", Text(
-                    f"  as {kind_label}",
+                    f"  [as {kind_label}]",
                     style=f"dim italic {self._colors().accent}",
                 )))
 
@@ -532,9 +534,10 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 and getattr(getattr(_p, "_user_override_tier", None), "value", "") == "trace"
             )
             if _user_armed_trace:
+                # TBV-13: trace queued uses accent dim (not warning) — it's a pending state, not a problem
                 tail_segments.append(("trace_pending", Text(
                     "  trace queued",
-                    style=f"dim italic {self._colors().warning_dim}",
+                    style=f"dim {self._colors().accent}",
                 )))
 
         term_w = self.size.width

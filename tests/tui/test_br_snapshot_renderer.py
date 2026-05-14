@@ -142,7 +142,8 @@ class TestBrowserSnapshotRenderer:
         last = renderables[-1]
         from rich.text import Text
         assert isinstance(last, Text)
-        assert "more nodes" in last.plain
+        # TBV-3: format_truncation now produces "N/M tree nodes (K truncated)"
+        assert "tree nodes" in last.plain
 
     def test_can_render_only_for_snapshot(self):
         cls_json = _cls_json()
@@ -321,7 +322,8 @@ class TestBuildStringSnapshotBRF1B:
         assert len(content) == _MAX_TREE_LINES
         tail = renderables[-1]
         assert isinstance(tail, Text)
-        assert f"{extra} more lines" in tail.plain
+        # TBV-3: format_truncation now produces "N/M lines (K truncated)"
+        assert "lines" in tail.plain and "truncated" in tail.plain
 
     def test_render_list_snapshot_shows_unsupported_placeholder(self):
         data = {"success": True, "snapshot": ["a", "b"]}

@@ -93,8 +93,9 @@ def _render_text_snapshot(text: str) -> list[Text]:
             line.stylize("dim", m.start(), m.end())
         out.append(line)
     if len(raw_lines) > _MAX_TREE_LINES:
+        from hermes_cli.tui.tool_blocks._shared import format_truncation
         out.append(Text(
-            f"  … {len(raw_lines) - _MAX_TREE_LINES} more lines",
+            f"  … {format_truncation(_MAX_TREE_LINES, len(raw_lines), 'lines')}",
             style="dim",
         ))
     return out
@@ -162,8 +163,9 @@ class BrowserSnapshotRenderer(BodyRenderer):
             _walk_tree(snapshot, lines, depth=0)
             group.extend(lines[:_MAX_TREE_LINES])
             if len(lines) > _MAX_TREE_LINES:
+                from hermes_cli.tui.tool_blocks._shared import format_truncation
                 group.append(Text(
-                    f"  … {len(lines) - _MAX_TREE_LINES} more nodes",
+                    f"  … {format_truncation(_MAX_TREE_LINES, len(lines), 'tree nodes')}",
                     style="dim",
                 ))
         elif isinstance(snapshot, list):

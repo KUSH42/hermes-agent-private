@@ -181,12 +181,12 @@ def _build_body_text(
 
 
 def _collapsed_hunk_hint(hunk_header: str, body_line_count: int, colors: SkinColors) -> Text:
+    # TBV-10: affordance text removed; global hint row already owns affordances
     ctx = _hunk_context(hunk_header)
     line = diff_gutter(" ", colors=colors)
     line.append_text(
         build_rule(
-            f"@@ {ctx} {glyph('·')} +{body_line_count} lines "
-            f"(c to copy {glyph('·')} space to expand)",
+            f"@@ {ctx} {glyph('·')} +{body_line_count} lines",
             colors=colors,
         )
     )
@@ -315,10 +315,10 @@ _HunkHeader:focus ._summary {
         self._raw_hunk = raw_hunk
         self._body_text = body_text
         self._expanded = False
+        # TBV-10: affordance text removed; global hint row already owns affordances
         ctx = _hunk_context(hunk_header)
         self._summary_base = (
             f"  @@ {ctx}  {glyph('·')}  +{body_line_count} lines"
-            f"  (c to copy {glyph('·')} space to expand)"
         )
         self._summary = Static(f"{GLYPH_EXPAND}{self._summary_base}", classes="_summary")
         self._body = Static(self._body_text, classes="_body")
@@ -544,14 +544,9 @@ class DiffRenderer(BodyRenderer):
         return files, plus, minus
 
     def summary_line(self, *, density=None, cls_result=None) -> str:
-        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
-        if density == DensityTier.COMPACT:
-            files, plus, minus = self._diff_stats()
-            from hermes_cli.tui.body_renderers._grammar import GLYPH_META_SEP, glyph
-            sep = glyph(GLYPH_META_SEP)
-            return f"{files} files {sep} +{plus}/-{minus}"
+        # TBV-5: unified format across density — Unicode minus, no (s), no /
         files, plus, minus = self._diff_stats()
-        return f"{files} file(s) · +{plus} −{minus}"
+        return f"{files} files · +{plus} −{minus}"
 
     def build_widget(self, density=None, clamp_rows=None) -> Widget:
         from hermes_cli.tui.body_renderers._frame import BodyFrame
