@@ -77,6 +77,8 @@ def _dead_reckon_sdf(mask: np.ndarray, deadline: float | None = None) -> np.ndar
 class SDFBaker:
     """Bakes character glyphs to normalized SDF arrays. Thread-safe via Event."""
 
+    _CACHE_MAX: int = 96  # SKN3-12: cap distinct glyph cache; ~6 MiB worst-case
+
     def __init__(self, resolution: int = 128, font_size: int = 96,
                  timeout_s: float = 5.0) -> None:
         self._resolution = resolution
@@ -94,6 +96,11 @@ class SDFBaker:
         try:
             for ch in set(chars):
                 if ch not in self._cache:
+                    # SKN3-12: FIFO evict before insert to keep cache bounded.
+                    if len(self._cache) >= self._CACHE_MAX:
+                        # dict preserves insertion order — pop the oldest
+                        oldest_key = next(iter(self._cache))
+                        self._cache.pop(oldest_key, None)
                     self._cache[ch] = self._bake_char(ch, deadline=deadline)
             self.ready.set()
         except Exception:

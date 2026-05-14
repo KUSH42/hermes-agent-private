@@ -4,7 +4,11 @@ No Textual dependency — only stdlib + optional rich.color.Color.
 """
 from __future__ import annotations
 
+import logging
+
 from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS, _default_of as _default_of_var
+
+_log = logging.getLogger(__name__)
 # SKN2-5: route through _default_of so VarSpec-wrapped values unwrap correctly.
 _DRAWBRAILLE_FALLBACK: str = _default_of_var(_CVARS["drawbraille-canvas-color"])
 
@@ -74,16 +78,21 @@ def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
         try:
             css_vars: dict[str, str] = app.get_css_variables()  # type: ignore[attr-defined]
             raw = css_vars.get(var_name, "")
-            if raw and raw.startswith("#") and len(raw) in (4, 7, 9):
+            # SKN3-5: accept only validated lengths (7/9).  Shorthand #RGB is
+            # rejected by validation before reaching here; admitting it via a
+            # dead branch masks the real failure mode.
+            if raw and raw.startswith("#") and len(raw) in (7, 9):
                 # SKN2-3: strip alpha channel from #RRGGBBAA — the drawbraille pipeline
                 # only handles 6-digit hex; alpha is silently dropped.
                 if len(raw) == 9:
                     resolved_hex = raw[:7]
-                elif len(raw) == 7:
-                    resolved_hex = raw
                 else:
-                    resolved_hex = _expand_short_hex(raw)
+                    resolved_hex = raw
             elif raw:
+                _log.debug(
+                    "_resolve_color: raw value %r does not match strict hex; falling back",
+                    raw,
+                )
                 resolved_hex = _rich_to_hex(raw)
             else:
                 resolved_hex = _DRAWBRAILLE_FALLBACK

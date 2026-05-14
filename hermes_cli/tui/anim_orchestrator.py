@@ -426,15 +426,22 @@ class AnimOrchestrator:
         self._carousel_key = next_key
 
     def set_ambient_engine(self, key: str) -> None:
-        """Instantiate ambient engine.
+        """Instantiate ambient engine and call on_mount if present.
 
-        Sets _current_engine_instance = _ENGINES[key](),
-        _current_engine_key = key, _carousel_key = key.
+        Sets _current_engine_instance, _current_engine_key, _carousel_key.
+        Matches get_engine's on_mount call so engines that need overlay setup
+        (buffer pre-allocation, workers) initialise correctly.
         """
-
         self._current_engine_instance = _ENGINES[key]()
         self._current_engine_key = key
         self._carousel_key = key
+        # SKN3-6: mirror get_engine's on_mount call so ambient-path engines
+        # complete the same initialisation as the carousel path.
+        if hasattr(self._current_engine_instance, "on_mount"):
+            try:
+                self._current_engine_instance.on_mount(self._overlay)  # type: ignore[arg-type]
+            except Exception:
+                _LOG.warning("set_ambient_engine: on_mount failed for %s", key, exc_info=True)
 
     # ── External trail ─────────────────────────────────────────────────────
 

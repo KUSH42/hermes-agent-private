@@ -531,15 +531,28 @@ class DrawbrailleOverlay(Static):
             return self.__dict__["_orchestrator"]
         raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
+    def _refresh_resolved_colors_for_skin_swap(self) -> None:
+        """Re-resolve cached hex against the new skin's CSS vars (SKN3-1)."""
+        if "_renderer" not in self.__dict__:
+            return
+        try:
+            self._renderer.resolve_colors(
+                self.color, self.color_b, self.multi_color, self.app
+            )
+        except Exception:
+            _log.debug("resolve_colors after skin swap failed", exc_info=True)
+
     def on_mount(self) -> None:
         from hermes_cli.tui.anim_orchestrator import AnimOrchestrator
         from hermes_cli.tui.drawbraille_renderer import DrawbrailleRenderer
+        from hermes_cli.tui.services.theme import register_skin_consumer
         self._orchestrator = AnimOrchestrator(self)
         self._renderer = DrawbrailleRenderer()
         try:
             self._renderer.resolve_colors(self.color, self.color_b, self.multi_color, self.app)
         except Exception:  # il-ex-1-exempt: colour resolution failed before first paint — will retry on watch_color
             pass
+        register_skin_consumer(self._refresh_resolved_colors_for_skin_swap)
         w = self.size.width or 50
         h = self.size.height or 14
         cfg = _overlay_config()
@@ -568,6 +581,8 @@ class DrawbrailleOverlay(Static):
             self._auto_hide_handle.stop()
             self._auto_hide_handle = None
         sdf_morph._noise_grid.cache_clear()   # PRF-3: evict pinned numpy arrays
+        from hermes_cli.tui.services.theme import unregister_skin_consumer
+        unregister_skin_consumer(self._refresh_resolved_colors_for_skin_swap)
 
     def on_resize(self, event: Resize) -> None:
         sdf_morph._noise_grid.cache_clear()   # PRF-3: evict stale (w,h) entries on resize

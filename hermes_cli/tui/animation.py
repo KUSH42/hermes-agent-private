@@ -137,6 +137,31 @@ def _get_sine_table_cached(period: int) -> tuple[float, ...]:
     return tuple((math.sin(i * two_pi_over_period) + 1.0) / 2.0 for i in range(period))
 
 
+# SKN3-STRUCT: register caches with the skin consumer registry so an interactive
+# skin swap clears them in one place.  Lazy import to avoid services/theme.py
+# being imported at TUI module-load time (it depends on the App).
+def _clear_rgb_cached() -> None:
+    """Wrapper so _rgb_cached.cache_clear() is looked up at call time (patch-safe)."""
+    _rgb_cached.cache_clear()
+
+
+def _clear_sine_table_cached() -> None:
+    """Wrapper so _get_sine_table_cached.cache_clear() is looked up at call time (patch-safe)."""
+    _get_sine_table_cached.cache_clear()
+
+
+def _register_animation_skin_consumers() -> None:
+    from hermes_cli.tui.services.theme import register_skin_consumer
+    # Named module-level wrappers: stable identity for dedup guard; late-binding
+    # so patch.object on cache_clear is respected by tests (SKN2 test compat).
+    register_skin_consumer(_clear_rgb_cached)
+    register_skin_consumer(_clear_sine_table_cached)
+    register_skin_consumer(_warned_sine_periods.clear)   # SKN3-9
+
+
+# Registration deferred to first ThemeService construction; see services/theme.py:__init__.
+
+
 # ---------------------------------------------------------------------------
 # Color helpers
 # ---------------------------------------------------------------------------

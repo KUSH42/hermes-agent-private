@@ -36,7 +36,7 @@ def _warn_if_not_hex(key: str, value: str) -> None:
     if value.startswith("#") and not _HEX_RE.match(value):
         _log.warning(
             "skin_loader: key %r has malformed hex colour %r — "
-            "expected #RGB / #RRGGBB / #RRGGBBAA; value will propagate as-is",
+            "expected #RRGGBB or #RRGGBBAA; value will propagate as-is",
             key, value,
         )
 
