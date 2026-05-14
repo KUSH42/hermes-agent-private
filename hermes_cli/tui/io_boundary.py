@@ -37,14 +37,20 @@ import logging
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import threading
 import urllib.parse
 from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from textual.worker import get_current_worker
+
+# SVC3-5: track live subprocess PIDs for SIGTERM on cancel_all
+_live_child_pids: set[int] = set()
+_pids_lock = threading.Lock()
 
 if TYPE_CHECKING:
     from textual.app import App
@@ -286,30 +292,34 @@ def safe_run(
         if w.is_cancelled:
             return
         try:
-            if input_bytes is not None and not capture:
-                result = subprocess.run(
-                    cmd,
-                    input=input_bytes,
-                    check=True,
-                    timeout=timeout,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
+            # SVC3-5: use Popen so we can track the PID for SIGTERM on cancel_all
+            stdin_pipe = subprocess.PIPE if input_bytes is not None else None
+            stdout_pipe = subprocess.PIPE if capture or input_bytes is not None else None
+            stderr_pipe = subprocess.PIPE if capture or input_bytes is not None else None
+            proc = subprocess.Popen(
+                cmd,
+                stdin=stdin_pipe,
+                stdout=stdout_pipe,
+                stderr=stderr_pipe,
+                env=env,
+                cwd=cwd,
+            )
+            with _pids_lock:
+                _live_child_pids.add(proc.pid)
+            try:
+                stdout_b, stderr_b = proc.communicate(
+                    input=input_bytes, timeout=float(timeout)
                 )
-            else:
-                result = subprocess.run(
-                    cmd,
-                    timeout=timeout,
-                    capture_output=capture,
-                    env=env,
-                    cwd=cwd,
-                    input=input_bytes,
-                    check=False,
-                )
-        except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback
-            elapsed = float(timeout)
-            if on_timeout is not None:
-                _safe_callback(app, on_timeout, elapsed)
-            return
+            except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback
+                proc.kill()
+                proc.communicate()
+                elapsed = float(timeout)
+                if on_timeout is not None:
+                    _safe_callback(app, on_timeout, elapsed)
+                return
+            finally:
+                with _pids_lock:
+                    _live_child_pids.discard(proc.pid)
         except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-route: on_error callback
             _safe_callback(app, on_error, exc_os, "")
             return
@@ -318,16 +328,16 @@ def safe_run(
         if w.is_cancelled:
             return
 
-        decoded_stdout = result.stdout.decode('utf-8', errors='replace') if result.stdout else ""
-        decoded_stderr = result.stderr.decode('utf-8', errors='replace') if result.stderr else ""
+        decoded_stdout = stdout_b.decode('utf-8', errors='replace') if stdout_b else ""
+        decoded_stderr = stderr_b.decode('utf-8', errors='replace') if stderr_b else ""
 
-        if result.returncode != 0:
+        if proc.returncode != 0:
             synthetic_exc = subprocess.CalledProcessError(
-                result.returncode, cmd, stderr=decoded_stderr.encode('utf-8', errors='replace')
+                proc.returncode, cmd, stderr=decoded_stderr.encode('utf-8', errors='replace')
             )
             _safe_callback(app, on_error, synthetic_exc, decoded_stderr)
         else:
-            _safe_callback(app, on_success, decoded_stdout, decoded_stderr, result.returncode)
+            _safe_callback(app, on_success, decoded_stdout, decoded_stderr, proc.returncode)
 
     return _dispatch_worker(app, _worker_body)
 
@@ -451,6 +461,8 @@ def safe_read_file(
     app = _resolve_app(caller)
 
     def _worker_body() -> None:
+        if get_current_worker().is_cancelled:  # SVC3-5: early exit on cancel
+            return
         try:
             size = resolved.stat().st_size
             if size > max_bytes:
@@ -503,6 +515,8 @@ def safe_write_file(
     app = _resolve_app(caller)
 
     def _worker_body() -> None:
+        if get_current_worker().is_cancelled:  # SVC3-5: early exit on cancel
+            return
         try:
             if mkdir_parents:
                 resolved.parent.mkdir(parents=True, exist_ok=True)
@@ -521,8 +535,19 @@ def safe_write_file(
 
 
 def cancel_all(app: "App") -> None:
-    """Cancel all pending io_boundary workers for this app instance."""
+    """Cancel all pending io_boundary workers and SIGTERM live subprocess children (SVC3-5)."""
     app.workers.cancel_group(app, "io_boundary")
+    with _pids_lock:
+        pids = set(_live_child_pids)
+    killed = 0
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+            killed += 1
+        except ProcessLookupError:  # il-ex-1-swallow: process already gone; expected
+            pass
+    if killed:
+        _log.info("cancel_all: SIGTERM'd %d child processes", killed)
 
 
 # ---------------------------------------------------------------------------

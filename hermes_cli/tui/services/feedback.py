@@ -153,7 +153,7 @@ class AppScheduler:
         self._app = app
 
     def after(self, delay: float, cb: Callable[[], None]) -> CancelToken:
-        timer = self._app.set_timer(delay, cb)
+        timer = self._app.set_timer(delay, cb)  # il-timer-exempt: handle returned as CancelToken and cancelled by caller
         return _TimerCancelToken(timer)
 
 

@@ -8,6 +8,7 @@ from textual import work
 from textual.css.query import NoMatches
 
 from .base import AppService
+from ._thread_utils import safe_call_from_thread
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -76,18 +77,27 @@ class SessionsService(AppService):
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         if self.app._own_session_id:
+            # SVC3-18: validate socket path before attempting to bind
             try:
-                sock_path = str(
-                    _Path(session_dir) / self.app._own_session_id / "notify.sock"
+                self.app._session_mgr.validate_socket_path(self.app._own_session_id)
+            except ValueError as e:
+                _log.warning(
+                    "init_sessions: socket path validation failed: %s; skipping listener", e
                 )
-                # THR2-12: pass app= so _NotifyListener marshals via safe_call_from_thread
-                self.app._notify_listener = _NotifyListener(
-                    sock_path, self.handle_session_event, app=self.app
-                )
-                self.app._notify_listener.start()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
-        self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)
+                self.app._flash_hint("notifications disabled (path too long)", 3.0)
+            else:
+                try:
+                    sock_path = str(
+                        _Path(session_dir) / self.app._own_session_id / "notify.sock"
+                    )
+                    # THR2-12: pass app= so _NotifyListener marshals via safe_call_from_thread
+                    self.app._notify_listener = _NotifyListener(
+                        sock_path, self.handle_session_event, app=self.app
+                    )
+                    self.app._notify_listener.start()
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    pass
+        self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)  # il-timer-exempt: handle stored in _sessions_poll_timer and stopped in on_unmount named-attr sweep
 
     def teardown(self) -> None:
         """Stop notify listener on app exit. Called by AppService teardown loop."""
@@ -221,7 +231,7 @@ class SessionsService(AppService):
 
     def _on_session_notify_event(self, event: dict) -> None:
         """Called from _NotifyListener daemon thread — must use call_from_thread."""
-        self.app.call_from_thread(self.handle_session_event, event)
+        safe_call_from_thread(self.app, self.handle_session_event, event)
 
     def handle_session_event(self, event: dict) -> None:
         """Event-loop: route IPC notification to _SessionNotification widget."""
@@ -240,16 +250,16 @@ class SessionsService(AppService):
             import subprocess as _sp
             import sys as _sys
             if not self.app._session_mgr:
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), "Sessions not initialized."
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), "Sessions not initialized."
                 )
                 return
             new_id = self.app._session_mgr.new_id()
             try:
                 self.app._session_mgr.validate_socket_path(new_id)
             except ValueError as exc:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), str(exc)
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), str(exc)
                 )
                 return
             worktree_path = self.app._session_mgr.create_session_dir(new_id)
@@ -261,8 +271,8 @@ class SessionsService(AppService):
                 )
             except _sp.CalledProcessError as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 err = (exc.stderr or "").strip() or "git worktree add failed"
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), err
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), err
                 )
                 return
             try:
@@ -272,14 +282,14 @@ class SessionsService(AppService):
                     start_new_session=True,
                 )
             except OSError as exc:  # il-ex-1-exempt: file may not exist; safe to skip
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), f"Spawn failed: {exc}"
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), f"Spawn failed: {exc}"
                 )
                 return
             rec = self.app._session_mgr.poll_state_until_pid(new_id, timeout=3.0)
             if rec is None:
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
                 )
                 try:
                     _sp.run(
@@ -293,7 +303,7 @@ class SessionsService(AppService):
                 self.app._session_mgr.index.add_session(rec)
             except Exception:
                 _log.warning("session state may have diverged: index.add_session failed", exc_info=True)
-            self.app.call_from_thread(self.on_session_created, new_id, overlay)
+            safe_call_from_thread(self.app, self.on_session_created, new_id, overlay)
         except Exception:
             _log.exception("create_new_session worker crashed")
 
@@ -311,8 +321,8 @@ class SessionsService(AppService):
             records = self.app._session_mgr.index.get_sessions() if self.app._session_mgr else []
             rec = next((r for r in records if getattr(r, "id", None) == session_id), None)
             if rec is None:
-                self.app.call_from_thread(
-                    self.app._flash_hint, "Session not found.", 2.0
+                safe_call_from_thread(
+                    self.app, self.app._flash_hint, "Session not found.", 2.0
                 )
                 return
             try:
@@ -321,7 +331,7 @@ class SessionsService(AppService):
                 self.app._session_mgr.index.remove_session(session_id)
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
-            self.app.call_from_thread(self.refresh_session_records_from_index)
+            safe_call_from_thread(self.app, self.refresh_session_records_from_index)
         except Exception:
             _log.exception("kill_session_prompt worker crashed")
 
@@ -340,8 +350,8 @@ class SessionsService(AppService):
                     mgr.kill_session(rec)
                     mgr.index.remove_session(session_id)
                     break
-            self.app.call_from_thread(
-                self.app._flash_hint, f"Session {session_id[:8]} killed", 1.5
+            safe_call_from_thread(
+                self.app, self.app._flash_hint, f"Session {session_id[:8]} killed", 1.5
             )
         except Exception:
             _log.exception("do_kill_session worker crashed")
@@ -364,7 +374,7 @@ class SessionsService(AppService):
                 diff_stat = result.stdout.strip() or "(no diff)"
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 diff_stat = "(error fetching diff)"
-            self.app.call_from_thread(self.show_merge_overlay, session_id, diff_stat)
+            safe_call_from_thread(self.app, self.show_merge_overlay, session_id, diff_stat)
         except Exception:
             _log.exception("open_merge_overlay worker crashed")
 
@@ -394,8 +404,8 @@ class SessionsService(AppService):
             records = self.app._session_mgr.index.get_sessions() if self.app._session_mgr else []
             rec = next((r for r in records if getattr(r, "id", None) == session_id), None)
             if rec is None:
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), "Session not found."
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), "Session not found."
                 )
                 return
             branch = getattr(rec, "branch", "")
@@ -409,13 +419,13 @@ class SessionsService(AppService):
                 result = _sp.run(cmd, capture_output=True, text=True, timeout=60)
                 if result.returncode != 0:
                     err = (result.stderr or result.stdout or "merge failed").strip()
-                    self.app.call_from_thread(
-                        getattr(overlay, "_set_error", lambda m: None), err
+                    safe_call_from_thread(
+                        self.app, getattr(overlay, "_set_error", lambda m: None), err
                     )
                     return
             except Exception as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                self.app.call_from_thread(
-                    getattr(overlay, "_set_error", lambda m: None), str(exc)
+                safe_call_from_thread(
+                    self.app, getattr(overlay, "_set_error", lambda m: None), str(exc)
                 )
                 return
             if close_on_success:
@@ -429,8 +439,8 @@ class SessionsService(AppService):
                         self.app._session_mgr.index.remove_session(session_id)
                 except Exception:
                     _log.warning("session state may have diverged: run_merge cleanup failed", exc_info=True)
-            self.app.call_from_thread(self.refresh_session_records_from_index)
-            self.app.call_from_thread(getattr(overlay, "action_dismiss", lambda: None))
+            safe_call_from_thread(self.app, self.refresh_session_records_from_index)
+            safe_call_from_thread(self.app, getattr(overlay, "action_dismiss", lambda: None))
         except Exception:
             _log.exception("run_merge worker crashed")
 
@@ -459,7 +469,7 @@ class SessionsService(AppService):
                     self.app._session_mgr.index.add_session(new_rec)
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
-            self.app.call_from_thread(self.refresh_session_records_from_index)
+            safe_call_from_thread(self.app, self.refresh_session_records_from_index)
         except Exception:
             _log.exception("reopen_orphan_session worker crashed")
 
@@ -484,7 +494,7 @@ class SessionsService(AppService):
                     self.app._session_mgr.index.remove_session(session_id)
             except Exception:
                 _log.warning("session state may have diverged: index.remove_session failed", exc_info=True)
-            self.app.call_from_thread(self.refresh_session_records_from_index)
+            safe_call_from_thread(self.app, self.refresh_session_records_from_index)
         except Exception:
             _log.exception("delete_orphan_session worker crashed")
 
@@ -506,17 +516,14 @@ class SessionsService(AppService):
                 title = session_meta.get("title") or ""
                 msgs = getattr(cli, "conversation_history", []) or []
                 turn_count = len([m for m in msgs if m.get("role") in ("user", "assistant")])
-                self.app.call_from_thread(
-                    self.app.handle_session_resume, session_id, title, turn_count
+                safe_call_from_thread(
+                    self.app, self.app.handle_session_resume, session_id, title, turn_count
                 )
         except Exception:
             _log.exception("resume_session worker crashed")
-            try:
-                self.app.call_from_thread(
-                    self.app.action_show_toast, "Resume failed — see logs", "error"
-                )
-            except Exception:
-                _log.debug("resume_session: toast dispatch failed", exc_info=True)
+            safe_call_from_thread(
+                self.app, self.app.action_show_toast, "Resume failed — see logs", "error"
+            )
 
     def open_sessions(self) -> None:
         """Open the session browser overlay."""
@@ -531,6 +538,9 @@ class SessionsService(AppService):
 
     def lc_session_switch_cleanup(self, target_id: str = "", **_: object) -> None:
         """Release blocking queues before execvp so agent threads don't hang."""
+        # SVC3-7: clear complexity memo on session switch to avoid cross-worktree contamination
+        from hermes_cli.tui.workspace_tracker import clear_complexity_memo
+        clear_complexity_memo()
         app = self.app
         for attr, sentinel in (
             ("approval_state", None),

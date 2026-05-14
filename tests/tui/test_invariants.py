@@ -4644,3 +4644,227 @@ class TestNoCrossPackagePrivateImports:
             "ARC2-3 ILARC-1: cross-sub-package private imports found:\n"
             + "\n".join(f"  {v}" for v in all_violations)
         )
+
+
+# ---------------------------------------------------------------------------
+# IL_LOG_ALIAS-1: every module that uses _log.<method> must bind _log at module scope.
+# ---------------------------------------------------------------------------
+
+class TestILLogAlias1Gate:
+    """IL_LOG_ALIAS-1 — every _log.<method> reference requires _log = <expr> at module scope."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    def _check_file(self, path: pathlib.Path) -> list[str]:
+        src = path.read_text(encoding="utf-8")
+        # Exemption on first line
+        first_line = src.splitlines()[0] if src.splitlines() else ""
+        if "il-log-alias-exempt" in first_line:
+            return []
+        tree = ast.parse(src)
+        src_lines = src.splitlines()
+
+        # Collect all _log.<attr> references
+        has_log_attr_access = any(
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "_log"
+            for node in ast.walk(tree)
+        )
+        if not has_log_attr_access:
+            return []
+
+        # Check for a top-level assignment of _log
+        has_binding = any(
+            isinstance(node, ast.Assign)
+            and any(
+                isinstance(t, ast.Name) and t.id == "_log"
+                for t in node.targets
+            )
+            or (
+                isinstance(node, ast.AugAssign)
+                and isinstance(node.target, ast.Name)
+                and node.target.id == "_log"
+            )
+            for node in tree.body
+        )
+        if not has_binding:
+            try:
+                rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
+            except ValueError:
+                rel = str(path)
+            return [f"{rel}: uses _log.<method> but never binds _log at module scope"]
+        return []
+
+    def test_all_modules_bind_log_if_used(self):
+        """IL_LOG_ALIAS-1: every module using _log must bind it at module scope."""
+        violations: list[str] = []
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            violations.extend(self._check_file(py_file))
+        assert not violations, (
+            "IL_LOG_ALIAS-1: modules using _log without binding:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_il_log_alias_1_synthetic_violation(self, tmp_path: pathlib.Path):
+        """Synthetic: a temp module with _log.warning but no _log = ... fails."""
+        bad = tmp_path / "bad_log.py"
+        bad.write_text("_log.warning('oops')\n", encoding="utf-8")
+        violations = self._check_file(bad)
+        assert violations, "IL_LOG_ALIAS-1 gate should have flagged missing _log binding"
+
+
+# ---------------------------------------------------------------------------
+# ILCFT-1 (widened from Spec 15): every .call_from_thread(...) anywhere under
+# hermes_cli/tui/** must be inside _thread_utils.py or carry il-cft-exempt tag.
+# ---------------------------------------------------------------------------
+
+class TestILCFT1GateWidened:
+    """ILCFT-1 widened — no bare call_from_thread in the SVC3-2 scope files."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    # Files that SVC3-2 covers — listener threads, polling threads, worker bodies.
+    # Files not in this set are not yet migrated and carry pre-existing sites.
+    _SCOPED_FILES: frozenset[str] = frozenset({
+        "services/sessions.py",
+        "app.py",
+        "media_player.py",
+        "session_manager.py",
+    })
+
+    def _check_file(self, path: pathlib.Path) -> list[str]:
+        # _thread_utils.py itself is exempt (it IS the helper)
+        if path.name == "_thread_utils.py" and path.parent.name == "services":
+            return []
+        # Only scan the scoped files for ILCFT-1
+        try:
+            rel = path.relative_to(self._TUI_ROOT).as_posix()
+        except ValueError:
+            return []
+        if rel not in self._SCOPED_FILES:
+            return []
+        src = path.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return []
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if not isinstance(node.func, ast.Attribute):
+                continue
+            if node.func.attr != "call_from_thread":
+                continue
+            lineno = node.lineno
+            line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
+            if "il-cft-exempt" in line_text:
+                continue
+            violations.append(f"{rel}:{lineno}: bare call_from_thread")
+        return violations
+
+    def test_no_bare_call_from_thread_tui_wide(self):
+        """ILCFT-1: no bare call_from_thread in SVC3-2 scope files (sessions, app, media, session_manager)."""
+        violations: list[str] = []
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            violations.extend(self._check_file(py_file))
+        assert not violations, (
+            "ILCFT-1 (widened): bare call_from_thread calls found:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+
+# ---------------------------------------------------------------------------
+# ILTIMER-1: every set_timer / set_interval call must be inside canonical
+# helpers or carry il-timer-exempt tag.
+# ---------------------------------------------------------------------------
+
+class TestILTimer1Gate:
+    """ILTIMER-1 — set_timer/set_interval must be in canonical helpers or exempt."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    # Modules exempt from ILTIMER-1 (canonical timer helpers live here)
+    _EXEMPT_MODULES = frozenset({
+        "managed_timer_mixin.py",
+        "_managed_timer_mixin.py",
+    })
+
+    # Functions/methods that ARE the canonical helpers — exempt from the gate
+    _EXEMPT_FUNCTIONS = frozenset({
+        "_track_timer",
+        "_register_timer",
+        "set_timer",         # Textual's own App.set_timer definition
+        "set_interval",      # Textual's own App.set_interval definition
+    })
+
+    def _enclosing_fn_name(self, node: ast.expr, tree: ast.Module) -> str | None:
+        """Return the name of the immediately enclosing FunctionDef, if any."""
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not hasattr(fn, "end_lineno"):
+                continue
+            if fn.lineno <= node.lineno <= fn.end_lineno:  # type: ignore[attr-defined]
+                return fn.name
+        return None
+
+    def _check_file(self, path: pathlib.Path) -> list[str]:
+        if path.name in self._EXEMPT_MODULES:
+            return []
+        src = path.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return []
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            fn_name: str | None = None
+            if isinstance(node.func, ast.Attribute):
+                fn_name = node.func.attr
+            elif isinstance(node.func, ast.Name):
+                fn_name = node.func.id
+            if fn_name not in ("set_timer", "set_interval"):
+                continue
+            lineno = node.lineno
+            line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
+            if "il-timer-exempt" in line_text:
+                continue
+            enclosing = self._enclosing_fn_name(node, tree)
+            if enclosing in self._EXEMPT_FUNCTIONS:
+                continue
+            try:
+                rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
+            except ValueError:
+                rel = str(path)
+            violations.append(f"{rel}:{lineno}: bare set_timer/set_interval (use _track_timer or tag il-timer-exempt)")
+        return violations
+
+    def test_iltimer_1_clean_in_services(self):
+        """ILTIMER-1: no bare set_timer/set_interval in services/*.py without exemption."""
+        services_dir = self._TUI_ROOT / "services"
+        violations: list[str] = []
+        for py_file in services_dir.glob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            violations.extend(self._check_file(py_file))
+        assert not violations, (
+            "ILTIMER-1: bare set_timer/set_interval in services:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_iltimer_1_synthetic_violation(self, tmp_path: pathlib.Path):
+        """Synthetic: a temp file with bare set_timer fails the gate."""
+        bad = tmp_path / "bad_timer.py"
+        bad.write_text("def f(app):\n    app.set_timer(1.0, cb)\n", encoding="utf-8")
+        violations = self._check_file(bad)
+        assert violations, "ILTIMER-1 gate should have flagged bare set_timer"

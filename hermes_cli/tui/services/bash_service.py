@@ -48,13 +48,17 @@ class BashService(AppService):
             self.app._start_bash_worker(cmd, block)
             # EXC2-10: watchdog — if the worker fails to start and never sets _proc,
             # _running stays True and blocks all subsequent commands. Clear it after 1.5s.
-            self.app.set_timer(1.5, self._watchdog_running)
+            # SVC3-6: only schedule if the worker actually started; guard with is_mounted.
+            if self._running:
+                self.app._track_timer(1.5, self._watchdog_running)
         except Exception:
             self._running = False
             raise
 
     def _watchdog_running(self) -> None:
         """Clear _running if proc was never started (worker start failure guard)."""
+        if not getattr(self.app, "is_mounted", True):
+            return
         if self._running and self._proc is None:
             _log.warning("BashService: watchdog fired — _running=True but no proc after 1.5s; clearing")
             self._running = False

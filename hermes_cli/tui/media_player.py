@@ -18,6 +18,8 @@ from urllib.parse import parse_qs, urlparse
 
 from textual.app import App
 
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _safe_cft
+
 logger = logging.getLogger(__name__)
 
 # ── URL detection patterns ─────────────────────────────────────────────────────
@@ -242,12 +244,12 @@ class MpvPoller:
         """One iteration of the poll loop. Returns False to stop."""
         try:
             if not self._ctrl.is_alive():
-                self._app.call_from_thread(self._on_end)
+                _safe_cft(self._app, self._on_end)
                 return False
             pos = self._ctrl.get_position()
             dur = self._ctrl.get_duration()
             if pos is not None and dur is not None:
-                self._app.call_from_thread(self._on_tick, pos, dur)
+                _safe_cft(self._app, self._on_tick, pos, dur)
         except RuntimeError:
             # App not running (shutdown race) or called from app thread —
             # poller is shutting down; exit cleanly.

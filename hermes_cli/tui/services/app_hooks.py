@@ -91,7 +91,7 @@ class AppHooksService(AppService):
             chevron = app.query_one("#input-chevron", _Static)
             if not chevron.has_class("--phase-error"):
                 app._svc_spinner.set_chevron_phase("--phase-done")
-                app.set_timer(0.4, lambda: app._svc_spinner.set_chevron_phase(""))
+                app._track_timer(0.4, lambda: app._svc_spinner.set_chevron_phase(""))
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
@@ -116,7 +116,7 @@ class AppHooksService(AppService):
                 pass
             app._status_error_timer = None
         if error:
-            app._status_error_timer = app.set_timer(
+            app._status_error_timer = app._track_timer(
                 10.0, lambda v=error: app._svc_watchers.auto_clear_status_error(v)
             )
 
