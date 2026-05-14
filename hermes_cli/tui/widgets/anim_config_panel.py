@@ -41,6 +41,7 @@ from hermes_cli.tui.drawbraille_overlay import (
     _PRESETS,
 )
 from hermes_cli.tui.anim_engines import AnimParams
+from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
 
 
 # ── Panel field descriptor ────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ def _fields_to_dict(fields: list[_PanelField]) -> dict:
 
 # ── AnimConfigPanel ───────────────────────────────────────────────────────────
 
-class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via --visible CSS class
+class AnimConfigPanel(ModalOverlayMixin, Widget):
     """Non-modal config overlay for the drawbraille animation.
 
     Pre-mounted in app compose. Toggled via ``--visible`` class.
@@ -193,6 +194,8 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
         Binding("enter",      "activate",      "Activate",      show=False),
     ]
 
+    _push_modal_on_mount = False
+
     can_focus = True
 
     _focus_idx: int = 0
@@ -210,6 +213,10 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
         self._refresh_body()
         self.add_class("--visible")
         self.focus()
+        try:
+            self.app.push_modal(self)  # il-m1: register in arbiter stack
+        except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
+            pass
 
     def _build_fields(self, cfg: DrawbrailleOverlayCfg | None = None) -> None:
         import hermes_cli.tui.drawbraille_overlay as _dbo
@@ -343,6 +350,10 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
     # ── key actions ────────────────────────────────────────────────────────
 
     def action_dismiss(self) -> None:
+        try:
+            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+        except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
+            pass
         self.remove_class("--visible")
         try:
             from hermes_cli.tui.input.widget import HermesInput
@@ -652,7 +663,7 @@ class _GalleryPreview(Widget):
 
 # ── AnimGalleryOverlay ────────────────────────────────────────────────────────
 
-class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled via --visible CSS class
+class AnimGalleryOverlay(ModalOverlayMixin, Widget):
     """Non-modal gallery overlay for browsing and selecting animation engines (B2)."""
 
     DEFAULT_CSS = """
@@ -685,6 +696,8 @@ class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled vi
         Binding("s",      "open_config", "Config",  show=False),
     ]
 
+    _push_modal_on_mount = False
+
     can_focus = True
 
     _focus_idx: int = 0
@@ -701,6 +714,10 @@ class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled vi
         self._refresh_list()
         self._update_preview()
         self.focus()
+        try:
+            self.app.push_modal(self)  # il-m1: register in arbiter stack
+        except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
+            pass
 
     def compose(self) -> "ComposeResult":
         with Vertical():
@@ -763,11 +780,31 @@ class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled vi
         self.action_dismiss()
 
     def action_dismiss(self) -> None:
+        try:
+            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+        except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
+            pass
         self.remove_class("--visible")
         try:
             from hermes_cli.tui.input.widget import HermesInput
             self.app.query_one(HermesInput).focus()
         except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+            pass
+
+    def on_blur(self, event: object) -> None:
+        """Trap focus: while visible, never let focus escape the gallery."""
+        if not self.has_class("--visible"):
+            return
+        try:
+            from hermes_cli.tui.overlays.interrupt import InterruptOverlay as _IO
+            io = self.app.query_one(_IO)
+            if io.has_class("--visible"):
+                return
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            pass
+        try:
+            self.call_after_refresh(self.focus)
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
     def action_preview(self) -> None:

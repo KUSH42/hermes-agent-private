@@ -1261,7 +1261,7 @@ class AttachmentChip(Static, can_focus=True):
         Binding("delete,backspace", "remove", "Remove attachment"),
         Binding("left", "focus_prev_chip", "Previous chip"),
         Binding("right", "focus_next_chip", "Next chip"),
-        Binding("escape", "blur_back", "Back to input"),
+        Binding("escape", "blur_back", "Back to input"),  # Intentional: priority=False; modal Esc (priority=True) takes precedence
     ]
 
     class Removed(Message):
