@@ -90,6 +90,23 @@ class CharacterPacer:
     # Internal helpers
     # ------------------------------------------------------------------
 
+    def _set_app(self, app: object | None) -> None:
+        """Rebind app; reset warn-once flag on transitions to/from None.
+
+        SKN4-13: symmetric to SKN3-9 (_warned_sine_periods reset). Ensures
+        that if the app transitions None → real → None, the second None
+        transition re-warns instead of staying silent.
+        """
+        prev = self._app
+        try:
+            self._app = weakref.proxy(app) if app is not None else None
+        except TypeError:
+            # Not all objects support weak references (e.g. MagicMock in tests)
+            self._app = app
+        # Reset the warning flag on either edge so the next None re-warns.
+        if (prev is None) != (self._app is None):
+            self._warned_no_app = False
+
     def _stop_timer(self) -> None:
         if self._timer is not None:
             try:
@@ -112,6 +129,7 @@ class CharacterPacer:
             # THR2-16: weakref.proxy expired — owner was GC'd; stop pacing
             _log.debug("CharacterPacer._start_timer: app weakref expired; stopping pacer")
             self._app = None
+            self._warned_no_app = False  # SKN4-13: reset so next None re-warns
 
     def _tick(self) -> None:
         """Timer callback — emit chars due at the configured cps rate."""

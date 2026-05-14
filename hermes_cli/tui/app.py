@@ -777,10 +777,20 @@ class HermesApp(App):
             from hermes_cli.tui.overlays.reference import WorkspaceOverlay
             from hermes_cli.tui.min_size_overlay import MinSizeBackdrop
             _NON_BLOCKING = (WorkspaceOverlay, MinSizeBackdrop)
-            for entry in reversed(self._modal_stack):
+            for i, entry in enumerate(reversed(self._modal_stack)):
                 if isinstance(entry, _NON_BLOCKING):
                     continue
                 if isinstance(entry, SkillPickerOverlay):
+                    # CMO4-5: ensure no focus-capturing modal sits below the picker.
+                    # _modal_stack[:-1-i] gives all entries below this position.
+                    for below in self._modal_stack[: -1 - i] if i < len(self._modal_stack) - 1 else []:
+                        if isinstance(below, _NON_BLOCKING):
+                            continue
+                        if not isinstance(below, SkillPickerOverlay):
+                            logger.debug(
+                                "_open_skill_picker: blocked — focus-capturing modal below picker: %r", below
+                            )
+                            return False
                     # idempotent reuse path falls through to the query below
                     break
                 logger.debug(

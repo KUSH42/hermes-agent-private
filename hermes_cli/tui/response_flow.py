@@ -893,6 +893,24 @@ class ResponseFlowEngine:
                     len(self._log_texts),
                 )
 
+    def _record_committed_prose(self, plain: str) -> None:
+        """STR4-1/2: single source of truth for post-commit prose-tracking state.
+
+        Updates _last_prose_idx ONLY when plain is non-blank (per field
+        docstring at L815: "most-recently committed non-blank prose line").
+        Appends to _dup_body_ring for long bodies, mirroring the contract
+        that _guard_cumulative_prefix enforces for the prose path.
+
+        Called from _commit_to_log and _commit_to_log_inline AFTER
+        _log_texts/_log_plains have been mutated and _logical_index bumped.
+        NOT called from blank-injection self-recursion (SECT-2): the injected
+        blank carries `plain == ""` and the strip-guard skips it naturally.
+        """
+        if plain.strip():
+            self._last_prose_idx = self._logical_index - 1
+        if len(plain) >= _DUP_BODY_MIN_LEN:
+            self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+
     def _reset_log_state(self) -> None:
         """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
         self._logical_index = 0
@@ -955,13 +973,10 @@ class ResponseFlowEngine:
         self._log_texts.append(rich_text)
         self._log_plains.append(plain)
         self._logical_index += 1
-        # STR3-2: previously set to None unconditionally, which silently disarmed NEP-3
-        # boundary dedup after every non-prose commit (footnote, math, rule, code-fence,
-        # cite-dim). Mirror _commit_to_log_inline:992 — point at the just-committed line.
-        self._last_prose_idx = self._logical_index - 1
-        # STR3-1: removed duplicate _dup_body_ring append. _guard_cumulative_prefix
-        # is the canonical ring-update chokepoint for the prose path; double-appending
-        # here halved effective ring capacity from 8 to 4.
+        # STR4-1/2: route prose-tracking updates through _record_committed_prose.
+        # - _last_prose_idx armed only when plain.strip() (field docstring at L815).
+        # - _dup_body_ring fed from every commit path, not just _guard_cumulative_prefix.
+        self._record_committed_prose(plain)
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1009,10 +1024,12 @@ class ResponseFlowEngine:
         self._log_texts.append(rich_text)
         self._log_plains.append(plain)
         self._logical_index += 1
-        self._last_prose_idx = self._logical_index - 1
         # STR2-6: route ring update through _guard_cumulative_prefix (same chokepoint
         # as the regular prose path) so _dup_body_ring is updated consistently.
+        # STR4-1/2: also route through _record_committed_prose for the
+        # blank-line gate and full-path ring coverage.
         self._guard_cumulative_prefix(plain)
+        self._record_committed_prose(plain)
         self._assert_log_invariant("_commit_to_log_inline")
 
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
@@ -1029,8 +1046,22 @@ class ResponseFlowEngine:
         through this method. See response_flow.py:1698-1701 for the audit rationale.
         """
         if logical_index < len(self._log_texts):
+            # STR4-3: refresh _dup_body_ring entry so the post-rewrite normalised
+            # plain replaces the pre-rewrite one. Otherwise CSDP-2 silently blocks
+            # future re-emissions of the OLD plain that no longer exists in the log.
+            old_plain = self._log_plains[logical_index]
+            new_plain = new_text.plain
+            if len(old_plain) >= _DUP_BODY_MIN_LEN:
+                old_norm = _normalise_trailing_emoji(old_plain)
+                try:
+                    self._dup_body_ring.remove(old_norm)  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
+                except ValueError:
+                    # Ring rotated past the old entry — already evicted; no action needed.
+                    pass  # il-ex-1-exempt: deque.remove on absent member is the rotation case
             self._log_texts[logical_index] = new_text
-            self._log_plains[logical_index] = new_text.plain
+            self._log_plains[logical_index] = new_plain
+            if len(new_plain) >= _DUP_BODY_MIN_LEN:
+                self._dup_body_ring.append(_normalise_trailing_emoji(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
             if logical_index >= len(self._log_texts) - 32:
                 # STR2-7: tail-window partial rewrite — O(1) for NEP/ISPD/emoji-suffix
                 # updates which only ever touch _last_prose_idx (the tail).
@@ -1072,7 +1103,7 @@ class ResponseFlowEngine:
         if last is None:
             self._guard_last_plain = plain
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+                self._dup_body_ring.append(_normalise_trailing_emoji(plain))  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _record_committed_prose)
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
@@ -1098,7 +1129,7 @@ class ResponseFlowEngine:
             self._guard_last_plain = plain  # raw: used for exact-match fast-path (plain == last);
                                             # normalising would merge distinct trailing-emoji variants
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(_norm)
+                self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
             return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
                           # pass through unconditionally. This is intentional: suppressing exact
                           # repeats when not tracking would cause false-positive drops on lines
@@ -1124,7 +1155,7 @@ class ResponseFlowEngine:
             return None
         self._guard_last_plain = plain
         if len(plain) >= _DUP_BODY_MIN_LEN:
-            self._dup_body_ring.append(_norm)
+            self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
         return plain
 
     def _write_prose(self, rich_text: "Text", plain: str) -> None:
@@ -1151,8 +1182,8 @@ class ResponseFlowEngine:
         _log.debug("_write_prose: plain=%r", plain[:120] if len(plain) > 120 else plain)
         self._dup_trace("prose_main", plain)
         self._commit_to_log(rich_text, plain)
-        if plain.strip():
-            self._last_prose_idx = self._logical_index - 1
+        # STR4-1: _last_prose_idx is now updated by _record_committed_prose inside
+        # _commit_to_log; the separate set here was a double-write. Removed.
         if self._prose_callback is not None and plain.strip():
             try:
                 self._prose_callback(plain)
@@ -2303,9 +2334,9 @@ class ResponseFlowEngine:
             # STR-10: also add combined heading+rule key so the composite is independently
             # ring-tracked, allowing standalone headings with the same text to emit later.
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(heading_key)
+                self._dup_body_ring.append(heading_key)  # il-stream-1-exempt: CSDP-2.A heading dedup, not a prose commit
                 combined_key = _normalise_trailing_emoji(plain + "\n---")
-                self._dup_body_ring.append(combined_key)
+                self._dup_body_ring.append(combined_key)  # il-stream-1-exempt: CSDP-2.A heading+rule composite key
         else:
             self._dup_trace("hr", "---")
             self._commit_to_log(rule, "---")
