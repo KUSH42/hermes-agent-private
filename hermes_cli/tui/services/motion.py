@@ -1,0 +1,84 @@
+"""MotionService — animation budget and reduced-motion policy layer."""
+from __future__ import annotations
+import logging
+from enum import StrEnum, IntEnum
+from typing import TYPE_CHECKING
+
+from .base import AppService
+
+if TYPE_CHECKING:
+    from hermes_cli.tui.app import HermesApp
+
+_log = logging.getLogger(__name__)
+
+
+class Channel(StrEnum):
+    SPINNER = "spinner"
+    SHIMMER = "shimmer"
+    CURSOR = "cursor"
+    TTE = "tte"
+    CROSSFADE = "crossfade"
+    PULSE = "pulse"
+    DRAWBRAILLE = "drawbraille"
+
+
+class Tier(IntEnum):
+    ESSENTIAL = 0   # spinner during run — always allowed
+    EXPRESSIVE = 1  # shimmer, cursor — allowed when budget available
+    AMBIENT = 2     # TTE, crossfade — first-suppressed under budget
+
+
+class MotionService(AppService):
+    """Policy layer for animation budget and reduced-motion gating.
+
+    Does NOT manage AnimOrchestrator (drawbraille tactic); that remains
+    a separate concern in anim_orchestrator.py.
+    """
+
+    def __init__(self, app: "HermesApp") -> None:
+        super().__init__(app)
+        self._active: set[Channel] = set()
+        self._budget: int = 3
+        self._reduced_motion: bool = False
+
+    def should_animate(self, ch: Channel, tier: Tier) -> bool:
+        """Return True if channel ch is allowed to animate right now.
+
+        Caller protocol:
+          1. Call should_animate(ch, tier) before scheduling any animation.
+          2. If True, call register(ch) immediately before the animation starts.
+          3. Call unregister(ch) when the animation stops (use try/finally).
+
+        Budget check uses the current _active count (pre-registration), so
+        should_animate must be called before register to get an accurate answer.
+        Double-registration is idempotent (set semantics) but should_animate
+        will still reflect the pre-existing entry in _active.
+        """
+        if self._reduced_motion and tier > Tier.ESSENTIAL:
+            return False
+        if tier == Tier.ESSENTIAL:
+            return True
+        if len(self._active) >= self._budget:
+            return False
+        return True
+
+    def register(self, ch: Channel) -> None:
+        """Mark channel ch as actively animating.
+
+        Idempotent — calling register for an already-active channel does not
+        raise and does not inflate the count (set semantics). ESSENTIAL channels
+        may be registered even when budget is full; the budget limit is enforced
+        only in should_animate, not here.
+        """
+        self._active.add(ch)
+
+    def unregister(self, ch: Channel) -> None:
+        """Mark channel ch as no longer animating.
+
+        Safe to call even if ch was never registered (discard — no KeyError).
+        """
+        self._active.discard(ch)
+
+    def teardown(self) -> None:
+        """Clear active set on shutdown."""
+        self._active.clear()

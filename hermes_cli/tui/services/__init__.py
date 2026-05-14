@@ -14,10 +14,11 @@ from .theme import ThemeService
 from .commands import CommandsService
 from .watchers import WatchersService
 from .keys import KeyDispatchService
+from .motion import MotionService, Channel, Tier
 
 __all__ = [
     "AppService", "LifecycleService", "AppHooksService", "BashService", "IOService",
     "SpinnerService", "ToolRenderingService", "BrowseService", "ContextMenuService",
     "SessionsService", "ThemeService", "CommandsService", "WatchersService",
-    "KeyDispatchService",
+    "KeyDispatchService", "MotionService", "Channel", "Tier",
 ]

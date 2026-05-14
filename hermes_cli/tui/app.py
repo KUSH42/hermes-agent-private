@@ -627,7 +627,7 @@ class HermesApp(App):
         from hermes_cli.tui.services import (
             LifecycleService, ThemeService, SpinnerService, IOService, ToolRenderingService,
             BrowseService, SessionsService, ContextMenuService, CommandsService,
-            WatchersService, KeyDispatchService, BashService,
+            WatchersService, KeyDispatchService, BashService, MotionService,
         )
         self._svc_theme      = ThemeService(self)
         self._svc_spinner    = SpinnerService(self)
@@ -651,6 +651,8 @@ class HermesApp(App):
         self._svc_bash     = BashService(self)
         self._svc_watchers = WatchersService(self)
         self._svc_keys     = KeyDispatchService(self)
+        self._svc_motion   = MotionService(self)
+        self.motion        = self._svc_motion
 
         # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
         # never as a class attribute (class-level list would be shared across instances).
@@ -1132,7 +1134,7 @@ class HermesApp(App):
         for _svc_attr in (
             "_svc_theme", "_svc_spinner", "_svc_io", "_svc_tools",
             "_svc_browse", "_svc_sessions", "_svc_context", "_svc_commands",
-            "_svc_bash", "_svc_watchers", "_svc_keys",
+            "_svc_bash", "_svc_watchers", "_svc_keys", "_svc_motion",
         ):
             _svc = getattr(self, _svc_attr, None)
             if _svc is None:
