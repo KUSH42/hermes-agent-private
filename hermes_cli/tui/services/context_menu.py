@@ -361,7 +361,7 @@ class ContextMenuService(AppService):
             if not self._paste_done:
                 self.app._flash_hint("⏳ checking…", 1.0)
 
-        self.app.set_timer(0.05, _show_checking)
+        self.app._track_timer(0.05, _show_checking)
         self.app._clipboard_svc.read_text(self._paste_text_into_input)
 
     def _paste_text_into_input(self, text: str) -> None:

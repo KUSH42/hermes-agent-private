@@ -375,7 +375,9 @@ class EventLoopLatencyProbe:
                 jitter_ms,
                 detail=f"actual={actual_ms:.0f}ms total_spikes={self._over_budget_count}",
             )
-        elif jitter_ms > self._budget_ms:
+        # SVC3-13: soft-over band only exists when budget_ms < 50.0 (otherwise
+        # count_threshold_ms == budget_ms and the band collapses to empty).
+        elif self._budget_ms < 50.0 and jitter_ms > self._budget_ms:
             log(f"[LOOP] interval={actual_ms:.0f}ms jitter={jitter_ms:.0f}ms soft-over")
         else:
             log(f"[LOOP] interval={actual_ms:.0f}ms jitter={jitter_ms:.0f}ms")

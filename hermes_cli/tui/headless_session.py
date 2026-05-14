@@ -12,12 +12,18 @@ import json
 import logging
 import os
 import sys
+import threading
 import time
 from collections import deque
 from pathlib import Path
 from typing import Optional
 
 logger = logging.getLogger(__name__)
+
+# SVC3-16: env gate for in-memory buffered writes (default off pending telemetry)
+_BUFFERED_OUTPUT = os.environ.get("HERMES_HEADLESS_BUFFERED_OUTPUT", "0") == "1"
+_FLUSH_LINES = 64
+_FLUSH_INTERVAL_S = 0.5
 
 
 class OutputJSONLWriter:
@@ -32,6 +38,10 @@ class OutputJSONLWriter:
         self._fp = open(self._path, "a")  # append-only; creates if absent  # allow-sync-io: long-lived writer, headless only
         self._row_count = 0
         self._ring: deque[str] = deque(maxlen=self._MAX_ROWS)
+        # SVC3-16: in-memory buffer (only when HERMES_HEADLESS_BUFFERED_OUTPUT=1)
+        self._buf: list[str] = []
+        self._last_flush: float = time.monotonic()
+        self._rotate_lock = threading.Lock()
 
     def write(self, text: str, role: str = "assistant") -> None:
         import re as _re
@@ -42,26 +52,53 @@ class OutputJSONLWriter:
         entry = {"ts": time.time(), "text": plain, "role": role}
         line = json.dumps(entry) + "\n"
         self._ring.append(line)
+        if _BUFFERED_OUTPUT:
+            self._buf.append(line)
+            now = time.monotonic()
+            if len(self._buf) >= _FLUSH_LINES or (now - self._last_flush) >= _FLUSH_INTERVAL_S:
+                self._flush_buf()
+        else:
+            try:
+                self._fp.write(line)
+                self._row_count += 1
+                if self._row_count > self._MAX_ROWS:
+                    self._rotate()
+            except OSError:
+                logger.warning("HeadlessSession: failed to write output.jsonl", exc_info=True)
+
+    def _flush_buf(self) -> None:
+        """Flush in-memory buffer to disk (buffered mode only)."""
+        if not self._buf:
+            return
+        lines, self._buf = self._buf, []
+        self._last_flush = time.monotonic()
         try:
-            self._fp.write(line)
-            self._row_count += 1
+            self._fp.writelines(lines)  # allow-sync-io: batch write, headless only
+            self._row_count += len(lines)
             if self._row_count > self._MAX_ROWS:
                 self._rotate()
         except OSError:
-            logger.warning("HeadlessSession: failed to write output.jsonl", exc_info=True)
+            logger.warning("HeadlessSession: failed to flush output.jsonl buffer", exc_info=True)
 
     def _rotate(self) -> None:
         """Truncate file and re-write the last _MAX_ROWS lines from the ring."""
+        if not self._rotate_lock.acquire(blocking=False):
+            return  # rotation already in progress on another thread
         try:
-            self._fp.close()
-            with open(self._path, "w") as f:  # allow-sync-io: rotation is infrequent, headless only
-                f.writelines(self._ring)
-            self._fp = open(self._path, "a")  # allow-sync-io: reopen after rotation
-            self._row_count = len(self._ring)
-        except OSError:
-            logger.warning("HeadlessSession: failed to rotate output.jsonl", exc_info=True)
+            try:
+                self._fp.close()
+                with open(self._path, "w") as f:  # allow-sync-io: rotation is infrequent, headless only
+                    f.writelines(self._ring)
+                self._fp = open(self._path, "a")  # allow-sync-io: reopen after rotation
+                self._row_count = len(self._ring)
+            except OSError:
+                logger.warning("HeadlessSession: failed to rotate output.jsonl", exc_info=True)
+        finally:
+            self._rotate_lock.release()
 
     def close(self) -> None:
+        if _BUFFERED_OUTPUT:
+            self._flush_buf()
         try:
             self._fp.flush()
             self._fp.close()

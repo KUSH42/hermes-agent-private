@@ -236,7 +236,10 @@ class InlineMediaWidget(Widget):
             on_end=self._on_end,
         )
         self._poller.start()
-        app._active_media_count = getattr(app, "_active_media_count", 0) + 1
+        if hasattr(app, "_inc_active_media"):
+            app._inc_active_media()
+        else:
+            app._active_media_count = getattr(app, "_active_media_count", 0) + 1  # type: ignore[attr-defined]
         self.state = "playing"
 
     def _on_tick(self, pos: float, dur: float) -> None:
@@ -256,7 +259,10 @@ class InlineMediaWidget(Widget):
     def _on_end(self) -> None:
         self.state = "stopped"
         app = self.app
-        app._active_media_count = max(0, getattr(app, "_active_media_count", 0) - 1)
+        if hasattr(app, "_dec_active_media"):
+            app._dec_active_media()
+        else:
+            app._active_media_count = max(0, getattr(app, "_active_media_count", 0) - 1)  # type: ignore[attr-defined]
         self.post_message(self.PlaybackEnded())
 
     def _set_error(self, msg: str) -> None:

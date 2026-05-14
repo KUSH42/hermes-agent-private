@@ -55,7 +55,7 @@ class SessionIndex:
 
     def __init__(self, path: Path, app: "object | None" = None) -> None:
         self._path = path
-        self._thread_lock = threading.Lock()
+        self._thread_lock = threading.RLock()  # SVC3-4: RLock so add_session/write can re-enter
         # PRF2-2: debounce — stash pending data and flush via timer when app is available
         self._app = app
         self._dirty: bool = False
@@ -76,36 +76,45 @@ class SessionIndex:
 
         When an app is available, defers the actual disk write by 0.2s to coalesce
         rapid successive calls (PRF2-2). Falls through to synchronous write when
-        app is None (headless path).
+        app is None (headless path) or app is unmounting (SVC3-4).
         """
-        if self._app is not None:
-            # Debounce: stash data and schedule a flush if not already pending.
+        with self._thread_lock:
             self._pending_data = data
             self._dirty = True
-            if self._pending_write_timer is None:
-                self._pending_write_timer = self._app.set_timer(  # type: ignore[union-attr]
-                    0.2, self._flush_index
-                )
+            already_scheduled = self._pending_write_timer is not None
+        if already_scheduled:
             return
-        self._write_sync(data)
+        app = self._app
+        if app is None or getattr(app, "_unmounting", False):
+            # Headless or shutting down — flush synchronously
+            self._flush_index()
+            return
+        self._pending_write_timer = app._track_timer(0.2, self._flush_index)  # type: ignore[union-attr]
 
     def _flush_index(self) -> None:
-        """Timer callback: perform the deferred write and clear pending state."""
-        self._pending_write_timer = None
-        if not self._dirty or self._pending_data is None:
-            return
-        data = self._pending_data
-        self._pending_data = None
-        self._dirty = False
-        self._write_sync(data)
-
-    def teardown(self) -> None:
-        """Flush any pending write synchronously (called during app shutdown)."""
-        if self._dirty and self._pending_data is not None:
+        """Timer callback: flush pending data under the thread lock (SVC3-4)."""
+        with self._thread_lock:
             data = self._pending_data
             self._pending_data = None
             self._dirty = False
             self._pending_write_timer = None
+        if data is not None:
+            self._write_sync(data)
+
+    def teardown(self) -> None:
+        """Flush any pending write synchronously and cancel debounce timer (SVC3-4)."""
+        timer = self._pending_write_timer
+        self._pending_write_timer = None
+        if timer is not None:
+            try:
+                timer.stop()
+            except Exception:  # il-ex-1-swallow: timer already stopped at shutdown
+                pass
+        with self._thread_lock:
+            data = self._pending_data
+            self._pending_data = None
+            self._dirty = False
+        if data is not None:
             self._write_sync(data)
 
     def _write_sync(self, data: dict) -> None:
@@ -294,6 +303,7 @@ class _NotifyListener:
         self._sock: Optional[socket.socket] = None
         self._lock = threading.Lock()
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="notify-")
+        self._app = app  # SVC3-10: stored for bind-failure UI surface in _run()
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -317,13 +327,23 @@ class _NotifyListener:
         self._executor.shutdown(wait=False)
 
     def _run(self) -> None:
+        # SVC3-10: bind+listen before assigning _sock; failure surfaces to UI via safe_call_from_thread
+        srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
-            srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             srv.bind(self._socket_path)
             srv.listen(4)
-            srv.settimeout(1.0)
-            with self._lock:
-                self._sock = srv
+        except OSError:  # il-ex-1-swallow: socket bind failed; surfaced via UI hint below
+            logger.warning(
+                "_NotifyListener: socket bind failed; desktop notifications disabled", exc_info=True
+            )
+            if self._app is not None:
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                _scft(self._app, self._app._flash_hint, "notifications disabled", 2.0)
+            return
+        srv.settimeout(1.0)
+        with self._lock:
+            self._sock = srv
+        try:
             while not self._stop_event.is_set():
                 try:
                     conn, _ = srv.accept()
@@ -332,8 +352,6 @@ class _NotifyListener:
                 except OSError:  # il-ex-1-exempt: swallow
                     break
                 self._executor.submit(self._handle, conn)
-        except OSError:  # il-ex-1-swallow: socket bind/listen failed; notifications silently disabled; non-fatal
-            logger.warning("_NotifyListener: socket bind failed; desktop notifications disabled", exc_info=True)
         finally:
             with self._lock:
                 self._sock = None

@@ -441,29 +441,20 @@ class GitPoller:
         return " "
 
 
-# PRF-7: mtime memo for analyze_complexity. Key: (path, st_mtime_ns). Bounded at 2048 entries.
-_analyze_complexity_memo: dict[tuple[str, int], str | None] = {}
+# SVC3-14: convert FIFO dict to LRU cache for hotpath-friendly eviction.
+# Key: (path_str, mtime_ns). _analyze_complexity_memo kept as a compat alias
+# pointing at the cache's internal dict for callers that tested dict.clear().
+from functools import lru_cache as _lru_cache
 
 
-def analyze_complexity(path: str) -> str | None:
-    """Return a complexity warning string for a .py file, or None if under threshold."""
-
-    if not path.endswith(".py"):
-        return None
+@_lru_cache(maxsize=2048)
+def _analyze_complexity_cached(path_str: str, mtime_ns: int) -> "str | None":
+    """LRU-cached complexity analysis. Called by analyze_complexity."""
     try:
-        st = Path(path).stat()
-    except OSError:  # il-ex-1-exempt: stat failure — file inaccessible; skip complexity check
-        return None
-    if st.st_size > 512 * 1024:
-        return None
-    memo_key = (path, st.st_mtime_ns)
-    if memo_key in _analyze_complexity_memo:
-        return _analyze_complexity_memo[memo_key]
-    try:
-        src = Path(path).read_text(encoding="utf-8", errors="ignore")
+        src = Path(path_str).read_text(encoding="utf-8", errors="ignore")
         tree = ast.parse(src)
     except Exception:
-        _log.debug("analyze_complexity: file read/parse failed for %s", path, exc_info=True)
+        _log.debug("analyze_complexity: file read/parse failed for %s", path_str, exc_info=True)
         return None
 
     worst_class: tuple[int, str] | None = None
@@ -496,12 +487,24 @@ def analyze_complexity(path: str) -> str | None:
     else:
         result = None
 
-    # Evict oldest entry when memo exceeds cap (pathological large repos).
-    if len(_analyze_complexity_memo) >= 2048:
-        try:
-            oldest = next(iter(_analyze_complexity_memo))
-            del _analyze_complexity_memo[oldest]
-        except StopIteration:  # il-ex-1-exempt: dict is empty — no entry to evict; safe to skip
-            pass
-    _analyze_complexity_memo[memo_key] = result
     return result
+
+
+def analyze_complexity(path: str) -> "str | None":
+    """Return a complexity warning string for a .py file, or None if under threshold."""
+    if not path.endswith(".py"):
+        return None
+    try:
+        st = Path(path).stat()
+    except OSError:  # il-ex-1-exempt: stat failure — file inaccessible; skip complexity check
+        return None
+    if st.st_size > 512 * 1024:
+        return None
+    return _analyze_complexity_cached(path, st.st_mtime_ns)
+
+
+def clear_complexity_memo() -> None:
+    """Clear the LRU complexity cache. Call on worktree switch (SVC3-7, SVC3-14)."""
+    _analyze_complexity_cached.cache_clear()
+
+

@@ -189,18 +189,27 @@ class IOService(AppService):
             return
 
         async def _send_flush() -> None:
-            try:
-                app._output_queue.put_nowait(None)
-            except asyncio.QueueFull:  # il-ex-1-exempt: swallow
-                # Consumer is behind — yield one tick, then retry.
-                await asyncio.sleep(0)
+            # SVC3-12: 3-attempt retry with head-drop rescue to avoid losing sentinel.
+            sent = False
+            for _attempt in range(3):
                 try:
                     app._output_queue.put_nowait(None)
-                except asyncio.QueueFull:  # il-ex-1-exempt: swallow
-                    logger.warning(
-                        "IOService.flush_output: sentinel dropped after retry "
-                        "(queue maxsize=%d); turn flush will be skipped",
-                        app._output_queue.maxsize,
+                    sent = True
+                    break
+                except asyncio.QueueFull:  # il-ex-1-exempt: retry below
+                    await asyncio.sleep(0)
+            if not sent:
+                # Drop one queued chunk from the head to make room for the sentinel —
+                # turn-end correctness > preserving the oldest queued text chunk.
+                try:
+                    _ = app._output_queue.get_nowait()
+                    app._output_queue.put_nowait(None)
+                    _log.warning(
+                        "IOService._send_flush: dropped 1 chunk to make room for sentinel under load"
+                    )
+                except asyncio.QueueEmpty:
+                    _log.warning(
+                        "IOService._send_flush: queue full but empty on retry; sentinel dropped"
                     )
 
         try:
