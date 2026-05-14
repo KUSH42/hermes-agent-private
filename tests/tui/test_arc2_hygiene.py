@@ -27,14 +27,45 @@ def test_plan_panel_stub_importable():
 
 
 def test_v2_layout_no_bare_except():
-    """ARC2-1: app.py v2 layout block does not have bare except: pass."""
-    app_src = (TUI_ROOT / "app.py").read_text()
-    assert "from hermes_cli.tui.widgets.plan_panel_stub import PlanPanelStub" in app_src
-    # The try block around plan_panel_stub import must log in its except handlers
-    # Extract a large enough window covering the try/except block (up to 800 chars after import)
-    idx = app_src.index("from hermes_cli.tui.widgets.plan_panel_stub import PlanPanelStub")
-    block = app_src[idx:idx + 800]
-    assert "_log." in block, "v2 layout except blocks must log, not silently pass"
+    """ARC2-1: app.py v2 layout try/except around plan_panel_stub import logs or re-raises.
+
+    HYG3-20: replaced window-based substring search with AST traversal so that a
+    bare ``except: pass`` handler adjacent to unrelated ``_log.`` calls cannot fool it.
+    Verified by locally inserting ``except: pass`` and confirming this test fails.
+    """
+    src = (TUI_ROOT / "app.py").read_text()
+    tree = ast.parse(src)
+    found_try = False
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Try):
+            continue
+        # Only examine the Try that imports plan_panel_stub
+        if not any(
+            isinstance(s, ast.ImportFrom)
+            and s.module is not None
+            and "plan_panel_stub" in s.module
+            for s in ast.walk(node)
+        ):
+            continue
+        found_try = True
+        for h in node.handlers:
+            assert h.body, "bare except with no body"
+            handler_mod = ast.Module(body=h.body, type_ignores=[])
+            has_log = any(
+                isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Attribute)
+                and isinstance(call.func.value, ast.Name)
+                and call.func.value.id == "_log"
+                for call in ast.walk(handler_mod)
+            )
+            has_raise = any(
+                isinstance(s, ast.Raise)
+                for s in ast.walk(handler_mod)
+            )
+            assert has_log or has_raise, (
+                f"v2 layout except handler at line {h.lineno} has neither _log call nor raise"
+            )
+    assert found_try, "No Try node containing plan_panel_stub import found in app.py"
 
 
 # ---------------------------------------------------------------------------
@@ -383,8 +414,13 @@ def test_no_private_names_in_all_exports():
         ("overlays", overlays_mod),
         ("tool_panel", tool_panel_mod),
     ]:
+        _REQUIRED_ALL_PACKAGES = {"widgets", "overlays", "tool_panel"}
         if not hasattr(mod, "__all__"):
-            # No __all__ is fine — nothing to police
+            if mod_name in _REQUIRED_ALL_PACKAGES:
+                pytest.fail(
+                    f"ARC2-17: {mod_name}.__all__ is required but missing. "
+                    f"Add a top-level __all__ listing only public names."
+                )
             continue
         bad = [n for n in mod.__all__ if n.startswith("_")]
         assert not bad, (

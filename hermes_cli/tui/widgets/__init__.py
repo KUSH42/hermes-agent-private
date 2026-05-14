@@ -8,26 +8,20 @@ All widgets follow these conventions (from the migration spec):
 - set_interval callbacks must be def, not async def (unless they contain await)
 - Reactive mutable defaults use factory form: reactive(list) not reactive([])
 
-This module is now a re-export shim: the actual implementations live in:
-  - widget_utils.py   — pure utility functions
-  - renderers.py      — CopyableRichLog, CopyableBlock, CodeBlockFooter,
-                        LiveLineWidget, StreamingCodeBlock, _fade_rule,
-                        TitledRule, PlainRule
-  - message_panel.py  — MessagePanel, ThinkingWidget, _EchoBullet,
-                        UserMessagePanel, ReasoningPanel
-  - status_bar.py     — HintBar, StatusBar, AnimatedCounter,
-                        VoiceStatusBar, AttachmentChip (+ hint helpers)
-  - __init__.py       — ImageBar shim (AttachmentBar subclass, outgoing direction)
-  - overlays.py       — TurnCandidate, TurnResultItem, KeymapOverlay,
-                        HistorySearchOverlay (+ search helpers)
-
-Split sub-modules (all re-exported here):
-  - output_panel.py   — ScrollState, OutputPanel, OutputPanelScrollBadge
-  - fps_counter.py    — FPSCounter
-  - tte_widget.py     — TTEWidget
+This module is a PEP 562 lazy re-export shim (HYG3-4): heavy submodules are
+loaded only on first attribute access. The actual implementations live in:
+  - utils.py         — pure utility functions (eager)
+  - _events.py       — event constants (eager)
+  - renderers.py     — CopyableRichLog, CopyableBlock, etc.
+  - message_panel.py — MessagePanel, ThinkingWidget, etc.
+  - status_bar.py    — HintBar, StatusBar, AnimatedCounter, etc.
+  - overlays.py      — TurnCandidate, TurnResultItem, KeymapOverlay, etc.
+  - output_panel.py  — ScrollState, OutputPanel, OutputPanelScrollBadge
+  - fps_counter.py   — FPSCounter
+  - tte_widget.py    — TTEWidget
   - startup_banner.py — StartupBannerWidget
-  - nameplate.py      — AssistantNameplate, _NPChar, _NPState, _NPIdleBeat
-  - _events.py        — STARTUP_BANNER_READY, OUTPUT_PANEL_WIDTH_READY, STARTUP_TTE_SKIP
+  - nameplate.py     — AssistantNameplate
+  - _events.py       — STARTUP_BANNER_READY, OUTPUT_PANEL_WIDTH_READY, STARTUP_TTE_SKIP
 """
 
 from __future__ import annotations
@@ -38,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 _log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Re-exports from sub-modules (backward-compat shim)
+# Eager imports — zero cost, needed at module import time by multiple consumers
 # ---------------------------------------------------------------------------
 
 from .utils import (  # noqa: F401
@@ -48,9 +42,11 @@ from .utils import (  # noqa: F401
     _animate_counters_enabled,
     _apply_span_style,
     _boost_layout_caches,
+    boost_layout_caches,
     _cursor_blink_enabled,
     _format_compact_tokens,
     _format_elapsed_compact,
+    format_elapsed_compact,
     format_elapsed_short,
     _fps_hud_enabled,
     _prewrap_code_line,
@@ -65,137 +61,17 @@ from .utils import (  # noqa: F401
     _typewriter_enabled,
 )
 
-from .renderers import (  # noqa: F401
-    CopyableBlock,
-    CopyableRichLog,
-    LiveLineWidget,
-    PlainRule,
-    TitledRule,
-    _CopyBtn,
-    _fade_rule,
+from ._events import (  # noqa: F401
+    OUTPUT_PANEL_WIDTH_READY,
+    STARTUP_BANNER_READY,
+    STARTUP_TTE_SKIP,
 )
 
-from .code_blocks import (  # noqa: F401
-    CodeBlockFooter,
-    StreamingCodeBlock,
-)
+# Public alias for cross-package import (HYG3-2)
+from .status_bar import clear_hint_cache  # noqa: F401
 
-from .inline_media import (  # noqa: F401
-    AttachmentBar,
-    ChipPlan,
-    InlineImage,
-    InlineImageBar,
-    InlineThumbnail,
-    OverflowChip,
-    _layout_chips,
-    _render_attachment_thumb,
-    _size_str_for_path,
-    _size_suffix,
-)
-
-from .prose import (  # noqa: F401
-    InlineProseLog,
-    MathBlockWidget,
-)
-
-from .message_panel import (  # noqa: F401
-    MessagePanel,
-    ReasoningPanel,
-    UserMessagePanel,
-    _EchoBullet,
-)
-
-from .thinking import ThinkingWidget  # noqa: F401
-
-from .status_bar import (  # noqa: F401
-    AnimatedCounter,
-    AttachmentChip,
-    HintBar,
-    KindOverrideChanged,
-    KindOverrideChip,
-    StatusBar,
-    VoiceStatusBar,
-    _BAR_EMPTY,
-    _BAR_FILLED,
-    _BAR_WIDTH,
-    _SEP,
-    _STREAMING_PROMOTE_PRIORITY,
-    _build_hints,
-    _build_streaming_hint,
-    _clear_hint_cache,
-    _hint_cache,
-    _hint_to_text,
-    _hints_for,
-    # HB2-L2: KEY_* constants and HINT_MAX_PRIMARY exported for test imports
-    KEY_ENTER,
-    KEY_TAB,
-    KEY_SPACE,
-    KEY_ESC,
-    KEY_UP,
-    KEY_DOWN,
-    KEY_CTRL_C,
-    KEY_CTRL_F,
-    KEY_CTRL_SHIFT_H,
-    KEY_CTRL_J,
-    KEY_CTRL_Z,
-    HINT_MAX_PRIMARY,
-)
-
-from .overlays import (  # noqa: F401
-    HistorySearchOverlay,
-    KeymapOverlay,
-    TurnCandidate,
-    TurnResultItem,
-    _CrossSessionResult,
-    _ModeBar,
-    _SearchResult,
-    _TurnEntry,
-    _build_cross_session_label,
-    _build_result_label,
-    _escape_markup,
-    _extract_snippet,
-    _highlight_spans,
-    _substring_search,
-    _turn_result_label,
-)
-
-from .media import (  # noqa: F401
-    InlineMediaWidget,
-    SeekBar,
-)
-
-# ARC2-15: overlays._aliases import moved to app.py. These names are kept as
-# re-exports here for callers that import them from widgets (backward compat).
-# Re-imported from overlays.__init__ (which imports them from _aliases).
-from hermes_cli.tui.overlays import (  # noqa: F401,E402
-    ApprovalWidget,
-    ClarifyWidget,
-    MergeConfirmOverlay,
-    NewSessionOverlay,
-    SecretWidget,
-    SudoWidget,
-    UndoConfirmOverlay,
-)
+# perf.measure is cheap and used by multiple modules
 from hermes_cli.tui.perf import measure  # noqa: E402
-
-from .status_bar import SourcesBar, _extract_domain, _truncate  # noqa: F401
-from .status_bar import (  # noqa: F401
-    _ATTACHMENT_CSS_DEFAULTS,
-    _check_attachment_tokens,
-    _get_attachment_css_vars,
-)
-
-
-# ---------------------------------------------------------------------------
-# X-CON-3 Part A: ImageBar (ARC2-8: moved to widgets/image_bar.py)
-# ---------------------------------------------------------------------------
-
-from .image_bar import ImageBar  # noqa: F401
-
-
-# ARC2-8: _stream_effect_cfg moved to widgets/_stream_effect.py
-from ._stream_effect import _stream_effect_cfg  # noqa: F401
-
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -204,40 +80,193 @@ if TYPE_CHECKING:
 _LOG = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Imports from the newly split sub-modules
+# PEP 562 lazy-import map (HYG3-4): name -> submodule relative to this package
+# Heavy modules are loaded only on first attribute access.
 # ---------------------------------------------------------------------------
 
-from ._events import (  # noqa: F401
-    OUTPUT_PANEL_WIDTH_READY,
-    STARTUP_BANNER_READY,
-    STARTUP_TTE_SKIP,
-)
+_LAZY_MAP: dict[str, str] = {
+    # renderers
+    "CopyableBlock": "renderers",
+    "CopyableRichLog": "renderers",
+    "LiveLineWidget": "renderers",
+    "PlainRule": "renderers",
+    "TitledRule": "renderers",
+    "_CopyBtn": "renderers",
+    "_fade_rule": "renderers",
+    # code_blocks
+    "CodeBlockFooter": "code_blocks",
+    "StreamingCodeBlock": "code_blocks",
+    # inline_media
+    "AttachmentBar": "inline_media",
+    "ChipPlan": "inline_media",
+    "InlineImage": "inline_media",
+    "InlineImageBar": "inline_media",
+    "InlineThumbnail": "inline_media",
+    "OverflowChip": "inline_media",
+    "_layout_chips": "inline_media",
+    "_render_attachment_thumb": "inline_media",
+    "_size_str_for_path": "inline_media",
+    "_size_suffix": "inline_media",
+    # prose
+    "InlineProseLog": "prose",
+    "MathBlockWidget": "prose",
+    # message_panel
+    "MessagePanel": "message_panel",
+    "ReasoningPanel": "message_panel",
+    "UserMessagePanel": "message_panel",
+    "_EchoBullet": "message_panel",
+    # thinking
+    "ThinkingWidget": "thinking",
+    # status_bar (heavy names only; cheap ones are eager above)
+    "AnimatedCounter": "status_bar",
+    "AttachmentChip": "status_bar",
+    "HintBar": "status_bar",
+    "KindOverrideChanged": "status_bar",
+    "KindOverrideChip": "status_bar",
+    "StatusBar": "status_bar",
+    "VoiceStatusBar": "status_bar",
+    "SourcesBar": "status_bar",
+    "_BAR_EMPTY": "status_bar",
+    "_BAR_FILLED": "status_bar",
+    "_BAR_WIDTH": "status_bar",
+    "_SEP": "status_bar",
+    "_STREAMING_PROMOTE_PRIORITY": "status_bar",
+    "_ATTACHMENT_CSS_DEFAULTS": "status_bar",
+    "_check_attachment_tokens": "status_bar",
+    "_get_attachment_css_vars": "status_bar",
+    "_build_hints": "status_bar",
+    "_build_streaming_hint": "status_bar",
+    "_clear_hint_cache": "status_bar",
+    "_hint_cache": "status_bar",
+    "_hint_to_text": "status_bar",
+    "_hints_for": "status_bar",
+    "KEY_ENTER": "status_bar",
+    "KEY_TAB": "status_bar",
+    "KEY_SPACE": "status_bar",
+    "KEY_ESC": "status_bar",
+    "KEY_UP": "status_bar",
+    "KEY_DOWN": "status_bar",
+    "KEY_CTRL_C": "status_bar",
+    "KEY_CTRL_F": "status_bar",
+    "KEY_CTRL_SHIFT_H": "status_bar",
+    "KEY_CTRL_J": "status_bar",
+    "KEY_CTRL_Z": "status_bar",
+    "HINT_MAX_PRIMARY": "status_bar",
+    "_extract_domain": "status_bar",
+    "_truncate": "status_bar",
+    # overlays (widgets sub-package's overlays shim, not hermes_cli.tui.overlays)
+    "HistorySearchOverlay": "overlays",
+    "KeymapOverlay": "overlays",
+    "TurnCandidate": "overlays",
+    "TurnResultItem": "overlays",
+    "_CrossSessionResult": "overlays",
+    "_ModeBar": "overlays",
+    "_SearchResult": "overlays",
+    "_TurnEntry": "overlays",
+    "_build_cross_session_label": "overlays",
+    "_build_result_label": "overlays",
+    "_escape_markup": "overlays",
+    "_extract_snippet": "overlays",
+    "_highlight_spans": "overlays",
+    "_substring_search": "overlays",
+    "_turn_result_label": "overlays",
+    # media
+    "InlineMediaWidget": "media",
+    "SeekBar": "media",
+    # image_bar
+    "ImageBar": "image_bar",
+    # _stream_effect
+    "_stream_effect_cfg": "_stream_effect",
+    # output_panel
+    "OutputPanel": "output_panel",
+    "OutputPanelScrollBadge": "output_panel",
+    "ScrollState": "output_panel",
+    "_clear_thinking_reserve": "output_panel",
+    # fps_counter
+    "FPSCounter": "fps_counter",
+    # tte_widget
+    "TTEWidget": "tte_widget",
+    # startup_banner
+    "StartupBannerWidget": "startup_banner",
+    # turn_warning_banner
+    "TurnWarningBanner": "turn_warning_banner",
+    # nameplate
+    "AssistantNameplate": "nameplate",
+    "_NPChar": "nameplate",
+    "_NPIdleBeat": "nameplate",
+    "_NPState": "nameplate",
+    "_lerp_hex": "nameplate",
+    "_NP_ACTIVE_COLOR": "nameplate",
+    "_NP_DECRYPT_COLOR": "nameplate",
+    "_NP_DIM_COLOR": "nameplate",
+    "_NP_ERROR_COLOR": "nameplate",
+    "_NP_IDLE_COLOR": "nameplate",
+    "_NP_POOL": "nameplate",
+    # plan_panel_stub (ARC2-1)
+    "plan_panel_stub": "plan_panel_stub",
+}
 
-from .output_panel import (  # noqa: F401
-    OutputPanel,
-    OutputPanelScrollBadge,
-    ScrollState,
-    _clear_thinking_reserve,
-)
 
-from .fps_counter import FPSCounter  # noqa: F401
+def __getattr__(name: str) -> Any:
+    submod = _LAZY_MAP.get(name)
+    if submod is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    import importlib
+    mod = importlib.import_module(f"{__name__}.{submod}")
+    # For submodule re-exports (e.g. plan_panel_stub), return the module itself
+    if submod == name:
+        value = mod
+    else:
+        value = getattr(mod, name)
+    globals()[name] = value  # cache for next access
+    return value
 
-from .tte_widget import TTEWidget  # noqa: F401
 
-from .startup_banner import StartupBannerWidget  # noqa: F401
-from .turn_warning_banner import TurnWarningBanner  # noqa: F401
-
-from .nameplate import (  # noqa: F401
-    AssistantNameplate,
-    _NPChar,
-    _NPIdleBeat,
-    _NPState,
-    _lerp_hex,
-    _NP_ACTIVE_COLOR,
-    _NP_DECRYPT_COLOR,
-    _NP_DIM_COLOR,
-    _NP_ERROR_COLOR,
-    _NP_IDLE_COLOR,
-    _NP_POOL,
-)
-
+# HYG3-5: ARC2-17 — public surface of hermes_cli.tui.widgets.
+# No underscore names. Private-name consumers must use the owner module directly.
+__all__ = [
+    # renderers
+    "CopyableRichLog", "CopyableBlock", "LiveLineWidget",
+    "TitledRule", "PlainRule",
+    # code_blocks
+    "CodeBlockFooter", "StreamingCodeBlock",
+    # inline_media
+    "AttachmentBar", "ChipPlan", "InlineImage", "InlineImageBar",
+    "InlineThumbnail", "OverflowChip",
+    # prose
+    "InlineProseLog", "MathBlockWidget",
+    # message_panel
+    "MessagePanel", "ReasoningPanel", "UserMessagePanel",
+    # thinking
+    "ThinkingWidget",
+    # status_bar
+    "AnimatedCounter", "AttachmentChip", "HintBar",
+    "KindOverrideChanged", "KindOverrideChip", "StatusBar",
+    "VoiceStatusBar", "SourcesBar",
+    "HINT_MAX_PRIMARY",
+    "KEY_ENTER", "KEY_TAB", "KEY_SPACE", "KEY_ESC",
+    "KEY_UP", "KEY_DOWN", "KEY_CTRL_C", "KEY_CTRL_F",
+    "KEY_CTRL_SHIFT_H", "KEY_CTRL_J", "KEY_CTRL_Z",
+    # overlays
+    "HistorySearchOverlay", "KeymapOverlay",
+    "TurnCandidate", "TurnResultItem",
+    # media
+    "InlineMediaWidget", "SeekBar",
+    # image_bar
+    "ImageBar",
+    # output_panel
+    "OutputPanel", "OutputPanelScrollBadge", "ScrollState",
+    # fps_counter / tte / banner / nameplate
+    "FPSCounter", "TTEWidget", "StartupBannerWidget", "TurnWarningBanner",
+    "AssistantNameplate",
+    # public utility names from ARC2-13 renames + HYG3-2 promotions
+    "format_elapsed_short", "format_elapsed_compact",
+    "boost_layout_caches",
+    "clear_hint_cache",
+    # _events constants (re-export)
+    "OUTPUT_PANEL_WIDTH_READY", "STARTUP_BANNER_READY", "STARTUP_TTE_SKIP",
+]
+# NOTE: overlay aliases (ApprovalWidget, ClarifyWidget, MergeConfirmOverlay,
+# NewSessionOverlay, SecretWidget, SudoWidget, UndoConfirmOverlay) are NOT
+# included here. HYG3-16 removes the underlying re-imports from widgets/__init__.py
+# and migrates consumers to import directly from hermes_cli.tui.overlays.

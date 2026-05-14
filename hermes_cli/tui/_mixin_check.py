@@ -37,6 +37,11 @@ def assert_mixin_order(cls: type, *expected_names: str) -> None:
     positions = {name: mro_names.index(name) for name in expected_names if name in mro_names}
     ordered_found = sorted(positions, key=lambda n: positions[n])
     expected_found = [n for n in expected_names if n in positions]
+    if len(expected_found) < 2:
+        raise TypeError(
+            f"assert_mixin_order: only {expected_found} present in "
+            f"{cls.__name__}.__mro__ — need >=2 of {list(expected_names)!r}"
+        )
     if ordered_found != expected_found:
         raise TypeError(
             f"{cls.__name__} mixin MRO out of order. "

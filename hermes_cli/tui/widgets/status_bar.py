@@ -184,6 +184,10 @@ def _clear_hint_cache() -> None:
     _hint_cache.clear()
 
 
+#: Public alias for cross-package import (HYG3-2).
+clear_hint_cache = _clear_hint_cache
+
+
 def _hint_to_text(raw: str, default_style: str | None = None) -> Text:
     """Parse Rich markup in a hint string; fall back to plain text if parsing raises (HB2-H1).
 
@@ -661,6 +665,10 @@ class StatusBar(PulseMixin, Widget):
         # Register all standard attributes to the generic refresh callback.
         # IMPORTANT: "agent_running" and "status_tok_s" are registered to
         # dedicated callbacks below — omit them here to avoid double-registration.
+        # Textual 8.x auto-unwatches reactive watchers when the watcher widget
+        # unmounts. If a future Textual major version changes this, register
+        # each watcher via a helper that records it in self._tracked_watches
+        # and call .stop() on each in on_unmount.
         for attr in (
             "status_model", "status_context_tokens", "status_context_max",
             "status_compaction_progress", "status_compaction_enabled",
@@ -1272,9 +1280,11 @@ class AttachmentChip(Static, can_focus=True):
         try:
             from hermes_cli.tui.widgets.inline_media import _render_attachment_thumb
             strips = _render_attachment_thumb(self._path, cols=6, rows=3)
-            self.app.call_from_thread(self._apply_thumb_strips, strips)
         except Exception:
             _log.exception("AttachmentChip._load_thumb_strips: image decode failed")
+            return
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid widgets→services circ
+        safe_call_from_thread(self.app, self._apply_thumb_strips, strips)
 
     def _apply_thumb_strips(self, strips: list) -> None:
         """Apply decoded strips and update chip height (IB-VIS-1 height contract)."""

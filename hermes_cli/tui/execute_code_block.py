@@ -22,6 +22,7 @@ from textual.css.query import NoMatches
 from textual.widget import Widget
 from textual.widgets import Static
 
+# il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
 from hermes_cli.tui.tool_blocks import (
     OmissionBar,
     StreamingToolBlock,
@@ -303,6 +304,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
             theme = css_vars.get("preview-syntax-theme", theme)
         except Exception:
             _log.debug("ExecuteCodeBlock._highlight_line: css var lookup failed", exc_info=True)
+        # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
         from hermes_cli.tui.body_renderers import pick_renderer, _STREAMING_EMPTY_CLS, StreamingCodeRenderer
         from hermes_cli.tui.tool_payload import ToolPayload
         from hermes_cli.tui.tool_category import ToolCategory
@@ -375,6 +377,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
                 except Exception:  # il-ex-1-exempt: CSS variables unavailable — use monokai fallback for syntax highlight
                     theme = "monokai"
                     bg = None
+                # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
                 from hermes_cli.tui.body_renderers import pick_renderer, _STREAMING_EMPTY_CLS
                 from hermes_cli.tui.tool_payload import ToolPayload
                 from hermes_cli.tui.tool_category import ToolCategory

@@ -776,6 +776,7 @@ class _ToolPanelActionsMixin:
     def action_expand_lines(self) -> None:
         bar = self._get_omission_bar()
         if bar is not None:
+            # il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
             from hermes_cli.tui.tool_blocks import _PAGE_SIZE
             bar._parent_block.rerender_window(
                 bar._visible_start,
@@ -786,6 +787,7 @@ class _ToolPanelActionsMixin:
         bar = self._get_omission_bar()
         if bar is None:
             return
+        # il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
         from hermes_cli.tui.tool_blocks import _PAGE_SIZE, _VISIBLE_CAP
         new_start = max(0, bar._visible_start - _PAGE_SIZE)
         new_end = max(_VISIBLE_CAP, bar._visible_end - _PAGE_SIZE)

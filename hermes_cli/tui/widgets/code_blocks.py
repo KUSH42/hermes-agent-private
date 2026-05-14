@@ -362,13 +362,7 @@ class StreamingCodeBlock(Widget):
             # is_mounted check failed; treat as unmounted
             mounted = False
         if not mounted:
-            rendered = render_mermaid(code)
-            try:
-                self.app.call_from_thread(self._on_mermaid_rendered, rendered)
-            except Exception:
-                _log.debug("mermaid render callback failed", exc_info=True)
-                self._on_mermaid_rendered(rendered)
-            return
+            return  # host already unmounted; nothing to render
         result = _build_mermaid_cmd(code)
         if result is None:
             rendered = render_mermaid(code)

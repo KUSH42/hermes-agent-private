@@ -164,6 +164,7 @@ class BodyPane(Widget):
         self._err_body_locked: bool = False
         if category is not None:
             try:
+                # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
                 from hermes_cli.tui.body_renderers import (
                     pick_renderer,
                     _STREAMING_EMPTY_CLS,

@@ -75,7 +75,8 @@ class ThemeService(AppService):
         from hermes_cli.tui import animation as _animation
         _animation._rgb_cached.cache_clear()
         _animation._get_sine_table_cached.cache_clear()
-        from hermes_cli.tui.widgets import _clear_hint_cache, StatusBar, StreamingCodeBlock
+        from hermes_cli.tui.widgets.status_bar import clear_hint_cache as _clear_hint_cache
+        from hermes_cli.tui.widgets import StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
         app = self.app
         app._theme_manager.apply()

@@ -46,6 +46,7 @@ _CHIP_STREAMING  = "STREAMING"
 
 
 # Re-export shims — drop-order constants and trim functions moved to layout_resolver (DU-3).
+# il-arc-3-exempt: pre-existing cross-subpkg import of tool_panel private names; scheduled for cleanup
 from hermes_cli.tui.tool_panel.layout_resolver import (  # noqa: F401
     _DROP_ORDER_DEFAULT,
     _DROP_ORDER_HERO,

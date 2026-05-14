@@ -19,6 +19,7 @@ _log = logging.getLogger(__name__)
 from rich.text import Text
 from textual.css.query import NoMatches
 
+# il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
 from hermes_cli.tui.tool_blocks import (
     COLLAPSE_THRESHOLD,
     StreamingToolBlock,
@@ -214,6 +215,7 @@ class WriteFileBlock(StreamingToolBlock):
         except NoMatches:  # il-ex-1-exempt: swallow
             return
         try:
+            # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
             from hermes_cli.tui.body_renderers import pick_renderer, _STREAMING_EMPTY_CLS
             from hermes_cli.tui.tool_payload import ToolPayload
             from hermes_cli.tui.tool_category import ToolCategory
@@ -279,6 +281,7 @@ class WriteFileBlock(StreamingToolBlock):
         started = getattr(self, "_stream_started_at", None)
         if started is not None:
             elapsed_ms = (time.monotonic() - started) * 1000.0
+            # il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
             from hermes_cli.tui.tool_blocks import _format_duration_v4
             self._header._duration = _format_duration_v4(elapsed_ms)
         else:
@@ -308,6 +311,7 @@ class WriteFileBlock(StreamingToolBlock):
         try:
             log = self._body.query_one(CopyableRichLog)
             log.clear()
+            # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
             from hermes_cli.tui.body_renderers import pick_renderer, _STREAMING_EMPTY_CLS
             from hermes_cli.tui.tool_payload import ToolPayload
             from hermes_cli.tui.tool_category import ToolCategory

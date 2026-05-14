@@ -8,7 +8,7 @@ from typing import Any, TYPE_CHECKING
 from textual.css.query import NoMatches
 from rich.text import Text
 
-from hermes_cli.tui._browse_types import BrowseAnchorType
+from hermes_cli.tui.browse_types import BrowseAnchorType
 from hermes_cli.tui.app_constants import get_known_skills as _get_known_skills
 from .base import AppService
 

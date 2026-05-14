@@ -53,8 +53,13 @@ def suffix_grapheme_count(s: str) -> int:
             ):
                 i += 1
                 if ncp == 0x200D and i < n:
-                    # ZWJ: the immediately following grapheme base also joins
-                    i += 1
+                    # HYG3-17: ZWJ only joins if the next cp is a grapheme base
+                    # category; prevents over-consuming ASCII or punctuation.
+                    nxt = cps[i]
+                    if unicodedata.category(nxt) in {"Lo", "So", "Sm", "Mn", "Me"}:
+                        i += 1
+                    else:
+                        break
             else:
                 break
     return count

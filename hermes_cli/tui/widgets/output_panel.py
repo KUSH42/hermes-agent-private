@@ -546,6 +546,7 @@ class OutputPanel(ScrollableContainer):
         block crossed a band boundary in pass 1. Bounded at 2 passes — concept
         rule, not a heuristic.
         """
+        # il-arc-3-exempt: pre-existing cross-subpkg import of tool_panel private names; scheduled for cleanup
         from hermes_cli.tui.tool_panel.layout_resolver import _pressure_band
         pressure, viewport_rows = self._compute_viewport_pressure()
         bands_pre = _pressure_band(pressure)

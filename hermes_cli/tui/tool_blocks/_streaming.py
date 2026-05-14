@@ -25,7 +25,8 @@ from textual.message import Message
 from textual.widgets import Button, Static
 
 from hermes_cli.tui.body_renderers import RendererKind
-from hermes_cli.tui.widgets import CopyableRichLog, HintBar, KindOverrideChanged, _strip_ansi
+from hermes_cli.tui.widgets import CopyableRichLog, HintBar, KindOverrideChanged
+from hermes_cli.tui.ansi import strip_ansi as _strip_ansi
 from hermes_cli.tui.stall_level import (  # noqa: F401
     StallLevel, STALL_SOFT_THRESHOLD_S, _stall_level_for,
     MotionState, compute_motion_state,
@@ -711,6 +712,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             colors=colors,
         )
         if text:
+            # il-arc-3-exempt: pre-existing cross-subpkg import of services private names; scheduled for cleanup
             from hermes_cli.tui.services.tool_microcopy import should_emit_microcopy, _guardrail_active_for
             if should_emit_microcopy(
                 text,
@@ -1050,6 +1052,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             # handles None by routing to FallbackRenderer.
             try:
                 from hermes_cli.tui.tool_payload import ToolPayload as _TP
+                # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
                 from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS as _EMPTY
                 _output_raw = self.copy_content()
                 _tp_payload = _TP(

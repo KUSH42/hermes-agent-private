@@ -14,7 +14,7 @@ from textual.css.query import NoMatches
 from textual.strip import Strip
 from textual.widget import Widget
 
-from hermes_cli.tui._browse_types import _BROWSE_TYPE_GLYPH_NARROW
+from hermes_cli.tui.browse_types import _BROWSE_TYPE_GLYPH_NARROW
 from hermes_cli.tui.widgets import OutputPanel
 
 _log = logging.getLogger(__name__)

@@ -99,6 +99,7 @@ from hermes_cli.tui.state import (
     SecretOverlayState,
     UndoOverlayState,
 )
+# il-arc-3-exempt: pre-existing cross-subpkg import of widgets private names; scheduled for cleanup
 from hermes_cli.tui.widgets import (
     CopyableRichLog,
     FPSCounter,
@@ -184,10 +185,10 @@ from hermes_cli.tui.app_utils import (
     _log_lag,
     _run_effect_sync,
 )
-from hermes_cli.tui._browse_types import (
+from hermes_cli.tui.browse_types import (
     BrowseAnchor,
     BrowseAnchorType,
-    _BROWSE_TYPE_GLYPH,
+    _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH,
     _is_in_reasoning,
 )
 

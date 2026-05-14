@@ -3969,17 +3969,17 @@ class TestILENV1NoLegacyTruthy:
 
 class TestILANSI1:
     """ILANSI-1: All ANSI-stripping regexes and strip_ansi/normalize_ansi_for_render
-    must live exclusively in hermes_cli/tui/_ansi.py.
+    must live exclusively in hermes_cli/tui/ansi.py.
 
     Gate 1: no re.compile() whose first string argument starts with ESC+'['
-            outside _ansi.py (catches rogue local _ANSI_RE / _ANSI_STRIP_RE defs).
-    Gate 2: no FunctionDef named _strip_ansi or strip_ansi outside _ansi.py
+            outside ansi.py (catches rogue local _ANSI_RE / _ANSI_STRIP_RE defs).
+    Gate 2: no FunctionDef named _strip_ansi or strip_ansi outside ansi.py
             (one-line assignments like `_strip_ansi = strip_ansi` are ast.Assign,
             not FunctionDef, so they pass naturally).
     Tag: # il-ansi-1-exempt on the line above the re.compile or def to exempt.
     """
 
-    _CANONICAL_FILE = "hermes_cli/tui/_ansi.py"
+    _CANONICAL_FILE = "hermes_cli/tui/ansi.py"
     _PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
     _ESC_OPEN = "\x1b["  # ESC + '['
 
@@ -3991,8 +3991,12 @@ class TestILANSI1:
                 continue
             yield p, rel
 
+    def test_canonical_file_exists(self) -> None:
+        assert (self._PROJECT_ROOT / self._CANONICAL_FILE).exists(), \
+            f"ILANSI-1 canonical file missing: {self._CANONICAL_FILE}"
+
     def test_no_esc_re_compile_outside_ansi_py(self):
-        """No re.compile(pattern) where pattern starts with ESC+[ outside _ansi.py."""
+        """No re.compile(pattern) where pattern starts with ESC+[ outside ansi.py."""
         offenders = []
         for path, rel in self._py_files():
             source = path.read_text()
@@ -4023,12 +4027,12 @@ class TestILANSI1:
                     continue
                 offenders.append(f"{rel}:{lineno}: re.compile(r{pattern!r}...)")
         assert not offenders, (
-            "ILANSI-1 violation — ANSI regex defined outside _ansi.py:\n  "
+            "ILANSI-1 violation — ANSI regex defined outside ansi.py:\n  "
             + "\n  ".join(offenders)
         )
 
     def test_no_strip_ansi_fundef_outside_ansi_py(self):
-        """No FunctionDef named _strip_ansi or strip_ansi outside _ansi.py."""
+        """No FunctionDef named _strip_ansi or strip_ansi outside ansi.py."""
         offenders = []
         for path, rel in self._py_files():
             source = path.read_text()
@@ -4046,7 +4050,7 @@ class TestILANSI1:
                     continue
                 offenders.append(f"{rel}:{lineno}: def {node.name}()")
         assert not offenders, (
-            "ILANSI-1 violation — strip_ansi FunctionDef outside _ansi.py:\n  "
+            "ILANSI-1 violation — strip_ansi FunctionDef outside ansi.py:\n  "
             + "\n  ".join(offenders)
         )
 
@@ -4423,13 +4427,6 @@ class TestILFLASH1:
 class TestILCFT1Gate:
     """ILCFT-1 — no bare call_from_thread in @work(thread=True) bodies."""
 
-    _OWNER_PATHS = [
-        "hermes_cli/tui/services/bash_service.py",
-        "hermes_cli/tui/services/sessions.py",
-        "hermes_cli/tui/overlays/_legacy.py",
-        "hermes_cli/tui/emoji_registry.py",
-    ]
-
     def _check_file(self, rel_path: str) -> list[str]:
         import ast
         from pathlib import Path
@@ -4486,10 +4483,13 @@ class TestILCFT1Gate:
                     )
         return violations
 
-    def test_no_bare_call_from_thread_in_owner_files(self):
-        all_violations = []
-        for rel_path in self._OWNER_PATHS:
-            all_violations.extend(self._check_file(rel_path))
+    def test_no_bare_call_from_thread_anywhere(self):
+        from pathlib import Path
+        root = Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
+        all_violations: list[str] = []
+        for path in root.rglob("*.py"):
+            rel = path.relative_to(root.parent.parent).as_posix()
+            all_violations.extend(self._check_file(rel))
         assert not all_violations, (
             "ILCFT-1: bare call_from_thread in @work(thread=True) bodies:\n"
             + "\n".join(f"  {v}" for v in all_violations)
@@ -4547,13 +4547,21 @@ class TestNoCrossPackagePrivateImports:
         return subpkg if subpkg in self._SUB_PACKAGES else None
 
     def _imported_subpkg(self, module: str) -> str | None:
-        """Return the sub-package name for an imported module, or None if top-level."""
-        # hermes_cli.tui.SUBPKG._private => SUBPKG
-        # hermes_cli.tui.module => None (top-level)
+        """Return the sub-package name for an imported module.
+
+        Returns:
+            - The sub-package name if `module` is `hermes_cli.tui.<sub>` or
+              `hermes_cli.tui.<sub>.<anything>` and `<sub>` is in _SUB_PACKAGES.
+            - None if `module` is exactly `hermes_cli.tui` or a top-level
+              file path inside it (no sub-package).
+        """
         parts = module.split(".")
-        if len(parts) <= 3:
+        # hermes_cli.tui.<sub>[.<...>]: need at least 3 parts AND parts[2] = sub.
+        if len(parts) < 3:
             return None
-        subpkg = parts[3]
+        if parts[:2] != ["hermes_cli", "tui"]:
+            return None
+        subpkg = parts[2]
         return subpkg if subpkg in self._SUB_PACKAGES else None
 
     def _is_type_checking_block(self, node: ast.AST, tree: ast.Module) -> bool:
@@ -4576,6 +4584,7 @@ class TestNoCrossPackagePrivateImports:
     def _check_file(self, py_file: pathlib.Path) -> list[str]:
         violations = []
         src = py_file.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
         try:
             tree = ast.parse(src)
         except SyntaxError:
@@ -4600,14 +4609,20 @@ class TestNoCrossPackagePrivateImports:
             # Check TYPE_CHECKING guard
             if self._is_type_checking_block(node, tree):
                 continue
+            # Check per-site exempt tag on preceding line
+            lineno = node.lineno
+            prev_line = src_lines[lineno - 2].strip() if lineno >= 2 else ""
+            if "il-arc-3-exempt" in prev_line:
+                continue
             # Determine sub-package of the imported module
             imported_subpkg = self._imported_subpkg(mod)
 
-            # Only flag when BOTH sides are in known sub-packages AND they differ
+            # Flag when the imported module is in a known sub-package AND either:
+            # - the importer is top-level (None), or
+            # - the importer is in a DIFFERENT sub-package.
             if (
-                importer_subpkg is not None
-                and imported_subpkg is not None
-                and importer_subpkg != imported_subpkg
+                imported_subpkg is not None
+                and (importer_subpkg is None or importer_subpkg != imported_subpkg)
             ):
                 for name in private_names:
                     line = node.lineno

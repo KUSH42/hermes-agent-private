@@ -830,10 +830,10 @@ _LabelLine   { height: 1;   width: 1fr; }
             return  # already fading
         self._substate = "ABOUT_TO_STREAM"
         self.add_class("--fading")  # D-3: trigger CSS opacity transition
-        self.set_timer(0.15, self._do_hide)
+        self._register_timer(self.set_timer(0.15, self._do_hide))
 
     def _do_hide(self) -> None:
-        if not self.is_attached:
+        if not self.is_mounted:
             return
         # _stop_all_managed was already called in deactivate; _timer is None here.
         # Defensive: stop if somehow still set (e.g. double-deactivate race).
@@ -864,10 +864,12 @@ _LabelLine   { height: 1;   width: 1fr; }
         # D-4: hold 1-row reserve until first live-line token clears it (A14: 2s fallback)
         self._substate = "--reserved"
         self.add_class("--reserved")
-        self._reserve_fallback_timer = self.set_timer(2.0, self._clear_reserve_fallback)
+        self._reserve_fallback_timer = self._register_timer(self.set_timer(2.0, self._clear_reserve_fallback))
 
     def _clear_reserve_fallback(self) -> None:
         """A14: safety clear if no prose chunk fires within 2s of deactivate."""
+        if not self.is_mounted:
+            return
         self._reserve_fallback_timer = None
         if self.has_class("--reserved"):
             self.clear_reserve()

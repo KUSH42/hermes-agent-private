@@ -482,7 +482,8 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
                 _log.warning("_prefetch_all_providers: provider_model_ids(%r) failed", slug, exc_info=True)
                 continue  # Don't cache failure; targeted fetch will retry on highlight
             local_models[slug] = ids
-        self.app.call_from_thread(self._install_prefetch, providers, local_models)
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid overlays→services circ
+        safe_call_from_thread(self.app, self._install_prefetch, providers, local_models)
 
     def _fetch_provider_models(self, provider: str, current_model: str) -> None:
         # MUST be called via run_worker(thread=True) — not directly

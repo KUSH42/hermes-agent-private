@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 from textual.css.query import NoMatches
 
-from hermes_cli.tui._browse_types import (
+from hermes_cli.tui.browse_types import (
     BrowseAnchor,
     BrowseAnchorType,
-    _BROWSE_TYPE_GLYPH,
+    _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH,
     _is_in_reasoning,
 )
 from hermes_cli.tui.widgets import ScrollState

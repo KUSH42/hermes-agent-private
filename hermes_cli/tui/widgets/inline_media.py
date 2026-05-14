@@ -272,7 +272,8 @@ class InlineImage(Widget):
             _log.debug("InlineMedia image load failed", exc_info=True)
             return
         if self.is_mounted:
-            self.app.call_from_thread(self._apply_tgp_result, *result)
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid widgets→services circ
+            safe_call_from_thread(self.app, self._apply_tgp_result, *result)
 
     def _encode_tgp_placeholder(self, img: "Any") -> tuple[str, int, int, int]:
         from hermes_cli.tui.kitty_graphics import (
@@ -433,9 +434,11 @@ class InlineThumbnail(TooltipMixin, Widget):
                 strips = render_halfblock(img, max_cols=10, max_rows=6)
             else:
                 strips = []
-            self.app.call_from_thread(self._apply_strips, strips)
         except Exception:
             _log.exception("inline_media._load_strips: image load failed")
+            return
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid widgets→services circ
+        safe_call_from_thread(self.app, self._apply_strips, strips)
 
     def _apply_strips(self, strips: list[Strip]) -> None:
         if not self.is_mounted:

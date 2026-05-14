@@ -72,6 +72,8 @@ class TTEWidget(Widget):
     ) -> None:
         """Background worker — generates TTE frames and pushes to UI."""
         try:
+            app = self.app  # capture once; self.app may raise NoActiveAppError mid-teardown
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid widgets→services circ
             from hermes_cli.tui.tte_runner import iter_frames
             from textual import constants as _tc
 
@@ -81,7 +83,7 @@ class TTEWidget(Widget):
                 if not self.is_mounted:
                     return
                 rich_text = Text.from_ansi(frame)
-                self.app.call_from_thread(self._update_frame, rich_text)
+                safe_call_from_thread(app, self._update_frame, rich_text)
                 _next_t += _frame_interval
                 _sleep = _next_t - time.monotonic()
                 if _sleep > 0:
@@ -91,7 +93,7 @@ class TTEWidget(Widget):
         finally:
             if self.is_mounted:
                 try:
-                    self.app.call_from_thread(self.remove_class, "active")
+                    self.app.call_from_thread(self.remove_class, "active")  # il-cft-exempt: wrapped in try
                 except Exception:
                     _log.debug("tte active-class cleanup failed", exc_info=True)
             if done_event is not None:

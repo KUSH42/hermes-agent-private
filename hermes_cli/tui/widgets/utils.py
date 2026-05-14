@@ -91,6 +91,10 @@ def _boost_layout_caches(
     widget._arrangement_cache = FIFOCache(arrangement_maxsize)
 
 
+#: Public alias for cross-package import (HYG3-2).
+boost_layout_caches = _boost_layout_caches
+
+
 # ---------------------------------------------------------------------------
 # Strip/span helpers
 # ---------------------------------------------------------------------------

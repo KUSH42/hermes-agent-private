@@ -26,12 +26,11 @@ from textual.widgets import Button, Static
 
 from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
 from hermes_cli.tui.tooltip import TooltipMixin
-from hermes_cli.tui.widgets import (
-    CopyableRichLog,
-    _boost_layout_caches,
-    _skin_color,
-    _strip_ansi,
-)
+from hermes_cli.tui.widgets import CopyableRichLog
+from hermes_cli.tui.widgets.utils import boost_layout_caches as _boost_layout_caches
+# il-arc-3-exempt: pre-existing cross-subpkg import of widgets private names; scheduled for cleanup
+from hermes_cli.tui.widgets.utils import _skin_color
+from hermes_cli.tui.ansi import strip_ansi as _strip_ansi
 
 # ---------------------------------------------------------------------------
 # Public re-exports of imported names (so __init__.py can get them from here)

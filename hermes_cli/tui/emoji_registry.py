@@ -209,12 +209,16 @@ class EmojiRegistry:
                     _log.debug("EmojiRegistry.load: GIF frame count failed", exc_info=True)
 
             # Normalize (disk cache check)
+            # HYG3-15: use glob to find any cache entry for this emoji regardless of
+            # cell dims. Previously used default (2,1) dims which caused a permanent
+            # cache miss for emojis with non-(2,1) actual cell dims.
             norm_result = None
             cache_path: "Path | None" = None
             if disk_cache:
-                cache_name = f"{key}_{cell_w}x{cell_h}_{cpw}x{cph}.png"
-                cache_path = cache_dir / cache_name
-                if cache_path.exists() and cache_path.stat().st_mtime >= path.stat().st_mtime:
+                candidates = list(cache_dir.glob(f"{key}_*x*_{cpw}x{cph}.png"))
+                if candidates:
+                    cache_path = candidates[0]
+                if cache_path is not None and cache_path.exists() and cache_path.stat().st_mtime >= path.stat().st_mtime:
                     try:
                         from PIL import Image as _PILImage
                         _ci = _PILImage.open(cache_path).convert("RGBA")  # allow-sync-io: already in worker thread, PILImage.open is not event-loop-blocking

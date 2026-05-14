@@ -25,6 +25,7 @@ from textual.widgets import Input, Static
 
 from hermes_cli.tui.animation import AnimationClock, _ClockSubscription
 from hermes_cli.tui.perf import measure
+# il-arc-3-exempt: pre-existing cross-subpkg import of anim_engines private names; scheduled for cleanup
 from hermes_cli.tui.anim_engines import (
     AnimParams,
     AnimEngine,
@@ -1272,6 +1273,7 @@ class DrawbrailleOverlay(Static):
 # anim_config_panel.py imports from this module at load time; placing these
 # re-exports here ensures all names are present before the circular trigger fires.
 
+# il-arc-3-exempt: pre-existing cross-subpkg import of widgets private names; scheduled for cleanup
 from hermes_cli.tui.widgets.anim_config_panel import (  # noqa: E402
     AnimConfigPanel,
     AnimGalleryOverlay,

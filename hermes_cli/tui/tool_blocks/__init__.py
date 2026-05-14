@@ -65,8 +65,9 @@ from ._streaming import (
     StreamingToolBlock,
 )
 
-# Re-export _strip_ansi (imported from hermes_cli.tui.widgets by original module)
-from hermes_cli.tui.widgets import _strip_ansi
+# Re-export strip_ansi (HYG3-2: import from canonical owner ansi.py)
+from hermes_cli.tui.ansi import strip_ansi
+_strip_ansi = strip_ansi  # backward-compat alias for sub-module consumers
 
 __all__ = [
     # Constants

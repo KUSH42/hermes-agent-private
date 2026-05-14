@@ -596,6 +596,7 @@ class MessagePanel(Widget):
         depth: int = 0,
         tool_call_id: "str | None" = None,
     ) -> Widget:
+        # il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
         from hermes_cli.tui.tool_blocks import StreamingToolBlock as _STB, _FILE_TOOL_NAMES
         from hermes_cli.tui.tool_panel import ToolPanel as _ToolPanel
         from hermes_cli.tui.tool_category import classify_tool, ToolCategory

@@ -46,12 +46,19 @@ class TooltipMixin:
             _tooltip_text = "Hover hint"
     """
 
+    # Configuration (intentional class-level knob; subclasses set this)
     _tooltip_text: str = ""
-    _tooltip_timer: Any = None
-    _tooltip_widget: "Tooltip | None" = None
     _TOOLTIP_DELAY: float = 0.5
 
+    def _ensure_tooltip_state(self) -> None:
+        """Idempotent runtime-state init; called by _show_tooltip / on_mouse_enter / on_unmount."""
+        if "_tooltip_timer" not in self.__dict__:
+            self._tooltip_timer: Any = None
+        if "_tooltip_widget" not in self.__dict__:
+            self._tooltip_widget: "Tooltip | None" = None
+
     def on_mouse_enter(self, _event: Any) -> None:
+        self._ensure_tooltip_state()
         if not self._tooltip_text:
             return
         if self._tooltip_timer is not None:
@@ -65,6 +72,7 @@ class TooltipMixin:
         )
 
     def on_mouse_leave(self, _event: Any) -> None:
+        self._ensure_tooltip_state()
         if self._tooltip_timer is not None:
             try:
                 self._tooltip_timer.stop()

@@ -15,7 +15,7 @@ from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Static
 
-from hermes_cli.tui.widgets.utils import _format_elapsed_compact
+from hermes_cli.tui.widgets.utils import format_elapsed_compact as _format_elapsed_compact
 from hermes_cli.tui.tool_panel.density import DensityTier
 from hermes_cli.tui._env import is_truthy_env
 
@@ -63,6 +63,7 @@ class SubAgentHeader(Widget):
                 err_word = "error" if error_count == 1 else "errors"
                 try:
                     warn_color = self.app.get_css_variables().get("status-warn-color", "#FFA726")
+                # il-ex-1-route: css-var probe falls back to hex literal when token missing
                 except Exception:
                     _log.debug("SubAgentPanel: css var lookup failed", exc_info=True)
                     warn_color = "#FFA726"
@@ -75,6 +76,7 @@ class SubAgentHeader(Widget):
             segments.append(("duration", _Text(f"  {elapsed_str}", style="dim")))
             try:
                 w = self.app.size.width if self.app else 80
+            # il-ex-1-route: app.size unavailable pre-mount; fall back to 80-col safe default
             except Exception:
                 _log.debug("SubAgentPanel: app.size.width failed", exc_info=True)
                 w = 80
@@ -285,4 +287,5 @@ class SubAgentPanel(Widget):
         if getattr(summary, "is_error", False):
             self._header.set_error(getattr(summary, "error_kind", None))
 
-    set_result_summary = set_result_summary_v4
+    def set_result_summary(self, summary: Any) -> None:
+        return self.set_result_summary_v4(summary)

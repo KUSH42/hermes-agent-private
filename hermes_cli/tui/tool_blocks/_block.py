@@ -18,7 +18,8 @@ from textual.widget import Widget
 from textual.widgets import Label
 
 from hermes_cli.tui.services.chip_format import format_chip
-from hermes_cli.tui.widgets import CopyableRichLog, _boost_layout_caches
+from hermes_cli.tui.widgets import CopyableRichLog
+from hermes_cli.tui.widgets.utils import boost_layout_caches as _boost_layout_caches
 
 if TYPE_CHECKING:
     from hermes_cli.tui.body_renderers.base import BodyRenderer
@@ -88,6 +89,7 @@ def _get_streaming_renderer_map() -> "dict":
     imports ToolCallState from services/tools; _block imports from services/tools
     too, but the chain is acyclic when deferred to first call).
     """
+    # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
     from hermes_cli.tui.body_renderers import _STREAMING_RENDERER_BY_CATEGORY
     return _STREAMING_RENDERER_BY_CATEGORY
 
