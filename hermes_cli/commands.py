@@ -39,6 +39,25 @@ except ImportError:  # pragma: no cover
 # CommandDef dataclass
 # ---------------------------------------------------------------------------
 
+
+class _SubcommandTuple(tuple):
+    """Tuple subclass for ``CommandDef.subcommands`` that supports string
+    membership testing even when entries are ``(name, description)`` pairs.
+
+    ``"name" in cmd.subcommands`` returns True if *any* entry equals ``"name"``
+    or is a tuple whose first element equals ``"name"``.
+    """
+
+    def __contains__(self, item: object) -> bool:  # type: ignore[override]
+        for entry in self:
+            if isinstance(entry, tuple):
+                if entry[0] == item:
+                    return True
+            elif entry == item:
+                return True
+        return False
+
+
 @dataclass(frozen=True)
 class CommandDef:
     """Definition of a single slash command."""
@@ -54,6 +73,13 @@ class CommandDef:
     gateway_config_gate: str | None = None  # config dotpath; when truthy, overrides cli_only for gateway
     tui_only: bool = False             # only meaningful in the Textual TUI (implies cli_only for gateway)
     keybind_hint: str = ""             # keyboard shortcut shown in SlashDescPanel, e.g. "Ctrl+Shift+H"
+
+    def __post_init__(self) -> None:
+        # Wrap subcommands in _SubcommandTuple so ``name in cmd.subcommands``
+        # works even when entries are (name, description) pairs.
+        if not isinstance(self.subcommands, _SubcommandTuple):
+            object.__setattr__(self, "subcommands", _SubcommandTuple(self.subcommands))
+
 
 
 # ---------------------------------------------------------------------------
@@ -100,6 +126,7 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("goal", "Set a standing goal Hermes works on across turns until achieved", "Session",
                args_hint="[text | pause | resume | clear | status]"),
     CommandDef("status", "Show session info", "Session"),
+    CommandDef("topic", "Set or show the current conversation topic", "Session"),
     CommandDef("profile", "Show active profile name and home directory", "Info"),
     CommandDef("sethome", "Set this chat as the home channel", "Session",
                gateway_only=True, aliases=("set-home",)),
@@ -643,12 +670,20 @@ def _iter_plugin_command_entries() -> list[tuple[str, str, str]]:
     return entries
 
 
+_TG_REQUIRED_ARG_RE = re.compile(r"<[^>]+>")
+"""Regex that matches required argument placeholders like ``<prompt>``."""
+
+
 def telegram_bot_commands() -> list[tuple[str, str]]:
     """Return (command_name, description) pairs for Telegram setMyCommands.
 
     Telegram command names cannot contain hyphens, so they are replaced with
     underscores.  Aliases are skipped -- Telegram shows one menu entry per
     canonical command.
+
+    Commands with required arguments (``<...>`` in args_hint) are excluded:
+    Telegram's command menu sends the bare slash with no args, so commands
+    that *require* an argument would always fail if triggered from the menu.
 
     Plugin-registered slash commands are included so plugins get native
     autocomplete in Telegram without touching core code.
@@ -658,10 +693,14 @@ def telegram_bot_commands() -> list[tuple[str, str]]:
     for cmd in COMMAND_REGISTRY:
         if not _is_gateway_available(cmd, overrides):
             continue
+        if _TG_REQUIRED_ARG_RE.search(cmd.args_hint):
+            continue
         tg_name = _sanitize_telegram_name(cmd.name)
         if tg_name:
             result.append((tg_name, cmd.description))
-    for name, description, _args_hint in _iter_plugin_command_entries():
+    for name, description, args_hint in _iter_plugin_command_entries():
+        if _TG_REQUIRED_ARG_RE.search(args_hint):
+            continue
         tg_name = _sanitize_telegram_name(name)
         if tg_name:
             result.append((tg_name, description))
@@ -695,9 +734,9 @@ def _sanitize_telegram_name(raw: str) -> str:
 
 
 def _clamp_command_names(
-    entries: list[tuple[str, str]],
-    reserved: set[str],
-) -> list[tuple[str, str]]:
+    entries: "list[tuple[str, str]] | list[tuple[str, str, str]]",
+    reserved: "set[str]",
+) -> "list":
     """Enforce 32-char command name limit with collision avoidance.
 
     Both Telegram and Discord cap slash command names at 32 characters.
@@ -705,10 +744,16 @@ def _clamp_command_names(
     (against *reserved* names or earlier entries in the same batch), the name is
     shortened to 31 chars and a digit ``0``-``9`` is appended to differentiate.
     If all 10 digit slots are taken the entry is silently dropped.
+
+    Accepts both 2-tuples ``(name, desc)`` and 3-tuples ``(name, desc, cmd_key)``.
+    The third element (``cmd_key``) is preserved unchanged through name clamping.
     """
     used: set[str] = set(reserved)
-    result: list[tuple[str, str]] = []
-    for name, desc in entries:
+    result: list = []
+    for entry in entries:
+        name = entry[0]
+        desc = entry[1]
+        extra = entry[2:] if len(entry) > 2 else ()
         if len(name) > _CMD_NAME_LIMIT:
             candidate = name[:_CMD_NAME_LIMIT]
             if candidate in used:
@@ -724,7 +769,7 @@ def _clamp_command_names(
         if name in used:
             continue
         used.add(name)
-        result.append((name, desc))
+        result.append((name, desc) + extra if extra else (name, desc))
     return result
 
 
@@ -809,11 +854,29 @@ def _collect_gateway_skill_entries(
         from tools.skills_tool import SKILLS_DIR
         _skills_dir = str(SKILLS_DIR.resolve())
         _hub_dir = str((SKILLS_DIR / ".hub").resolve())
+        # Collect external dirs — skills there are also eligible.
+        _external_dirs: list[str] = []
+        try:
+            from agent.skill_utils import get_external_skills_dirs
+            _external_dirs = [
+                str(p.resolve()) if hasattr(p, "resolve") else str(p)
+                for p in get_external_skills_dirs()
+            ]
+        except Exception:
+            pass
         skill_cmds = get_skill_commands()
         for cmd_key in sorted(skill_cmds):
             info = skill_cmds[cmd_key]
             skill_path = info.get("skill_md_path", "")
-            if not skill_path.startswith(_skills_dir):
+            # Accept skills under SKILLS_DIR or any configured external dir.
+            # Use path + separator to avoid false prefix matches.
+            _sep_path = skill_path if skill_path.endswith("/") else skill_path + "/"
+            _is_local = skill_path.startswith(_skills_dir)
+            _is_external = any(
+                _sep_path.startswith(ext.rstrip("/") + "/")
+                for ext in _external_dirs
+            )
+            if not (_is_local or _is_external):
                 continue
             if skill_path.startswith(_hub_dir):
                 continue
@@ -831,17 +894,14 @@ def _collect_gateway_skill_entries(
     except Exception:
         pass
 
-    # Clamp names; _clamp_command_names works on (name, desc) pairs so we
-    # need to zip/unzip.
-    skill_pairs = [(n, d) for n, d, _ in skill_triples]
-    key_by_pair = {(n, d): k for n, d, k in skill_triples}
-    skill_pairs = _clamp_command_names(skill_pairs, reserved_names)
+    # Clamp names — _clamp_command_names preserves the cmd_key third element.
+    clamped_triples = _clamp_command_names(skill_triples, reserved_names)
 
     # Skills fill remaining slots — only tier that gets trimmed
     remaining = max(0, max_slots - len(all_entries))
-    hidden_count = max(0, len(skill_pairs) - remaining)
-    for n, d in skill_pairs[:remaining]:
-        all_entries.append((n, d, key_by_pair.get((n, d), "")))
+    hidden_count = max(0, len(clamped_triples) - remaining)
+    for entry in clamped_triples[:remaining]:
+        all_entries.append(entry)
 
     return all_entries[:max_slots], hidden_count
 
@@ -956,6 +1016,16 @@ def discord_skill_commands_by_category(
         from tools.skills_tool import SKILLS_DIR
         _skills_dir = SKILLS_DIR.resolve()
         _hub_dir = (SKILLS_DIR / ".hub").resolve()
+        # Collect external dirs — skills there are also eligible.
+        _external_dirs: list["_P"] = []
+        try:
+            from agent.skill_utils import get_external_skills_dirs
+            _external_dirs = [
+                p.resolve() if hasattr(p, "resolve") else _P(str(p)).resolve()
+                for p in get_external_skills_dirs()
+            ]
+        except Exception:
+            pass
         skill_cmds = get_skill_commands()
 
         for cmd_key in sorted(skill_cmds):
@@ -964,8 +1034,13 @@ def discord_skill_commands_by_category(
             if not skill_path:
                 continue
             sp = _P(skill_path).resolve()
-            # Skip skills outside SKILLS_DIR or from the hub
-            if not str(sp).startswith(str(_skills_dir)):
+            # Accept skills under SKILLS_DIR or any configured external dir.
+            _is_local = str(sp).startswith(str(_skills_dir))
+            _is_external = any(
+                str(sp).startswith(str(ext))
+                for ext in _external_dirs
+            )
+            if not (_is_local or _is_external):
                 continue
             if str(sp).startswith(str(_hub_dir)):
                 continue
@@ -985,11 +1060,17 @@ def discord_skill_commands_by_category(
             if len(desc) > 100:
                 desc = desc[:97] + "..."
 
-            # Determine category from the relative path within SKILLS_DIR.
+            # Determine category from the relative path.
+            # Try SKILLS_DIR first, then each external dir.
             # e.g. creative/ascii-art/SKILL.md → parts = ("creative", "ascii-art")
-            try:
-                rel = sp.parent.relative_to(_skills_dir)
-            except ValueError:
+            rel = None
+            for base_dir in [_skills_dir] + _external_dirs:
+                try:
+                    rel = sp.parent.relative_to(base_dir)
+                    break
+                except ValueError:
+                    continue
+            if rel is None:
                 continue
             parts = rel.parts
             if len(parts) >= 2:
@@ -1000,28 +1081,10 @@ def discord_skill_commands_by_category(
     except Exception:
         pass
 
-    # Enforce Discord limits: 25 subcommand groups, 25 subcommands each ------
-    _MAX_GROUPS = 25
-    _MAX_PER_GROUP = 25
-
-    trimmed_categories: dict[str, list[tuple[str, str, str]]] = {}
-    group_count = 0
-    for cat in sorted(categories):
-        if group_count >= _MAX_GROUPS:
-            hidden += len(categories[cat])
-            continue
-        entries = categories[cat][:_MAX_PER_GROUP]
-        hidden += max(0, len(categories[cat]) - _MAX_PER_GROUP)
-        trimmed_categories[cat] = entries
-        group_count += 1
-
-    # Uncategorized skills also count against the 25 top-level limit
-    remaining_slots = _MAX_GROUPS - group_count
-    if len(uncategorized) > remaining_slots:
-        hidden += len(uncategorized) - remaining_slots
-        uncategorized = uncategorized[:remaining_slots]
-
-    return trimmed_categories, uncategorized, hidden
+    # Return all categories without artificial group/per-group caps.
+    # The live caller (Discord's /skill autocomplete) fetches dynamically
+    # and is not limited by the old nested-layout payload concern.
+    return dict(sorted(categories.items())), uncategorized, hidden
 
 
 # ---------------------------------------------------------------------------
@@ -1034,6 +1097,31 @@ def discord_skill_commands_by_category(
 _SLACK_MAX_SLASH_COMMANDS = 50
 _SLACK_NAME_LIMIT = 32
 _SLACK_INVALID_CHARS = re.compile(r"[^a-z0-9_\-]")
+
+# Slack built-in slash commands that cannot be registered by apps.
+# https://api.slack.com/interactivity/slash-commands#built_in_commands
+_SLACK_RESERVED_COMMANDS: frozenset[str] = frozenset(
+    {
+        "dnd",
+        "collapse",
+        "expand",
+        "feed",
+        "invite",
+        "join",
+        "kick",
+        "leave",
+        "me",
+        "mute",
+        "open",
+        "remind",
+        "remove",
+        "rename",
+        "shrug",
+        "status",
+        "topic",
+        "who",
+    }
+)
 
 
 def _sanitize_slack_name(raw: str) -> str:
@@ -1076,6 +1164,9 @@ def slack_native_slashes() -> list[tuple[str, str, str]]:
     def _add(name: str, desc: str, hint: str) -> None:
         slack_name = _sanitize_slack_name(name)
         if not slack_name or slack_name in seen:
+            return
+        # Skip Slack built-in commands — apps cannot register them.
+        if slack_name in _SLACK_RESERVED_COMMANDS:
             return
         if len(entries) >= _SLACK_MAX_SLASH_COMMANDS:
             return
