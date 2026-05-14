@@ -24,7 +24,8 @@ class Tooltip(Widget):
         border: tall $tooltip-border;
         padding: 0 1;
         width: auto;
-        height: 1;
+        height: auto;
+        max-width: 60%;
         color: $tooltip-fg;
     }
     """

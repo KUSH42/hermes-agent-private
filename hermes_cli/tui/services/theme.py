@@ -24,6 +24,13 @@ _log = logger  # canonical alias per project convention
 # NOTE: get_css_variables() is NOT migrated here. Textual calls it via
 # super().get_css_variables() on App; it must remain on the mixin/App class.
 
+# SKN-13: braille-spinner frame sets keyed by skin spinner.style value.
+SPINNER_FRAMES: dict[str, tuple[str, ...]] = {
+    "dots":   ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"),
+    "bounce": ("⠁", "⠂", "⠄", "⠂"),
+    "pulse":  ("·", "•", "●", "•"),
+}
+
 # SKN3-STRUCT: registry of cache-invalidation callables.  Consumers that own a
 # cache keyed against the *resolved* skin colour (vs. the raw $-ref reactive)
 # register here so every interactive skin swap walks one list, not N call sites.
@@ -282,6 +289,14 @@ class ThemeService(AppService):
             pass
         except Exception:
             logger.debug("_refresh_branding: startup banner update failed", exc_info=True)
+
+        # 4. Spinner style — apply skin's preferred frame set to app._spinner_frames
+        try:
+            style = skin.get_spinner_style() if hasattr(skin, "get_spinner_style") else None
+            frames = SPINNER_FRAMES.get(style or "dots", SPINNER_FRAMES["dots"])
+            app._spinner_frames = frames
+        except Exception:
+            logger.debug("_refresh_branding: spinner style update failed", exc_info=True)
 
     def _apply_override_dict(self, overrides: "dict") -> None:
         """Apply an override dict live without reloading the skin from disk."""

@@ -212,6 +212,81 @@ def lerp_color_rgb(
 
 
 # ---------------------------------------------------------------------------
+# Oklab perceptual color interpolation (SKN-16)
+# Reference: https://bottosson.github.io/posts/oklab/
+# ---------------------------------------------------------------------------
+
+def _hex_to_rgb_float(h: str) -> tuple[float, float, float]:
+    """'#rrggbb' → (r, g, b) as [0, 1] floats."""
+    h = h.lstrip("#")
+    return int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0
+
+
+def _rgb_float_to_hex(r: float, g: float, b: float) -> str:
+    """(r, g, b) in [0, 1] → '#rrggbb'."""
+    ri = max(0, min(255, round(r * 255)))
+    gi = max(0, min(255, round(g * 255)))
+    bi = max(0, min(255, round(b * 255)))
+    return f"#{ri:02x}{gi:02x}{bi:02x}"
+
+
+def _srgb_to_oklab(r: float, g: float, b: float) -> tuple[float, float, float]:
+    """Linear sRGB [0,1] → Oklab (L, a, b). Applies sRGB linearisation first."""
+    def _lin(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    lr, lg, lb = _lin(r), _lin(g), _lin(b)
+    l = (0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb) ** (1 / 3)
+    m = (0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb) ** (1 / 3)
+    s = (0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb) ** (1 / 3)
+    return (
+        0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+    )
+
+
+def _oklab_to_srgb(L: float, a: float, b: float) -> tuple[float, float, float]:
+    """Oklab (L, a, b) → linear sRGB [0,1] with sRGB gamma applied."""
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+
+    lr = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
+    lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
+    lb = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+
+    def _gamma(c: float) -> float:
+        c = max(0.0, min(1.0, c))
+        return 12.92 * c if c <= 0.0031308 else 1.055 * (c ** (1 / 2.4)) - 0.055
+
+    return _gamma(lr), _gamma(lg), _gamma(lb)
+
+
+def lerp_color_oklab(a: str, b: str, t: float) -> str:
+    """Perceptually-uniform interpolation between two hex colors via Oklab.
+
+    Unlike ``lerp_color`` (linear RGB), this avoids hue banding across large
+    hue traversals (e.g. purple → cyan on the thinking gradient).
+
+    Args:
+        a: Start hex color, e.g. "#7b68ee".
+        b: End hex color.
+        t: Blend factor in [0, 1]. 0 → a, 1 → b.
+
+    Returns:
+        Interpolated hex color string.
+    """
+    t = max(0.0, min(1.0, t))
+    la = _srgb_to_oklab(*_hex_to_rgb_float(a))
+    lb = _srgb_to_oklab(*_hex_to_rgb_float(b))
+    mid_L = la[0] + (lb[0] - la[0]) * t
+    mid_a = la[1] + (lb[1] - la[1]) * t
+    mid_b = la[2] + (lb[2] - la[2]) * t
+    return _rgb_float_to_hex(*_oklab_to_srgb(mid_L, mid_a, mid_b))
+
+
+# ---------------------------------------------------------------------------
 # Shared animation clock
 # ---------------------------------------------------------------------------
 
@@ -419,6 +494,8 @@ class PulseMixin:
     def _pulse_step(self) -> None:
         """15Hz timer callback — must be plain def."""
         if getattr(self, "_pulse_paused", False):
+            return
+        if not self.is_on_screen:  # type: ignore[attr-defined]
             return
         self._pulse_tick += 1
         self._pulse_t = pulse_phase(self._pulse_tick, period=30)

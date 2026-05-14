@@ -15,6 +15,17 @@ from textual.widgets import Static
 _log = logging.getLogger(__name__)
 
 
+class _NoLinksStatic(Static):
+    """Static subclass with auto_links disabled.
+
+    TTEWidget rewrites frames at up to 15Hz; auto_links detection on each
+    write triggers GC pressure / spurious repaints. Disabling it here
+    mirrors the same fix applied to StartupBannerWidget.
+    """
+
+    auto_links = False
+
+
 class TTEWidget(Widget):
     """Renders a Terminal Text Effects animation inside Textual."""
 
@@ -34,7 +45,7 @@ class TTEWidget(Widget):
         self._done_event: "Any | None" = None
 
     def compose(self) -> ComposeResult:
-        yield Static("", id="tte-frame")
+        yield _NoLinksStatic("", id="tte-frame")
 
     def play(
         self,
