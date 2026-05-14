@@ -77,6 +77,23 @@ class AnimOrchestrator:
         # External trail for stateless engines
         self._external_trail: "TrailCanvas | None" = None
 
+    # ── Engine factory ─────────────────────────────────────────────────────
+
+    def _make_engine(self, key: str) -> object:
+        """Instantiate engine *key* and call on_mount if present.
+
+        SKN4-4: single factory for all carousel/ambient sites so on_mount
+        is never skipped.  Falls back to 'dna' for unknown keys.
+        """
+        cls = _ENGINES.get(key) or _ENGINES["dna"]
+        inst = cls()
+        if hasattr(inst, "on_mount"):
+            try:
+                inst.on_mount(self._overlay)
+            except Exception:
+                _LOG.warning("engine on_mount failed for %r", key, exc_info=True)
+        return inst
+
     # ── Engine selection ───────────────────────────────────────────────────
 
     def get_engine(
@@ -112,11 +129,8 @@ class AnimOrchestrator:
         if key != "sdf_morph":
             if self._current_engine_instance is None or self._current_engine_key != key:
                 old = self._current_engine_instance
-                cls = _ENGINES.get(key, _ENGINES["dna"])
-                self._current_engine_instance = cls()
+                self._current_engine_instance = self._make_engine(key)  # SKN4-4: on_mount via helper
                 self._current_engine_key = key
-                if hasattr(self._current_engine_instance, "on_mount"):
-                    self._current_engine_instance.on_mount(self._overlay)  # type: ignore[arg-type]
                 if old is not None and hasattr(old, "on_reset"):
                     old.on_reset()
             return self._current_engine_instance  # type: ignore[return-value]
@@ -283,7 +297,7 @@ class AnimOrchestrator:
                 key = self._carousel_engines[self._carousel_idx]
                 self._current_engine_key = key
                 self._carousel_key = key
-                self._current_engine_instance = _ENGINES.get(key, _ENGINES["dna"])()
+                self._current_engine_instance = self._make_engine(key)  # SKN4-4
         return self._current_engine_instance  # type: ignore[return-value]
 
     def advance_carousel(self, now: float, cfg: "DrawbrailleOverlayCfg") -> bool:
@@ -330,9 +344,9 @@ class AnimOrchestrator:
         engine_a = self._current_engine_instance
         if engine_a is None:
             cur = self._carousel_key or (self._carousel_engines[0] if self._carousel_engines else "dna")
-            engine_a = _ENGINES.get(cur, _ENGINES["dna"])()
+            engine_a = self._make_engine(cur)  # SKN4-4
 
-        engine_b = _ENGINES.get(next_key, _ENGINES["dna"])()
+        engine_b = self._make_engine(next_key)  # SKN4-4
         speed = cfg.crossfade_speed if cfg else 0.04
         self._carousel_crossfade = CrossfadeEngine(engine_a, engine_b, speed=speed)
         self._carousel_last_switch = now
@@ -397,8 +411,8 @@ class AnimOrchestrator:
             self._current_engine_instance = self._carousel_crossfade.engine_b
 
         eng_a = (self._current_engine_instance
-                 or (_ENGINES.get(self._carousel_key) or _ENGINES["dna"])())
-        eng_b = _ENGINES[next_key]()
+                 or self._make_engine(self._carousel_key or "dna"))  # SKN4-4
+        eng_b = self._make_engine(next_key)  # SKN4-4
         self._carousel_crossfade = CrossfadeEngine(
             eng_a, eng_b, speed=cfg.phase_crossfade_speed
         )
@@ -416,10 +430,9 @@ class AnimOrchestrator:
         next_key = self.pick_carousel_candidate("thinking", cfg)
         if not next_key:
             return
-        eng_a = self._current_engine_instance or (
-            _ENGINES.get(self._carousel_key) or _ENGINES["dna"]
-        )()
-        eng_b = _ENGINES[next_key]()
+        eng_a = (self._current_engine_instance
+                 or self._make_engine(self._carousel_key or "dna"))  # SKN4-4
+        eng_b = self._make_engine(next_key)  # SKN4-4
         self._carousel_crossfade = CrossfadeEngine(
             eng_a, eng_b, speed=cfg.phase_crossfade_speed
         )
@@ -432,16 +445,10 @@ class AnimOrchestrator:
         Matches get_engine's on_mount call so engines that need overlay setup
         (buffer pre-allocation, workers) initialise correctly.
         """
-        self._current_engine_instance = _ENGINES[key]()
+        # SKN4-4: route through _make_engine so on_mount is always called consistently.
+        self._current_engine_instance = self._make_engine(key)
         self._current_engine_key = key
         self._carousel_key = key
-        # SKN3-6: mirror get_engine's on_mount call so ambient-path engines
-        # complete the same initialisation as the carousel path.
-        if hasattr(self._current_engine_instance, "on_mount"):
-            try:
-                self._current_engine_instance.on_mount(self._overlay)  # type: ignore[arg-type]
-            except Exception:
-                _LOG.warning("set_ambient_engine: on_mount failed for %s", key, exc_info=True)
 
     # ── External trail ─────────────────────────────────────────────────────
 
