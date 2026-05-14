@@ -5338,3 +5338,156 @@ class GoodOverlay(ModalOverlayMixin):
             "ILMODAL-1: _focus_caller must live in __init__, not class scope"
         )
 
+
+# ---------------------------------------------------------------------------
+# ILTIMER-2: set_timer/set_interval in app.py and services/*.py must be
+# wrapped by TimerHandle (or legacy _track_timer) or carry il-timer-2-exempt.
+# Sister assertion: every _svc_* attribute on HermesApp is in self._services.
+# ---------------------------------------------------------------------------
+
+class TestILTIMER2Gate:
+    """ILTIMER-2 — set_timer/set_interval in app.py and services/*.py must
+    be wrapped by TimerHandle (or legacy _track_timer) or carry an
+    # il-timer-2-exempt tag. Sister assertion: every _svc_* attribute set
+    on HermesApp must be in self._services.
+    """
+
+    _SCAN_GLOBS = ("hermes_cli/tui/app.py", "hermes_cli/tui/services/*.py")
+
+    def _scan(self, root: pathlib.Path | None = None) -> list[str]:
+        root = root or _REPO_ROOT
+        violations: list[str] = []
+        for pattern in self._SCAN_GLOBS:
+            for path in root.glob(pattern):
+                rel = path.relative_to(root).as_posix()
+                src = path.read_text()
+                tree = ast.parse(src)
+                lines = src.splitlines()
+                for node in ast.walk(tree):
+                    if not isinstance(node, ast.Call):
+                        continue
+                    if not isinstance(node.func, ast.Attribute):
+                        continue
+                    attr = node.func.attr
+                    if attr not in {"set_timer", "set_interval"}:
+                        continue
+                    # Skip if the file is _timer_handle.py (canonical implementation).
+                    if rel.endswith("_timer_handle.py"):
+                        continue
+                    # Skip if line carries exemption tag.
+                    line_text = lines[node.lineno - 1]
+                    if "il-timer-2-exempt" in line_text:
+                        continue
+                    violations.append(
+                        f"{rel}:{node.lineno}: bare {attr}() — use TimerHandle or _track_timer"
+                    )
+        return violations
+
+    def test_no_bare_set_timer_in_app_and_services(self):
+        violations = self._scan()
+        assert not violations, (
+            "ILTIMER-2: bare set_timer/set_interval in app.py / services:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_services_teardown_coverage(self):
+        """Every _svc_* attribute assigned in HermesApp is in self._services."""
+        src = (_REPO_ROOT / "hermes_cli/tui/app.py").read_text()
+        tree = ast.parse(src)
+        assigned: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and node.name == "HermesApp":
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Assign):
+                        for tgt in sub.targets:
+                            if (
+                                isinstance(tgt, ast.Attribute)
+                                and isinstance(tgt.value, ast.Name)
+                                and tgt.value.id == "self"
+                                and tgt.attr.startswith("_svc_")
+                            ):
+                                assigned.add(tgt.attr)
+        # Collect registered entries from _services list literal and append calls.
+        registered: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if (
+                        isinstance(tgt, ast.Attribute)
+                        and isinstance(tgt.value, ast.Name)
+                        and tgt.value.id == "self"
+                        and tgt.attr == "_services"
+                        and isinstance(node.value, ast.List)
+                    ):
+                        for elt in node.value.elts:
+                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                                registered.add(elt.value)
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "append"
+                and isinstance(node.func.value, ast.Attribute)
+                and node.func.value.attr == "_services"
+            ):
+                for arg in node.args:
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                        registered.add(arg.value)
+        missing = assigned - registered
+        assert not missing, (
+            f"ILTIMER-2 sister assertion: _svc_* attrs not in self._services: {sorted(missing)}"
+        )
+
+    def test_iltimer2_finds_bare_set_timer(self, tmp_path: pathlib.Path):
+        """Gate mechanism test: synthetic offender is flagged by _scan."""
+        # Create a fake services dir under tmp_path to match the glob pattern.
+        fake_services = tmp_path / "hermes_cli" / "tui" / "services"
+        fake_services.mkdir(parents=True)
+        bad = fake_services / "bad_svc.py"
+        bad.write_text("def f(app):\n    app.set_timer(1.0, cb)\n", encoding="utf-8")
+        violations = self._scan(root=tmp_path)
+        assert any("bad_svc.py" in v for v in violations), (
+            f"ILTIMER-2 gate should have flagged bare set_timer; got: {violations}"
+        )
+
+    def test_iltimer2_services_coverage_missing_flagged(self):
+        """Gate mechanism test: _svc_* attr missing from _services is detected."""
+        # Fake app.py with _svc_foo assigned but not in _services list.
+        fake_src = (
+            "class HermesApp:\n"
+            "    def __init__(self):\n"
+            "        self._svc_foo = object()\n"
+            "        self._services = []\n"
+        )
+        tree = ast.parse(fake_src)
+        assigned: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef) and node.name == "HermesApp":
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Assign):
+                        for tgt in sub.targets:
+                            if (
+                                isinstance(tgt, ast.Attribute)
+                                and isinstance(tgt.value, ast.Name)
+                                and tgt.value.id == "self"
+                                and tgt.attr.startswith("_svc_")
+                            ):
+                                assigned.add(tgt.attr)
+        registered: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if (
+                        isinstance(tgt, ast.Attribute)
+                        and isinstance(tgt.value, ast.Name)
+                        and tgt.value.id == "self"
+                        and tgt.attr == "_services"
+                        and isinstance(node.value, ast.List)
+                    ):
+                        for elt in node.value.elts:
+                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
+                                registered.add(elt.value)
+        missing = assigned - registered
+        assert missing == {"_svc_foo"}, (
+            f"Gate should detect _svc_foo as missing; got: {missing}"
+        )
+

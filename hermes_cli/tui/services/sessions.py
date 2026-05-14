@@ -97,7 +97,7 @@ class SessionsService(AppService):
                     self.app._notify_listener.start()
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
-        self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)  # il-timer-exempt: handle stored in _sessions_poll_timer and stopped in on_unmount named-attr sweep
+        self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)  # il-timer-exempt: handle stored in _sessions_poll_timer  # il-timer-2-exempt: set_interval for recurring poll — managed by caller via _sessions_poll_timer
 
     def teardown(self) -> None:
         """Stop notify listener on app exit. Called by AppService teardown loop."""
@@ -276,7 +276,7 @@ class SessionsService(AppService):
                 )
                 return
             try:
-                _sp.Popen(
+                proc = _sp.Popen(
                     [_sys.argv[0], "--headless", "--worktree-session-id", new_id],
                     cwd=str(worktree_path),
                     start_new_session=True,
@@ -288,6 +288,15 @@ class SessionsService(AppService):
                 return
             rec = self.app._session_mgr.poll_state_until_pid(new_id, timeout=3.0)
             if rec is None:
+                # SVC4-12: kill the orphan headless spawn before cleaning up worktree
+                try:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=2.0)
+                    except _sp.TimeoutExpired:
+                        proc.kill()
+                except OSError:  # il-ex-1-swallow: process may have died on its own
+                    pass
                 safe_call_from_thread(
                     self.app, getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
                 )
@@ -456,7 +465,7 @@ class SessionsService(AppService):
                 return
             worktree_path = getattr(rec, "worktree_path", "")
             try:
-                _sp.Popen(
+                proc = _sp.Popen(
                     [_sys.argv[0], "--headless", "--worktree-session-id", session_id],
                     cwd=worktree_path,
                     start_new_session=True,
@@ -464,6 +473,16 @@ class SessionsService(AppService):
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 return
             new_rec = self.app._session_mgr.poll_state_until_pid(session_id, timeout=3.0) if self.app._session_mgr else None
+            if new_rec is None:
+                # SVC4-12: kill the orphan headless spawn on failure
+                try:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=2.0)
+                    except _sp.TimeoutExpired:
+                        proc.kill()
+                except OSError:  # il-ex-1-swallow: process may have died on its own
+                    pass
             if new_rec:
                 try:
                     self.app._session_mgr.index.add_session(new_rec)

@@ -403,7 +403,7 @@ class ThemeService(AppService):
         flash_duration = auto_clear_s if 0 < auto_clear_s <= 2.5 else 2.5
         self.flash_hint(f"⚠ {msg}", flash_duration)
         if auto_clear_s > 0:
-            app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""))
+            app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""), name="theme.status_error_autoclear")
 
     def copy_text_with_hint(self, text: str) -> None:
         """Copy *text* to clipboard via all available channels and flash a truthful outcome hint."""

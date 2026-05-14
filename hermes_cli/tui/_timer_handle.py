@@ -1,0 +1,84 @@
+"""TimerHandle — auto-deregistering wrapper around Textual app timers.
+
+Replaces ad-hoc ``app._track_timer(...)`` + ``app.set_timer(...)`` patterns
+in services/* and app.py. Self-deregisters from ``app._app_timers`` on
+natural fire AND on explicit cancel.
+
+Three factory entry points:
+- TimerHandle.one_shot(app, delay, callback, *, name)
+- TimerHandle.interval(app, interval, callback, *, name)
+- TimerHandle.context(app, delay, callback, *, name) — for ``with`` form
+
+Thread safety: stop() is called either explicitly (event-loop thread) or
+from the _wrapped callback (also event-loop thread, since Textual's
+set_timer fires callbacks on the event loop). _app_timers.remove() is
+therefore always called from the event-loop thread — no lock required.
+Do NOT call stop() from a worker thread without routing through
+call_from_thread.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator
+
+
+class TimerHandle:
+    __slots__ = ("_app", "_timer", "_one_shot", "_stopped")
+
+    def __init__(self, app: Any, timer: Any, *, one_shot: bool) -> None:
+        self._app = app
+        self._timer = timer
+        self._one_shot = one_shot
+        self._stopped = False
+
+    @classmethod
+    def one_shot(
+        cls, app: Any, delay: float, callback: Callable[[], None], *, name: str
+    ) -> "TimerHandle":
+        holder: list[TimerHandle] = []
+
+        def _wrapped() -> None:
+            try:
+                callback()
+            finally:
+                if holder:
+                    holder[0].stop()
+
+        timer = app.set_timer(delay, _wrapped, name=name)
+        handle = cls(app, timer, one_shot=True)
+        holder.append(handle)
+        app._app_timers.append(timer)
+        return handle
+
+    @classmethod
+    def interval(
+        cls, app: Any, interval: float, callback: Callable[[], None], *, name: str
+    ) -> "TimerHandle":
+        timer = app.set_interval(interval, callback, name=name)
+        handle = cls(app, timer, one_shot=False)
+        app._app_timers.append(timer)
+        return handle
+
+    @classmethod
+    @contextmanager
+    def context(
+        cls, app: Any, delay: float, callback: Callable[[], None], *, name: str
+    ) -> Iterator["TimerHandle"]:
+        handle = cls.one_shot(app, delay, callback, name=name)
+        try:
+            yield handle
+        finally:
+            handle.stop()
+
+    def stop(self) -> None:
+        if self._stopped:
+            return
+        self._stopped = True
+        try:
+            self._timer.stop()
+        except Exception:  # il-ex-1-swallow: timer already stopped at teardown
+            pass
+        try:
+            self._app._app_timers.remove(self._timer)
+        except (ValueError, AttributeError):
+            pass
