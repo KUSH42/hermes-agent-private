@@ -226,10 +226,11 @@ def microcopy_line(
             if state.rate_bps is not None and state.rate_bps > 0:
                 segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
             segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
-        return _microcopy_text(segs_w, elap_w, stall_w)
-        segments = [(f"{state.lines_received} lines written", _VALUE_STYLE)]
-        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
-        return _microcopy_text(segs_w, elap_w, stall_w)
+            return _microcopy_text(segs_w, elap_w, stall_w)
+        else:
+            segments = [(f"{state.lines_received} lines written", _VALUE_STYLE)]
+            segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+            return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.SEARCH:
         count = (

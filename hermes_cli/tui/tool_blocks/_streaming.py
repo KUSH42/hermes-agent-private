@@ -297,7 +297,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             pass
         if self._is_first_in_turn:
             try:
-                panel = self.parent.parent
+                from hermes_cli.tui.tool_panel._core import ToolPanel  # STR2-5: walk-up import
+                panel = self.parent
+                while panel is not None and not isinstance(panel, ToolPanel):
+                    panel = panel.parent
                 if panel is not None:
                     panel.add_class("first-in-turn")
             except Exception:  # il-ex-1-exempt: noqa: bare-except

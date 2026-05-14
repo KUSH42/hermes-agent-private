@@ -293,6 +293,8 @@ def pick_renderer(
     # Rule 3: confidence > KIND_MIN_CONFIDENCE AND non-TEXT/EMPTY → try specialized renderer
     if cls_result.confidence > _CONF["KIND_MIN_CONFIDENCE"] and cls_result.kind not in (ResultKind.TEXT, ResultKind.EMPTY):
         if cls_result.confidence < _CONF["KIND_DISCLOSURE_BAND_HIGH"]:
+            # STR2-2: replace before stamp to avoid mutating a shared singleton
+            cls_result = dataclasses.replace(cls_result)
             # Stamp disclosure flag — object.__setattr__ bypasses frozen=True
             object.__setattr__(cls_result, "_low_confidence_disclosed", True)
         for r in REGISTRY:

@@ -309,7 +309,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         Called by ToolPanel.on_mount and MessagePanel.on_mount when the user is
         not at the bottom, so non-streaming arrivals are counted in the badge.
         """
-        if self._user_scrolled_up:
+        # STR2-10: snapshot scroll_state once to eliminate the PINNED race window
+        # between the is-scrolled-up check and the increment+badge-update.
+        state = self.scroll_state
+        if state != ScrollState.PINNED:
             self._anchored_pending_count += count
             self._update_scroll_badge()
 

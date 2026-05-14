@@ -271,6 +271,10 @@ def _strip_stray_role_glyph_prefix(plain: str, rich_text: "Text") -> "tuple[str,
     by codepoint, so the offset aligns. Do NOT switch either to byte indexing
     without revisiting this slice.
     """
+    # STR2-9: bail early if rich_text.plain and plain have diverged (e.g. ANSI-stripped paths).
+    if len(rich_text.plain) != len(plain):
+        _log.debug("codepoint length mismatch in _strip_stray_role_glyph_prefix")
+        return plain, rich_text
     m = _STRAY_ROLE_GLYPH_RE.match(plain)
     if not m:
         return plain, rich_text
@@ -1006,9 +1010,9 @@ class ResponseFlowEngine:
         self._log_plains.append(plain)
         self._logical_index += 1
         self._last_prose_idx = self._logical_index - 1
-        self._guard_last_plain = plain
-        if len(plain) >= _DUP_BODY_MIN_LEN:
-            self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+        # STR2-6: route ring update through _guard_cumulative_prefix (same chokepoint
+        # as the regular prose path) so _dup_body_ring is updated consistently.
+        self._guard_cumulative_prefix(plain)
         self._assert_log_invariant("_commit_to_log_inline")
 
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
@@ -1027,9 +1031,19 @@ class ResponseFlowEngine:
         if logical_index < len(self._log_texts):
             self._log_texts[logical_index] = new_text
             self._log_plains[logical_index] = new_text.plain
-            self._prose_log.clear()
-            for t, p in zip(self._log_texts, self._log_plains):
-                self._prose_log.write_with_source(t, p)
+            if logical_index >= len(self._log_texts) - 32:
+                # STR2-7: tail-window partial rewrite — O(1) for NEP/ISPD/emoji-suffix
+                # updates which only ever touch _last_prose_idx (the tail).
+                # Earlier entries are already scrolled off screen; no clear needed.
+                tail_start = max(0, len(self._log_texts) - 32)
+                self._prose_log.clear()
+                for t, p in zip(self._log_texts[tail_start:], self._log_plains[tail_start:]):
+                    self._prose_log.write_with_source(t, p)
+            else:
+                # Full-rewrite path for deep rewrites (rare; none today).
+                self._prose_log.clear()
+                for t, p in zip(self._log_texts, self._log_plains):
+                    self._prose_log.write_with_source(t, p)
             self._assert_log_invariant("_apply_write_to_log")
         else:
             if len(self._log_texts) == 0:
@@ -1218,6 +1232,7 @@ class ResponseFlowEngine:
         """
         if self._detached:
             self._reset_fence_state()
+            self._partial = ""  # STR2-3: clear on detach as on exception
             return
         if "\n" in chunk:
             self._clear_partial_preview()
@@ -1387,8 +1402,8 @@ class ResponseFlowEngine:
                 self._flush_block_buf()
                 self._emit_complete_code_block([raw])
                 return True
-        if intro_candidate:
-            self._pending_code_intro = True
+        # STR2-4: _pending_code_intro is set AFTER all early-return dispatch paths below,
+        # so that fence/math/indented-code lines do NOT arm it for the next line.
 
         # Block math — checked BEFORE fence detection ($$ would match _FENCE_OPEN_RE)
         if self._math_enabled:
@@ -1472,6 +1487,10 @@ class ResponseFlowEngine:
                 self._emit_complete_code_block([value])
                 return True
 
+        # STR2-4: arm _pending_code_intro only when the line exits via the normal-prose
+        # path (return False below). All early-return paths above skip this assignment.
+        if intro_candidate:
+            self._pending_code_intro = True
         return False
 
     def _handle_unknown_state(self, raw: str) -> bool:
@@ -1489,6 +1508,10 @@ class ResponseFlowEngine:
                     "response_flow: _handle_unknown_state: flush on orphaned block failed",
                     exc_info=True,
                 )
+            finally:
+                # STR2-8: ensure _active_block is cleared even when flush() raises,
+                # preventing orphan check from failing and block from being leaked.
+                self._active_block = None
         self._state = "NORMAL"
         self._active_block = None
         # STR3-6: clear _prev_raw so the current-line IN_INDENTED_CODE blank-line gate
@@ -1628,6 +1651,7 @@ class ResponseFlowEngine:
     def process_line(self, raw: str) -> None:
         """Process one complete line (no trailing newline)."""
         if self._detached:
+            self._partial = ""  # STR2-3: clear on detach as on exception
             return
         # _prev_raw must hold the PREVIOUS line's raw when _dispatch_normal_state
         # checks the blank-line gate for IN_INDENTED_CODE. Update it via try/finally
