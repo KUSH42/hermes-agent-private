@@ -8,9 +8,9 @@ Sections:
   _NextSection      — pending tools (max 5 + "+N more")
   _BudgetSection    — turn cost/token display, click opens UsageOverlay
 
-TCSS vars required (must also be in hermes.tcss and all skin files):
-  $plan-now-fg:     #ffb454 (warm amber — "in-flight")
-  $plan-pending-fg: #888888
+TOK-10: plan-now-fg (#ffb454) and plan-pending-fg (#888888) are widget-scoped
+colors defined in _NowSection.DEFAULT_CSS and _NextSection.DEFAULT_CSS — they
+no longer live in hermes.tcss global namespace.
 """
 from __future__ import annotations
 
@@ -155,6 +155,7 @@ class _NowSection(Vertical):
         height: auto;
         width: 1fr;
         display: none;
+        color: #ffb454;
     }
     _NowSection.--visible { display: block; }
     """
@@ -251,6 +252,8 @@ class _NextSection(Vertical):
         height: auto;
         width: 1fr;
         display: none;
+        color: #888888;
+        opacity: 0.8;
     }
     _NextSection.--visible { display: block; }
     """

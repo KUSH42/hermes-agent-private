@@ -1,10 +1,14 @@
 """FPSCounter — floating HUD for event-loop FPS + avg-ms."""
 from __future__ import annotations
 
+import logging
+
 from rich.text import Text
 from textual.app import RenderResult
 from textual.reactive import reactive
 from textual.widget import Widget
+
+_log = logging.getLogger(__name__)
 
 
 class FPSCounter(Widget):
@@ -33,6 +37,7 @@ class FPSCounter(Widget):
         width: 18;
         height: 1;
         display: none;
+        color: $fps-hud-fg;
     }
     FPSCounter.--visible {
         display: block;
@@ -42,12 +47,32 @@ class FPSCounter(Widget):
     fps: reactive[float] = reactive(0.0, repaint=True)
     avg_ms: reactive[float] = reactive(0.0, repaint=True)
 
+    def _fps_hud_fg(self) -> str:
+        """Resolve $fps-hud-fg from CSS vars, defaulting to #d8d8d8."""
+        try:
+            css_vars = self.app.get_css_variables()
+            return css_vars.get("fps-hud-fg", "#d8d8d8")
+        except Exception:
+            _log.debug("FPSCounter: could not resolve fps-hud-fg", exc_info=True)
+            return "#d8d8d8"
+
+    def _fps_hud_fg_dim(self) -> str:
+        """Resolve $fps-hud-fg-dim from CSS vars, defaulting to #888888."""
+        try:
+            css_vars = self.app.get_css_variables()
+            return css_vars.get("fps-hud-fg-dim", "#888888")
+        except Exception:
+            _log.debug("FPSCounter: could not resolve fps-hud-fg-dim", exc_info=True)
+            return "#888888"
+
     def render(self) -> RenderResult:
         # fps here is the event-loop timer delivery rate (target: 10 Hz).
         # Display as Hz so it's not confused with screen render FPS.
         # avg_ms is the mean interval between probe ticks (~100ms = healthy).
+        fg = self._fps_hud_fg()
+        dim = self._fps_hud_fg_dim()
         t = Text()
-        t.append(f"{self.fps:.1f}", style="bold")
-        t.append("Hz ", style="dim")
-        t.append(f"{self.avg_ms:.0f}ms", style="dim")
+        t.append(f"{self.fps:.1f}", style=f"bold {fg}")
+        t.append("Hz ", style=dim)
+        t.append(f"{self.avg_ms:.0f}ms", style=dim)
         return t

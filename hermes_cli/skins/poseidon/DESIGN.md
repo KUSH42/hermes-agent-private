@@ -150,15 +150,8 @@ x-hermes:
 
     '
   component-vars:
-    tool-tier-read-accent: '#5DB8F5'
-    tool-tier-write-accent: '#4caf50'
     tool-tier-exec-accent: '#4caf50'
-    tool-tier-search-accent: '#5DB8F5'
-    tool-tier-shell-accent: '#4caf50'
-    tool-tier-browse-accent: '#5DB8F5'
     tool-tier-mcp-accent: '#9b59b6'
-    tool-tier-thinking-accent: '#5DB8F5'
-    tool-tier-tooling-accent: '#5DB8F5'
     tool-tier-file-accent: '#5DB8F5'
     tool-tier-query-accent: '#5DB8F5'
     tool-tier-agent-accent: '#A9DFFF'
