@@ -8061,6 +8061,115 @@ def cmd_logs(args):
     )
 
 
+# ---------------------------------------------------------------------------
+# Plugin CLI discovery gating
+# ---------------------------------------------------------------------------
+
+# All subcommands registered unconditionally by main() — used to skip
+# expensive plugin discovery on fast-path invocations.
+_BUILTIN_SUBCOMMANDS: frozenset[str] = frozenset(
+    {
+        "acp",
+        "auth",
+        "backup",
+        "chat",
+        "claw",
+        "completion",
+        "config",
+        "cron",
+        "curator",
+        "dashboard",
+        "debug",
+        "doctor",
+        "dump",
+        "fallback",
+        "gateway",
+        "help",   # synthetic — argparse-implicit convenience
+        "hooks",
+        "import",
+        "insights",
+        "login",
+        "logout",
+        "logs",
+        "mcp",
+        "memory",
+        "model",
+        "pairing",
+        "plugins",
+        "profile",
+        "sessions",
+        "setup",
+        "skills",
+        "slack",
+        "status",
+        "tools",
+        "uninstall",
+        "update",
+        "version",
+        "webhook",
+        "whatsapp",
+        "kanban",
+    }
+)
+
+# Flags that consume the following token as their value.
+_VALUE_TAKING_FLAGS: frozenset[str] = frozenset({"-m", "--model", "--provider"})
+
+# Flags that stand alone (no following value token).
+_BARE_FLAGS: frozenset[str] = frozenset(
+    {"-h", "--help", "-w", "--tui", "--version"}
+)
+
+
+def _first_positional_argv() -> str | None:
+    """Return the first positional (non-flag) token in sys.argv, or None.
+
+    Skips the program name, known bare flags, and known value-taking flags
+    with their values.  Unknown single-dash flags are also consumed with their
+    following value token.  Inline ``--flag=value`` forms consume only one
+    token.  ``--`` terminates flag processing; the token after it (if any) is
+    returned as the positional.
+    """
+    import sys as _sys
+
+    args = _sys.argv[1:]
+    i = 0
+    while i < len(args):
+        token = args[i]
+        if token == "--":
+            # End-of-flags terminator — next token is the positional.
+            return args[i + 1] if i + 1 < len(args) else None
+        if "=" in token and token.startswith("--"):
+            # Inline long option: --flag=value — single token, no value.
+            i += 1
+            continue
+        if token in _BARE_FLAGS:
+            i += 1
+            continue
+        if token in _VALUE_TAKING_FLAGS:
+            i += 2
+            continue
+        if token.startswith("-"):
+            # Unknown flag — conservatively skip flag + next token as value.
+            i += 2
+            continue
+        return token
+    return None
+
+
+def _plugin_cli_discovery_needed() -> bool:
+    """Return True only if sys.argv targets a non-built-in subcommand.
+
+    This lets main() skip heavy plugin imports (google.cloud.pubsub_v1,
+    aiohttp, grpc, …) when the user invokes a known built-in like
+    ``hermes version`` or ``hermes --help``.
+    """
+    first = _first_positional_argv()
+    if first is None:
+        return False
+    return first not in _BUILTIN_SUBCOMMANDS
+
+
 def main():
     """Main entry point for hermes CLI."""
     from hermes_cli._parser import build_top_level_parser
@@ -9243,19 +9352,20 @@ Examples:
     # Plugins provide a register_cli(subparser) function that builds their
     # own argparse tree.  No hardcoded plugin commands in main.py.
     # =========================================================================
-    try:
-        from plugins.memory import discover_plugin_cli_commands
+    if _plugin_cli_discovery_needed():
+        try:
+            from plugins.memory import discover_plugin_cli_commands
 
-        for cmd_info in discover_plugin_cli_commands():
-            plugin_parser = subparsers.add_parser(
-                cmd_info["name"],
-                help=cmd_info["help"],
-                description=cmd_info.get("description", ""),
-                formatter_class=__import__("argparse").RawDescriptionHelpFormatter,
-            )
-            cmd_info["setup_fn"](plugin_parser)
-    except Exception as _exc:
-        logging.getLogger(__name__).debug("Plugin CLI discovery failed: %s", _exc)
+            for cmd_info in discover_plugin_cli_commands():
+                plugin_parser = subparsers.add_parser(
+                    cmd_info["name"],
+                    help=cmd_info["help"],
+                    description=cmd_info.get("description", ""),
+                    formatter_class=__import__("argparse").RawDescriptionHelpFormatter,
+                )
+                cmd_info["setup_fn"](plugin_parser)
+        except Exception as _exc:
+            logging.getLogger(__name__).debug("Plugin CLI discovery failed: %s", _exc)
 
     # =========================================================================
     # curator command — background skill maintenance

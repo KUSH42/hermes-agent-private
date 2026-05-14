@@ -49,13 +49,15 @@ class ModalOverlayMixin:
         Binding("escape", "dismiss_modal", "close", priority=True, show=False),
     ]
 
-    _focus_caller: Widget | None = None
-
     # Permanent widgets (never removed from DOM) set this to False so that
     # Textual's MRO-walking dispatch doesn't push them on every app startup.
     # Textual calls ALL on_mount handlers in the MRO — not just the subclass
     # override — so this flag is the correct opt-out for permanent widgets.
     _push_modal_on_mount: bool = True
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._focus_caller: Widget | None = None  # CMO4-4: per-instance init
 
     # ------------------------------------------------------------------
     # Focus capture helper (callable before on_mount too)

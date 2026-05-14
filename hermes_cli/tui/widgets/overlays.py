@@ -695,9 +695,9 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
                 self._show_cross_session_loading()
                 if hasattr(self, "_search_cross_session"):
                     self._search_cross_session(query)
-            self._debounce_handle = self.set_timer(0.25, _run_cross)
+            self._debounce_handle = self.set_timer(0.25, _run_cross)  # il-timer-exempt: debounce; stored in handle
         else:
-            self._debounce_handle = self.set_timer(0.15, lambda: self._render_results(query))
+            self._debounce_handle = self.set_timer(0.15, lambda: self._render_results(query))  # il-timer-exempt: debounce; stored in handle
 
     def _show_cross_session_loading(self) -> None:
         """B4: display a 'Searching…' indicator in the status bar while the worker runs."""
@@ -885,7 +885,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         panel = entry.panel
         panel.scroll_visible(animate=True)
         panel.add_class("--highlighted")
-        panel.set_timer(0.5, lambda: panel.remove_class("--highlighted"))
+        panel.set_timer(0.5, lambda: panel.remove_class("--highlighted"))  # il-timer-exempt: one-shot lambda on panel widget
         # Deep scroll: if match is deep in assistant text, scroll into it
         if result and result.first_match_offset > 0:
             try:

@@ -482,7 +482,7 @@ class HintBar(Widget):
             if clock is not None:
                 self._shimmer_timer = clock.subscribe(2, self._shimmer_step)
             else:
-                self._shimmer_timer = self.set_interval(1 / 8, self._shimmer_step)
+                self._shimmer_timer = self.set_interval(1 / 8, self._shimmer_step)  # il-timer-exempt: fallback; _shimmer_stop stops handle
 
     def _shimmer_stop(self) -> None:
         """Stop the shimmer. Idempotent."""
@@ -772,7 +772,7 @@ class StatusBar(PulseMixin, Widget):
         if clock is not None:
             self._streaming_anim_timer = clock.subscribe(2, self._stream_tick_cb)
         else:
-            self._streaming_anim_timer = self.set_interval(1 / 8, self._stream_tick_cb)
+            self._streaming_anim_timer = self.set_interval(1 / 8, self._stream_tick_cb)  # il-timer-exempt: fallback; _stop_stream_anim stops handle
 
     def _stop_stream_anim(self) -> None:
         if self._streaming_anim_timer is not None:

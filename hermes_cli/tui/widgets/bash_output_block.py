@@ -75,7 +75,7 @@ class BashOutputBlock(Static):
         self._status = self.query_one("#bash-status", Static)
         self._start_time = time.monotonic()
         self.add_class("--running")
-        self._elapsed_timer = self.set_interval(0.5, self._tick_elapsed)
+        self._elapsed_timer = self.set_interval(0.5, self._tick_elapsed)  # il-timer-exempt: stored in handle; stopped in on_unmount
 
     def on_unmount(self) -> None:
         """Stop elapsed timer and kill any running process on widget removal."""

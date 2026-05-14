@@ -157,7 +157,7 @@ class _AutocompleteMixin:
                 trigger_hint=(c.trigger_phrases[0] if c.trigger_phrases else ""),
             )
             for c in self._skills
-            if c.enabled and c.name.startswith(fragment)
+            if c.enabled and c.name.lower().startswith(fragment.lower())  # CMO4-3: case-insensitive prefix
         ]
         from hermes_cli.tui.perf import measure
         with measure("skill_completions.fuzzy_rank", budget_ms=2.0, silent=True):
@@ -261,8 +261,15 @@ class _AutocompleteMixin:
         else:
             return
 
-        self.value = new_value  # type: ignore[attr-defined]
-        self.cursor_position = new_cursor  # type: ignore[attr-defined]
+        # CMO4-14: guard value write with _history_loading so on_text_area_changed
+        # short-circuits before the stash-invalidation block at widget.py:735-738.
+        prev_loading = self._history_loading  # type: ignore[attr-defined]
+        self._history_loading = True  # type: ignore[attr-defined]
+        try:
+            self.value = new_value  # type: ignore[attr-defined]
+            self.cursor_position = new_cursor  # type: ignore[attr-defined]
+        finally:
+            self._history_loading = prev_loading  # type: ignore[attr-defined]
         self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
 
     def _cursor_at_end(self) -> bool:

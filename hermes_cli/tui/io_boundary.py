@@ -41,6 +41,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 from collections.abc import Iterable
 from pathlib import Path
@@ -216,7 +217,13 @@ def _resolve_app(caller: "App | Widget") -> "App":
 
 
 def _dispatch_worker(app: "App", fn: "Callable") -> "Worker":
-    """Dispatch fn as a thread worker registered under the 'io_boundary' group."""
+    """Dispatch fn as a thread worker registered under the 'io_boundary' group.
+
+    SVC4-7: io_boundary workers MUST be dispatched against the App node
+    so cancel_all's app.workers.cancel_group(app, "io_boundary") can
+    cancel them. Calling caller.run_worker(...) on a Widget makes the
+    worker invisible to cancel_all.
+    """
     return app.run_worker(fn, thread=True, exclusive=False, group="io_boundary")
 
 
@@ -306,6 +313,16 @@ def safe_run(
             )
             with _pids_lock:
                 _live_child_pids.add(proc.pid)
+            # SVC4-5: re-check cancellation now that the PID is tracked.
+            if w.is_cancelled:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                with _pids_lock:
+                    _live_child_pids.discard(proc.pid)
+                return
             try:
                 stdout_b, stderr_b = proc.communicate(
                     input=input_bytes, timeout=float(timeout)
@@ -535,7 +552,12 @@ def safe_write_file(
 
 
 def cancel_all(app: "App") -> None:
-    """Cancel all pending io_boundary workers and SIGTERM live subprocess children (SVC3-5)."""
+    """Cancel all pending io_boundary workers and SIGTERM/SIGKILL live subprocess children.
+
+    SVC4-5: after SIGTERM, wait 300ms then SIGKILL any stragglers that ignored SIGTERM.
+    Note: time.sleep(0.3) blocks briefly during teardown — acceptable because
+    cancel_all is only called from on_unmount when the TUI is shutting down.
+    """
     app.workers.cancel_group(app, "io_boundary")
     with _pids_lock:
         pids = set(_live_child_pids)
@@ -548,6 +570,22 @@ def cancel_all(app: "App") -> None:
             pass
     if killed:
         _log.info("cancel_all: SIGTERM'd %d child processes", killed)
+    # SVC4-5: probe for stragglers and SIGKILL them.
+    time.sleep(0.3)
+    survivors = []
+    for pid in pids:
+        try:
+            os.kill(pid, 0)        # probe — raises ProcessLookupError if gone
+            survivors.append(pid)
+        except ProcessLookupError:
+            pass
+    for pid in survivors:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:  # il-ex-1-swallow: died between probe and kill; expected
+            pass
+    if survivors:
+        _log.info("cancel_all: SIGKILL'd %d stragglers", len(survivors))
 
 
 # ---------------------------------------------------------------------------

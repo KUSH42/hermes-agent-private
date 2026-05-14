@@ -934,16 +934,16 @@ class HermesApp(App):
         self._fps_hud_update_every = max(1, _tc.MAX_FPS // 4)  # update display at ~4 Hz
         self._consume_output()  # starts the @work consumer
         self._anim_clock = AnimationClock()
-        self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)
+        self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)  # il-timer-exempt: app-level; stored in handle, stopped in on_unmount
         # APP-L2: these four set_interval timers (spinner/fps/duration/metrics)
         # run at independent cadences and do not pause when the terminal loses
         # focus. Unifying them through AnimationClock subscribers would give
         # pause-on-blur and reduce wakeups but requires a subscriber API that
         # supports varied cadences. Deferred — left as discrete timers.
-        self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # ~7Hz — smooth enough, 30% less event-loop pressure vs 10Hz
-        self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)
-        self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)
-        self._metrics_h = self.set_interval(0.1, self._refresh_live_response_metrics)  # 10Hz for smooth elapsed display
+        self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # il-timer-exempt: app-level; handle stopped in on_unmount  # ~7Hz
+        self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)  # il-timer-exempt: app-level; handle stopped in on_unmount
+        self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)  # il-timer-exempt: app-level; handle stopped in on_unmount
+        self._metrics_h = self.set_interval(0.1, self._refresh_live_response_metrics)  # il-timer-exempt: app-level; handle stopped in on_unmount  # 10Hz
         # Restore FPS HUD state from config (runtime toggle overrides this)
         if _fps_hud_enabled():
             self.fps_hud_visible = True
@@ -1054,7 +1054,7 @@ class HermesApp(App):
         self._pending_resize = event
         if self._resize_timer is not None:
             self._resize_timer.stop()
-        self._resize_timer = self.set_timer(self._RESIZE_DEBOUNCE_S, self._flush_resize)
+        self._resize_timer = self.set_timer(self._RESIZE_DEBOUNCE_S, self._flush_resize)  # il-timer-exempt: debounce; stopped in on_resize before re-arming
 
     def _maybe_reload_emoji(self, event: "events.Resize") -> None:
         """Re-normalize emoji images when the terminal cell pixel size changes."""
@@ -1363,7 +1363,7 @@ class HermesApp(App):
         desired = self._workspace_polling_desired()
         if desired:
             if self._git_poll_h is None:
-                self._git_poll_h = self.set_interval(5.0, self._trigger_git_poll)
+                self._git_poll_h = self.set_interval(5.0, self._trigger_git_poll)  # il-timer-exempt: app-level; stopped in _sync_workspace_polling_state when disabled
         else:
             if self._git_poll_h is not None:
                 self._git_poll_h.stop()

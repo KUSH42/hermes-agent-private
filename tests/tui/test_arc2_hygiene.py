@@ -428,3 +428,23 @@ def test_no_private_names_in_all_exports():
             f"ARC2-17: {mod_name}.__all__ contains private names: {bad!r}. "
             "Remove or rename them."
         )
+
+
+def test_underscore_shims_retire_date_in_future():
+    """HYG4-16: shim files with 'Retire when: YYYY-MM-DD' must not be past due."""
+    import re
+    import datetime
+    from pathlib import Path
+    TUI_ROOT = Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
+    shim_pattern = re.compile(r"Retire when:\s*(\d{4}-\d{2}-\d{2})")
+    today = datetime.date.today()
+    overdue = []
+    for shim in TUI_ROOT.glob("_*.py"):
+        src = shim.read_text(encoding="utf-8")
+        m = shim_pattern.search(src)
+        if not m:
+            continue
+        retire = datetime.date.fromisoformat(m.group(1))
+        if retire < today:
+            overdue.append(f"{shim.name}: retire date {retire} has passed — retire it or extend the date")
+    assert not overdue, "\n".join(overdue)

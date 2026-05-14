@@ -319,7 +319,7 @@ class _SessionNotification(Horizontal):
                 self._timer.stop()
             except Exception:
                 _log.debug("_SessionNotification._show_next: timer stop failed", exc_info=True)
-        self._timer = self.set_timer(5.0, self._auto_dismiss)
+        self._timer = self.set_timer(5.0, self._auto_dismiss)  # il-timer-exempt: stored in handle; stopped before re-arming in _show_next
 
     def _auto_dismiss(self) -> None:
         self._timer = None

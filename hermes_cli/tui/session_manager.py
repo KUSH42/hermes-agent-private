@@ -55,7 +55,10 @@ class SessionIndex:
 
     def __init__(self, path: Path, app: "object | None" = None) -> None:
         self._path = path
-        self._thread_lock = threading.RLock()  # SVC3-4: RLock so add_session/write can re-enter
+        # SVC4-16: RLock (not Lock) is required because add_session / remove_session
+        # / update_active take the lock and call self.write() which re-acquires.
+        # Do not "downgrade" to Lock without unrolling those callers first.
+        self._thread_lock = threading.RLock()
         # PRF2-2: debounce — stash pending data and flush via timer when app is available
         self._app = app
         self._dirty: bool = False
@@ -77,19 +80,25 @@ class SessionIndex:
         When an app is available, defers the actual disk write by 0.2s to coalesce
         rapid successive calls (PRF2-2). Falls through to synchronous write when
         app is None (headless path) or app is unmounting (SVC3-4).
+        SVC4-6: _pending_write_timer assignment is inside the lock to prevent
+        concurrent write() calls from scheduling two timers.
         """
+        app = self._app
         with self._thread_lock:
             self._pending_data = data
             self._dirty = True
-            already_scheduled = self._pending_write_timer is not None
-        if already_scheduled:
-            return
-        app = self._app
-        if app is None or getattr(app, "_unmounting", False):
-            # Headless or shutting down — flush synchronously
-            self._flush_index()
-            return
-        self._pending_write_timer = app._track_timer(0.2, self._flush_index)  # type: ignore[union-attr]
+            if self._pending_write_timer is not None:
+                return
+            if app is None or getattr(app, "_unmounting", False):
+                # Headless or shutting down — flush synchronously (still inside lock for coherence)
+                self._pending_data = None
+                self._dirty = False
+                self._write_sync(data)
+                return
+            # _track_timer does not block; calling inside the lock is safe (SVC4-6).
+            self._pending_write_timer = app._track_timer(  # type: ignore[union-attr]
+                0.2, self._flush_index, name="session_index.flush"
+            )
 
     def _flush_index(self) -> None:
         """Timer callback: flush pending data under the thread lock (SVC3-4)."""
@@ -302,7 +311,15 @@ class _NotifyListener:
         self._stop_event = threading.Event()
         self._sock: Optional[socket.socket] = None
         self._lock = threading.Lock()
-        self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="notify-")
+        # SVC4-11: initializer marks worker threads as daemon so shutdown(wait=False)
+        # does not block process exit on in-flight handlers.
+        def _make_daemon() -> None:
+            threading.current_thread().daemon = True
+        self._executor = ThreadPoolExecutor(
+            max_workers=4,
+            thread_name_prefix="notify-",
+            initializer=_make_daemon,
+        )
         self._app = app  # SVC3-10: stored for bind-failure UI surface in _run()
 
     def start(self) -> None:
@@ -327,11 +344,11 @@ class _NotifyListener:
         self._executor.shutdown(wait=False)
 
     def _run(self) -> None:
-        # SVC3-10: bind+listen before assigning _sock; failure surfaces to UI via safe_call_from_thread
+        # SVC4-3: bind first; assign _sock BEFORE listen() so stop() can close
+        # the socket even if it races with listen().
         srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
             srv.bind(self._socket_path)
-            srv.listen(4)
         except OSError:  # il-ex-1-swallow: socket bind failed; surfaced via UI hint below
             logger.warning(
                 "_NotifyListener: socket bind failed; desktop notifications disabled", exc_info=True
@@ -340,9 +357,13 @@ class _NotifyListener:
                 from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
                 _scft(self._app, self._app._flash_hint, "notifications disabled", 2.0)
             return
-        srv.settimeout(1.0)
         with self._lock:
-            self._sock = srv
+            self._sock = srv  # visible to stop() before any blocking call
+        try:
+            srv.listen(4)
+        except OSError:  # il-ex-1-swallow: stop() may have raced and closed the socket
+            return
+        srv.settimeout(1.0)
         try:
             while not self._stop_event.is_set():
                 try:

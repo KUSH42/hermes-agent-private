@@ -48,12 +48,42 @@ _RAW_ENGINE_META: dict[str, dict] = {
 }
 
 
-def _filter_engine_meta() -> dict[str, dict]:
+def get_engine_meta(key: str) -> dict | None:
+    """Return metadata for *key* if both ENGINES has it and _RAW_ENGINE_META has metadata.
+
+    SKN4-11: live view — always reflects current ENGINES state including
+    post-import mutations (test fixtures, plugins).
+    """
     from hermes_cli.tui.anim_engines import ENGINES
-    return {k: v for k, v in _RAW_ENGINE_META.items() if k in ENGINES}
+    if key not in ENGINES:
+        return None
+    return _RAW_ENGINE_META.get(key)
 
 
-ENGINE_META: dict[str, dict] = _filter_engine_meta()
+# SKN4-11: Live view for back-compat callers; computed on access, not at import.
+# Post-import ENGINES mutations (plugins, test fixtures) are reflected automatically.
+class _LiveEngineMeta(dict):
+    """Minimal dict-like view backed by get_engine_meta() (computed on access)."""
+
+    def __getitem__(self, key: str) -> dict:
+        meta = get_engine_meta(key)
+        if meta is None:
+            raise KeyError(key)
+        return meta
+
+    def get(self, key: str, default: object = None) -> object:  # type: ignore[override]
+        meta = get_engine_meta(key)
+        return meta if meta is not None else default
+
+    def __contains__(self, key: object) -> bool:  # type: ignore[override]
+        return get_engine_meta(str(key)) is not None
+
+    def __iter__(self):  # type: ignore[override]
+        from hermes_cli.tui.anim_engines import ENGINES
+        return iter(k for k in _RAW_ENGINE_META if k in ENGINES)
+
+
+ENGINE_META: dict[str, dict] = _LiveEngineMeta()
 
 # Phase-to-category routing for the phase-aware carousel.
 PHASE_CATEGORIES: dict[str, list[str]] = {

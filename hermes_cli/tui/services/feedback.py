@@ -185,7 +185,9 @@ class AppScheduler:
         self._app = app
 
     def after(self, delay: float, cb: Callable[[], None]) -> CancelToken:
-        timer = self._app.set_timer(delay, cb)  # il-timer-exempt: handle returned as CancelToken and cancelled by caller
+        # SVC4-1: route through _track_timer so the handle is registered in
+        # app._app_timers and auto-deregisters on natural fire.
+        timer = self._app._track_timer(delay, cb, name="scheduler.after")
         return _TimerCancelToken(timer)
 
 
@@ -607,6 +609,10 @@ class FeedbackService:
     def on_session_switch(self) -> None:
         """Called on session switch. No-op for flash state."""
         pass
+
+    def teardown(self) -> None:
+        """SVC4-10: teardown hook — delegates to shutdown() for service loop compatibility."""
+        self.shutdown()
 
     def shutdown(self) -> None:
         """Stop all timers. Does NOT call adapter.restore() (widgets may be gone)."""

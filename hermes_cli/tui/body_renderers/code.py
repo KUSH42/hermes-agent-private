@@ -23,9 +23,15 @@ _EXT_MAP = {
     ".toml": "toml", ".sql": "sql", ".html": "html", ".css": "css", ".md": "markdown",
 }
 
-# Anchored fence regex: opening ``` must start the string; body cannot contain ```;
+# STR4-6: replace O(n²) negative lookahead with linear non-greedy + DOTALL.
+# Python's regex engine handles `.*?` against a literal terminator in linear
+# time for this shape (no nested quantifier interaction).
+# Anchored fence regex: opening ``` must start the string;
 # closing ``` must end the string (trailing whitespace only after).
-_FENCE_RE = re.compile(r"^```([a-zA-Z0-9_+-]*)\n((?:(?!```)[\s\S])*)\n```\s*\Z")
+_FENCE_RE = re.compile(
+    r"^```([a-zA-Z0-9_+-]*)\n(.*?)\n```\s*\Z",
+    re.DOTALL,
+)
 
 
 def _detect_lang_from_path(path: str) -> str:

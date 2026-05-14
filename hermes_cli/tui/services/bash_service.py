@@ -46,22 +46,13 @@ class BashService(AppService):
         self._running = True
         try:
             self.app._start_bash_worker(cmd, block)
-            # EXC2-10: watchdog — if the worker fails to start and never sets _proc,
-            # _running stays True and blocks all subsequent commands. Clear it after 1.5s.
-            # SVC3-6: only schedule if the worker actually started; guard with is_mounted.
-            if self._running:
-                self.app._track_timer(1.5, self._watchdog_running)
+            # SVC4-8: removed watchdog — @work dispatch failure now surfaces on
+            # the next run() attempt rather than via a 1.5s defensive timer.
+            # The safe_call_from_thread finally chain clears _running synchronously
+            # on worker-thread errors, making the watchdog redundant.
         except Exception:
             self._running = False
             raise
-
-    def _watchdog_running(self) -> None:
-        """Clear _running if proc was never started (worker start failure guard)."""
-        if not getattr(self.app, "is_mounted", True):
-            return
-        if self._running and self._proc is None:
-            _log.warning("BashService: watchdog fired — _running=True but no proc after 1.5s; clearing")
-            self._running = False
 
     def kill(self) -> None:
         """Send SIGINT → SIGTERM → SIGKILL to the process group of the running command."""  # il-glyph-exempt: pre-DSR literal

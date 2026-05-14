@@ -965,7 +965,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                     self.add_class("adopted")
                 except Exception:
                     logger.warning("failed to add adopted class", exc_info=True)
-                self._remove_adopted_timer = self.set_timer(0.6, self._remove_adopted)
+                self._remove_adopted_timer = self.set_timer(0.6, self._remove_adopted)  # il-timer-exempt: stored in handle; _remove_adopted has is_mounted guard
 
         elif new_state in (ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED):
             self._was_generated = False
@@ -995,7 +995,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         """
         self._settled = False
         self._cancel_settled_timer()
-        self._settled_timer = self.set_timer(0.6, self._on_settled_timer)
+        self._settled_timer = self.set_timer(0.6, self._on_settled_timer)  # il-timer-exempt: intentionally NOT registered — complete() calls _stop_all_managed which would cancel prematurely
 
     def _cancel_settled_timer(self) -> None:
         if self._settled_timer is not None:

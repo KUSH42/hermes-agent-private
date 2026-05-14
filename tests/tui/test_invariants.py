@@ -4435,6 +4435,9 @@ class TestILCFT1Gate:
         path = root / rel_path
         if not path.exists():
             return []
+        # HYG4-15: _thread_utils.py IS the safe_call_from_thread helper — exempt
+        if path.name == "_thread_utils.py" and path.parent.name == "services":
+            return []
 
         src = path.read_text(encoding="utf-8")
         src_lines = src.splitlines()
@@ -4458,7 +4461,11 @@ class TestILCFT1Gate:
             if not is_work_thread:
                 continue
 
-            # Find .call_from_thread(...) calls in this function
+            # HYG4-3: canonical form is safe_call_from_thread (Name node).
+            # Any Attribute(attr="call_from_thread") inside @work(thread=True)
+            # is non-canonical and must carry # il-cft-exempt.
+            # The old in_try exemption is removed — try/except is insufficient
+            # because it conflates domain exceptions with shutdown races.
             for child in ast.walk(node):
                 if not isinstance(child, ast.Call):
                     continue
@@ -4470,17 +4477,10 @@ class TestILCFT1Gate:
                 line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
                 if "il-cft-exempt" in line_text:
                     continue
-                # Check if wrapped in a try block within this function
-                in_try = any(
-                    isinstance(n, ast.Try)
-                    and hasattr(n, "end_lineno")
-                    and n.lineno <= lineno <= n.end_lineno
-                    for n in ast.walk(node)
+                violations.append(
+                    f"{rel_path}:{lineno}: bare call_from_thread in {node.name} "
+                    f"(use safe_call_from_thread or tag il-cft-exempt)"
                 )
-                if not in_try:
-                    violations.append(
-                        f"{rel_path}:{lineno}: bare call_from_thread in {node.name}"
-                    )
         return violations
 
     def test_no_bare_call_from_thread_anywhere(self):
@@ -4805,15 +4805,46 @@ class TestILTimer1Gate:
     })
 
     def _enclosing_fn_name(self, node: ast.expr, tree: ast.Module) -> str | None:
-        """Return the name of the immediately enclosing FunctionDef, if any."""
-        for fn in ast.walk(tree):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        """Return the innermost enclosing FunctionDef name (HYG4-14: sort by lineno for nesting)."""
+        candidates = [
+            fn for fn in ast.walk(tree)
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and hasattr(fn, "end_lineno")
+            and fn.lineno <= node.lineno <= fn.end_lineno  # type: ignore[attr-defined]
+        ]
+        if not candidates:
+            return None
+        candidates.sort(key=lambda fn: fn.lineno)
+        return candidates[-1].name  # innermost = largest start lineno
+
+    @staticmethod
+    def _managed_call_linenos(tree: ast.Module) -> frozenset[int]:
+        """Return line numbers of set_timer/set_interval calls that are direct
+        arguments to _register_timer or _track_timer (canonical widget pattern)."""
+        managed: set[int] = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
                 continue
-            if not hasattr(fn, "end_lineno"):
+            fn = node.func
+            outer_name = (
+                getattr(fn, "attr", None) if isinstance(fn, ast.Attribute)
+                else getattr(fn, "id", None) if isinstance(fn, ast.Name)
+                else None
+            )
+            if outer_name not in ("_register_timer", "_track_timer", "_replace_timer"):
                 continue
-            if fn.lineno <= node.lineno <= fn.end_lineno:  # type: ignore[attr-defined]
-                return fn.name
-        return None
+            for arg in node.args:
+                if not isinstance(arg, ast.Call):
+                    continue
+                inner = arg.func
+                inner_name = (
+                    getattr(inner, "attr", None) if isinstance(inner, ast.Attribute)
+                    else getattr(inner, "id", None) if isinstance(inner, ast.Name)
+                    else None
+                )
+                if inner_name in ("set_timer", "set_interval"):
+                    managed.add(arg.lineno)
+        return frozenset(managed)
 
     def _check_file(self, path: pathlib.Path) -> list[str]:
         if path.name in self._EXEMPT_MODULES:
@@ -4824,6 +4855,8 @@ class TestILTimer1Gate:
             tree = ast.parse(src)
         except SyntaxError:
             return []
+        # Pre-collect set_timer calls that are arguments to _register_timer/_track_timer
+        managed_linenos = self._managed_call_linenos(tree)
         violations = []
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
@@ -4836,6 +4869,8 @@ class TestILTimer1Gate:
             if fn_name not in ("set_timer", "set_interval"):
                 continue
             lineno = node.lineno
+            if lineno in managed_linenos:
+                continue  # wrapped by _register_timer or _track_timer — canonical
             line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
             if "il-timer-exempt" in line_text:
                 continue
@@ -4846,19 +4881,18 @@ class TestILTimer1Gate:
                 rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
             except ValueError:
                 rel = str(path)
-            violations.append(f"{rel}:{lineno}: bare set_timer/set_interval (use _track_timer or tag il-timer-exempt)")
+            violations.append(f"{rel}:{lineno}: bare set_timer/set_interval (use _track_timer/_register_timer or tag il-timer-exempt)")
         return violations
 
-    def test_iltimer_1_clean_in_services(self):
-        """ILTIMER-1: no bare set_timer/set_interval in services/*.py without exemption."""
-        services_dir = self._TUI_ROOT / "services"
+    def test_iltimer_1_tui_wide(self):
+        """ILTIMER-1: no bare set_timer/set_interval anywhere in TUI (GS-1 scope, HYG4-2)."""
+        from tests.tui._gate_scope import _collect_scoped_files, _has_set_timer_or_set_interval
+        scoped = _collect_scoped_files(_has_set_timer_or_set_interval)
         violations: list[str] = []
-        for py_file in services_dir.glob("*.py"):
-            if "__pycache__" in str(py_file):
-                continue
+        for py_file in scoped:
             violations.extend(self._check_file(py_file))
         assert not violations, (
-            "ILTIMER-1: bare set_timer/set_interval in services:\n"
+            "ILTIMER-1: bare set_timer/set_interval without _track_timer or il-timer-exempt:\n"
             + "\n".join(f"  {v}" for v in violations)
         )
 

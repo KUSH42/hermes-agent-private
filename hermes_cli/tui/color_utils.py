@@ -4,6 +4,7 @@ No Textual dependency — only stdlib + optional rich.color.Color.
 """
 from __future__ import annotations
 
+import functools
 import logging
 
 from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS, _default_of as _default_of_var
@@ -69,7 +70,11 @@ def _expand_short_hex(h: str) -> str:
     return f"#{h[0]*2}{h[1]*2}{h[2]*2}"
 
 
+@functools.lru_cache(maxsize=64)
 def _rich_to_hex(value: str) -> str:
+    # SKN4-14: cached to avoid ~30 parses/sec at 15fps for pathological skins.
+    # Cache is registered as a skin consumer in animation._register_animation_skin_consumers
+    # so skin swaps invalidate it.
     try:
         from rich.color import Color as RichColor
         triplet = RichColor.parse(value).get_truecolor()

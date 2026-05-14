@@ -342,6 +342,21 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return
         picker.dismiss()
 
+    def _resolve_assist_to_none(self) -> None:
+        """CMO4-7: shared teardown helper for PICKER rollback path.
+
+        Clears suggestion, propagates ghost state, then writes NONE.
+        Callers that reach the normal NONE branch fall through to the L422
+        single-write site; only the rollback path calls this helper directly.
+        The two sites are mutually exclusive.
+        """
+        self.suggestion = ""
+        try:
+            self.app.status_ghost_suggestion = False
+        except Exception:  # il-ex-1-route: app pre-mount
+            _log.debug("status_ghost_suggestion propagation failed", exc_info=True)
+        self.assist = AssistKind.NONE
+
     def _resolve_assist(self, target: AssistKind, suggestion: str = "") -> None:
         """Single write site for self.assist."""
         current = self.assist
@@ -406,15 +421,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 # COMP-AUDIT-M8: defensively dismiss any partially-mounted picker before
                 # rolling back to NONE, in case _open_skill_picker mounted but returned False.
                 self._dismiss_skill_picker()
-                # Picker mount failed; roll back to clean NONE state.
-                self.assist = AssistKind.NONE   # direct write permitted here: we are inside _resolve_assist
-                # self.suggestion was already cleared above; defensive re-clear for clarity.
-                self.suggestion = ""
+                # CMO4-7: use helper to avoid duplicating NONE teardown logic.
+                self._resolve_assist_to_none()
+                # CMO4-2: defer update_suggestion so outer _resolve_assist completes first;
+                # prevents synchronous re-entry that causes NONE→GHOST→NONE watcher flicker.
                 try:
-                    self.app.status_ghost_suggestion = False
-                except Exception:  # il-ex-1-exempt: swallow
-                    _log.debug("_resolve_assist: could not propagate ghost state to app")
-                self.update_suggestion()  # re-fire ghost if history match exists
+                    self.call_after_refresh(self.update_suggestion)
+                except Exception:  # il-ex-1-route: app not yet mounted in test pilots
+                    _log.debug("PICKER rollback: call_after_refresh unavailable", exc_info=True)
                 return
         else:
             raise ValueError(f"Unknown assist kind: {target!r}")
@@ -918,6 +932,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self, ev: "object",
     ) -> None:
         """Handle auto-dismiss bubble from CompletionOverlay."""
+        # CMO4-10: suppress bubble when a focus-capturing modal is on the stack —
+        # resolve_assist(NONE) fights the modal's focus discipline.
+        try:
+            if self.app.has_focus_capturing_modal():
+                ev.stop()  # type: ignore[attr-defined]
+                return
+        except Exception:  # il-ex-1-route: app pre-mount; fall through to normal handling
+            _log.debug("has_focus_capturing_modal probe failed", exc_info=True)
         self._resolve_assist(AssistKind.NONE)
         try:
             ev.stop()  # type: ignore[attr-defined]

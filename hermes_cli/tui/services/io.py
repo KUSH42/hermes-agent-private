@@ -64,6 +64,8 @@ class IOService(AppService):
                 if chunk is None:
                     was_streaming = not _first_chunk_in_turn
                     _first_chunk_in_turn = True
+                    # SVC4-4: reset dropped-chunk counter on turn-end sentinel.
+                    app._io_dropped_chunks_this_turn = 0
                     if was_streaming:
                         # D2: if compaction progress is stuck > 0 when stream ends, signal done
                         if getattr(app, "status_compaction_progress", 0.0) > 0.0:
@@ -83,12 +85,17 @@ class IOService(AppService):
                         logger.warning("io.consume: end-of-turn flush_live failed", exc_info=True)
                     continue
                 if _first_chunk_in_turn:
-                    _first_chunk_in_turn = False
-                    # A1: mark STREAMING phase on first token
-                    from hermes_cli.tui.agent_phase import Phase as _Phase
-                    app.status_phase = _Phase.STREAMING
-                    app.spinner_label = ""           # LIVE-2: drop stale tool label at stream start
-                    app.hooks.fire("on_streaming_start")
+                    # SVC4-4: if chunks were dropped this turn, treat this as continuation.
+                    if app._io_dropped_chunks_this_turn > 0:
+                        _first_chunk_in_turn = False
+                        app._io_dropped_chunks_this_turn = 0
+                    else:
+                        _first_chunk_in_turn = False
+                        # A1: mark STREAMING phase on first token
+                        from hermes_cli.tui.agent_phase import Phase as _Phase
+                        app.status_phase = _Phase.STREAMING
+                        app.spinner_label = ""           # LIVE-2: drop stale tool label at stream start
+                        app.hooks.fire("on_streaming_start")
                     try:
                         app.query_one(ThinkingWidget).deactivate()
                     except NoMatches:  # il-ex-1-exempt: swallow
@@ -189,23 +196,30 @@ class IOService(AppService):
             return
 
         async def _send_flush() -> None:
-            # SVC3-12: 3-attempt retry with head-drop rescue to avoid losing sentinel.
+            # SVC4-4: 10-attempt retry (50ms total) before head-drop.
             sent = False
-            for _attempt in range(3):
+            for _attempt in range(10):
                 try:
                     app._output_queue.put_nowait(None)
                     sent = True
                     break
                 except asyncio.QueueFull:  # il-ex-1-exempt: retry below
-                    await asyncio.sleep(0)
+                    await asyncio.sleep(0.005)
             if not sent:
                 # Drop one queued chunk from the head to make room for the sentinel —
                 # turn-end correctness > preserving the oldest queued text chunk.
                 try:
-                    _ = app._output_queue.get_nowait()
+                    dropped = app._output_queue.get_nowait()
                     app._output_queue.put_nowait(None)
+                    # SVC4-4: count this drop — same accounting as normal-full path.
+                    try:
+                        app._queue_probe.record_drop()
+                    except AttributeError:
+                        pass
+                    app._io_dropped_chunks_this_turn += 1
                     _log.warning(
-                        "IOService._send_flush: dropped 1 chunk to make room for sentinel under load"
+                        "IOService._send_flush: dropped 1 chunk (size=%d) to make room for sentinel",
+                        len(dropped) if dropped else 0,
                     )
                 except asyncio.QueueEmpty:
                     _log.warning(

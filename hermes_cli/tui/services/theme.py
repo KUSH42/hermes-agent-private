@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import time as _time
 import logging
+import weakref
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -26,7 +27,8 @@ _log = logger  # canonical alias per project convention
 # SKN3-STRUCT: registry of cache-invalidation callables.  Consumers that own a
 # cache keyed against the *resolved* skin colour (vs. the raw $-ref reactive)
 # register here so every interactive skin swap walks one list, not N call sites.
-_skin_consumers: list[Callable[[], None]] = []
+# SKN4-6: bound methods stored as WeakMethod so widgets don't leak across re-mounts.
+_skin_consumers: list[weakref.WeakMethod | Callable[[], None]] = []
 
 
 def register_skin_consumer(cb: Callable[[], None]) -> None:
@@ -35,17 +37,51 @@ def register_skin_consumer(cb: Callable[[], None]) -> None:
     Callable must be idempotent; it may be invoked even if the new skin is
     identical to the old.  Errors raised by *cb* are logged at WARNING and
     do not abort the refresh walk.
+
+    SKN4-6: bound methods are stored as weakref.WeakMethod; module-level
+    callables are stored strongly.  Dedup compares resolved callables.
     """
-    if cb not in _skin_consumers:
-        _skin_consumers.append(cb)
+    # SKN4-6: use WeakMethod only for Python bound methods (inspect.ismethod or
+    # callable with __func__); builtin methods (set.clear, lru_cache.cache_clear)
+    # are not weakly referenceable via WeakMethod — store them strongly.
+    import inspect
+    if inspect.ismethod(cb):
+        ref: weakref.WeakMethod | Callable[[], None] = weakref.WeakMethod(cb)
+    else:
+        ref = cb
+    for existing in _skin_consumers:
+        resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
+        if resolved is cb:
+            return
+    _skin_consumers.append(ref)
 
 
 def unregister_skin_consumer(cb: Callable[[], None]) -> None:
     """Remove *cb* if present; no-op otherwise."""
-    try:
-        _skin_consumers.remove(cb)
-    except ValueError:  # il-ex-1-exempt: not registered or already removed
-        pass
+    for i, existing in enumerate(_skin_consumers):
+        resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
+        if resolved is cb:
+            del _skin_consumers[i]
+            return
+
+
+def refresh_skin_consumers() -> None:
+    """Walk _skin_consumers, swallow per-callback errors at WARNING.
+
+    Safe to call from the event-loop thread. Producers that own
+    caches keyed on resolved skin colour should register via
+    register_skin_consumer; this helper is the single replay point.
+
+    SKN4-6: dereferences WeakMethod entries; skips GC'd widgets silently.
+    """
+    for entry in list(_skin_consumers):
+        cb = entry() if isinstance(entry, weakref.WeakMethod) else entry
+        if cb is None:
+            continue  # widget GC'd before unregister; drop on next compact
+        try:
+            cb()
+        except Exception:
+            logger.warning("skin consumer callback failed", exc_info=True)
 
 
 class ThemeService(AppService):
@@ -98,11 +134,13 @@ class ThemeService(AppService):
     def _do_refresh_runtime_skin_consumers(self) -> None:
         """One DOM walk; refresh all skin consumers after current frame (SVC-13)."""
         # SKN3-STRUCT: walk registered cache invalidators first so the DOM refresh
-        # below sees fresh-resolved colours.  Ensure animation consumers are
-        # registered even when __init__ was bypassed (e.g. in tests).
-        from hermes_cli.tui import animation as _animation
-        _animation._register_animation_skin_consumers()
-        for cb in list(_skin_consumers):
+        # below sees fresh-resolved colours.
+        # SKN4-10: registration moved to animation module load; no re-register here.
+        # SKN4-6: dereference WeakMethod entries; skip GC'd widgets.
+        for entry in list(_skin_consumers):
+            cb = entry() if isinstance(entry, weakref.WeakMethod) else entry
+            if cb is None:
+                continue  # widget GC'd before unregister; skip silently
             try:
                 cb()
             except Exception:
@@ -111,7 +149,7 @@ class ThemeService(AppService):
         from hermes_cli.tui.widgets import StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
         app = self.app
-        app._theme_manager.apply()
+        app._theme_manager.apply()  # il-skin-1-exempt: consumers walked above (lines 133-142); this apply refreshes CSS only
         # HB2-M2: use _clear_hint_cache() so FIFO eviction logic is consistent
         _clear_hint_cache()
         try:
@@ -252,6 +290,7 @@ class ThemeService(AppService):
             return
         tm._apply_overrides(overrides)
         tm.apply()
+        self._refresh_runtime_skin_consumers()
 
     def refresh_slash_commands(self, extra: "list[str] | None" = None) -> None:
         """Update the slash command list after plugins are loaded."""
@@ -366,7 +405,7 @@ class ThemeService(AppService):
         # VOC-1: level=_WARN adds ⚠ prefix; no literal glyph in msg
         self.app._flash_hint(msg, flash_duration, level=_WARN)
         if auto_clear_s > 0:
-            app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""))
+            app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""), name="theme.status_error_autoclear")
 
     def copy_text_with_hint(self, text: str) -> None:
         """Copy *text* to clipboard via all available channels and flash a truthful outcome hint."""

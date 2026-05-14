@@ -94,21 +94,29 @@ class SDFBaker:
         self._start_time = time.monotonic()
         deadline = self._start_time + self._timeout_s
         try:
+            # SKN4-9: Work in a local copy; swap atomically when done so readers
+            # never see a partial mutation. CPython pointer assignment is
+            # atomic; readers either see the old dict or the new.
+            new_cache = dict(self._cache)
             for ch in set(chars):
-                if ch not in self._cache:
-                    # SKN3-12: FIFO evict before insert to keep cache bounded.
-                    if len(self._cache) >= self._CACHE_MAX:
-                        # dict preserves insertion order — pop the oldest
-                        oldest_key = next(iter(self._cache))
-                        self._cache.pop(oldest_key, None)
-                    self._cache[ch] = self._bake_char(ch, deadline=deadline)
+                if ch in new_cache:
+                    continue
+                # SKN3-12: FIFO evict before insert to keep cache bounded.
+                if len(new_cache) >= self._CACHE_MAX:
+                    oldest_key = next(iter(new_cache))
+                    new_cache.pop(oldest_key, None)
+                new_cache[ch] = self._bake_char(ch, deadline=deadline)
+            self._cache = new_cache
             self.ready.set()
         except Exception:
             logger.warning("_SDFBaker.bake: glyph baking failed; splash will fall back", exc_info=True)
             self.failed.set()
 
     def get(self, ch: str) -> np.ndarray:
-        return self._cache[ch]
+        # SKN4-9: Bind once; if the dict is swapped after this read, we still hold
+        # a valid reference to the prior version.
+        cache = self._cache
+        return cache[ch]
 
     def _bake_char(self, ch: str, deadline: float | None = None) -> np.ndarray:
         res = self._resolution

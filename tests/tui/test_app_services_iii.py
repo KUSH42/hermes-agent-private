@@ -174,11 +174,14 @@ class TestSVC33TrackTimer:
         return app, mock_timer
 
     def test_track_timer_registers_handle(self):
-        """_track_timer appends the returned Timer to _app_timers."""
+        """_track_timer registers a timer in _app_timers and returns a TimerHandle (TM-1)."""
+        from hermes_cli.tui._timer_handle import TimerHandle
         app, mock_timer = self._make_mock_app()
-        result = app._track_timer(0.1, lambda: None)
-        assert result is mock_timer
-        assert mock_timer in app._app_timers
+        result = app._track_timer(0.1, lambda: None, name="test")
+        # TM-1: _track_timer now returns a TimerHandle, not the raw Timer.
+        assert isinstance(result, TimerHandle)
+        # The underlying Textual timer is registered in _app_timers.
+        assert len(app._app_timers) == 1
 
     def test_unmount_drains_app_timers(self):
         """on_unmount sweep pops all timers and calls .stop() on each."""
@@ -824,7 +827,7 @@ class TestSVC317ActiveMediaMutation:
     """SVC3-17: _inc/_dec_active_media assert they run on the event-loop thread."""
 
     def test_active_media_mutation_rejects_worker_thread(self):
-        """_inc_active_media raises AssertionError when called from a worker thread."""
+        """_inc_active_media raises RuntimeError when called from a worker thread (SVC4-13)."""
         from hermes_cli.tui.app import HermesApp
         mock_app = MagicMock(spec=HermesApp)
         mock_app._active_media_count = 0
@@ -837,15 +840,16 @@ class TestSVC317ActiveMediaMutation:
             try:
                 bound_inc()
                 result_queue.put(None)  # no error
-            except AssertionError as e:
+            except (AssertionError, RuntimeError) as e:
                 result_queue.put(e)
 
         t = threading.Thread(target=worker_target)
         t.start()
         t.join(timeout=2.0)
         exc = result_queue.get(timeout=1.0)
-        assert isinstance(exc, AssertionError), (
-            f"Expected AssertionError from worker thread, got {exc!r}"
+        # SVC4-13: now raises RuntimeError (not AssertionError) so it's not stripped by -O
+        assert isinstance(exc, (AssertionError, RuntimeError)), (
+            f"Expected RuntimeError (or AssertionError) from worker thread, got {exc!r}"
         )
 
 

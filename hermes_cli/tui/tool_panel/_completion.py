@@ -144,7 +144,7 @@ class _ToolPanelCompletionMixin:
                 prior.stop()
             except Exception:
                 _log.debug("age tick prior-timer stop failed", exc_info=True)
-        self._age_timer = self.set_timer(10.0, self._tick_age)  # type: ignore[attr-defined]
+        self._age_timer = self.set_timer(10.0, self._tick_age)  # type: ignore[attr-defined]  # il-timer-exempt: stored in handle; stopped before re-arming; callback has is_mounted guard
 
     def _tick_age(self) -> None:
         if not self.is_mounted:  # type: ignore[attr-defined]
@@ -167,7 +167,7 @@ class _ToolPanelCompletionMixin:
             next_delay = 30.0
         else:
             next_delay = 600.0
-        self._age_timer = self.set_timer(next_delay, self._tick_age)  # type: ignore[attr-defined]
+        self._age_timer = self.set_timer(next_delay, self._tick_age)  # type: ignore[attr-defined]  # il-timer-exempt: self-rescheduling; callback has is_mounted guard
 
     # ------------------------------------------------------------------
     # Tool args

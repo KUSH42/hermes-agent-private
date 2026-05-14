@@ -376,7 +376,7 @@ class BodyPane(Widget):
         self.mount(self._make_slow_placeholder(renderer.kind_icon))
         self._slow_worker_active = True
         self._render_in_worker(tier)
-        self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)
+        self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)  # il-timer-exempt: stored in handle; one-shot hard deadline
 
     def _clear_slow_placeholder(self) -> None:
         """Remove all slow-render placeholder widgets. Event-loop only."""

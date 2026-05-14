@@ -236,7 +236,7 @@ class _PathCompletionMixin:
         # Setting it now would route Up to _move_highlight on an empty list for ~170ms.
         # _path_overlay_pending=True signals on_path_search_provider_batch to promote.
         self._path_overlay_pending = True  # type: ignore[attr-defined]
-        self._path_debounce_timer = self.set_timer(  # type: ignore[attr-defined]
+        self._path_debounce_timer = self.set_timer(  # type: ignore[attr-defined]  # il-timer-exempt: debounce; stored in handle
             0.12, partial(self._fire_path_search, fragment=fragment, token=token, cwd=cwd)
         )
 

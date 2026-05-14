@@ -399,7 +399,7 @@ class PulseMixin:
             self._pulse_timer = clock.subscribe(1, self._pulse_step)
         else:
             # Fallback for unit tests (no app / no clock).
-            self._pulse_timer = self.set_interval(  # type: ignore[attr-defined]
+            self._pulse_timer = self.set_interval(  # type: ignore[attr-defined]  # il-timer-exempt: fallback path; _pulse_stop stops in lifecycle
                 1 / 15, self._pulse_step
             )
 

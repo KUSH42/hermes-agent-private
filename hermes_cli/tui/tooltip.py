@@ -67,7 +67,7 @@ class TooltipMixin:
             except Exception:
                 _log.debug("tooltip timer already stopped (enter)", exc_info=True)
             self._tooltip_timer = None
-        self._tooltip_timer = self.set_timer(  # type: ignore[attr-defined]
+        self._tooltip_timer = self.set_timer(  # type: ignore[attr-defined]  # il-timer-exempt: TooltipMixin.on_unmount stops timer
             self._TOOLTIP_DELAY, self._show_tooltip
         )
 

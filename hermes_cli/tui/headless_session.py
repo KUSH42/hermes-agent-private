@@ -58,13 +58,14 @@ class OutputJSONLWriter:
             if len(self._buf) >= _FLUSH_LINES or (now - self._last_flush) >= _FLUSH_INTERVAL_S:
                 self._flush_buf()
         else:
-            try:
-                self._fp.write(line)
-                self._row_count += 1
-                if self._row_count > self._MAX_ROWS:
-                    self._rotate()
-            except OSError:
-                logger.warning("HeadlessSession: failed to write output.jsonl", exc_info=True)
+            with self._rotate_lock:
+                try:
+                    self._fp.write(line)
+                    self._row_count += 1
+                    if self._row_count > self._MAX_ROWS:
+                        self._rotate_locked()
+                except OSError:
+                    logger.warning("HeadlessSession: failed to write output.jsonl", exc_info=True)
 
     def _flush_buf(self) -> None:
         """Flush in-memory buffer to disk (buffered mode only)."""
@@ -72,29 +73,30 @@ class OutputJSONLWriter:
             return
         lines, self._buf = self._buf, []
         self._last_flush = time.monotonic()
-        try:
-            self._fp.writelines(lines)  # allow-sync-io: batch write, headless only
-            self._row_count += len(lines)
-            if self._row_count > self._MAX_ROWS:
-                self._rotate()
-        except OSError:
-            logger.warning("HeadlessSession: failed to flush output.jsonl buffer", exc_info=True)
-
-    def _rotate(self) -> None:
-        """Truncate file and re-write the last _MAX_ROWS lines from the ring."""
-        if not self._rotate_lock.acquire(blocking=False):
-            return  # rotation already in progress on another thread
-        try:
+        with self._rotate_lock:
             try:
-                self._fp.close()
-                with open(self._path, "w") as f:  # allow-sync-io: rotation is infrequent, headless only
-                    f.writelines(self._ring)
-                self._fp = open(self._path, "a")  # allow-sync-io: reopen after rotation
-                self._row_count = len(self._ring)
+                self._fp.writelines(lines)  # allow-sync-io: batch write, headless only
+                self._row_count += len(lines)
+                if self._row_count > self._MAX_ROWS:
+                    self._rotate_locked()
             except OSError:
-                logger.warning("HeadlessSession: failed to rotate output.jsonl", exc_info=True)
-        finally:
-            self._rotate_lock.release()
+                logger.warning("HeadlessSession: failed to flush output.jsonl buffer", exc_info=True)
+
+    def _rotate_locked(self) -> None:
+        """Truncate file and re-write the last _MAX_ROWS lines from the ring.
+
+        SVC4-15: caller MUST hold _rotate_lock before calling. The inner
+        acquire(blocking=False) guard is removed — callers are responsible for
+        holding the lock to prevent double-rotation near the threshold.
+        """
+        try:
+            self._fp.close()
+            with open(self._path, "w") as f:  # allow-sync-io: rotation is infrequent, headless only
+                f.writelines(self._ring)
+            self._fp = open(self._path, "a")  # allow-sync-io: reopen after rotation
+            self._row_count = len(self._ring)
+        except OSError:
+            logger.warning("HeadlessSession: failed to rotate output.jsonl", exc_info=True)
 
     def close(self) -> None:
         if _BUFFERED_OUTPUT:

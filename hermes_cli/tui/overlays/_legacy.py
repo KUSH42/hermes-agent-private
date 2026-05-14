@@ -423,7 +423,7 @@ class SessionOverlay(ModalOverlayMixin, Widget):
                 except NoMatches:  # il-ex-1-exempt: swallow
                     pass  # overlay may have been dismissed before timer fired
 
-            self.set_timer(2, _restore_footer)
+            self.set_timer(2, _restore_footer)  # il-timer-exempt: one-shot; callback is locally-captured closure
             return
 
         title = session.get("title") or ""

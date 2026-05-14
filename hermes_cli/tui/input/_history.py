@@ -104,8 +104,8 @@ class _HistoryMixin:
             self._history.remove(text)
         except ValueError:  # il-ex-1-exempt: swallow
             pass
+        self._history_idx = -1  # CMO4-8: reset before append so any interleaved reader sees consistent state
         self._history.append(text)
-        self._history_idx = -1  # CMO3-11: reset index before slow disk I/O
         payload = _serialize_history_entries(self._history)
         _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp_path: str | None = None

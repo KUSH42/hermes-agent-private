@@ -45,6 +45,10 @@ class ClipboardService:
         from hermes_cli.clipboard import save_clipboard_image
         self._spawn(lambda: save_clipboard_image(dest), on_done, timeout)
 
+    def teardown(self) -> None:
+        """SVC4-9 / SVC4-10: cancel in-flight probe/extract on service teardown."""
+        self.cancel_in_flight()
+
     def cancel_in_flight(self) -> None:
         """Drop any pending callback from the current in-flight operation.
 
@@ -92,6 +96,7 @@ class ClipboardService:
         self._in_flight = t
         t.start()
         self._probe_timer = threading.Timer(timeout, lambda: _maybe_dispatch(False))
+        self._probe_timer.daemon = True   # SVC4-9: don't block process exit
         self._probe_timer.start()
 
     def _dispatch(self, on_done: Callable[[bool], None], result: bool) -> None:

@@ -1422,7 +1422,7 @@ class ResponseFlowEngine:
                 host = self._active_block
                 try:
                     host.add_class("streaming-fence-just-opened")
-                    self._panel.set_timer(
+                    self._panel.set_timer(  # il-timer-exempt: one-shot lambda on panel; lambda guards h.is_mounted
                         0.08,
                         lambda h=host: (
                             h.remove_class("streaming-fence-just-opened")

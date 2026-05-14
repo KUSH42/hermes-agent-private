@@ -20,6 +20,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from hermes_cli.tui.tooltip import TooltipMixin
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 from .renderers import InlineThumbnail
 
 if TYPE_CHECKING:
@@ -183,7 +184,8 @@ class InlineMediaWidget(Widget):
                 thumb_path = _fetch_youtube_thumbnail(self._url)
             elif self._kind == "video" and cfg.video_thumbs:
                 thumb_path = _extract_video_thumbnail(self._url)
-            self.app.call_from_thread(self._on_ready, ctrl, thumb_path)
+            # il-cft-route: safe_call_from_thread
+            safe_call_from_thread(self.app, self._on_ready, ctrl, thumb_path)
         except Exception:
             _log.exception("media._prepare crashed")
 

@@ -18,6 +18,10 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
+# CMO4-9: sentinel distinguishes "no registry entry" from "entry with empty subs list".
+# Module-level placement ensures a single identity for reliable `is` checks.
+_NOT_REGISTERED = object()
+
 
 def _is_known_slash_command(
     text: str, inp: "HermesInput"
@@ -35,8 +39,11 @@ def _is_known_slash_command(
     known = getattr(inp, "_slash_commands", [])
     if cmd not in known:
         return False, f"Unknown command: {cmd}"
-    subs = getattr(inp, "_slash_subcommands", {}).get(cmd, [])
-    if subs and len(parts) > 1:
+    subs = getattr(inp, "_slash_subcommands", {}).get(cmd, _NOT_REGISTERED)
+    if subs is _NOT_REGISTERED:
+        # No subcommand registry entry — free-form args allowed.
+        return True, None
+    if len(parts) > 1:
         first_sub = parts[1].lower()
         if first_sub not in subs:
             return False, f"Unknown subcommand: {first_sub}"

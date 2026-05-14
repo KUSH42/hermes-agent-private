@@ -106,7 +106,7 @@ class CharacterPacer:
                     )
                     self._warned_no_app = True
                 return
-            self._timer = app.set_interval(1 / 60, self._tick)
+            self._timer = app.set_interval(1 / 60, self._tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle
         except ReferenceError:
             # THR2-16: weakref.proxy expired — owner was GC'd; stop pacing
             _log.debug("CharacterPacer._start_timer: app weakref expired; stopping pacer")

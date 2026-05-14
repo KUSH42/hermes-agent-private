@@ -219,7 +219,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
             if clock is not None:
                 self._shimmer_timer = clock.subscribe(2, self._advance_shimmer)
             else:
-                self._shimmer_timer = self.set_interval(1 / 8, self._advance_shimmer)
+                self._shimmer_timer = self.set_interval(1 / 8, self._advance_shimmer)  # il-timer-exempt: fallback; _stop_shimmer stops via handle
 
     def _stop_shimmer(self) -> None:
         if self._shimmer_timer is not None:
@@ -300,7 +300,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         delay = 3.0 if self.empty_reason in {"too_short", "no_slash_match"} else 1.5
         self._auto_close_delay = delay
         self._auto_close_started_at = time.monotonic()
-        self._auto_close_timer = self.set_timer(delay, self._fire_auto_dismiss)
+        self._auto_close_timer = self.set_timer(delay, self._fire_auto_dismiss)  # il-timer-exempt: stored in handle; one-shot that posts message
 
     def _fire_auto_dismiss(self) -> None:
         self._auto_close_timer = None

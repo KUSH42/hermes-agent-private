@@ -88,7 +88,7 @@ class _ContextItem(Static):
             except Exception:
                 logger.debug("ContextMenu: app.notify failed during action error report", exc_info=True)
         try:
-            self.app.query_one(ContextMenu).dismiss()
+            self.app.query_one(ContextMenu).dismiss_overlay()  # CMO4-13: call dismiss_overlay directly
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
@@ -203,7 +203,7 @@ class ContextMenu(ModalOverlayMixin, Widget):
                     self.app.notify(f"Action failed: {label}", severity="error", timeout=4)
                 except Exception:
                     logger.debug("ContextMenu: app.notify failed during execute_selected error report", exc_info=True)
-        self.dismiss()
+        self.dismiss_overlay()  # CMO4-13: call dismiss_overlay directly
 
     async def show(self, items: list[MenuItem], screen_x: int, screen_y: int) -> None:
         """Position and reveal the context menu with the given items.
@@ -281,11 +281,9 @@ class ContextMenu(ModalOverlayMixin, Widget):
             await self.mount(*new_widgets)
 
         # Abort again after second await.
+        # CMO4-6: consolidate on _show_token as the single flow-control gate;
+        # the --modal class check below is removed — token is the canonical guard.
         if self._show_token != my_token:
-            return
-        # CMO3-4: if a concurrent dismiss removed --modal while we were awaiting,
-        # do not re-introduce --visible — the user already dismissed.
-        if "--modal" not in self.classes:
             return
 
         self._selected_index = -1  # reset selection on each new show
@@ -339,17 +337,13 @@ class ContextMenu(ModalOverlayMixin, Widget):
             except Exception:
                 logger.debug("ContextMenu.dismiss_overlay: focus restore failed", exc_info=True)
 
-    def dismiss(self) -> None:
-        """Hide the context menu (idempotent). Delegates to dismiss_overlay."""
-        self.dismiss_overlay()
-
     def on_blur(self) -> None:
         """Dismiss when focus leaves the menu."""
-        self.dismiss()
+        self.dismiss_overlay()
 
     def on_key(self, event: Any) -> None:
         """Dismiss on Escape; consume so it doesn't propagate."""
         if event.key == "escape":
             event.stop()
-            self.dismiss()
+            self.dismiss_overlay()
 

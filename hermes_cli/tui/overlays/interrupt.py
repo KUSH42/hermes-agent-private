@@ -440,7 +440,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             and payload.kind in _COUNTDOWN_ALLOWED
         ):
             try:
-                self._countdown_timer = self.set_interval(
+                self._countdown_timer = self.set_interval(  # il-timer-exempt: stored in handle; stopped in _clear_countdown/_deactivate
                     1.0, self._tick_countdown
                 )
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
@@ -942,7 +942,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             return
         self.add_class("--flash-replace")
         try:
-            self.set_timer(0.3, lambda: self.remove_class("--flash-replace"))
+            self.set_timer(0.3, lambda: self.remove_class("--flash-replace"))  # il-timer-exempt: one-shot lambda; remove_class is idempotent
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             self.remove_class("--flash-replace")
 
@@ -1076,7 +1076,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                         self._confirm_destructive_timer.stop()
                     except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                         pass
-                self._confirm_destructive_timer = self.set_timer(
+                self._confirm_destructive_timer = self.set_timer(  # il-timer-exempt: stored in handle; stopped before re-arming
                     1.5, self._clear_destructive_confirm
                 )
                 # Show confirmation prompt in countdown strip

@@ -536,7 +536,7 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
         ov.show(cfg)
         if self._preview_timer is not None:
             self._preview_timer.stop()
-        self._preview_timer = self.set_timer(3.0, self._end_preview)
+        self._preview_timer = self.set_timer(3.0, self._end_preview)  # il-timer-exempt: stored in handle; stopped before re-arming
 
     def _end_preview(self) -> None:
         self._preview_timer = None
@@ -647,7 +647,7 @@ class _GalleryPreview(Widget):
 
     def on_mount(self) -> None:
         self._engine = None
-        self._preview_timer = self.set_interval(0.5, self._preview_tick)
+        self._preview_timer = self.set_interval(0.5, self._preview_tick)  # il-timer-exempt: stored in handle; stopped in on_unmount
 
 
 # ── AnimGalleryOverlay ────────────────────────────────────────────────────────
