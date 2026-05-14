@@ -258,7 +258,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if callable(resolver):
             resolver(AssistKind.NONE)
 
+    def _cancel_dym_timer(self) -> None:
+        """CMP-7: cancel pending did-you-mean hint timer."""
+        if self._dym_timer is not None:
+            self._dym_timer.stop()
+            self._dym_timer = None
+
     def on_unmount(self) -> None:
+        self._cancel_dym_timer()
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None

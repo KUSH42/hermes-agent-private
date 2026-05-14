@@ -124,9 +124,8 @@ class InputLegendBar(Static):
         except Exception:
             _log.debug("InputLegendBar markup parse failed for %r", markup, exc_info=True)
             self.update(markup)
-        for cls in ("--legend-bash", "--legend-rev-search", "--legend-completion",
-                    "--legend-ghost", "--legend-locked"):
-            self.remove_class(cls)
+        for key in self.LEGEND_ENTRIES.keys():
+            self.remove_class(f"--legend-{key.replace('_', '-')}")
         self.add_class(f"--legend-{mode.replace('_', '-')}")
         self.add_class("--visible")
 

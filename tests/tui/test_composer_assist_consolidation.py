@@ -239,19 +239,23 @@ class TestResolveAssist:
         src = _WIDGET_PY.read_text()
         tree = ast.parse(src)
 
+        # ILASSIST-1 allowlist: any helper that writes self.assist must appear here explicitly.
+        # Any future helper that writes self.assist must be added here explicitly.
+        _ASSIST_WRITE_ALLOWLIST = {"_resolve_assist", "_resolve_assist_to_none"}
+
         class AssistWriteVisitor(ast.NodeVisitor):
             def __init__(self):
                 self.violations = []
-                self._in_resolve = False
+                self._in_allowed = False
 
             def visit_FunctionDef(self, node):
-                old = self._in_resolve
-                self._in_resolve = (node.name == "_resolve_assist")
+                old = self._in_allowed
+                self._in_allowed = (node.name in _ASSIST_WRITE_ALLOWLIST)
                 self.generic_visit(node)
-                self._in_resolve = old
+                self._in_allowed = old
 
             def visit_Assign(self, node):
-                if not self._in_resolve:
+                if not self._in_allowed:
                     for t in node.targets:
                         if (isinstance(t, ast.Attribute) and t.attr == "assist"
                                 and isinstance(t.value, ast.Name) and t.value.id == "self"):
@@ -260,7 +264,7 @@ class TestResolveAssist:
 
         v = AssistWriteVisitor()
         v.visit(tree)
-        assert not v.violations, f"self.assist written outside _resolve_assist: {v.violations}"
+        assert not v.violations, f"self.assist written outside allowlist {_ASSIST_WRITE_ALLOWLIST}: {v.violations}"
 
     def test_resolve_assist_method_present(self):
         """_resolve_assist exists on HermesInput."""

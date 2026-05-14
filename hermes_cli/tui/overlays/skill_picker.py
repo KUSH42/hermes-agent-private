@@ -11,6 +11,7 @@ Esc cancels.
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 from textual import events
 from textual.app import ComposeResult
@@ -38,8 +39,9 @@ _SOURCE_LABELS: dict[str, str] = {
 class SkillPickerOverlay(ModalOverlayMixin, Widget):
     """Two-pane skill picker overlay.
 
-    Mount via ``app._open_skill_picker(seed_filter)``.
-    Trigger source is always ``"prefix"`` (typed $); chord trigger was removed.
+    Mount via ``app._open_skill_picker(seed_filter, trigger_source)``.
+    Valid trigger sources: ``"prefix"`` (user typed ``$`` at column 0) and
+    ``"banner"`` (startup banner skill-picker button).
     Prefix-triggered pickers are auto-dismissed when the input no longer
     matches ``_SKILL_RE``.
     """
@@ -110,11 +112,11 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
     def __init__(
         self,
         seed_filter: str = "",
-        trigger_source: str = "prefix",  # CMP-2: always "prefix"; parameter kept for call-site compat
+        trigger_source: Literal["prefix", "banner"] = "prefix",  # CMP-2: chord removed; valid: "prefix" | "banner"
     ) -> None:
         super().__init__()
         self._filter: str = seed_filter
-        self._trigger: str = "prefix"  # CMP-2: hard-constant; chord trigger removed
+        self._trigger: str = trigger_source  # CMP-2: chord trigger removed; "prefix" or "banner"
         self._candidates: list = []  # list[SkillCandidate]
         self._draft_before_dispatch: str | None = None  # CMO4-1: externalised stash
 

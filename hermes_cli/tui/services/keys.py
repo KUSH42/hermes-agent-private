@@ -102,24 +102,6 @@ class KeyDispatchService(AppService):
             event.prevent_default()
             return
 
-        # --- Alt+$ → open skill picker (agent mode only; suppressed in BASH mode) ---
-        # Use event.character == "$" for terminal-agnostic detection: the chord
-        # may be encoded as alt+4 (Shift implicit), alt+dollar_sign, or alt+$.
-        if getattr(event, "character", None) == "$" and key.startswith("alt+"):
-            from hermes_cli.tui.input._mode import InputMode
-            try:
-                from hermes_cli.tui.input.widget import HermesInput as _HI
-                inp = self.app.query_one(_HI)
-                if inp._mode is InputMode.BASH:
-                    # BASH mode: Alt+$ has no meaning; do NOT stop the event
-                    # so that Textual's Input widget can ignore it naturally.
-                    return
-            except (NoMatches, Exception):  # il-ex-1-exempt: swallow
-                pass
-            event.stop()  # swallow — $ must NOT land in the input buffer
-            self.app._open_skill_picker(seed_filter="", trigger_source="chord")
-            return
-
         # --- Alt+1–9 → switch parallel session by index ---
         if key.startswith("alt+") and key[4:].isdigit() and len(key) == 5:
             n = int(key[4:]) - 1
@@ -651,7 +633,7 @@ class KeyDispatchService(AppService):
         if isinstance(text, str) and text.startswith("$"):
             name = text.lstrip("$").split()[0].lower() if len(text) > 1 else ""
             if not name or name not in _get_known_skills():
-                self.app._flash_hint(f"Unknown skill: ${name}  (Alt+$ for picker)", 3.0)
+                self.app._flash_hint(f"Unknown skill: ${name}  (type $ to open picker)", 3.0)
                 return
 
         images = list(self.app.attached_images)

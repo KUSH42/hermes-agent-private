@@ -5216,3 +5216,27 @@ class TestILMotion1:
             "IL-motion-1: has_class('reduced-motion') outside exempt files:\n"
             + "\n".join(violations)
         )
+
+
+# ---------------------------------------------------------------------------
+# CMPDRIFT-11: Old history action names absent project-wide
+# ---------------------------------------------------------------------------
+
+class TestOldHistoryActionNames:
+    """AST sweep: action_history_prev_prompt / action_history_next_prompt must not exist."""
+
+    _OLD_NAMES = ("action_history_prev_prompt", "action_history_next_prompt")
+
+    def test_old_history_action_names_absent(self):
+        root = pathlib.Path(__file__).parents[2] / "hermes_cli"
+        violations: list[str] = []
+        for path in root.rglob("*.py"):
+            if "__pycache__" in path.parts:
+                continue
+            src = path.read_text(encoding="utf-8")
+            for name in self._OLD_NAMES:
+                if name in src:
+                    violations.append(f"{path}: contains '{name}'")
+        assert not violations, (
+            "CMPDRIFT-11: old history action names found:\n" + "\n".join(violations)
+        )

@@ -255,7 +255,7 @@ _tools_state = _ToolsScreenState()
 # ToolsScreen
 # ---------------------------------------------------------------------------
 
-class ToolsScreen(ModalOverlayMixin, Screen):
+class ToolsScreen(Screen):  # CMPDRIFT-8: dropped ModalOverlayMixin; Screen pushes to screen stack (Textual restores focus natively)
     """Full-screen /tools timeline overlay.  # il-glyph-exempt: pre-DSR literal
 
     Lifecycle: push_screen(ToolsScreen(snapshot)) → user navigates → pop_screen().
@@ -416,9 +416,8 @@ ToolsScreen > #prefix-legend.--hidden {
         self.app.pop_screen()
 
     async def on_mount(self) -> None:
-        # TB3-18: defensive super() call — ModalOverlayMixin.on_mount is sync, but
-        # guard against future async promotion to avoid a dropped coroutine.
-        result = super().on_mount()  # ModalOverlayMixin: capture caller, push_modal, add --modal
+        # CMPDRIFT-8: no ModalOverlayMixin.on_mount; Screen push/pop handled by Textual natively.
+        result = super().on_mount()
         if asyncio.iscoroutine(result):
             await result
         self._term_w = self.app.size.width
@@ -451,7 +450,7 @@ ToolsScreen > #prefix-legend.--hidden {
         if self._refresh_timer is not None:
             self._refresh_timer.stop()
             self._refresh_timer = None
-        super().on_unmount()  # MOD-H1: pop_modal + --modal removal + focus restore
+        super().on_unmount()  # CMPDRIFT-8: chains to Screen.on_unmount; Textual restores focus natively
 
     def on_resize(self, event: "events.Resize") -> None:
         w = event.size.width
