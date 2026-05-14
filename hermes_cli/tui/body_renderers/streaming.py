@@ -467,7 +467,12 @@ def _render_web_search_results(
         if title:
             t.append(f"{title}\n", style="bold")
         if url:
-            t.append(f"  {url}\n", style="cyan link " + url if url.startswith("http") else "cyan")
+            if url.startswith("http"):
+                from rich.style import Style  # noqa: PLC0415
+                link_style = Style(color="cyan", link=url)
+                t.append(f"  {url}\n", style=link_style)
+            else:
+                t.append(f"  {url}\n", style="cyan")
         if desc:
             if len(desc) > 120:
                 dropped = len(desc) - 117
@@ -530,7 +535,10 @@ class StreamingSearchRenderer(BodyRenderer):
         _app_size = getattr(getattr(self, "_app", None), "size", None)
         if _app_size is not None:
             _w = _app_size.width
-            if len(raw_t.plain) > 2 * _w:
+            # STR3-9: cell-aware threshold. Truncate only when the line would scroll past
+            # two visual rows of wrap; below that the renderer's wrap handles it.
+            from rich.cells import cell_len  # noqa: PLC0415
+            if cell_len(raw_t.plain) > 2 * _w:
                 raw_t = raw_t.copy()
                 raw_t.truncate(_w, overflow="ellipsis")
         lines.append(raw_t)

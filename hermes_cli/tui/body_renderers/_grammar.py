@@ -163,17 +163,20 @@ class SkinColors:
             return cls.default()
         d = cls.default()
 
-        _hex_re = __import__("re").compile(r"^#[0-9a-fA-F]{6}$")
+        _hex_re = __import__("re").compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
         _NON_HEX_KEYS = {"syntax-theme", "syntax-scheme"}
 
         def _get(key: str, fallback: str) -> str:
             v = css_vars.get(key, "").strip()
             if not v:
                 return fallback
-            # Non-hex string keys (syntax-theme, syntax-scheme) bypass hex validation.
             if key in _NON_HEX_KEYS or fallback == "ansi_dark":
                 return v
-            return v if _hex_re.match(v) else fallback
+            if _hex_re.match(v):
+                return v
+            # STR3-8: surface silent fallback so skin-author typos are debuggable.
+            _log.debug("SkinColors: rejected non-hex value for %s: %r", key, v)
+            return fallback
 
         accent = _get("primary", d.accent)
         # SC-4: gutter fallback chain: tool-header-gutter-color → accent-interactive → hex default

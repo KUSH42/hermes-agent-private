@@ -309,7 +309,10 @@ class TestSTR25SurrogatePairs:
 
 class TestSTR213CommitToLogRing:
     def test_commit_to_log_updates_ring_for_long_plain(self):
-        """_commit_to_log must append to _dup_body_ring for plain >= _DUP_BODY_MIN_LEN."""
+        """STR3-1: _commit_to_log no longer appends to _dup_body_ring directly.
+        The canonical append is in _guard_cumulative_prefix (prose path) and
+        _commit_to_log_inline. Direct call to _commit_to_log must NOT append.
+        """
         from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
         from rich.text import Text
 
@@ -317,7 +320,8 @@ class TestSTR213CommitToLogRing:
         long_plain = "a" * _DUP_BODY_MIN_LEN
         rt = Text(long_plain)
         engine._commit_to_log(rt, long_plain)
-        assert len(engine._dup_body_ring) == 1
+        # STR3-1: ring is NOT updated by _commit_to_log directly
+        assert len(engine._dup_body_ring) == 0
 
     def test_commit_to_log_no_ring_update_for_short_plain(self):
         """_commit_to_log must NOT update ring for short plain."""
@@ -331,28 +335,18 @@ class TestSTR213CommitToLogRing:
         assert len(engine._dup_body_ring) == 0
 
     def test_ring_parity_between_commit_and_inline(self):
-        """_commit_to_log and _commit_to_log_inline must both update _dup_body_ring."""
+        """STR3-1: _commit_to_log_inline must still update _dup_body_ring (unlike _commit_to_log)."""
         from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
         from rich.text import Text
 
         engine = _make_engine()
         long_plain = "b" * _DUP_BODY_MIN_LEN
 
-        # via primary commit
-        engine._commit_to_log(Text(long_plain), long_plain)
-        primary_ring_len = len(engine._dup_body_ring)
-
-        # reset
-        engine._dup_body_ring.clear()
-        engine._log_plains.clear()
-        engine._log_texts.clear()
-        engine._logical_index = 0
-
-        # via inline commit
+        # _commit_to_log_inline appends; _commit_to_log does NOT (STR3-1)
         engine._commit_to_log_inline([], Text(long_plain), long_plain)
         inline_ring_len = len(engine._dup_body_ring)
 
-        assert primary_ring_len == inline_ring_len == 1
+        assert inline_ring_len == 1
 
 
 # ---------------------------------------------------------------------------

@@ -134,6 +134,10 @@ def _microcopy_text(
         t.append(frag, style=style)
     if stall is not None:
         t.append_text(stall)
+    elif elapsed_s >= 1.0:
+        # STR3-5: pin elapsed-suffix contract for non-AGENT categories.
+        t.append(f" {_SEP} ", style=_SEP_STYLE)
+        t.append(f"{int(elapsed_s)}s", style=_ELAPSED_STYLE)
     return t
 
 
