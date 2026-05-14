@@ -107,14 +107,25 @@ def _base_row(
     }
 
 
+_DIR_ENSURED: bool = False
+
+
 def _append(row: dict) -> None:
+    global _DIR_ENSURED
     path = _LOG_PATH
+    if not _DIR_ENSURED:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            _DIR_ENSURED = True
+        except Exception:
+            _log.exception("TB3-16: keystroke_log mkdir failed")
+            return
     try:
         _rotate_if_needed(path)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row) + "\n")
     except Exception:
-        _log.warning("keystroke_log: write failed", exc_info=True)
+        _log.exception("keystroke_log: write failed")
 
 
 def record(

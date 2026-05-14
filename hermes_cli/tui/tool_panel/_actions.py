@@ -418,6 +418,21 @@ class _ToolPanelActionsMixin:
         self.app.theming.copy_text_with_hint("\n".join(urls))  # type: ignore[attr-defined]
         self._flash_header(f"copied URLs ({len(urls)})")
 
+    def action_copy_json(self) -> None:
+        """TB3-4: copy the raw JSON payload for MCP results."""
+        rs = self._result_summary_v4  # type: ignore[attr-defined]
+        if rs is None:
+            return
+        payload: str | None = None
+        for action in (rs.actions or ()):
+            if action.kind == "copy_json" and action.payload:
+                payload = action.payload
+                break
+        if not payload:
+            return
+        self.app.theming.copy_text_with_hint(payload)  # type: ignore[attr-defined]
+        self._flash_header("JSON copied")
+
     def action_copy_full_path(self) -> None:
         header = getattr(self._block, "_header", None)  # type: ignore[attr-defined]
         if header is None:
@@ -893,6 +908,65 @@ class _ToolPanelActionsMixin:
         except Exception:  # il-ex-1-exempt: renderer swap failure; block stays with current renderer
             _log.debug("force_renderer swap failed for kind=%r", kind, exc_info=True)
 
+    def action_density_cycle(self) -> None:
+        """DC-1: advance one step forward in the density cycle (D key)."""
+        self._do_density_step(+1)
+
+    def action_density_cycle_reverse(self) -> None:
+        """DC-2: retreat one step backward in the density cycle (shift+D key)."""
+        self._do_density_step(-1)
+
+    def _do_density_step(self, direction: int) -> None:
+        """Shared impl for density_cycle / density_cycle_reverse.
+
+        Computes the next legal tier, writes it to the body pane, and updates
+        the view-state axis so the resolver reflects the user override.
+        """
+        from hermes_cli.tui.tool_panel.density import DensityTier
+        view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
+        current = view.density if view is not None else DensityTier.DEFAULT
+        body_lines = self._body_line_count() if hasattr(self, "_body_line_count") else 0  # type: ignore[attr-defined]
+        new_tier = _next_legal_tier_static(current, direction, body_lines)
+        if new_tier == current:
+            return  # no legal step available
+        body_pane = getattr(self, "_body_pane", None)  # type: ignore[attr-defined]
+        if body_pane is not None and not getattr(body_pane, "_err_body_locked", False):
+            try:
+                body_pane.apply_density(new_tier)
+            except Exception:  # il-ex-1-exempt: density apply failure; body stays at current tier
+                _log.debug("action density cycle apply_density failed", exc_info=True)
+
+    def action_edit_args(self) -> None:
+        """ER-5: populate composer with failed tool args so user can fix and retry."""
+        rs = self._result_summary_v4  # type: ignore[attr-defined]
+        payload: str | None = None
+        if rs is not None:
+            for action in (rs.actions or ()):
+                if action.kind == "edit_args" and action.payload:
+                    payload = action.payload
+                    break
+        if not payload:
+            # Fallback: JSON-serialise the tool's input args for the user to edit.
+            import json
+            tool_args = getattr(self, "_tool_args", None) or {}  # type: ignore[attr-defined]
+            payload = json.dumps(tool_args, indent=2) if tool_args else None
+        if not payload:
+            return
+        try:
+            from hermes_cli.tui.input.widget import HermesInput
+            inp = self.app.query_one(HermesInput)  # type: ignore[attr-defined]
+            existing = inp.text.strip() if hasattr(inp, "text") else ""
+            if existing:
+                try:
+                    inp._save_to_history(existing)
+                except Exception:  # il-ex-1-exempt: history save failure is safe to skip
+                    pass
+            inp.value = payload
+            inp.focus()
+            self._flash_header("edit args")
+        except Exception:  # il-ex-1-exempt: best-effort; failure surfaced via flash header
+            self._flash_header("edit unavailable")
+
     def on_tool_header_clicked(self, event: "object") -> None:
         getattr(event, "stop", lambda: None)()
         self.collapsed = not self.collapsed  # type: ignore[attr-defined]
@@ -905,9 +979,11 @@ class _ToolPanelActionsMixin:
 class _ToolPanelKindMixin:
     """TB-H2: action_cycle_kind / action_kind_revert for ToolPanel.
 
-    Owns the `t` / `T` binding resolution for post-streaming phases.
-    During STREAMING, the block-level _do_cycle_kind handles the mutation;
-    ToolPanel gets focus only after the block is done.
+    Owns the `t` / `T` binding resolution for post-streaming phases
+    (COMPLETING / DONE / ERROR / CANCELLED).
+    TB3-3: During STREAMING, StreamingToolBlock.action_cycle_kind intercepts
+    the binding directly (Textual walks block before panel in bubble order),
+    so the panel handler never fires during live streaming.
     """
 
     # Debounce timestamp — reset to 0.0 in tests to bypass the 150ms window.

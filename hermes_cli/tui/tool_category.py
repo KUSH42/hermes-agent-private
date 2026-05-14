@@ -540,7 +540,7 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="think",              category=_AGENT,  primary_arg="thought",     primary_result="done",    streaming=False),
     ToolSpec(name="plan",               category=_AGENT,  primary_arg="description", primary_result="done",    streaming=False),
     ToolSpec(name="delegate",           category=_AGENT,  primary_arg="task",        primary_result="done",    streaming=False),
-    ToolSpec(name="skill",              category=_AGENT,  primary_arg="name",        primary_result="done",    streaming=False),
+    # TB3-10: duplicate "skill" entry removed (was at this position).
     ToolSpec(name="vision",             category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
     ToolSpec(name="vision_analyze",     category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
     ToolSpec(name="view_image",         category=_VISION, primary_arg="image_path",  primary_result="lines",   streaming=False),
@@ -555,6 +555,13 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="browser_get_images", category=_WEB, primary_arg=None,   primary_result="status", streaming=False, render_header=True),
     ToolSpec(name="browser_console",    category=_WEB, primary_arg=None,   primary_result="none",   streaming=False, render_header=True),
 ]
+
+
+_seed_names = [s.name for s in _SEED_SPECS]
+assert len(set(_seed_names)) == len(_seed_names), (
+    f"TB3-10: duplicate ToolSpec names in _SEED_SPECS: "
+    f"{[n for n in _seed_names if _seed_names.count(n) > 1]}"
+)
 
 
 def _install_seed_specs() -> None:

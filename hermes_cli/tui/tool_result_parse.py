@@ -744,7 +744,67 @@ def _parse_http_response(raw) -> tuple[int | None, str | None, int | None]:
     return code, reason, length
 
 
+def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
+    """TB3-15: parse browser_* tool results (JSON envelope, not HTTP wire format)."""
+    raw = _raw_str(ctx.complete.raw_result)
+    is_error = ctx.complete.is_error
+
+    if is_error:
+        return ResultSummaryV4(
+            primary="✗ error", exit_code=None, chips=(),
+            stderr_tail=_last_n_chars_v4(raw),
+            actions=(_make_copy_err("", raw),),
+            artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
+        )
+
+    # Try to parse JSON envelope; fall back to raw text.
+    try:
+        data = json.loads(raw) if raw.strip().startswith("{") else {}
+    except Exception:
+        _log.debug("_browser_result_v4: JSON parse failed for %r", short, exc_info=True)
+        data = {}
+
+    url = str(data.get("url") or ctx.start.args.get("url") or "")
+    screenshot_path = str(data.get("screenshot_path") or data.get("image_path") or "")
+    primary = f"→ {url}" if url else f"✓ {short}"
+
+    artifacts: list[Artifact] = []
+    if url:
+        try:
+            from urllib.parse import urlparse as _urlparse
+            host = _urlparse(url).hostname or url[:40]
+        except Exception:
+            host = url[:40]
+        artifacts.append(Artifact(label=host or url[:40], path_or_url=url, kind="url"))
+    if screenshot_path:
+        artifacts.append(Artifact(label="screenshot", path_or_url=screenshot_path, kind="image"))
+
+    actions: list[Action] = []
+    if artifacts:
+        actions.append(_make_action("open first", "o", "open_first"))
+    actions.append(_make_copy_body(raw))
+
+    return ResultSummaryV4(
+        primary=primary, exit_code=None, chips=(),
+        stderr_tail="", actions=tuple(actions),
+        artifacts=tuple(artifacts), is_error=False,
+    )
+
+
 def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+    # TB3-15: dispatch browser_* tools to dedicated parser (not HTTP wire-format path).
+    tool_name = ctx.spec.name if ctx.spec is not None else ""
+    # Canonicalise MCP names (mcp__browser__browser_click → browser_click).
+    if "__" in tool_name:
+        try:
+            short = _parse_mcp_name(tool_name).tool_short
+        except Exception:
+            short = tool_name
+    else:
+        short = tool_name
+    if short.startswith("browser_"):
+        return _browser_result_v4(ctx, short)
+
     raw = ctx.complete.raw_result
     is_error = ctx.complete.is_error
     error_kind = ctx.complete.error_kind
@@ -1122,6 +1182,7 @@ def _get_v4_parsers() -> dict:
             "file":    file_result_v4,
             "shell":   shell_result_v4,
             "code":    code_result_v4,
+            "vision":  code_result_v4,   # TB3-11: alias — MEDIA: line extraction works via code parser
             "search":  search_result_v4,
             "web":     web_result_v4,
             "agent":   agent_result_v4,
@@ -1133,6 +1194,10 @@ def _get_v4_parsers() -> dict:
 
 def parse(ctx: ParseContext) -> ResultSummaryV4:
     """Dispatch to the correct v4 parser based on spec.category."""
+    # TB3-17: strip truncation hint from raw_result before any per-category parser sees it.
+    if ctx.complete is not None and ctx.complete.raw_result:
+        cleaned, _ = _strip_truncation_hint(_raw_str(ctx.complete.raw_result))
+        ctx = dataclasses.replace(ctx, complete=dataclasses.replace(ctx.complete, raw_result=cleaned))
     try:
         cat = ctx.spec.category.value
     except Exception:

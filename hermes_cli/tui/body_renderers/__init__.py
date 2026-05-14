@@ -34,6 +34,9 @@ class RendererKind(str, Enum):
     DIFF  = "diff"
     CODE  = "code"
     PLAIN = "plain"
+    JSON  = "json"   # TB3-13: expanded to avoid collapse of structured kinds
+    TABLE = "table"  # TB3-13
+    LOG   = "log"    # TB3-13
 
 
 # ARC2-3: public re-exports from internal modules for cross-package imports

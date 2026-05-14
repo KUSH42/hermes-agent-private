@@ -61,8 +61,8 @@ _FILE_READ_TOOLS  = frozenset({"read_file", "view"})
 
 # PG-3: heuristic regex for streaming error lines (advisory; overwritten at terminal)
 _STREAMING_ERR_RE = re.compile(
-    r"^(Error|error|Traceback \(most recent call last\)|FATAL|Exception)[:( ]"
-)
+    r"(?:^|\W)(Error|error|Traceback|FATAL|Exception)(?:\W|:|$)"
+)  # TB3-20: re.search()-based; use search() not match() at call site
 
 
 # ---------------------------------------------------------------------------
@@ -646,7 +646,7 @@ class ToolGroup(Widget):
     ) -> None:
         """PG-3: update streaming error count per line."""
         event.stop()
-        if _STREAMING_ERR_RE.match(event.line):
+        if _STREAMING_ERR_RE.search(event.line):  # TB3-20: search not match (handles prefixed lines)
             block = event.control
             current = getattr(block, "_line_err_count", 0)
             try:

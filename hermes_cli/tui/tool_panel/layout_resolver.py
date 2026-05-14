@@ -333,6 +333,7 @@ class ToolBlockLayoutResolver:
             if hero_min_width is not None
             else _read_hero_min_width_config()
         )
+        self._last_decision: "LayoutDecision | None" = None  # TB3-5: track last for reason-aware notify
 
     @property
     def tier(self) -> DensityTier:
@@ -348,10 +349,20 @@ class ToolBlockLayoutResolver:
     def resolve(self, inputs: LayoutInputs) -> DensityTier:
         """Backward-compat path used by callers that only need the tier."""
         decision = self.resolve_full(inputs)
-        if decision.tier != self._tier:
+        last = self._last_decision  # TB3-5: compare (tier, reason) not just tier
+        changed = (
+            last is None
+            or last.tier != decision.tier
+            or last.reason != decision.reason
+        )
+        if changed:
             self._tier = decision.tier
+            self._last_decision = decision
             for fn in self._listeners:
-                fn(decision)
+                try:
+                    fn(decision)
+                except Exception:
+                    _log.exception("layout_resolver listener raised")
         return decision.tier
 
     def resolve_full(self, inputs: LayoutInputs) -> LayoutDecision:

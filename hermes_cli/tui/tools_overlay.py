@@ -411,11 +411,15 @@ ToolsScreen > #prefix-legend.--hidden {
         self.app.pop_screen()
 
     async def on_mount(self) -> None:
-        super().on_mount()  # ModalOverlayMixin: capture caller, push_modal, add --modal
+        # TB3-18: defensive super() call — ModalOverlayMixin.on_mount is sync, but
+        # guard against future async promotion to avoid a dropped coroutine.
+        result = super().on_mount()  # ModalOverlayMixin: capture caller, push_modal, add --modal
+        if asyncio.iscoroutine(result):
+            await result
         self._term_w = self.app.size.width
         if self._term_w < 60:
             self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)
-            self.dismiss_overlay()
+            self.call_after_refresh(self.dismiss_overlay)  # defer dismiss past mount
             return
         self.query_one("#filter-input", Input).display = False
         self._stale_timer = self.set_interval(1.0, self._update_staleness_pip)
