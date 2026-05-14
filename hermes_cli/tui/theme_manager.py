@@ -468,7 +468,6 @@ class ThemeManager:
         self._component_vars: dict[str, str] = _defaults_as_strs()
         # Hot-reload tracking
         self._source_path: Path | None = None
-        self._source_mtime: float = 0.0
         self._source_mtime_ns: int = 0
         self._source_digest: bytes = b""
         self._watcher_thread: threading.Thread | None = None
@@ -525,7 +524,9 @@ class ThemeManager:
                     raise
                 except Exception:
                     _log.debug(
-                        "[THEME] skin_overrides apply failed — overrides discarded",
+                        "[THEME] skin_overrides apply failed — overrides discarded "
+                        "(override keys=%s)",
+                        sorted(overrides.keys()) if isinstance(overrides, dict) else "<not-dict>",
                         exc_info=True,
                     )
                 return True
@@ -577,7 +578,16 @@ class ThemeManager:
         # Emergency: bypass YAML entirely; merge skin_overrides onto defaults
         try:
             from hermes_cli.config import read_skin_overrides
-            self._apply_overrides(read_skin_overrides())
+            overrides = read_skin_overrides()
+            try:
+                self._apply_overrides(overrides)
+            except Exception:
+                _log.debug(
+                    "[THEME] skin_overrides apply failed in emergency fallback — overrides discarded "
+                    "(override keys=%s)",
+                    sorted(overrides.keys()) if isinstance(overrides, dict) else "<not-dict>",
+                    exc_info=True,
+                )
         except Exception:  # il-ex-1-exempt: skin_overrides unavailable during emergency fallback — use bare defaults
             pass
         print("SKIN_EMERGENCY_FALLBACK: using COMPONENT_VAR_DEFAULTS only", file=sys.stderr)
@@ -642,10 +652,8 @@ class ThemeManager:
             self._css_vars = dict(payload.css_vars)
             self._component_vars = updated_component
             self._swap_source(skin_path)
-            self._source_mtime = skin_path.stat().st_mtime
         else:
             self._swap_source(None)
-            self._source_mtime = 0.0
 
         self.apply()
         return True
@@ -784,7 +792,6 @@ class ThemeManager:
         updated_component.update(component_vars)
         self._css_vars = css_vars
         self._component_vars = updated_component
-        self._source_mtime = path.stat().st_mtime
         log(f"[THEME] hot-reload triggered: {path}")
         self.apply()
         from hermes_cli.tui import animation as _animation
@@ -849,4 +856,12 @@ class ThemeManager:
         self._css_vars = css_vars
         self._component_vars = updated_component
         self._swap_source(path)
-        self._source_mtime = path.stat().st_mtime
+        # SKN3-3: _swap_source zeroes _source_mtime_ns and _source_digest; write
+        # them back from the post-load stat so the watcher's next tick sees an
+        # unchanged fingerprint and skips a redundant reload + refresh_css.
+        try:
+            import hashlib as _hashlib
+            self._source_mtime_ns = path.stat().st_mtime_ns
+            self._source_digest = _hashlib.sha256(path.read_bytes()).digest()
+        except OSError:  # il-ex-1-exempt: stat race — leave at 0, watcher will retry
+            self._source_mtime_ns = 0

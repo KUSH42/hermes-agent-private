@@ -23,7 +23,9 @@ def _spec(category: ToolCategory, primary_result: str = "none", provenance: str 
 
 
 def _state(**kwargs) -> StreamingState:
-    defaults = dict(lines_received=0, bytes_received=0, elapsed_s=1.0)
+    # STR3-5: default elapsed_s=0.0 so existing segment-content tests are unaffected
+    # by the new elapsed suffix (which fires only when elapsed_s >= 1.0).
+    defaults = dict(lines_received=0, bytes_received=0, elapsed_s=0.0)
     defaults.update(kwargs)
     return StreamingState(**defaults)
 

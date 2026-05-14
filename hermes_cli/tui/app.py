@@ -173,6 +173,7 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
 
 logger = logging.getLogger(__name__)
+_log = logger  # SVC3-1: alias so _log.<method> sites in this module don't NameError
 
 import os as _os_mod
 
@@ -584,6 +585,8 @@ class HermesApp(App):
         self._resize_timer: "object | None" = None  # textual Timer
         # THR2-14: app-level timer registry — on_unmount stops all entries
         self._app_timers: "list[object]" = []
+        # SVC3-4: unmount guard — set True in on_unmount; SessionIndex.write() checks this
+        self._unmounting: bool = False
         # Panel-ready gate: cli.py waits on this Event before starting chat() so
         # streaming only begins after the new MessagePanel and its engine are
         # mounted.  Eliminates the multi-line-chunk race where lines arrive on the
@@ -715,8 +718,17 @@ class HermesApp(App):
             logger.warning("dismiss_top_modal: dismiss_overlay raised for %r — forcing pop_modal", top, exc_info=True)
             try:
                 self.pop_modal(top)  # WID2-18: fallback clear so stale entry is removed
-            except Exception:  # il-ex-1-exempt: pop_modal also failed; stack may be inconsistent
-                logger.warning("dismiss_top_modal: pop_modal fallback also failed for %r", top, exc_info=True)
+            except Exception:  # il-ex-1-exempt: pop also failed; stack may be inconsistent
+                logger.warning(
+                    "dismiss_top_modal: pop_modal fallback also failed for %r", top,
+                    exc_info=True,
+                )
+            # CMO3-7: best-effort focus restoration after a botched dismiss.
+            try:
+                from hermes_cli.tui.input.widget import HermesInput
+                self.query_one(HermesInput).focus()
+            except Exception:  # il-ex-1-exempt: HermesInput unmounted; user must click composer
+                logger.debug("dismiss_top_modal: HermesInput refocus failed", exc_info=True)
             return False
         return True
 
@@ -752,11 +764,19 @@ class HermesApp(App):
         """
         from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
         try:
-            # Block if a different modal is covering the screen.
-            top = self.top_modal()
-            if top is not None and not isinstance(top, SkillPickerOverlay):
+            # CMO3-1: ignore non-focus-capturing entries (MinSizeBackdrop, WorkspaceOverlay)
+            # when deciding whether the picker is blocked.
+            from hermes_cli.tui.overlays.reference import WorkspaceOverlay
+            from hermes_cli.tui.min_size_overlay import MinSizeBackdrop
+            _NON_BLOCKING = (WorkspaceOverlay, MinSizeBackdrop)
+            for entry in reversed(self._modal_stack):
+                if isinstance(entry, _NON_BLOCKING):
+                    continue
+                if isinstance(entry, SkillPickerOverlay):
+                    # idempotent reuse path falls through to the query below
+                    break
                 logger.debug(
-                    "_open_skill_picker: blocked — non-picker modal at top: %r", top
+                    "_open_skill_picker: blocked — focus-capturing modal at top: %r", entry
                 )
                 return False
             results = self.query(SkillPickerOverlay)
@@ -1130,13 +1150,13 @@ class HermesApp(App):
                     _h.stop()
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     pass
-        # THR2-14: sweep any timers registered via _app_timers
-        for _h in getattr(self, "_app_timers", []):
+        # THR2-14 / SVC3-3: sweep any timers registered via _track_timer
+        while self._app_timers:
+            _h = self._app_timers.pop()
             try:
                 _h.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-swallow: timer already stopped or app loop gone
                 pass
-        self._app_timers = []
         # Safety-net: stop any lingering media players
         try:
             from hermes_cli.tui.widgets import InlineMediaWidget as _IMW
@@ -1237,9 +1257,48 @@ class HermesApp(App):
                 is_git_repo = False
             tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
             poller = GitPoller(root, is_git_repo=is_git_repo)
-            self.call_from_thread(self._set_workspace_tracker, tracker, poller)
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _scft(self, self._set_workspace_tracker, tracker, poller)
         except Exception:
-            logger.exception("workspace tracker worker crashed")
+            _log.warning(
+                "_init_workspace_tracker: tracker construction failed; falling back to non-git mode",
+                exc_info=True,
+            )
+            try:
+                import os as _os
+                from pathlib import Path as _Path
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft2
+                root = _os.getcwd()
+                fallback = WorkspaceTracker(root, is_git_repo=False)
+                _scft2(self, self._set_workspace_tracker, fallback, GitPoller(root, is_git_repo=False))
+                _scft2(self, self._flash_hint, "workspace tracker disabled (non-git mode)", 3.0)
+            except Exception:
+                _log.exception("_init_workspace_tracker: fallback construction also failed")
+
+    def _inc_active_media(self) -> None:
+        """Increment _active_media_count (SVC3-17). Must only be called from the event loop."""
+        assert threading.current_thread() is threading.main_thread(), (
+            "_active_media_count must only be mutated on the event loop thread"
+        )
+        self._active_media_count += 1
+
+    def _dec_active_media(self) -> None:
+        """Decrement _active_media_count (SVC3-17). Must only be called from the event loop."""
+        assert threading.current_thread() is threading.main_thread(), (
+            "_active_media_count must only be mutated on the event loop thread"
+        )
+        self._active_media_count = max(0, self._active_media_count - 1)
+
+    def _track_timer(self, delay: float, callback: object, *, name: "str | None" = None) -> object:
+        """Schedule a timer AND register it for unmount sweep (SVC3-3).
+
+        Canonical entry point for any timer owned by app-level state or by a
+        service that does not have its own teardown discipline. Returns the
+        Timer handle for callers that need to cancel it early.
+        """
+        timer = self.set_timer(delay, callback, name=name)
+        self._app_timers.append(timer)
+        return timer
 
     def _set_workspace_tracker(self, tracker: WorkspaceTracker, poller: GitPoller) -> None:
         self._workspace_tracker = tracker
@@ -1312,8 +1371,9 @@ class HermesApp(App):
             if tracker is None:
                 return
             warning = analyze_complexity(path)
-            self.call_from_thread(tracker.set_complexity, path, warning)
-            self.call_from_thread(self._refresh_workspace_overlay)
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _scft(self, tracker.set_complexity, path, warning)
+            _scft(self, self._refresh_workspace_overlay)
         except Exception:
             logger.exception("complexity analysis worker crashed")
 

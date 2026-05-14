@@ -39,8 +39,10 @@ def _osc8_supported() -> bool:
 
     Checks (in priority order):
     1. HERMES_OSC8 env var override ("1" = force on, "0" = force off).
-    2. TERM_PROGRAM / VTE_VERSION / COLORTERM heuristics for known-good terminals.
-    3. Falls back to False (safe default — plain text is always legible).
+    2. TMUX detection — disabled by default in tmux (allow-passthrough has no
+       reliable probe); pass HERMES_OSC8=1 to force-enable with passthrough.
+    3. TERM_PROGRAM / VTE_VERSION / COLORTERM heuristics for known-good terminals.
+    4. Falls back to False (safe default — plain text is always legible).
 
     Note: There is no reliable runtime probe for OSC 8 without controlling the
     terminal output pipeline (unlike OSC 52 which has a read-back mechanism).
@@ -49,6 +51,11 @@ def _osc8_supported() -> bool:
     if override == "1":
         return True
     if override == "0":
+        return False
+
+    # SVC3-9: disable by default inside tmux — passthrough needs allow-passthrough
+    # which has no reliable runtime probe; user can override with HERMES_OSC8=1.
+    if os.environ.get("TMUX"):
         return False
 
     # Known-good terminal programs
@@ -110,4 +117,10 @@ def inject_osc8(text: str, *, _enabled: bool | None = None) -> str:
 
     text = _URL_RE.sub(_url_replace, text)
     text = _PATH_RE.sub(_path_replace, text)
+    # SVC3-9: when running inside tmux with HERMES_OSC8=1 override, wrap in
+    # tmux DCS passthrough so the outer terminal receives the OSC 8 sequences.
+    if os.environ.get("TMUX") and os.environ.get("HERMES_OSC8") == "1":
+        text = text.replace("\033]8;", "\033Ptmux;\033\033]8;").replace(
+            "\033\\", "\033\\\033\\"
+        )
     return text

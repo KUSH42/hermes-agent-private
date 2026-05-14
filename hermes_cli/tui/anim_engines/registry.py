@@ -6,8 +6,12 @@ only the metadata and phase-routing tables that don't need engine classes.
 """
 from __future__ import annotations
 
+# SKN3-7: _RAW_ENGINE_META keeps all entries (incl. sdf_morph) for documentation
+# / metadata callers that need the full set.  ENGINE_META is the filtered view —
+# only keys present in ENGINES — so anim_orchestrator.pick_carousel_candidate
+# doesn't need the `k != "sdf_morph"` defensive guard.
 # Written once at module load; never mutated at runtime.
-ENGINE_META: dict[str, dict] = {
+_RAW_ENGINE_META: dict[str, dict] = {
     # Classic
     "dna":               {"category": "Classic",      "desc": "DNA double helix with phosphate rungs"},
     "rotating":          {"category": "Classic",      "desc": "3D helix projection, continuously rotating"},
@@ -42,6 +46,14 @@ ENGINE_META: dict[str, dict] = {
     # Premium (sdf_morph handled via _get_sdf_engine)
     "sdf_morph":         {"category": "Premium",      "desc": "Typographic SDF letter morphing ✦"},
 }
+
+
+def _filter_engine_meta() -> dict[str, dict]:
+    from hermes_cli.tui.anim_engines import ENGINES
+    return {k: v for k, v in _RAW_ENGINE_META.items() if k in ENGINES}
+
+
+ENGINE_META: dict[str, dict] = _filter_engine_meta()
 
 # Phase-to-category routing for the phase-aware carousel.
 PHASE_CATEGORIES: dict[str, list[str]] = {

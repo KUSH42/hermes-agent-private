@@ -314,19 +314,12 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         if event.input.id == "picker-filter":
             self._dispatch_selected()
 
-    def dismiss(self) -> None:
-        """Tear down via on_unmount; mixin handles pop_modal + focus restore."""
-        try:
-            self.remove()
-        except Exception:
-            _log.debug("SkillPickerOverlay.dismiss: remove() failed", exc_info=True)
-
     def _dispatch_selected(self) -> None:
         """Enter: submit $name and close."""
         candidate = self._selected_candidate()
         if candidate is None:
             return
-        self.dismiss()  # calls dismiss_overlay() per existing delegation
+        self.dismiss_overlay()  # CMO3-16: use single teardown verb
         try:
             from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = self.app.query_one(_HI)
@@ -345,7 +338,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         candidate = self._selected_candidate()
         if candidate is None:
             return
-        self.dismiss()
+        self.dismiss_overlay()  # CMO3-16: use single teardown verb
         try:
             from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = self.app.query_one(_HI)

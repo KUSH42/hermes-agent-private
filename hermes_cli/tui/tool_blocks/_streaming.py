@@ -71,6 +71,9 @@ def _ensure_renderer_kind_map() -> None:
             _RK.DIFF:  _ResK.DIFF,
             _RK.CODE:  _ResK.CODE,
             _RK.PLAIN: _ResK.TEXT,
+            _RK.JSON:  _ResK.JSON,   # TB3-13: expanded mapping
+            _RK.TABLE: _ResK.TABLE,  # TB3-13
+            _RK.LOG:   _ResK.LOG,    # TB3-13
         }
 
 
@@ -236,6 +239,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         yield self._tail
 
     def on_mount(self) -> None:
+        self._is_unmounted = False  # TB3-1: clear unmount sentinel so density-cycle remounts re-arm timers.
         self._header._has_affordances = False
         self._stream_started_at = time.monotonic()
         self._last_line_time = self._stream_started_at
@@ -342,11 +346,14 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             self._last_http_status = m.group(1).strip()
         if self._flush_slow:
             self._flush_slow = False
-            if self._render_timer is not None:
+            if not self._is_unmounted:  # PERF-4: don't resurrect timer after unmount
+                self._render_timer = self._replace_timer(  # TB3-19: deregister old entry
+                    self._render_timer,
+                    self.set_interval(1 / 60, self._flush_pending),
+                )
+            elif self._render_timer is not None:
                 self._render_timer.stop()
                 self._render_timer = None
-            if not self._is_unmounted:  # PERF-4: don't resurrect timer after unmount
-                self._render_timer = self._register_timer(self.set_interval(1 / 60, self._flush_pending))
         # PG-3: notify ToolGroup ancestor for live error-count tracking
         from hermes_cli.tui.tool_group import ToolGroup as _TG
         self.post_message(_TG.StreamingLineAppended(plain))
@@ -726,11 +733,14 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             now = time.monotonic()
             if now - self._last_line_time > 2.0:
                 self._flush_slow = True
-                if self._render_timer is not None:
+                if not self._is_unmounted:  # PERF-4: don't resurrect timer after unmount
+                    self._render_timer = self._replace_timer(  # TB3-19: deregister old entry
+                        self._render_timer,
+                        self.set_interval(1 / 10, self._flush_pending),
+                    )
+                elif self._render_timer is not None:
                     self._render_timer.stop()
                     self._render_timer = None
-                if not self._is_unmounted:  # PERF-4: don't resurrect timer after unmount
-                    self._render_timer = self._register_timer(self.set_interval(1 / 10, self._flush_pending))
 
         if not self._pending:
             return
@@ -1057,16 +1067,16 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 _output_raw = self.copy_content()
                 _tp_payload = _TP(
                     tool_name=self._tool_name,
-                    category=self._category,
-                    args=self._tool_input or {},
+                    category=panel._category,                  # TB3-2: read from panel, not self
+                    args=panel._tool_args or {},               # TB3-2: read from panel, not self
                     input_display=None,
                     output_raw=_output_raw,
-                    line_count=len(self._all_plain),
+                    line_count=panel._body_line_count(),       # TB3-2: read from panel, not self
                 )
                 _cls_result = view.kind if view.kind is not None else _EMPTY
                 panel._maybe_swap_renderer(_cls_result, _tp_payload)
             except Exception:
-                logger.debug("_do_cycle_kind: _maybe_swap_renderer failed", exc_info=True)
+                logger.exception("_do_cycle_kind: _maybe_swap_renderer failed")
 
         if getattr(self, "is_attached", False):
             self.post_message(KindOverrideChanged(
@@ -1092,14 +1102,15 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             # Build ad-hoc ToolPayload — copy of _actions.py:1175-1182 construction.
             # NOTE: do NOT use view.payload — that is the raw stderr fallback str
             # (services/tools.py:120), not a ToolPayload.
-            output_raw = self.copy_content()  # type: ignore[attr-defined]
+            # TB3-2: read category/args/line_count from panel, not self (block lacks them).
+            output_raw = self.copy_content()
             payload = ToolPayload(
-                tool_name=self._tool_name,                  # type: ignore[attr-defined]
-                category=self._category,                    # type: ignore[attr-defined]
-                args=self._tool_args or {},                 # type: ignore[attr-defined]
+                tool_name=self._tool_name,
+                category=panel._category,
+                args=panel._tool_args or {},
                 input_display=None,
                 output_raw=output_raw,
-                line_count=self._body_line_count(),         # type: ignore[attr-defined]
+                line_count=panel._body_line_count(),
             )
 
             renderer_cls = pick_renderer(
@@ -1117,6 +1128,35 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         except Exception:
             logger.debug("_auto_renderer_kind failed", exc_info=True)
         return RendererKind.PLAIN
+
+    def action_cycle_kind(self) -> None:
+        """TB3-3: Textual-resolved alias for the `t` binding (see BINDINGS).
+
+        Handles STREAMING phase; post-streaming phases bubble to _ToolPanelKindMixin.
+        """
+        self._do_cycle_kind()
+
+    def action_kind_revert(self) -> None:
+        """TB3-3: Textual-resolved alias for the `T` binding.
+
+        Clears the widget-local kind override and updates view state.
+        """
+        self._do_kind_revert()
+
+    def _do_kind_revert(self) -> None:
+        """Clear the kind override and notify via view state."""
+        self._kind_override = None
+        panel = getattr(self, "parent", None)
+        panel = getattr(panel, "parent", None) if panel is not None else None
+        view = getattr(panel, "_view_state", None) if panel is not None else None
+        if view is not None:
+            from hermes_cli.tui.services.tools import set_user_kind_override
+            set_user_kind_override(view, None, source_widget=self)
+        if getattr(self, "is_attached", False):
+            self.post_message(KindOverrideChanged(
+                override=None,
+                cycle_callback=self._do_cycle_kind,
+            ))
 
     # ------------------------------------------------------------------
     # Override copy_content / refresh_skin

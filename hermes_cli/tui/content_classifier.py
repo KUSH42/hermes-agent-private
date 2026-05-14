@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import time
+from collections import OrderedDict
 from functools import lru_cache
 
 from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
@@ -43,22 +44,20 @@ def _is_table(lines: list[str]) -> bool:
     return sum(1 for c in cols if c == modal) / len(cols) >= 0.85
 
 
-# PRF2-3: manual dict cache with MD5 hash key — avoids expensive large-string equality
-# checks that lru_cache performs. Maxsize 16 × 64 KiB ≈ 1 MiB memory cap.
-_classify_cache: dict[tuple[str, str, str | None], ClassificationResult] = {}
+# PRF2-3 / STR3-4: manual LRU with MD5 hash key. Maxsize 16 × 64 KiB ≈ 1 MiB cap.
+_classify_cache: OrderedDict[tuple[str, str, str | None], ClassificationResult] = OrderedDict()
 _CLASSIFY_CACHE_MAXSIZE = 16
 
 
 def _cached_classify(output_raw: str, tool_name: str, arg_query: str | None) -> ClassificationResult:
-    # PRF2-3: use MD5 hash as cache key to avoid large-string equality checks.
     _hash = hashlib.md5(output_raw.encode(), usedforsecurity=False).hexdigest()
     _key = (_hash, tool_name, arg_query)
     if _key in _classify_cache:
+        _classify_cache.move_to_end(_key)  # STR3-4: LRU promotion on hit
         return _classify_cache[_key]
     result = _classify_uncached(output_raw, tool_name, arg_query)
-    # Evict oldest entry when at capacity, then store new result.
     if len(_classify_cache) >= _CLASSIFY_CACHE_MAXSIZE:
-        _classify_cache.pop(next(iter(_classify_cache)))
+        _classify_cache.popitem(last=False)  # evict least-recently-used
     _classify_cache[_key] = result
     return result
 

@@ -35,7 +35,8 @@ def run_sdf_splash(cfg: object) -> None:
     tw, th = shutil.get_terminal_size((80, 24))
     canvas_w, canvas_h = tw, max(th - 2, 4)
 
-    baker = SDFBaker(font_size=96)
+    _font = int(getattr(cfg, "sdf_font_size", 96))
+    baker = SDFBaker(font_size=_font)
     bake_done = threading.Event()
     bake_exc: list[BaseException] = []
 
@@ -58,13 +59,24 @@ def run_sdf_splash(cfg: object) -> None:
     if bake_exc:
         _log.warning("sdf_splash: baker.bake failed: %s", bake_exc[0])
         return
+    # SKN3-2: SDFBaker.bake swallows its own TimeoutError and sets self.failed
+    # without raising.  bake_done.set() still fires from the finally block, so
+    # the wait above succeeds and bake_exc stays empty.  Probe failed before
+    # proceeding.
+    if baker.failed.is_set():
+        _log.warning("sdf_splash: baker reported failed (likely internal timeout); skipping splash")
+        return
+    if not baker.ready.is_set():
+        # Defensive: neither failed nor ready — baker is in an unexpected state.
+        _log.warning("sdf_splash: baker neither ready nor failed; skipping splash")
+        return
 
     engine = SDFMorphEngine(
         text=text,
         hold_ms=hold_ms,
         morph_ms=morph_ms,
         mode=render_mode,
-        font_size=96,
+        font_size=_font,
         dissolve_spread=0.15,
         outline_w=0.08,
         color=color,

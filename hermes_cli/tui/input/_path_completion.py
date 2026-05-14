@@ -91,6 +91,14 @@ class _PathCompletionMixin:
         self._set_searching(False)
         self._overlay_commands_only = False  # type: ignore[attr-defined]  # COMP-AUDIT-M2/M3: reset state
         self._path_overlay_pending = False  # type: ignore[attr-defined]  # COMP-AUDIT-M9: cancel pending promotion
+        # CMO3-13: cancel any pending auto-close timer so a deferred bubble doesn't
+        # fire under a modal.
+        try:
+            from hermes_cli.tui.completion_list import VirtualCompletionList
+            clist = self.screen.query_one(VirtualCompletionList)  # type: ignore[attr-defined]
+            clist._cancel_auto_close()
+        except Exception:  # il-ex-1-exempt: list absent or app unmounted; timer benign
+            pass
         try:
             overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow

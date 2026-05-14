@@ -4386,11 +4386,16 @@ class TestILFLASH1:
             func_src = ast.get_source_segment(src, node) or ""
             if "il-ring-exempt" in func_src:
                 continue  # exempted
-            # Check that _dup_body_ring.append appears in this method body
-            if "_dup_body_ring.append" not in func_src:
+            # Check that _dup_body_ring.append appears in this method body,
+            # OR that the method delegates to _record_committed_prose (STR4-1/2:
+            # the helper now owns the ring-append contract for all commit paths).
+            if (
+                "_dup_body_ring.append" not in func_src
+                and "_record_committed_prose" not in func_src
+            ):
                 violations.append(
                     f"response_flow.py::{node.name} — calls _log_plains.append "
-                    f"but does not call _dup_body_ring.append "
+                    f"but does not call _dup_body_ring.append or _record_committed_prose "
                     f"(ILRING-1; add ring append or '# il-ring-exempt: <reason>')"
                 )
 
@@ -4643,4 +4648,388 @@ class TestNoCrossPackagePrivateImports:
         assert not all_violations, (
             "ARC2-3 ILARC-1: cross-sub-package private imports found:\n"
             + "\n".join(f"  {v}" for v in all_violations)
+        )
+
+
+# ---------------------------------------------------------------------------
+# IL_LOG_ALIAS-1: every module that uses _log.<method> must bind _log at module scope.
+# ---------------------------------------------------------------------------
+
+class TestILLogAlias1Gate:
+    """IL_LOG_ALIAS-1 — every _log.<method> reference requires _log = <expr> at module scope."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    def _check_file(self, path: pathlib.Path) -> list[str]:
+        src = path.read_text(encoding="utf-8")
+        # Exemption on first line
+        first_line = src.splitlines()[0] if src.splitlines() else ""
+        if "il-log-alias-exempt" in first_line:
+            return []
+        tree = ast.parse(src)
+        src_lines = src.splitlines()
+
+        # Collect all _log.<attr> references
+        has_log_attr_access = any(
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "_log"
+            for node in ast.walk(tree)
+        )
+        if not has_log_attr_access:
+            return []
+
+        # Check for a top-level assignment of _log
+        has_binding = any(
+            isinstance(node, ast.Assign)
+            and any(
+                isinstance(t, ast.Name) and t.id == "_log"
+                for t in node.targets
+            )
+            or (
+                isinstance(node, ast.AugAssign)
+                and isinstance(node.target, ast.Name)
+                and node.target.id == "_log"
+            )
+            for node in tree.body
+        )
+        if not has_binding:
+            try:
+                rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
+            except ValueError:
+                rel = str(path)
+            return [f"{rel}: uses _log.<method> but never binds _log at module scope"]
+        return []
+
+    def test_all_modules_bind_log_if_used(self):
+        """IL_LOG_ALIAS-1: every module using _log must bind it at module scope."""
+        violations: list[str] = []
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            violations.extend(self._check_file(py_file))
+        assert not violations, (
+            "IL_LOG_ALIAS-1: modules using _log without binding:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_il_log_alias_1_synthetic_violation(self, tmp_path: pathlib.Path):
+        """Synthetic: a temp module with _log.warning but no _log = ... fails."""
+        bad = tmp_path / "bad_log.py"
+        bad.write_text("_log.warning('oops')\n", encoding="utf-8")
+        violations = self._check_file(bad)
+        assert violations, "IL_LOG_ALIAS-1 gate should have flagged missing _log binding"
+
+
+# ---------------------------------------------------------------------------
+# ILCFT-1 (widened from Spec 15): every .call_from_thread(...) anywhere under
+# hermes_cli/tui/** must be inside _thread_utils.py or carry il-cft-exempt tag.
+# ---------------------------------------------------------------------------
+
+class TestILCFT1GateWidened:
+    """ILCFT-1 widened — no bare call_from_thread in the SVC3-2 scope files."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    # Files that SVC3-2 covers — listener threads, polling threads, worker bodies.
+    # Files not in this set are not yet migrated and carry pre-existing sites.
+    _SCOPED_FILES: frozenset[str] = frozenset({
+        "services/sessions.py",
+        "app.py",
+        "media_player.py",
+        "session_manager.py",
+    })
+
+    def _check_file(self, path: pathlib.Path) -> list[str]:
+        # _thread_utils.py itself is exempt (it IS the helper)
+        if path.name == "_thread_utils.py" and path.parent.name == "services":
+            return []
+        # Only scan the scoped files for ILCFT-1
+        try:
+            rel = path.relative_to(self._TUI_ROOT).as_posix()
+        except ValueError:
+            return []
+        if rel not in self._SCOPED_FILES:
+            return []
+        src = path.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return []
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if not isinstance(node.func, ast.Attribute):
+                continue
+            if node.func.attr != "call_from_thread":
+                continue
+            lineno = node.lineno
+            line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
+            if "il-cft-exempt" in line_text:
+                continue
+            violations.append(f"{rel}:{lineno}: bare call_from_thread")
+        return violations
+
+    def test_no_bare_call_from_thread_tui_wide(self):
+        """ILCFT-1: no bare call_from_thread in SVC3-2 scope files (sessions, app, media, session_manager)."""
+        violations: list[str] = []
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            violations.extend(self._check_file(py_file))
+        assert not violations, (
+            "ILCFT-1 (widened): bare call_from_thread calls found:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+
+# ---------------------------------------------------------------------------
+# ILTIMER-1: every set_timer / set_interval call must be inside canonical
+# helpers or carry il-timer-exempt tag.
+# ---------------------------------------------------------------------------
+
+class TestILTimer1Gate:
+    """ILTIMER-1 — set_timer/set_interval must be in canonical helpers or exempt."""
+
+    _TUI_ROOT = _TUI_ROOT
+
+    # Modules exempt from ILTIMER-1 (canonical timer helpers live here)
+    _EXEMPT_MODULES = frozenset({
+        "managed_timer_mixin.py",
+        "_managed_timer_mixin.py",
+    })
+
+    # Functions/methods that ARE the canonical helpers — exempt from the gate
+    _EXEMPT_FUNCTIONS = frozenset({
+        "_track_timer",
+        "_register_timer",
+        "set_timer",         # Textual's own App.set_timer definition
+        "set_interval",      # Textual's own App.set_interval definition
+    })
+
+    def _enclosing_fn_name(self, node: ast.expr, tree: ast.Module) -> str | None:
+        """Return the name of the immediately enclosing FunctionDef, if any."""
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not hasattr(fn, "end_lineno"):
+                continue
+            if fn.lineno <= node.lineno <= fn.end_lineno:  # type: ignore[attr-defined]
+                return fn.name
+        return None
+
+    def _check_file(self, path: pathlib.Path) -> list[str]:
+        if path.name in self._EXEMPT_MODULES:
+            return []
+        src = path.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return []
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            fn_name: str | None = None
+            if isinstance(node.func, ast.Attribute):
+                fn_name = node.func.attr
+            elif isinstance(node.func, ast.Name):
+                fn_name = node.func.id
+            if fn_name not in ("set_timer", "set_interval"):
+                continue
+            lineno = node.lineno
+            line_text = src_lines[lineno - 1] if lineno <= len(src_lines) else ""
+            if "il-timer-exempt" in line_text:
+                continue
+            enclosing = self._enclosing_fn_name(node, tree)
+            if enclosing in self._EXEMPT_FUNCTIONS:
+                continue
+            try:
+                rel = path.relative_to(self._TUI_ROOT.parent.parent).as_posix()
+            except ValueError:
+                rel = str(path)
+            violations.append(f"{rel}:{lineno}: bare set_timer/set_interval (use _track_timer or tag il-timer-exempt)")
+        return violations
+
+    def test_iltimer_1_clean_in_services(self):
+        """ILTIMER-1: no bare set_timer/set_interval in services/*.py without exemption."""
+        services_dir = self._TUI_ROOT / "services"
+        violations: list[str] = []
+        for py_file in services_dir.glob("*.py"):
+            if "__pycache__" in str(py_file):
+                continue
+            violations.extend(self._check_file(py_file))
+        assert not violations, (
+            "ILTIMER-1: bare set_timer/set_interval in services:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_iltimer_1_synthetic_violation(self, tmp_path: pathlib.Path):
+        """Synthetic: a temp file with bare set_timer fails the gate."""
+        bad = tmp_path / "bad_timer.py"
+        bad.write_text("def f(app):\n    app.set_timer(1.0, cb)\n", encoding="utf-8")
+        violations = self._check_file(bad)
+        assert violations, "ILTIMER-1 gate should have flagged bare set_timer"
+
+
+# ---------------------------------------------------------------------------
+# ILSTREAM-1: _record_committed_prose chokepoint + ring mutation allowlist
+# ---------------------------------------------------------------------------
+
+class TestILSTREAM1:
+    """ILSTREAM-1 — prose-tracking state must be mutated only through approved paths.
+
+    Asserts:
+    A. _commit_to_log and _commit_to_log_inline each contain exactly one
+       self._record_committed_prose(...) call.
+    B. No function outside the allowlist mutates self._last_prose_idx
+       (Assign/AugAssign) or calls self._dup_body_ring.append/remove
+       without an il-stream-1-exempt tag.
+    """
+
+    _RF_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+
+    _ALLOWLIST = frozenset({
+        "_record_committed_prose",
+        "_apply_write_to_log",
+        "_guard_cumulative_prefix",
+        "_reset_log_state",
+        "__init__",
+        "_init_fields",
+    })
+
+    def _get_tree_and_lines(self):
+        src = self._RF_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(self._RF_PATH))
+        lines = src.splitlines()
+        return tree, lines, src
+
+    def _enclosing_fn(self, node: ast.AST, tree: ast.Module) -> "str | None":
+        """Return the enclosing FunctionDef name for a given node, using line ranges."""
+        target_line = getattr(node, "lineno", None)
+        if target_line is None:
+            return None
+        best: "tuple[int, str] | None" = None  # (fn_lineno, fn_name) — innermost
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            end = getattr(fn, "end_lineno", None)
+            if end is None:
+                continue
+            if fn.lineno <= target_line <= end:
+                if best is None or fn.lineno > best[0]:
+                    best = (fn.lineno, fn.name)
+        return best[1] if best else None
+
+    def test_record_committed_prose_called_in_both_chokepoints(self):
+        """_commit_to_log and _commit_to_log_inline each call _record_committed_prose once."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        chokepoints = ("_commit_to_log", "_commit_to_log_inline")
+        for cp_name in chokepoints:
+            # Find the FunctionDef node
+            fn_node = None
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef) and node.name == cp_name:
+                    fn_node = node
+                    break
+            assert fn_node is not None, f"{cp_name} not found in response_flow.py"
+
+            # Count self._record_committed_prose(...) calls inside this function
+            calls = []
+            for node in ast.walk(fn_node):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and func.attr == "_record_committed_prose"
+                    and isinstance(func.value, ast.Name)
+                    and func.value.id == "self"
+                ):
+                    calls.append(node)
+            assert len(calls) == 1, (
+                f"ILSTREAM-1: {cp_name} must contain exactly 1 self._record_committed_prose(...) "
+                f"call; found {len(calls)}"
+            )
+
+    def test_no_unauthorised_last_prose_idx_mutation(self):
+        """No function outside the allowlist assigns self._last_prose_idx without exempt tag."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        violations = []
+        for node in ast.walk(tree):
+            # Look for Assign nodes targeting self._last_prose_idx
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if _is_self_attr(target, "_last_prose_idx"):
+                        lineno = node.lineno
+                        line_text = lines[lineno - 1] if lineno <= len(lines) else ""
+                        if "il-stream-1-exempt" in line_text:
+                            continue
+                        enclosing = self._enclosing_fn(node, tree)
+                        if enclosing not in self._ALLOWLIST:
+                            violations.append(
+                                f"L{lineno}: self._last_prose_idx assigned in '{enclosing}' "
+                                f"without il-stream-1-exempt tag"
+                            )
+            elif isinstance(node, ast.AugAssign):
+                if _is_self_attr(node.target, "_last_prose_idx"):
+                    lineno = node.lineno
+                    line_text = lines[lineno - 1] if lineno <= len(lines) else ""
+                    if "il-stream-1-exempt" in line_text:
+                        continue
+                    enclosing = self._enclosing_fn(node, tree)
+                    if enclosing not in self._ALLOWLIST:
+                        violations.append(
+                            f"L{lineno}: self._last_prose_idx augassigned in '{enclosing}' "
+                            f"without il-stream-1-exempt tag"
+                        )
+
+        assert not violations, (
+            "ILSTREAM-1: unauthorised _last_prose_idx mutations:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_no_unauthorised_dup_body_ring_mutation(self):
+        """No function outside the allowlist calls _dup_body_ring.append/remove without exempt tag."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            if func.attr not in ("append", "remove"):
+                continue
+            # Check if the object is self._dup_body_ring
+            if not _is_self_attr(func.value, "_dup_body_ring"):
+                continue
+            lineno = node.lineno
+            line_text = lines[lineno - 1] if lineno <= len(lines) else ""
+            if "il-stream-1-exempt" in line_text:
+                continue
+            enclosing = self._enclosing_fn(node, tree)
+            if enclosing not in self._ALLOWLIST:
+                violations.append(
+                    f"L{lineno}: self._dup_body_ring.{func.attr}(...) in '{enclosing}' "
+                    f"without il-stream-1-exempt tag"
+                )
+
+        assert not violations, (
+            "ILSTREAM-1: unauthorised _dup_body_ring mutations:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_at_least_one_exempt_tag_present(self):
+        """At least one il-stream-1-exempt tag exists in response_flow.py."""
+        src = self._RF_PATH.read_text(encoding="utf-8")
+        assert "il-stream-1-exempt:" in src, (
+            "ILSTREAM-1: no il-stream-1-exempt tag found in response_flow.py; "
+            "the approved bypass paths (STR4-3, SCP-2) must be tagged"
         )

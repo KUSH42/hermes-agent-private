@@ -60,6 +60,10 @@ class DrawbrailleRenderer:
             self._resolved_multi_color_rgbs = [
                 _rgb_cached(c) for c in self._resolved_multi_colors
             ]
+            # SKN3-8: when multi_color shrinks to empty, drop the row-scratch
+            # buffer to keep state consistent with the resolved-colours lists.
+            if not self._resolved_multi_colors:
+                self._multi_color_row_buf = []
         except Exception:  # il-ex-1-exempt: _LOG.debug with exc_info=True logged above
             _LOG.debug("DrawbrailleRenderer.resolve_colors failed", exc_info=True)
 

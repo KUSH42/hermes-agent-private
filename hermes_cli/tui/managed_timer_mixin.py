@@ -34,6 +34,26 @@ class ManagedTimerMixin:
         self._managed_timers.append({"timer": timer, "stopped": False})
         return timer
 
+    def _replace_timer(self, old: object, new: object) -> object:
+        """TB3-19: stop and deregister *old*, then register *new*. Returns *new*.
+
+        Prevents dead timer handle accumulation on repeated speed transitions.
+        Use as: ``self._t = self._replace_timer(self._t, self.set_interval(...))``
+        """
+        if not hasattr(self, "_managed_timers"):
+            self._managed_timers = []
+        if old is not None:
+            try:
+                old.stop()  # type: ignore[union-attr]
+            except Exception:
+                _log.exception("ManagedTimerMixin._replace_timer: old.stop failed")
+            # Remove the entry whose .timer field matches old.
+            self._managed_timers = [
+                e for e in self._managed_timers if e.get("timer") is not old
+            ]
+        self._managed_timers.append({"timer": new, "stopped": False})
+        return new
+
     def _register_pacer(self, pacer: object) -> object:
         """Register *pacer* and return it so ``self.p = self._register_pacer(...)`` works."""
         if not hasattr(self, "_managed_pacers"):

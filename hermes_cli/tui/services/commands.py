@@ -475,7 +475,7 @@ class CommandsService(AppService):
                     app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
                 # THR2-7: register so teardown() can cancel
-                self._revert_timers.append(app.set_timer(10.0, _revert_sdf))
+                self._revert_timers.append(app.set_timer(10.0, _revert_sdf))  # il-timer-exempt: service handle stored in _revert_timers
             except NoMatches:  # il-ex-1-exempt: swallow
                 # Overlay not mounted; config already persisted — silent skip is correct
                 pass
@@ -702,7 +702,7 @@ class CommandsService(AppService):
                 app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
             # THR2-7: register so teardown() can cancel
-            self._revert_timers.append(app.set_timer(preview_dur, _revert_engine))
+            self._revert_timers.append(app.set_timer(preview_dur, _revert_engine))  # il-timer-exempt: service handle stored in _revert_timers
         except NoMatches:  # il-ex-1-exempt: swallow
             # DrawbrailleOverlay not mounted; preview skipped — correct
             pass

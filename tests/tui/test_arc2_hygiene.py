@@ -140,7 +140,8 @@ def test_session_resumed_banner_public():
 def test_tool_panel_all_exact():
     """ARC2-5: tool_panel.__all__ is exactly the 6 public names."""
     import hermes_cli.tui.tool_panel as tp
-    expected = {"ToolPanel", "FooterPane", "BodyPane", "ChildPanel", "DiffAffordance", "DensityTier"}
+    expected = {"ToolPanel", "FooterPane", "BodyPane", "ChildPanel", "DensityTier"}
+    # TB3-9: DiffAffordance removed from __all__ (dead code deleted).
     assert set(tp.__all__) == expected, f"Got: {set(tp.__all__)}"
 
 

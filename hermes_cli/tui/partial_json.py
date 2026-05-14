@@ -61,6 +61,17 @@ class PartialJSONCodeExtractor:
         return self._drain()
 
     def _drain(self) -> str:
+        """Consume buffered input through the seek → after_colon → before_open_quote
+        → in_string state machine.
+
+        STR4-10 perf note: _seek_needle is `f'"{field}"'` (no trailing colon).
+        For JSON keys that are prefixes of OTHER keys (e.g. extracting "code" from
+        a doc that also has "code_block"), each false-positive match costs an
+        O(n) re-scan. Worst case is quadratic in chunk-count × overlapping-key-count.
+        Today's only consumer field is "code"; no observed schema triggers this.
+        If a future consumer hits the quadratic, switch to a colon-strict needle
+        (requires whitespace lookahead — see comment block below for sketch).
+        """
         out: list[str] = []
         needle = self._seek_needle
 

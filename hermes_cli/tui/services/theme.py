@@ -4,7 +4,7 @@ from __future__ import annotations
 import time as _time
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from textual.css.query import NoMatches
 
@@ -21,6 +21,30 @@ _log = logger  # canonical alias per project convention
 
 # NOTE: get_css_variables() is NOT migrated here. Textual calls it via
 # super().get_css_variables() on App; it must remain on the mixin/App class.
+
+# SKN3-STRUCT: registry of cache-invalidation callables.  Consumers that own a
+# cache keyed against the *resolved* skin colour (vs. the raw $-ref reactive)
+# register here so every interactive skin swap walks one list, not N call sites.
+_skin_consumers: list[Callable[[], None]] = []
+
+
+def register_skin_consumer(cb: Callable[[], None]) -> None:
+    """Register *cb* to be called on every `apply_skin` / `apply_named_skin`.
+
+    Callable must be idempotent; it may be invoked even if the new skin is
+    identical to the old.  Errors raised by *cb* are logged at WARNING and
+    do not abort the refresh walk.
+    """
+    if cb not in _skin_consumers:
+        _skin_consumers.append(cb)
+
+
+def unregister_skin_consumer(cb: Callable[[], None]) -> None:
+    """Remove *cb* if present; no-op otherwise."""
+    try:
+        _skin_consumers.remove(cb)
+    except ValueError:  # il-ex-1-exempt: not registered or already removed
+        pass
 
 
 class ThemeService(AppService):
@@ -43,6 +67,10 @@ class ThemeService(AppService):
         super().__init__(app)
         self._flash_timer = None
         self._error_clear_timer = None
+        # SKN3-STRUCT: first-construction hook to register module-level caches.
+        # Producers can't register at import time (services/theme.py imports them).
+        from hermes_cli.tui import animation as _animation
+        _animation._register_animation_skin_consumers()
 
     # --- Theme / skin system ---
 
@@ -68,13 +96,16 @@ class ThemeService(AppService):
 
     def _do_refresh_runtime_skin_consumers(self) -> None:
         """One DOM walk; refresh all skin consumers after current frame (SVC-13)."""
-        # SKN2-2: clear stale RGB / sine-table caches so shimmer/lerp use the new skin's
-        # colours from the very first frame after an interactive skin swap.  The hot-reload
-        # paths in theme_manager.py clear these independently; this covers apply_skin /
-        # apply_named_skin, which don't go through the hot-reload path.
+        # SKN3-STRUCT: walk registered cache invalidators first so the DOM refresh
+        # below sees fresh-resolved colours.  Ensure animation consumers are
+        # registered even when __init__ was bypassed (e.g. in tests).
         from hermes_cli.tui import animation as _animation
-        _animation._rgb_cached.cache_clear()
-        _animation._get_sine_table_cached.cache_clear()
+        _animation._register_animation_skin_consumers()
+        for cb in list(_skin_consumers):
+            try:
+                cb()
+            except Exception:
+                logger.warning("skin consumer callback failed", exc_info=True)
         from hermes_cli.tui.widgets.status_bar import clear_hint_cache as _clear_hint_cache
         from hermes_cli.tui.widgets import StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
@@ -333,7 +364,7 @@ class ThemeService(AppService):
         flash_duration = auto_clear_s if 0 < auto_clear_s <= 2.5 else 2.5
         self.flash_hint(f"⚠ {msg}", flash_duration)
         if auto_clear_s > 0:
-            app.set_timer(auto_clear_s, lambda: setattr(app, "status_error", ""))
+            app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""))
 
     def copy_text_with_hint(self, text: str) -> None:
         """Copy *text* to clipboard via all available channels and flash a truthful outcome hint."""

@@ -189,6 +189,11 @@ class InlineImageCache:
         if key not in self._entries:
             return
         entry = self._entries[key]
+        # STR3-3: untracked widget_id (e.g. 0 from a default-arg callsite) must not
+        # destroy a cache entry that other widgets may still reference. Only drop
+        # when this widget_id was actually present in the set.
+        if widget_id not in entry.widget_ids:
+            return
         entry.widget_ids.discard(widget_id)
         if not entry.widget_ids:
             self._drop_entry(key)
@@ -288,7 +293,7 @@ class InlineImageCache:
 
     def _alt_strips(self, span: ImageSpan) -> list[Strip]:
         alt = (span.alt_text or "?")[:span.cell_width].ljust(span.cell_width)
-        return [Strip([Segment(alt)])] * span.cell_height
+        return [Strip([Segment(alt)]) for _ in range(span.cell_height)]
 
     def _drop_entry(self, key: tuple) -> None:
         entry = self._entries.pop(key, None)

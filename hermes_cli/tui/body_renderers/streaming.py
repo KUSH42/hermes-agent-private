@@ -467,11 +467,28 @@ def _render_web_search_results(
         if title:
             t.append(f"{title}\n", style="bold")
         if url:
-            t.append(f"  {url}\n", style="cyan link " + url if url.startswith("http") else "cyan")
+            if url.startswith("http"):
+                from rich.style import Style  # noqa: PLC0415
+                link_style = Style(color="cyan", link=url)
+                t.append(f"  {url}\n", style=link_style)
+            else:
+                t.append(f"  {url}\n", style="cyan")
         if desc:
-            if len(desc) > 120:
-                dropped = len(desc) - 117
-                desc_main = desc[:117]
+            from rich.cells import cell_len  # noqa: PLC0415
+            desc_cells = cell_len(desc)
+            if desc_cells > 120:
+                # STR4-9: cell-aware truncation. Find the largest prefix whose
+                # cell-width is ≤ 117; slice there to avoid mid-cluster cuts.
+                cut = 0
+                accum = 0
+                for ch in desc:
+                    w = cell_len(ch)
+                    if accum + w > 117:
+                        break
+                    accum += w
+                    cut += 1
+                dropped = desc_cells - accum
+                desc_main = desc[:cut]
                 t.append(f"  {desc_main}", style="dim")
                 t.append(f"…+{dropped}\n", style=colors.muted)
             else:
@@ -481,6 +498,9 @@ def _render_web_search_results(
     return t
 
 
+# STR4-7: Linux-only path contract. Windows drive-letter paths
+# (`C:\proj\foo.py:42:content`) fail the `\d+` anchor and are silently
+# skipped; cross-platform support deferred until an MCP relay reports it.
 _RG_LINE_RE = _re.compile(r"^([^:]+):(\d+):")
 
 
@@ -530,7 +550,10 @@ class StreamingSearchRenderer(BodyRenderer):
         _app_size = getattr(getattr(self, "_app", None), "size", None)
         if _app_size is not None:
             _w = _app_size.width
-            if len(raw_t.plain) > 2 * _w:
+            # STR3-9: cell-aware threshold. Truncate only when the line would scroll past
+            # two visual rows of wrap; below that the renderer's wrap handles it.
+            from rich.cells import cell_len  # noqa: PLC0415
+            if cell_len(raw_t.plain) > 2 * _w:
                 raw_t = raw_t.copy()
                 raw_t.truncate(_w, overflow="ellipsis")
         lines.append(raw_t)
@@ -567,15 +590,20 @@ class StreamingSearchRenderer(BodyRenderer):
                 # grep format: "file:line:content"
                 if ":" in line:
                     candidate = line.split(":")[0].strip()
-                    if candidate and "/" in candidate:
+                    # STR4-7: skip single-letter candidates (Windows drive-letter prefix
+                    # mis-parse); the Linux contract requires multi-char paths.
+                    if candidate and "/" in candidate and len(candidate) > 1:
                         paths.append(candidate)
                 # glob: each line is a path
                 elif line.strip().startswith("/") or line.strip().startswith("./"):
                     paths.append(line.strip())
             if paths and hasattr(tool_call, "result_paths"):
                 tool_call.result_paths[:] = list(dict.fromkeys(paths))
-        except Exception:  # il-ex-1-exempt: path extraction failed — sidecar data unavailable, non-critical
-            pass
+        except Exception:
+            # STR4-16: log shape mismatch (e.g. result_paths is a tuple) so the
+            # silent Enter-to-open failure mode is diagnosable.
+            _log.debug("extract_sidecar: path extraction failed", exc_info=True)
+            # il-ex-1-route: best-effort sidecar; failure is non-fatal
 
     def preview(self, all_plain: list[str], max_lines: int) -> "ConsoleRenderable":
         preview_lines = all_plain[:max_lines] if all_plain else []
@@ -738,7 +766,14 @@ class MCPBodyRenderer(BodyRenderer):
         # Existing envelope-extract path (unchanged).
         try:
             obj = json.loads(joined)
-            items = obj.get("content", []) if isinstance(obj, dict) else []
+            # STR4-4: accept both `{"content": [...]}` (dict envelope) and bare list-form
+            # `[{"type":"text","text":"..."}]` (documented MCP variant).
+            if isinstance(obj, list):
+                items = obj
+            elif isinstance(obj, dict):
+                items = obj.get("content", [])
+            else:
+                items = []
             texts = [
                 i["text"] for i in items
                 if isinstance(i, dict) and i.get("type") == "text" and "text" in i

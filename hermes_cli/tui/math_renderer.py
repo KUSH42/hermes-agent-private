@@ -59,11 +59,22 @@ _SUBSCRIPT_MAP   = str.maketrans("0123456789aeijnorstuvx", "₀₁₂₃₄₅�
 
 _FRAC_RE    = re.compile(r"\\frac\{([^{}]+)\}\{([^{}]+)\}")
 _SUP_BRACE  = re.compile(r"\^{([^{}]+)}")
-_SUP_SINGLE = re.compile(r"\^(.)")
+_SUP_SINGLE = re.compile(r"\^([^\\])")  # STR3-16: don't consume \\ before symbol expansion
 _SUB_BRACE  = re.compile(r"_{([^{}]+)}")
-_SUB_SINGLE = re.compile(r"_(.)")
+_SUB_SINGLE = re.compile(r"_([^\\])")   # STR3-16: same fix on subscript side
 _MATHBF_RE  = re.compile(r"\\mathbf\{([^{}]+)\}")
 _MATHIT_RE  = re.compile(r"\\mathit\{([^{}]+)\}")
+
+# STR4-15: _apply_inline_math re-checks `"$" not in line` between the
+# double-$ and single-$ passes. That invariant holds only if no symbol
+# replacement re-introduces $. Assert at module load.
+assert not any("$" in v for v in _SYMBOL_TABLE.values()), (
+    "_SYMBOL_TABLE values must not contain '$' — would break "
+    "_apply_inline_math two-pass invariant"
+)
+
+# STR3-7: precompute longest-first key order once; re-sorting per call is wasted work.
+_SYMBOL_KEYS_DESC: tuple[str, ...] = tuple(sorted(_SYMBOL_TABLE, key=len, reverse=True))
 
 # Bold and italic math char maps (basic ASCII)
 _BOLD_OFFSET   = 0x1D400 - ord("A")  # 𝐀
@@ -112,7 +123,7 @@ class MathRenderer:
         s = _SUB_BRACE.sub(lambda m: _apply_sub(m.group(1)), s)
         s = _SUB_SINGLE.sub(lambda m: _apply_sub(m.group(1)), s)
         # 5. Symbol table (longest keys first to avoid partial matches)
-        for key in sorted(_SYMBOL_TABLE, key=len, reverse=True):
+        for key in _SYMBOL_KEYS_DESC:
             s = s.replace(key, _SYMBOL_TABLE[key])
         # 6. Strip unresolved LaTeX markup
         s = s.replace("{", "").replace("}", "").replace("\\", "")

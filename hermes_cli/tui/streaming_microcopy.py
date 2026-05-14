@@ -134,6 +134,12 @@ def _microcopy_text(
         t.append(frag, style=style)
     if stall is not None:
         t.append_text(stall)
+    elif elapsed_s >= 1.0:
+        # STR3-5: pin elapsed-suffix contract for non-AGENT categories.
+        # STR4-14: italic-dim style subordinates elapsed visually from data
+        # segments that use the same separator glyph.
+        t.append(f" {_SEP} ", style=_SEP_STYLE)
+        t.append(f"{int(elapsed_s)}s", style="dim italic")
     return t
 
 
