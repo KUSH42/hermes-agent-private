@@ -7,8 +7,8 @@ from unittest.mock import MagicMock, patch, call
 import pytest
 from rich.text import Text
 
-from hermes_cli.tui.widgets import (
-    AssistantNameplate,
+from hermes_cli.tui.widgets import AssistantNameplate
+from hermes_cli.tui.widgets.nameplate import (  # ARC2-17: privates from owner module
     _NPChar,
     _NPIdleBeat,
     _NPState,

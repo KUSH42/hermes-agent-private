@@ -6,7 +6,7 @@ from textual.app import App, ComposeResult
 from textual.widgets import Static
 
 from hermes_cli.tui.sub_agent_panel import SubAgentPanel
-from hermes_cli.tui.child_panel import ChildPanel
+from hermes_cli.tui.tool_panel._child import ChildPanel
 
 
 @pytest.mark.parametrize("depth,expected", [

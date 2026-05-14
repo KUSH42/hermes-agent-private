@@ -17,8 +17,8 @@ def test_footer_pane_import_from_old_path():
 
 
 def test_child_panel_import_from_old_path():
-    """from hermes_cli.tui.child_panel import ChildPanel succeeds."""
-    from hermes_cli.tui.child_panel import ChildPanel
+    """from hermes_cli.tui.tool_panel._child import ChildPanel succeeds."""
+    from hermes_cli.tui.tool_panel._child import ChildPanel
     assert ChildPanel is not None
 
 

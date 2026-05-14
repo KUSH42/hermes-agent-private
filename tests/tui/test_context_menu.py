@@ -329,7 +329,7 @@ async def test_build_context_items_message_panel_with_selection():
 @pytest.mark.asyncio
 async def test_build_context_items_hermes_input():
     """Right-click on HermesInput → Paste + Clear input."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
@@ -443,7 +443,7 @@ async def test_copy_all_output_joins_logs():
 @pytest.mark.asyncio
 async def test_paste_into_input_inserts_local_clipboard_text():
     """Context-menu paste inserts clipboard text into HermesInput."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
@@ -463,7 +463,7 @@ async def test_paste_into_input_inserts_local_clipboard_text():
 @pytest.mark.asyncio
 async def test_paste_into_input_empty_clipboard_shows_hint_without_edit():
     """Empty local clipboard leaves input unchanged and shows a hint."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:

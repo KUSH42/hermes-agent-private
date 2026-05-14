@@ -291,7 +291,7 @@ def _fetch_youtube_thumbnail(url: str) -> str | None:
         if tmp_path is not None:
             try:
                 os.unlink(tmp_path)
-            except OSError:
+            except OSError:  # il-ex-1-swallow: temp file cleanup is best-effort
                 pass
         return None
 
@@ -319,6 +319,6 @@ def _extract_video_thumbnail(path_or_url: str) -> str | None:
     except Exception:  # il-ex-1-exempt: ffmpeg timed out or was killed — no thumbnail
         try:
             os.unlink(tmp_path)
-        except OSError:
+        except OSError:  # il-ex-1-swallow: temp file cleanup is best-effort
             pass
     return None

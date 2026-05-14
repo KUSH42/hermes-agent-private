@@ -9,7 +9,7 @@ from hermes_cli.tui.sub_agent_panel import (
     SubAgentHeader,
     SubAgentPanel,
 )
-from hermes_cli.tui.child_panel import ChildPanel
+from hermes_cli.tui.tool_panel._child import ChildPanel
 
 
 # ---------------------------------------------------------------------------

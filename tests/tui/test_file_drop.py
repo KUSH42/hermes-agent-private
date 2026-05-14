@@ -9,7 +9,7 @@ from textual import events
 
 from hermes_cli.file_drop import classify_dropped_file
 from hermes_cli.tui.app import HermesApp
-from hermes_cli.tui.input_widget import HermesInput
+from hermes_cli.tui.input import HermesInput
 
 
 def _make_cli() -> MagicMock:

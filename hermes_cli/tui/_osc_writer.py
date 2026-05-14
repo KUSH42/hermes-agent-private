@@ -36,5 +36,5 @@ def write_osc(seq: bytes, *, app: object = None) -> None:
     _seq_bytes = seq if isinstance(seq, bytes) else seq.encode("latin-1")
     try:
         os.write(sys.stdout.fileno(), _seq_bytes)
-    except OSError:
+    except OSError:  # il-ex-1-swallow: stdout closed / non-tty fallback is best-effort
         pass

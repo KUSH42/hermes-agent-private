@@ -273,7 +273,7 @@ async def test_ctrl_c_no_selection_does_not_copy():
         await pilot.pause()
 
         # Put something in the input so ctrl+c clears it rather than exiting
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         inp = app.query_one(HermesInput)
         inp.value = "x"
         await pilot.pause()

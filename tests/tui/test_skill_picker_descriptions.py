@@ -6,7 +6,7 @@ from textual.app import App, ComposeResult
 from textual.widgets import OptionList, Static
 
 from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-from hermes_cli.tui.types.skill_candidate import SkillCandidate
+from hermes_cli.tui.types import SkillCandidate
 
 
 def _make_candidate(name="my-skill", description="", enabled=True):

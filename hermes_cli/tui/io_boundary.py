@@ -315,7 +315,7 @@ def safe_run(
                 proc.terminate()
                 try:
                     proc.wait(timeout=0.5)
-                except subprocess.TimeoutExpired:
+                except subprocess.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL on timeout
                     proc.kill()
                 with _pids_lock:
                     _live_child_pids.discard(proc.pid)
@@ -574,7 +574,7 @@ def cancel_all(app: "App") -> None:
         try:
             os.kill(pid, 0)        # probe — raises ProcessLookupError if gone
             survivors.append(pid)
-        except ProcessLookupError:
+        except ProcessLookupError:  # il-ex-1-swallow: process already gone; not a survivor
             pass
     for pid in survivors:
         try:

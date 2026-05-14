@@ -11,7 +11,7 @@ import pytest
 from textual.widgets import Static
 
 from hermes_cli.tui.app import HermesApp
-from hermes_cli.tui.input_widget import HermesInput
+from hermes_cli.tui.input import HermesInput
 
 
 @pytest.mark.asyncio

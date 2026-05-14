@@ -40,7 +40,7 @@ class CharacterPacer:
         # owner GC. Falls back to a strong ref if app is not weakly referenceable.
         try:
             self._app = weakref.proxy(app) if app is not None else None
-        except TypeError:
+        except TypeError:  # il-ex-1-swallow: non-weak-referenceable (MagicMock); fallback to strong ref
             # Not all objects support weak references (e.g. MagicMock in tests)
             self._app = app
         self._clock = clock if clock is not None else time.monotonic
@@ -100,7 +100,7 @@ class CharacterPacer:
         prev = self._app
         try:
             self._app = weakref.proxy(app) if app is not None else None
-        except TypeError:
+        except TypeError:  # il-ex-1-swallow: non-weak-referenceable (MagicMock); fallback to strong ref
             # Not all objects support weak references (e.g. MagicMock in tests)
             self._app = app
         # Reset the warning flag on either edge so the next None re-warns.
@@ -125,7 +125,7 @@ class CharacterPacer:
                     self._warned_no_app = True
                 return
             self._timer = app.set_interval(1 / 60, self._tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle
-        except ReferenceError:
+        except ReferenceError:  # il-ex-1-swallow: weakref expired; owner GC'd, log+stop is correct
             # THR2-16: weakref.proxy expired — owner was GC'd; stop pacing
             _log.debug("CharacterPacer._start_timer: app weakref expired; stopping pacer")
             self._app = None

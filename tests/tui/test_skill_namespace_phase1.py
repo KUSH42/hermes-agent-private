@@ -217,7 +217,7 @@ def test_skill_invoke_no_inline_completion():
 
 def test_set_skills_populates_field():
     """set_skills([SkillCandidate(...)]) populates _skills on HermesInput."""
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     candidate = SkillCandidate(
         name="review-pr",
         description="Review a PR",
@@ -234,7 +234,7 @@ def test_set_skills_populates_field():
 
 def test_populate_skills_separate_call():
     """populate_skills does not touch _slash_commands."""
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     from hermes_cli.tui._app_constants import refresh_known_skills, KNOWN_SKILLS
 
     refresh_known_skills(["review-pr"])
@@ -250,7 +250,7 @@ def test_skill_candidate_description_from_frontmatter(tmp_path):
     skill_md.write_text(
         "---\nname: test-skill\ndescription: Test description\n---\nBody text.\n"
     )
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     info = {
         "description": "fallback",
         "skill_md_path": str(skill_md),
@@ -265,7 +265,7 @@ def test_skill_candidate_trigger_from_body(tmp_path):
     skill_md.write_text(
         "---\nname: t\ndescription: d\n---\nTRIGGER when: foo\n"
     )
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     info = {"description": "d", "skill_md_path": str(skill_md)}
     c = SkillCandidate.from_skill_info("t", info)
     assert "foo" in c.trigger_phrases
@@ -277,7 +277,7 @@ def test_skill_candidate_negative_from_body(tmp_path):
     skill_md.write_text(
         "---\nname: t\ndescription: d\n---\nDO NOT TRIGGER when: bar\n"
     )
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     info = {"description": "d", "skill_md_path": str(skill_md)}
     c = SkillCandidate.from_skill_info("t", info)
     assert "bar" in c.do_not_trigger
@@ -285,7 +285,7 @@ def test_skill_candidate_negative_from_body(tmp_path):
 
 def test_skill_candidate_source_classification(tmp_path, monkeypatch):
     """Paths under ~/.hermes/skills → 'hermes', ~/.claude/skills → 'claude', other → 'user'."""
-    from hermes_cli.tui.types.skill_candidate import _classify_source
+    from hermes_cli.tui.types import _classify_source
     import pathlib
 
     hermes_path = pathlib.Path("~/.hermes/skills/foo/SKILL.md").expanduser()
@@ -300,7 +300,7 @@ def test_skill_candidate_frontmatter_parse_failure(tmp_path):
     """Malformed SKILL.md → empty trigger/negative lists, no exception."""
     skill_md = tmp_path / "SKILL.md"
     skill_md.write_text("not yaml at all: ::::\n{{{{ bad }}}}")
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     info = {"description": "d", "skill_md_path": str(skill_md)}
     c = SkillCandidate.from_skill_info("t", info)
     assert isinstance(c.trigger_phrases, list)
@@ -372,7 +372,7 @@ def test_picker_idempotent_remount():
 def test_picker_load_candidates_repopulates_from_app_when_empty():
     """Empty HermesInput._skills triggers one lazy repopulation before showing empty state."""
     from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
 
     candidate = SkillCandidate(
         name="review-pr",
@@ -442,7 +442,7 @@ def test_picker_filters_on_typing():
 def test_picker_empty_filter_no_match():
     """_filtered_candidates with no match → empty list."""
     from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     picker = SkillPickerOverlay(seed_filter="xyz123")
     picker._candidates = [
         SkillCandidate(name="review-pr", description="Review a PR",
@@ -462,7 +462,7 @@ def test_picker_groups_by_source():
 def test_picker_right_pane_renders_detail():
     """_selected_candidate returns the matching candidate by option id."""
     from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     picker = SkillPickerOverlay()
     picker._candidates = [
         SkillCandidate(
@@ -478,7 +478,7 @@ def test_picker_right_pane_renders_detail():
 
 def test_picker_right_pane_handles_empty_sections():
     """Skill with no trigger/negative lines → no error, sections omitted."""
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     c = SkillCandidate(name="t", description="d", trigger_phrases=[], do_not_trigger=[])
     assert c.trigger_phrases == []
     assert c.do_not_trigger == []
@@ -486,7 +486,7 @@ def test_picker_right_pane_handles_empty_sections():
 
 def test_picker_disabled_skills_greyed():
     """enabled=False → [d] badge suffix in option label."""
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     c = SkillCandidate(
         name="disabled-skill", description="A disabled skill",
         trigger_phrases=[], do_not_trigger=[], enabled=False
@@ -500,7 +500,7 @@ def test_picker_disabled_skills_greyed():
 def test_picker_enter_dispatches_skill():
     """_dispatch_selected sets input value to $name and calls action_submit."""
     from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     picker = SkillPickerOverlay()
     picker._candidates = [
         SkillCandidate(name="review-pr", description="d", trigger_phrases=[], do_not_trigger=[])

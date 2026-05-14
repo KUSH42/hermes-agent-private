@@ -41,8 +41,8 @@ from hermes_cli.tui.widgets import (
     HintBar,
     MessagePanel,
     OutputPanel,
-    UndoConfirmOverlay,
 )
+from hermes_cli.tui.overlays._aliases import UndoConfirmOverlay  # ARC2-4: legacy alias
 
 
 # ---------------------------------------------------------------------------

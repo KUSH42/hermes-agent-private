@@ -50,7 +50,7 @@ def test_has_children_reveals_body():
     """--has-children class is added after first child."""
     panel = _make_panel()
     panel._body.mount = MagicMock()
-    from hermes_cli.tui.child_panel import ChildPanel
+    from hermes_cli.tui.tool_panel._child import ChildPanel
     mock_child = MagicMock(spec=ChildPanel)
     mock_child._tool_header = MagicMock()
     panel.add_child_panel(mock_child)
@@ -74,7 +74,7 @@ def test_collapsed_overrides_has_children():
 
 def test_child_compact_body_hidden():
     """ChildPanel with --compact class applied on construction."""
-    from hermes_cli.tui.child_panel import ChildPanel
+    from hermes_cli.tui.tool_panel._child import ChildPanel
     block = MagicMock()
     block._header = MagicMock()
 

@@ -894,7 +894,7 @@ class ThemeManager:
         # three reads pre-fix (two explicit + one in load_skin_full).
         try:
             raw_bytes = path.read_bytes()
-        except OSError:
+        except OSError:  # il-ex-1-swallow: skin file missing/unreadable; empty hash is correct
             raw_bytes = b""
         css_vars, component_vars = load_skin_full(path)
         # Validate against COMPONENT_VAR_DEFAULTS — §8.1

@@ -30,7 +30,7 @@ def safe_call_from_thread(app: object, fn: object, *args: object, **kwargs: obje
         return
     try:
         app.call_from_thread(fn, *args, **kwargs)  # type: ignore[attr-defined]
-    except RuntimeError:
+    except RuntimeError:  # il-ex-1-swallow: app shutdown; drop callback is the expected behavior
         _log.debug(
             "safe_call_from_thread: app shutdown; dropped %s",
             getattr(fn, "__name__", repr(fn)),

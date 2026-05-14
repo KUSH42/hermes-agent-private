@@ -248,8 +248,8 @@ def pick_renderer(
         try:
             cls_result = dataclasses.replace(cls_result)
             object.__setattr__(cls_result, "_user_forced", True)
-        except (AttributeError, TypeError):
-            pass  # non-dataclass or already-set; stamp is best-effort
+        except (AttributeError, TypeError):  # il-ex-1-swallow: non-dataclass or already-set; stamp is best-effort
+            pass
         cls_eff = ClassificationResult(
             kind=user_kind_override,
             confidence=1.0,

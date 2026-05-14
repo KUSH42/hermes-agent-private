@@ -16,7 +16,7 @@ import pytest
 from unittest.mock import MagicMock, patch
 
 from hermes_cli.tui.app import HermesApp
-from hermes_cli.tui.input_widget import HermesInput
+from hermes_cli.tui.input import HermesInput
 
 
 def _make_app() -> HermesApp:

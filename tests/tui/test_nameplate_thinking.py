@@ -24,8 +24,8 @@ import pytest
 from rich.style import Style
 from textual.app import App, ComposeResult
 
-from hermes_cli.tui.widgets import (
-    AssistantNameplate,
+from hermes_cli.tui.widgets import AssistantNameplate
+from hermes_cli.tui.widgets.nameplate import (  # ARC2-17: privates from owner module
     _NPChar,
     _NPState,
     _lerp_hex,

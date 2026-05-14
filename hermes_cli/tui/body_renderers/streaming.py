@@ -472,7 +472,7 @@ def _render_web_search_results(
                 link_style = Style(color="cyan", link=url)
                 t.append(f"  {url}\n", style=link_style)
             else:
-                t.append(f"  {url}\n", style="cyan")
+                t.append(f"  {url}\n", style="cyan")  # il-tok-1-exempt: matches Style(color="cyan", link=url) sibling branch
         if desc:
             from rich.cells import cell_len  # noqa: PLC0415
             desc_cells = cell_len(desc)
@@ -755,6 +755,12 @@ class MCPBodyRenderer(BodyRenderer):
 
         joined = "\n".join(all_plain)
         if not joined.strip():
+            return None
+
+        # ILTBF-2 opt-out: payloads tagged with `il-tbf2-exempt ` skip the seam
+        # so callers can suppress JSON pretty-printing per-output.
+        _raw = (getattr(self.payload, "output_raw", None) or "") if self.payload else ""
+        if "il-tbf2-exempt" in _raw:
             return None
 
         # STR-17: read opt-out from static ToolSpec, not from payload content.

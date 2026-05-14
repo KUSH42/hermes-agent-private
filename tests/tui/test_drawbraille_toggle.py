@@ -28,7 +28,7 @@ async def test_ctrl_shift_a_toggles_drawbraille_overlay():
 async def test_ctrl_shift_a_works_with_disabled_input():
     """ctrl+shift+a shows AnimConfigPanel even when input is disabled."""
     from unittest.mock import MagicMock
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     cli = MagicMock()
     app = HermesApp(cli=cli)
     async with app.run_test(size=(80, 24)) as pilot:

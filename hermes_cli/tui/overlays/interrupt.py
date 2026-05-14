@@ -343,7 +343,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                     "unexpected route"
                 )
             try:
-                self.remove_class("--modal")
+                self.remove_class("--modal")  # il-m1: legacy fallback path; pop_modal below is the chokepoint
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 pass
             try:

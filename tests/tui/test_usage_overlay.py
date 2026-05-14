@@ -328,7 +328,7 @@ def _make_app_with_agent(
 
 
 async def _submit(pilot, app, cmd: str) -> None:
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     inp = app.query_one(HermesInput)
     inp.value = cmd
     inp.action_submit()
@@ -481,7 +481,7 @@ async def test_t12_prevent_default_called_on_c_when_visible():
     """T12: c key when overlay visible calls event.prevent_default()."""
     # We verify this indirectly: pressing c doesn't insert 'c' into input.
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     app = _make_app_with_agent()
 
     async with app.run_test(size=(80, 30)) as pilot:

@@ -426,7 +426,7 @@ class CommandsService(AppService):
                 return
             try:
                 n = int(args[1])
-            except ValueError:
+            except ValueError:  # il-ex-1-swallow: bad user input; flash usage hint
                 app._flash_hint("Usage: /anim budget <1..10>", 2.0)
                 return
             motion.set_budget(n)

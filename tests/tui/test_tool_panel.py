@@ -1226,7 +1226,7 @@ async def test_edit_cmd_saves_existing_input_to_history():
         await _pause(pilot)
 
         # Pre-fill input with existing text
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         inp = app.query_one(HermesInput)
         history_before = list(inp._history)
 

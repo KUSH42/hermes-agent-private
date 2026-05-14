@@ -270,7 +270,7 @@ def test_op_e2_05_cap_msg_forces_visible() -> None:
 # ---------------------------------------------------------------------------
 
 def test_op_d1_01_space_not_in_bindings() -> None:
-    from hermes_cli.tui.child_panel import ChildPanel
+    from hermes_cli.tui.tool_panel._child import ChildPanel
     keys = {b.key for b in ChildPanel.BINDINGS}
     assert "space" not in keys, f"'space' should be removed from ChildPanel.BINDINGS; found: {keys}"
 
@@ -280,7 +280,7 @@ def test_op_d1_01_space_not_in_bindings() -> None:
 # ---------------------------------------------------------------------------
 
 def test_op_d1_02_alt_c_in_bindings() -> None:
-    from hermes_cli.tui.child_panel import ChildPanel
+    from hermes_cli.tui.tool_panel._child import ChildPanel
     keys = {b.key for b in ChildPanel.BINDINGS}
     assert "alt+c" in keys, f"'alt+c' missing from ChildPanel.BINDINGS; found: {keys}"
 
@@ -290,7 +290,7 @@ def test_op_d1_02_alt_c_in_bindings() -> None:
 # ---------------------------------------------------------------------------
 
 def test_op_d1_03_alt_c_maps_to_toggle_compact() -> None:
-    from hermes_cli.tui.child_panel import ChildPanel
+    from hermes_cli.tui.tool_panel._child import ChildPanel
     matches = [b for b in ChildPanel.BINDINGS if b.key == "alt+c"]
     assert matches, "'alt+c' binding not found"
     assert matches[0].action == "toggle_compact", (

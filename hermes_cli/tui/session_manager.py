@@ -397,7 +397,7 @@ class _NotifyListener:
                     self._on_event(json.loads(line))
                 except json.JSONDecodeError:  # il-ex-1-exempt: swallow
                     pass
-                except RuntimeError:
+                except RuntimeError:  # il-ex-1-swallow: expected shutdown race, logged
                     # Expected during shutdown (call_from_thread with no active loop).
                     logger.debug(
                         "_NotifyListener._handle: on_event raised RuntimeError (shutdown race)"

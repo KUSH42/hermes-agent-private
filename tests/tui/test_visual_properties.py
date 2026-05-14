@@ -19,7 +19,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from hermes_cli.tui.app import HermesApp
-from hermes_cli.tui.input_widget import HermesInput
+from hermes_cli.tui.input import HermesInput
 from hermes_cli.tui.widgets import (
     HintBar,
     OutputPanel,
@@ -27,8 +27,8 @@ from hermes_cli.tui.widgets import (
     StatusBar,
     ThinkingWidget,
     UserMessagePanel,
-    _EchoBullet,
 )
+from hermes_cli.tui.widgets.message_panel import _EchoBullet  # ARC2-17: private, owner-module import
 
 
 # ---------------------------------------------------------------------------

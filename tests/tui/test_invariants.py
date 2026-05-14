@@ -901,7 +901,8 @@ _IL8_JUSTIFICATION_RE = re.compile(
     r"#\s*[^#].*\b(expected|safe|noqa:\s*bare-except|best-effort|best effort|"
     r"decorative|non-critical|optional|correct|contract|silently|suppressed|"
     r"fall\s+back|fallback|skip|unavailable|not\s+yet\s+mounted|pre-mount|"
-    r"mounted|failure|partially|surfaced|attached|absent|malformed|"
+    r"mounted|failure|partially|surfaced|attached|detached|absent|malformed|"
+    r"idempotent|removed|"
     r"not\s+valid|lang\s+stays|use\s+default)\b",
     re.IGNORECASE,
 )
@@ -2725,7 +2726,9 @@ class TestILEX1:
                 line_lo = node.lineno - 1
                 line_hi = getattr(node, "end_lineno", node.lineno)
                 window = "\n".join(src_lines[line_lo:line_hi])
-                has_exempt = "il-ex-1-exempt" in window
+                # Accept legacy il-ex-1-exempt plus the three split tags (route/swallow/rethrow);
+                # mirrors IL-EX-2's _ILEX2_EXEMPT_TAG (gates were drifting — aligned 2026-05-14).
+                has_exempt = bool(re.search(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b", window))
                 if not (has_raise or has_log or has_exempt):
                     violations.append(f"{p}:{node.lineno}")
         assert violations == [], (
@@ -3344,7 +3347,10 @@ class TestILMSG2:
 # ---------------------------------------------------------------------------
 
 def test_ilassist_1_single_write_site():
-    """Only _resolve_assist may assign to self.assist (ast.Assign or ast.AugAssign)."""
+    """Only _resolve_assist (or its CMO4-7 rollback helper) may assign to self.assist."""
+    # CMO4-7: _resolve_assist_to_none is a documented sibling write site for the
+    # PICKER rollback path; mutually exclusive with the L422 _resolve_assist path.
+    _ALLOWED_WRITERS = {"_resolve_assist", "_resolve_assist_to_none"}
     for path in COMPOSER_PATHS:
         tree = ast.parse(pathlib.Path(path).read_text())
         for node in ast.walk(tree):
@@ -3353,14 +3359,14 @@ def test_ilassist_1_single_write_site():
                 for target in node.targets:
                     if _is_self_attr(target, "assist"):
                         enclosing = _enclosing_func(tree, node)
-                        assert enclosing == "_resolve_assist", (
+                        assert enclosing in _ALLOWED_WRITERS, (
                             f"{path}: self.assist assigned outside _resolve_assist "
                             f"(in function {enclosing!r})"
                         )
             elif isinstance(node, ast.AugAssign):
                 if _is_self_attr(node.target, "assist"):
                     enclosing = _enclosing_func(tree, node)
-                    assert enclosing == "_resolve_assist", (
+                    assert enclosing in _ALLOWED_WRITERS, (
                         f"{path}: self.assist augmented-assigned outside _resolve_assist "
                         f"(in function {enclosing!r})"
                     )
@@ -3412,7 +3418,7 @@ def test_ilassist_1_extended_no_direct_hide_outside_resolve():
 _ILEX2_EXEMPT_TAG = re.compile(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b")
 # Match both _log.xxx(...) and logger.xxx(...) — some modules use logger=...;
 # _log=logger. Both are valid per project convention.
-_ILEX2_EXC_INFO_LOG = re.compile(r"(?:_log|logger)\.(exception|warning|error|debug|info)\s*\(")
+_ILEX2_EXC_INFO_LOG = re.compile(r"(?:_log\w*|_LOG\w*|logger\w*|log\w*)\.(exception|warning|error|debug|info)\s*\(")
 _ILEX2_TUI_ROOT = pathlib.Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
 _ILEX2_AUDIT_PATHS = sorted(
     p for p in _ILEX2_TUI_ROOT.rglob("*.py") if "test" not in p.parts

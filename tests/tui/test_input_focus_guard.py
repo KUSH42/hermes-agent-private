@@ -182,7 +182,7 @@ class TestAutoFocusSiteGates:
                        return_value=True):
                 # Simulate just the focus block from on_ready
                 if not app.has_focus_capturing_modal():
-                    from hermes_cli.tui.input_widget import HermesInput as _HI
+                    from hermes_cli.tui.input import HermesInput as _HI
                     try:
                         app.query_one(_HI).focus()
                     except Exception:
@@ -194,7 +194,7 @@ class TestAutoFocusSiteGates:
         with patch.object(app, "query_one") as mock_qo:
             # Simulate the turn-start focus block
             if not app.has_focus_capturing_modal():
-                from hermes_cli.tui.input_widget import HermesInput as _HI
+                from hermes_cli.tui.input import HermesInput as _HI
                 try:
                     app.query_one(_HI).focus()
                 except Exception:
@@ -207,7 +207,7 @@ class TestAutoFocusSiteGates:
             # Simulate session-resume focus block
             if not app.has_focus_capturing_modal():
                 try:
-                    from hermes_cli.tui.input_widget import HermesInput as _HI
+                    from hermes_cli.tui.input import HermesInput as _HI
                     app.query_one(_HI).focus()
                 except Exception:
                     pass

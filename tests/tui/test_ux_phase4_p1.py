@@ -62,8 +62,8 @@ async def test_action_edit_cmd_prepopulates_input():
 
         fake_inp = _FakeInput()
 
-        # Patch the input_widget module so query_one returns our fake
-        import hermes_cli.tui.input_widget as _iw
+        # Patch the input module so query_one returns our fake
+        import hermes_cli.tui.input as _iw
         _real_cls = getattr(_iw, "HermesInput", None)
         with patch.object(pilot.app, "query_one", return_value=fake_inp):
             panel.action_edit_cmd()

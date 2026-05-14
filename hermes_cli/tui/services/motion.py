@@ -73,7 +73,7 @@ class MotionService(AppService):
             region = getattr(widget, "region", None)
             if region is not None and getattr(region, "area", 1) == 0:
                 return False
-        except Exception:
+        except Exception:  # il-ex-1-swallow: widget region probe is best-effort; fall through
             pass
         return self.should_animate(ch, tier)
 

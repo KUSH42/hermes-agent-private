@@ -15,7 +15,7 @@ import types
 import pytest
 
 from hermes_cli.tui.path_search import SlashCandidate
-from hermes_cli.tui.types.skill_candidate import SkillCandidate
+from hermes_cli.tui.types import SkillCandidate
 
 
 # ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@ import pytest
 from textual.app import App, ComposeResult
 from textual.widgets import Static
 
-from hermes_cli.tui.child_panel import ChildPanel
+from hermes_cli.tui.tool_panel._child import ChildPanel
 
 
 class _App(App):

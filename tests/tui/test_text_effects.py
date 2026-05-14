@@ -32,7 +32,7 @@ def _make_app() -> HermesApp:
 @pytest.mark.asyncio
 async def test_easteregg_command_recognized():
     """/easteregg submission does not crash the app (command is forwarded to cli)."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
@@ -124,7 +124,7 @@ async def test_text_effects_not_triggered_during_agent_run():
     calls cli._pending_input.put().  _play_effects must not be called from
     the TUI layer at all.
     """
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:

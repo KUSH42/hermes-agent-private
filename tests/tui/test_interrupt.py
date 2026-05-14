@@ -239,7 +239,7 @@ async def test_ctrl_c_input_selection_handled_by_input():
     app, cli = _app_with_agent()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         inp = app.query_one(HermesInput)
         inp.value = "copy me"
         inp.focus()

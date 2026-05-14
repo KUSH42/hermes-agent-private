@@ -11,7 +11,7 @@ import pytest
 from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.completion_list import VirtualCompletionList
 from hermes_cli.tui.completion_overlay import CompletionOverlay
-from hermes_cli.tui.input_widget import HermesInput
+from hermes_cli.tui.input import HermesInput
 from hermes_cli.tui.path_search import PathCandidate, SlashCandidate
 
 
@@ -876,7 +876,7 @@ async def test_value_bridge_set() -> None:
 @pytest.mark.asyncio
 async def test_sanitize_allows_newlines() -> None:
     """Newlines pass through; CR stripped; tab → space; controls stripped."""
-    from hermes_cli.tui.input_widget import _sanitize_input_text
+    from hermes_cli.tui.input import _sanitize_input_text
     assert _sanitize_input_text("a\nb") == "a\nb"
     assert _sanitize_input_text("a\rb") == "ab"
     assert _sanitize_input_text("a\tb") == "a b"

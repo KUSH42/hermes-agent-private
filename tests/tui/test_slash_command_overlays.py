@@ -83,7 +83,7 @@ def _make_app_with_agent() -> HermesApp:
 
 async def _submit(pilot, app, cmd: str) -> None:
     """Submit a command bypassing CompletionOverlay."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     inp = app.query_one(HermesInput)
     inp.value = cmd
     inp.action_submit()
@@ -143,7 +143,7 @@ async def test_help_overlay_escape_hides_it():
 async def test_help_overlay_dismiss_restores_input_focus():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         await pilot.pause()
         await _submit(pilot, app, "/help")
         await pilot.press("escape")
@@ -485,7 +485,7 @@ async def test_session_overlay_escape_restores_focus():
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
         from hermes_cli.tui.overlays import SessionOverlay
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         session_overlay = app.query_one(SessionOverlay)
         session_overlay.add_class("--visible")
         await pilot.pause()
@@ -716,7 +716,7 @@ async def test_known_cli_command_no_flash_hint():
 @pytest.mark.asyncio
 async def test_gateway_only_commands_excluded_from_slash_completion():
     """Test 41: _show_slash_completions("") does NOT include /approve, /deny, /status."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
@@ -731,7 +731,7 @@ async def test_gateway_only_commands_excluded_from_slash_completion():
 @pytest.mark.asyncio
 async def test_populate_slash_commands_includes_args_hint():
     """Test 42: _populate_slash_commands sets args_hint on slash candidates."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
@@ -744,7 +744,7 @@ async def test_populate_slash_commands_includes_args_hint():
 @pytest.mark.asyncio
 async def test_populate_slash_commands_includes_keybind_hint():
     """Test 43: _populate_slash_commands sets keybind_hint on /sessions candidate."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
@@ -796,7 +796,7 @@ def test_usage_overlay_q_binding_removed():
 @pytest.mark.asyncio
 async def test_slash_mode_clears_on_path_context():
     """Test 46: Regression guard for SC-14 — _show_path_completions clears slash-only before debounce."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_overlay import CompletionOverlay
 
     app = _make_app()
@@ -821,7 +821,7 @@ async def test_slash_mode_clears_on_path_context():
 @pytest.mark.asyncio
 async def test_slash_only_cleared_on_natural_context():
     """Test 47: Type /help then delete → type foo → overlay hidden, not stuck in slash-only."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_overlay import CompletionOverlay
 
     app = _make_app()
@@ -959,7 +959,7 @@ async def test_commands_overlay_esc_dismisses():
 @pytest.mark.asyncio
 async def test_commands_overlay_dismiss_restores_hermes_input_focus():
     """T8: dismiss returns focus to HermesInput."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()

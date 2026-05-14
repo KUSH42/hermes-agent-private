@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, call, patch
 # ---------------------------------------------------------------------------
 
 def _make_skill(name: str, description: str = "", enabled: bool = True):
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     return SkillCandidate(
         name=name,
         description=description,

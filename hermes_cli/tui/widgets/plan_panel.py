@@ -180,7 +180,7 @@ class _NowSection(Vertical):
             existing = self.query_one("#now-line", _PlanEntry)
             existing._tool_call_id = call.tool_call_id
             existing.update(new_text)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-swallow: no existing entry; create a new one
             entry = _PlanEntry(new_text, tool_call_id=call.tool_call_id, id="now-line")
             self.mount(entry)
         except Exception:  # il-ex-1-exempt: swallow

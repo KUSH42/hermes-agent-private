@@ -14,7 +14,7 @@ from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.state import ChoiceOverlayState, SecretOverlayState
 from textual.widgets import Static
 
-from hermes_cli.tui.widgets import (
+from hermes_cli.tui.overlays._aliases import (  # ARC2-4: legacy aliases
     ApprovalWidget,
     ClarifyWidget,
     SecretWidget,

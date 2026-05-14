@@ -699,7 +699,7 @@ class HermesApp(App):
         """
         try:
             self._modal_stack.remove(overlay)
-        except ValueError:
+        except ValueError:  # il-ex-1-swallow: overlay already removed from stack
             return
         if self._modal_stack:
             try:

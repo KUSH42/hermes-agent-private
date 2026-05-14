@@ -314,7 +314,7 @@ async def test_slash_help_opens_help_overlay():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         inp = app.query_one(HermesInput)
         inp.value = "/help"
         inp.action_submit()

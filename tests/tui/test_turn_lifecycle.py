@@ -79,7 +79,7 @@ async def test_thinking_widget_activates_on_submit():
         await pilot.pause()
 
         # Fire on_hermes_input_submitted to trigger activate()
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         inp = app.query_one(HermesInput)
         inp.post_message(HermesInput.Submitted(value="hi"))
         await pilot.pause()

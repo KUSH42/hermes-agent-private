@@ -23,10 +23,12 @@ from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.context_menu import ContextMenu, MenuItem, _ContextItem
 from hermes_cli.tui.state import ChoiceOverlayState, SecretOverlayState, UndoOverlayState
 from hermes_cli.tui.widgets import (
-    ApprovalWidget,
-    ClarifyWidget,
     HistorySearchOverlay,
     KeymapOverlay,
+)
+from hermes_cli.tui.overlays._aliases import (  # ARC2-4: legacy aliases live in overlays
+    ApprovalWidget,
+    ClarifyWidget,
     SecretWidget,
     SudoWidget,
     UndoConfirmOverlay,

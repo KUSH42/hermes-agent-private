@@ -137,6 +137,7 @@ from .registry import ENGINE_META, PHASE_CATEGORIES  # noqa: F401
 # a special branch in anim_orchestrator and is NOT in ENGINES).  ANIMATION_LABELS is the
 # filtered view — only keys present in ENGINES — so callers can rely on ANIMATION_LABELS
 # ⊆ ENGINES without special-casing sdf_morph.
+# il-a1: static registry; never mutated after import
 _RAW_ANIMATION_LABELS: dict[str, str] = {
     "dna":               "DNA Double Helix",
     "rotating":          "Rotating 3D Helix",

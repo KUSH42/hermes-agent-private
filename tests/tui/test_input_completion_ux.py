@@ -29,7 +29,7 @@ import pytest
 
 from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.input._assist import AssistKind
-from hermes_cli.tui.input_widget import HermesInput
+from hermes_cli.tui.input import HermesInput
 from hermes_cli.tui.path_search import (
     PathCandidate,
     PathSearchProvider,

@@ -21,7 +21,8 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 # SVC3-16: env gate for in-memory buffered writes (default off pending telemetry)
-_BUFFERED_OUTPUT = os.environ.get("HERMES_HEADLESS_BUFFERED_OUTPUT", "0") == "1"
+from hermes_cli.tui._env import is_truthy_env as _is_truthy_env  # noqa: E402
+_BUFFERED_OUTPUT = _is_truthy_env("HERMES_HEADLESS_BUFFERED_OUTPUT")
 _FLUSH_LINES = 64
 _FLUSH_INTERVAL_S = 0.5
 

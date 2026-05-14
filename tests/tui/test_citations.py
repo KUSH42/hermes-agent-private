@@ -20,7 +20,8 @@ from hermes_cli.tui.response_flow import (
     ResponseFlowEngine,
     _CITE_RE,
 )
-from hermes_cli.tui.widgets import SourcesBar, _extract_domain, _truncate
+from hermes_cli.tui.widgets import SourcesBar
+from hermes_cli.tui.widgets.status_bar import _extract_domain, _truncate  # ARC2-17: privates
 
 
 # ---------------------------------------------------------------------------

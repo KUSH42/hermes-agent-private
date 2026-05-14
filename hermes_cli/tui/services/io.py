@@ -214,14 +214,14 @@ class IOService(AppService):
                     # SVC4-4: count this drop — same accounting as normal-full path.
                     try:
                         app._queue_probe.record_drop()
-                    except AttributeError:
+                    except AttributeError:  # il-ex-1-swallow: queue probe optional
                         pass
                     app._io_dropped_chunks_this_turn += 1
                     _log.warning(
                         "IOService._send_flush: dropped 1 chunk (size=%d) to make room for sentinel",
                         len(dropped) if dropped else 0,
                     )
-                except asyncio.QueueEmpty:
+                except asyncio.QueueEmpty:  # il-ex-1-swallow: race between full+empty; logged, sentinel dropped
                     _log.warning(
                         "IOService._send_flush: queue full but empty on retry; sentinel dropped"
                     )

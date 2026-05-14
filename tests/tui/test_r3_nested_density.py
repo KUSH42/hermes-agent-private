@@ -274,7 +274,7 @@ class TestChildParentSubscription:
     def test_expand_all_action_clears_clamp(self) -> None:
         """action_expand_all sets _parent_clamp_tier=None and calls re-resolve on complete blocks."""
         from hermes_cli.tui.sub_agent_panel import SubAgentPanel
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
 
         panel = SubAgentPanel.__new__(SubAgentPanel)
 
@@ -295,7 +295,7 @@ class TestChildParentSubscription:
     def test_compact_all_action_applies_clamp(self) -> None:
         """action_compact_all sets _parent_clamp_tier=COMPACT and calls re-resolve on complete blocks."""
         from hermes_cli.tui.sub_agent_panel import SubAgentPanel
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
 
         panel = SubAgentPanel.__new__(SubAgentPanel)
 

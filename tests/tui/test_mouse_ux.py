@@ -105,7 +105,7 @@ class TestA2GroupHeaderClickGuard:
 class TestB1MiddleClickPaste:
     @pytest.mark.skipif(sys.platform != "linux", reason="Primary selection is Linux/X11 only")
     def test_middle_click_inserts_primary_selection(self) -> None:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         from unittest.mock import PropertyMock
         widget = object.__new__(HermesInput)
         inserted = []
@@ -128,7 +128,7 @@ class TestB1MiddleClickPaste:
 
     @pytest.mark.skipif(sys.platform != "linux", reason="Primary selection is Linux/X11 only")
     def test_middle_click_silent_when_xclip_absent(self) -> None:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         widget = object.__new__(HermesInput)
         inserted = []
         widget.insert = lambda text: inserted.append(text)
@@ -148,7 +148,7 @@ class TestB1MiddleClickPaste:
         ev.stop.assert_called_once()
 
     def test_left_click_not_intercepted(self) -> None:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         widget = object.__new__(HermesInput)
         widget.insert = MagicMock()
         ev = _make_click(button=1)
@@ -158,7 +158,7 @@ class TestB1MiddleClickPaste:
         ev.stop.assert_not_called()
 
     def test_right_click_not_intercepted(self) -> None:
-        from hermes_cli.tui.input_widget import HermesInput
+        from hermes_cli.tui.input import HermesInput
         widget = object.__new__(HermesInput)
         widget.insert = MagicMock()
         ev = _make_click(button=3)

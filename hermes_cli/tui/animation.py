@@ -458,7 +458,7 @@ class PulseMixin:
         # with a different name.
         try:
             from textual.widget import Widget as _Widget
-        except Exception:
+        except Exception:  # il-ex-1-swallow: optional import, fallback to None is correct
             _Widget = None  # type: ignore[assignment]
         mro = cls.__mro__
         pm_pos = next((i for i, c in enumerate(mro) if c is PulseMixin), -1)

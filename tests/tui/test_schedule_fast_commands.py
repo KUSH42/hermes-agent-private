@@ -55,7 +55,7 @@ async def test_fast_forwarded_without_unknown_gate():
         app.cli._pending_input = MagicMock()
 
         with patch.object(app, "_flash_hint", side_effect=lambda msg, dur: flash_calls.append((msg, dur))):
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input import HermesInput
             inp = app.query_one(HermesInput)
             inp.value = "/fast"
             inp.action_submit()
@@ -151,7 +151,7 @@ async def test_bare_schedule_not_forwarded_to_agent():
         app.cli._pending_input = MagicMock()
 
         with patch.object(app, "_flash_hint"):
-            from hermes_cli.tui.input_widget import HermesInput
+            from hermes_cli.tui.input import HermesInput
             inp = app.query_one(HermesInput)
             inp.value = "/schedule"
             inp.action_submit()

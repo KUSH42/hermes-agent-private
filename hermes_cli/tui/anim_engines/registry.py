@@ -11,6 +11,7 @@ from __future__ import annotations
 # only keys present in ENGINES — so anim_orchestrator.pick_carousel_candidate
 # doesn't need the `k != "sdf_morph"` defensive guard.
 # Written once at module load; never mutated at runtime.
+# il-a1: static registry; immutable after import
 _RAW_ENGINE_META: dict[str, dict] = {
     # Classic
     "dna":               {"category": "Classic",      "desc": "DNA double helix with phosphate rungs"},
@@ -86,6 +87,7 @@ class _LiveEngineMeta(dict):
 ENGINE_META: dict[str, dict] = _LiveEngineMeta()
 
 # Phase-to-category routing for the phase-aware carousel.
+# il-a1: static phase routing table; immutable after import
 PHASE_CATEGORIES: dict[str, list[str]] = {
     "thinking":  ["Organic"],
     "reasoning": ["Organic", "Mathematical"],

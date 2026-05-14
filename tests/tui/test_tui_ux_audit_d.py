@@ -17,7 +17,7 @@ from hermes_cli.tui.widgets import HintBar
 @pytest.mark.asyncio
 async def test_d1_browse_not_activated_with_nonempty_input() -> None:
     """[ key does not enter browse mode if input has content."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
@@ -36,7 +36,7 @@ async def test_d1_browse_not_activated_with_nonempty_input() -> None:
 @pytest.mark.asyncio
 async def test_d1_browse_activated_with_empty_input() -> None:
     """browse_mode can be set True when input is empty."""
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:

@@ -37,8 +37,8 @@ from hermes_cli.tui.widgets import (
     OutputPanel,
     StreamingCodeBlock,
     TurnCandidate,
-    _TurnEntry,
 )
+from hermes_cli.tui.widgets.overlays import _TurnEntry  # ARC2-17: private, owner-module import
 
 # ---------------------------------------------------------------------------
 # Shared helpers

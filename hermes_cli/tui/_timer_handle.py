@@ -87,5 +87,5 @@ class TimerHandle:
             pass
         try:
             self._app._app_timers.remove(self._timer)
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError):  # il-ex-1-swallow: timer already removed or app torn down
             pass

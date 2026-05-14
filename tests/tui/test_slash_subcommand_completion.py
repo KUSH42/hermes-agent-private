@@ -71,7 +71,7 @@ def test_detect_slash_subcommand_fragment_with_hyphen():
 async def test_populate_slash_subcommands_called_on_mount():
     """Test 17: HermesApp.on_mount calls inp.set_slash_subcommands."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     cli = MagicMock()
     app = HermesApp(cli=cli)
@@ -87,7 +87,7 @@ async def test_populate_slash_subcommands_called_on_mount():
 async def test_set_slash_subcommands_stored():
     """Test 18: inp.set_slash_subcommands({"/reasoning": ["low","high"]}) → stored."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     cli = MagicMock()
     app = HermesApp(cli=cli)
@@ -106,7 +106,7 @@ async def test_set_slash_subcommands_stored():
 async def test_show_subcommand_completions_reasoning():
     """Test 19: _show_subcommand_completions("reasoning", "") → 10 items."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     cli = MagicMock()
     app = HermesApp(cli=cli)
@@ -130,7 +130,7 @@ async def test_show_subcommand_completions_reasoning():
 async def test_show_subcommand_completions_fragment_filter():
     """Test 20: _show_subcommand_completions("reasoning", "hi") → ["high", "xhigh"]."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     cli = MagicMock()
     app = HermesApp(cli=cli)
@@ -155,7 +155,7 @@ async def test_show_subcommand_completions_fragment_filter():
 async def test_subcommand_no_completions_for_unknown_parent():
     """Test 21: _show_subcommand_completions("foobar", "") → overlay hidden."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
 
     cli = MagicMock()
     app = HermesApp(cli=cli)
@@ -176,7 +176,7 @@ async def test_subcommand_no_completions_for_unknown_parent():
 async def test_subcommand_accept_inserts_into_correct_position():
     """Test 22: Accept "low" when value is "/reasoning " → "/reasoning low "."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
 
     cli = MagicMock()
@@ -220,7 +220,7 @@ async def test_subcommand_accept_inserts_into_correct_position():
 async def test_subcommand_accept_replaces_existing_fragment():
     """Test 23: Accept "high" when value is "/reasoning lo" → "/reasoning high "."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
 
     cli = MagicMock()
@@ -266,7 +266,7 @@ async def test_subcommand_accept_replaces_existing_fragment():
 async def test_subcommand_overlay_visible_after_space():
     """Test 24: Type "/reasoning " → CompletionOverlay visible."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_overlay import CompletionOverlay
 
     cli = MagicMock()
@@ -290,7 +290,7 @@ async def test_subcommand_overlay_visible_after_space():
 async def test_subcommand_overlay_hidden_after_second_space():
     """Test 25: Type "/reasoning low " → overlay hidden (not a valid third arg)."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_overlay import CompletionOverlay
 
     cli = MagicMock()
@@ -322,7 +322,7 @@ async def test_subcommand_overlay_hidden_after_second_space():
 async def test_slash_subcommand_desc_panel_shows_parent_desc():
     """Test 26: Subcommand candidate highlighted → SlashDescPanel shows parent desc."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.path_search import SlashCandidate
     from hermes_cli.tui.completion_overlay import SlashDescPanel
 
@@ -356,7 +356,7 @@ async def test_slash_subcommand_desc_panel_shows_parent_desc():
 async def test_subcommand_escape_hides_overlay():
     """Test 27: Escape with subcommand overlay visible → overlay hidden."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_overlay import CompletionOverlay
 
     cli = MagicMock()
@@ -386,7 +386,7 @@ async def test_subcommand_escape_hides_overlay():
 async def test_subcommand_tab_accepts_highlighted():
     """Test 28: Tab on subcommand overlay → value updated correctly."""
     from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.input_widget import HermesInput
+    from hermes_cli.tui.input import HermesInput
     from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
     from hermes_cli.tui.path_search import SlashCandidate
     from hermes_cli.tui.completion_list import VirtualCompletionList

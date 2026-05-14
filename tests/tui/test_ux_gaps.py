@@ -23,14 +23,16 @@ import pytest
 
 from hermes_cli.tui.app import HermesApp, _FILE_TOOLS, _SHELL_TOOLS
 from hermes_cli.tui.widgets import (
-    ApprovalWidget,
-    ClarifyWidget,
     CopyableBlock,
     CopyableRichLog,
     HintBar,
     MessagePanel,
     OutputPanel,
     TitledRule,
+)
+from hermes_cli.tui.overlays._aliases import (  # ARC2-4: legacy aliases
+    ApprovalWidget,
+    ClarifyWidget,
 )
 
 
