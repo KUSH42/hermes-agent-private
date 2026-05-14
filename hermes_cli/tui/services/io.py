@@ -214,14 +214,14 @@ class IOService(AppService):
                     # SVC4-4: count this drop — same accounting as normal-full path.
                     try:
                         app._queue_probe.record_drop()
-                    except AttributeError:
+                    except AttributeError:  # il-ex-1-exempt: _queue_probe may be absent; drop accounting is best-effort
                         pass
                     app._io_dropped_chunks_this_turn += 1
                     _log.warning(
                         "IOService._send_flush: dropped 1 chunk (size=%d) to make room for sentinel",
                         len(dropped) if dropped else 0,
                     )
-                except asyncio.QueueEmpty:
+                except asyncio.QueueEmpty:  # il-ex-1-exempt: queue empty on retry; warning logged above
                     _log.warning(
                         "IOService._send_flush: queue full but empty on retry; sentinel dropped"
                     )
@@ -274,7 +274,7 @@ class IOService(AppService):
         )
         try:
             return bool(future.result(timeout=timeout))
-        except concurrent.futures.TimeoutError:  # il-ex-1-route: logged + returns False
+        except concurrent.futures.TimeoutError:  # il-ex-1-exempt: logged above; returns False to caller
             _log.warning("play_effects_blocking: timed out waiting for effects future")
             future.cancel()
             return False

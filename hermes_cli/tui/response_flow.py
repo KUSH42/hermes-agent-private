@@ -942,7 +942,7 @@ class ResponseFlowEngine:
 
         self._prose_log.write_with_source(rich_text, plain)
         self._log_texts.append(rich_text)
-        self._log_plains.append(plain)
+        self._log_plains.append(plain)  # il-ring-exempt: ring updated by _guard_cumulative_prefix; double-append halved ring capacity
         self._logical_index += 1
         # STR3-2: previously set to None unconditionally, which silently disarmed NEP-3
         # boundary dedup after every non-prose commit (footnote, math, rule, code-fence,

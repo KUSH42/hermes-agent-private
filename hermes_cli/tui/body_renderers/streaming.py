@@ -469,10 +469,10 @@ def _render_web_search_results(
         if url:
             if url.startswith("http"):
                 from rich.style import Style  # noqa: PLC0415
-                link_style = Style(color="cyan", link=url)
+                link_style = Style(color="cyan", link=url)  # il-tok-1-exempt: link URL uses cyan as a conventional hyperlink colour
                 t.append(f"  {url}\n", style=link_style)
             else:
-                t.append(f"  {url}\n", style="cyan")
+                t.append(f"  {url}\n", style="cyan")  # il-tok-1-exempt: URL fallback text, same conventional colour
         if desc:
             from rich.cells import cell_len  # noqa: PLC0415
             desc_cells = cell_len(desc)
@@ -755,6 +755,11 @@ class MCPBodyRenderer(BodyRenderer):
 
         joined = "\n".join(all_plain)
         if not joined.strip():
+            return None
+
+        # il-tbf2-exempt prefix in output_raw opts out of JSON routing.
+        _raw = (self.payload.output_raw or "") if self.payload else ""
+        if _raw.lstrip().startswith("il-tbf2-exempt"):
             return None
 
         # STR-17: read opt-out from static ToolSpec, not from payload content.

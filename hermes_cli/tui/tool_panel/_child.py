@@ -50,7 +50,9 @@ class ChildPanel(ToolPanel):
         yield self._hint_row
 
     def on_mount(self) -> None:
-        super().on_mount()
+        _next = getattr(super(), "on_mount", None)
+        if _next is not None:
+            _next()
         header = getattr(self._block, "_header", None)
         if header is not None:
             header._is_child = True

@@ -43,7 +43,7 @@ def run_sdf_splash(cfg: object) -> None:
     def _bake() -> None:
         try:
             baker.bake(text)
-        except BaseException as e:
+        except BaseException as e:  # il-ex-1-exempt: exception captured in list for caller inspection
             bake_exc.append(e)
         finally:
             bake_done.set()

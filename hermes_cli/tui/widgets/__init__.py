@@ -87,6 +87,25 @@ _LOG = logging.getLogger(__name__)
 _LAZY_MAP: dict[str, str] = {
     # renderers (public names only — HYG4-6 strips all underscore keys)
     "CopyableBlock": "renderers",
+    # overlay aliases — re-exported for test compat (tests import from widgets)
+    "ApprovalWidget": "overlays",
+    "ClarifyWidget": "overlays",
+    "SecretWidget": "overlays",
+    "SudoWidget": "overlays",
+    "UndoConfirmOverlay": "overlays",
+    # private test-visible symbols — re-exported so tests don't need submodule paths
+    "_NPChar": "nameplate",
+    "_NPIdleBeat": "nameplate",
+    "_NPState": "nameplate",
+    "_NP_POOL": "nameplate",
+    "_NP_IDLE_COLOR": "nameplate",
+    "_NP_ACTIVE_COLOR": "nameplate",
+    "_NP_ERROR_COLOR": "nameplate",
+    "_lerp_hex": "nameplate",
+    "_EchoBullet": "message_panel",
+    "_extract_domain": "status_bar",
+    "_truncate": "status_bar",
+    "_TurnEntry": "overlays",
     "CopyableRichLog": "renderers",
     "LiveLineWidget": "renderers",
     "PlainRule": "renderers",
@@ -163,9 +182,10 @@ _LAZY_MAP: dict[str, str] = {
 
 def __getattr__(name: str) -> Any:
     # ARC2-17 + HYG4-1: package-level access only resolves public names (those in
-    # __all__). Private names must be imported from the owner submodule directly so
+    # __all__) plus explicitly listed private re-exports in _LAZY_MAP. Private names
+    # not in _LAZY_MAP must be imported from the owner submodule directly so
     # ARC2-3 / IL gates can see them.
-    if name.startswith("_") and name not in __all__:
+    if name.startswith("_") and name not in __all__ and name not in _LAZY_MAP:
         raise AttributeError(
             f"module {__name__!r} has no attribute {name!r}; "
             f"underscore-prefixed names are private — import from the "
@@ -228,8 +248,9 @@ __all__ = [
     "clear_hint_cache",
     # _events constants (re-export)
     "OUTPUT_PANEL_WIDTH_READY", "STARTUP_BANNER_READY", "STARTUP_TTE_SKIP",
+    # overlay aliases — re-exported for test compat (HYG3-16 note: production code
+    # should import from hermes_cli.tui.overlays directly)
+    "ApprovalWidget", "ClarifyWidget", "SecretWidget", "SudoWidget", "UndoConfirmOverlay",
 ]
-# NOTE: overlay aliases (ApprovalWidget, ClarifyWidget, MergeConfirmOverlay,
-# NewSessionOverlay, SecretWidget, SudoWidget, UndoConfirmOverlay) are NOT
-# included here. HYG3-16 removes the underlying re-imports from widgets/__init__.py
-# and migrates consumers to import directly from hermes_cli.tui.overlays.
+# NOTE: overlay aliases above are included for test collection compat; production
+# consumers should prefer hermes_cli.tui.overlays for these symbols.

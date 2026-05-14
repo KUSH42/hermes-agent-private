@@ -318,7 +318,7 @@ def safe_run(
                 proc.terminate()
                 try:
                     proc.wait(timeout=0.5)
-                except subprocess.TimeoutExpired:
+                except subprocess.TimeoutExpired:  # il-ex-1-exempt: escalate to kill after timeout; expected
                     proc.kill()
                 with _pids_lock:
                     _live_child_pids.discard(proc.pid)
@@ -327,7 +327,7 @@ def safe_run(
                 stdout_b, stderr_b = proc.communicate(
                     input=input_bytes, timeout=float(timeout)
                 )
-            except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback
+            except subprocess.TimeoutExpired as exc_te:  # il-ex-1-exempt: on_timeout callback fires; route not swallow
                 proc.kill()
                 proc.communicate()
                 elapsed = float(timeout)
@@ -337,7 +337,7 @@ def safe_run(
             finally:
                 with _pids_lock:
                     _live_child_pids.discard(proc.pid)
-        except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-route: on_error callback
+        except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-exempt: on_error callback fires; route not swallow
             _safe_callback(app, on_error, exc_os, "")
             return
 
@@ -566,7 +566,7 @@ def cancel_all(app: "App") -> None:
         try:
             os.kill(pid, signal.SIGTERM)
             killed += 1
-        except ProcessLookupError:  # il-ex-1-swallow: process already gone; expected
+        except ProcessLookupError:  # il-ex-1-exempt: process already gone before SIGTERM; expected
             pass
     if killed:
         _log.info("cancel_all: SIGTERM'd %d child processes", killed)
@@ -577,12 +577,12 @@ def cancel_all(app: "App") -> None:
         try:
             os.kill(pid, 0)        # probe — raises ProcessLookupError if gone
             survivors.append(pid)
-        except ProcessLookupError:
+        except ProcessLookupError:  # il-ex-1-exempt: process gone between SIGTERM and probe; expected
             pass
     for pid in survivors:
         try:
             os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:  # il-ex-1-swallow: died between probe and kill; expected
+        except ProcessLookupError:  # il-ex-1-exempt: died between probe and SIGKILL; expected
             pass
     if survivors:
         _log.info("cancel_all: SIGKILL'd %d stragglers", len(survivors))

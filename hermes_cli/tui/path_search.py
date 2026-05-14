@@ -109,7 +109,7 @@ class PathSearchProvider(Widget):
         self._walk(query, root, match_query or query, insert_prefix, ignore)
 
     def on_unmount(self) -> None:
-        self.workers.cancel_group("path-search")
+        self.workers.cancel_group(self, "path-search")
 
     @work(thread=True, exclusive=True, group="path-search")
     def _walk(

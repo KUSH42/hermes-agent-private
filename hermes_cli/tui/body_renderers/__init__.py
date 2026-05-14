@@ -243,7 +243,7 @@ def pick_renderer(
         # of which return arm fires.
         try:
             object.__setattr__(cls_result, "_user_forced", True)
-        except AttributeError:
+        except AttributeError:  # il-ex-1-exempt: frozen dataclass or already-set; stamp is best-effort
             pass  # frozen dataclass enforcement or already-set; stamp is best-effort
         cls_eff = ClassificationResult(
             kind=user_kind_override,

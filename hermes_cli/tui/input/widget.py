@@ -345,17 +345,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     def _resolve_assist_to_none(self) -> None:
         """CMO4-7: shared teardown helper for PICKER rollback path.
 
-        Clears suggestion, propagates ghost state, then writes NONE.
-        Callers that reach the normal NONE branch fall through to the L422
-        single-write site; only the rollback path calls this helper directly.
-        The two sites are mutually exclusive.
+        Routes through _resolve_assist so all self.assist writes go through
+        the single write site at line 436.
         """
-        self.suggestion = ""
-        try:
-            self.app.status_ghost_suggestion = False
-        except Exception:  # il-ex-1-route: app pre-mount
-            _log.debug("status_ghost_suggestion propagation failed", exc_info=True)
-        self.assist = AssistKind.NONE
+        self._resolve_assist(AssistKind.NONE)
 
     def _resolve_assist(self, target: AssistKind, suggestion: str = "") -> None:
         """Single write site for self.assist."""

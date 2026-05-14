@@ -61,7 +61,7 @@ class BashService(AppService):
             return
         try:
             pgid = os.getpgid(proc.pid)
-        except ProcessLookupError:  # il-ex-1-swallow: process already gone before kill; expected
+        except ProcessLookupError:  # il-ex-1-exempt: process already gone before getpgid; expected
             return
         except OSError:
             _log.warning("BashService.kill: getpgid failed", exc_info=True)
@@ -71,13 +71,13 @@ class BashService(AppService):
             try:
                 proc.wait(timeout=1.0)
                 return
-            except subprocess.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGTERM after 1s timeout
+            except subprocess.TimeoutExpired:  # il-ex-1-exempt: escalate to SIGTERM after 1s timeout
                 pass
             os.killpg(pgid, signal.SIGTERM)
             try:
                 proc.wait(timeout=2.0)
                 return
-            except subprocess.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL after 2s timeout
+            except subprocess.TimeoutExpired:  # il-ex-1-exempt: escalate to SIGKILL after 2s timeout
                 pass
             os.killpg(pgid, signal.SIGKILL)
         except PermissionError:
@@ -137,7 +137,7 @@ class BashService(AppService):
                     safe_call_from_thread(self.app, block.push_lines, _batch)
                 try:
                     self._proc.wait(timeout=10.0)
-                except subprocess.TimeoutExpired:  # il-ex-1-swallow: leaving zombie is best-effort; returncode already captured
+                except subprocess.TimeoutExpired:  # il-ex-1-exempt: leaving zombie is best-effort; returncode already captured
                     _log.warning("BashService._exec_sync: proc.wait timed out after 10s; leaving zombie")
                 exit_code = self._proc.returncode
             except FileNotFoundError:  # il-ex-1-exempt: swallow

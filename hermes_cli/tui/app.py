@@ -691,7 +691,7 @@ class HermesApp(App):
         """
         try:
             self._modal_stack.remove(overlay)
-        except ValueError:
+        except ValueError:  # il-ex-1-exempt: overlay not in stack; remove is idempotent
             return
         if self._modal_stack:
             try:
@@ -1155,7 +1155,7 @@ class HermesApp(App):
             _h = self._app_timers.pop()
             try:
                 _h.stop()
-            except Exception:  # il-ex-1-swallow: timer already stopped or app loop gone
+            except Exception:  # il-ex-1-exempt: timer already stopped or app loop gone
                 pass
         # Safety-net: stop any lingering media players
         try:

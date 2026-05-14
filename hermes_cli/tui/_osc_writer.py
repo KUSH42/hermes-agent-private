@@ -31,10 +31,10 @@ def write_osc(seq: bytes, *, app: object = None) -> None:
                 str_seq = seq.decode("latin-1") if isinstance(seq, bytes) else seq
                 driver.write(str_seq)
                 return
-            except Exception:  # il-ex-1-route: falls back to os.write below
+            except Exception:  # il-ex-1-exempt: falls back to os.write below
                 pass
     _seq_bytes = seq if isinstance(seq, bytes) else seq.encode("latin-1")
     try:
         os.write(sys.stdout.fileno(), _seq_bytes)
-    except OSError:
+    except OSError:  # il-ex-1-exempt: best-effort OSC write; terminal may not support
         pass

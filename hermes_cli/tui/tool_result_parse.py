@@ -773,7 +773,7 @@ def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
         try:
             from urllib.parse import urlparse as _urlparse
             host = _urlparse(url).hostname or url[:40]
-        except Exception:
+        except Exception:  # il-ex-1-exempt: malformed URL; fallback truncation is correct
             host = url[:40]
         artifacts.append(Artifact(label=host or url[:40], path_or_url=url, kind="url"))
     if screenshot_path:
@@ -798,7 +798,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if "__" in tool_name:
         try:
             short = _parse_mcp_name(tool_name).tool_short
-        except Exception:
+        except Exception:  # il-ex-1-exempt: malformed MCP name; fallback to raw name is correct
             short = tool_name
     else:
         short = tool_name

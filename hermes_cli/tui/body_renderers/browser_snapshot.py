@@ -112,7 +112,9 @@ class BrowserSnapshotRenderer(BodyRenderer):
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
-        name = (getattr(payload, "tool_name", "") or "").lower()
+        from hermes_cli.tui.tool_category import strip_mcp_prefix
+        raw = (getattr(payload, "tool_name", "") or "").lower()
+        name = strip_mcp_prefix(raw)
         return any(
             name == tok or name.endswith(f"__{tok}")
             for tok in _SNAPSHOT_SUFFIX_TOKENS

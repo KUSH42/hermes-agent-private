@@ -39,7 +39,9 @@ class BrowserConsoleRenderer(BodyRenderer):
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
-        return getattr(payload, "tool_name", "") in _CONSOLE_TOOLS
+        from hermes_cli.tui.tool_category import strip_mcp_prefix
+        name = strip_mcp_prefix(getattr(payload, "tool_name", "") or "")
+        return name in _CONSOLE_TOOLS
 
     def build(self):
         from rich.console import Group

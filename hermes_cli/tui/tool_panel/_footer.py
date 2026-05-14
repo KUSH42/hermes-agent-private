@@ -264,7 +264,7 @@ class BodyPane(Widget):
         self._err_body_locked = False
         try:
             self.query("*").remove()  # drop the stderr widget
-        except Exception:  # il-ex-1-exempt: widget already removed; remove is idempotent
+        except Exception:  # il-ex-1-exempt: widget already absent; safe no-op
             pass
         self._renderer = None     # force rebuild
 
@@ -442,7 +442,7 @@ class BodyPane(Widget):
             return
         try:
             app.call_from_thread(self._swap_in_real_widget, widget)
-        except RuntimeError:
+        except RuntimeError:  # il-ex-1-exempt: shutdown race; logged below
             # Expected during shutdown — event loop is gone.
             _log.debug("_do_swap_from_thread: call_from_thread rejected (shutdown race); resetting flag")
             self._slow_worker_active = False

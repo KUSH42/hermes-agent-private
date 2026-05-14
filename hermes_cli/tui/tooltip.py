@@ -118,6 +118,7 @@ class TooltipMixin:
 
     def on_unmount(self) -> None:
         """Clean up tooltip when host widget is removed from DOM."""
+        self._ensure_tooltip_state()
         if self._tooltip_timer is not None:
             try:
                 self._tooltip_timer.stop()
@@ -125,4 +126,6 @@ class TooltipMixin:
                 _log.debug("tooltip timer stop on unmount", exc_info=True)
             self._tooltip_timer = None
         self._dismiss_tooltip()
-        super().on_unmount()  # ← chain to next in MRO (PulseMixin or Widget)
+        _next = getattr(super(), "on_unmount", None)
+        if _next is not None:
+            _next()

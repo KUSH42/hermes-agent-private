@@ -365,7 +365,7 @@ class PulseMixin:
         # with a different name.
         try:
             from textual.widget import Widget as _Widget
-        except Exception:
+        except Exception:  # il-ex-1-exempt: optional textual import; fallback to None is correct
             _Widget = None  # type: ignore[assignment]
         mro = cls.__mro__
         pm_pos = next((i for i, c in enumerate(mro) if c is PulseMixin), -1)
@@ -414,7 +414,9 @@ class PulseMixin:
     def on_unmount(self) -> None:
         """Safety net: stop pulse on widget removal regardless of subclass cleanup."""
         self._pulse_stop()
-        super().on_unmount()  # ← chain to next in MRO (Widget)
+        _next = getattr(super(), "on_unmount", None)
+        if _next is not None:
+            _next()
 
     def _pulse_step(self) -> None:
         """15Hz timer callback — must be plain def."""

@@ -80,7 +80,7 @@ class SessionsService(AppService):
             # SVC3-18: validate socket path before attempting to bind
             try:
                 self.app._session_mgr.validate_socket_path(self.app._own_session_id)
-            except ValueError as e:
+            except ValueError as e:  # il-ex-1-exempt: socket path invalid; warning logged, listener skipped
                 _log.warning(
                     "init_sessions: socket path validation failed: %s; skipping listener", e
                 )
@@ -293,9 +293,9 @@ class SessionsService(AppService):
                     proc.terminate()
                     try:
                         proc.wait(timeout=2.0)
-                    except _sp.TimeoutExpired:
+                    except _sp.TimeoutExpired:  # il-ex-1-exempt: escalate to kill after timeout; expected
                         proc.kill()
-                except OSError:  # il-ex-1-swallow: process may have died on its own
+                except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort
                     pass
                 safe_call_from_thread(
                     self.app, getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
@@ -479,9 +479,9 @@ class SessionsService(AppService):
                     proc.terminate()
                     try:
                         proc.wait(timeout=2.0)
-                    except _sp.TimeoutExpired:
+                    except _sp.TimeoutExpired:  # il-ex-1-exempt: escalate to kill after timeout; expected
                         proc.kill()
-                except OSError:  # il-ex-1-swallow: process may have died on its own
+                except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort
                     pass
             if new_rec:
                 try:
