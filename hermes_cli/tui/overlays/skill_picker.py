@@ -113,6 +113,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         self._filter: str = seed_filter
         self._trigger: str = trigger_source  # "prefix" or "chord"
         self._candidates: list = []  # list[SkillCandidate]
+        self._draft_before_dispatch: str | None = None  # CMO4-1: externalised stash
 
     def compose(self) -> ComposeResult:
         yield Horizontal(
@@ -314,6 +315,17 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         if event.input.id == "picker-filter":
             self._dispatch_selected()
 
+    def _stash_draft_before_dispatch(self, inp) -> None:
+        """CMO4-1: externalise draft stash before overwriting composer value."""
+        text = getattr(inp, "text", "")
+        self._draft_before_dispatch = text if text else None
+
+    def _restore_draft_after_dispatch(self, inp) -> None:
+        """CMO4-1: restore draft after submit; clears _draft_before_dispatch."""
+        if self._draft_before_dispatch:
+            inp.load_text(self._draft_before_dispatch)
+        self._draft_before_dispatch = None
+
     def _dispatch_selected(self) -> None:
         """Enter: submit $name and close."""
         candidate = self._selected_candidate()
@@ -326,10 +338,11 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             if inp.disabled:
                 self.app._flash_hint("composer locked — skill not run")
                 return
-            inp.save_draft_stash()  # preserve draft per concept locked stash/restore
+            self._stash_draft_before_dispatch(inp)  # CMO4-1: externalised stash
             inp.focus()
             inp.value = f"${candidate.name}"
             inp.action_submit()
+            self._restore_draft_after_dispatch(inp)  # CMO4-1: restore draft post-submit
         except Exception:
             _log.debug("SkillPickerOverlay._dispatch_selected failed", exc_info=True)
 
