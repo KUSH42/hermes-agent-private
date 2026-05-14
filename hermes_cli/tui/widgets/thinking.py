@@ -27,6 +27,7 @@ from textual.widgets import Static
 
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 from hermes_cli.tui._color_utils import _hue_rotate, _lerp_hex
+from hermes_cli.tui.animation import lerp_color_oklab as _lerp_color_oklab
 from hermes_cli.tui.widgets.utils import format_elapsed_short
 
 if TYPE_CHECKING:
@@ -305,17 +306,20 @@ _AnimSurface {
         width = len(raw)
         # Oscillate each character between chroma_a and chroma_b — no white endpoint.
         # Row offset in phase creates a diagonal sweep effect across multi-row surfaces.
+        # SKN-16: use oklab interpolation to avoid banding on wide hue traversals.
         phase_base = (self._frame_tick * 0.75) + (row * 1.35)
+        bgcolor_str = (
+            f"rgb({self._background_rgb[0]},{self._background_rgb[1]},{self._background_rgb[2]})"
+            if self._background_rgb is not None else None
+        )
         segments: list[Segment] = []
         for idx, ch in enumerate(raw):
             if ch == " ":
                 segments.append(Segment(ch, Style(bgcolor=self._background_hex)))
                 continue
             factor = (1.0 + math.sin((idx * 0.65) - phase_base)) / 2.0
-            style = _rgb_style(
-                _interpolate_rgb(self._chroma_a_rgb, self._chroma_b_rgb, factor),
-                self._background_rgb,
-            )
+            hex_color = _lerp_color_oklab(self._chroma_a_hex, self._chroma_b_hex, factor)
+            style = Style(color=hex_color, bgcolor=bgcolor_str)
             segments.append(Segment(ch, style))
         return Strip(segments, width)
 

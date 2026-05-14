@@ -1,4 +1,6 @@
 .DS_Store
+# User skins belong in ~/.hermes/skins/ not repo root
+/skins/
 /venv/
 /_pycache/
 *.pyc*

@@ -79,7 +79,7 @@ if TYPE_CHECKING:
 class DrawbrailleOverlayCfg:
     enabled: bool = False
     animation: str = "dna"
-    trigger: str = "agent_running"
+    trigger: str = "none"
     fps: int = 15
     position: str = "bottom-right"
     size: str = "medium"
@@ -87,7 +87,7 @@ class DrawbrailleOverlayCfg:
     color: str = "$drawbraille-fg"
     gradient: bool = False
     color_secondary: str = "$primary"
-    dim_background: bool = True
+    dim_background: bool = False
     show_border: bool = False
     border_style: str = "round"
     border_color: str = "$accent"
