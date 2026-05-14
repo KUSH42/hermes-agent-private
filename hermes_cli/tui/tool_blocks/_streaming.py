@@ -549,7 +549,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._abandoned = True
         # Stop the pulse timer completely (mirrors complete() at line 430).
         self._header._pulse_stop()
-        self._header._stall_glyph_active = False
+        self._header.set_stall_level(None)
         # Microcopy: muted "no result" with optional category suffix.
         # NB: direct _body.set_microcopy writes inside _mark_abandoned and
         # _update_microcopy are INTENTIONAL. Both methods are internal to this
@@ -713,14 +713,13 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         motion_state = compute_motion_state(elapsed_since_line)
 
         # 4. CL-4 / TB-M5: freeze pulse on MotionState.FROZEN (≥1.5s); resume on new chunk.
-        # SC-2: also set ◌ glyph under reduced-motion.
+        # TBV-2: route stall level to ToolHeader.set_stall_level() so tier glyph updates.
         if motion_state == MotionState.FROZEN and not self._header._pulse_paused:
             self._header._pulse_paused = True
-            if reduced_motion:
-                self._header._stall_glyph_active = True
+            self._header.set_stall_level(self._stall_level)
         elif motion_state == MotionState.ACTIVE and self._header._pulse_paused:
             self._header._pulse_paused = False
-            self._header._stall_glyph_active = False
+            self._header.set_stall_level(None)
 
         # 5. Stop render timer at DEAD.
         if stall_level == StallLevel.DEAD and self._render_timer is not None:

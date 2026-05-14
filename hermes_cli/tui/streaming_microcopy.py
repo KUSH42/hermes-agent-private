@@ -73,8 +73,12 @@ def _thinking_shimmer(
     t = phase if phase <= 1.0 else 2.0 - phase
     result = Text(f"{GLYPH_CHEVRON} ", style="dim")
     for i, ch in enumerate(label):
-        char_t = (t + i / len(label)) % 1.0
-        color = lerp_color_rgb(rgb_dim, rgb_accent, char_t)  # il-tok-1-exempt: resolved from SkinColors; fallbacks are documented no-app constants
+        # STR-5: triangular wave so factor explicitly reaches 1.0 at peak
+        raw = (t + i / max(len(label), 1)) * 2
+        factor = raw % 2.0
+        if factor > 1.0:
+            factor = 2.0 - factor  # fold back → explicit 1.0 at peak
+        color = lerp_color_rgb(rgb_dim, rgb_accent, factor)  # il-tok-1-exempt: resolved from SkinColors; fallbacks are documented no-app constants
         result.append(ch, style=f"bold {color}")
     elapsed_str = f"  {int(elapsed_s)}s" if elapsed_s >= 1.0 else ""
     result.append(elapsed_str, style="dim")
@@ -121,6 +125,43 @@ def _stall_text(stall_level: "StallLevel", colors: "SkinColors | None" = None) -
     return t
 
 
+def _trim_segments_for_width(
+    segments: list[tuple[str, str]],
+    elapsed_s: float,
+    stall: "Text | None",
+    width: int,
+) -> "tuple[list[tuple[str,str]], float, Text | None]":
+    """STR-7: drop low-priority segments until the microcopy fits within ``width``.
+
+    Priority drop order: rate (last segment when 3 items) → bytes → elapsed.
+    Returns (trimmed_segments, trimmed_elapsed_s, stall) tuple.
+    """
+    from rich.cells import cell_len
+
+    def _measure(segs: list, elap: float, st: "Text | None") -> int:
+        return cell_len(_microcopy_text(segs, elap, st).plain)
+
+    if width <= 0 or _measure(segments, elapsed_s, stall) <= width - 2:
+        return segments, elapsed_s, stall
+
+    # Drop rate (3rd segment) first
+    trimmed = list(segments)
+    if len(trimmed) >= 3 and _measure(trimmed[:2], elapsed_s, stall) <= width - 2:
+        return trimmed[:2], elapsed_s, stall
+    trimmed = trimmed[:2]
+
+    # Drop bytes (2nd segment)
+    if len(trimmed) >= 2 and _measure(trimmed[:1], elapsed_s, stall) <= width - 2:
+        return trimmed[:1], elapsed_s, stall
+    trimmed = trimmed[:1]
+
+    # Drop elapsed suffix
+    if _measure(trimmed, 0.0, stall) <= width - 2:
+        return trimmed, 0.0, stall
+
+    return trimmed, 0.0, stall
+
+
 def _microcopy_text(
     segments: list[tuple[str, str]],
     elapsed_s: float,
@@ -151,10 +192,12 @@ def microcopy_line(
     shimmer_phase: float = 0.0,
     stall_level: "StallLevel" = StallLevel.NONE,
     colors: "SkinColors | None" = None,
+    width: int = 120,
 ) -> Text:
     """Return microcopy for current streaming state, or empty Text for no line.  # il-glyph-exempt: pre-DSR literal
 
     D2: reduced_motion=True → static text for AGENT category.
+    STR-7: width parameter trims segments to fit narrow terminals.
     SCT-1: colors provides skin-aware warning style for stall indicator.
     MCC-1: all branches always return Text.
     """
@@ -171,7 +214,8 @@ def microcopy_line(
         ]
         if state.rate_bps is not None and state.rate_bps > 0:
             segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.FILE:
         if spec.primary_result in ("lines", "bytes"):
@@ -181,9 +225,11 @@ def microcopy_line(
             ]
             if state.rate_bps is not None and state.rate_bps > 0:
                 segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
-            return _microcopy_text(segments, elapsed_s, stall)
+            segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
         segments = [(f"{state.lines_received} lines written", _VALUE_STYLE)]
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.SEARCH:
         count = (
@@ -192,7 +238,8 @@ def microcopy_line(
             else state.lines_received
         )
         segments = [(f"{count} matches so far…", _VALUE_STYLE)]
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.WEB:
         status = state.last_status or "connecting"
@@ -200,7 +247,8 @@ def microcopy_line(
             (status, _VALUE_STYLE),
             (_human_size(state.bytes_received), _VALUE_STYLE),
         ]
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.MCP:
         # TBV-12: omit "server" segment when parts < 3 to avoid mislabelling
@@ -216,7 +264,8 @@ def microcopy_line(
         segments: list[tuple[str, object]] = [("mcp", _VALUE_STYLE)]
         if has_real_server and server:
             segments.append((f"{server} server", _VALUE_STYLE))
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.CODE:
         # B1: match SHELL/FILE rate display for consistency
@@ -226,7 +275,8 @@ def microcopy_line(
         ]
         if state.rate_bps is not None and state.rate_bps > 0:
             segments.append((f"{state.rate_bps / 1024:.0f} KiB/s", _VALUE_STYLE))
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     # STALL-ESC-3: skill branch MUST precede AGENT branch (skill maps to AGENT category)
     if spec.name == "skill":
@@ -234,7 +284,8 @@ def microcopy_line(
             segments = [("loading", _VALUE_STYLE)]
         else:
             segments = [("loaded", _VALUE_STYLE)]
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.AGENT:
         # D2: static text when reduced_motion
@@ -250,7 +301,8 @@ def microcopy_line(
 
     if cat == ToolCategory.UNKNOWN:
         segments = [(f"{state.lines_received} lines", _VALUE_STYLE)]
-        return _microcopy_text(segments, elapsed_s, stall)
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     _log.warning(
         "microcopy_line: unhandled category %r for tool %r",

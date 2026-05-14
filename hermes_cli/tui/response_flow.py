@@ -909,27 +909,34 @@ class ResponseFlowEngine:
         callbacks can capture committed_idx = _logical_index - 1.
         """
         # SECT-2: consume pending blank flag set by a prior section-rule commit.
+        # STR-8: consume only if re-entrant _commit_to_log actually appended a line;
+        # dedup may eat the blank, so we must check len(_log_plains) before/after.
         if (self._section_rule_pending_blank
                 and not self._injecting_section_blank
                 and plain.strip()
                 and self._logical_index > 0):
-            self._section_rule_pending_blank = False
+            old_len = len(self._log_plains)
             self._injecting_section_blank = True
             try:
                 self._commit_to_log(Text(""), "")
             finally:
                 self._injecting_section_blank = False
+            if len(self._log_plains) > old_len:
+                self._section_rule_pending_blank = False
+            # else: blank was deduped — keep flag armed for next real commit
         elif self._section_rule_pending_blank and not plain.strip():
             # source-supplied blank already satisfies separator; consume flag without injecting
             self._section_rule_pending_blank = False
 
         # ISPD-1: trailing-emoji-tolerant dedup — fires only when at least one
-        # side carries a trailing Unicode emoji grapheme.
+        # side carries a trailing Unicode emoji grapheme or :shortcode: token.
+        # STR-17: run both normalisers before comparison so mixed Unicode+shortcode
+        # sequences are also caught.
         if self._log_plains:
             last = self._log_plains[-1]
             incoming = plain
-            norm_last = _normalise_trailing_emoji(last)
-            norm_incoming = _normalise_trailing_emoji(incoming)
+            norm_last = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(last))
+            norm_incoming = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(incoming))
             if (norm_last != last or norm_incoming != incoming) and norm_last == norm_incoming:
                 # Same content modulo trailing emoji. Keep the longer of the two.
                 if len(incoming) > len(last):
@@ -1435,7 +1442,10 @@ class ResponseFlowEngine:
             return True
 
         indent_content = self._clf.is_indented_code(raw)
-        if indent_content is not None and self._prev_raw.strip() == "":
+        is_blank_prev = self._prev_raw.strip() == ""
+        is_intro_prev = _is_code_intro_label(self._prev_raw)
+        if indent_content is not None and (is_blank_prev or is_intro_prev):
+            # STR-4: widen gate — blank OR intro label (e.g. "Here is the function:")
             self._flush_code_fence_buffer()
             self._flush_block_buf()
             self._flush_pending_heading()  # STR-3: flush stashed heading before indented-code start
@@ -1722,7 +1732,8 @@ class ResponseFlowEngine:
         # present in the previous line (avoids false positives on pure-text duplicates).
         _nep3_prev_idx = self._last_prose_idx
         _nep3_prev_plain = self._log_plains[_nep3_prev_idx] if _nep3_prev_idx is not None and _nep3_prev_idx < len(self._log_plains) else ""
-        _nep3_stripped = _strip_trailing_emoji_shortcodes(_nep3_prev_plain)
+        # STR-17: run both normalisers so Unicode trailing glyphs + :shortcode: tokens are caught
+        _nep3_stripped = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(_nep3_prev_plain))
         if _nep3_prev_idx is not None and _nep3_stripped and _nep3_stripped != _nep3_prev_plain and plain.rstrip() == _nep3_stripped:
             _log.debug("dropping prose dedup: trailing-emoji boundary match plain=%r", plain)
             return True
@@ -1778,6 +1789,10 @@ class ResponseFlowEngine:
         prev_idx = self._last_prose_idx
         prev_plain = self._log_plains[prev_idx] if prev_idx is not None and prev_idx < len(self._log_plains) else ""
         if prev_idx is not None and prev_plain and plain.startswith(prev_plain):
+            # STR-9: short-circuit if plain content is identical (style-only change or
+            # no actual change) — avoids full clear+rewrite for a no-op update.
+            if rich_text.plain == self._log_plains[prev_idx]:
+                return True
             # Emoji-suffix decoration of the most-recently committed prose line.
             # STR-15: check whether prev_idx was written via write_inline (ImageSpan
             # line). _apply_write_to_log replays via write_with_source and would

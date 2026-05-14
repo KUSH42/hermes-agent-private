@@ -55,9 +55,10 @@ class CharacterPacer:
             return
         if self._app is None:
             # No app to schedule a timer against; pass through directly.
+            # STR-16: single warning site — _warned_no_app gates both feed() and _start_timer()
             # Matches the cps=0 fast-path semantics: caller receives chars immediately.
             if not self._warned_no_app:
-                _log.warning("CharacterPacer: no app provided — pacing disabled, passing through directly")
+                _log.warning("CharacterPacer: no app provided — pacing disabled")
                 self._warned_no_app = True
             self._on_reveal(chars)
             return
@@ -100,10 +101,9 @@ class CharacterPacer:
         try:
             app = self._app
             if app is None:
+                # STR-16: re-use same _warned_no_app flag; message already logged in feed()
                 if not self._warned_no_app:
-                    _log.warning(
-                        "CharacterPacer: no app provided — pacing disabled, buffer will grow unbounded"
-                    )
+                    _log.warning("CharacterPacer: no app provided — pacing disabled")
                     self._warned_no_app = True
                 return
             self._timer = app.set_interval(1 / 60, self._tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle

@@ -14,6 +14,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from hermes_cli.tui.animation import PulseMixin
+from hermes_cli.tui.stall_level import StallLevel
 from hermes_cli.tui.tooltip import TooltipMixin
 from hermes_cli.tui.tool_panel.density import DensityTier
 from hermes_cli.tui.widgets import CopyableRichLog
@@ -138,7 +139,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._is_complete: bool = False
         self._tool_icon: str = ""
         self._tool_icon_error: bool = False
-        self._stall_glyph_active: bool = False
+        self._stall_level: "StallLevel | None" = None
         self._label_rich: "Text | None" = None
         self._compact_tail: bool = False
         self._is_child_diff: bool = False
@@ -166,6 +167,16 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._density_tier: DensityTier = DensityTier.DEFAULT
         # SLR-3: glyph-only streaming kind hint; None = not set.
         self._streaming_kind_hint: "Any | None" = None
+
+    # TBV-2: glyph map for stall level tiers
+    _STALL_GLYPH_MAP: dict = {
+        # StallLevel resolved lazily to avoid import at class body time
+    }
+
+    def set_stall_level(self, level: "StallLevel | None") -> None:
+        """TBV-2: Update stall level and trigger gutter repaint."""
+        self._stall_level = level
+        self.refresh()
 
     def on_mount(self) -> None:
         self._refresh_gutter_color()
@@ -356,16 +367,35 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 # ERR overrides to heavy gutter for redundant-signal (shape encodes error)
                 from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_FOCUSED
                 raw_glyph = GLYPH_GUTTER_FOCUSED
-            elif getattr(self, "_stall_glyph_active", False):
-                # SC-2: reduced-motion stall signal — static ◌ so stall is observable
-                # without relying on animation (concept §motion-intensity stall-honest-caveat)
-                raw_glyph = "◌"  # il-glyph-exempt: pre-DSR literal
+                stall_glyph_override = None
+                stall_style_override = None
+            elif self._stall_level is not None and self._stall_level != StallLevel.NONE:
+                # TBV-2: stall-level glyph tiers — glyph and style keyed on StallLevel
+                _STALL_MAP = {
+                    StallLevel.SOFT:   ("◌", "dim warning"),    # il-glyph-exempt: pre-DSR literal
+                    StallLevel.LIKELY: ("⚠", "bold warning"),   # il-glyph-exempt: pre-DSR literal
+                    StallLevel.DEAD:   ("✗", "bold error"),      # il-glyph-exempt: pre-DSR literal
+                }
+                stall_entry = _STALL_MAP.get(self._stall_level)
+                if stall_entry is not None:
+                    stall_glyph_override, stall_style_override = stall_entry
+                else:
+                    stall_glyph_override = None
+                    stall_style_override = None
+            else:
+                stall_glyph_override = None
+                stall_style_override = None
             if focused:
                 glyph_color = self._colors().accent
             else:
                 glyph_color = self._colors().separator_dim
-            _glyph_str = f"  {raw_glyph} " if len(raw_glyph) == 1 else f" {raw_glyph} "
-            _glyph_style = f"bold {glyph_color}" if focused else glyph_color
+            # Apply stall glyph override when present (TBV-2)
+            if stall_glyph_override is not None:
+                _glyph_str = f"  {stall_glyph_override} "
+                _glyph_style = stall_style_override or glyph_color
+            else:
+                _glyph_str = f"  {raw_glyph} " if len(raw_glyph) == 1 else f" {raw_glyph} "
+                _glyph_style = f"bold {glyph_color}" if focused else glyph_color
             gutter_text = Text(_glyph_str, style=_glyph_style)
             gutter_w = 4
         t.append_text(gutter_text)

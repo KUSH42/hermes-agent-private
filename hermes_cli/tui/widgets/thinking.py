@@ -479,6 +479,14 @@ _LabelLine   { height: 1;   width: 1fr; }
         self._load_config()
         self._apply_background_styles()
 
+    def on_resize(self, event: "object") -> None:  # il-rz-1-exempt: _resolve_mode reads app.size.width internally; delta check is inside set_mode (guards on _timer and mode equality)
+        """STR-11: demote/promote mode when terminal width changes mid-turn."""
+        # Guard: only run when active (set_mode also guards via _timer check).
+        if self._substate is not None and self._ceiling_mode is not None:
+            resolved = self._resolve_mode(self._ceiling_mode)
+            if self._current_mode != resolved:
+                self.set_mode(resolved)
+
     def on_unmount(self) -> None:
         self._substate = None
         self._activate_time = None
@@ -905,6 +913,15 @@ _LabelLine   { height: 1;   width: 1fr; }
             return 0.0
         return time.monotonic() - self._activate_time
 
+    @property
+    def _can_advance_from_started(self) -> bool:
+        """STR-1: True if first token arrived OR 5s deadline has passed."""
+        if self._last_token_time is not None:
+            return True  # any token arrived → advance immediately
+        if self._activate_time is None:
+            return False
+        return (time.monotonic() - self._activate_time) >= 5.0  # deadline fallback
+
     def on_token_delta(self) -> None:
         """Called by the streaming path on each token arrival to reset stall timer."""
         self._last_token_time = time.monotonic()
@@ -947,7 +964,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         elapsed = self.elapsed_s()
 
         # ── Substate transitions ───────────────────────────────────────────────
-        if self._substate == "STARTED" and elapsed >= 0.5:
+        if self._substate == "STARTED" and self._can_advance_from_started:
             self._substate = "WORKING"
             # D-2: swap flash effect to configured effect on STARTED→WORKING transition
             if self._label_line is not None:

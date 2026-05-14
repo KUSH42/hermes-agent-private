@@ -59,7 +59,13 @@ class ImageBar(AttachmentBar):
 
     def _shimmer_once(self, base_text: "_Text", fps: int = 15, period: int = 15) -> None:
         """Run one shimmer pass then settle to static. Used on image attach."""
-        if not getattr(self.app, "_animations_enabled", True):
+        # STR-14: respect reduced-motion CSS class as well as _animations_enabled flag
+        _no_anim = not getattr(self.app, "_animations_enabled", True)
+        try:
+            _no_anim = _no_anim or self.app.has_class("reduced-motion")
+        except Exception:  # il-ex-1-exempt: app unavailable during teardown; proceed without check
+            pass
+        if _no_anim:
             self._static_content = base_text
             self.refresh()
             return
