@@ -206,7 +206,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
                 label = _SOURCE_LABELS.get(src, src.title())
                 option_list.add_option(Option(f"── {label} ──", disabled=True))
             disabled_badge = "  [dim](disabled)[/dim]" if not candidate.enabled else ""
-            _desc = candidate.description[:40] if candidate.description else "no description"
+            _desc = candidate.description[:40] if candidate.description else "[italic](undocumented)[/italic]"
             option_list.add_option(
                 Option(
                     f"${candidate.name}{disabled_badge}  [dim]{_desc}[/dim]",
@@ -225,9 +225,9 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         filtered = self._filtered_candidates()
         if not filtered:
             if self._filter:
-                msg = "[dim]No skills match your filter.[/dim]"
+                msg = "[dim]No skills match your filter · press Escape to clear[/dim]"
             else:
-                msg = "[dim]No skills installed.[/dim]"
+                msg = "[dim]No skills installed · see /help skills[/dim]"
             detail.mount(Static(msg, classes="detail-empty", markup=True))
             return
 

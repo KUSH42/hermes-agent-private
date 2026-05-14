@@ -26,6 +26,9 @@ import threading
 from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
 from hermes_cli.tui._env import is_truthy_env
 from hermes_cli.tui.agent_phase import Phase as _Phase
+# VOC-1: level constants for _flash_hint (values match feedback.py WARN=20, ERROR=30)
+_FLASH_WARN: int = 20
+_FLASH_ERROR: int = 30
 
 # File-touching tool names — used by watch_spinner_label to extract active file
 _FILE_TOOLS: frozenset[str] = frozenset({
@@ -1713,7 +1716,7 @@ class HermesApp(App):
             # Agent started while undo overlay was open — auto-cancel for safety
             self.undo_state = None
             self._pending_undo_panel = None
-            self._flash_hint("⚠  Agent started, undo cancelled", 2.0)  # il-glyph-exempt: pre-DSR literal
+            self._flash_hint("Agent started, undo cancelled", 2.0, level=_FLASH_WARN)
 
         try:
             widget = self.query_one("#input-area")
@@ -2472,13 +2475,25 @@ class HermesApp(App):
                          if not k.startswith("tool-glyph-")}
         return {**base, **overrides}
 
-    def _flash_hint(self, text: str, duration: float = 1.5, *, key: "str | None" = None, priority: int = 0) -> None:
+    def _flash_hint(
+        self,
+        text: str,
+        duration: float = 1.5,
+        *,
+        level: int = 0,
+        key: "str | None" = None,
+        priority: int = 0,
+    ) -> None:
+        # VOC-1: level parameter maps to glyph prefix; INFO=0 (no prefix), WARN=20, ERROR=30
+        _PREFIXES: dict[int, str] = {0: "", 20: "⚠ ", 30: "✗ "}
+        prefix = _PREFIXES.get(level, "")
+        full_text = f"{prefix}{text}"
         kwargs: dict = {"duration": duration}
         if key is not None:
             kwargs["key"] = key
         if priority:
             kwargs["priority"] = priority
-        self.feedback.flash("hint-bar", text, **kwargs)
+        self.feedback.flash("hint-bar", full_text, **kwargs)
 
     # --- from _app_commands.py ---
 

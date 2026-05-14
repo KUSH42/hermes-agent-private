@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from textual.css.query import NoMatches
 
 from .base import AppService
+from .feedback import WARN as _WARN
 from hermes_cli.tui.io_boundary import safe_run
 from hermes_cli.tui import osc52 as _osc52
 from hermes_cli.tui.osc52 import CopyResult
@@ -362,7 +363,8 @@ class ThemeService(AppService):
         app = self.app
         app.status_error = msg
         flash_duration = auto_clear_s if 0 < auto_clear_s <= 2.5 else 2.5
-        self.flash_hint(f"⚠ {msg}", flash_duration)  # il-glyph-exempt: pre-DSR literal
+        # VOC-1: level=_WARN adds ⚠ prefix; no literal glyph in msg
+        self.app._flash_hint(msg, flash_duration, level=_WARN)
         if auto_clear_s > 0:
             app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""))
 

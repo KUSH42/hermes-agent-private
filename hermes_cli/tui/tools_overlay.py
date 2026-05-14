@@ -28,6 +28,9 @@ from rich.text import Text
 from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.resize_utils import THRESHOLD_NARROW, crosses_threshold
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
+from hermes_cli.tui.services.feedback import terminal_size_message as _terminal_size_message
+# VOC-4: level=WARN value (matches feedback.py WARN=20); avoid module-level services import for circular-import safety
+_WARN: int = 20
 
 if TYPE_CHECKING:
     pass
@@ -125,7 +128,8 @@ def render_tool_row(
     """
     flex = term_w - 26
     if flex < 26:
-        return Text(f"  (terminal too narrow — resize to ≥60 cols)", style="dim")
+        # VOC-4: terminal_size_message for text; no glyph (dim info widget, not a flash)
+        return Text(f"  ({_terminal_size_message(min_cols=60)})", style="dim")
 
     label_w, gantt_w = _split_flex(flex)
 
@@ -419,7 +423,8 @@ ToolsScreen > #prefix-legend.--hidden {
             await result
         self._term_w = self.app.size.width
         if self._term_w < 60:
-            self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)  # il-glyph-exempt: pre-DSR literal
+            # VOC-4: terminal_size_message; level=WARN adds ⚠ prefix (VOC-1)
+            self.app._flash_hint(_terminal_size_message(min_cols=60, feature="/tools"), 2.0, level=_WARN)
             self.call_after_refresh(self.dismiss_overlay)  # defer dismiss past mount
             return
         self.query_one("#filter-input", Input).display = False
@@ -452,7 +457,8 @@ ToolsScreen > #prefix-legend.--hidden {
         w = event.size.width
         self._term_w = w
         if crosses_threshold(self._last_resize_w, w, THRESHOLD_NARROW) and w < THRESHOLD_NARROW:
-            self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)  # il-glyph-exempt: pre-DSR literal
+            # VOC-4: terminal_size_message; level=WARN adds ⚠ prefix (VOC-1)
+            self.app._flash_hint(_terminal_size_message(min_cols=60, feature="/tools"), 2.0, level=_WARN)
             self.dismiss_overlay()
         self._last_resize_w = w
 

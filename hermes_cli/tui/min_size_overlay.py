@@ -12,6 +12,7 @@ _log = logging.getLogger(__name__)
 
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
 from hermes_cli.tui.resize_utils import THRESHOLD_MIN_HEIGHT, THRESHOLD_ULTRA_NARROW
+from hermes_cli.tui.services.feedback import terminal_size_message as _terminal_size_message
 
 
 class MinSizeBox(Widget):
@@ -35,8 +36,12 @@ class MinSizeBox(Widget):
         self._h = h
 
     def compose(self) -> ComposeResult:
+        # VOC-4: terminal_size_message for text; ⚠ kept as separate prefix (VOC-1 wires level=WARN)
+        _msg = _terminal_size_message(
+            min_cols=THRESHOLD_ULTRA_NARROW, min_rows=THRESHOLD_MIN_HEIGHT
+        )
         yield Static(
-            f"⚠  Terminal too small ({self._w}×{self._h})",  # il-glyph-exempt: pre-DSR literal
+            f"⚠  {_msg} ({self._w}×{self._h})",
             classes="min-size-warning",
         )
         yield Static(
@@ -48,8 +53,11 @@ class MinSizeBox(Widget):
         self._w = w
         self._h = h
         try:
+            _msg = _terminal_size_message(
+                min_cols=THRESHOLD_ULTRA_NARROW, min_rows=THRESHOLD_MIN_HEIGHT
+            )
             self.query_one(".min-size-warning", Static).update(
-                f"⚠  Terminal too small ({w}×{h})"  # il-glyph-exempt: pre-DSR literal
+                f"⚠  {_msg} ({w}×{h})"
             )
         except Exception:
             _log.debug("MinSizeBox.update_size: widget update failed", exc_info=True)

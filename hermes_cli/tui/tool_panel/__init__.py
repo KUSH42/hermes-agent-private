@@ -3,8 +3,14 @@
 All names previously importable from ``hermes_cli.tui.tool_panel`` remain
 importable from this package; no callers need to change.
 """
+# VOC-3: _format_age removed from _footer.py; kept here as a backward-compat shim.
+# Lazy import avoids circular dependency via tool_blocks._shared → _streaming → body_renderers
+def _format_age(elapsed_s: int) -> str:
+    from hermes_cli.tui.tool_blocks._shared import format_relative_time as _fmt_rel
+    return _fmt_rel(float(elapsed_s), verb="completed")
+
+
 from ._footer import (
-    _format_age,
     _TONE_STYLES,
     _IMPLEMENTED_ACTIONS,
     _ArtifactButton,

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, ClassVar
 _log = logging.getLogger(__name__)
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.tool_blocks._shared import format_truncation as _format_truncation
 
 if TYPE_CHECKING:
     from rich.console import ConsoleRenderable
@@ -46,7 +47,8 @@ def _maybe_json_pretty(raw: str, colors: "SkinColors") -> "Syntax | Text | None"
     lines = pretty.splitlines()
     MAX = 200
     if len(lines) > MAX:
-        pretty = "\n".join(lines[:MAX]) + f"\n  … {len(lines) - MAX} more lines"
+        # VOC-2: canonical truncation chip, no ⚠ glyph
+        pretty = "\n".join(lines[:MAX]) + f"\n  {_format_truncation(MAX, len(lines))}"
     return Syntax(
         pretty, "json",
         theme=colors.syntax_theme,

@@ -536,16 +536,10 @@ class _SessionRow(Static):
         # Last-active slot (11 chars, right-padded)
         now = _time.time()
         diff = now - float(last_active) if last_active else 0
-        if diff < 3600:
-            rel = f"{int(diff/60)}m ago" if diff >= 60 else "just now"
-        elif diff < 86400:
-            rel = f"{int(diff/3600)}h ago"
-        elif diff < 604800:
-            rel = f"{int(diff/86400)}d ago"
-        elif diff < 4838400:
-            rel = f"{int(diff/604800)}w ago"
-        else:
-            rel = _datetime.fromtimestamp(float(last_active)).strftime("%Y-%m-%d") if last_active else "?"
+        # VOC-3: inline branches replaced by format_relative_time; absolute date preserved
+        from hermes_cli.tui.tool_blocks._shared import format_relative_time as _fmt_rel
+        rel = _fmt_rel(diff)
+        # VOC-3-exempt: absolute date handled by format_relative_time for diff >= 4838400
         t.append(f"{rel:<11}")
         t.append(" ")  # sep after last
 

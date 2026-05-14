@@ -10,6 +10,7 @@ from textual.css.query import NoMatches
 
 from .base import AppService
 from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
+from .feedback import WARN as _WARN
 from hermes_cli.tui.io_boundary import safe_open_url
 
 if TYPE_CHECKING:
@@ -235,7 +236,7 @@ class ContextMenuService(AppService):
                 block.flash_copy()
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
+            self.app._flash_hint("copy failed", 1.5, level=_WARN)
 
     def copy_tool_output(self, block: Any) -> None:
         """Copy a ToolBlock's plain-text content to clipboard and flash hint."""
@@ -244,7 +245,7 @@ class ContextMenuService(AppService):
             self.app._svc_theme.copy_text_with_hint(content)
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
+            self.app._flash_hint("copy failed", 1.5, level=_WARN)
 
     def build_tool_block_menu_items(self, block: Any) -> list:
         """Build context menu items for a ToolBlock, including path actions."""
@@ -327,7 +328,7 @@ class ContextMenuService(AppService):
             self.app._svc_theme.copy_text_with_hint(content)
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
+            self.app._flash_hint("copy failed", 1.5, level=_WARN)
 
     def copy_panel(self, panel: Any) -> None:
         """Copy a MessagePanel's response log content to clipboard."""
@@ -342,7 +343,7 @@ class ContextMenuService(AppService):
             self.app._svc_theme.copy_text_with_hint(content)
         except Exception:
             _log.debug("copy action failed", exc_info=True)
-            self.app._flash_hint("⚠ copy failed", 1.5)  # il-glyph-exempt: pre-DSR literal
+            self.app._flash_hint("copy failed", 1.5, level=_WARN)
 
     def copy_text(self, text: str) -> None:
         """Copy arbitrary text to clipboard and flash hint."""
