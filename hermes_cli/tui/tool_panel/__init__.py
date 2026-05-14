@@ -21,16 +21,13 @@ from ._core import ToolPanel
 from ._child import ChildPanel
 from .layout_resolver import DensityTier
 
-# Also expose DiffAffordance here as it was previously importable via tool_panel
-from hermes_cli.tui.diff_affordance import DiffAffordance
-
 # ARC2-5: __all__ reduced to actually-consumed public names.
 # Private names remain importable but are no longer advertised.
+# TB3-9: DiffAffordance removed (zero callers of set_diff; dead code deleted).
 __all__ = [
     "ToolPanel",
     "FooterPane",
     "BodyPane",
     "ChildPanel",
-    "DiffAffordance",
     "DensityTier",
 ]

@@ -50,6 +50,7 @@ _IMPLEMENTED_ACTIONS: frozenset[str] = frozenset({
     "copy_invocation", "copy_urls",
     "edit_cmd", "open_url",
     "edit_args",
+    "copy_json",  # TB3-4: MCP JSON-copy chip
 })
 
 # Recovery action kinds — sorted first in the action row (ER-4).
@@ -69,6 +70,7 @@ ACTION_KIND_TO_PANEL_METHOD: dict[str, str] = {
     "edit_cmd": "action_edit_cmd",
     "open_url": "action_open_url",
     "edit_args": "action_edit_args",
+    "copy_json": "action_copy_json",  # TB3-4: MCP JSON-copy chip
 }
 
 
@@ -224,9 +226,38 @@ class BodyPane(Widget):
 
     def mount_static(self, widget: Widget) -> None:
         """ER-3: bypass renderer pipeline — unmount existing children and mount widget verbatim."""
+        if self._block is not None:
+            _old_block = self._block  # TB3-6: capture before nulling
+            try:
+                _old_block.complete(duration="", is_error=True)
+            except Exception:
+                _log.exception("TB3-6: block.complete() during mount_static failed")
+            try:
+                _old_block.remove()
+            except Exception:
+                _log.exception("TB3-6: block.remove() during mount_static failed")
+            self._block = None
+            # Also null the parent's view of the block so _swap_renderer no-ops.
+            parent = getattr(self, "parent", None)
+            if parent is not None and getattr(parent, "_block", None) is _old_block:
+                parent._block = None
         self.query("*").remove()
         self.mount(widget)
         self._err_body_locked = True
+
+    def _unlock_err_body(self) -> None:
+        """TB3-14: clear err-body lock when view transitions back to streaming.
+
+        Caller is responsible for re-running apply_density / renderer rebuild.
+        """
+        if not self._err_body_locked:
+            return
+        self._err_body_locked = False
+        try:
+            self.query("*").remove()  # drop the stderr widget
+        except Exception:  # il-ex-1-exempt: widget already removed; remove is idempotent
+            pass
+        self._renderer = None     # force rebuild
 
     def apply_density(self, tier: "object") -> None:
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier, DensityTier
@@ -234,6 +265,9 @@ class BodyPane(Widget):
             return
         if self._renderer is None:
             return
+        # TB3-8: when block is None (renderer-driven body), enforce single-widget invariant.
+        if self._block is None and self.children:
+            self.query("*").remove()
         self._last_tier = tier
         clamp = _clamp_for_tier(tier)  # type: ignore[arg-type]
         if clamp == 0:
@@ -530,12 +564,9 @@ class FooterPane(Widget):
         self._content = Static("", classes="footer-main")
         self._artifact_row = Horizontal(classes="artifact-row")
         self._action_row = Horizontal(classes="action-row")
-        from hermes_cli.tui.diff_affordance import DiffAffordance
-        self._diff_affordance = DiffAffordance()
         yield self._content
         yield self._artifact_row
         yield self._action_row
-        yield self._diff_affordance
 
     def update_summary_v4(
         self,

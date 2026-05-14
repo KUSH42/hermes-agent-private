@@ -251,6 +251,8 @@ class _ToolPanelCompletionMixin:
         payload: "ToolPayload",
         cls_result: "ClassificationResult",
     ) -> None:
+        if getattr(self._body_pane, "_err_body_locked", False):  # type: ignore[attr-defined]
+            return  # TB3-6: don't disturb err-locked body
         if self._body_pane is None:  # type: ignore[attr-defined]
             # compose() hasn't run yet — defer until on_mount().
             self._pending_renderer_swap = (new_renderer_cls, payload, cls_result)  # type: ignore[attr-defined]

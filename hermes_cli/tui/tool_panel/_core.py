@@ -199,6 +199,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         Binding("a",     "edit_args",        "Edit args",        show=False),
         Binding("O",     "open_url",         "Open URL",         show=False),
         Binding("f",     "toggle_tail_follow", "tail", show=False),
+        Binding("j",     "copy_json",             "Copy JSON", show=False),  # TB3-4: MCP result JSON copy; falls through to scroll_body_down when no copy_json action
         Binding("j",     "scroll_body_down",      "↓",    show=False),
         Binding("k",     "scroll_body_up",        "↑",    show=False),
         Binding("J",     "scroll_body_page_down", "↓↓",   show=False),

@@ -37,6 +37,11 @@ class ChildPanel(ToolPanel):
             self.add_class(f"--depth-{min(depth, 3)}")
 
     def compose(self) -> ComposeResult:
+        # TB3-7: mirror ToolPanel header-lift so header survives density swaps.
+        header = getattr(self._block, "_header", None)
+        if header is not None:
+            self._block._header_lifted = True
+            yield header
         self._body_pane = BodyPane(self._block, category=self._category)
         self._footer_pane = FooterPane()
         self._hint_row = Static("", classes="--focus-hint")
