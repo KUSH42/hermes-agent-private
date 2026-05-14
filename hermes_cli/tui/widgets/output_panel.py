@@ -76,6 +76,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         # panel only when no overlay/child claims it first.
         Binding("space", "pause_scroll", "pause-scroll", show=False),
         Binding("escape", "cancel_streaming", "cancel", show=False),
+        # TBV-7: jump to first abandoned block when warning banner is visible
+        Binding("w", "jump_to_abandoned", "jump to abandoned", show=False),
     ]
 
     def __init__(self, **kwargs: Any) -> None:
@@ -91,6 +93,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         self._last_resize_geom: tuple[int, int] = (-1, -1)
         # VFD-D1: geom-keyed gate so underfill warning fires at most once per resize key.
         self._underfill_logged_for_geom: tuple[int, int] | None = None
+        # TBV-7: track incomplete (abandoned) block IDs at turn boundary
+        self._abandoned_block_ids: list[str] = []
 
     @property
     def _user_scrolled_up(self) -> bool:
@@ -130,6 +134,30 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
                 agent.interrupt()
         except Exception:
             _log.exception("OutputPanel cancel_streaming: agent.interrupt() failed")
+
+    # TBV-7: abandoned block tracking ----------------------------------------
+
+    def _collect_abandoned_blocks(self) -> None:
+        """Snapshot IDs of incomplete StreamingToolBlocks before a new turn begins."""
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+        self._abandoned_block_ids = [
+            w.id
+            for w in self.query(StreamingToolBlock)
+            if not w._completed and w.id is not None
+        ]
+
+    def action_jump_to_abandoned(self) -> None:
+        """TBV-7: scroll to first abandoned (incomplete) block when banner is visible."""
+        if not self._abandoned_block_ids:
+            return
+        target_id = self._abandoned_block_ids[0]
+        try:
+            target = self.query_one(f"#{target_id}")
+            self.screen.scroll_to_widget(target, animate=True)
+        except Exception:  # il-ex-1-exempt: widget may have been evicted; no-op is correct
+            _log.debug("action_jump_to_abandoned: widget #%s not found (evicted?)", target_id)
+
+    # -----------------------------------------------------------------------
 
     def reset_turn_capture(self) -> None:
         """Clear the raw assistant text capture for the next turn."""
@@ -356,6 +384,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """
         from hermes_cli.tui.perf import measure
         from .message_panel import MessagePanel, UserMessagePanel
+        # TBV-7: snapshot incomplete StreamingToolBlock IDs before starting new turn
+        self._collect_abandoned_blocks()
         panel = MessagePanel(user_text=user_text, show_header=show_header)
         panel.add_class("--entering")
         # Bug-2 fix: mount AFTER the most recent UserMessagePanel so the user

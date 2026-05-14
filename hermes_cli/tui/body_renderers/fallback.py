@@ -50,8 +50,28 @@ def _maybe_json_pretty(raw: str, colors: "SkinColors") -> "Syntax | Text | None"
     lines = pretty.splitlines()
     MAX = 200
     if len(lines) > MAX:
-        # VOC-2: canonical truncation chip, no ⚠ glyph
-        pretty = "\n".join(lines[:MAX]) + f"\n  {_format_truncation(MAX, len(lines))}"
+        # TBV-8: detect bracket depth at cut point and annotate structural state
+        kept_lines = lines[:MAX]
+        depth = 0
+        stack: list[str] = []
+        for line in kept_lines:
+            for ch in line:
+                if ch in ("{", "["):
+                    stack.append(ch)
+                    depth += 1
+                elif ch in ("}", "]"):
+                    if stack:
+                        stack.pop()
+                    depth = max(0, depth - 1)
+        trunc_note = _format_truncation(MAX, len(lines), "lines")
+        if stack:
+            open_ch = stack[-1]
+            bracket_type = "object" if open_ch == "{" else "array"
+            comment = f"  # ... truncated mid-{bracket_type} ({trunc_note})"
+        else:
+            # VOC-2: canonical truncation chip, no ⚠ glyph
+            comment = f"  # ... {trunc_note}"
+        pretty = "\n".join(kept_lines) + f"\n{comment}"
     return Syntax(
         pretty, "json",
         theme=colors.syntax_theme,

@@ -203,17 +203,19 @@ def microcopy_line(
         return _microcopy_text(segments, elapsed_s, stall)
 
     if cat == ToolCategory.MCP:
+        # TBV-12: omit "server" segment when parts < 3 to avoid mislabelling
         prov = spec.provenance or ""
         server = prov[4:] if prov.startswith("mcp:") else ""
+        has_real_server = bool(server)
         if not server and "__" in spec.name:
             parts = spec.name.split("__")
-            server = parts[1] if len(parts) >= 3 else parts[-1]
-        if not server:
-            server = spec.name or "?"
-        segments = [
-            ("mcp", _VALUE_STYLE),
-            (f"{server} server", _VALUE_STYLE),
-        ]
+            if len(parts) >= 3:
+                server = parts[1]
+                has_real_server = True
+            # else: parts < 3 — no real server name available; omit server segment
+        segments: list[tuple[str, object]] = [("mcp", _VALUE_STYLE)]
+        if has_real_server and server:
+            segments.append((f"{server} server", _VALUE_STYLE))
         return _microcopy_text(segments, elapsed_s, stall)
 
     if cat == ToolCategory.CODE:

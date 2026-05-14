@@ -73,8 +73,17 @@ class BrowserConsoleRenderer(BodyRenderer):
             level = (msg.get("type") or msg.get("level") or "log").lower()
             style = styles.get(level, _DEFAULT_LEVEL_STYLE)
             text = msg.get("text") or msg.get("message") or ""
+            # TBV-11: icon+word format — drop fixed-width padding
+            _LEVEL_ICONS = {
+                "warning": "! warn",
+                "warn":    "! warn",
+                "info":    "i info",
+                "error":   "✗ err",  # il-glyph-exempt: pre-DSR literal
+                "assert":  "✗ err",  # il-glyph-exempt: pre-DSR literal
+            }
+            level_label = _LEVEL_ICONS.get(level, level)
             line = Text(no_wrap=False)
-            line.append(f"{level:7} ", style=style)
+            line.append(f"{level_label} ", style=style)
             line.append(text, style=style)
             group.append(line)
 

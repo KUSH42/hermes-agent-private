@@ -39,16 +39,8 @@ class ShellOutputRenderer(BodyRenderer):
             result.append_text(Text.from_ansi(line))
             result.append("\n")
 
-        # Exit code rule (non-zero or non-None shows rule; zero skipped)
-        exit_code = getattr(self.payload, "exit_code", None)
-        if exit_code is not None and exit_code != 0:
-            error_color = self.colors.error if self.colors else _ERROR_FG_FALLBACK
-            exit_line = Text()
-            exit_line.append(glyph("──") + " ", style=_Style(color=error_color))
-            exit_line.append(f"exit {exit_code}", style=_Style(color=error_color))
-            exit_line.append(" " + glyph("──"), style=_Style(color=error_color))
-            result.append_text(exit_line)
-            result.append("\n")
+        # TBV-4: exit code rule removed — header chip is the single source of truth for
+        # exit status. Stderr "! " gutter remains (different channel: stream marker).
 
         # Stderr lines with "! " gutter
         stderr_raw = getattr(self.payload, "stderr_raw", None)

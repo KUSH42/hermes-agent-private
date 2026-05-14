@@ -1,6 +1,7 @@
 """TH-2: Turn-scoped hallucination warning banner."""
 from __future__ import annotations
 
+from textual.reactive import reactive
 from textual.widgets import Static
 
 
@@ -13,6 +14,10 @@ class TurnWarningBanner(Static):
         padding: 0 1;
     }
     """
+
+    # TBV-7: reactive count so the banner updates when count changes
+    count: reactive[int] = reactive(1)
+
     def __init__(
         self,
         *,
@@ -21,13 +26,25 @@ class TurnWarningBanner(Static):
         title: "str | None" = None,
         body: "str | None" = None,
     ) -> None:
-        if title is not None or body is not None:
+        self._has_jump_binding = has_jump_binding
+        self._title_override = title
+        self._body_override = body
+        super().__init__("")
+        self.count = count
+
+    def _render_msg(self) -> str:
+        if self._title_override is not None or self._body_override is not None:
             # Explicit title/body override (e.g. guardrail banners)
-            super().__init__(f"⚠ {title} — {body}")
-        else:
-            # VOC-6: grammar-correct form with count and optional jump binding hint
-            tool_word = "tool" if count == 1 else "tools"
-            msg = f"⚠ {count} {tool_word} produced no output · output may be invented"
-            if has_jump_binding:
-                msg += " · press w to focus"
-            super().__init__(msg)
+            return f"⚠ {self._title_override} — {self._body_override}"
+        # VOC-6: grammar-correct form with count and optional jump binding hint
+        tool_word = "tool" if self.count == 1 else "tools"
+        msg = f"⚠ {self.count} {tool_word} produced no output · output may be invented"
+        if self._has_jump_binding:
+            msg += " · press w to focus"
+        return msg
+
+    def watch_count(self, _new: int) -> None:
+        self.update(self._render_msg())
+
+    def on_mount(self) -> None:
+        self.update(self._render_msg())

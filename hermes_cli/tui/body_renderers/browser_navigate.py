@@ -132,21 +132,29 @@ class BrowserNavigateRenderer(BodyRenderer):
             "browser_press":  "Pressed",
         }
         verb = verb_map.get(tool_name, tool_name)  # tool_name is already stripped (bare tok)
-        target = (
-            data.get("element")
-            or data.get("ref")
-            or data.get("key")
-            or data.get("text", "")[:40]
-            or ""
-        )
+        # TBV-1: prefer human-readable element label over opaque ref ID
+        element = data.get("element")
+        ref = data.get("ref")
+        if element:
+            label = element
+            suffix = f" (ref={ref})" if ref else ""
+        else:
+            label = ref or data.get("key") or data.get("text", "")[:40] or "?"
+            suffix = ""
+        target_text = Text(label) + Text(suffix, style="dim")
         icon = "✓" if success else GLYPH_ERR  # il-glyph-exempt: pre-DSR literal
         color_hex = c.success if success else c.error
         line = Text()
         line.append(f"{icon} {verb}", style=Style(color=color_hex, bold=True))
-        if target:
-            line.append(f"  {target}", style="default")
-        if not success and data.get("error"):
-            line.append(f"\n  {data['error']}", style=Style(color=c.error))
+        if label or suffix:
+            line.append("  ")
+            line.append_text(target_text)
+        if not success:
+            error_detail = data.get("error") or ""
+            if error_detail:
+                line.append(f"\n  Failed to click {label}: {error_detail}", style=Style(color=c.error))
+            else:
+                line.append(f"\n  Failed to click {label}", style=Style(color=c.error))
         return line
 
     def summary_line(self, *, density=None, cls_result=None) -> str:
