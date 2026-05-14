@@ -758,6 +758,53 @@ class OmissionBar(TooltipMixin, Widget):
         event.stop()
 
 
+# ---------------------------------------------------------------------------
+# VOC-2 — canonical truncation chip helper
+# ---------------------------------------------------------------------------
+
+def format_truncation(kept: int, total: int, unit: str = "lines") -> str:
+    """Canonical truncation chip. e.g. '200/300 lines (100 truncated)'."""
+    dropped = max(0, total - kept)
+    if dropped == 0:
+        return f"{kept} {unit}"
+    return f"{kept}/{total} {unit} ({dropped} truncated)"
+
+
+# ---------------------------------------------------------------------------
+# VOC-3 — canonical relative-time helper
+# ---------------------------------------------------------------------------
+
+def format_relative_time(seconds: float, *, verb: str | None = None) -> str:
+    """'just now' | '3m ago' | 'completed 3m ago'.
+
+    Floor: seconds < 5 → 'just now'.
+    Units: s (5–59), m (60–3599), h (3600–86399), d (86400–604799),
+           w (604800–4838399), absolute date (≥4838400).
+    Negative seconds are treated as 0 (just now).
+    seconds=5 is the first value that does NOT return 'just now'.
+    """
+    if seconds < 5:
+        return f"{verb} just now" if verb else "just now"
+    if seconds < 60:
+        n, unit = int(seconds), "s"
+    elif seconds < 3600:
+        n, unit = int(seconds // 60), "m"
+    elif seconds < 86400:
+        n, unit = int(seconds // 3600), "h"
+    elif seconds < 604800:
+        n, unit = int(seconds // 86400), "d"
+    elif seconds < 4838400:
+        n, unit = int(seconds // 604800), "w"
+    else:
+        from datetime import datetime as _dt
+        import time as _time
+        abs_ts = _time.time() - seconds
+        body = _dt.fromtimestamp(abs_ts).strftime("%Y-%m-%d")
+        return f"{verb} {body}" if verb else body
+    body = f"{n}{unit} ago"
+    return f"{verb} {body}" if verb else body
+
+
 # ARC2-3: public aliases for cross-package imports
 format_duration_v4 = _format_duration_v4
 DIFF_ARROW_RE = _DIFF_ARROW_RE

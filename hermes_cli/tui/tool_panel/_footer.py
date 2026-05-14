@@ -28,12 +28,7 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
 
 
-def _format_age(elapsed_s: int) -> str:
-    if elapsed_s < 60:
-        return f"completed {elapsed_s}s ago"
-    if elapsed_s < 3600:
-        return f"completed {elapsed_s // 60}m ago"
-    return f"completed {elapsed_s // 3600}h ago"
+# VOC-3: _format_age replaced by format_relative_time from tool_blocks._shared
 
 
 _TONE_STYLES: dict[str, str] = {
@@ -626,7 +621,8 @@ class FooterPane(Widget):
                 parts.append(f" hint: {remediation} ", style="dim italic")
 
         if any(getattr(a, "payload_truncated", False) for a in summary.actions):
-            parts.append(" ⚠ payload truncated ", style="bold " + _TONE_STYLES["warning"])
+            # VOC-2: glyph lives in level=WARN (VOC-1), not in the literal string
+            parts.append(" payload truncated ", style="bold " + _TONE_STYLES["warning"])
 
         # P-4: recovery actions are injected at parse time (inject_recovery_actions in
         # tool_result_parse.py); render uses summary.actions directly without mutation.

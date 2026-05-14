@@ -49,6 +49,7 @@ from ._shared import (
     ImageMounted,
     OmissionBar,
     ToolHeaderStats,
+    format_truncation,
 )
 from ._block import ToolBlock, COLLAPSE_THRESHOLD
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
@@ -883,20 +884,22 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
 
         cap_msg: str | None = None
         if self._history_capped:
-            cap_msg = "⚠ history capped at 10k lines"
+            # VOC-2: history cap — show format_truncation for the truncated portion if any
             if self._truncated_line_count > 0:
-                cap_msg += f" · {self._truncated_line_count} truncated"
+                cap_msg = "history capped — " + format_truncation(10_000, 10_000 + self._truncated_line_count)
+            else:
+                cap_msg = "history capped at 10k lines"
         elif total > visible_cap:
-            cap_msg = f"⚠ {total} total · cap {visible_cap}"
+            cap_msg = format_truncation(visible_cap, total)
             if self._truncated_line_count > 0:
-                cap_msg += f" · {self._truncated_line_count} truncated"
+                cap_msg += f" · {self._truncated_line_count} line-truncated"
         elif self._truncated_line_count > 0:
             try:
                 from hermes_cli.tui.streaming_microcopy import _human_size
                 line_cap_str = _human_size(getattr(self, "_line_byte_cap", _LINE_BYTE_CAP))
             except Exception:  # il-ex-1-exempt: noqa: bare-except
                 line_cap_str = f"{getattr(self, '_line_byte_cap', _LINE_BYTE_CAP)}b"
-            cap_msg = f"⚠ {self._truncated_line_count} lines truncated ({line_cap_str} cap)"
+            cap_msg = format_truncation(total - self._truncated_line_count, total) + f" ({line_cap_str}/line cap)"
 
         # FH-8: transient cap warnings drop after the 600 ms settled quiesce window.
         if self._settled:

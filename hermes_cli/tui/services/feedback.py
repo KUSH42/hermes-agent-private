@@ -103,6 +103,38 @@ def _widget_is_settled(widget: Any) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# VOC-4 — canonical terminal-size message helper
+# ---------------------------------------------------------------------------
+
+
+def terminal_size_message(
+    *,
+    min_cols: int,
+    min_rows: "int | None" = None,
+    feature: "str | None" = None,
+) -> str:
+    """Return a bare message string (no ⚠ prefix).
+
+    Examples:
+      terminal_size_message(min_cols=60)
+        → 'Terminal too small — resize to ≥60 cols'
+      terminal_size_message(min_cols=60, min_rows=20)
+        → 'Terminal too small — resize to ≥60×20'
+      terminal_size_message(min_cols=60, feature="/tools")
+        → 'Terminal too narrow for /tools — resize to ≥60 cols'
+    """
+    if feature:
+        intro = f"Terminal too narrow for {feature}"
+    else:
+        intro = "Terminal too small"
+    if min_rows is not None:
+        size = f"≥{min_cols}×{min_rows}"
+    else:
+        size = f"≥{min_cols} cols"
+    return f"{intro} — resize to {size}"
+
+
+# ---------------------------------------------------------------------------
 # Internal exception — NOT exported; only used inside this module
 # ---------------------------------------------------------------------------
 
