@@ -405,6 +405,53 @@ class CommandsService(AppService):
 
         sub = args[0].lower()
 
+        if sub == "status":
+            motion = getattr(app, "motion", None)
+            if motion is None:
+                app._flash_hint("MotionService not available", 2.0)
+                return
+            rm_state = "on" if motion._reduced_motion else "off"
+            active_names = ", ".join(sorted(str(ch) for ch in motion._active)) or "(none)"
+            budget = motion._budget
+            app._flash_hint(
+                f"Motion: reduced={rm_state}  budget={budget}  active=[{active_names}]",
+                4.0,
+            )
+            return
+
+        if sub == "budget":
+            motion = getattr(app, "motion", None)
+            if motion is None or len(args) < 2:
+                app._flash_hint("Usage: /anim budget <1..10>", 2.0)
+                return
+            try:
+                n = int(args[1])
+            except ValueError:
+                app._flash_hint("Usage: /anim budget <1..10>", 2.0)
+                return
+            motion.set_budget(n)
+            app._flash_hint(f"Animation budget set to {motion._budget}", 1.5)
+            return
+
+        if sub == "motion":
+            target = args[1].lower() if len(args) > 1 else "toggle"
+            if target not in ("on", "off", "toggle"):
+                app._flash_hint("Usage: /anim motion [on|off|toggle]", 2.0)
+                return
+            current = app.has_class("reduced-motion")
+            enable = (not current) if target == "toggle" else (target == "on")
+            if enable:
+                app.add_class("reduced-motion")
+            else:
+                app.remove_class("reduced-motion")
+            motion = getattr(app, "motion", None)
+            if motion is not None:
+                motion.set_reduced_motion(enable)
+            from hermes_cli.tui.messages import ReducedMotionChanged
+            app.post_message(ReducedMotionChanged(enabled=enable))
+            app._flash_hint(f"Reduced motion {'on' if enable else 'off'}", 1.5)
+            return
+
         if sub == "config":
             self.open_anim_config()
             return

@@ -938,7 +938,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
 
     def _flash_replace_border(self) -> None:
         """Briefly add --flash-replace class so the border pulses on same-kind swap."""
-        if getattr(self, "app", None) and self.app.has_class("reduced-motion"):
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None and not _motion.should_animate(_Ch.PULSE, _Ti.EXPRESSIVE):
             return
         self.add_class("--flash-replace")
         try:

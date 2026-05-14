@@ -59,12 +59,13 @@ class ImageBar(AttachmentBar):
 
     def _shimmer_once(self, base_text: "_Text", fps: int = 15, period: int = 15) -> None:
         """Run one shimmer pass then settle to static. Used on image attach."""
-        # STR-14: respect reduced-motion CSS class as well as _animations_enabled flag
-        _no_anim = not getattr(self.app, "_animations_enabled", True)
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+        _motion = getattr(getattr(self, "app", None), "motion", None)
         try:
-            _no_anim = _no_anim or self.app.has_class("reduced-motion")
-        except Exception:  # il-ex-1-exempt: app unavailable during teardown; proceed without check
-            pass
+            _no_anim = (_motion is not None
+                        and not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE))
+        except Exception:  # il-ex-1-exempt: motion service unavailable during teardown
+            _no_anim = True
         if _no_anim:
             self._static_content = base_text
             self.refresh()

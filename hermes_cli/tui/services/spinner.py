@@ -41,6 +41,7 @@ class SpinnerService(AppService):
 
     def tick_spinner(self) -> None:
         """set_interval callback — runs ON the event loop (def, not async def)."""
+        from hermes_cli.tui.services.motion import Channel as _MotCh, Tier as _MotTi
         app = self.app
         _t0 = _time.perf_counter()
         if not (app.agent_running or app.command_running):
@@ -82,7 +83,8 @@ class SpinnerService(AppService):
                 inp.placeholder = ""
             if not padded:
                 self._clear_spinner_overlay(overlay=overlay)
-            elif getattr(app, "_animations_enabled", True):
+            elif getattr(getattr(app, "motion", None), "should_animate", lambda *a: True)(
+                    _MotCh.SHIMMER, _MotTi.EXPRESSIVE):
                 try:
                     _cvars = (
                         app._theme_manager.css_variables

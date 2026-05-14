@@ -909,6 +909,12 @@ class DrawbrailleOverlay(Static):
     def _start_anim(self) -> None:
         if self._anim_handle is not None:
             return
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+            if not _motion.should_animate(_Ch.DRAWBRAILLE, _Ti.AMBIENT):
+                return
+            _motion.register(_Ch.DRAWBRAILLE)
         clock = None
         try:
             clock = getattr(self.app, "_anim_clock", None)
@@ -925,6 +931,10 @@ class DrawbrailleOverlay(Static):
                 pass
 
     def _stop_anim(self) -> None:
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.DRAWBRAILLE)
         if self._anim_handle is not None:
             self._anim_handle.stop()
             self._anim_handle = None

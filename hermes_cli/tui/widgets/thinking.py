@@ -534,7 +534,9 @@ _LabelLine   { height: 1;   width: 1fr; }
             return explicit
         try:
             # G-1: reduced motion — always use LINE to skip all animation
-            if self.app.has_class("reduced-motion"):
+            from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+            _motion = getattr(getattr(self, "app", None), "motion", None)
+            if _motion is not None and not _motion.should_animate(_Ch.TTE, _Ti.AMBIENT):
                 return ThinkingMode.LINE
             if getattr(self.app, "compact", False):
                 return ThinkingMode.COMPACT

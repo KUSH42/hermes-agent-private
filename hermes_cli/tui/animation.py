@@ -465,7 +465,14 @@ class PulseMixin:
     def _pulse_start(self) -> None:
         """Start the pulse. Safe to call multiple times (idempotent)."""
         if self._pulse_timer is not None:
-            return
+            return  # already running — preserve idempotency
+        _app = getattr(self, "app", None)
+        _motion = getattr(_app, "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+            if not _motion.should_animate_widget(self, _Ch.PULSE, _Ti.EXPRESSIVE):
+                return  # budget, reduced-motion, or off-screen blocks pulse
+            _motion.register(_Ch.PULSE)
         self._pulse_tick = 0
         clock: AnimationClock | None = getattr(
             getattr(self, "app", None), "_anim_clock", None
@@ -480,6 +487,11 @@ class PulseMixin:
 
     def _pulse_stop(self) -> None:
         """Stop the pulse and reset to neutral."""
+        _app = getattr(self, "app", None)
+        _motion = getattr(_app, "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.PULSE)
         if self._pulse_timer is not None:
             self._pulse_timer.stop()
             self._pulse_timer = None

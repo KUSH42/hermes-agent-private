@@ -62,6 +62,28 @@ class MotionService(AppService):
             return False
         return True
 
+    def should_animate_widget(self, widget: object, ch: Channel, tier: Tier) -> bool:
+        """Like should_animate but also gates on widget visibility.
+
+        Returns False if widget.region.area == 0 (off-screen or zero-size).
+        Falls back to should_animate(ch, tier) if region is unavailable.
+        """
+        try:
+            region = getattr(widget, "region", None)
+            if region is not None and getattr(region, "area", 1) == 0:
+                return False
+        except Exception:
+            pass
+        return self.should_animate(ch, tier)
+
+    def set_reduced_motion(self, enabled: bool) -> None:
+        """Sync the reduced-motion flag. Call from app.py when the CSS class changes."""
+        self._reduced_motion = enabled
+
+    def set_budget(self, n: int) -> None:
+        """Set the max concurrent non-ESSENTIAL channels. Clamps to [1, 10]."""
+        self._budget = max(1, min(10, n))
+
     def register(self, ch: Channel) -> None:
         """Mark channel ch as actively animating.
 

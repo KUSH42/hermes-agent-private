@@ -163,7 +163,7 @@ COMMAND_REGISTRY: list[CommandDef] = [
                cli_only=True, args_hint="[name]"),
     CommandDef("anim", "Control animation overlay — engines, speed, color, position", "Configuration",
                tui_only=True,
-               args_hint="[on|off|toggle|config|list|speed|ambient|color|gradient|hue|size|preset|sdf]",
+               args_hint="[on|off|toggle|config|list|speed|ambient|color|gradient|hue|size|preset|sdf|status|budget|motion]",
                subcommands=(
                    ("on",        "Enable the animation overlay"),
                    ("off",       "Disable the animation overlay"),
@@ -183,6 +183,9 @@ COMMAND_REGISTRY: list[CommandDef] = [
                    ("gradient",  "Toggle gradient fill"),
                    ("hue",       "Rotate hue"),
                    ("size",      "Resize overlay"),
+                   ("status",    "Show active channels, budget, and reduced-motion state"),
+                   ("budget",    "Set max concurrent non-essential animation channels (1..10)"),
+                   ("motion",    "Toggle reduced-motion preference [on|off|toggle]"),
                )),
     CommandDef("workspace", "Toggle the workspace overlay", "Configuration",
                cli_only=True, tui_only=True),

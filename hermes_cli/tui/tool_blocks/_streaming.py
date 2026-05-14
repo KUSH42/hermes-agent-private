@@ -380,6 +380,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     # ------------------------------------------------------------------
 
     def _maybe_mount_skeleton(self) -> None:
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
         self._skeleton_timer = None
         if self._stall_level == StallLevel.DEAD:
             # Unreachable in production (skeleton fires at 100ms, DEAD only at 90s+).
@@ -401,8 +402,12 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         )
         # Anchor above ToolTail so the skeleton sits between body and tail.
         self.mount(self._skeleton_widget, before=self._tail)
-        reduced_motion = getattr(getattr(self, "app", None), "_reduced_motion", False)
-        if not reduced_motion:
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        _allow_pulse = (_motion.should_animate(_Ch.PULSE, _Ti.EXPRESSIVE)
+                        if _motion is not None else True)
+        if _allow_pulse:
+            if _motion is not None:
+                _motion.register(_Ch.PULSE)
             self._skeleton_pulse_timer = self._register_timer(
                 self.set_interval(_SKELETON_PULSE_S, self._toggle_skeleton_pulse)
             )
@@ -437,6 +442,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             self._skeleton_widget.remove_class("tool-skeleton--dim")
 
     def _dismiss_skeleton(self) -> None:
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.PULSE)
         # getattr defaults — tests construct partially-initialized blocks via __new__
         timer = getattr(self, "_skeleton_timer", None)
         if timer is not None:
@@ -461,6 +470,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._header.add_class("--diff-header")
 
     def on_unmount(self) -> None:
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.PULSE)
         self._is_unmounted = True  # PERF-4: block timer resurrection at both reassign sites
         if self._remove_adopted_timer is not None:
             self._remove_adopted_timer.stop()
@@ -652,6 +665,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         return sum(b for _, b in recent) / 2.0
 
     def _update_microcopy(self) -> None:
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
         # MCL-1.C AUDIT: already correctly routed via _completed guard; no migration needed.
         if self._completed:
             return
@@ -678,7 +692,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             last_status=self._last_http_status,
             rate_bps=self._bytes_per_second(),
         )
-        reduced_motion = getattr(getattr(self, "app", None), "_reduced_motion", False)
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        reduced_motion = (not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE)
+                          if _motion is not None
+                          else getattr(getattr(self, "app", None), "_reduced_motion", False))
         try:
             from hermes_cli.tui.tool_category import ToolCategory as _TC
             if spec.category == _TC.AGENT:

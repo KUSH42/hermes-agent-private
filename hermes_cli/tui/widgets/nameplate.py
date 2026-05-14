@@ -460,9 +460,12 @@ class AssistantNameplate(Widget):
 
     def _tick_active_idle(self) -> None:
         try:
-            if self.app.has_class("reduced-motion"):
-                return  # static nameplate in reduced-motion mode
-        except Exception:  # il-ex-1-exempt: swallow
+            _motion = getattr(getattr(self, "app", None), "motion", None)
+            if _motion is not None:
+                from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+                if not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
+                    return
+        except Exception:  # il-ex-1-exempt: swallow during teardown
             pass
         self._active_phase += 0.11  # ~1.9 s full cycle @ 30 fps
 

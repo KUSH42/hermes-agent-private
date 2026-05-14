@@ -547,8 +547,13 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         # event-loop resource issues on Python ≤ 3.9.
         self._blink_timer: object | None = None
         self._blink_enabled: bool = _cursor_blink_enabled()
-        # Suppress blink entirely when app requests reduced motion.
-        if self._blink_enabled and getattr(self.app, "is_reduced_motion", lambda: False)():
+        # Suppress blink when motion service disallows cursor animation.
+        from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if self._blink_enabled and (
+            _motion is not None
+            and not _motion.should_animate(_Ch.CURSOR, _Ti.EXPRESSIVE)
+        ):
             self._blink_enabled = False
 
     def on_reduced_motion_changed(self, message: ReducedMotionChanged) -> None:
@@ -902,8 +907,7 @@ class TitledRule(PulseMixin, Widget):
         was_running = self._was_running
         if now_running:
             self._settled = False
-            if getattr(self.app, "_animations_enabled", True):
-                self._pulse_start()
+            self._pulse_start()
         elif was_running and not now_running:
             self._pulse_stop()
             self._settled = True

@@ -5171,3 +5171,48 @@ class TestIlGlyph1NoLiteralGlyphs:
         f.write_text('x = "▸"\n')
         violations = self._scan(str(tmp_path))
         assert any(v[2] == "▸" for v in violations)
+
+# ---------------------------------------------------------------------------
+# IL-motion-1: no consumer may call has_class("reduced-motion") outside exempt files
+# ---------------------------------------------------------------------------
+
+_MOTION_EXEMPT_FILES = {
+    "services/motion.py",    # authoritative home — manages flag, does not check it
+    "app.py",                # authoritative setter via add_class; never a consumer check
+    "services/commands.py",  # /anim motion toggle path — reads state to drive toggle
+}
+
+
+def _il_motion_1_violations() -> list[str]:
+    import ast
+    import pathlib
+    root = pathlib.Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
+    violations = []
+    for path in root.rglob("*.py"):
+        rel = str(path.relative_to(root.parent.parent))
+        if any(rel.endswith(ex) for ex in _MOTION_EXEMPT_FILES):
+            continue
+        try:
+            tree = ast.parse(path.read_text())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(getattr(node, "func", None), ast.Attribute)
+                and node.func.attr == "has_class"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and node.args[0].value == "reduced-motion"
+            ):
+                violations.append(f"{path}:{node.lineno}")
+    return violations
+
+
+class TestILMotion1:
+    def test_il_motion_1_no_direct_reduced_motion_checks(self):
+        violations = _il_motion_1_violations()
+        assert violations == [], (
+            "IL-motion-1: has_class('reduced-motion') outside exempt files:\n"
+            + "\n".join(violations)
+        )

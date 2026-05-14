@@ -209,17 +209,18 @@ class VirtualCompletionList(ScrollView, can_focus=True):
     def _start_shimmer(self) -> None:
         if self._shimmer_timer is not None:
             return
-        if getattr(self, "app", None) and self.app.has_class("reduced-motion"):
-            return
-        animations_on = getattr(getattr(self, "app", None), "_animations_enabled", True)
-        if animations_on:
-            clock: AnimationClock | None = getattr(
-                getattr(self, "app", None), "_anim_clock", None
-            )
-            if clock is not None:
-                self._shimmer_timer = clock.subscribe(2, self._advance_shimmer)
-            else:
-                self._shimmer_timer = self.set_interval(1 / 8, self._advance_shimmer)  # il-timer-exempt: fallback; _stop_shimmer stops via handle
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+            if not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
+                return
+        clock: AnimationClock | None = getattr(
+            getattr(self, "app", None), "_anim_clock", None
+        )
+        if clock is not None:
+            self._shimmer_timer = clock.subscribe(2, self._advance_shimmer)
+        else:
+            self._shimmer_timer = self.set_interval(1 / 8, self._advance_shimmer)  # il-timer-exempt: fallback; _stop_shimmer stops via handle
 
     def _stop_shimmer(self) -> None:
         if self._shimmer_timer is not None:

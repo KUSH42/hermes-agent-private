@@ -972,11 +972,17 @@ class HermesApp(App):
                 pass
         if is_truthy_env("HERMES_REDUCED_MOTION"):
             self.add_class("reduced-motion")
+            self._svc_motion.set_reduced_motion(True)
+            from hermes_cli.tui.messages import ReducedMotionChanged
+            self.post_message(ReducedMotionChanged(enabled=True))
         # G-1: also read tui.reduced_motion from config file
         try:
             from hermes_cli.config import read_raw_config
             if read_raw_config().get("tui", {}).get("reduced_motion"):
                 self.add_class("reduced-motion")
+                self._svc_motion.set_reduced_motion(True)
+                from hermes_cli.tui.messages import ReducedMotionChanged
+                self.post_message(ReducedMotionChanged(enabled=True))
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
