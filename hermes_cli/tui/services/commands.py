@@ -471,11 +471,14 @@ class CommandsService(AppService):
                 ov.show(cfg)
 
                 def _revert_sdf() -> None:
+                    # SVC4-1: guard against revert firing mid-teardown
+                    if getattr(app, "_unmounting", False):
+                        return
                     ov.animation = _overlay_config().animation
                     app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
-                # THR2-7: register so teardown() can cancel
-                self._revert_timers.append(app.set_timer(10.0, _revert_sdf))  # il-timer-exempt: service handle stored in _revert_timers
+                # SVC4-1 / THR2-7: route through _track_timer so registered in app._app_timers
+                self._revert_timers.append(app._track_timer(10.0, _revert_sdf, name="commands.revert_sdf"))
             except NoMatches:  # il-ex-1-exempt: swallow
                 # Overlay not mounted; config already persisted — silent skip is correct
                 pass
@@ -699,10 +702,13 @@ class CommandsService(AppService):
                 preview_dur = 4.0
 
             def _revert_engine() -> None:
+                # SVC4-1: guard against revert firing mid-teardown
+                if getattr(app, "_unmounting", False):
+                    return
                 app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
-            # THR2-7: register so teardown() can cancel
-            self._revert_timers.append(app.set_timer(preview_dur, _revert_engine))  # il-timer-exempt: service handle stored in _revert_timers
+            # SVC4-1 / THR2-7: route through _track_timer so registered in app._app_timers
+            self._revert_timers.append(app._track_timer(preview_dur, _revert_engine, name="commands.revert_engine"))
         except NoMatches:  # il-ex-1-exempt: swallow
             # DrawbrailleOverlay not mounted; preview skipped — correct
             pass

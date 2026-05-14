@@ -453,6 +453,9 @@ class HermesApp(App):
         xclip_cmd: list[str] | None = None,
         **kwargs: Any,
     ) -> None:
+        # SVC4-10: service teardown registry — populated below before super().__init__ so
+        # that any Textual callbacks triggered during App.__init__ can safely access it.
+        self._services: list[str] = []
         super().__init__(**kwargs)
         # Some pure unit tests monkey-patch AssistantNameplate.app on the class
         # without restoring it. A real app must use Textual's inherited app
@@ -612,6 +615,7 @@ class HermesApp(App):
             HintBarAdapter,
         )
         self.feedback: FeedbackService = FeedbackService(AppScheduler(self))
+        self._svc_feedback = self.feedback  # SVC4-10: alias so teardown loop can reach it
         self.feedback.register_channel(
             "hint-bar",
             HintBarAdapter(self),
@@ -651,6 +655,30 @@ class HermesApp(App):
         self._svc_bash     = BashService(self)
         self._svc_watchers = WatchersService(self)
         self._svc_keys     = KeyDispatchService(self)
+        # SVC4-9 / SVC4-10: clipboard service — daemon-timer teardown via self._services.
+        from hermes_cli.tui.services.clipboard import TextualClipboardService
+        self._svc_clipboard = TextualClipboardService(self)
+        # SVC4-10: _clipboard_svc alias used by context_menu.py and other call sites.
+        self._clipboard_svc = self._svc_clipboard
+        # SVC4-10: ordered teardown registry — single source of truth; ILTIMER-2 gate
+        # asserts every _svc_* attribute on HermesApp is present here.
+        self._services = [
+            "_svc_feedback",
+            "_svc_theme",
+            "_svc_spinner",
+            "_svc_io",
+            "_svc_tools",
+            "_svc_browse",
+            "_svc_sessions",
+            "_svc_context",
+            "_svc_commands",
+            "_svc_lifecycle",
+            "_svc_app_hooks",  # backward-compat alias for _svc_lifecycle; teardown is idempotent
+            "_svc_bash",
+            "_svc_watchers",
+            "_svc_keys",
+            "_svc_clipboard",
+        ]
 
         # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
         # never as a class attribute (class-level list would be shared across instances).
@@ -929,16 +957,16 @@ class HermesApp(App):
         self._fps_hud_update_every = max(1, _tc.MAX_FPS // 4)  # update display at ~4 Hz
         self._consume_output()  # starts the @work consumer
         self._anim_clock = AnimationClock()
-        self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)
+        self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)  # il-timer-2-exempt: app-lifetime interval; handle stored in _anim_clock_h, swept in on_unmount
         # APP-L2: these four set_interval timers (spinner/fps/duration/metrics)
         # run at independent cadences and do not pause when the terminal loses
         # focus. Unifying them through AnimationClock subscribers would give
         # pause-on-blur and reduce wakeups but requires a subscriber API that
         # supports varied cadences. Deferred — left as discrete timers.
-        self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # ~7Hz — smooth enough, 30% less event-loop pressure vs 10Hz
-        self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)
-        self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)
-        self._metrics_h = self.set_interval(0.1, self._refresh_live_response_metrics)  # 10Hz for smooth elapsed display
+        self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # il-timer-2-exempt: app-lifetime interval; handle stored in _spinner_h, swept in on_unmount  # ~7Hz
+        self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)  # il-timer-2-exempt: app-lifetime interval; handle stored in _fps_h, swept in on_unmount
+        self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)  # il-timer-2-exempt: app-lifetime interval; handle stored in _duration_h, swept in on_unmount
+        self._metrics_h = self.set_interval(0.1, self._refresh_live_response_metrics)  # il-timer-2-exempt: app-lifetime interval; handle stored in _metrics_h, swept in on_unmount
         # Restore FPS HUD state from config (runtime toggle overrides this)
         if _fps_hud_enabled():
             self.fps_hud_visible = True
@@ -1049,7 +1077,7 @@ class HermesApp(App):
         self._pending_resize = event
         if self._resize_timer is not None:
             self._resize_timer.stop()
-        self._resize_timer = self.set_timer(self._RESIZE_DEBOUNCE_S, self._flush_resize)
+        self._resize_timer = self.set_timer(self._RESIZE_DEBOUNCE_S, self._flush_resize)  # il-timer-2-exempt: debounce timer; handle stored in _resize_timer, swept in on_unmount
 
     def _maybe_reload_emoji(self, event: "events.Resize") -> None:
         """Re-normalize emoji images when the terminal cell pixel size changes."""
@@ -1126,14 +1154,11 @@ class HermesApp(App):
         self._svc_bash.kill()
         self.hooks.shutdown()
         self._theme_manager.stop_hot_reload()
-        # SVC-M1: invoke each registered service's teardown() so subclasses can
-        # cancel timers / join workers without each maintainer wiring a custom
-        # on_unmount hook on HermesApp.
-        for _svc_attr in (
-            "_svc_theme", "_svc_spinner", "_svc_io", "_svc_tools",
-            "_svc_browse", "_svc_sessions", "_svc_context", "_svc_commands",
-            "_svc_bash", "_svc_watchers", "_svc_keys",
-        ):
+        # SVC4-10: service teardown discovery — explicit ordered list registered at
+        # __init__ time; this is the single source of truth.
+        # Each entry is the attribute name on HermesApp. ILTIMER-2 sister gate
+        # (test_services_teardown_coverage) asserts every _svc_* attribute is covered.
+        for _svc_attr in self._services:
             _svc = getattr(self, _svc_attr, None)
             if _svc is None:
                 continue
@@ -1277,28 +1302,28 @@ class HermesApp(App):
 
     def _inc_active_media(self) -> None:
         """Increment _active_media_count (SVC3-17). Must only be called from the event loop."""
-        assert threading.current_thread() is threading.main_thread(), (
-            "_active_media_count must only be mutated on the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("_active_media_count: event-loop only (SVC4-13)")
         self._active_media_count += 1
 
     def _dec_active_media(self) -> None:
         """Decrement _active_media_count (SVC3-17). Must only be called from the event loop."""
-        assert threading.current_thread() is threading.main_thread(), (
-            "_active_media_count must only be mutated on the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("_active_media_count: event-loop only (SVC4-13)")
         self._active_media_count = max(0, self._active_media_count - 1)
 
     def _track_timer(self, delay: float, callback: object, *, name: "str | None" = None) -> object:
-        """Schedule a timer AND register it for unmount sweep (SVC3-3).
+        """Schedule a timer AND register it for unmount sweep (SVC3-3 / TM-1).
 
         Canonical entry point for any timer owned by app-level state or by a
-        service that does not have its own teardown discipline. Returns the
-        Timer handle for callers that need to cancel it early.
+        service that does not have its own teardown discipline. Returns a
+        TimerHandle that auto-deregisters from _app_timers on natural fire
+        AND on explicit cancel.
+
+        Callers that need to cancel early should call handle.stop().
         """
-        timer = self.set_timer(delay, callback, name=name)
-        self._app_timers.append(timer)
-        return timer
+        from hermes_cli.tui._timer_handle import TimerHandle  # il-timer-2-exempt: canonical wrap site
+        return TimerHandle.one_shot(self, delay, callback, name=name or "")  # il-timer-2-exempt: canonical wrap site
 
     def _set_workspace_tracker(self, tracker: WorkspaceTracker, poller: GitPoller) -> None:
         self._workspace_tracker = tracker
@@ -1358,7 +1383,7 @@ class HermesApp(App):
         desired = self._workspace_polling_desired()
         if desired:
             if self._git_poll_h is None:
-                self._git_poll_h = self.set_interval(5.0, self._trigger_git_poll)
+                self._git_poll_h = self.set_interval(5.0, self._trigger_git_poll)  # il-timer-2-exempt: polling interval; handle stored in _git_poll_h, swept in on_unmount
         else:
             if self._git_poll_h is not None:
                 self._git_poll_h.stop()
