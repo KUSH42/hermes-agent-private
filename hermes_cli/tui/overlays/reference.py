@@ -221,6 +221,15 @@ class HelpOverlay(ReferenceModal):
             (cat, cmd, desc) for cat, cmd, desc in self._commands_cache
             if query in cmd.lower() or query in desc.lower()
         ]
+        if not filtered:
+            # CMP-16: show empty-state when filter returns no results
+            container = self.query_one("#help-content", Vertical)
+            container.remove_children()
+            try:
+                container.mount(Static(f"no commands match '{query}'", classes="empty-state"))
+            except Exception:  # il-ex-1-exempt: mount may fail if overlay not visible — best effort
+                pass
+            return
         self._populate(filtered)
 
     def action_dismiss(self) -> None:

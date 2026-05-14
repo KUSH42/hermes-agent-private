@@ -38,10 +38,10 @@ _SOURCE_LABELS: dict[str, str] = {
 class SkillPickerOverlay(ModalOverlayMixin, Widget):
     """Two-pane skill picker overlay.
 
-    Mount via ``app._open_skill_picker(seed_filter, trigger_source)``.
-    ``trigger_source`` is ``"prefix"`` (typed $) or ``"chord"`` (Alt+$).
+    Mount via ``app._open_skill_picker(seed_filter)``.
+    Trigger source is always ``"prefix"`` (typed $); chord trigger was removed.
     Prefix-triggered pickers are auto-dismissed when the input no longer
-    matches ``_SKILL_RE``; chord-triggered pickers stay until Esc/Enter/Tab.
+    matches ``_SKILL_RE``.
     """
 
     DEFAULT_CSS = """
@@ -104,14 +104,17 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         Binding("escape", "dismiss_picker", "close", priority=True, show=False),
     ]
 
+    # CMP-13: footer subtitle shows key affordances
+    border_subtitle = "Enter run · ? docs · Esc cancel"
+
     def __init__(
         self,
         seed_filter: str = "",
-        trigger_source: str = "prefix",
+        trigger_source: str = "prefix",  # CMP-2: always "prefix"; parameter kept for call-site compat
     ) -> None:
         super().__init__()
         self._filter: str = seed_filter
-        self._trigger: str = trigger_source  # "prefix" or "chord"
+        self._trigger: str = "prefix"  # CMP-2: hard-constant; chord trigger removed
         self._candidates: list = []  # list[SkillCandidate]
         self._draft_before_dispatch: str | None = None  # CMO4-1: externalised stash
 
@@ -196,7 +199,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         filtered = self._filtered_candidates()
         if not filtered:
             q = self._filter or ""
-            option_list.add_option(Option(f"no skills match '{q}'", disabled=True))
+            option_list.add_option(Option(f"No skills match '{q}'", disabled=True))  # CMP-6: capital N
             return
         # Group by source
         seen_sources: set[str] = set()
@@ -207,13 +210,24 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
                 label = _SOURCE_LABELS.get(src, src.title())
                 option_list.add_option(Option(f"── {label} ──", disabled=True))
             disabled_badge = "  [dim](disabled)[/dim]" if not candidate.enabled else ""
-            _desc = candidate.description[:40] if candidate.description else "[italic](undocumented)[/italic]"
-            option_list.add_option(
-                Option(
-                    f"${candidate.name}{disabled_badge}  [dim]{_desc}[/dim]",
-                    id=candidate.name,
+            if candidate.description:
+                _desc = candidate.description[:40]
+                option_list.add_option(
+                    Option(
+                        f"${candidate.name}{disabled_badge}  [dim]{_desc}[/dim]",
+                        id=candidate.name,
+                    )
                 )
-            )
+            else:
+                # CMP-6: dim italic for undocumented skills in list row
+                from rich.text import Text as _RichText
+                _undoc = _RichText("(undocumented)", style="dim italic")
+                option_list.add_option(
+                    Option(
+                        f"${candidate.name}{disabled_badge}  " + _undoc.markup,
+                        id=candidate.name,
+                    )
+                )
 
     def _refresh_detail(self) -> None:
         try:
@@ -226,7 +240,8 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         filtered = self._filtered_candidates()
         if not filtered:
             if self._filter:
-                msg = "[dim]No skills match your filter · press Escape to clear[/dim]"
+                # CMP-6: capital N, action path
+                msg = f"[dim]No skills match '{self._filter}' · clear filter to see all[/dim]"
             else:
                 msg = "[dim]No skills installed · see /help skills[/dim]"
             detail.mount(Static(msg, classes="detail-empty", markup=True))
@@ -240,10 +255,15 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             else:
                 detail.mount(Static("Select a skill to see details.", classes="detail-empty"))
             return
+        from rich.text import Text as _RichText
         widgets = []
         widgets.append(Static(f"[bold]${selected.name}[/bold]", classes="detail-section-header"))
-        desc_text = selected.description or _NO_DESCRIPTION_FALLBACK
-        widgets.append(Static(desc_text, markup=True))
+        if selected.description:
+            widgets.append(Static(selected.description, markup=True))
+        else:
+            # CMP-6: use dim italic for undocumented skills in detail panel
+            _undoc = _RichText("(undocumented)", style="dim italic")
+            widgets.append(Static(_undoc))
         if selected.trigger_phrases:
             widgets.append(Static("", classes="detail-spacer"))
             widgets.append(Static("TRIGGER when:", classes="detail-section-header"))

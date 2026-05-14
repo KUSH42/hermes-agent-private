@@ -32,10 +32,27 @@ def _show_ghost_legend(widget: object) -> None:
 
 
 def _hide_ghost_legend(widget: object) -> None:
-    """A12: hide ghost legend when suggestion cleared."""
+    """A12: hide ghost legend when suggestion cleared.
+
+    CMP-5: if the legend is currently showing a mode-owned legend (not a ghost legend),
+    restore the mode legend instead of blindly hiding — prevents flicker during BASH mode.
+    """
     try:
         from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        widget.screen.query_one(InputLegendBar).hide_legend()  # type: ignore[attr-defined]
+        legend = widget.screen.query_one(InputLegendBar)  # type: ignore[attr-defined]
+        if not legend.has_class("--legend-ghost"):
+            # Legend is mode-owned; restore mode legend instead of hiding
+            mode = getattr(widget, "_mode", None)
+            if mode is not None:
+                try:
+                    sync = getattr(widget, "_sync_legend_to_mode", None)
+                    if callable(sync):
+                        sync(mode)
+                    return
+                except Exception:  # il-ex-1-exempt: sync failed — fall through to hide
+                    pass
+            return
+        legend.hide_legend()
     except Exception:  # il-ex-1-exempt: InputLegendBar absent — ghost legend not hidden
         pass
 
@@ -192,6 +209,7 @@ class _HistoryMixin:
             self._rev_query = current
             self._rev_idx = len(self._history)
             self._rev_match_idx = len(self._history)
+            self._rev_total_matches = 0  # CMP-9: initialise counter; updated by _rev_search_find
             # Clear any ghost text and show persistent rev-search hint
             self.add_class("--rev-search")  # type: ignore[attr-defined]
             _apply_assist_for_tests(self, AssistKind.NONE)
@@ -243,6 +261,7 @@ class _HistoryMixin:
         self._rev_query = ""
         self._rev_idx = -1
         self._rev_match_idx = -1
+        self._rev_total_matches = 0  # CMP-9: reset counter
         self._draft_stash = None  # type: ignore[attr-defined]
         if not accept:
             self._history_loading = True  # type: ignore[attr-defined]
@@ -284,16 +303,25 @@ class _HistoryMixin:
             # AttributeError: partial mount/test harness without mode sources initialised.
             _log.debug("rev-search exit mode sync skipped: %s", exc, exc_info=True)
 
+    def _rev_search_count_matches(self, query: str) -> int:
+        """CMP-9: count how many history entries match *query* (used for placeholder counter)."""
+        if not query:
+            return 0
+        return sum(1 for e in self._history if query in e)
+
     def _rev_search_find(self, query: str | None = None, direction: int = -1) -> str | None:
         """Find history entry matching query, updating _rev_match_idx and widget value.
 
         direction=-1 searches backward (older), direction=1 searches forward (newer).
         query defaults to self._rev_query if omitted.
+        CMP-9: updates _rev_total_matches for placeholder counter display.
         """
         if query is None:
             query = self._rev_query
         if not hasattr(self, "_rev_match_idx"):
             self._rev_match_idx: int = len(self._history)
+        # CMP-9: update total match count for placeholder display
+        self._rev_total_matches = self._rev_search_count_matches(query) if query else 0  # type: ignore[attr-defined]
         idx = self._rev_match_idx + direction
         if direction < 0:
             while idx >= 0:
@@ -303,6 +331,10 @@ class _HistoryMixin:
                         self.load_text(self._history[idx])  # type: ignore[attr-defined]
                         self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
                     except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
+                        pass
+                    try:
+                        self._refresh_placeholder()  # type: ignore[attr-defined]
+                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable
                         pass
                     return self._history[idx]
                 idx -= 1
@@ -314,6 +346,10 @@ class _HistoryMixin:
                         self.load_text(self._history[idx])  # type: ignore[attr-defined]
                         self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
                     except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
+                        pass
+                    try:
+                        self._refresh_placeholder()  # type: ignore[attr-defined]
+                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable
                         pass
                     return self._history[idx]
                 idx += 1

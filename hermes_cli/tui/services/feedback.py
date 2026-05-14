@@ -505,12 +505,20 @@ class FeedbackService:
         PS-NB-3: both HermesInput._on_paste and app.on_paste route through
         this helper so the flash is consistent regardless of which widget
         has focus at paste time.
+        CMP-10: for pastes >500 chars, use longer duration and add undo hint.
         """
         if char_count > 80:
+            if char_count > 500:
+                # CMP-10: large paste — give user time to read and offer undo
+                msg = f"⎘  {char_count} chars pasted · Ctrl+Z to undo"
+                duration = 3.0
+            else:
+                msg = f"⎘  {char_count} chars pasted"
+                duration = 1.2
             self.flash(
                 "hint-bar",
-                f"⎘  {char_count} chars pasted",
-                duration=1.2,
+                msg,
+                duration=duration,
                 priority=2,
                 key=HINT_KEY_PASTE_LARGE,
             )

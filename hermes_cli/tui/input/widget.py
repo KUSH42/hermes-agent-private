@@ -183,6 +183,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._handling_file_drop: bool = False
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
+        self._dym_timer: "object | None" = None  # CMP-7: debounced did-you-mean hint timer
         from ._token_guard import _OverlayTokenGuard
         self._paste_guard = _OverlayTokenGuard()  # CMO3-3: stale paste callback gating
 
@@ -197,6 +198,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._current_batch_key: str = ""
         self._draft_stash: str | None = None
         self._locked: bool = False
+        self._pre_lock_disabled: bool = False  # CMP-4: stashed external disabled before lock
         self._write_fail_warned: bool = False
         self._ghost_legend_shown: bool = False  # A12: one-per-session gate
         self._bash_hint_shown: bool = False
@@ -218,6 +220,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     def on_resize(self, event: events.Resize) -> None:  # il-rz-1-exempt: sync_height must fire on every resize to keep input row-count correct
         self._sync_height_to_content()
+        self._refresh_placeholder()  # CMP-1: recalculate width-conditional placeholder
 
     def on_click(self, event: Any) -> None:
         """Middle-click pastes primary selection (X11: xclip, Wayland: wl-paste)."""
@@ -273,6 +276,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         """Single source of truth for placeholder text.  # il-glyph-exempt: pre-DSR literal
 
         Priority (highest→lowest): locked > picker > rev-search > bash > completion > error > idle.
+        Width-conditional: under 60 cols uses short sigil-discovery form.
         """
         if self.disabled:
             self.placeholder = "running…  ·  Ctrl+C to interrupt"
@@ -282,7 +286,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return
         if self._rev_mode:
             query_display = self._rev_query or ""
-            self.placeholder = f"reverse-i-search: {query_display}_"
+            # CMP-9: show match counter alongside rev-search query
+            rev_total = getattr(self, "_rev_total_matches", 0)
+            rev_idx = getattr(self, "_rev_match_idx", -1)
+            if rev_total > 0 and rev_idx >= 0:
+                idx_display = rev_total - rev_idx
+                self.placeholder = f"reverse-i-search: {query_display}_  ({idx_display}/{rev_total})"
+            else:
+                self.placeholder = f"reverse-i-search: {query_display}_"
             return
         if self.has_class("--bash-mode"):              # BASH wins over completion
             self.placeholder = "! shell mode  ·  Enter runs  ·  Ctrl+C clear"
@@ -291,9 +302,20 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return  # leave placeholder from underlying mode
         if self.error_state:
             snippet = self.error_state[:40] + ("…" if len(self.error_state) > 40 else "")
+            # CMP-8: route full error text to toast when truncated
+            if len(self.error_state) > 40:
+                try:
+                    self.app._flash_hint(self.error_state, level="error", duration=5.0)
+                except Exception:  # il-ex-1-exempt: flash_hint unavailable in test harness
+                    pass
             self.placeholder = f"⚠ {snippet}  ·  Esc to clear"  # il-glyph-exempt: pre-DSR literal
             return
-        self.placeholder = self._idle_placeholder
+        # CMP-1: width-conditional idle placeholder
+        cols = self.app.size.width if self.app else 80
+        if cols < 60:
+            self.placeholder = "Type a message  ·  ? for help"
+        else:
+            self.placeholder = self._idle_placeholder
 
     def watch_error_state(self, value: str | None) -> None:
         self.set_class(bool(value), "--error")
@@ -303,10 +325,11 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         """Lock or unlock the composer.
 
         LOCK COUPLES TO `disabled` (corrected 2026-05-12; see composer-concept drift §2).
-        `_set_input_locked(True)`: sets `self.disabled = True` and adds `--locked` CSS.
+        `_set_input_locked(True)`: stashes `self.disabled` in `_pre_lock_disabled`, sets
+        `self.disabled = True` and adds `--locked` CSS.
         `_compute_mode()` resolves `LOCKED` from `self.disabled`.
-        `_set_input_locked(False)`: always sets `self.disabled = False`.
-        External `disabled` state is not preserved across lock cycles.
+        `_set_input_locked(False)`: restores `self.disabled` to the pre-lock value.
+        External `disabled` state IS preserved across lock cycles (CMP-4).
         """
         if not getattr(self, "is_mounted", False):
             return
@@ -315,11 +338,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if not locked and not getattr(self, "_locked", False):
             return
         if locked:
+            self._pre_lock_disabled = self.disabled  # CMP-4: stash external disabled state
             self.disabled = True
             self._locked = True
             self.add_class("--locked")
         else:
-            self.disabled = False
+            self.disabled = self._pre_lock_disabled  # CMP-4: restore external disabled state
             self._locked = False
             self.remove_class("--locked")
         self._refresh_placeholder()
@@ -622,6 +646,16 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 pass
             return
 
+        # CMP-11: backspace at col 1 in bash mode exits shell mode
+        if key == "backspace" and self.has_class("--bash-mode"):
+            row, col = self.cursor_location
+            if row == 0 and col == 1:
+                event.prevent_default()
+                # Remove the leading "!" to exit bash mode
+                self.load_text(self.text[1:])
+                self.move_cursor((0, 0))
+                return
+
         if key == "pageup":
             if self._completion_overlay_visible():
                 event.prevent_default()
@@ -782,11 +816,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         # _update_autocomplete reads the correct _mode (e.g. avoids opening SKILL picker
         # during a bash-mode toggle keystroke).
         # Toggle bash-passthrough mode indicator
-        _is_bash = self.text.startswith("!")
+        # CMP-11: require !<word-char> to avoid treating "!important" as shell mode
+        import re as _re
+        _is_bash = bool(_re.match(r"!\w", self.text))
         if _is_bash != self.has_class("--bash-mode"):
             self.set_class(_is_bash, "--bash-mode")
             self._sync_bash_mode_ui(_is_bash)
         self._mode = self._compute_mode()
+        self._cancel_dym_timer()  # CMP-7: cancel pending dym hint on every keystroke
         self._update_autocomplete()
         if not self._rev_mode and self.assist is not AssistKind.OVERLAY:
             self.update_suggestion()
@@ -989,7 +1026,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if is_bash and not self._bash_hint_shown:
                 self._bash_hint_shown = True
                 self.app._flash_hint(
-                    "shell mode  ·  Ctrl+C to exit", 1.5,
+                    "shell mode  ·  Backspace at col 1 exits shell mode", 1.5,  # CMP-11: first-entry hint
                     key=_fb.HINT_KEY_BASH_MODE,
                 )
             if not is_bash:

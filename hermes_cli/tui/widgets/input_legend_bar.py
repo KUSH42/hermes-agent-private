@@ -37,7 +37,7 @@ class InputLegendBar(Static):
     LEGEND_ENTRIES: ClassVar[dict[str, list[_Entry]]] = {
         "bash":       [(None, "shell mode"), ("Tab", "path"), ("Enter", "run"), ("⌃C", "clear")],
         "rev_search": [(None, "rev-search"), ("↑↓", "cycle"), ("Esc", "accept"), ("⌃G", "abort")],
-        "completion": [(None, "@file"), ("Tab", "accept"), ("Enter", "accept"), ("Esc", "cancel")],
+        "completion": [(None, "@file"), ("Tab", "accept"), ("Enter", "accept"), ("Esc", "cancel"), ("Ctrl+U", "clear line"), ("Ctrl+K", "cut to end")],  # CMP-3/CMP-15
         "ghost":      [(None, "suggestion"), ("Tab", "accept"), ("→", "accept")],  # il-glyph-exempt: pre-DSR literal
         "locked":     [("⌃C", "interrupt")],
         "picker":     [("Enter", "run"), ("Tab", "paste"), ("?", "docs"), ("Esc", "cancel")],
@@ -70,6 +70,10 @@ class InputLegendBar(Static):
             + f"[{cmd_color}]/[/] [dim]cmd[/dim]"
             + _SEP
             + f"[bold {k}]^J[/] [dim]session[/dim]"
+            + _SEP
+            + f"[bold {k}]Ctrl+U[/] [dim]clear line[/dim]"  # CMP-15
+            + _SEP
+            + f"[bold {k}]Ctrl+K[/] [dim]cut to end[/dim]"  # CMP-15
         )
 
     def _build_markup(self, entries: list[_Entry]) -> str:
@@ -84,6 +88,29 @@ class InputLegendBar(Static):
             else:
                 parts.append(f"[bold {k}]{key}[/]")
         return _SEP.join(p for p in parts if p)
+
+    def _active_mode(self) -> str | None:
+        """Return the active mode CSS class suffix, or None if legend is hidden."""
+        for cls in self.classes:
+            if cls.startswith("--legend-") and cls != "--legend-":
+                return cls[len("--legend-"):].replace("-", "_")
+        return None
+
+    def _rebuild_legend_bar(self) -> None:
+        """CMP-12: re-render the current legend using fresh theme colors.
+
+        Called after a theme change so key colors refresh without a mode toggle.
+        """
+        if not self.has_class("--visible"):
+            return
+        mode = self._active_mode()
+        if mode is None:
+            return
+        self.show_legend(mode)
+
+    def on_app_theme_changed(self, _event: object) -> None:  # CMP-12: Textual 8.x theme event
+        """Rebuild legend on theme change so key colors stay in sync."""
+        self._rebuild_legend_bar()
 
     def show_legend(self, mode: str) -> None:
         """Show the legend for the given mode key."""

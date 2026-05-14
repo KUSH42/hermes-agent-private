@@ -121,6 +121,7 @@ class CompletionOverlay(Vertical):
         min-height: 4;
         max-height: 14;
         display: none;
+        /* CMP-14 TODO: add opacity transition for --crossfade class when Textual supports CSS transitions */
     }
     CompletionOverlay.--visible {
         display: block;
@@ -163,7 +164,7 @@ class CompletionOverlay(Vertical):
     def on_mount(self) -> None:
         self._last_applied_w: int = 0
         self._last_applied_max_h: int = -1
-        self.border_subtitle = "↑↓ select  ·  Tab accept  ·  Esc close"
+        # CMP-3: border_subtitle removed; legend bar is the single affordance source
         # A3: apply initial --narrow class based on current app width so a
         # terminal that starts narrow doesn't need a resize event to trigger it.
         try:

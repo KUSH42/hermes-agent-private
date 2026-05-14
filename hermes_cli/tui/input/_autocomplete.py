@@ -131,11 +131,21 @@ class _AutocompleteMixin:
             if hint and not (last_fragment == fragment and now - last_time < 2.0):
                 self._last_slash_hint_fragment = fragment  # type: ignore[attr-defined]
                 self._last_slash_hint_time = now  # type: ignore[attr-defined]
+                # CMP-7: stash (hint, duration) and fire after 0.5s debounce
+                self._dym_hint_pending: tuple[str, float] = (hint, duration)  # type: ignore[attr-defined]
+                # Cancel any previous pending timer
+                _prev_timer = getattr(self, "_dym_timer", None)
+                if _prev_timer is not None:
+                    try:
+                        _prev_timer.stop()
+                    except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore
+                        pass
                 try:
-                    self.app._flash_hint(hint, duration)  # type: ignore[attr-defined]
-                except AttributeError as exc:
-                    # AttributeError: test harness or early-mount context without _flash_hint.
-                    _log.debug("flash_hint unavailable: %s", exc, exc_info=True)
+                    self._dym_timer = self.set_timer(0.5, self._maybe_show_dym_hint)  # type: ignore[attr-defined]
+                except Exception as exc:
+                    # set_timer unavailable in test harness; fire immediately as fallback
+                    _log.debug("dym debounce set_timer unavailable, firing immediately: %s", exc, exc_info=True)
+                    self._maybe_show_dym_hint()  # type: ignore[attr-defined]
             self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
             return
         self._set_overlay_mode(slash_only=True)  # type: ignore[attr-defined]
@@ -179,6 +189,30 @@ class _AutocompleteMixin:
         self._set_overlay_mode(slash_only=True)  # type: ignore[attr-defined]
         self._push_to_list(ranked)  # type: ignore[attr-defined]
         self._resolve_assist(AssistKind.OVERLAY)  # type: ignore[attr-defined]
+
+    def _maybe_show_dym_hint(self) -> None:
+        """CMP-7: fire the debounced did-you-mean hint (called after 0.5s idle)."""
+        self._dym_timer = None  # type: ignore[attr-defined]
+        pending = getattr(self, "_dym_hint_pending", None)
+        if pending is None:
+            return
+        hint, duration = pending
+        self._dym_hint_pending = None  # type: ignore[attr-defined]
+        try:
+            self.app._flash_hint(hint, duration)  # type: ignore[attr-defined]
+        except AttributeError as exc:
+            # AttributeError: test harness or early-mount context without _flash_hint.
+            _log.debug("flash_hint unavailable: %s", exc, exc_info=True)
+
+    def _cancel_dym_timer(self) -> None:
+        """CMP-7: cancel pending did-you-mean hint timer on keystroke."""
+        timer = getattr(self, "_dym_timer", None)
+        if timer is not None:
+            try:
+                timer.stop()
+            except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore
+                pass
+            self._dym_timer = None  # type: ignore[attr-defined]
 
     # --- Paging ---
 
