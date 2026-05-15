@@ -85,7 +85,7 @@ class InlineProseLog(CopyableRichLog):
     # Write API
     # ------------------------------------------------------------------ #
 
-    def write_inline(self, line: list) -> None:  # line: InlineLine
+    def write_inline(self, line: list) -> bool:  # line: InlineLine
         """Append a mixed-content line. Images are rendered at their x-offset.
 
         plain write() / write_with_source() continue to work unchanged.
@@ -114,7 +114,7 @@ class InlineProseLog(CopyableRichLog):
         # index — patch in place rather than appending a duplicate.
         if line_index in self._inline_lines:
             self._rewrite_inline(line_index, line, text, plain)
-            return
+            return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         # MSG-DEDUP-H1 Sub-fix B: plain-text dedup guard (producer re-emit).
         if plain and plain in self._inline_emit_seen and not self._replaying:
@@ -123,7 +123,7 @@ class InlineProseLog(CopyableRichLog):
                 line_index,
                 self._inline_emit_seen[plain],
             )
-            return
+            return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         # MSG-DEDUP-H1 Sub-fix C: prefix-extension dedup (producer trailing-glyph re-emit).
         # If the immediately preceding *inline* line is a strict prefix of the new plain
@@ -150,7 +150,7 @@ class InlineProseLog(CopyableRichLog):
             ):
                 # Rewrite the previous slot in place; _logical_count is not incremented.
                 self._rewrite_inline(line_index - 1, line, text, plain)
-                return
+                return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         self._inline_lines[line_index] = line
         self._inline_paint[line_index] = self._build_paint_plan(line, text)
@@ -183,6 +183,7 @@ class InlineProseLog(CopyableRichLog):
         has_images = any(isinstance(s, ImageSpan) for s in line)
         if has_images:
             self._prerender_line_images(line_index, line)
+        return True  # STR5-3: signal successful write to _commit_with_ring
 
     def _rewrite_inline(self, line_index: int, line: list, text: "Any | None" = None, plain: "str | None" = None) -> None:
         """Patch an already-stored inline line in place (index-collision during reflow race).

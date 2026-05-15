@@ -4500,14 +4500,16 @@ class TestILFLASH1:
             func_src = ast.get_source_segment(src, node) or ""
             if "il-ring-exempt" in func_src:
                 continue  # exempted
-            # STR4: accept either a direct ring append or the unified helper call.
+            # STR4/STR5: accept direct ring append, _record_committed_prose, or _commit_with_ring.
             if (
                 "_dup_body_ring.append" not in func_src
                 and "_record_committed_prose" not in func_src
+                and "_commit_with_ring" not in func_src
             ):
                 violations.append(
                     f"response_flow.py::{node.name} — calls _log_plains.append "
-                    f"but does not call _dup_body_ring.append or _record_committed_prose "
+                    f"but does not call _dup_body_ring.append, _record_committed_prose, "
+                    f"or _commit_with_ring "
                     f"(ILRING-1; add ring append/helper call or '# il-ring-exempt: <reason>')"
                 )
 
@@ -5636,7 +5638,7 @@ class TestILSTREAM1:
 
     Asserts:
     A. _commit_to_log and _commit_to_log_inline each contain exactly one
-       self._record_committed_prose(...) call.
+       self._commit_with_ring(...) call.
     B. No function outside the allowlist mutates self._last_prose_idx
        (Assign/AugAssign) or calls self._dup_body_ring.append/remove
        without an il-stream-1-exempt tag.
@@ -5645,7 +5647,7 @@ class TestILSTREAM1:
     _RF_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
 
     _ALLOWLIST = frozenset({
-        "_record_committed_prose",
+        "_commit_with_ring",
         "_apply_write_to_log",
         "_guard_cumulative_prefix",
         "_reset_log_state",
@@ -5677,7 +5679,7 @@ class TestILSTREAM1:
         return best[1] if best else None
 
     def test_record_committed_prose_called_in_both_chokepoints(self):
-        """_commit_to_log and _commit_to_log_inline each call _record_committed_prose once."""
+        """_commit_to_log and _commit_to_log_inline each call _commit_with_ring once."""
         tree, lines, src = self._get_tree_and_lines()
 
         chokepoints = ("_commit_to_log", "_commit_to_log_inline")
@@ -5696,13 +5698,13 @@ class TestILSTREAM1:
                 func = node.func
                 if (
                     isinstance(func, ast.Attribute)
-                    and func.attr == "_record_committed_prose"
+                    and func.attr == "_commit_with_ring"
                     and isinstance(func.value, ast.Name)
                     and func.value.id == "self"
                 ):
                     calls.append(node)
             assert len(calls) == 1, (
-                f"ILSTREAM-1: {cp_name} must contain exactly 1 self._record_committed_prose(...) "
+                f"ILSTREAM-1: {cp_name} must contain exactly 1 self._commit_with_ring(...) "
                 f"call; found {len(calls)}"
             )
 
@@ -5780,4 +5782,146 @@ class TestILSTREAM1:
         assert "il-stream-1-exempt:" in src, (
             "ILSTREAM-1: no il-stream-1-exempt tag found in response_flow.py; "
             "the approved bypass paths (STR4-3, SCP-2) must be tagged"
+        )
+
+
+class TestILGLYPH1:
+    """ILGLYPH-1 — no plain string literal in tool_result_parse.py may contain '{GLYPH_'.
+
+    Every occurrence of {GLYPH_ in a string literal must be inside an f-string
+    (ast.JoinedStr node), not a bare ast.Constant. Catches missing f-prefix on
+    error/timeout summary strings (STR5-1).
+    """
+
+    _TRP_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "tool_result_parse.py"
+
+    def test_no_literal_glyph_placeholder(self):
+        """No ast.Constant string in tool_result_parse.py may contain '{GLYPH_'."""
+        src = self._TRP_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(self._TRP_PATH))
+        violations = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                if "{GLYPH_" in node.value:
+                    violations.append(
+                        f"L{node.lineno}: plain string literal contains '{{GLYPH_': {node.value[:60]!r}"
+                    )
+        assert not violations, (
+            "ILGLYPH-1: string literals with '{GLYPH_' must be f-strings (add 'f' prefix):\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_synthetic_fstring_passes(self, tmp_path: "pathlib.Path"):
+        """f-string with {GLYPH_ERR} must NOT trigger the gate."""
+        f = tmp_path / "ok.py"
+        f.write_text('GLYPH_ERR = "x"\nprimary = f"{GLYPH_ERR} error"\n')
+        src = f.read_text()
+        tree = ast.parse(src)
+        violations = [
+            n for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and "{GLYPH_" in n.value
+        ]
+        assert violations == [], "f-string should not produce a plain Constant node with {GLYPH_"
+
+    def test_synthetic_bare_literal_fails(self, tmp_path: "pathlib.Path"):
+        """Bare string literal '{GLYPH_ERR} error' must trigger the gate."""
+        f = tmp_path / "bad.py"
+        f.write_text('primary = "{GLYPH_ERR} error"\n')
+        src = f.read_text()
+        tree = ast.parse(src)
+        violations = [
+            n for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str)
+            and "{GLYPH_" in n.value
+        ]
+        assert len(violations) == 1, f"Expected 1 violation, found {len(violations)}"
+
+
+class TestILSTREAM2:
+    """ILSTREAM-2 — every _commit_to_log* method must call self._commit_with_ring.
+
+    Direct writes to _dup_body_ring outside _commit_with_ring are allowed only
+    with a '# il-stream-2-exempt: <reason>' comment on the immediately preceding line.
+    """
+
+    _RF_PATH = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+
+    def _get_tree_and_lines(self):
+        src = self._RF_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(self._RF_PATH))
+        lines = src.splitlines()
+        return tree, lines, src
+
+    def test_commit_methods_call_commit_with_ring(self):
+        """Every _commit_to_log* method must contain a self._commit_with_ring(...) call."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            if not node.name.startswith("_commit_to_log"):
+                continue
+            calls = [
+                n for n in ast.walk(node)
+                if isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute)
+                and n.func.attr == "_commit_with_ring"
+                and isinstance(n.func.value, ast.Name)
+                and n.func.value.id == "self"
+            ]
+            assert len(calls) >= 1, (
+                f"ILSTREAM-2: {node.name} must call self._commit_with_ring(...); "
+                f"found {len(calls)} calls"
+            )
+
+    def test_direct_dup_ring_writes_outside_chokepoint_need_exempt_tag(self):
+        """_dup_body_ring.append calls outside _commit_with_ring need il-stream-2-exempt tag."""
+        tree, lines, src = self._get_tree_and_lines()
+
+        # Find _commit_with_ring body line range to exclude its own appends
+        ring_method_ranges: list[tuple[int, int]] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "_commit_with_ring":
+                end = getattr(node, "end_lineno", node.lineno)
+                ring_method_ranges.append((node.lineno, end))
+
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            if func.attr != "append":
+                continue
+            # Check if it's self._dup_body_ring.append(...)
+            if not (
+                isinstance(func.value, ast.Attribute)
+                and func.value.attr == "_dup_body_ring"
+                and isinstance(func.value.value, ast.Name)
+                and func.value.value.id == "self"
+            ):
+                continue
+            lineno = node.lineno
+            # Skip if inside _commit_with_ring itself
+            in_chokepoint = any(start <= lineno <= end for start, end in ring_method_ranges)
+            if in_chokepoint:
+                continue
+            # Check for il-stream-2-exempt on the preceding line
+            prev_line = lines[lineno - 2] if lineno >= 2 else ""
+            if "il-stream-2-exempt:" in prev_line:
+                continue
+            # Also accept il-stream-2-exempt on the same line
+            same_line = lines[lineno - 1] if lineno <= len(lines) else ""
+            if "il-stream-2-exempt:" in same_line:
+                continue
+            violations.append(
+                f"L{lineno}: self._dup_body_ring.append(...) outside _commit_with_ring "
+                f"without il-stream-2-exempt tag"
+            )
+
+        assert not violations, (
+            "ILSTREAM-2: direct _dup_body_ring writes outside chokepoint:\n"
+            + "\n".join(f"  {v}" for v in violations)
         )

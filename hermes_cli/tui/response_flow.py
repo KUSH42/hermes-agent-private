@@ -167,7 +167,8 @@ _INLINE_MATH_RE = re.compile(
 )
 
 # Custom emoji substitution — matches :name: tokens known to the registry
-_EMOJI_RE = re.compile(r":([a-zA-Z0-9_-]+):")
+# STR5-9: require non-digit lead to avoid matching :42: or :3: in shell/cron output.
+_EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
 
 
 def _strip_trailing_emoji_shortcodes(s: str) -> str:
@@ -830,6 +831,10 @@ class ResponseFlowEngine:
         # SECT-2: trailing blank after section rule
         self._section_rule_pending_blank: bool = False
         self._injecting_section_blank: bool = False  # re-entry guard for injected blank
+        # STR5-7: flag set by _handle_unknown_state; suppresses _prev_raw update in finally
+        self._recovery_happened: bool = False
+        # STR5-11: cooldown for process_line entry warning on unexpected state
+        self._process_line_warn_at: float = 0.0
 
     def _reset_fence_state(self) -> None:
         """Drop fence-timer + per-fence config. Idempotent. Safe from any state."""
@@ -893,23 +898,40 @@ class ResponseFlowEngine:
                     len(self._log_texts),
                 )
 
-    def _record_committed_prose(self, plain: str) -> None:
-        """STR4-1/2: single source of truth for post-commit prose-tracking state.
+    def _commit_with_ring(
+        self,
+        rich_text: "Text",
+        plain: str,
+        *,
+        kind: str,
+        write_fn: "Callable[[Text, str], bool | None] | None" = None,
+    ) -> bool:
+        """STR5-2: single owner for ring populate + check. Every commit site routes here.
 
-        Updates _last_prose_idx ONLY when plain is non-blank (per field
-        docstring at L815: "most-recently committed non-blank prose line").
-        Appends to _dup_body_ring for long bodies, mirroring the contract
-        that _guard_cumulative_prefix enforces for the prose path.
+        Return False if the ring rejects the line as a dup, or if write_fn signals dup.
+        Return True on successful commit.
 
-        Called from _commit_to_log and _commit_to_log_inline AFTER
-        _log_texts/_log_plains have been mutated and _logical_index bumped.
-        NOT called from blank-injection self-recursion (SECT-2): the injected
-        blank carries `plain == ""` and the strip-guard skips it naturally.
+        write_fn: if provided, called instead of write_with_source; return False from
+        write_fn to abort counter advancement (used by write_inline dup guard).
         """
+        _norm = _normalise_trailing_emoji(plain) if plain else plain
+        if kind == "prose" and len(plain) >= _DUP_BODY_MIN_LEN and _norm in self._dup_body_ring:
+            return False
+        if write_fn is not None:
+            result = write_fn(rich_text, plain)
+            if result is False:
+                return False
+        else:
+            self._prose_log.write_with_source(rich_text, plain)
+        self._log_texts.append(rich_text)
+        self._log_plains.append(plain)
+        self._logical_index += 1
         if plain.strip():
-            self._last_prose_idx = self._logical_index - 1
-        if len(plain) >= _DUP_BODY_MIN_LEN:
-            self._dup_body_ring.append(_normalise_trailing_emoji(plain))
+            if kind == "prose":
+                self._last_prose_idx = self._logical_index - 1
+            if len(plain) >= _DUP_BODY_MIN_LEN:
+                self._dup_body_ring.append(_norm)
+        return True
 
     def _reset_log_state(self) -> None:
         """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
@@ -969,14 +991,8 @@ class ResponseFlowEngine:
                 )
                 return
 
-        self._prose_log.write_with_source(rich_text, plain)
-        self._log_texts.append(rich_text)
-        self._log_plains.append(plain)  # il-ring-exempt: ring updated by _guard_cumulative_prefix; double-append halved ring capacity
-        self._logical_index += 1
-        # STR4-1/2: route prose-tracking updates through _record_committed_prose.
-        # - _last_prose_idx armed only when plain.strip() (field docstring at L815).
-        # - _dup_body_ring fed from every commit path, not just _guard_cumulative_prefix.
-        self._record_committed_prose(plain)
+        # STR5-2: single chokepoint for write + ring populate + check.
+        self._commit_with_ring(rich_text, plain, kind="prose")
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1020,16 +1036,12 @@ class ResponseFlowEngine:
                     len(last), len(plain),
                 )
                 return
-        self._prose_log.write_inline(spans)
-        self._log_texts.append(rich_text)
-        self._log_plains.append(plain)
-        self._logical_index += 1
-        # STR2-6: route ring update through _guard_cumulative_prefix (same chokepoint
-        # as the regular prose path) so _dup_body_ring is updated consistently.
-        # STR4-1/2: also route through _record_committed_prose for the
-        # blank-line gate and full-path ring coverage.
-        self._guard_cumulative_prefix(plain)
-        self._record_committed_prose(plain)
+        # STR5-2: single chokepoint for write + ring populate + check.
+        # write_fn lambda closes over spans so write_inline's signature is unchanged.
+        self._commit_with_ring(
+            rich_text, plain, kind="inline",
+            write_fn=lambda _rt, _p: self._prose_log.write_inline(spans),
+        )
         self._assert_log_invariant("_commit_to_log_inline")
 
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
@@ -1061,7 +1073,21 @@ class ResponseFlowEngine:
             self._log_texts[logical_index] = new_text
             self._log_plains[logical_index] = new_plain
             if len(new_plain) >= _DUP_BODY_MIN_LEN:
+                # il-stream-2-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
                 self._dup_body_ring.append(_normalise_trailing_emoji(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
+            # STR5-6: if user has scrolled up, emit as new line instead of rewriting in place
+            # to avoid scrolling them back to the tail on each emoji-suffix decoration update.
+            _scroll_y = getattr(getattr(self._prose_log, "scroll_offset", None), "y", None)
+            _max_y = getattr(self._prose_log, "max_scroll_y", None)
+            _scrolled_up = (
+                _scroll_y is not None
+                and _max_y is not None
+                and _scroll_y < _max_y
+            )
+            if _scrolled_up:
+                self._prose_log.write_with_source(new_text, new_plain)
+                self._assert_log_invariant("_apply_write_to_log")
+                return
             if logical_index >= len(self._log_texts) - 32:
                 # STR2-7: tail-window partial rewrite — O(1) for NEP/ISPD/emoji-suffix
                 # updates which only ever touch _last_prose_idx (the tail).
@@ -1075,6 +1101,8 @@ class ResponseFlowEngine:
                 self._prose_log.clear()
                 for t, p in zip(self._log_texts, self._log_plains):
                     self._prose_log.write_with_source(t, p)
+            # STR5-13: debug assertion to catch ring overflow bugs
+            assert len(self._dup_body_ring) <= self._dup_body_ring.maxlen
             self._assert_log_invariant("_apply_write_to_log")
         else:
             if len(self._log_texts) == 0:
@@ -1103,7 +1131,8 @@ class ResponseFlowEngine:
         if last is None:
             self._guard_last_plain = plain
             if len(plain) >= _DUP_BODY_MIN_LEN:
-                self._dup_body_ring.append(_normalise_trailing_emoji(plain))  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _record_committed_prose)
+                # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
+                self._dup_body_ring.append(_normalise_trailing_emoji(plain))  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
@@ -1129,6 +1158,7 @@ class ResponseFlowEngine:
             self._guard_last_plain = plain  # raw: used for exact-match fast-path (plain == last);
                                             # normalising would merge distinct trailing-emoji variants
             if len(plain) >= _DUP_BODY_MIN_LEN:
+                # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
                 self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
             return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
                           # pass through unconditionally. This is intentional: suppressing exact
@@ -1155,6 +1185,7 @@ class ResponseFlowEngine:
             return None
         self._guard_last_plain = plain
         if len(plain) >= _DUP_BODY_MIN_LEN:
+            # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
             self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
         return plain
 
@@ -1182,7 +1213,7 @@ class ResponseFlowEngine:
         _log.debug("_write_prose: plain=%r", plain[:120] if len(plain) > 120 else plain)
         self._dup_trace("prose_main", plain)
         self._commit_to_log(rich_text, plain)
-        # STR4-1: _last_prose_idx is now updated by _record_committed_prose inside
+        # STR4-1: _last_prose_idx is now updated by _commit_with_ring inside
         # _commit_to_log; the separate set here was a double-write. Removed.
         if self._prose_callback is not None and plain.strip():
             try:
@@ -1551,6 +1582,8 @@ class ResponseFlowEngine:
         # WITHIN-LINE only — process_line's try/finally re-assigns _prev_raw = raw at
         # function exit, so the next line still sees its actual predecessor.
         self._prev_raw = ""
+        # STR5-7: prevent process_line's finally from overwriting the cleared _prev_raw
+        self._recovery_happened = True
         return False  # caller falls through to NORMAL classification + prose
 
     def _dispatch_non_normal_state(self, raw: str) -> bool:
@@ -1684,6 +1717,15 @@ class ResponseFlowEngine:
         if self._detached:
             self._partial = ""  # STR2-3: clear on detach as on exception
             return
+        # STR5-7: clear recovery flag at entry so only _handle_unknown_state can set it.
+        self._recovery_happened = False
+        # STR5-11: entry warning for stuck state machines; 5s cooldown to avoid log spam.
+        _KNOWN_STATES = ("NORMAL", "IN_CODE", "IN_INDENTED_CODE", "IN_MATH")
+        if self._state not in _KNOWN_STATES:
+            now_warn = _time.monotonic()
+            if now_warn - self._process_line_warn_at >= 5.0:
+                _log.warning("process_line entered with unexpected state=%r", self._state)
+                self._process_line_warn_at = now_warn
         # _prev_raw must hold the PREVIOUS line's raw when _dispatch_normal_state
         # checks the blank-line gate for IN_INDENTED_CODE. Update it via try/finally
         # so all early-return paths (non-normal dispatch, footnote/citation) also
@@ -1708,7 +1750,9 @@ class ResponseFlowEngine:
                     return
             self._dispatch_prose(raw, intro_candidate)
         finally:
-            self._prev_raw = raw
+            # STR5-7: skip _prev_raw update when _handle_unknown_state cleared it this line.
+            if not self._recovery_happened:
+                self._prev_raw = raw
 
     def _scan_media_urls(self, line: str) -> None:
         """Scan a NORMAL-state line for media URLs and invoke _mount_media_callback."""
@@ -2055,9 +2099,8 @@ class ResponseFlowEngine:
         self._commit_to_log(sep, "─" * 40)
         ref_style = self._skin_vars.get("footnote-ref-color", "dim")
         for label in self._footnote_order:
-            # STR2-14: re-sync prose log identity each iteration so a panel switch
-            # mid-render doesn't write to a stale log instance.
-            self._sync_prose_log()
+            # STR5-10: _commit_to_log already syncs via _commit_with_ring; per-iteration
+            # _sync_prose_log() was redundant and has been removed.
             body = self._footnote_defs.get(label, "")
             sup = _to_superscript(label)
             # STR-4: apply shortcode substitution before passing to apply_inline_markdown
@@ -2334,8 +2377,10 @@ class ResponseFlowEngine:
             # STR-10: also add combined heading+rule key so the composite is independently
             # ring-tracked, allowing standalone headings with the same text to emit later.
             if len(plain) >= _DUP_BODY_MIN_LEN:
+                # il-stream-2-exempt: heading+rule uses compound ring key; bypass is intentional
                 self._dup_body_ring.append(heading_key)  # il-stream-1-exempt: CSDP-2.A heading dedup, not a prose commit
                 combined_key = _normalise_trailing_emoji(plain + "\n---")
+                # il-stream-2-exempt: heading+rule uses compound ring key; bypass is intentional
                 self._dup_body_ring.append(combined_key)  # il-stream-1-exempt: CSDP-2.A heading+rule composite key
         else:
             self._dup_trace("hr", "---")

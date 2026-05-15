@@ -92,6 +92,8 @@ _SEP_STYLE = "dim"
 _ELAPSED_STYLE = "dim"
 _STALL_STYLE = "bold yellow"
 _ERROR_STYLE = "bold #E06C75"   # DEAD-level fallback; matches _ERROR_FG_FALLBACK in _grammar.py
+# STR5-12: cache separator glyph at module level to avoid repeated _glyph() calls
+_SEP = _glyph(GLYPH_META_SEP)
 
 
 _STALL_SUFFIX: dict[StallLevel, tuple[str, str, str]] = {
@@ -167,7 +169,6 @@ def _microcopy_text(
     elapsed_s: float,
     stall: "Text | None",
 ) -> Text:
-    _SEP = _glyph(GLYPH_META_SEP)
     t = Text()
     t.append(_GUTTER, style=_GUTTER_STYLE)
     for i, (frag, style) in enumerate(segments):
@@ -291,10 +292,10 @@ def microcopy_line(
     if cat == ToolCategory.AGENT:
         # D2: static text when reduced_motion
         if reduced_motion:
-            result = Text(f"{GLYPH_CHEVRON} thinking…")
-            if stall is not None:
-                result.append_text(stall)
-            return result
+            # STR5-4: route through _trim_segments_for_width so narrow terminals don't overflow
+            segments = [("thinking…", _VALUE_STYLE)]
+            segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+            return _microcopy_text(segs_w, elap_w, stall_w)
         result = _thinking_shimmer(shimmer_phase, state.elapsed_s, colors=colors)
         if stall is not None:
             result.append_text(stall)

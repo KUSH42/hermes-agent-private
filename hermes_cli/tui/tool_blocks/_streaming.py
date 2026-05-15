@@ -328,6 +328,15 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             return
         if self._completed:
             return
+        # STR5-8: if a late chunk arrives after DEAD freeze, clear the freeze and
+        # restart the render timer so the final flush reaches the display.
+        if self._stall_frozen:
+            self._stall_frozen = False
+            if not self._is_unmounted:
+                self._render_timer = self._replace_timer(
+                    self._render_timer,
+                    self.set_interval(1 / 60, self._flush_pending),
+                )
         # SK-1 / FH-2: skeleton dismissal is handled in _flush_pending after the first
         # successful write, so content and dismissal land in the same compositor tick.
         line_byte_cap = getattr(self, "_line_byte_cap", _LINE_BYTE_CAP)
@@ -753,12 +762,16 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         except Exception:
             logger.debug("streaming microcopy: SkinColors.from_app failed", exc_info=True)
             colors = None
+        # STR5-5: pass terminal width so _trim_segments_for_width uses actual size, not 120 default
+        _app_size = getattr(getattr(self, "app", None), "size", None)
+        _terminal_width = _app_size.width if _app_size is not None else 120
         text = microcopy_line(
             spec, state,
             reduced_motion=reduced_motion,
             shimmer_phase=self._shimmer_phase,
             stall_level=stall_level,
             colors=colors,
+            width=_terminal_width,
         )
         if text:
             # il-arc-3-exempt: pre-existing cross-subpkg import of services private names; scheduled for cleanup

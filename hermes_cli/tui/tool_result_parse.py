@@ -309,7 +309,7 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if is_error:
         stderr_tail = _last_n_chars_v4(raw)
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=stderr_tail, actions=(_make_copy_err(stderr_tail, raw),),
             artifacts=(), is_error=True, error_kind=error_kind,
         )
@@ -433,7 +433,7 @@ def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if error_kind == "timeout":
         chips = (Chip("timeout", "exit", "error", remediation=remediation),)
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} timeout", exit_code=exit_code,
+            primary=f"{GLYPH_ERR} timeout", exit_code=exit_code,
             chips=chips,
             stderr_tail=stderr_tail,
             actions=(
@@ -518,7 +518,7 @@ def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if error_kind == "timeout" or is_error:
         code_str = str(exit_code) if exit_code is not None else "?"
-        primary = "{GLYPH_ERR} timeout" if error_kind == "timeout" else f"{GLYPH_ERR} exit {code_str}"
+        primary = f"{GLYPH_ERR} timeout" if error_kind == "timeout" else f"{GLYPH_ERR} exit {code_str}"
         return ResultSummaryV4(
             primary=primary, exit_code=exit_code,
             chips=(Chip(primary[2:], "exit", "error", remediation=code_remediation),),
@@ -650,7 +650,7 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if is_error:
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
@@ -752,7 +752,7 @@ def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
 
     if is_error:
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
@@ -822,7 +822,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     if error_kind == "timeout":
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} timeout",
+            primary=f"{GLYPH_ERR} timeout",
             exit_code=None, chips=(Chip("timeout", "status", "error"),),
             stderr_tail="",
             actions=(
@@ -917,7 +917,7 @@ def agent_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     raw = _raw_str(ctx.complete.raw_result)
     if ctx.complete.is_error:
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
@@ -1104,7 +1104,7 @@ def generic_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     is_error = ctx.complete.is_error
     if is_error:
         return ResultSummaryV4(
-            primary="{GLYPH_ERR} error", exit_code=None, chips=(),
+            primary=f"{GLYPH_ERR} error", exit_code=None, chips=(),
             stderr_tail=_last_n_chars_v4(raw),
             actions=(_make_copy_err("", raw),),
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
