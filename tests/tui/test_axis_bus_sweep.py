@@ -665,7 +665,7 @@ class TestUserKindOverrideWatcher:
 
         source = MagicMock()
         # Call should succeed without touching source.parent.parent._block._header.refresh
-        set_user_kind_override(view, "log", source_widget=source)
+        set_user_kind_override(view, "log")
         assert view.user_kind_override == "log"
         # No parent walk happened — source.parent was never accessed
         source.parent.assert_not_called()

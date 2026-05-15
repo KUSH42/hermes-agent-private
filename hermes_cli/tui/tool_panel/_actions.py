@@ -885,7 +885,7 @@ class _ToolPanelActionsMixin:
         view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
         if view is not None:
             from hermes_cli.tui.services.tools import set_user_kind_override
-            set_user_kind_override(view, kind, source_widget=self)
+            set_user_kind_override(view, kind)
         self._forced_renderer_kind = kind  # type: ignore[attr-defined]
         try:
             from hermes_cli.tui.body_renderers import pick_renderer
@@ -1012,7 +1012,7 @@ class _ToolPanelKindMixin:
         next_kind = _next_kind(current_kind)
 
         from hermes_cli.tui.services.tools import set_user_kind_override
-        set_user_kind_override(view, next_kind, source_widget=self)
+        set_user_kind_override(view, next_kind)
         self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
 
     def action_kind_revert(self) -> None:
@@ -1020,7 +1020,7 @@ class _ToolPanelKindMixin:
         if view is None:
             return
         from hermes_cli.tui.services.tools import set_user_kind_override
-        set_user_kind_override(view, None, source_widget=self)
+        set_user_kind_override(view, None)
         self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
 
 

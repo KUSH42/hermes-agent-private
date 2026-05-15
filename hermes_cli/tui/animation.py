@@ -514,6 +514,9 @@ class PulseMixin:
             self._pulse_timer.stop()
             self._pulse_timer = None
         self._pulse_t = 0.0
+        # TB5-14: clear _pulse_paused so a subsequent _pulse_start is not blocked
+        # by a stale paused flag from a previous frozen-motion cycle.
+        self._pulse_paused = False
         self.refresh()  # type: ignore[attr-defined]
 
     def on_unmount(self) -> None:

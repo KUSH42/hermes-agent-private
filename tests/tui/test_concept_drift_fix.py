@@ -772,7 +772,7 @@ class TestUserKindOverrideHelper:
         mock_panel = SimpleNamespace(_block=mock_block)
         source = SimpleNamespace(parent=SimpleNamespace(parent=mock_panel))
 
-        set_user_kind_override(view, ResultKind.DIFF, source_widget=source)
+        set_user_kind_override(view, ResultKind.DIFF)
 
         assert view.user_kind_override == ResultKind.DIFF, (
             "view.user_kind_override must be set to ResultKind.DIFF"
@@ -794,7 +794,7 @@ class TestUserKindOverrideHelper:
         mock_panel = SimpleNamespace(_block=mock_block)
         source = SimpleNamespace(parent=SimpleNamespace(parent=mock_panel))
 
-        set_user_kind_override(view, ResultKind.CODE, source_widget=source)
+        set_user_kind_override(view, ResultKind.CODE)
 
         assert not mock_header.refresh.called, (
             "header.refresh() must NOT be called when value is unchanged"

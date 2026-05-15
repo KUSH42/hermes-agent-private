@@ -157,6 +157,18 @@ class BlockRemoved(Message):
         self.tool_call_id = tool_call_id
 
 
+class BlockSwapped(Message):
+    """TB5-11: posted by _swap_renderer's no-ToolBlock fallback path.
+
+    Notifies the owning panel hierarchy that self._block was reassigned to a
+    new widget so parent._block references stay consistent.
+    """
+    def __init__(self, *, panel_id: "str | None", new_block: "object") -> None:
+        super().__init__()
+        self.panel_id = panel_id
+        self.new_block = new_block
+
+
 _MEDIA_EXTRACT_RE = re.compile(r"^MEDIA:\s*(.+)$", re.IGNORECASE)
 
 
@@ -295,12 +307,9 @@ def _secondary_args_text(category: "Any", tool_input: "dict | None") -> str:
             return ""
 
         if category == _TC.AGENT:
-            text = tool_input.get("task") or tool_input.get("thought") or ""
-            if text:
-                text = str(text)
-                if len(text) > 80:
-                    return text[:79] + "…"
-                return text
+            # TB5-16: header_label_v4 already uses task/thought/description as the
+            # primary display text for AGENT tools. Return "" to avoid duplication
+            # in the secondary-args row.
             return ""
 
         if category == _TC.MCP:
@@ -497,8 +506,11 @@ def header_label_v4(
 
     if primary in _AGENT_PRIMARY_ARGS:
         label_str = full_label
-        if _safe_cell_width(label_str) > _AGENT_MAX_CELLS:
-            label_str = label_str[:_AGENT_MAX_CELLS - 1] + "…"
+        # TB5-17: use available width instead of hard _AGENT_MAX_CELLS clamp on wide
+        # terminals. On narrow terminals the constant still caps for readability.
+        effective_max = max(_AGENT_MAX_CELLS, available) if available > _AGENT_MAX_CELLS else _AGENT_MAX_CELLS
+        if _safe_cell_width(label_str) > effective_max:
+            label_str = label_str[:effective_max - 1] + "…"
         t = Text()
         t.append(f" {label_str}", style="italic dim")
         return t

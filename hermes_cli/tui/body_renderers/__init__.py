@@ -30,7 +30,7 @@ _log = logging.getLogger(__name__)
 class RendererKind(str, Enum):
     """User-selectable renderer kind for `t` / `Shift+T` keybinds (LL-4).  # il-glyph-exempt: pre-DSR literal
 
-    Definition order determines cycle order for _do_cycle_kind: DIFF → CODE → PLAIN → DIFF.
+    Definition order is NOT relied on for cycle order — use RENDERER_KIND_CYCLE.
     """
     DIFF  = "diff"
     CODE  = "code"
@@ -38,6 +38,14 @@ class RendererKind(str, Enum):
     JSON  = "json"   # TB3-13: expanded to avoid collapse of structured kinds
     TABLE = "table"  # TB3-13
     LOG   = "log"    # TB3-13
+
+
+# TB5-1: canonical cycle order — DIFF → CODE → PLAIN → JSON → TABLE → LOG → (repeat).
+# All callers must iterate this tuple instead of list(RendererKind).
+RENDERER_KIND_CYCLE: tuple = (
+    RendererKind.DIFF, RendererKind.CODE, RendererKind.PLAIN,
+    RendererKind.JSON, RendererKind.TABLE, RendererKind.LOG,
+)
 
 
 # ARC2-3: public re-exports from internal modules for cross-package imports

@@ -24,7 +24,7 @@ from textual.css.query import NoMatches
 from textual.message import Message
 from textual.widgets import Button, Static
 
-from hermes_cli.tui.body_renderers import RendererKind
+from hermes_cli.tui.body_renderers import RendererKind, RENDERER_KIND_CYCLE
 from hermes_cli.tui.widgets import CopyableRichLog, HintBar, KindOverrideChanged
 from hermes_cli.tui.ansi import strip_ansi as _strip_ansi
 from hermes_cli.tui.stall_level import (  # noqa: F401
@@ -459,15 +459,14 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             from hermes_cli.tui.services.motion import Channel as _Ch
             _motion.unregister(_Ch.PULSE)
         # getattr defaults — tests construct partially-initialized blocks via __new__
-        timer = getattr(self, "_skeleton_timer", None)
-        if timer is not None:
-            # TB4-15: deregister, not just stop, to prevent _managed_timers growth
-            self._deregister_timer(timer)
-            self._skeleton_timer = None
-        pulse = getattr(self, "_skeleton_pulse_timer", None)
-        if pulse is not None:
-            self._deregister_timer(pulse)
-            self._skeleton_pulse_timer = None
+        # TB5-8: always call _deregister_timer regardless of None check — one-shot timers
+        # that already fired leave a stale registry entry if we gate on non-None.
+        # _deregister_timer is idempotent (returns early only if timer is None, so we read
+        # and pass the attr value; if it fired and the slot was already cleared, this is a no-op).
+        self._deregister_timer(getattr(self, "_skeleton_timer", None))
+        self._skeleton_timer = None
+        self._deregister_timer(getattr(self, "_skeleton_pulse_timer", None))
+        self._skeleton_pulse_timer = None
         widget = getattr(self, "_skeleton_widget", None)
         if widget is not None:
             if widget.is_mounted:
@@ -502,17 +501,21 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             logger.debug("clear_kind_override on unmount failed", exc_info=True)
         super().on_unmount()  # ManagedTimerMixin.on_unmount → _stop_all_managed
 
-    def complete(self, duration: str, is_error: bool = False) -> None:
+    def complete(self, duration: str, is_error: bool = False, is_replaced: bool = False) -> None:
+        # TB5-13: is_replaced=True means this block is being discarded by mount_static.
+        # Run cleanup (timers, state) but skip flash and media path.
         if self._completed:
             return
         self._completed = True
         self._follow_tail = False
         self._line_err_count = 0  # PG-3: reset; on_tool_panel_completed reconciles group counter
-        # SK-1: drop skeleton row before stopping timers — _stop_all_managed
-        # only stops timers, doesn't unmount the widget.
-        self._dismiss_skeleton()
-        # L4: use mixin — marks entries stopped=True so on_unmount skips them (no double-stop)
+        # TB5-5: _stop_all_managed MUST precede _dismiss_skeleton — _stop_all_managed marks
+        # entries stopped=True so on_unmount skips them (no double-stop), while
+        # _dismiss_skeleton may post messages that re-enter managed-timer iteration.
+        # _stop_all_managed must precede any code that posts messages or schedules timers.
         self._stop_all_managed()
+        # SK-1: drop skeleton row after stopping timers.
+        self._dismiss_skeleton()
         # TB4-6: null timer refs so any post-complete _replace_timer is a no-op, not a resurrection.
         self._render_timer = None
         self._duration_timer = None
@@ -550,19 +553,21 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 log.write(_RichText(f"  cwd: {self._detected_cwd}", style="dim"))
             except Exception:  # il-ex-1-exempt: block may be completed before mount; cwd label is decorative
                 pass
-        if is_error:
-            self._header.flash_error()
-        else:
-            self._header.flash_success()
-        self._try_mount_media()
-        try:
-            from hermes_cli.tui.tool_category import spec_for as _spec_for
-            _spec = _spec_for(self._tool_name or "")
-            _args_text = _build_args_row_text(_spec, self._tool_input)
-            if _args_text:
-                self._body.set_args_row(_args_text)
-        except Exception:  # il-ex-1-exempt: spec_for unavailable; args row is optional decoration
-            pass
+        # TB5-13: skip flash and media path when block is being discarded by mount_static.
+        if not is_replaced:
+            if is_error:
+                self._header.flash_error()
+            else:
+                self._header.flash_success()
+            self._try_mount_media()
+            try:
+                from hermes_cli.tui.tool_category import spec_for as _spec_for
+                _spec = _spec_for(self._tool_name or "")
+                _args_text = _build_args_row_text(_spec, self._tool_input)
+                if _args_text:
+                    self._body.set_args_row(_args_text)
+            except Exception:  # il-ex-1-exempt: spec_for unavailable; args row is optional decoration
+                pass
 
     def _mark_abandoned(self) -> None:
         """Reclassify this block as abandoned after group-terminal grace expires.
@@ -1078,19 +1083,23 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         shows the current override; no extra microcopy is needed because the
         six-step cycle is documented in the binding table.
         """
+        # TB5-6: guard against deferred calls arriving after mount_static replaced this block.
+        if getattr(self, "_replaced", False):
+            return
         # TB-H1: wire cycle to view-state so KO-2 override path fires.
         panel = getattr(self, "parent", None)
         panel = getattr(panel, "parent", None) if panel is not None else None
         view = getattr(panel, "_view_state", None) if panel is not None else None
 
         # TB4-5: read current override from view (single source of truth).
-        kinds = list(RendererKind)
+        # TB5-1: use canonical RENDERER_KIND_CYCLE (not list(RendererKind)).
+        kinds = list(RENDERER_KIND_CYCLE)
         current_kind = view.user_kind_override if view is not None else None
         current_rk = _coerce_to_renderer_kind(current_kind)
         if current_rk is None:
             next_kind = kinds[0]
         else:
-            idx = kinds.index(current_rk)
+            idx = kinds.index(current_rk) if current_rk in kinds else -1
             next_kind = kinds[(idx + 1) % len(kinds)]
 
         if view is None:
@@ -1106,7 +1115,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         _ensure_renderer_kind_map()
         result_kind = _RENDERER_KIND_TO_RESULT_KIND.get(next_kind)
         from hermes_cli.tui.services.tools import set_user_kind_override
-        set_user_kind_override(view, result_kind, source_widget=self)
+        set_user_kind_override(view, result_kind)
 
         # Guard: do not swap mid-stream. The override is already persisted to view-state;
         # the COMPLETING-phase swap will pick it up.
@@ -1216,12 +1225,15 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         the COMPLETING-phase classifier, mirroring _do_cycle_kind.
         TB4-5: self._kind_override removed; view is single source of truth.
         """
+        # TB5-6: guard against deferred calls arriving after mount_static replaced this block.
+        if getattr(self, "_replaced", False):
+            return
         panel = getattr(self, "parent", None)
         panel = getattr(panel, "parent", None) if panel is not None else None
         view = getattr(panel, "_view_state", None) if panel is not None else None
         if view is not None:
             from hermes_cli.tui.services.tools import set_user_kind_override
-            set_user_kind_override(view, None, source_widget=self)
+            set_user_kind_override(view, None)
 
         # Post-stream: trigger renderer swap so body re-renders immediately.
         from hermes_cli.tui.services.tools import ToolCallState
@@ -1243,6 +1255,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                     output_raw=self.copy_content(),
                     line_count=panel._body_line_count(),
                 )
+                # TB5-12: always re-render even when view.kind is None (= default).
+                # Use _EMPTY so pick_renderer routes to the default renderer class.
                 _cls = view.kind if view.kind is not None else _EMPTY
                 panel._maybe_swap_renderer(_cls, _tp)
             except Exception:

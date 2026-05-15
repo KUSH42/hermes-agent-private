@@ -94,7 +94,8 @@ _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s
 _set_view_state_local = threading.local()
 
 # AXIS-V2-5: axis field set + optional strict guard (off by default; enable with HERMES_AXIS_BUS_STRICT=1).
-_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override", "streaming_kind_hint"})
+# TB5-7: streaming_kind_hint removed — only writer was a None-clear; dead axis.
+_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override"})
 _AXIS_STRICT: bool = _env.is_truthy_env("HERMES_AXIS_BUS_STRICT")
 
 
@@ -129,8 +130,7 @@ class ToolCallViewState:
     completing_started_at: "float | None" = None
     density_reason: "Literal['auto', 'user', 'error_override', 'initial'] | None" = None
     exit_code: "int | None" = None
-    # SLR-3: glyph-only signal during STREAMING
-    streaming_kind_hint: "Any | None" = None
+    # TB5-7: streaming_kind_hint removed — only writer was a None-clear (dead axis).
     error_category: "Any | None" = None
     stderr_tail: "tuple[str, ...]" = ()
     payload: str = ""
@@ -171,7 +171,7 @@ class ToolCallViewState:
 # AXIS-3: Observer hook
 # ---------------------------------------------------------------------------
 
-AxisName = Literal["state", "kind", "density", "streaming_kind_hint", "user_kind_override"]
+AxisName = Literal["state", "kind", "density", "user_kind_override"]
 _AxisWatcher = Callable[["ToolCallViewState", AxisName, Any, Any], None]
 
 
@@ -207,11 +207,9 @@ def set_axis(view: "ToolCallViewState", axis: "AxisName", value: Any) -> None:
 def set_user_kind_override(
     view: "ToolCallViewState",
     value: "Any",
-    *,
-    source_widget: "Any | None" = None,
 ) -> None:
-    # source_widget accepted for backward compatibility but ignored — header
-    # refresh is now driven by the axis watcher registered in attach_stream_axis_watcher.
+    # TB5-9: source_widget kwarg removed — it was dead (always ignored).
+    # Header refresh is driven by the axis watcher in attach_stream_axis_watcher.
     set_axis(view, "user_kind_override", value)
 
 
@@ -273,14 +271,7 @@ class ToolRenderingService(AppService):
                 old = view.state
                 if old == new:
                     return
-                # SLR-3: clear streaming_kind_hint before state write on resolving/terminal transitions.
-                if new in (
-                    ToolCallState.COMPLETING,
-                    ToolCallState.ERROR,
-                    ToolCallState.CANCELLED,
-                    ToolCallState.DONE,
-                ) and view.streaming_kind_hint is not None:
-                    set_axis(view, "streaming_kind_hint", None)
+                # TB5-7: streaming_kind_hint axis removed (dead — only writer was None-clear).
                 set_axis(view, "state", new)
                 if self._plan_broker is not None:
                     self._plan_broker.on_view_state(view, old, new)

@@ -335,6 +335,14 @@ class _ToolPanelCompletionMixin:
             self._body_pane.mount(new_widget)  # type: ignore[attr-defined]
             self._block = new_widget  # type: ignore[attr-defined]
             self._body_pane._block = new_widget  # type: ignore[attr-defined]
+            # TB5-11: notify parent hierarchy that _block changed so any cached
+            # parent._block references can be refreshed.
+            try:
+                from hermes_cli.tui.tool_blocks._shared import BlockSwapped
+                _panel_id = getattr(self, "id", None)  # type: ignore[attr-defined]
+                self.post_message(BlockSwapped(panel_id=_panel_id, new_block=new_widget))  # type: ignore[attr-defined]
+            except Exception:
+                _log.debug("TB5-11: BlockSwapped post failed", exc_info=True)
 
     def _maybe_swap_renderer(
         self,

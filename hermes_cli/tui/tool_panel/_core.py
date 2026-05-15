@@ -516,6 +516,16 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             decision = self._pending_layout_decisions.pop(0)
             self._publish_layout_axis(vs, decision)
 
+    def _retry_pending_layout(self) -> None:
+        """TB5-4: called via call_after_refresh when _apply_layout found no view-state.
+
+        If view-state is now available, drain pending decisions. Idempotent —
+        safe to call multiple times; _replay_pending_layout empties the queue.
+        """
+        vs = self._view_state or self._lookup_view_state()
+        if vs is not None and self._pending_layout_decisions:
+            self._replay_pending_layout(vs)
+
     def _apply_layout(self, decision: LayoutDecision) -> None:
         """Apply a resolved LayoutDecision atomically (view-state axis first).
 
@@ -539,6 +549,14 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         vs = self._view_state or self._lookup_view_state()
         if vs is None:
             self._pending_layout_decisions.append(decision)
+            # TB5-4: schedule a replay attempt after the next refresh so that
+            # if view-state arrives in the same tick we don't permanently drop
+            # the density axis write.
+            if self.is_attached:
+                try:
+                    self.call_after_refresh(self._retry_pending_layout)
+                except Exception:
+                    _log.debug("TB5-4: call_after_refresh(_retry_pending_layout) failed", exc_info=True)
         else:
             ToolPanel._publish_layout_axis(self, vs, decision)
 

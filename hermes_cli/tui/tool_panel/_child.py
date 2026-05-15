@@ -45,11 +45,10 @@ class ChildPanel(ToolPanel):
         self._body_pane = BodyPane(self._block, category=self._category)
         self._footer_pane = FooterPane()
         self._hint_row = Static("", classes="--focus-hint")
-        # TB4-11: create _collapsed_strip but DO NOT yield — ChildPanel is
-        # compact-mode and intentionally hides the action affordance row.
-        # Inherited handlers must guard _collapsed_strip.is_mounted.
-        from hermes_cli.tui.tool_panel._footer import _CollapsedActionStrip
-        self._collapsed_strip = _CollapsedActionStrip()
+        # TB5-10: do not allocate _collapsed_strip — ChildPanel is compact-mode
+        # and never shows the action affordance row. Inherited action_* paths guard
+        # _collapsed_strip.is_mounted before use, so None is safe here.
+        self._collapsed_strip = None
         yield self._body_pane
         yield self._footer_pane
         yield self._hint_row

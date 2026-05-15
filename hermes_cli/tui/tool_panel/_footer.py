@@ -224,13 +224,14 @@ class BodyPane(Widget):
 
     def mount_static(self, widget: Widget) -> None:
         """ER-3: bypass renderer pipeline — unmount existing children and mount widget verbatim."""
-        _replaced_tc_id: "str | None" = None
         if self._block is not None:
             _old_block = self._block  # TB3-6: capture before nulling
-            # TB4-8: capture tool_call_id before nulling for BlockRemoved notification.
-            _replaced_tc_id = getattr(_old_block, "_tool_call_id", None)
+            # TB5-6: mark replaced BEFORE reassigning parent._block so any deferred
+            # view.kind writes on the old block see _replaced=True and bail out.
+            _old_block._replaced = True
             try:
-                _old_block.complete(duration="", is_error=True)
+                # TB5-13: is_replaced=True skips flash/media path on the doomed block.
+                _old_block.complete(duration="", is_replaced=True)
             except Exception:
                 _log.exception("TB3-6: block.complete() during mount_static failed")
             try:
@@ -245,10 +246,14 @@ class BodyPane(Widget):
         self.query("*").remove()
         self.mount(widget)
         self._err_body_locked = True
+        # TB5-3: BlockRemoved must carry the PANEL's tool_call_id (the registry key),
+        # not the old block's id. The panel is self.parent here.
         # TB4-8: notify owning panel to prune stale slow-renderer registry entry.
         try:
             from hermes_cli.tui.tool_blocks._shared import BlockRemoved
-            self.post_message(BlockRemoved(tool_call_id=_replaced_tc_id))
+            _panel = getattr(self, "parent", None)
+            _panel_tc_id = getattr(_panel, "tool_call_id", None)
+            self.post_message(BlockRemoved(tool_call_id=_panel_tc_id))
         except Exception:
             _log.exception("TB4-8: BlockRemoved post failed")
 
@@ -293,14 +298,17 @@ class BodyPane(Widget):
             density=DensityTier.COMPACT,
             cls_result=getattr(self._renderer, "cls_result", None),
         )
-        # Renderer payload is empty for TEXT/SHELL kind (no swap path). Fall back to
-        # block's actual line count so compact summary doesn't show "(no output)".
-        if summary == "(no output)" and self._block is not None:
+        # TB5-15: summary_line returns None when the renderer payload is empty.
+        # Fall back to block's actual line count; display "(no output)" only
+        # when the block also has no lines (legitimately empty result).
+        if summary is None and self._block is not None:
             for attr in ("_all_plain", "_content_lines", "_plain_lines"):
                 lines = getattr(self._block, attr, None)
                 if isinstance(lines, list) and lines:
                     summary = f"({len(lines)} rows)"
                     break
+        if summary is None:
+            summary = "(no output)"
         self.mount(
             BodyFrame(
                 header=None,

@@ -558,9 +558,19 @@ class TestTB4_7:
 
 class TestTB4_8:
     def test_mount_static_posts_block_removed(self):
+        # TB5-3: BlockRemoved now carries PANEL's tool_call_id, not the old block's.
         from hermes_cli.tui.tool_panel._footer import BodyPane
         from hermes_cli.tui.tool_blocks._shared import BlockRemoved
-        pane = object.__new__(BodyPane)
+        import types
+
+        mock_panel = types.SimpleNamespace(tool_call_id="panel-tc-123", _block=None)
+
+        class _PaneStub(BodyPane):
+            @property  # type: ignore[override]
+            def parent(self) -> types.SimpleNamespace:
+                return mock_panel
+
+        pane = object.__new__(_PaneStub)
         pane._block = MagicMock()
         pane._block._tool_call_id = "tc-old"
         pane._renderer = None
@@ -576,7 +586,8 @@ class TestTB4_8:
 
         block_removed = [m for m in posted if isinstance(m, BlockRemoved)]
         assert len(block_removed) == 1
-        assert block_removed[0].tool_call_id == "tc-old"
+        # TB5-3: tool_call_id is now the PANEL's id (the registry key), not the block's
+        assert block_removed[0].tool_call_id == "panel-tc-123"
 
     def test_tool_panel_clears_slow_renderer_registry_on_block_removed(self):
         from hermes_cli.tui.tool_panel._core import ToolPanel

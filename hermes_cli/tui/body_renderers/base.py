@@ -105,11 +105,16 @@ class BodyRenderer(ABC):
         *,
         density: "DensityTier | None" = None,
         cls_result: "ClassificationResult | None" = None,
-    ) -> str:
-        """One-line COMPACT summary. Override per kind for richer signal."""
+    ) -> "str | None":
+        """One-line COMPACT summary. Override per kind for richer signal.
+
+        TB5-15: returns None when the renderer payload is empty; callers should
+        fall back to the block's actual line count. '(no output)' is reserved
+        for legitimately empty results and should not be used as a sentinel.
+        """
         # Subclasses may use density and cls_result; base is intentionally generic.
         rows = self.payload_row_count()
-        return f"({rows} rows)" if rows else "(no output)"
+        return f"({rows} rows)" if rows else None
 
     def _earlier_chip(self, n: int) -> str:
         return f"[muted]…{n} earlier[/muted]"
