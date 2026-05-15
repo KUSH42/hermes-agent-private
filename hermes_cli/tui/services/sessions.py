@@ -295,7 +295,7 @@ class SessionsService(AppService):
                         proc.wait(timeout=2.0)
                     except _sp.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL
                         proc.kill()
-                except OSError:  # il-ex-1-swallow: process may have died on its own
+                except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort
                     pass
                 safe_call_from_thread(
                     self.app, getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
@@ -481,7 +481,7 @@ class SessionsService(AppService):
                         proc.wait(timeout=2.0)
                     except _sp.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL
                         proc.kill()
-                except OSError:  # il-ex-1-swallow: process may have died on its own
+                except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort
                     pass
             if new_rec:
                 try:

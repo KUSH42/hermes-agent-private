@@ -69,9 +69,7 @@ from ._events import (  # noqa: F401
 
 # HYG4-17: clear_hint_cache moved to _LAZY_MAP so status_bar isn't eagerly loaded.
 # (Previously: from .status_bar import clear_hint_cache  # noqa: F401)
-
-# perf.measure is cheap and used by multiple modules
-from hermes_cli.tui.perf import measure  # noqa: E402
+# HYG5-17: measure moved to _LAZY_MAP so perf isn't eagerly loaded.
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -87,6 +85,25 @@ _LOG = logging.getLogger(__name__)
 _LAZY_MAP: dict[str, str] = {
     # renderers (public names only — HYG4-6 strips all underscore keys)
     "CopyableBlock": "renderers",
+    # overlay aliases — re-exported for test compat (tests import from widgets)
+    "ApprovalWidget": "overlays",
+    "ClarifyWidget": "overlays",
+    "SecretWidget": "overlays",
+    "SudoWidget": "overlays",
+    "UndoConfirmOverlay": "overlays",
+    # private test-visible symbols — re-exported so tests don't need submodule paths
+    "_NPChar": "nameplate",
+    "_NPIdleBeat": "nameplate",
+    "_NPState": "nameplate",
+    "_NP_POOL": "nameplate",
+    "_NP_IDLE_COLOR": "nameplate",
+    "_NP_ACTIVE_COLOR": "nameplate",
+    "_NP_ERROR_COLOR": "nameplate",
+    "_lerp_hex": "nameplate",
+    "_EchoBullet": "message_panel",
+    "_extract_domain": "status_bar",
+    "_truncate": "status_bar",
+    "_TurnEntry": "overlays",
     "CopyableRichLog": "renderers",
     "LiveLineWidget": "renderers",
     "PlainRule": "renderers",
@@ -156,16 +173,18 @@ _LAZY_MAP: dict[str, str] = {
     "TurnWarningBanner": "turn_warning_banner",
     # nameplate — public names only
     "AssistantNameplate": "nameplate",
-    # plan_panel_stub (ARC2-1)
-    "plan_panel_stub": "plan_panel_stub",
+    # plan_panel_stub (ARC2-1) — entry removed (HYG5-9); import directly from hermes_cli.tui.widgets.plan_panel_stub
+    # perf utilities — absolute module path (HYG5-17: no longer eagerly imported)
+    "measure": "hermes_cli.tui.perf",
 }
 
 
 def __getattr__(name: str) -> Any:
     # ARC2-17 + HYG4-1: package-level access only resolves public names (those in
-    # __all__). Private names must be imported from the owner submodule directly so
+    # __all__) plus explicitly listed private re-exports in _LAZY_MAP. Private names
+    # not in _LAZY_MAP must be imported from the owner submodule directly so
     # ARC2-3 / IL gates can see them.
-    if name.startswith("_") and name not in __all__:
+    if name.startswith("_") and name not in __all__ and name not in _LAZY_MAP:
         raise AttributeError(
             f"module {__name__!r} has no attribute {name!r}; "
             f"underscore-prefixed names are private — import from the "
@@ -175,7 +194,11 @@ def __getattr__(name: str) -> Any:
     if submod is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     import importlib
-    mod = importlib.import_module(f"{__name__}.{submod}")
+    # HYG5-17: absolute module path when submod contains a dot (cross-package ref)
+    if "." in submod:
+        mod = importlib.import_module(submod)
+    else:
+        mod = importlib.import_module(f"{__name__}.{submod}")
     # For submodule re-exports (e.g. plan_panel_stub), return the module itself
     if submod == name:
         value = mod
@@ -226,10 +249,12 @@ __all__ = [
     "format_elapsed_short", "format_elapsed_compact",
     "boost_layout_caches",
     "clear_hint_cache",
+    "measure",
     # _events constants (re-export)
     "OUTPUT_PANEL_WIDTH_READY", "STARTUP_BANNER_READY", "STARTUP_TTE_SKIP",
+    # overlay aliases — re-exported for test compat (HYG3-16 note: production code
+    # should import from hermes_cli.tui.overlays directly)
+    "ApprovalWidget", "ClarifyWidget", "SecretWidget", "SudoWidget", "UndoConfirmOverlay",
 ]
-# NOTE: overlay aliases (ApprovalWidget, ClarifyWidget, MergeConfirmOverlay,
-# NewSessionOverlay, SecretWidget, SudoWidget, UndoConfirmOverlay) are NOT
-# included here. HYG3-16 removes the underlying re-imports from widgets/__init__.py
-# and migrates consumers to import directly from hermes_cli.tui.overlays.
+# NOTE: overlay aliases above are included for test collection compat; production
+# consumers should prefer hermes_cli.tui.overlays for these symbols.

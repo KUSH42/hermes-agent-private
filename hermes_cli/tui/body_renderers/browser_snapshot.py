@@ -116,7 +116,10 @@ class BrowserSnapshotRenderer(BodyRenderer):
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
         name = strip_mcp_prefix((getattr(payload, "tool_name", "") or "").lower())
-        return name in _SNAPSHOT_SUFFIX_TOKENS
+        return any(
+            name == tok or name.endswith(f"__{tok}")
+            for tok in _SNAPSHOT_SUFFIX_TOKENS
+        )
 
     def build(self):
         try:

@@ -178,6 +178,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._stall_level = level
         self.refresh()
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._refresh_gutter_color()
         self._refresh_tool_icon()

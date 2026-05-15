@@ -274,7 +274,7 @@ class IOService(AppService):
         )
         try:
             return bool(future.result(timeout=timeout))
-        except concurrent.futures.TimeoutError:  # il-ex-1-route: logged + returns False
+        except concurrent.futures.TimeoutError:  # il-ex-1-exempt: logged above; returns False to caller
             _log.warning("play_effects_blocking: timed out waiting for effects future")
             future.cancel()
             return False

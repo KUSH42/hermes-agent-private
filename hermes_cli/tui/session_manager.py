@@ -117,7 +117,7 @@ class SessionIndex:
         if timer is not None:
             try:
                 timer.stop()
-            except Exception:  # il-ex-1-swallow: timer already stopped at shutdown
+            except Exception:  # il-ex-1-exempt: timer already stopped at shutdown; safe to ignore
                 pass
         with self._thread_lock:
             data = self._pending_data
@@ -140,7 +140,7 @@ class SessionIndex:
                 except Exception:
                     try:
                         os.unlink(tmp_path)
-                    except OSError:  # il-ex-1-swallow: best-effort cleanup on failed write; non-fatal
+                    except OSError:  # il-ex-1-exempt: best-effort cleanup on failed write; non-fatal
                         pass
                     raise
             finally:
@@ -361,7 +361,7 @@ class _NotifyListener:
             self._sock = srv  # visible to stop() before any blocking call
         try:
             srv.listen(4)
-        except OSError:  # il-ex-1-swallow: stop() may have raced and closed the socket
+        except OSError:  # il-ex-1-exempt: stop() may have raced and closed the socket
             return
         srv.settimeout(1.0)
         try:
@@ -378,7 +378,7 @@ class _NotifyListener:
                 self._sock = None
             try:
                 Path(self._socket_path).unlink(missing_ok=True)
-            except OSError:  # il-ex-1-swallow: best-effort cleanup; missing file is expected
+            except OSError:  # il-ex-1-exempt: best-effort cleanup; missing file is expected
                 pass
 
     def _handle(self, conn: socket.socket) -> None:

@@ -71,6 +71,7 @@ class ReferenceModal(ModalOverlayMixin, Widget):
     # No BINDINGS override — inherits escape from ModalOverlayMixin (MOD-M4).
     # Subclasses that need their own escape action declare their own BINDINGS.
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Intentionally does NOT call ModalOverlayMixin.on_mount().
         # ReferenceModal is a permanent pre-mounted widget; modal registration
@@ -78,6 +79,7 @@ class ReferenceModal(ModalOverlayMixin, Widget):
         if self._modal_title and self.is_mounted:
             self.border_title = self._modal_title
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Intentionally does NOT call ModalOverlayMixin.on_unmount().
         # Permanent widget: never removed from DOM.

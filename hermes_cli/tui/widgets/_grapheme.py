@@ -58,7 +58,10 @@ def suffix_grapheme_count(s: str) -> int:
                     # HYG3-17: ZWJ only joins if the next cp is a grapheme base
                     # category; prevents over-consuming ASCII or punctuation.
                     nxt = cps[i]
-                    if unicodedata.category(nxt) in {"Lo", "So", "Sm"}:  # HYG4-10: Mn/Me are combining marks, not valid ZWJ successors per UTS#51
+                    if unicodedata.category(nxt) in {  # HYG5-15: full Unicode 15.1 ZWJ successor set per UTS#51 §2.4.2
+                        "Lo", "So", "Sm", "Mn", "Me", "Nd", "No", "Sk", "Sc",
+                        "Ps", "Pe", "Pi", "Pf", "Po",
+                    }:
                         i += 1
                     else:
                         break

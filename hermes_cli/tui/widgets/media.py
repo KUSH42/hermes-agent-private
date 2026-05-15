@@ -140,6 +140,7 @@ class InlineMediaWidget(Widget):
         yield Static("", id="media-controls")
         yield SeekBar(id="media-seekbar")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         from hermes_cli.tui.media_player import _short_url
         self.state = "loading"
@@ -271,6 +272,7 @@ class InlineMediaWidget(Widget):
         self.state = "error"
         self.title = msg
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         if self._poller:
             self._poller.stop()

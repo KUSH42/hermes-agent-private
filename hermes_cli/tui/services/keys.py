@@ -71,9 +71,10 @@ class KeyDispatchService(AppService):
     def dispatch_key(self, event: Any) -> None:
         """Global key handler for overlay navigation, copy, and interrupt."""
         from hermes_cli.tui.widgets import (
-            ApprovalWidget, ClarifyWidget, CopyableRichLog, OutputPanel,
+            CopyableRichLog, OutputPanel,
             HistorySearchOverlay, HintBar, ThinkingWidget,
         )
+        from hermes_cli.tui.overlays import ApprovalWidget, ClarifyWidget
         from hermes_cli.tui.overlays import (
             ConfigOverlay, HelpOverlay, UsageOverlay, CommandsOverlay,
             WorkspaceOverlay, SessionOverlay,

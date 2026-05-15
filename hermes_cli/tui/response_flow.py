@@ -971,7 +971,7 @@ class ResponseFlowEngine:
 
         self._prose_log.write_with_source(rich_text, plain)
         self._log_texts.append(rich_text)
-        self._log_plains.append(plain)
+        self._log_plains.append(plain)  # il-ring-exempt: ring updated by _guard_cumulative_prefix; double-append halved ring capacity
         self._logical_index += 1
         # STR4-1/2: route prose-tracking updates through _record_committed_prose.
         # - _last_prose_idx armed only when plain.strip() (field docstring at L815).

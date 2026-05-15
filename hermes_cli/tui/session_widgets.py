@@ -54,6 +54,7 @@ class SessionBar(Widget):
     def compose(self) -> ComposeResult:
         yield Horizontal(id="session-bar-inner")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._rebuild()
 

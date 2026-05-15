@@ -192,6 +192,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
                 yield Button("Cancel",  id="co-yolo-cancel",  variant="default", classes="co-btn")
             yield Static("[dim]Space · Esc close[/dim]", classes="co-footer")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per show_overlay() / dismiss_overlay() cycle.
@@ -206,6 +207,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         except NoMatches:  # il-ex-1-exempt: swallow
             pass  # widget not yet in DOM during deferred mount; options absent but non-fatal
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
         # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.
@@ -489,16 +491,17 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
     def _fetch_provider_models(self, provider: str, current_model: str) -> None:
         # MUST be called via run_worker(thread=True) — not directly
         from hermes_cli.models import provider_model_ids
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid overlays→services circ
 
         try:
             ids = list(provider_model_ids(provider, force_refresh=False))
         except Exception:
             _log.warning("_fetch_provider_models(%r) failed", provider, exc_info=True)
             return  # Don't cache failure; next highlight will retry via targeted fetch
-        self.app.call_from_thread(self._install_model_cache_entry, provider, ids)
+        safe_call_from_thread(self.app, self._install_model_cache_entry, provider, ids)
         # Repopulate only if provider is still the one being browsed
         if self._browsed_provider == provider:
-            self.app.call_from_thread(self._populate_model_list, provider, current_model)
+            safe_call_from_thread(self.app, self._populate_model_list, provider, current_model)
 
     # ── Verbose tab ───────────────────────────────────────────────────────
 

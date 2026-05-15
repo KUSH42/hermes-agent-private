@@ -8,6 +8,7 @@ browse mode.  Snapshot is frozen at construction; no live-reactive updates.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import logging
 import time
@@ -416,10 +417,12 @@ ToolsScreen > #prefix-legend.--hidden {
         self.app.pop_screen()
 
     async def on_mount(self) -> None:
-        # CMPDRIFT-8: no ModalOverlayMixin.on_mount; Screen push/pop handled by Textual natively.
-        result = super().on_mount()
-        if asyncio.iscoroutine(result):
-            await result
+        # HYG5-1: getattr guard + inspect.isawaitable so any MRO ancestor async promotion is handled.
+        sup = getattr(super(), "on_mount", None)
+        if sup is not None:
+            result = sup()
+            if inspect.isawaitable(result):
+                await result
         self._term_w = self.app.size.width
         if self._term_w < 60:
             # VOC-4: terminal_size_message; level=WARN adds ⚠ prefix (VOC-1)

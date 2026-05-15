@@ -213,6 +213,9 @@ class _NowSection(Vertical):
 
     def on_unmount(self) -> None:
         self._stop_timer()
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
 
     def _tick(self) -> None:
         if _DETERMINISTIC:
@@ -615,6 +618,9 @@ class PlanPanel(Vertical):
             except Exception:
                 _log.debug("PlanPanel: active_hide_timer stop on unmount", exc_info=True)
             self._active_hide_timer = None
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
 
     def _on_planned_calls_changed(self, calls: list) -> None:
         self._rebuild()

@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import re
+from collections.abc import Iterator
 from unittest.mock import MagicMock
 
 import pytest
@@ -79,12 +80,18 @@ def _is_self_attr(node: ast.expr, attr: str) -> bool:
 
 def _enclosing_func(tree: ast.Module, target: ast.stmt) -> "str | None":
     """Return the name of the innermost function definition containing `target`, or None."""
+    parent: dict[int, ast.AST] = {}
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for child in ast.walk(node):
-                if child is target:
-                    return node.name
-    return None
+        for child in ast.iter_child_nodes(node):
+            parent[id(child)] = node
+    node: ast.AST = target
+    while True:
+        p = parent.get(id(node))
+        if p is None:
+            return None
+        if isinstance(p, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            return p.name
+        node = p
 
 
 # ---------------------------------------------------------------------------
@@ -3297,6 +3304,26 @@ class TestILMSG2:
           (internal; routing through chokepoint would silently drop the write)
     """
 
+    @staticmethod
+    def _has_set_microcopy_call(src: str) -> bool:
+        """Return True if any AST Call node in src has attr='set_microcopy'.
+
+        HYG5-11: AST walk catches aliased patterns like
+        ``b = self._body; b.set_microcopy('...')`` that a regex would miss.
+        """
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return False
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "set_microcopy"
+            ):
+                return True
+        return False
+
     def test_ilmsg_2_passes_on_current_source(self):
         """Gate passes cleanly against the current codebase."""
         violations = []
@@ -3305,16 +3332,20 @@ class TestILMSG2:
             if any(rel.endswith(a) for a in _ILMSG2_ALLOWED):
                 continue
             src = path.read_text()
-            if re.search(r"\._body\.set_microcopy\(", src):
+            if self._has_set_microcopy_call(src):
                 violations.append(str(path.relative_to(_REPO_ROOT)))
         assert violations == [], f"ILMSG-2: external _body.set_microcopy callers: {violations}"
 
     def test_ilmsg_2_catches_external_caller(self, tmp_path):
-        """Synthetic file outside the allowlist that contains ``._body.set_microcopy(...)``
-        is caught by the gate logic directly (not just by pattern matching).
+        """Synthetic file outside the allowlist that contains ``set_microcopy(...)``
+        is caught by the AST gate (including aliased patterns like b = self._body; b.set_microcopy(...)).
         """
         fake = tmp_path / "bad_caller.py"
-        fake.write_text("self._body.set_microcopy('oops')\n")
+        # Use an aliased form to verify AST walk (not just regex) is used
+        fake.write_text(
+            "_body = self._body\n"
+            "_body.set_microcopy('oops')\n"
+        )
         # Run the gate scan against tmp_path (which is outside _ILMSG2_ALLOWED)
         violations = []
         for path in tmp_path.rglob("*.py"):
@@ -3322,7 +3353,7 @@ class TestILMSG2:
             if any(rel == a.split("/")[-1] for a in _ILMSG2_ALLOWED):
                 continue
             src = path.read_text()
-            if re.search(r"\._body\.set_microcopy\(", src):
+            if self._has_set_microcopy_call(src):
                 violations.append(str(path))
         assert violations == [str(fake)], \
             f"ILMSG-2: expected exactly [bad_caller.py], got {violations}"
@@ -3465,11 +3496,89 @@ def test_ilex_2_no_untagged_swallows():
 
 
 # ---------------------------------------------------------------------------
+# Worker-body helpers (HYG5-2/3): covers @work(thread=True) AND run_worker(thread=True)
+# ---------------------------------------------------------------------------
+
+def _iter_work_decorated(
+    tree: ast.AST,
+) -> "Iterator[tuple[ast.FunctionDef, str]]":
+    """Yield (fn_def, fn_name) for @work(thread=True)-decorated methods."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        for deco in node.decorator_list:
+            if not isinstance(deco, ast.Call):
+                continue
+            func = deco.func
+            name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+            if name != "work":
+                continue
+            for kw in deco.keywords:
+                if kw.arg == "thread" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                    yield node, node.name
+                    break
+
+
+def _iter_run_worker_callees(
+    module_tree: ast.AST,
+) -> "Iterator[tuple[ast.FunctionDef | ast.Lambda, str]]":
+    """Yield (fn_or_lambda, name) for functions/lambdas passed to run_worker(..., thread=True).
+
+    Resolves the first positional arg of run_worker(callees, thread=True) to its
+    FunctionDef or Lambda node in the same module.  Unresolvable calls are skipped
+    (dynamic names etc).
+    """
+    # Build a name -> FunctionDef map for the module
+    fn_by_name: dict[str, ast.FunctionDef] = {}
+    for node in ast.walk(module_tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            fn_by_name[node.name] = node  # type: ignore[assignment]
+
+    for node in ast.walk(module_tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if not isinstance(func, ast.Attribute) or func.attr != "run_worker":
+            continue
+        # Must have thread=True kwarg
+        has_thread = any(
+            kw.arg == "thread" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+            for kw in node.keywords
+        )
+        if not has_thread or not node.args:
+            continue
+        first_arg = node.args[0]
+        if isinstance(first_arg, ast.Lambda):
+            yield first_arg, "<lambda>"
+        elif isinstance(first_arg, (ast.Attribute, ast.Name)):
+            # self.method or just method_name — resolve to its definition
+            attr = getattr(first_arg, "attr", None) or getattr(first_arg, "id", None)
+            if attr and attr in fn_by_name:
+                fn_node = fn_by_name[attr]
+                yield fn_node, attr
+
+
+def _worker_bodies(
+    module_tree: ast.AST,
+) -> "Iterator[tuple[ast.FunctionDef | ast.Lambda, str]]":
+    """Yield (node, name) for every function/lambda that runs on a worker thread.
+
+    Covers @work(thread=True) decorated methods AND callees of run_worker(..., thread=True).
+    """
+    yield from _iter_work_decorated(module_tree)
+    yield from _iter_run_worker_callees(module_tree)
+
+
+# ---------------------------------------------------------------------------
 # ILEX-3 — @work(thread=True) bodies must have top-level Try OR il-w1 tag
 # ---------------------------------------------------------------------------
 
 def _ast_walk_workers(root: "pathlib.Path | None" = None) -> list[tuple[str, int, str]]:
-    """Walk hermes_cli/*.py; flag @work(thread=True) funcs missing try-wrapper and il-w1 tag."""
+    """Walk hermes_cli/*.py; flag worker funcs/lambdas missing try-wrapper and il-w1 tag.
+
+    Covers both @work(thread=True)-decorated methods and callees passed to
+    run_worker(..., thread=True).
+    """
     if root is None:
         root = pathlib.Path(__file__).parents[2] / "hermes_cli"
     offenders: list[tuple[str, int, str]] = []
@@ -3480,25 +3589,17 @@ def _ast_walk_workers(root: "pathlib.Path | None" = None) -> list[tuple[str, int
         except (OSError, SyntaxError):
             continue
         src_lines = src.splitlines()
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.FunctionDef):
-                continue
-            # Check for @work(thread=True)
-            is_thread_worker = False
-            for deco in node.decorator_list:
-                if not isinstance(deco, ast.Call):
-                    continue
-                func = deco.func
-                name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
-                if name != "work":
-                    continue
-                for kw in deco.keywords:
-                    if kw.arg == "thread" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
-                        is_thread_worker = True
-                        break
-            if not is_thread_worker:
-                continue
+        for node, fn_name in _worker_bodies(tree):
             # Check compliance: first non-docstring statement is Try
+            if isinstance(node, ast.Lambda):
+                # Lambdas can't have try blocks — require il-w1 tag
+                lineno = node.lineno
+                search_start = max(0, lineno - 2)
+                func_lines = src_lines[search_start: getattr(node, "end_lineno", lineno)]
+                if _has_inline_rationale("\n".join(func_lines)):
+                    continue
+                offenders.append((str(path), lineno, fn_name))
+                continue
             body = node.body
             first = body[0] if body else None
             if isinstance(first, ast.Expr) and isinstance(first.value, (ast.Constant, ast.JoinedStr)):
@@ -4460,29 +4561,15 @@ class TestILCFT1Gate:
         tree = ast.parse(src)
         violations = []
 
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            # Check for @work(thread=True) decorator
-            is_work_thread = False
-            for dec in node.decorator_list:
-                if isinstance(dec, ast.Call):
-                    name = getattr(dec.func, "attr", None) or getattr(dec.func, "id", None)
-                    if name == "work":
-                        for kw in dec.keywords:
-                            if (kw.arg == "thread"
-                                    and isinstance(kw.value, ast.Constant)
-                                    and kw.value.value is True):
-                                is_work_thread = True
-            if not is_work_thread:
-                continue
-
+        # HYG5-3: use _worker_bodies() to cover both @work(thread=True) and
+        # run_worker(..., thread=True) callees.
+        for worker_node, worker_name in _worker_bodies(tree):
             # HYG4-3: canonical form is safe_call_from_thread (Name node).
-            # Any Attribute(attr="call_from_thread") inside @work(thread=True)
+            # Any Attribute(attr="call_from_thread") inside a worker body
             # is non-canonical and must carry # il-cft-exempt.
             # The old in_try exemption is removed — try/except is insufficient
             # because it conflates domain exceptions with shutdown races.
-            for child in ast.walk(node):
+            for child in ast.walk(worker_node):
                 if not isinstance(child, ast.Call):
                     continue
                 if not isinstance(child.func, ast.Attribute):
@@ -4494,7 +4581,7 @@ class TestILCFT1Gate:
                 if "il-cft-exempt" in line_text:
                     continue
                 violations.append(
-                    f"{rel_path}:{lineno}: bare call_from_thread in {node.name} "
+                    f"{rel_path}:{lineno}: bare call_from_thread in {worker_name} "
                     f"(use safe_call_from_thread or tag il-cft-exempt)"
                 )
         return violations
@@ -4508,6 +4595,217 @@ class TestILCFT1Gate:
             all_violations.extend(self._check_file(rel))
         assert not all_violations, (
             "ILCFT-1: bare call_from_thread in @work(thread=True) bodies:\n"
+            + "\n".join(f"  {v}" for v in all_violations)
+        )
+
+
+# ---------------------------------------------------------------------------
+# ILSUPER-1 — on_mount/on_unmount in Widget/Screen subclasses must call super()
+# ---------------------------------------------------------------------------
+
+class TestILSuperChain1:
+    """ILSUPER-1: on_mount and on_unmount methods in Widget/Screen subclasses must chain super().
+
+    Rationale: Textual's lifecycle correctness depends on the full MRO chain firing.
+    A missing super() call in on_mount/on_unmount silently breaks services registered
+    on parent classes.
+
+    Exemptions:
+      - Classes or methods tagged with ``# il-super-chain-1-exempt: <reason>`` (non-empty
+        reason required) on the line immediately preceding the ``def on_mount`` /
+        ``def on_unmount`` or the ``class`` statement.
+    """
+
+    _TUI_ROOT = _TUI_ROOT
+    _LIFECYCLE_METHODS = frozenset({"on_mount", "on_unmount"})
+    _WIDGET_BASES = frozenset({"Widget", "Screen", "ModalScreen", "App"})
+    _EXEMPT_TAG = "il-super-chain-1-exempt:"
+
+    def _class_has_widget_base(self, node: ast.ClassDef) -> bool:
+        """Return True if the class directly subclasses a known widget base."""
+        for base in node.bases:
+            name = (
+                base.id if isinstance(base, ast.Name)
+                else base.attr if isinstance(base, ast.Attribute)
+                else None
+            )
+            if name in self._WIDGET_BASES:
+                return True
+        return False
+
+    def _has_super_call(self, method_node: "ast.FunctionDef | ast.AsyncFunctionDef") -> bool:
+        """Return True if the method body contains any `super()` reference."""
+        for child in ast.walk(method_node):
+            if isinstance(child, ast.Call):
+                func = child.func
+                # super() call: Name(id='super') with no args, used as a call
+                if isinstance(func, ast.Name) and func.id == "super":
+                    return True
+                # getattr(super(), ...) pattern
+                if (
+                    isinstance(func, ast.Name) and func.id == "getattr"
+                    and child.args
+                    and isinstance(child.args[0], ast.Call)
+                    and isinstance(child.args[0].func, ast.Name)
+                    and child.args[0].func.id == "super"
+                ):
+                    return True
+        return False
+
+    def _check_file(self, py_file: pathlib.Path) -> list[str]:
+        src = py_file.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            return []
+        violations: list[str] = []
+        try:
+            rel = py_file.relative_to(self._TUI_ROOT.parent.parent)
+        except ValueError:
+            rel = py_file
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not self._class_has_widget_base(node):
+                continue
+            # Check for class-level exempt tag
+            class_lineno = node.lineno
+            class_prev = src_lines[class_lineno - 2].strip() if class_lineno >= 2 else ""
+            class_exempt = (
+                self._EXEMPT_TAG in class_prev
+                and len(class_prev.split(self._EXEMPT_TAG, 1)[-1].strip()) > 0
+            )
+            if class_exempt:
+                continue
+
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if item.name not in self._LIFECYCLE_METHODS:
+                    continue
+                # Check method-level exempt tag
+                meth_lineno = item.lineno
+                meth_prev = src_lines[meth_lineno - 2].strip() if meth_lineno >= 2 else ""
+                meth_exempt = (
+                    self._EXEMPT_TAG in meth_prev
+                    and len(meth_prev.split(self._EXEMPT_TAG, 1)[-1].strip()) > 0
+                )
+                if meth_exempt:
+                    continue
+                if not self._has_super_call(item):
+                    violations.append(
+                        f"{rel}:{meth_lineno}: {node.name}.{item.name} missing super() call "
+                        f"(tag # {self._EXEMPT_TAG} <reason> to exempt)"
+                    )
+        return violations
+
+    def test_ilsuper_chain1_passes_on_empty(self, tmp_path: pathlib.Path) -> None:
+        """Gate returns no violations for a file with no Widget subclasses."""
+        (tmp_path / "empty.py").write_text("x = 1\n")
+        f = tmp_path / "empty.py"
+        # Monkey-patch _TUI_ROOT to allow relative-path calculation
+        orig = self._TUI_ROOT
+        result = self._check_file(f)
+        assert result == []
+
+    def test_ilsuper_chain1_flags_missing_super(self, tmp_path: pathlib.Path) -> None:
+        """Flags on_mount without super() in a Widget subclass."""
+        f = tmp_path / "bad.py"
+        f.write_text(
+            "from textual.widget import Widget\n"
+            "class MyWidget(Widget):\n"
+            "    def on_mount(self):\n"
+            "        self.x = 1\n"
+        )
+        # Direct call to check logic without path validation
+        src = f.read_text()
+        tree = ast.parse(src)
+        violations = []
+        src_lines = src.splitlines()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not self._class_has_widget_base(node):
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if item.name not in self._LIFECYCLE_METHODS:
+                    continue
+                if not self._has_super_call(item):
+                    violations.append(f"{node.name}.{item.name}")
+        assert violations == ["MyWidget.on_mount"], f"Expected violation, got: {violations}"
+
+    def test_ilsuper_chain1_accepts_super_call(self, tmp_path: pathlib.Path) -> None:
+        """Accepts on_mount that calls super().on_mount()."""
+        src = (
+            "from textual.widget import Widget\n"
+            "class MyWidget(Widget):\n"
+            "    def on_mount(self):\n"
+            "        super().on_mount()\n"
+            "        self.x = 1\n"
+        )
+        tree = ast.parse(src)
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not self._class_has_widget_base(node):
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if item.name not in self._LIFECYCLE_METHODS:
+                    continue
+                if not self._has_super_call(item):
+                    violations.append(f"{node.name}.{item.name}")
+        assert violations == []
+
+    def test_ilsuper_chain1_accepts_exempt_tag(self) -> None:
+        """Method with il-super-chain-1-exempt tag is accepted."""
+        src = (
+            "from textual.widget import Widget\n"
+            "class MyWidget(Widget):\n"
+            "    # il-super-chain-1-exempt: root widget, no parent lifecycle\n"
+            "    def on_mount(self):\n"
+            "        self.x = 1\n"
+        )
+        src_lines = src.splitlines()
+        tree = ast.parse(src)
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not self._class_has_widget_base(node):
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if item.name not in self._LIFECYCLE_METHODS:
+                    continue
+                meth_lineno = item.lineno
+                meth_prev = src_lines[meth_lineno - 2].strip() if meth_lineno >= 2 else ""
+                meth_exempt = (
+                    self._EXEMPT_TAG in meth_prev
+                    and len(meth_prev.split(self._EXEMPT_TAG, 1)[-1].strip()) > 0
+                )
+                if meth_exempt:
+                    continue
+                if not self._has_super_call(item):
+                    violations.append(f"{node.name}.{item.name}")
+        assert violations == []
+
+    def test_ilsuper_chain1_runs_against_real_codebase(self) -> None:
+        """Gate passes cleanly against hermes_cli/tui/."""
+        all_violations: list[str] = []
+        for py_file in self._TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in py_file.parts:
+                continue
+            all_violations.extend(self._check_file(py_file))
+        assert not all_violations, (
+            "ILSUPER-1: on_mount/on_unmount missing super() chain:\n"
             + "\n".join(f"  {v}" for v in all_violations)
         )
 
@@ -4610,42 +4908,76 @@ class TestNoCrossPackagePrivateImports:
         rel_path = py_file.relative_to(self._TUI_ROOT.parent.parent)
 
         for node in ast.walk(tree):
-            if not isinstance(node, ast.ImportFrom):
-                continue
-            mod = node.module or ""
-            if not mod.startswith("hermes_cli.tui."):
-                continue
-            # Check if any imported name starts with underscore
-            private_names = [alias.name for alias in node.names if alias.name.startswith("_")]
-            if not private_names:
-                continue
-            # Check exemptions
-            if mod in self._EXEMPT_MODULES:
-                continue
-            # Check TYPE_CHECKING guard
-            if self._is_type_checking_block(node, tree):
-                continue
-            # Check per-site exempt tag on preceding line
-            lineno = node.lineno
-            prev_line = src_lines[lineno - 2].strip() if lineno >= 2 else ""
-            if "il-arc-3-exempt" in prev_line:
-                continue
-            # Determine sub-package of the imported module
-            imported_subpkg = self._imported_subpkg(mod)
+            if isinstance(node, ast.ImportFrom):
+                mod = node.module or ""
+                if not mod.startswith("hermes_cli.tui."):
+                    continue
+                # Check if any imported name starts with underscore
+                private_names = [alias.name for alias in node.names if alias.name.startswith("_")]
+                if not private_names:
+                    continue
+                # Check exemptions
+                if mod in self._EXEMPT_MODULES:
+                    continue
+                # Check TYPE_CHECKING guard
+                if self._is_type_checking_block(node, tree):
+                    continue
+                # Check per-site exempt tag on preceding line
+                lineno = node.lineno
+                prev_line = src_lines[lineno - 2].strip() if lineno >= 2 else ""
+                if "il-arc-3-exempt" in prev_line:
+                    continue
+                # Determine sub-package of the imported module
+                imported_subpkg = self._imported_subpkg(mod)
 
-            # Flag when the imported module is in a known sub-package AND either:
-            # - the importer is top-level (None), or
-            # - the importer is in a DIFFERENT sub-package.
-            if (
-                imported_subpkg is not None
-                and (importer_subpkg is None or importer_subpkg != imported_subpkg)
-            ):
-                for name in private_names:
-                    line = node.lineno
-                    violations.append(
-                        f"{rel_path}:{line}: cross-subpkg private import: "
-                        f"from {mod} import {name} (importer={importer_subpkg}, imported={imported_subpkg})"
-                    )
+                # Flag when the imported module is in a known sub-package AND either:
+                # - the importer is top-level (None), or
+                # - the importer is in a DIFFERENT sub-package.
+                if (
+                    imported_subpkg is not None
+                    and (importer_subpkg is None or importer_subpkg != imported_subpkg)
+                ):
+                    for name in private_names:
+                        line = node.lineno
+                        violations.append(
+                            f"{rel_path}:{line}: cross-subpkg private import: "
+                            f"from {mod} import {name} (importer={importer_subpkg}, imported={imported_subpkg})"
+                        )
+
+            elif isinstance(node, ast.Import):
+                # HYG5-14: also flag `import hermes_cli.tui.<sub>._private[....]`
+                # where one component of the module path starts with `_` and belongs
+                # to a different sub-package than the importer.
+                for alias in node.names:
+                    mod = alias.name
+                    if not mod.startswith("hermes_cli.tui."):
+                        continue
+                    parts = mod.split(".")
+                    # hermes_cli.tui.<sub>.<component...>: need at least 4 parts
+                    # and at least one component after index 2 must start with `_`
+                    if len(parts) < 4:
+                        continue
+                    private_components = [p for p in parts[3:] if p.startswith("_")]
+                    if not private_components:
+                        continue
+                    # Check TYPE_CHECKING guard
+                    if self._is_type_checking_block(node, tree):
+                        continue
+                    # Check per-site exempt tag on preceding line
+                    lineno = node.lineno
+                    prev_line = src_lines[lineno - 2].strip() if lineno >= 2 else ""
+                    if "il-arc-3-exempt" in prev_line:
+                        continue
+                    imported_subpkg = self._imported_subpkg(mod)
+                    if (
+                        imported_subpkg is not None
+                        and (importer_subpkg is None or importer_subpkg != imported_subpkg)
+                    ):
+                        violations.append(
+                            f"{rel_path}:{lineno}: cross-subpkg private import: "
+                            f"import {mod} (importer={importer_subpkg}, imported={imported_subpkg})"
+                        )
+
         return violations
 
     def test_no_private_cross_pkg_imports(self):
@@ -5213,7 +5545,8 @@ class TestIlGlyph1NoLiteralGlyphs:
         assert any(v[2] == "▸" for v in violations)
 
 # ---------------------------------------------------------------------------
-# IL-motion-1: no consumer may call has_class("reduced-motion") outside exempt files
+# IL-motion-1: no consumer may check reduced-motion state outside exempt files
+# (HYG5-6: also covers get_css_variables().get("reduced-motion") shape)
 # ---------------------------------------------------------------------------
 
 _MOTION_EXEMPT_FILES = {
@@ -5224,12 +5557,10 @@ _MOTION_EXEMPT_FILES = {
 
 
 def _il_motion_1_violations() -> list[str]:
-    import ast
-    import pathlib
-    root = pathlib.Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
+    root = _TUI_ROOT
     violations = []
     for path in root.rglob("*.py"):
-        rel = str(path.relative_to(root.parent.parent))
+        rel = str(path.relative_to(root))
         if any(rel.endswith(ex) for ex in _MOTION_EXEMPT_FILES):
             continue
         try:
@@ -5237,6 +5568,7 @@ def _il_motion_1_violations() -> list[str]:
         except SyntaxError:
             continue
         for node in ast.walk(tree):
+            # has_class("reduced-motion") pattern
             if (
                 isinstance(node, ast.Call)
                 and isinstance(getattr(node, "func", None), ast.Attribute)
@@ -5246,14 +5578,27 @@ def _il_motion_1_violations() -> list[str]:
                 and node.args[0].value == "reduced-motion"
             ):
                 violations.append(f"{path}:{node.lineno}")
+                continue
+            # HYG5-6: get_css_variables().get("reduced-motion") pattern
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(getattr(node, "func", None), ast.Attribute)
+                and node.func.attr == "get"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and node.args[0].value == "reduced-motion"
+            ):
+                violations.append(f"{path}:{node.lineno}")
     return violations
 
 
 class TestILMotion1:
+    """IL-motion-1: reduced-motion checks must go through MotionService, not direct CSS checks."""
+
     def test_il_motion_1_no_direct_reduced_motion_checks(self):
         violations = _il_motion_1_violations()
         assert violations == [], (
-            "IL-motion-1: has_class('reduced-motion') outside exempt files:\n"
+            "IL-motion-1: direct reduced-motion check outside exempt files:\n"
             + "\n".join(violations)
         )
 

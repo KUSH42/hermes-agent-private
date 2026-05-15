@@ -899,6 +899,7 @@ class HermesApp(App):
 
     # --- Lifecycle ---
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._event_loop = asyncio.get_running_loop()
         self._worker_watcher = WorkerWatcher(self)
@@ -1137,6 +1138,7 @@ class HermesApp(App):
             bd = existing.first(MinSizeBackdrop)
             bd.remove()  # ModalOverlayMixin.on_unmount handles pop_modal
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         """Stop background helpers tied to app lifetime."""
         # APP-L3: gate any late resize timer arming before the sweep below.

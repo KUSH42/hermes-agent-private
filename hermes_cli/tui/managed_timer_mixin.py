@@ -104,3 +104,12 @@ class ManagedTimerMixin:
         parent_fn = getattr(super(), "on_unmount", None)
         if callable(parent_fn):
             parent_fn()
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        from textual.widget import Widget
+        mro = cls.__mro__
+        if Widget in mro and mro.index(ManagedTimerMixin) > mro.index(Widget):
+            raise TypeError(
+                f"{cls.__name__}: ManagedTimerMixin must appear before Widget in MRO"
+            )

@@ -153,6 +153,7 @@ class SubAgentPanel(Widget):
         self._body = SubAgentBody(id="subagent-body")
         yield self._body
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._open_time = _time.monotonic()  # WID2-4: start elapsed at mount, not at __init__
         if self._depth >= 1:

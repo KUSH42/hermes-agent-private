@@ -469,7 +469,7 @@ def _render_web_search_results(
         if url:
             if url.startswith("http"):
                 from rich.style import Style  # noqa: PLC0415
-                link_style = Style(color="cyan", link=url)
+                link_style = Style(color="cyan", link=url)  # il-tok-1-exempt: link URL uses cyan as a conventional hyperlink colour
                 t.append(f"  {url}\n", style=link_style)
             else:
                 t.append(f"  {url}\n", style="cyan")  # il-tok-1-exempt: matches Style(color="cyan", link=url) sibling branch

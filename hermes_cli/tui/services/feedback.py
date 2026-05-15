@@ -609,7 +609,7 @@ class FeedbackService:
         for banner in list(app._guardrail_banners.values()):
             try:
                 banner.remove()
-            except Exception:  # il-ex-1-exempt: banner may already be detached
+            except Exception:  # il-ex-1-exempt: banner may already be absent
                 pass
         app._guardrail_banners.clear()
         app._emitted_guardrail_keys.clear()

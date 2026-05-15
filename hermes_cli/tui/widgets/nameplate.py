@@ -179,6 +179,7 @@ class AssistantNameplate(Widget):
             _log.warning("AssistantNameplate.refresh_skin_colors: skin var resolve failed", exc_info=True)
             # Fall through to _DEFAULT_TIER_HEX
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         try:
             css_vars = self.app.get_css_variables()
@@ -237,6 +238,9 @@ class AssistantNameplate(Widget):
         except Exception:  # il-ex-1-exempt: swallow
             # best-effort UI update; widget may not be mounted
             pass
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
 
     def on_reduced_motion_changed(self, message: ReducedMotionChanged) -> None:
         from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti

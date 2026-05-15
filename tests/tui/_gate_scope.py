@@ -41,7 +41,7 @@ def _has_call_from_thread(tree: ast.Module) -> bool:
 
 
 def _has_timer_callbacks(tree: ast.Module) -> bool:
-    """True iff tree passes a bound method (self._x) as callback to set_timer/set_interval/call_after_refresh."""
+    """True iff tree passes a bound method (self._x) as callback to set_timer/set_interval/call_after_refresh/call_later."""
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
@@ -51,11 +51,11 @@ def _has_timer_callbacks(tree: ast.Module) -> bool:
             else getattr(fn, "id", None) if isinstance(fn, ast.Name)
             else None
         )
-        if name not in {"set_timer", "set_interval", "call_after_refresh"}:
+        if name not in {"set_timer", "set_interval", "call_after_refresh", "call_later"}:
             continue
         # set_timer/set_interval: callback is 2nd positional arg (index 1)
-        # call_after_refresh: callback is 1st positional arg (index 0)
-        cb_index = 0 if name == "call_after_refresh" else 1
+        # call_after_refresh/call_later: callback is 1st positional arg (index 0)
+        cb_index = 0 if name in {"call_after_refresh", "call_later"} else 1
         if len(node.args) <= cb_index:
             continue
         cb = node.args[cb_index]
@@ -65,6 +65,15 @@ def _has_timer_callbacks(tree: ast.Module) -> bool:
             and cb.value.id == "self"
         ):
             return True
+        # HYG5-13: lambda callback with bound self.<method> capture
+        if isinstance(cb, ast.Lambda):
+            for ln in ast.walk(cb):
+                if (
+                    isinstance(ln, ast.Attribute)
+                    and isinstance(ln.value, ast.Name)
+                    and ln.value.id == "self"
+                ):
+                    return True
     return False
 
 

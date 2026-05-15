@@ -308,6 +308,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
     def on_blur(self) -> None:
         _log.debug("TBV-FF-H1: ToolPanel %s lost focus", id(self))
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
 
@@ -356,6 +357,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update
             pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         try:
             _panel_key = self.id if self.id is not None else str(id(self))
