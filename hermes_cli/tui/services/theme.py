@@ -111,6 +111,8 @@ class ThemeService(AppService):
         super().__init__(app)
         self._flash_timer = None
         self._error_clear_timer = None
+        # SVC5-2: tracked handle for set_status_error auto-clear timer
+        self._auto_clear_token: "object | None" = None
         # SKN3-STRUCT: first-construction hook to register module-level caches.
         # Producers can't register at import time (services/theme.py imports them).
         from hermes_cli.tui import animation as _animation
@@ -420,7 +422,17 @@ class ThemeService(AppService):
         # VOC-1: level=_WARN adds ⚠ prefix; no literal glyph in msg
         self.app._flash_hint(msg, flash_duration, level=_WARN)
         if auto_clear_s > 0:
-            app._track_timer(auto_clear_s, lambda: setattr(app, "status_error", ""), name="theme.status_error_autoclear")
+            # SVC5-2: cancel any existing auto-clear before scheduling a new one
+            if self._auto_clear_token is not None:
+                try:
+                    self._auto_clear_token.stop()
+                except Exception:  # il-ex-1-exempt: timer may already be stopped; safe to ignore
+                    pass
+            self._auto_clear_token = app._track_timer(
+                auto_clear_s,
+                lambda: setattr(app, "status_error", ""),
+                name="theme.status_error_autoclear",
+            )
 
     def copy_text_with_hint(self, text: str) -> None:
         """Copy *text* to clipboard via all available channels and flash a truthful outcome hint."""
@@ -428,8 +440,8 @@ class ThemeService(AppService):
         app._clipboard = text
         sync_outcomes: list[CopyResult] = []
 
-        # --- Channel 1: OSC 52 (synchronous) ---
-        sync_outcomes.append(_osc52.write(text))
+        # --- Channel 1: OSC 52 (serialised via app._write_osc — SVC5-5) ---
+        sync_outcomes.append(app._write_osc(text))
 
         # --- Channel 2: Textual copy_to_clipboard (synchronous, pyperclip) ---
         if app._clipboard_available:

@@ -341,6 +341,10 @@ class _NotifyListener:
                     self._sock.close()
                 except OSError:  # il-ex-1-exempt: swallow
                     pass
+        # SVC5-6: join _run thread before shutting down executor so in-flight
+        # _handle callbacks are not interrupted mid-execution.
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
         self._executor.shutdown(wait=False)
 
     def _run(self) -> None:

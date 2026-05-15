@@ -812,7 +812,10 @@ class ThemeManager:
                 _log.warning("[THEME] hot-reload failed in watcher", exc_info=True)
                 continue
             try:
-                self._app.call_from_thread(
+                # SVC5-8: use safe_call_from_thread to guard against _unmounting
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                _scft(
+                    self._app,
                     self._apply_hot_reload_payload,
                     path,
                     css_vars,

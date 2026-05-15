@@ -81,8 +81,8 @@ class TestPhaseD:
 
 class TestPhaseALifecycleHooks:
     def test_app_hooks_service_exists(self):
-        """services/app_hooks.py must exist and AppHooksService must be importable."""
-        from hermes_cli.tui.services.app_hooks import AppHooksService
+        """AppHooksService must be importable (SVC5-10: app_hooks.py deleted; alias lives in lifecycle_hooks)."""
+        from hermes_cli.tui.services.lifecycle_hooks import LifecycleService as AppHooksService
         assert AppHooksService is not None
 
     def test_lc_methods_removed_from_app(self):
