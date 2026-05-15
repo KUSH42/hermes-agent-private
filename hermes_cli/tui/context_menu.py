@@ -138,14 +138,12 @@ class ContextMenu(ModalOverlayMixin, Widget):
         Binding("enter", "execute_selected", show=False, priority=True),
     ]
 
-    _show_token: int = 0  # WID2-8: class-level default for __new__ compat; overwritten per-instance in __init__
-
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self._selected_index: int = -1  # -1 = no selection
         self._prev_focus: Widget | None = None  # widget focused before menu opened
         self._opener_browse_target: Widget | None = None  # W-8: browse target that opened this menu
-        self._show_token: int = 0  # WID2-8: monotonic re-entry guard; incremented on each show()
+        self._show_token: int = 0  # WID2-8/CMO5-14: per-instance init only (no class-level default)
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:

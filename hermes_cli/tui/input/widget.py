@@ -196,9 +196,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._path_debounce_timer: "object | None" = None
         self._path_search_token: int = 0
         self._current_batch_key: str = ""
+        self._current_search_cwd: "Path | None" = None  # CMO5-12: per-instance init
+        self._overlay_commands_only: bool = False  # CMO5-12: per-instance init
+        self._path_overlay_pending: bool = False  # CMO5-12: per-instance init
         self._draft_stash: str | None = None
         self._locked: bool = False
-        self._pre_lock_disabled: bool = False  # CMP-4: stashed external disabled before lock
+        self._pre_lock_disabled: bool = self.disabled  # CMO5-13/CMP-4: mirror disabled at construction time
         self._write_fail_warned: bool = False
         self._ghost_legend_shown: bool = False  # A12: one-per-session gate
         self._bash_hint_shown: bool = False
@@ -276,6 +279,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             provider.workers.cancel_group(provider, "path-search")
         except Exception:
             _log.debug("HermesInput.on_unmount: PathSearchProvider not found", exc_info=True)
+        # CMO5-7: chain super for ILSUPER-CHAIN-1 compliance
+        _super_unmount = getattr(super(), "on_unmount", None)
+        if callable(_super_unmount):
+            _super_unmount()
 
     # --- Placeholder management ---
 
@@ -385,8 +392,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         """Single write site for self.assist."""
         current = self.assist
         if current == target:
-            # Idempotent: already in target state, but still update suggestion for GHOST
-            if target is AssistKind.GHOST and suggestion:
+            # CMO5-11: always propagate suggestion change for GHOST→GHOST, including
+            # empty-suggestion clears (e.g. ghost cleared mid-word).
+            if target is AssistKind.GHOST and suggestion != self.suggestion:
                 self.suggestion = suggestion
                 try:
                     self.app.status_ghost_suggestion = bool(self.suggestion.strip())

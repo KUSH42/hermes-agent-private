@@ -349,11 +349,16 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         self._draft_before_dispatch = None
 
     def _dispatch_selected(self) -> None:
-        """Enter: submit $name and close."""
+        """Enter: submit $name and close.
+
+        CMO5-4: write inp.value FIRST, then action_submit() (which internally
+        calls _resolve_assist(NONE), transitioning out of PICKER state before
+        the dismiss fires). The explicit dismiss_overlay() is removed — the
+        PICKER teardown path in _resolve_assist handles it.
+        """
         candidate = self._selected_candidate()
         if candidate is None:
             return
-        self.dismiss_overlay()  # CMO3-16: use single teardown verb
         try:
             from hermes_cli.tui.input.widget import HermesInput as _HI
             inp = self.app.query_one(_HI)
@@ -363,7 +368,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             self._stash_draft_before_dispatch(inp)  # CMO4-1: externalised stash
             inp.focus()
             inp.value = f"${candidate.name}"
-            inp.action_submit()
+            inp.action_submit()  # clears PICKER via _resolve_assist(NONE) internally
             self._restore_draft_after_dispatch(inp)  # CMO4-1: restore draft post-submit
         except Exception:
             _log.debug("SkillPickerOverlay._dispatch_selected failed", exc_info=True)
@@ -389,9 +394,17 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
                 else:
                     prefix = ""
                     suffix = value[space_idx:]
-                inp.value = f"${candidate.name} {suffix}".rstrip(" ") + " "
+                new_value = f"${candidate.name} {suffix}".rstrip(" ") + " "
             else:
-                inp.value = f"${candidate.name} "
+                new_value = f"${candidate.name} "
+            # CMO5-9: guard the programmatic write with _history_loading so
+            # on_text_area_changed's stash-invalidation block doesn't fire.
+            prev_loading = getattr(inp, "_history_loading", False)
+            inp._history_loading = True
+            try:
+                inp.value = new_value
+            finally:
+                inp._history_loading = prev_loading
             inp.cursor_position = len(inp.value)
         except Exception:
             _log.debug("SkillPickerOverlay._insert_selected_fragment failed", exc_info=True)

@@ -805,7 +805,14 @@ class HermesApp(App):
                 return False
             results = self.query(SkillPickerOverlay)
             if len(results):
-                results.first().set_filter(seed_filter)
+                picker = results.first()
+                # CMO5-8: re-capture focus_caller on every reuse invocation so Esc
+                # restore doesn't point at a stale widget from the previous open.
+                try:
+                    picker._capture_focus_caller()
+                except Exception:
+                    logger.debug("_open_skill_picker: _capture_focus_caller failed on reuse", exc_info=True)
+                picker.set_filter(seed_filter)
                 return True
             self.mount(SkillPickerOverlay(seed_filter=seed_filter, trigger_source=trigger_source))
             return True

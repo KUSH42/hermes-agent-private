@@ -42,6 +42,7 @@ from hermes_cli.tui.drawbraille_overlay import (
 )
 from hermes_cli.tui.anim_engines import AnimParams
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
+from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
 
 
 # ── Panel field descriptor ────────────────────────────────────────────────────
@@ -148,7 +149,7 @@ def _fields_to_dict(fields: list[_PanelField]) -> dict:
 
 # ── AnimConfigPanel ───────────────────────────────────────────────────────────
 
-class AnimConfigPanel(ModalOverlayMixin, Widget):
+class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
     """Non-modal config overlay for the drawbraille animation.
 
     Pre-mounted in app compose. Toggled via ``--visible`` class.
@@ -209,14 +210,18 @@ class AnimConfigPanel(ModalOverlayMixin, Widget):
 
     def show(self) -> None:
         """Show the panel and refresh fields from current config."""
+        # CMO5-1: capture focus caller BEFORE pushing modal so Esc-restore works.
+        # CMO5-2: stash live draft before any potential inp.value write.
+        self._capture_focus_caller()
+        self._stash_draft_before_inject()
         self._build_fields()
         self._refresh_body()
         self.add_class("--visible")
-        self.focus()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             pass
+        self.focus()
 
     def _build_fields(self, cfg: DrawbrailleOverlayCfg | None = None) -> None:
         import hermes_cli.tui.drawbraille_overlay as _dbo
@@ -665,7 +670,7 @@ class _GalleryPreview(Widget):
 
 # ── AnimGalleryOverlay ────────────────────────────────────────────────────────
 
-class AnimGalleryOverlay(ModalOverlayMixin, Widget):
+class AnimGalleryOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
     """Non-modal gallery overlay for browsing and selecting animation engines (B2)."""
 
     DEFAULT_CSS = """
@@ -711,15 +716,19 @@ class AnimGalleryOverlay(ModalOverlayMixin, Widget):
 
     def show(self) -> None:
         """Show the gallery and focus it."""
+        # CMO5-1: capture focus caller BEFORE pushing modal so Esc-restore works.
+        # CMO5-2: stash live draft before any potential inp.value write.
+        self._capture_focus_caller()
+        self._stash_draft_before_inject()
         self._focus_idx = 0
         self.add_class("--visible")
         self._refresh_list()
         self._update_preview()
-        self.focus()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             pass
+        self.focus()
 
     def compose(self) -> "ComposeResult":
         with Vertical():

@@ -421,7 +421,21 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
 
-        self._render_current()
+        # CMO5-10: wrap _render_current so a render exception leaves overlay in a
+        # clean state (not visible-but-broken). On failure: teardown + pop modal.
+        try:
+            self._render_current()
+        except Exception:
+            _log.exception("InterruptOverlay._activate: _render_current raised — tearing down")
+            try:
+                self._teardown_current(resolve=False, value=None)
+            except Exception:  # il-ex-1-exempt: teardown is best-effort after render failure
+                _log.debug("InterruptOverlay._activate: _teardown_current after render failure also raised", exc_info=True)
+            try:
+                self.app.pop_modal(self)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: pop_modal best-effort on failure path
+                pass
+            return
 
         # Grab focus so the user can immediately act on the prompt, even if
         # another overlay (AnimConfigPanel, workspace, etc.) previously held

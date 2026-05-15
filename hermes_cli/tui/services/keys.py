@@ -31,11 +31,15 @@ def _is_known_slash_command(
     Returns (is_valid, error_message_or_None).
     Reads from inp._slash_commands and inp._slash_subcommands so the
     submit gate stays in sync with the completion overlay.
+
+    CMO5-3: all lookups normalised via _normalize_slash_key so the case
+    policy matches the registry (which is also normalised on write).
     """
+    from hermes_cli.tui.input._history import _normalize_slash_key
     parts = text.split()
     if not parts:
         return False, None
-    cmd = parts[0].lower()  # already includes leading slash, e.g. "/skills"
+    cmd = _normalize_slash_key(parts[0])  # CMO5-3: normalise via single helper
     known = getattr(inp, "_slash_commands", [])
     if cmd not in known:
         return False, f"Unknown command: {cmd}"
@@ -44,7 +48,7 @@ def _is_known_slash_command(
         # No subcommand registry entry — free-form args allowed.
         return True, None
     if len(parts) > 1:
-        first_sub = parts[1].lower()
+        first_sub = _normalize_slash_key(parts[1])  # CMO5-3: normalise subcommand too
         if first_sub not in subs:
             return False, f"Unknown subcommand: {first_sub}"
     return True, None
@@ -590,19 +594,12 @@ class KeyDispatchService(AppService):
         except Exception:
             _log.debug("dispatch_input_submitted: postamble flush failed", exc_info=True)
 
-        # Unconditionally clear ASSIST state on every submit path (CC-12).
-        try:
-            from hermes_cli.tui.input.widget import HermesInput as _HI
-            from hermes_cli.tui.input._assist import AssistKind
-            _inp = self.app.query_one(_HI)
-            _inp._resolve_assist(AssistKind.NONE)
-        except NoMatches:  # il-ex-1-exempt: swallow
-            pass
-
         from hermes_cli.tui.widgets import ThinkingWidget
         text = event.value
 
         # --- bash passthrough: "!cmd" prefix ---
+        # CMO5-5: bash early-return must happen BEFORE ASSIST-clear so that
+        # bash-mode text is never mishandled as a slash command teardown.
         if isinstance(text, str) and text.lstrip().startswith("!"):
             if self.app.agent_running:
                 self.app._flash_hint("Agent running — finish or interrupt first", 2.5)
@@ -616,6 +613,16 @@ class KeyDispatchService(AppService):
                 return
             self.app._svc_bash.run(cmd)
             return
+
+        # Unconditionally clear ASSIST state on every submit path (CC-12).
+        # CMO5-5: placed AFTER bash early-return so bash-mode bypass is clean.
+        try:
+            from hermes_cli.tui.input.widget import HermesInput as _HI
+            from hermes_cli.tui.input._assist import AssistKind
+            _inp = self.app.query_one(_HI)
+            _inp._resolve_assist(AssistKind.NONE)
+        except NoMatches:  # il-ex-1-exempt: swallow
+            pass
 
         if isinstance(text, str) and self.app._svc_commands.handle_tui_command(text):
             return

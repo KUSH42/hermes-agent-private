@@ -99,5 +99,8 @@ class MinSizeBackdrop(ModalOverlayMixin, Widget):
     def dismiss_overlay(self) -> None:
         pass  # removal controlled by _evaluate_min_size_overlay, not Esc
 
+    def action_dismiss_modal(self) -> None:  # CMO5-15: make backdrop non-dismissable via Esc
+        pass  # consume and ignore — user must resize the terminal
+
     def update_size(self, w: int, h: int) -> None:
         self._box.update_size(w, h)

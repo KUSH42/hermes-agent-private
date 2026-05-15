@@ -40,6 +40,7 @@ from hermes_cli.tui.overlays._legacy import (
     _cfg_set_nested,
 )
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
+from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
 
 if TYPE_CHECKING:
     pass
@@ -66,7 +67,7 @@ _VERBOSE_CHOICES: list[tuple[str, str]] = [
 ]
 
 
-class ConfigOverlay(ModalOverlayMixin, Widget):
+class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
     """Tabbed config overlay replacing 5 standalone picker overlays."""
 
     can_focus = True
@@ -135,7 +136,7 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         self._skin_names: list[str] = []
         self._syntax_schemes: list[str] = []
         self._last_cli: object = None  # stored for tab-switch refresh
-        self._draft_before_inject: str | None = None  # CMO3-14: externalized stash for inject commands
+        # _draft_before_inject is provided by _DraftStashMixin (CMO5-2: extracted)
 
     def compose(self) -> ComposeResult:
         yield Static("", id="co-tab-bar")
@@ -823,15 +824,6 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
 
     # ── Confirm handlers ──────────────────────────────────────────────────
 
-    def _stash_draft_before_inject(self, inp: object) -> None:
-        """CMO3-14: externalize live draft before injecting a /command."""
-        history_idx = getattr(inp, "_history_idx", None)
-        text = getattr(inp, "text", None)
-        if history_idx == -1 and text is not None:
-            self._draft_before_inject = text
-        else:
-            self._draft_before_inject = None
-
     def _confirm_model(self, value: str) -> None:
         cfg = _cfg_read_raw_config()
         config_provider = cfg.get("model", {}).get("provider", "openrouter") or "openrouter"
@@ -845,14 +837,10 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         try:
             from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one(HermesInput)
-            self._stash_draft_before_inject(inp)  # CMO3-14: externalize draft before injection
+            self._stash_draft_before_inject()  # CMO5-2: via _DraftStashMixin
             inp.value = f"/model {cmd_args}"
             inp.action_submit()
-            # CMO3-14: action_submit clears the input. Restore the draft as the
-            # post-submit live text.
-            if self._draft_before_inject:
-                inp.load_text(self._draft_before_inject)
-            self._draft_before_inject = None
+            self._restore_draft_after_dismiss()  # CMO5-2: via _DraftStashMixin
         except Exception:
             _log.warning("Failed to apply model selection %r (provider=%r)", value, browsed, exc_info=True)
         label = f"{browsed}:{value}" if provider_changed else value
@@ -941,14 +929,10 @@ class ConfigOverlay(ModalOverlayMixin, Widget):
         try:
             from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one(HermesInput)
-            self._stash_draft_before_inject(inp)  # CMO3-14: externalize draft before injection
+            self._stash_draft_before_inject()  # CMO5-2: via _DraftStashMixin
             inp.value = f"/reasoning {level}"
             inp.action_submit()
-            # CMO3-14: action_submit clears the input. Restore the draft as the
-            # post-submit live text.
-            if self._draft_before_inject:
-                inp.load_text(self._draft_before_inject)
-            self._draft_before_inject = None
+            self._restore_draft_after_dismiss()  # CMO5-2: via _DraftStashMixin
         except Exception:
             _log.warning("_inject_reasoning_command: command injection failed for %r", level, exc_info=True)
         self.dismiss_overlay()

@@ -33,15 +33,15 @@ class _PathCompletionMixin:
     _current_trigger: Any
     _raw_candidates: list
     _path_debounce_timer: Any
-    _path_search_token: int = 0  # monotonic; incremented at each debounce-schedule
-    _current_batch_key: str = ""  # token-prefixed key of the last dispatched search
-    _current_search_cwd: "Path | None" = None  # cwd pinned at debounce-schedule time
+    _path_search_token: int  # monotonic; per-instance init in HermesInput.__init__  # CMO5-12
+    _current_batch_key: str  # token-prefixed key of the last dispatched search  # CMO5-12
+    _current_search_cwd: "Path | None"  # cwd pinned at debounce-schedule time  # CMO5-12
     # COMP-AUDIT-M2/M3: state variable tracking whether current overlay is commands-only
     # (True → Up dismisses; False → Up navigates the list).
-    _overlay_commands_only: bool = False
+    _overlay_commands_only: bool  # per-instance init in HermesInput.__init__  # CMO5-12
     # COMP-AUDIT-M9: True between _show_path_completions() and first batch arrival;
     # defers assist=OVERLAY transition to avoid routing Up to empty list.
-    _path_overlay_pending: bool = False
+    _path_overlay_pending: bool  # per-instance init in HermesInput.__init__  # CMO5-12
 
     # --- Overlay visibility helpers ---
 
@@ -57,6 +57,10 @@ class _PathCompletionMixin:
         # slash_only=True  → slash/skill completions; Up dismisses rather than navigates.
         # slash_only=False → path/subcommand completions; Up navigates the list.
         self._overlay_commands_only = slash_only  # type: ignore[attr-defined]
+        # CMO5-16: cancel pending path batch when switching to slash-only mode so
+        # stale path results don't race with the incoming slash completions.
+        if slash_only and hasattr(self, "_path_search_token"):
+            self._path_search_token += 1  # type: ignore[attr-defined]
         try:
             overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
         except NoMatches:  # il-ex-1-exempt: swallow

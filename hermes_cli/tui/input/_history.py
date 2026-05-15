@@ -11,6 +11,11 @@ from ._constants import _HISTORY_FILE, _MAX_HISTORY
 _log = logging.getLogger(__name__)
 
 
+def _normalize_slash_key(s: str) -> str:
+    """CMO5-3: single canonical form for slash-command identity checks (lowercase + strip)."""
+    return s.strip().lower()
+
+
 def _serialize_history_entries(entries: list[str]) -> str:
     """Serialize history entries in prompt_toolkit FileHistory wire format."""
     blocks: list[str] = []
@@ -173,8 +178,12 @@ class _HistoryMixin:
             pass
 
     def set_slash_commands(self, commands: list[str]) -> None:
-        """Set the available slash commands for autocomplete."""
-        self._slash_commands = sorted(commands)
+        """Set the available slash commands for autocomplete.
+
+        CMO5-3: normalise all keys to lowercase so registry is always
+        case-consistent with _is_known_slash_command comparison.
+        """
+        self._slash_commands = sorted(_normalize_slash_key(c) for c in commands)
 
     def set_skills(self, candidates: "list") -> None:
         """Set the available skill candidates (for picker + KNOWN_SKILLS).
@@ -193,7 +202,11 @@ class _HistoryMixin:
         self._slash_keybind_hints: dict[str, str] = hints
 
     def set_slash_subcommands(self, subcommands: dict[str, list[str]]) -> None:
-        self._slash_subcommands: dict[str, list[str]] = subcommands
+        # CMO5-3/CMO5-6: normalise keys so _is_known_slash_command lookups are case-consistent
+        self._slash_subcommands: dict[str, list[str]] = {
+            _normalize_slash_key(k): [_normalize_slash_key(v) for v in vals]
+            for k, vals in subcommands.items()
+        }
 
     def set_slash_subcommand_descriptions(
         self, descriptions: dict[str, dict[str, str]],
@@ -369,7 +382,8 @@ class _HistoryMixin:
         from hermes_cli.tui.path_search import SlashCandidate
         subcommands = getattr(self, "_slash_subcommands", {})
         descs_by_cmd = getattr(self, "_slash_subcommand_descriptions", {})
-        key = f"/{command}"
+        # CMO5-3/CMO5-6: normalise lookup key so case policy is consistent
+        key = _normalize_slash_key(f"/{command}")
         options = subcommands.get(key, [])
         if not options:
             # CMO3-17: prefer _resolve_assist; fall back to test shim for unit fakes.
@@ -380,7 +394,9 @@ class _HistoryMixin:
                 _apply_assist_for_tests(self, AssistKind.NONE)
             return
         if fragment:
-            options = [o for o in options if o.lower().startswith(fragment.lower())]
+            # CMO5-6: options already normalised at write time; compare normalised fragment
+            norm_frag = _normalize_slash_key(fragment)
+            options = [o for o in options if o.startswith(norm_frag)]
         sub_descs = descs_by_cmd.get(key, {})
         candidates = [
             SlashCandidate(
