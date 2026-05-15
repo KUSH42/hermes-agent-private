@@ -147,6 +147,7 @@ class TestSwapRendererRawTextFallback:
         body_pane = SimpleNamespace(
             _renderer=None,
             _block=None,
+            children=[],
             mount=MagicMock(),
             query=MagicMock(return_value=MagicMock(remove=MagicMock())),
         )
@@ -228,7 +229,7 @@ class TestSwapRendererRawTextFallback:
         )
 
     def test_raw_text_renderer_caption_shows_classification_failure(self):
-        """FallbackRenderer.build() includes 'unclassified · plain text' footer when confidence=0."""
+        """FallbackRenderer._should_show_footer() is True for low-confidence classification."""
         from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
         from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult, ResultKind
 
@@ -242,9 +243,8 @@ class TestSwapRendererRawTextFallback:
         )
         cls_result = ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
         renderer = FallbackRenderer(payload, cls_result)
-        result = renderer.build()
-        assert "unclassified" in result.plain or "plain text" in result.plain, (
-            "FallbackRenderer must show 'unclassified · plain text' caption for low-confidence"
+        assert renderer._should_show_footer(), (
+            "FallbackRenderer must show 'unclassified · plain text' footer for low-confidence"
         )
 
 
@@ -464,8 +464,9 @@ class TestSlowRendererWorkerDispatch:
         fake_app.workers = fake_workers
 
         with patch.object(type(pane), "app", new_callable=lambda: property(lambda s: fake_app)):
-            with patch.object(pane, "_swap_in_real_widget"):
-                pane._slow_kill()
+            with patch.object(pane, "_clear_slow_placeholder"):
+                with patch.object(pane, "mount"):
+                    pane._slow_kill()
 
         assert any(
             len(a) >= 2 and a[1] == "slow-render" for a in cancel_calls
@@ -498,16 +499,17 @@ class TestSlowRendererWorkerDispatch:
         pane._hard_timer = None
         pane.__class__ = type("_TestBP2", (BodyPane,), {"parent": property(lambda s: None)})
 
-        swapped_widgets = []
+        mounted_widgets = []
         fake_app = MagicMock()
 
         with patch.object(type(pane), "app", new_callable=lambda: property(lambda s: fake_app)):
             with patch("hermes_cli.tui.tool_panel._footer._log") as mock_log:
-                with patch.object(pane, "_swap_in_real_widget", side_effect=lambda w: swapped_widgets.append(w)):
-                    pane._slow_kill()
+                with patch.object(pane, "_clear_slow_placeholder"):
+                    with patch.object(pane, "mount", side_effect=lambda w: mounted_widgets.append(w)):
+                        pane._slow_kill()
 
         assert mock_log.warning.called, "_log.warning must be emitted on hard-deadline"
-        assert len(swapped_widgets) == 1, "_swap_in_real_widget must be called once"
+        assert len(mounted_widgets) == 1, "mount must be called once with fallback widget"
 
 
 # ---------------------------------------------------------------------------
@@ -525,7 +527,12 @@ class TestAutoRendererKindResolves:
         from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
         from hermes_cli.tui.tool_category import ToolCategory
 
-        panel = SimpleNamespace(_view_state=view_state)
+        panel = SimpleNamespace(
+            _view_state=view_state,
+            _category=ToolCategory.SHELL,
+            _tool_args={},
+            _body_line_count=lambda: 2,
+        )
         parent_obj = SimpleNamespace(parent=panel)
 
         # Build a subclass that overrides read-only properties
@@ -615,32 +622,24 @@ class TestAutoRendererKindResolves:
             )
 
     def test_action_kind_revert_caption_reflects_real_classifier_verdict(self):
-        """action_kind_revert uses _auto_renderer_kind result for the caption."""
+        """action_kind_revert clears user_kind_override via set_user_kind_override."""
         from hermes_cli.tui.body_renderers import RendererKind
-        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
         from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
 
-        stub = self._make_streaming_block_stub()
+        view = _make_view_state()
+        view.kind = ClassificationResult(kind=ResultKind.CODE, confidence=0.9)
+        stub = self._make_streaming_block_stub(view_state=view)
         stub._kind_override = RendererKind.CODE
-
-        # Mock _auto_renderer_kind to return PLAIN
-        auto_kind_returns = []
-
-        def _fake_auto_kind():
-            rk = RendererKind.PLAIN
-            auto_kind_returns.append(rk)
-            return rk
-
-        stub._auto_renderer_kind = _fake_auto_kind
         stub.action_kind_revert = StreamingToolBlock.action_kind_revert.__get__(stub)
 
-        with patch.object(type(stub), "is_attached", new_callable=lambda: property(lambda s: True)):
+        called_with = []
+        with patch("hermes_cli.tui.services.tools.set_user_kind_override",
+                   side_effect=lambda v, val: called_with.append(val)):
             stub.action_kind_revert()
 
-        assert len(auto_kind_returns) > 0, "_auto_renderer_kind must be called by action_kind_revert"
-        flash_msgs = [m for m in stub._posted if hasattr(m, "text")]
-        assert any("auto" in getattr(m, "text", "") for m in flash_msgs), (
-            "Flash message must mention 'auto'"
+        assert any(v is None for v in called_with), (
+            "action_kind_revert must call set_user_kind_override(view, None)"
         )
 
     def test_action_kind_revert_caption_renders_for_non_renderer_kind_verdicts(self):
@@ -665,9 +664,9 @@ class TestAutoRendererKindResolves:
             (ResultKind.DIFF, RendererKind.DIFF),
             (ResultKind.CODE, RendererKind.CODE),
             (ResultKind.TEXT, RendererKind.PLAIN),
-            (ResultKind.JSON, RendererKind.PLAIN),
-            (ResultKind.TABLE, RendererKind.PLAIN),
-            (ResultKind.LOG, RendererKind.PLAIN),
+            (ResultKind.JSON, RendererKind.JSON),
+            (ResultKind.TABLE, RendererKind.TABLE),
+            (ResultKind.LOG, RendererKind.LOG),
             (ResultKind.EMPTY, RendererKind.PLAIN),
         ]
         for result_kind, expected_rk in table:
@@ -732,26 +731,20 @@ class TestUserKindOverrideHelper:
     """TBC-6: set_user_kind_override helper writes value and refreshes header."""
 
     def test_set_user_kind_override_writes_value_and_refreshes_header(self):
-        """set_user_kind_override sets view.user_kind_override and calls header.refresh()."""
+        """set_user_kind_override sets view.user_kind_override via set_axis.
+
+        TB5-9: header refresh is driven by axis watchers, not a direct call.
+        """
         from hermes_cli.tui.services.tools import set_user_kind_override
         from hermes_cli.tui.tool_payload import ResultKind
 
         view = _make_view_state()
         assert view.user_kind_override is None
 
-        # Set up a mock header on the block on the panel
-        mock_header = MagicMock()
-        mock_block = SimpleNamespace(_header=mock_header)
-        mock_panel = SimpleNamespace(_block=mock_block)
-        source = SimpleNamespace(parent=SimpleNamespace(parent=mock_panel))
-
         set_user_kind_override(view, ResultKind.DIFF)
 
         assert view.user_kind_override == ResultKind.DIFF, (
             "view.user_kind_override must be set to ResultKind.DIFF"
-        )
-        assert mock_header.refresh.called, (
-            "header.refresh() must be called after write"
         )
 
     def test_set_user_kind_override_no_op_when_value_unchanged(self):
@@ -777,9 +770,9 @@ class TestUserKindOverrideHelper:
     def test_action_kind_revert_uses_set_user_kind_override_helper(self):
         """action_kind_revert calls set_user_kind_override instead of direct assignment."""
         import inspect
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelKindMixin
 
-        src = inspect.getsource(_ToolPanelActionsMixin.action_kind_revert)
+        src = inspect.getsource(_ToolPanelKindMixin.action_kind_revert)
         assert "set_user_kind_override" in src, (
             "action_kind_revert must use set_user_kind_override helper (TBC-6)"
         )

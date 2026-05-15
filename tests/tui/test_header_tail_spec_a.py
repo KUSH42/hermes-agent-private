@@ -42,6 +42,7 @@ def _bare_header(**kwargs):
         _running_icon_color="#82aaff", _remediation_hint=None,
         _pulse_t=0.0, _pulse_tick=0, _pulse_paused=False,
         _streaming_phase=False,
+        _stall_level=None,
     )
     if "_density_tier" not in defaults:
         from hermes_cli.tui.tool_panel.density import DensityTier
@@ -241,20 +242,19 @@ class TestGrammarSeparator:
     def test_separator_not_doubled(self):
         """Two tail segments (hero + duration) produce exactly 1 separator ' · '.
 
-        exit_code=0 is suppressed when _primary_hero is set (A-5 guard at
-        ``if not self._primary_hero``), so only hero and duration appear in
-        tail_segments, joined by a single ' · '.
+        TBV-4 removed the primary_hero guard: ✓ ok is always emitted for
+        exit_code=0. With hero + ok + duration, there are 2 separators.
         """
         h = _bare_header(
             _tool_name="read_file",
             _primary_hero="Read 10 lines",
             _duration="1.2s",
             _is_complete=True,
-            _exit_code=0,  # suppressed because hero is present
+            _exit_code=0,
         )
         text = _plain(h, width=200)
-        # hero + duration = 2 segments → exactly 1 separator
-        assert text.count(" · ") == 1, f"Expected 1 separator in {text!r}"
+        # hero + ok + duration = 3 segments → exactly 2 separators
+        assert text.count(" · ") == 2, f"Expected 2 separators in {text!r}"
 
 
 # ---------------------------------------------------------------------------
@@ -360,7 +360,7 @@ class TestAlwaysVisibleExit:
         assert "exit 2" in text
 
     def test_exit_ok_suppressed_when_hero(self):
-        """exit_code=0 with non-empty hero → no 'ok' segment (avoids redundancy)."""
+        """TBV-4: exit_code=0 always shows ✓ ok, even when a hero is present."""
         panel = self._make_expanded_panel()
         h = _bare_header(
             _tool_name="read_file",
@@ -370,13 +370,10 @@ class TestAlwaysVisibleExit:
             _panel=panel,
         )
         text = _plain(h, width=120)
-        # 'ok' segment should be suppressed; hero "Read 120 lines" is there instead
         assert "Read 120 lines" in text
-        # "ok" should not appear as a standalone chip
-        # (it may appear inside "Read 120 lines" if substring, but not as separate "  ok")
         import re
-        assert not re.search(r"\bok\b", text.replace("Read 120 lines", "")), (
-            f"Standalone 'ok' should not appear when hero is present: {text!r}"
+        assert re.search(r"\bok\b", text.replace("Read 120 lines", "")), (
+            f"✓ ok must always appear for exit_code=0 (TBV-4): {text!r}"
         )
 
 
