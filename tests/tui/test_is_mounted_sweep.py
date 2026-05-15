@@ -369,3 +369,11 @@ class TestILGUARD1Discovery:
             "ILGUARD-1 auto-discovery: timer callbacks lacking is_mounted guard or registry entry:\n"
             + "\n".join(failures)
         )
+
+    def test_ilguard1_discovery_includes_call_later(self) -> None:
+        """HYG5-4: auto-discovery must recognise call_later(self.method) callbacks."""
+        from tests.tui._gate_scope import _has_timer_callbacks
+        import ast
+        src = "class W:\n    def f(self):\n        self.call_later(self._on_deferred)\n"
+        tree = ast.parse(src)
+        assert _has_timer_callbacks(tree)

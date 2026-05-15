@@ -571,6 +571,7 @@ class OmissionBar(TooltipMixin, Widget):
         """Return the canonical label for the reset ([reset]) button."""
         return "[reset]"
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         """G1: hide advanced buttons initially."""
         self._set_advanced_visible(False)

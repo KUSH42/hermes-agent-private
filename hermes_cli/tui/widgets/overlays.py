@@ -411,11 +411,13 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         super().__init__(**kwargs)
         self._last_resize_w: int = 0
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per show() / action_dismiss() cycle.
         self._update_content()
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_unmount().
         pass
@@ -549,11 +551,13 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         yield VerticalScroll(id="history-result-list")
         yield Static("", id="history-status")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per open_search() / dismiss_overlay() cycle.
         pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
         # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.

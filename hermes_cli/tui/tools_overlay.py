@@ -8,6 +8,7 @@ browse mode.  Snapshot is frozen at construction; no live-reactive updates.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import logging
 import time
@@ -411,11 +412,12 @@ ToolsScreen > #prefix-legend.--hidden {
         self.app.pop_screen()
 
     async def on_mount(self) -> None:
-        # TB3-18: defensive super() call — ModalOverlayMixin.on_mount is sync, but
-        # guard against future async promotion to avoid a dropped coroutine.
-        result = super().on_mount()  # ModalOverlayMixin: capture caller, push_modal, add --modal
-        if asyncio.iscoroutine(result):
-            await result
+        # HYG5-1: getattr guard + inspect.isawaitable so any MRO ancestor async promotion is handled.
+        sup = getattr(super(), "on_mount", None)
+        if sup is not None:
+            result = sup()
+            if inspect.isawaitable(result):
+                await result
         self._term_w = self.app.size.width
         if self._term_w < 60:
             self.app._flash_hint("⚠  terminal too narrow for /tools overlay", 2.0)

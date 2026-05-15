@@ -74,6 +74,7 @@ class CodeBlockFooter(Widget):
         yield self._sep
         yield self._toggle
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # RX1 Phase B: register code-footer channel with FeedbackService
         try:
@@ -86,6 +87,7 @@ class CodeBlockFooter(Widget):
             # feedback channel registration failed; copy flash still works via fallback
             pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # RX1 Phase B: deregister code-footer channel
         try:

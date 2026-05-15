@@ -289,6 +289,7 @@ class VirtualSearchList(Widget, can_focus=True):
         yield _StickyGroupHeader(id="sticky-group-header")
         yield _SearchFooter(id="search-footer")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         from rich.text import Text
         self._viewport_height = self.size.height

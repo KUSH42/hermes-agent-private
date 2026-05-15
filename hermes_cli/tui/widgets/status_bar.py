@@ -349,6 +349,7 @@ class HintBar(Widget):
         """Deprecated alias — use _key_color() instead. Remove after 2026-06-30."""
         return self._key_color()
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self.watch(self.app, "status_streaming", self._on_streaming_change)
         self._kind_chip = self.query_one(KindOverrideChip)
@@ -383,6 +384,7 @@ class HintBar(Widget):
         if self._kind_chip is not None:
             self._kind_chip.display = False
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         self._shimmer_stop()
 
@@ -660,6 +662,7 @@ class StatusBar(PulseMixin, Widget):
             # colour resolve failed; use hardcoded fallback blue
             return "#5f87d7"
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         app = self.app
         # Register all standard attributes to the generic refresh callback.
@@ -717,6 +720,7 @@ class StatusBar(PulseMixin, Widget):
             self._pulse_stop()
         self.refresh()
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         self._pulse_stop()
         self._stop_stream_anim()

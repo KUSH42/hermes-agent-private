@@ -241,12 +241,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
     def on_unmount(self) -> None:
         OUTPUT_PANEL_WIDTH_READY.clear()
-        try:
-            if getattr(self, "_width_fallback_timer", None) is not None:
-                self._width_fallback_timer.stop()
-        except Exception:
-            _log.debug("OutputPanel: width fallback timer stop on unmount failed", exc_info=True)
-        self._width_fallback_timer = None
+        self._width_fallback_timer = None  # HYG5-12: ManagedTimerMixin.on_unmount stops it via _stop_all_managed
         super().on_unmount()  # ManagedTimerMixin._stop_all_managed -> chain
 
     def _force_width_ready_fallback(self) -> None:

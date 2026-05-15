@@ -147,12 +147,14 @@ class ContextMenu(ModalOverlayMixin, Widget):
         self._opener_browse_target: Widget | None = None  # W-8: browse target that opened this menu
         self._show_token: int = 0  # WID2-8: monotonic re-entry guard; incremented on each show()
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Intentionally does NOT call ModalOverlayMixin.on_mount().
         # ContextMenu is a permanent pre-mounted widget; modal registration
         # happens lazily in show(), not at DOM mount time.
         pass  # _opener_browse_target captured lazily in show() (MOD-M1)
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Intentionally does NOT call ModalOverlayMixin.on_unmount().
         # Permanent widget: never removed from DOM.

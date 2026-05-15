@@ -108,6 +108,7 @@ class PathSearchProvider(Widget):
         """Start a new walk; cancels any prior ``"path-search"`` worker."""
         self._walk(query, root, match_query or query, insert_prefix, ignore)
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         self.workers.cancel_group(self, "path-search")
 

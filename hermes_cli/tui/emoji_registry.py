@@ -346,6 +346,7 @@ def _build_animated_emoji_widget() -> "type":
 
         # il-w1: empty-list assignments are non-raising; GIF decode failure logged at line 310
         @work(thread=True)
+        # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
         def on_mount(self) -> None:
             frames: list[Any] = []
             delays: list[float] = []

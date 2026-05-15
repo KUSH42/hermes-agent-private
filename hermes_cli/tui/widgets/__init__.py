@@ -69,9 +69,7 @@ from ._events import (  # noqa: F401
 
 # HYG4-17: clear_hint_cache moved to _LAZY_MAP so status_bar isn't eagerly loaded.
 # (Previously: from .status_bar import clear_hint_cache  # noqa: F401)
-
-# perf.measure is cheap and used by multiple modules
-from hermes_cli.tui.perf import measure  # noqa: E402
+# HYG5-17: measure moved to _LAZY_MAP so perf isn't eagerly loaded.
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -175,8 +173,9 @@ _LAZY_MAP: dict[str, str] = {
     "TurnWarningBanner": "turn_warning_banner",
     # nameplate — public names only
     "AssistantNameplate": "nameplate",
-    # plan_panel_stub (ARC2-1)
-    "plan_panel_stub": "plan_panel_stub",
+    # plan_panel_stub (ARC2-1) — entry removed (HYG5-9); import directly from hermes_cli.tui.widgets.plan_panel_stub
+    # perf utilities — absolute module path (HYG5-17: no longer eagerly imported)
+    "measure": "hermes_cli.tui.perf",
 }
 
 
@@ -195,7 +194,11 @@ def __getattr__(name: str) -> Any:
     if submod is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     import importlib
-    mod = importlib.import_module(f"{__name__}.{submod}")
+    # HYG5-17: absolute module path when submod contains a dot (cross-package ref)
+    if "." in submod:
+        mod = importlib.import_module(submod)
+    else:
+        mod = importlib.import_module(f"{__name__}.{submod}")
     # For submodule re-exports (e.g. plan_panel_stub), return the module itself
     if submod == name:
         value = mod
@@ -246,6 +249,7 @@ __all__ = [
     "format_elapsed_short", "format_elapsed_compact",
     "boost_layout_caches",
     "clear_hint_cache",
+    "measure",
     # _events constants (re-export)
     "OUTPUT_PANEL_WIDTH_READY", "STARTUP_BANNER_READY", "STARTUP_TTE_SKIP",
     # overlay aliases — re-exported for test compat (HYG3-16 note: production code

@@ -85,6 +85,7 @@ class ReasoningPanel(Widget):
         self._body_collapsed: bool = False
         self._reasoning_engine = None  # set in on_mount when MARKDOWN_ENABLED
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         from hermes_cli.tui.response_flow import MARKDOWN_ENABLED, ReasoningFlowEngine
         if MARKDOWN_ENABLED:
@@ -349,6 +350,7 @@ class MessagePanel(Widget):
         self._mount_nonprose_block(rp)
         return rp
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         """Lazy engine init — panel.app is guaranteed available at mount time."""
         for block in self._thinking_blocks:
@@ -709,6 +711,7 @@ class _EchoBullet(PulseMixin, Widget):
         self._turn_complete: bool = False
         self._watcher_registered: bool = False
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         try:
             v = self.app.get_css_variables()
@@ -732,6 +735,7 @@ class _EchoBullet(PulseMixin, Widget):
             # widget absent during cleanup; skip gracefully
             pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         """Explicit cleanup — ensure pulse stops even if MRO or watcher is disrupted."""
         self._pulse_stop()

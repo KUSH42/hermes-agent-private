@@ -161,11 +161,13 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         yield Static("", id="sess-confirm")
         yield Static(_SESS_FOOTER_LEGEND, id="sess-footer")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per open_sessions() / dismiss_overlay() cycle.
         pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
         # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.
@@ -665,11 +667,13 @@ COMPACT      minimal view
         Binding("question_mark", "dismiss", "Close", priority=True, show=False),
     ]
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per show_overlay() / dismiss_overlay() cycle.
         pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
         # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.

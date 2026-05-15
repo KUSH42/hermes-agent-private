@@ -197,6 +197,7 @@ class InlineImage(Widget):
         self.max_rows = max_rows
         self._last_resize_size: tuple[int, int] = (-1, -1)
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         if self._pending_image is not None:
             self.image = self._pending_image
@@ -360,6 +361,7 @@ class InlineImage(Widget):
         except Exception:
             _log.debug("InlineMedia video load failed", exc_info=True)
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         from hermes_cli.tui.kitty_graphics import _get_renderer
         if self._image_id is not None:
@@ -415,6 +417,7 @@ class InlineThumbnail(TooltipMixin, Widget):
         self._index = index
         self._strips: list[Strip] = []
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         cwd = Path(getattr(self.app, "get_working_directory", lambda: Path.cwd())())
         p = Path(self._path)

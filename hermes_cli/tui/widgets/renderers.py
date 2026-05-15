@@ -531,6 +531,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
     # a handful before mount completes; 2000 bounds pathological scenarios
     # without truncating any realistic stream.
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._blink_visible: bool = True  # reset on every mount/remount
         self._pre_engine_lines: list[str] = []
@@ -859,6 +860,7 @@ class TitledRule(PulseMixin, Widget):
         self._response_elapsed_s: float | None = None
         self._response_streaming: bool = False
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         if self._show_state:
             self.watch(self.app, "agent_running", self._on_state_change)

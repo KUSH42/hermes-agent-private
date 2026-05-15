@@ -197,6 +197,7 @@ class BodyPane(Widget):
         else:
             self._renderer = None
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         if self._renderer_degraded:
             self.add_class("--body-degraded")
@@ -535,6 +536,7 @@ class FooterPane(Widget):
         # TB4-14: explicit streaming gate set/cleared by panel axis watcher.
         self._is_streaming: bool = False
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         if getattr(self, "_mounted_once", False):
             raise RuntimeError("FooterPane is not re-mountable; create a new instance")

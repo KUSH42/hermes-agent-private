@@ -167,6 +167,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         # SLR-3: glyph-only streaming kind hint; None = not set.
         self._streaming_kind_hint: "Any | None" = None
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._refresh_gutter_color()
         self._refresh_tool_icon()

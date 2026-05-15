@@ -45,6 +45,7 @@ class BrowseMinimap(Widget):
         self._viewport_rect_enabled: bool = True
         self._viewport_bg_cached: str = "#1e2030"  # bundled default panel-darken-1
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         try:
             self.app.register_skin_callback(self._on_skin_changed)

@@ -202,6 +202,7 @@ _AnimSurface {
         self._peak_rgb: tuple[int, int, int] = _hex_to_rgb(self._peak_hex)
         self._frame_tick: int = 0
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self.styles.background = self._background_hex
         self._init_engine()
@@ -474,6 +475,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         from rich.text import Text as RichText  # noqa: PLC0415
         return RichText("")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         """Pre-warm config cache during app startup (D-7)."""
         self._load_config()

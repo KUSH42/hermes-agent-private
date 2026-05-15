@@ -431,20 +431,34 @@ def test_no_private_names_in_all_exports():
 
 
 def test_underscore_shims_retire_date_in_future():
-    """HYG4-16: shim files with 'Retire when: YYYY-MM-DD' must not be past due."""
+    """HYG5-8 / HYG4-16: underscore shims with il-retired-shim header must have a future retire date."""
     import re
     import datetime
     from pathlib import Path
     TUI_ROOT = Path(__file__).parent.parent.parent / "hermes_cli" / "tui"
     shim_pattern = re.compile(r"Retire when:\s*(\d{4}-\d{2}-\d{2})")
+    retired_marker = re.compile(r"il-retired-shim")
     today = datetime.date.today()
     overdue = []
+    missing_date = []
     for shim in TUI_ROOT.glob("_*.py"):
         src = shim.read_text(encoding="utf-8")
-        m = shim_pattern.search(src)
-        if not m:
-            continue
-        retire = datetime.date.fromisoformat(m.group(1))
-        if retire < today:
-            overdue.append(f"{shim.name}: retire date {retire} has passed — retire it or extend the date")
-    assert not overdue, "\n".join(overdue)
+        # HYG5-8: if file declares itself a retired shim, it must have a retire date
+        header = "\n".join(src.splitlines()[:10])
+        if retired_marker.search(header):
+            m = shim_pattern.search(src)
+            if not m:
+                missing_date.append(f"{shim.name}: il-retired-shim header but no 'Retire when: YYYY-MM-DD' line")
+                continue
+            retire = datetime.date.fromisoformat(m.group(1))
+            if retire < today:
+                overdue.append(f"{shim.name}: retire date {retire} has passed — retire it or extend the date")
+        else:
+            # Existing HYG4-16 check: if no retired-shim marker, still check if there's a retire date
+            m = shim_pattern.search(src)
+            if m:
+                retire = datetime.date.fromisoformat(m.group(1))
+                if retire < today:
+                    overdue.append(f"{shim.name}: retire date {retire} has passed — retire it or extend the date")
+    failures = missing_date + overdue
+    assert not failures, "\n".join(failures)

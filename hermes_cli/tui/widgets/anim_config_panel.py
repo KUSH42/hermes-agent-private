@@ -275,6 +275,7 @@ class AnimConfigPanel(Widget):  # il-m1: non-modal floating panel, toggled via -
         with VerticalScroll():
             yield Static(self._build_text(), id="anim-config-body")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         pass
 
@@ -645,6 +646,7 @@ class _GalleryPreview(Widget):
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._engine = None
         self._preview_timer = self.set_interval(0.5, self._preview_tick)  # il-timer-exempt: stored in handle; stopped in on_unmount
@@ -707,6 +709,7 @@ class AnimGalleryOverlay(Widget):  # il-m1: non-modal floating panel, toggled vi
             yield Static("", id="gallery-list")
             yield _GalleryPreview(id="gallery-preview")
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._refresh_list()
         self._update_preview()

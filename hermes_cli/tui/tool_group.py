@@ -329,6 +329,7 @@ class CoalescedStallChip(Widget):
         self._original_panels = panels
         self._dead = dead
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         if self._dead:
             self.add_class("--dead")
@@ -730,6 +731,7 @@ class ToolGroup(Widget):
             )
         self._sweep_coalesce_run()
 
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         """THR2-8: stop the sweep timer if it hasn't fired yet."""
         if self._sweep_timer is not None:

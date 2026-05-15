@@ -129,3 +129,12 @@ class TooltipMixin:
         _next = getattr(super(), "on_unmount", None)
         if _next is not None:
             _next()
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        from textual.widget import Widget
+        mro = cls.__mro__
+        if Widget in mro and mro.index(TooltipMixin) > mro.index(Widget):
+            raise TypeError(
+                f"{cls.__name__}: TooltipMixin must appear before Widget in MRO"
+            )
