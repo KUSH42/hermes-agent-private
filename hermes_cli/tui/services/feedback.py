@@ -170,8 +170,13 @@ class _TimerCancelToken:
 
     def __init__(self, timer: Any) -> None:
         self._timer = timer
+        # SVC5-15: idempotency guard — second stop() is always a no-op
+        self._stopped: bool = False
 
     def stop(self) -> None:
+        if self._stopped:
+            return
+        self._stopped = True
         try:
             self._timer.stop()
         except Exception:  # il-ex-1-exempt: timer may already be expired/stopped — teardown swallow is correct

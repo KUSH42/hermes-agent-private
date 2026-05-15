@@ -794,7 +794,8 @@ class CommandsService(AppService):
             try:
                 updated = _db.set_title_if_unset(_sid, _title)
                 if updated:
-                    app.call_from_thread(setattr, app, "session_label", _title)
+                    from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                    _scft(app, setattr, app, "session_label", _title)
             except Exception:
                 _log.debug("try_auto_title: db.set_title_if_unset failed", exc_info=True)
 

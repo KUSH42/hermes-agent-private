@@ -55,8 +55,11 @@ class IOService(AppService):
         Imported from _AppIOMixin._consume_output.  The @work decorator lives on
         the App mixin adapter; this method contains the pure logic.
         """
-        from hermes_cli.tui.widgets import OutputPanel, ThinkingWidget
+        # SVC5-7: bail out early if app is unmounting or no longer mounted
         app = self.app
+        if getattr(app, "_unmounting", False) or not getattr(app, "is_mounted", True):
+            return
+        from hermes_cli.tui.widgets import OutputPanel, ThinkingWidget
         _first_chunk_in_turn: bool = True
         while True:
             try:
@@ -311,7 +314,8 @@ class IOService(AppService):
         """Play a TTE animation inline in TUI."""
         app = self.app
         if app._event_loop is not None and threading.current_thread() is not threading.main_thread():
-            app.call_from_thread(self.play_tte_main, effect_name, text, params, done_event)
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _scft(app, self.play_tte_main, effect_name, text, params, done_event)
             return True
         return self.play_tte_main(effect_name, text, params, done_event)
 
@@ -342,7 +346,8 @@ class IOService(AppService):
         """Stop any running inline TTE animation."""
         app = self.app
         if app._event_loop is not None and threading.current_thread() is not threading.main_thread():
-            app.call_from_thread(self.stop_tte_main)
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _scft(app, self.stop_tte_main)
             return
         self.stop_tte_main()
 

@@ -568,7 +568,9 @@ def cancel_all(app: "App") -> None:
     if killed:
         _log.info("cancel_all: SIGTERM'd %d child processes", killed)
     # SVC4-5: probe for stragglers and SIGKILL them.
-    time.sleep(0.3)
+    # SVC5-12: skip sleep when no PIDs were SIGTERM'd — no reap delay needed.
+    if killed:
+        time.sleep(0.3)
     survivors = []
     for pid in pids:
         try:

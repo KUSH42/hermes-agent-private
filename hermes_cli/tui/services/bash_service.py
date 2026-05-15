@@ -80,6 +80,8 @@ class BashService(AppService):
             except subprocess.TimeoutExpired:  # il-ex-1-exempt: escalate to SIGKILL after 2s timeout
                 pass
             os.killpg(pgid, signal.SIGKILL)
+            # SVC5-14: SIGKILL escalation always terminates — clear _running so new commands aren't refused
+            self._running = False
         except PermissionError:
             # SVC-L1: sandbox/capability blocked the kill; clear _running so new commands
             # aren't refused. The worker's own finally clears _proc/_running eventually.

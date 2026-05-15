@@ -101,6 +101,14 @@ class SessionsService(AppService):
 
     def teardown(self) -> None:
         """Stop notify listener on app exit. Called by AppService teardown loop."""
+        # SVC5-4: flush pending debounced SessionIndex writes before shutdown
+        try:
+            if self.app._session_mgr is not None:
+                idx = getattr(self.app._session_mgr, "index", None)
+                if idx is not None and hasattr(idx, "teardown"):
+                    idx.teardown()
+        except Exception:  # il-ex-1-exempt: best-effort teardown
+            _log.debug("SessionsService.teardown: index.teardown failed", exc_info=True)
         if self.app._notify_listener is not None:
             try:
                 self.app._notify_listener.stop()

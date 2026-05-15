@@ -591,6 +591,10 @@ class HermesApp(App):
         self._app_timers: "list[object]" = []
         # SVC3-4: unmount guard — set True in on_unmount; SessionIndex.write() checks this
         self._unmounting: bool = False
+        # ILSERVICE-1: service registry — all services registered here; teardown iterates this
+        self._service_registry: dict[str, Any] = {}
+        # SVC5-5: lock serialising all OSC 52 os.write calls
+        self._osc_lock: threading.Lock = threading.Lock()
         # Panel-ready gate: cli.py waits on this Event before starting chat() so
         # streaming only begins after the new MessagePanel and its engine are
         # mounted.  Eliminates the multi-line-chunk race where lines arrive on the
@@ -615,7 +619,8 @@ class HermesApp(App):
             FeedbackService,
             HintBarAdapter,
         )
-        self.feedback: FeedbackService = FeedbackService(AppScheduler(self))
+        # ILSERVICE-1: register_service is the sole assignment path for service-owning names
+        self.register_service("feedback", FeedbackService(AppScheduler(self)))
         self.feedback.register_channel(
             "hint-bar",
             HintBarAdapter(self),
@@ -634,17 +639,18 @@ class HermesApp(App):
             WatchersService, KeyDispatchService, BashService, MotionService,
         )
         from hermes_cli.tui.services.clipboard import TextualClipboardService
-        self._svc_theme      = ThemeService(self)
-        self._svc_spinner    = SpinnerService(self)
-        self._svc_io         = IOService(self)
-        self._svc_tools      = ToolRenderingService(self)
-        self._svc_browse     = BrowseService(self)
-        self._svc_sessions   = SessionsService(self)
-        self._svc_context    = ContextMenuService(self)
-        self._svc_commands   = CommandsService(self)
+        # ILSERVICE-1: all service-owning names go through register_service
+        self.register_service("_svc_theme",      ThemeService(self))
+        self.register_service("_svc_spinner",    SpinnerService(self))
+        self.register_service("_svc_io",         IOService(self))
+        self.register_service("_svc_tools",      ToolRenderingService(self))
+        self.register_service("_svc_browse",     BrowseService(self))
+        self.register_service("_svc_sessions",   SessionsService(self))
+        self.register_service("_svc_context",    ContextMenuService(self))
+        self.register_service("_svc_commands",   CommandsService(self))
         # ARC2-6: LifecycleService owns AgentLifecycleHooks + all lc_* implementations.
         # self.hooks is a shortcut to _svc_lifecycle.hooks for call sites throughout app.py.
-        self._svc_lifecycle  = LifecycleService(self)
+        self.register_service("_svc_lifecycle",  LifecycleService(self))
         self._svc_app_hooks  = self._svc_lifecycle  # backward-compat alias
         self.hooks           = self._svc_lifecycle.hooks
         # Public service aliases — callers use self.app.tools / .ctx / .theming / .io
@@ -653,12 +659,12 @@ class HermesApp(App):
         self.ctx     = self._svc_context
         self.theming = self._svc_theme
         self.io      = self._svc_io
-        self._svc_bash     = BashService(self)
-        self._svc_watchers = WatchersService(self)
-        self._svc_keys     = KeyDispatchService(self)
-        self._svc_motion   = MotionService(self)
+        self.register_service("_svc_bash",       BashService(self))
+        self.register_service("_svc_watchers",   WatchersService(self))
+        self.register_service("_svc_keys",       KeyDispatchService(self))
+        self.register_service("_svc_motion",     MotionService(self))
         self.motion        = self._svc_motion
-        self._svc_clipboard = TextualClipboardService(self)
+        self.register_service("_svc_clipboard",  TextualClipboardService(self))
 
         # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
         # never as a class attribute (class-level list would be shared across instances).
@@ -1146,22 +1152,9 @@ class HermesApp(App):
         from hermes_cli.tui.io_boundary import cancel_all
         cancel_all(self)
         self._theme_manager.stop_hot_reload()
-        # SVC-M1: invoke each registered service's teardown() so subclasses can
-        # cancel timers / join workers without each maintainer wiring a custom
-        # on_unmount hook on HermesApp.
-        for _svc_attr in (
-            "_svc_bash", "_svc_theme", "_svc_spinner", "_svc_io", "_svc_tools",
-            "_svc_browse", "_svc_sessions", "_svc_context", "_svc_commands",
-            "_svc_watchers", "_svc_keys", "_svc_motion", "_svc_clipboard",
-            "_svc_lifecycle",
-        ):
-            _svc = getattr(self, _svc_attr, None)
-            if _svc is None:
-                continue
-            try:
-                _svc.teardown()
-            except Exception:  # il-ex-1-exempt: best-effort teardown
-                logger.exception("AppService.teardown failed for %s", _svc_attr)
+        # ILSERVICE-1 / SVC-M1: invoke teardown/shutdown on every registered service.
+        # shutdown_services() iterates _service_registry — no hardcoded names.
+        self.shutdown_services()
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
                       "_sessions_poll_timer", "_git_poll_h", "_resize_timer",
                       "_metrics_h", "_status_error_timer"):
@@ -1310,6 +1303,78 @@ class HermesApp(App):
             "_active_media_count must only be mutated on the event loop thread"
         )
         self._active_media_count = max(0, self._active_media_count - 1)
+
+    # ILSERVICE-1: service registry
+
+    def register_service(self, name: str, instance: Any) -> None:
+        """Register *instance* under *name* in the service registry and set as attribute.
+
+        ILSERVICE-1: sole assignment path for all service-owning names.
+        """
+        self._service_registry[name] = instance
+        setattr(self, name, instance)
+
+    def shutdown_services(self) -> None:
+        """Iterate the service registry and call shutdown() or teardown() on each entry.
+
+        ILSERVICE-1: enumerates from registry; no hardcoded service names.
+        """
+        for name, svc in list(self._service_registry.items()):
+            try:
+                if hasattr(svc, "shutdown"):
+                    svc.shutdown()
+                elif hasattr(svc, "teardown"):
+                    svc.teardown()
+            except Exception:
+                logger.warning("service shutdown failed", extra={"name": name}, exc_info=True)
+            self._service_registry.pop(name, None)
+
+    # SVC5-5: serialised OSC 52 writer
+
+    def _write_osc(self, text: str) -> "Any":
+        """Write an OSC 52 clipboard-write sequence, serialised by _osc_lock.
+
+        Acquires _osc_lock so that this os.write call cannot race with other
+        direct os.write callers (e.g. Textual's WriterThread). Returns a CopyResult.
+        """
+        import base64 as _base64
+        import os as _os
+        import sys as _sys
+        import time as _osc_time
+        from hermes_cli.tui.osc52 import CopyResult, _MAX_RAW_BYTES, _TRUNCATE_WARN_INTERVAL_S
+        import hermes_cli.tui.osc52 as _osc52_mod
+        _pre_slice_bytes = len(text.encode("utf-8", errors="replace"))
+        truncated = _pre_slice_bytes > _MAX_RAW_BYTES
+        if len(text) > _MAX_RAW_BYTES:
+            text = text[:_MAX_RAW_BYTES]
+        input_bytes = text.encode("utf-8", errors="replace")
+        raw = input_bytes
+        if truncated:
+            now = _osc_time.time()
+            if now - _osc52_mod._last_truncate_warn_at >= _TRUNCATE_WARN_INTERVAL_S:
+                _osc52_mod._last_truncate_warn_at = now
+                logger.warning(
+                    "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",
+                    _pre_slice_bytes,
+                    _MAX_RAW_BYTES,
+                )
+            raw = input_bytes[:_MAX_RAW_BYTES].decode("utf-8", errors="ignore").encode("utf-8")
+        b64 = _base64.b64encode(raw).decode("ascii")
+        seq = f"\033]52;c;{b64}\a"
+        if _os.environ.get("TMUX"):
+            seq = f"\033Ptmux;\033{seq}\033\\"
+        with self._osc_lock:
+            try:
+                _os.write(_sys.stdout.fileno(), seq.encode("ascii"))
+                return CopyResult(
+                    success=True,
+                    bytes_written=len(raw),
+                    bytes_input=len(input_bytes),
+                    truncated=truncated,
+                )
+            except OSError:
+                logger.debug("OSC 52 write failed", exc_info=True)
+                return CopyResult(success=False, bytes_written=0, bytes_input=len(input_bytes), truncated=False)
 
     def _track_timer(self, delay: float, callback: object, *, name: "str | None" = None) -> object:
         """Schedule a timer AND register it for unmount sweep (SVC3-3).

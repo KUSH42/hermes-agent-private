@@ -45,6 +45,40 @@ class ClipboardService:
         from hermes_cli.clipboard import save_clipboard_image
         self._spawn(lambda: save_clipboard_image(dest), on_done, timeout)
 
+    def read_text(self, callback: Callable[[str], None], timeout: float = 8.0) -> None:
+        """Read OS clipboard text asynchronously and dispatch result to *callback*.
+
+        SVC5-1: runs pyperclip.paste() in a thread executor; dispatches via
+        safe_call_from_thread so the callback fires on the event-loop thread.
+        Subclasses override _dispatch_text to marshal to the correct thread.
+        """
+        import concurrent.futures as _cf
+        executor = _cf.ThreadPoolExecutor(max_workers=1)
+
+        def _worker() -> None:
+            text = ""
+            try:
+                import pyperclip
+                text = pyperclip.paste() or ""
+            except Exception:
+                _log.debug("ClipboardService.read_text: pyperclip.paste failed", exc_info=True)
+            finally:
+                executor.shutdown(wait=False)
+            self._dispatch_text(callback, text)
+
+        executor.submit(_worker)
+
+    def _dispatch_text(self, callback: Callable[[str], None], text: str) -> None:
+        """Dispatch *text* to *callback* on the event-loop thread.
+
+        Base implementation calls callback on the current (worker) thread.
+        TextualClipboardService overrides to marshal via safe_call_from_thread.
+        """
+        try:
+            callback(text)
+        except Exception:
+            _log.debug("ClipboardService._dispatch_text: callback failed", exc_info=True)
+
     def teardown(self) -> None:
         """SVC4-9 / SVC4-10: cancel in-flight probe/extract on service teardown."""
         self.cancel_in_flight()
@@ -117,6 +151,10 @@ class TextualClipboardService(ClipboardService):
     def _dispatch(self, on_done: Callable[[bool], None], result: bool) -> None:
         from hermes_cli.tui.services._thread_utils import safe_call_from_thread
         safe_call_from_thread(self._app, on_done, result)
+
+    def _dispatch_text(self, callback: Callable[[str], None], text: str) -> None:
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+        safe_call_from_thread(self._app, callback, text)
 
 
 class PromptToolkitClipboardService(ClipboardService):

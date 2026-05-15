@@ -36,9 +36,9 @@ class TimerHandle:
     def one_shot(
         cls, app: Any, delay: float, callback: Callable[[], None], *, name: str
     ) -> "TimerHandle":
-        assert threading.current_thread() is threading.main_thread(), (
-            "TimerHandle.one_shot must be called from the event loop thread"
-        )
+        # SVC5-13: explicit RuntimeError instead of bare assert for thread-discipline
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("TimerHandle.one_shot must be called from the event loop thread")
         holder: list[TimerHandle] = []
 
         def _wrapped() -> None:
@@ -58,9 +58,9 @@ class TimerHandle:
     def interval(
         cls, app: Any, interval: float, callback: Callable[[], None], *, name: str
     ) -> "TimerHandle":
-        assert threading.current_thread() is threading.main_thread(), (
-            "TimerHandle.interval must be called from the event loop thread"
-        )
+        # SVC5-13: explicit RuntimeError instead of bare assert for thread-discipline
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("TimerHandle.interval must be called from the event loop thread")
         timer = app.set_interval(interval, callback, name=name)  # il-timer-exempt: this IS the managed-timer abstraction
         handle = cls(app, timer, one_shot=False)
         app._app_timers.append(timer)
