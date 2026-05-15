@@ -519,7 +519,10 @@ class PulseMixin:
     def on_unmount(self) -> None:
         """Safety net: stop pulse on widget removal regardless of subclass cleanup."""
         self._pulse_stop()
-        super().on_unmount()  # ← chain to next in MRO (Widget)
+        # Textual Widget does not define on_unmount as a method; guard with getattr.
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
 
     def _pulse_step(self) -> None:
         """15Hz timer callback — must be plain def."""

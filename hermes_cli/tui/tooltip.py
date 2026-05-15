@@ -136,4 +136,8 @@ class TooltipMixin:
                 _log.debug("tooltip timer stop on unmount", exc_info=True)
             self._tooltip_timer = None
         self._dismiss_tooltip()
-        super().on_unmount()  # ← chain to next in MRO (PulseMixin or Widget)
+        # Chain to next on_unmount in MRO if present. Textual's base Widget does
+        # not define on_unmount as a method, so guard with getattr.
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()

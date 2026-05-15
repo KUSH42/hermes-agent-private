@@ -450,7 +450,11 @@ ToolsScreen > #prefix-legend.--hidden {
         if self._refresh_timer is not None:
             self._refresh_timer.stop()
             self._refresh_timer = None
-        super().on_unmount()  # CMPDRIFT-8: chains to Screen.on_unmount; Textual restores focus natively
+        # CMPDRIFT-8: chains to Screen.on_unmount; Textual Screen does not define
+        # on_unmount as a method, so guard with getattr.
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
 
     def on_resize(self, event: "events.Resize") -> None:
         w = event.size.width
