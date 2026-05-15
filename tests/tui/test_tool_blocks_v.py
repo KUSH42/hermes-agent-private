@@ -687,3 +687,53 @@ class TestILDEADAXIS1:
             "ILDEAD-AXIS-1: axis fields with no non-None writer:\n"
             + "\n".join(dead_fields)
         )
+
+    # B4 (Spec 38): reader-closure check — no production read of attributes
+    # in _HISTORICAL_AXES. After A1, streaming_kind_hint is fully removed.
+    # The header instance variant (_streaming_kind_hint) is also banned so a
+    # regression that re-adds the attribute on the header is caught.
+    _HISTORICAL_AXES = {"streaming_kind_hint", "_streaming_kind_hint"}
+
+    def test_no_production_reads_of_historical_axes(self):
+        tui_dir = _TUI_DIR
+        violations: list[str] = []
+        for py_file in tui_dir.rglob("*.py"):
+            try:
+                tree = ast.parse(py_file.read_text(errors="replace"))
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                # getattr(<x>, "<name>", ...) with literal historical name
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "getattr"
+                    and len(node.args) >= 2
+                    and isinstance(node.args[1], ast.Constant)
+                    and node.args[1].value in self._HISTORICAL_AXES
+                ):
+                    violations.append(f"{py_file.relative_to(tui_dir)}:{node.lineno}: getattr historical axis")
+                    continue
+                # set_axis(<x>, "<name>", ...) with literal historical name
+                if (
+                    isinstance(node, ast.Call)
+                    and (
+                        (isinstance(node.func, ast.Name) and node.func.id == "set_axis")
+                        or (isinstance(node.func, ast.Attribute) and node.func.attr == "set_axis")
+                    )
+                    and len(node.args) >= 2
+                    and isinstance(node.args[1], ast.Constant)
+                    and node.args[1].value in self._HISTORICAL_AXES
+                ):
+                    violations.append(f"{py_file.relative_to(tui_dir)}:{node.lineno}: set_axis historical axis")
+                    continue
+                # <expr>.streaming_kind_hint / <expr>._streaming_kind_hint
+                if (
+                    isinstance(node, ast.Attribute)
+                    and node.attr in self._HISTORICAL_AXES
+                ):
+                    violations.append(f"{py_file.relative_to(tui_dir)}:{node.lineno}: .{node.attr} read")
+        assert not violations, (
+            "ILDEAD-AXIS-1 (B4): historical axis references found in production:\n"
+            + "\n".join(violations)
+        )

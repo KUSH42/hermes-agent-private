@@ -611,3 +611,36 @@ class _ToolPanelCompletionMixin:
 
         if self._footer_pane is not None:  # type: ignore[attr-defined]
             self._footer_pane._refresh_visibility()  # type: ignore[attr-defined]
+
+    # ------------------------------------------------------------------
+    # C2 (Spec 38): BlockSwapped handler — keep cached refs coherent
+    # after _swap_renderer reassigns self._block to a new widget.
+    # ------------------------------------------------------------------
+
+    def on_block_swapped(self, message) -> None:  # type: ignore[override]
+        """Handle BlockSwapped — refresh self._block / body-pane / footer caches.
+
+        Posted by _swap_renderer's no-ToolBlock fallback path. The post site
+        updates self._block and self._body_pane._block synchronously; this
+        handler covers any other panel-level caches and prompts a footer refresh
+        so a stale "still streaming" read (now guarded by _block_alive) clears.
+        """
+        try:
+            new_block = getattr(message, "new_block", None)
+            _panel_id = getattr(message, "panel_id", None)
+            # Confirm this BlockSwapped is for us (panel_id match) before mutating.
+            if _panel_id is not None and getattr(self, "id", None) != _panel_id:  # type: ignore[attr-defined]
+                return
+            if new_block is not None:
+                # Both already updated at post-time; idempotent re-assign is safe.
+                self._block = new_block  # type: ignore[attr-defined]
+                if self._body_pane is not None:  # type: ignore[attr-defined]
+                    self._body_pane._block = new_block  # type: ignore[attr-defined]
+            # Footer's _is_streaming computation depends on _block flags; refresh.
+            if self._footer_pane is not None:  # type: ignore[attr-defined]
+                try:
+                    self._footer_pane._rebuild_chips()  # type: ignore[attr-defined]
+                except Exception:  # il-ex-1-exempt: footer detached/unavailable during swap; safe to skip
+                    pass
+        except Exception:
+            _log.debug("on_block_swapped: handler failed", exc_info=True)

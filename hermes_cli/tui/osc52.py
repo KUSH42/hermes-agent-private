@@ -6,6 +6,10 @@ set-clipboard on), and Windows Terminal.
 
 Must only be called from the Textual event loop thread
 (os.write to stdout.fileno() is safe during TUI operation).
+
+SVC6-4 (Spec 38 C4): write() is a test-patchable seam; production OSC 52
+emission goes through app._write_osc which builds the sequence itself. Do
+not delete write() — multiple tests patch it directly.
 """
 from __future__ import annotations
 

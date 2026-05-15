@@ -608,10 +608,20 @@ class FooterPane(Widget):
 
         parts = Text()
 
-        _block = getattr(getattr(self, "parent", None), "_block", None)
+        # C1 (Spec 38): use _block_alive helper as part of the aliveness check so a
+        # post-mount_static parent._block (carrying stale _replaced=True / _completed
+        # flags from before reassignment) cannot be misread as "still streaming".
+        # _is_streaming is True iff block exists, has not been replaced, and has not
+        # yet completed — the latter two read on the alive (current) block instance.
+        from hermes_cli.tui.tool_panel._helpers import _block_alive
+        _parent = getattr(self, "parent", None)
+        _block = getattr(_parent, "_block", None) if _parent is not None else None
+        _alive = _block_alive(_parent)  # True only for completed, non-replaced block
         _is_streaming = (
-            _block is not None and
-            getattr(_block, "_completed", True) is False
+            _block is not None
+            and not getattr(_block, "_replaced", False)
+            and not _alive  # if alive (=completed), we're not streaming
+            and getattr(_block, "_completed", True) is False
         )
 
         chips = [c for c in summary.chips if c.text not in promoted_chip_texts]
