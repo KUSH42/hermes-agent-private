@@ -260,32 +260,12 @@ class TestTBV6KindChip:
         h._panel = panel
         return h
 
-    def _make_header_with_hint(self):
-        from hermes_cli.tui.tool_blocks._header import ToolHeader
-        from hermes_cli.tui.tool_payload import ResultKind
-        h = ToolHeader(label="bash", line_count=0, tool_name="bash")
-        h._streaming_kind_hint = ResultKind.JSON
-        h._is_complete = False
-        panel = types.SimpleNamespace(
-            _view_state=None, density=None, _resolver=None,
-            _user_collapse_override=False, _user_override_tier=None,
-        )
-        h._panel = panel
-        return h
-
     def test_kind_override_chip_bracketed(self):
         """Override chip wraps label in brackets: [as json]."""
         h = self._make_header_with_override()
         rendered = h._render_v4()
         text = str(rendered) if rendered else ""
         assert "[as json]" in text
-
-    def test_kind_predict_chip_bare(self):
-        """Prediction chip is bare ~json without brackets."""
-        h = self._make_header_with_hint()
-        rendered = h._render_v4()
-        text = str(rendered) if rendered else ""
-        assert "~json" in text
 
     def test_chips_distinguishable_by_style(self):
         """Override and prediction chips can be told apart: override has brackets."""

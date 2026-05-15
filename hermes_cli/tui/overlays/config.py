@@ -40,7 +40,7 @@ from hermes_cli.tui.overlays._legacy import (
     _cfg_set_nested,
 )
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
-from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
+from hermes_cli.tui._composer_shared import _DraftStashMixin
 
 if TYPE_CHECKING:
     pass
@@ -427,8 +427,15 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 worker_name = f"model-catalog-fetch-{provider}"
                 if worker_name not in {w.name for w in self.workers if w.state not in _WORKER_DONE}:
                     _p, _m = provider, current_model
+                    def _provider_models_worker():
+                        try:
+                            return self._fetch_provider_models(_p, _m)
+                        except Exception:
+                            _log.exception("worker body crashed: _provider_models_worker")
+                            return None
+                    # il-ex3: _log per existing module convention
                     self.run_worker(
-                        lambda: self._fetch_provider_models(_p, _m),
+                        _provider_models_worker,
                         name=worker_name,
                         thread=True,
                     )

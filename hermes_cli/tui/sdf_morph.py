@@ -284,7 +284,11 @@ class SDFMorphEngine:
         overlay.run_worker(self._bake_worker, thread=True, group="sdf-bake")  # type: ignore[attr-defined]
 
     def _bake_worker(self) -> None:
-        self._ensure_baker().bake(self._text)
+        try:
+            self._ensure_baker().bake(self._text)
+        except Exception:
+            logger.exception("worker body crashed: _bake_worker")
+            # il-ex3: logger per existing module convention
 
     def next_frame(self, params: object) -> str:
         """AnimEngine protocol. Returns braille frame or empty string.

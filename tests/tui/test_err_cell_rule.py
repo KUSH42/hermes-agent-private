@@ -168,7 +168,6 @@ class TestHeaderTwoChipPin:
         h._is_child = False
         h._remediation_hint = None
         h._density_tier = tier
-        h._streaming_kind_hint = None
         h._skin_colors_cache = None
         h._diff_del_color = "red"
         h._diff_add_color = "green"
@@ -230,16 +229,6 @@ class TestHeaderTwoChipPin:
         vs = _fake_view(error_category=ErrorCategory.UNKNOWN)
         h = self._make_header(view_state=vs)
         assert h._error_category_text() == "error"
-
-    def test_err_overrides_streaming_kind_hint(self):
-        """ERR pin skips the streaming-kind-hint chip."""
-        from hermes_cli.tui.tool_payload import ResultKind
-        vs = _fake_view(error_category=ErrorCategory.RUNTIME)
-        h = self._make_header(view_state=vs)
-        h._streaming_kind_hint = ResultKind.DIFF  # would normally add ~diff chip
-        # The ERR pin means trim is skipped, so ~kind chip won't be appended
-        result = self._get_tail_segments(h)
-        assert result is not None  # rendered without crash
 
     def test_err_category_never_truncates(self):
         """Long category text renders in full — no elision in ERR path."""

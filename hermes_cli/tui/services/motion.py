@@ -86,6 +86,12 @@ class MotionService(AppService):
         """
         self._reduced_motion = enabled
         try:
+            app = getattr(self, "app", None)
+            if app is not None:
+                app._reduced_motion = enabled  # SKN6-4 (Spec 38 B6): keep App attr in sync with service
+        except Exception:  # il-ex-1-exempt: app may be a teardown stub; safe to ignore
+            pass
+        try:
             if enabled:
                 self.app.add_class("reduced-motion")
             else:

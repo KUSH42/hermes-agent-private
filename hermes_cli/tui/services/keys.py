@@ -35,7 +35,7 @@ def _is_known_slash_command(
     CMO5-3: all lookups normalised via _normalize_slash_key so the case
     policy matches the registry (which is also normalised on write).
     """
-    from hermes_cli.tui.input._history import _normalize_slash_key
+    from hermes_cli.tui._composer_shared import _normalize_slash_key
     parts = text.split()
     if not parts:
         return False, None

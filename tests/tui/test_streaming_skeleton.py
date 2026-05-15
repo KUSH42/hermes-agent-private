@@ -145,115 +145,6 @@ def _make_block():
 
 
 # ---------------------------------------------------------------------------
-# SK-2: streaming KIND hint defensive clear at COMPLETING/ERROR/CANCELLED
-# ---------------------------------------------------------------------------
-
-class TestStreamingHintClear:
-    def _make_header(self, *, with_hint_value=None):
-        from hermes_cli.tui.tool_blocks._header import ToolHeader
-        h = ToolHeader.__new__(ToolHeader)
-        h._streaming_kind_hint = with_hint_value
-        h._panel = None
-        h._remediation_hint = None
-        # `is_attached` is a read-only property on Widget — set on instance
-        # via subclass to avoid leaking to other tests.
-        cls = _isolated_header_cls()
-        h.__class__ = cls
-        return h
-
-    def test_hint_cleared_on_completing(self):
-        from hermes_cli.tui.services.tools import ToolCallState
-        from hermes_cli.tui.tool_payload import ResultKind
-        h = self._make_header(with_hint_value=ResultKind.DIFF)
-        h._on_axis_change(None, "state", ToolCallState.STREAMING, ToolCallState.COMPLETING)
-        assert h._streaming_kind_hint is None
-
-    def test_hint_cleared_on_error(self):
-        from hermes_cli.tui.services.tools import ToolCallState
-        from hermes_cli.tui.tool_payload import ResultKind
-        h = self._make_header(with_hint_value=ResultKind.JSON)
-        h._on_axis_change(None, "state", ToolCallState.STREAMING, ToolCallState.ERROR)
-        assert h._streaming_kind_hint is None
-
-    def test_hint_cleared_on_cancel(self):
-        from hermes_cli.tui.services.tools import ToolCallState
-        from hermes_cli.tui.tool_payload import ResultKind
-        h = self._make_header(with_hint_value=ResultKind.CODE)
-        h._on_axis_change(None, "state", ToolCallState.STREAMING, ToolCallState.CANCELLED)
-        assert h._streaming_kind_hint is None
-
-    def test_hint_persists_during_streaming(self):
-        from hermes_cli.tui.services.tools import ToolCallState
-        from hermes_cli.tui.tool_payload import ResultKind
-        h = self._make_header(with_hint_value=ResultKind.DIFF)
-        # hint axis arrival, state stays STREAMING — only the hint branch runs
-        h._on_axis_change(None, "streaming_kind_hint", None, ResultKind.DIFF)
-        assert h._streaming_kind_hint is ResultKind.DIFF
-
-    def test_late_hint_write_after_terminal_no_render(self):
-        """state=DONE clears, late hint write sets field, but _render_v4 suppresses chip."""
-        from hermes_cli.tui.services.tools import ToolCallState
-        from hermes_cli.tui.tool_payload import ResultKind
-
-        # Use the helper from test_focus_and_settled.py — replicated inline for isolation.
-        from hermes_cli.tui.tool_blocks._header import ToolHeader
-        from hermes_cli.tui.body_renderers._grammar import SkinColors
-
-        h = ToolHeader.__new__(ToolHeader)
-        h._classes = set()
-        h._is_child = False
-        h._is_child_diff = False
-        h._is_complete = True  # set by completion path
-        h._tool_icon_error = False
-        h._error_kind = None
-        h._tool_name = "execute_code"
-        h._header_args = {}
-        h._label = "x"
-        h._label_rich = None
-        h._full_path = None
-        h._path_clickable = False
-        h._primary_hero = None
-        h._line_count = 0
-        h._stats = None
-        h._duration = "0.2s"
-        h._flash_msg = None
-        h._flash_tone = None
-        h._flash_expires = 0.0
-        h._browse_badge = ""
-        h._streaming_phase = False
-        h._streaming_kind_hint = None
-        h._tool_icon = "🔧"
-        h._has_affordances = False
-        h._panel = None
-        h._remediation_hint = None
-        colors = SkinColors.default()
-        h._skin_colors_cache = colors
-        h._focused_gutter_color = colors.tool_header_gutter
-        h._colors = lambda: colors
-        h._accessible_mode = lambda: False
-        # size override on the isolated subclass (set after class swap below).
-        # `is_attached` is a read-only property on Widget — set on instance
-        # via subclass to avoid leaking to other tests.
-        cls = _isolated_header_cls()
-        h.__class__ = cls
-
-        def _has_class(c):
-            return c in h._classes
-        h.has_class = _has_class
-
-        # state=DONE → hint cleared (no-op since None already), then late hint write
-        h._on_axis_change(None, "state", ToolCallState.STREAMING, ToolCallState.DONE)
-        h._on_axis_change(None, "streaming_kind_hint", None, ResultKind.DIFF)
-        assert h._streaming_kind_hint is ResultKind.DIFF  # field set
-
-        # Render: visibility check `not self._is_complete` suppresses the chip
-        rendered = h._render_v4()
-        plain = rendered.plain if rendered is not None else ""
-        assert "±" not in plain
-        assert "diff" not in plain.lower()
-
-
-# ---------------------------------------------------------------------------
 # SK-1: pre-first-chunk skeleton row
 # ---------------------------------------------------------------------------
 
@@ -291,18 +182,6 @@ class TestSkeletonRow:
         block._flush_pending()
         assert block._skeleton_widget is None
         assert block._skeleton_pulse_timer is None
-
-    def test_skeleton_uses_streaming_kind_hint_icon(self):
-        from hermes_cli.tui.tool_payload import ResultKind
-        block = _make_block()
-        # parent is a read-only Textual property; mock _best_kind_icon directly
-        # so the skeleton text is built with the DIFF glyph.
-        block._best_kind_icon = lambda: "±"
-        block._maybe_mount_skeleton()
-        assert block._skeleton_widget is not None
-        # The Static was constructed with a Rich Text — fish out its renderable
-        rendered = block._skeleton_widget._Static__content
-        assert rendered.plain.startswith("± ")
 
     def test_skeleton_falls_back_to_generic_icon(self):
         block = _make_block()

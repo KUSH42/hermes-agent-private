@@ -64,8 +64,19 @@ class CommandsService(AppService):
 
         Returns True if handled here; False to forward to agent.
         """
+        from hermes_cli.tui._composer_shared import _normalize_slash_key
         app = self.app
-        stripped = text.strip()
+        # B7 (Spec 38) / CMO5-3: normalise the entire command line so
+        # /Undo, /UNDO and /undo all match the same dispatch entry. The first
+        # token (the command keyword) is lowercased; trailing args are kept as-is
+        # so paths and other case-sensitive payloads are not mangled.
+        _raw = text.strip()
+        if _raw.startswith("/"):
+            parts = _raw.split(None, 1)
+            head = _normalize_slash_key(parts[0])
+            stripped = head if len(parts) == 1 else f"{head} {parts[1]}"
+        else:
+            stripped = _raw
         if stripped == "/undo":
             self.initiate_undo()
             return True

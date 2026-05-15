@@ -308,7 +308,7 @@ class TestTB5_6_ReplacedGuard:
 
 
 # ---------------------------------------------------------------------------
-# TB5-7: streaming_kind_hint removed from _AXIS_FIELDS
+# TB5-7 + Spec 38 A1: streaming_kind_hint axis fully removed (production reads also deleted)
 # ---------------------------------------------------------------------------
 
 class TestTB5_7_StreamingKindHintRemoved:

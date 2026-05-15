@@ -42,7 +42,7 @@ from hermes_cli.tui.drawbraille_overlay import (
 )
 from hermes_cli.tui.anim_engines import AnimParams
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
-from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
+from hermes_cli.tui._composer_shared import _DraftStashMixin
 
 
 # ── Panel field descriptor ────────────────────────────────────────────────────

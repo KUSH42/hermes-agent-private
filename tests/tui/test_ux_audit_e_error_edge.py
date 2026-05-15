@@ -50,7 +50,6 @@ def _bare_header(**kwargs):
         _hidden=False,
         _shell_prompt=False,
         _stall_glyph_active=False,
-        _streaming_kind_hint=None,
         _truncated_line_count=0,
         _no_underline=False,
         _hide_duration=False,

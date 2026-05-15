@@ -7,13 +7,9 @@ import tempfile
 
 from ._assist import AssistKind
 from ._constants import _HISTORY_FILE, _MAX_HISTORY
+from hermes_cli.tui._composer_shared import _normalize_slash_key  # noqa: F401 — re-export for back-compat
 
 _log = logging.getLogger(__name__)
-
-
-def _normalize_slash_key(s: str) -> str:
-    """CMO5-3: single canonical form for slash-command identity checks (lowercase + strip)."""
-    return s.strip().lower()
 
 
 def _serialize_history_entries(entries: list[str]) -> str:

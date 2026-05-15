@@ -49,7 +49,6 @@ def _make_header(*, focused: bool = False, is_child: bool = False,
     h._flash_expires = 0.0
     h._browse_badge = ""
     h._streaming_phase = False
-    h._streaming_kind_hint = None
     h._tool_icon = "🔧"
     h._has_affordances = False
     h._panel = panel

@@ -88,105 +88,6 @@ class TestHintOrder:
 
 
 # ---------------------------------------------------------------------------
-# TBM-2 — Sniff buffer cap
-# ---------------------------------------------------------------------------
-
-class TestSniffBufferCap:
-
-    def _make_view(self):
-        v = MagicMock()
-        v._sniff_buffer = ""
-        v.tool_call_id = "x"
-        return v
-
-    def _make_service(self):
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        # Build a minimal stand-in: directly use the unbound method
-        return ToolRenderingService
-
-    def test_sniff_buffer_caps_at_512_bytes(self) -> None:
-        from hermes_cli.tui.services.tools import ToolRenderingService, _SNIFF_BUFFER_CAP
-        view = self._make_view()
-        svc = MagicMock()
-        svc._MIN_HINT_PREFIX_BYTES = 8
-        # First call: fill exactly to cap
-        ToolRenderingService._run_sniff_buffer(svc, view, " " * _SNIFF_BUFFER_CAP)
-        # Second call adds more — buffer is at cap; should be cleared and returned
-        ToolRenderingService._run_sniff_buffer(svc, view, " ")
-        assert view._sniff_buffer is None
-
-    def test_sniff_buffer_emits_no_hint_when_threshold_not_reached(self) -> None:
-        from hermes_cli.tui.services.tools import ToolRenderingService, _SNIFF_BUFFER_CAP
-        view = self._make_view()
-        svc = MagicMock()
-        svc._MIN_HINT_PREFIX_BYTES = 8
-        with patch("hermes_cli.tui.services.tools.set_axis") as set_axis:
-            for _ in range(_SNIFF_BUFFER_CAP + 1):
-                ToolRenderingService._run_sniff_buffer(svc, view, " ")
-            assert not any(
-                call.args[1] == "streaming_kind_hint" for call in set_axis.call_args_list
-            )
-
-    def test_sniff_buffer_lstrip_correctness_below_cap(self) -> None:
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        view = self._make_view()
-        svc = MagicMock()
-        svc._MIN_HINT_PREFIX_BYTES = 8
-        with patch("hermes_cli.tui.body_renderers.REGISTRY", []):
-            ToolRenderingService._run_sniff_buffer(svc, view, " " * 390 + "{abcdefgh}")
-        # Hint dispatch attempted (buffer drained to None) — REGISTRY empty so no hint set,
-        # but the dispatch was reached: buffer is now None.
-        assert view._sniff_buffer is None
-
-
-# ---------------------------------------------------------------------------
-# TBM-3 — _clear_streaming_kind_hint helper is the single call site
-# ---------------------------------------------------------------------------
-
-class TestClearStreamingHint:
-
-    def test_clear_streaming_kind_hint_helper_is_single_callsite(self) -> None:
-        src = _ACTIONS_PATH.read_text()
-        tree = ast.parse(src)
-        offending: list[str] = []
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.FunctionDef):
-                continue
-            if node.name == "_clear_streaming_kind_hint":
-                continue
-            for sub in ast.walk(node):
-                if not isinstance(sub, ast.Call):
-                    continue
-                func = sub.func
-                if isinstance(func, ast.Name) and func.id == "set_axis":
-                    if any(
-                        isinstance(a, ast.Constant) and a.value == "streaming_kind_hint"
-                        for a in sub.args
-                    ):
-                        offending.append(node.name)
-        assert offending == [], (
-            f"set_axis(.., 'streaming_kind_hint', ..) only allowed in helper; "
-            f"found in: {offending}"
-        )
-
-    def test_action_kind_revert_clears_hint_exactly_once(self) -> None:
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
-        obj = MagicMock(spec=_ToolPanelActionsMixin)
-        view = MagicMock()
-        view.user_kind_override = "json"
-        view.streaming_kind_hint = "code"
-        obj._view_state = view
-        obj._lookup_view_state = MagicMock(return_value=view)
-        with patch("hermes_cli.tui.services.tools.set_axis") as set_axis, \
-             patch("hermes_cli.tui.services.tools.set_user_kind_override") as set_user:
-            # Make _clear_streaming_kind_hint use the real helper but force_renderer is mocked.
-            obj._clear_streaming_kind_hint = _ToolPanelActionsMixin._clear_streaming_kind_hint.__get__(obj)
-            _ToolPanelActionsMixin.action_kind_revert(obj)
-            hint_calls = [c for c in set_axis.call_args_list if c.args[1] == "streaming_kind_hint"]
-            assert len(hint_calls) == 1, f"expected 1 streaming_kind_hint clear; got {hint_calls}"
-
-
-# ---------------------------------------------------------------------------
 # TBM-4 — _set_view_state recursion guard
 # ---------------------------------------------------------------------------
 
@@ -199,7 +100,6 @@ class TestSetViewStateRecursion:
         svc._plan_broker = None
         view = MagicMock()
         view.state = ToolCallState.STARTED
-        view.streaming_kind_hint = None
         return svc, view
 
     def test_set_view_state_rejects_recursive_entry(self, caplog: pytest.LogCaptureFixture) -> None:
@@ -440,7 +340,6 @@ class TestConceptDocAmendments:
         src = _CONCEPT_PATH.read_text()
         for needle in (
             "hint priority order corrected so [t]/[T] precede e/o/u/E",
-            "_clear_streaming_kind_hint helper",
             "_set_view_state now rejects recursive entry",
         ):
             assert needle in src, f"missing changelog bullet: {needle!r}"

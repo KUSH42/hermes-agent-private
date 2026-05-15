@@ -91,9 +91,12 @@ class _AutocompleteMixin:
                     self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
 
     def _show_slash_completions(self, fragment: str) -> None:
+        from hermes_cli.tui._composer_shared import _normalize_slash_key
         descs  = getattr(self, "_slash_descriptions",  {})
         args_h = getattr(self, "_slash_args_hints",    {})
         keys_h = getattr(self, "_slash_keybind_hints", {})
+        # B7 (Spec 38): normalise the fragment so /Undo matches /undo
+        _norm_prefix = _normalize_slash_key("/" + fragment)
         items = [
             SlashCandidate(
                 display=c,
@@ -103,7 +106,7 @@ class _AutocompleteMixin:
                 keybind_hint=keys_h.get(c, ""),
             )
             for c in self._slash_commands
-            if c.startswith("/" + fragment)
+            if _normalize_slash_key(c).startswith(_norm_prefix)
         ]
         from hermes_cli.tui.perf import measure
 

@@ -94,11 +94,12 @@ class WriteFileBlock(StreamingToolBlock):
         except Exception:
             _log.debug("WriteFileBlock: config read failed", exc_info=True)
         try:
-            css_vars = self.app.get_css_variables()
-            if css_vars.get("reduced-motion", "0") not in ("0", "", None):
+            from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+            _motion = getattr(self.app, "motion", None)
+            if _motion is not None and not _motion.should_animate_widget(self, _Ch.CURSOR, _Ti.AMBIENT):
                 cps = 0
         except Exception:
-            _log.debug("WriteFileBlock: css var lookup failed", exc_info=True)
+            _log.debug("WriteFileBlock: motion-service probe failed", exc_info=True)
 
         pacer = CharacterPacer(
             cps=cps,

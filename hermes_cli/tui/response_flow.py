@@ -49,6 +49,7 @@ from hermes_cli.tui.ansi import (
     strip_ansi,
 )
 from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 
 if TYPE_CHECKING:
     from hermes_cli.tui.widgets import CopyableBlock, CopyableRichLog, MathBlockWidget, MessagePanel, ReasoningPanel, StreamingCodeBlock
@@ -2177,33 +2178,28 @@ class ResponseFlowEngine:
         latex_copy = latex  # avoid closure over mutable
 
         def _render_worker() -> None:
-            _app2 = getattr(self._panel, "app", None)
-            if _app2 is None:
-                return  # panel disappeared mid-render; drop result
             try:
-                path = _get_math_renderer().render_block(latex_copy, dpi=dpi)
-            except Exception:
-                _log.exception("math render_block failed; falling back to unicode")
+                _app2 = getattr(self._panel, "app", None)
+                if _app2 is None:
+                    return  # panel disappeared mid-render; drop result
                 try:
-                    unicode_repr = _get_math_renderer().render_unicode(latex_copy)
+                    path = _get_math_renderer().render_block(latex_copy, dpi=dpi)
+                except Exception:
+                    _log.exception("math render_block failed; falling back to unicode")
                     try:
-                        _app2.call_from_thread(self._mount_math_unicode, unicode_repr)
+                        unicode_repr = _get_math_renderer().render_unicode(latex_copy)
+                        safe_call_from_thread(_app2, self._mount_math_unicode, unicode_repr)
                     except Exception:
-                        _log.exception("math fallback: call_from_thread(_mount_math_unicode) failed")
-                except Exception:
-                    _log.exception("math fallback render_unicode also failed; dropping block")
-                return
-            if path is None:
-                unicode_repr = _get_math_renderer().render_unicode(latex_copy)
-                try:
-                    _app2.call_from_thread(self._mount_math_unicode, unicode_repr)
-                except Exception:
-                    _log.exception("math: call_from_thread(_mount_math_unicode) failed")
-            else:
-                try:
-                    _app2.call_from_thread(self._mount_math_image, path, max_rows, latex_copy)
-                except Exception:
-                    _log.exception("math: call_from_thread(_mount_math_image) failed")
+                        _log.exception("math fallback render_unicode also failed; dropping block")
+                    return
+                if path is None:
+                    unicode_repr = _get_math_renderer().render_unicode(latex_copy)
+                    safe_call_from_thread(_app2, self._mount_math_unicode, unicode_repr)
+                else:
+                    safe_call_from_thread(_app2, self._mount_math_image, path, max_rows, latex_copy)
+            except Exception:
+                _log.exception("worker body crashed: _render_worker")
+                # il-ex3: _log per existing module convention
 
         _app.run_worker(_render_worker, thread=True)
 

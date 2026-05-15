@@ -41,7 +41,7 @@ def _bare_header(**kwargs):
         _diff_add_color="#4caf50", _diff_del_color="#ef4444",
         _running_icon_color="#82aaff", _remediation_hint=None,
         _pulse_t=0.0, _pulse_tick=0, _pulse_paused=False,
-        _streaming_kind_hint=None, _streaming_phase=False,
+        _streaming_phase=False,
     )
     if "_density_tier" not in defaults:
         from hermes_cli.tui.tool_panel.density import DensityTier

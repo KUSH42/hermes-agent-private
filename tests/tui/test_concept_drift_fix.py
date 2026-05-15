@@ -682,33 +682,6 @@ class TestAutoRendererKindResolves:
                 f"For ResultKind.{result_kind.name}: expected RendererKind.{expected_rk.name}, got {result}"
             )
 
-    def test_best_kind_icon_resolves_streaming_kind_hint_via_parent_walk(self):
-        """_best_kind_icon returns the diff glyph when view_state.streaming_kind_hint=DIFF."""
-        from hermes_cli.tui.tool_payload import ResultKind
-        from hermes_cli.tui.tool_blocks._header import ToolHeader
-
-        view = _make_view_state()
-        view.streaming_kind_hint = ResultKind.DIFF
-
-        stub = self._make_streaming_block_stub(view_state=view)
-
-        # Build the kind hint map so _KIND_HINT_ICON is populated
-        ToolHeader._build_kind_hint_maps()
-        expected_glyph = ToolHeader._KIND_HINT_ICON.get(ResultKind.DIFF)
-
-        result = stub._best_kind_icon()
-
-        if expected_glyph:
-            assert result == expected_glyph, (
-                f"Expected DIFF glyph {expected_glyph!r}, got {result!r}"
-            )
-        else:
-            # If no DIFF glyph is registered, at least assert it doesn't return "▸"
-            # (which would mean the parent-walk failed)
-            assert result != "▸" or view.streaming_kind_hint is None, (
-                "_best_kind_icon fell back to '▸' despite streaming_kind_hint being set"
-            )
-
 
 # ---------------------------------------------------------------------------
 # TestCopyKeyBinding — TBC-5

@@ -244,49 +244,6 @@ class TestKindIconFamily:
 
 
 # ---------------------------------------------------------------------------
-# DSR-5: Streaming hint chip coverage
-# ---------------------------------------------------------------------------
-
-class TestStreamingHintChip:
-
-    def _build_maps(self):
-        from hermes_cli.tui.tool_blocks._header import ToolHeader
-        ToolHeader._KIND_HINT_ICON = {}
-        ToolHeader._KIND_HINT_LABEL = {}
-        ToolHeader._build_kind_hint_maps()
-        return ToolHeader._KIND_HINT_ICON, ToolHeader._KIND_HINT_LABEL
-
-    def test_streaming_hint_chip_table_log_search(self):
-        """After build, TABLE/LOG/SEARCH must be in _KIND_HINT_ICON."""
-        icons, labels = self._build_maps()
-        from hermes_cli.tui.tool_payload import ResultKind
-        for kind in (ResultKind.TABLE, ResultKind.LOG, ResultKind.SEARCH):
-            assert kind in icons, f"_KIND_HINT_ICON missing {kind!r}"
-            assert kind in labels, f"_KIND_HINT_LABEL missing {kind!r}"
-
-    def test_kind_hint_uses_registry_icons(self):
-        """_KIND_HINT_ICON values must match KIND_ICONS for known ResultKind members."""
-        icons, _ = self._build_maps()
-        from hermes_cli.tui.constants import _get_kind_icons
-        from hermes_cli.tui.tool_payload import ResultKind
-        registry = _get_kind_icons()
-        for kind in ResultKind:
-            if kind in icons and kind in registry:
-                assert icons[kind] == registry[kind], (
-                    f"_KIND_HINT_ICON[{kind!r}]={icons[kind]!r} != "
-                    f"KIND_ICONS[{kind!r}]={registry[kind]!r}"
-                )
-
-    def test_kind_hint_covers_all_resultkind(self):
-        """_KIND_HINT_ICON must cover all ResultKind values after build."""
-        icons, labels = self._build_maps()
-        from hermes_cli.tui.tool_payload import ResultKind
-        for kind in ResultKind:
-            assert kind in icons, f"_KIND_HINT_ICON missing {kind!r}"
-            assert kind in labels, f"_KIND_HINT_LABEL missing {kind!r}"
-
-
-# ---------------------------------------------------------------------------
 # DSR-7: Footer routing and attachment icon
 # ---------------------------------------------------------------------------
 

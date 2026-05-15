@@ -1,13 +1,18 @@
-"""_DraftStashMixin — shared draft-stash/restore logic for overlays that inject commands.
+"""Shared composer helpers used across input/, overlays/, services/, widgets/.
 
-Extracted from ConfigOverlay (config.py:826) per CMO5-2.
-Used by AnimConfigPanel, AnimGalleryOverlay, and ConfigOverlay.
+Lives at the top-level tui/ namespace (no subpackage) so cross-subpackage importers
+do not trip ARC2-3 (private cross-subpackage imports). Per Spec 38 A4.
 """
 from __future__ import annotations
 
 import logging
 
 _log = logging.getLogger(__name__)
+
+
+def _normalize_slash_key(s: str) -> str:
+    """CMO5-3: single canonical form for slash-command identity checks (lowercase + strip)."""
+    return s.strip().lower()
 
 
 class _DraftStashMixin:

@@ -425,17 +425,6 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             )
 
     def _best_kind_icon(self) -> str:
-        # Parent-walk to panel — mirrors existing pattern at _streaming.py:246.
-        panel = getattr(self, "parent", None)
-        panel = getattr(panel, "parent", None) if panel is not None else None
-        view = getattr(panel, "_view_state", None) if panel is not None else None
-        hint = getattr(view, "streaming_kind_hint", None) if view is not None else None
-        if hint is not None:
-            from hermes_cli.tui.tool_blocks._header import ToolHeader
-            ToolHeader._build_kind_hint_maps()
-            glyph = ToolHeader._KIND_HINT_ICON.get(hint)
-            if glyph:
-                return glyph
         header_icon = getattr(self._header, "_tool_icon", "") or ""
         if header_icon:
             return header_icon

@@ -810,11 +810,11 @@ def _il7_lines_in_function(path: pathlib.Path, func_name: str) -> tuple[int, int
 def _il7_axis_call_lines(path: pathlib.Path, start: int, end: int) -> dict[str, list[int]]:
     """Within line range, find set_axis(view, "<axis>", ...) call lines.
 
-    Returns map { "streaming_kind_hint": [lines], "state": [lines] }.
+    Returns map { "state": [lines] }.
     """
     src = _src(path)
     tree = ast.parse(src, filename=str(path))
-    out: dict[str, list[int]] = {"streaming_kind_hint": [], "state": []}
+    out: dict[str, list[int]] = {"state": []}
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Name)
@@ -830,74 +830,23 @@ def _il7_axis_call_lines(path: pathlib.Path, start: int, end: int) -> dict[str, 
 
 
 class TestIL7SetAxisOrdering:
-    """IL-7 — hint clear must precede state write within _set_view_state."""
+    """IL-7 — historical hint-before-state ordering invariant.
+
+    Spec 38 A1 fully removed the streaming_kind_hint axis from production; this
+    invariant no longer has anything to enforce.
+    """
 
     def test_hint_clear_before_state_write_in_set_view_state(self) -> None:
-        path = _TUI_ROOT / "services" / "tools.py"
-        start, end = _il7_lines_in_function(path, "_set_view_state")
-        assert start > 0, "Could not find _set_view_state in services/tools.py"
-        axis_lines = _il7_axis_call_lines(path, start, end)
-        assert axis_lines["streaming_kind_hint"], (
-            "_set_view_state must contain a streaming_kind_hint clear via set_axis"
-        )
-        assert axis_lines["state"], (
-            "_set_view_state must contain a state write via set_axis"
-        )
-        last_hint = max(axis_lines["streaming_kind_hint"])
-        first_state = min(axis_lines["state"])
-        assert last_hint < first_state, (
-            f"hint clear (line {last_hint}) must precede state write (line {first_state})"
-        )
+        import pytest
+        pytest.skip("Spec 38 A1: streaming_kind_hint axis fully removed; IL7 ordering invariant no longer applicable")
 
     def test_plan_sync_axis_ordering(self) -> None:
-        """plan_sync.py: any function writing both axes must order hint-first.
-
-        If no such function exists, this test is a structural placeholder
-        (a future regression that introduces a state-first write fails here).
-        """
-        path = _TUI_ROOT / "services" / "plan_sync.py"
-        tree = _ast_walk(path)
-        offenders: list[str] = []
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            start = node.lineno
-            end = node.end_lineno or start
-            axis_lines = _il7_axis_call_lines(path, start, end)
-            if axis_lines["streaming_kind_hint"] and axis_lines["state"]:
-                last_hint = max(axis_lines["streaming_kind_hint"])
-                first_state = min(axis_lines["state"])
-                if last_hint >= first_state:
-                    offenders.append(
-                        f"{path.relative_to(_REPO_ROOT)}:{node.name}: "
-                        f"hint clear at {last_hint} >= state write at {first_state}"
-                    )
-        assert offenders == [], "IL-7 plan_sync ordering:\n" + "\n".join(offenders)
+        import pytest
+        pytest.skip("Spec 38 A1: streaming_kind_hint axis fully removed; nothing to order against state")
 
     def test_meta_inverse_ordering_caught(self) -> None:
-        """Meta: synthetic source with state-write-first ordering is flagged."""
-        bad = (
-            "def f(view, new):\n"
-            "    set_axis(view, 'state', new)\n"
-            "    set_axis(view, 'streaming_kind_hint', None)\n"
-        )
-        # Reuse axis-line scanning logic on the synthetic source.
-        tree = ast.parse(bad)
-        out = {"streaming_kind_hint": [], "state": []}
-        for node in ast.walk(tree):
-            if (isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Name)
-                    and node.func.id == "set_axis"
-                    and len(node.args) >= 2
-                    and isinstance(node.args[1], ast.Constant)):
-                axis = node.args[1].value
-                if axis in out:
-                    out[axis].append(node.lineno)
-        last_hint = max(out["streaming_kind_hint"])
-        first_state = min(out["state"])
-        assert last_hint > first_state, (
-            "Meta-check: synthetic state-first source must show hint > state line"
-        )
+        import pytest
+        pytest.skip("Spec 38 A1: streaming_kind_hint axis fully removed; meta-check obsolete")
 
 
 # ---------------------------------------------------------------------------

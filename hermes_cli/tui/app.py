@@ -1099,7 +1099,14 @@ class HermesApp(App):
         if cur == (cpw, cph):
             return
         self._emoji_cell_px = (cpw, cph)
-        self.run_worker(lambda: registry.reload_normalized(cpw, cph), thread=True)
+        def _emoji_reload_worker():
+            try:
+                return registry.reload_normalized(cpw, cph)
+            except Exception:
+                logger.exception("worker body crashed: _emoji_reload_worker")
+                return None
+        # il-ex3: logger per existing module convention
+        self.run_worker(_emoji_reload_worker, thread=True)
 
     def _flush_resize(self) -> None:
         """Run app-level resize work after the debounce window expires."""
@@ -1361,7 +1368,7 @@ class HermesApp(App):
             if now - _osc52_mod._last_truncate_warn_at >= _TRUNCATE_WARN_INTERVAL_S:
                 _osc52_mod._last_truncate_warn_at = now
                 logger.warning(
-                    "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",
+                    "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",  # il-glyph-exempt: log.warning, dev-facing — not a UI literal
                     _pre_slice_bytes,
                     _MAX_RAW_BYTES,
                 )

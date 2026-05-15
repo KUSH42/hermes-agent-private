@@ -56,13 +56,13 @@ class TestAnimPanelFocusCaptureAndDraftStash:
     def test_anim_config_panel_inherits_draft_stash_mixin(self):
         """AnimConfigPanel must inherit _DraftStashMixin (CMO5-2)."""
         from hermes_cli.tui.drawbraille_overlay import AnimConfigPanel
-        from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
+        from hermes_cli.tui._composer_shared import _DraftStashMixin
         assert issubclass(AnimConfigPanel, _DraftStashMixin)
 
     def test_anim_gallery_overlay_inherits_draft_stash_mixin(self):
         """AnimGalleryOverlay must inherit _DraftStashMixin (CMO5-2)."""
         from hermes_cli.tui.drawbraille_overlay import AnimGalleryOverlay
-        from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
+        from hermes_cli.tui._composer_shared import _DraftStashMixin
         assert issubclass(AnimGalleryOverlay, _DraftStashMixin)
 
     def test_anim_config_panel_show_calls_capture_focus_caller(self):
@@ -125,7 +125,7 @@ class TestDraftStashMixin:
     """CMO5-2: _DraftStashMixin provides _stash_draft_before_inject / _restore_draft_after_dismiss."""
 
     def _make_mixin(self):
-        from hermes_cli.tui.input._draft_stash_mixin import _DraftStashMixin
+        from hermes_cli.tui._composer_shared import _DraftStashMixin
 
         class FakeOverlay(_DraftStashMixin):
             pass

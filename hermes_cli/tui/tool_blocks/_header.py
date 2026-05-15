@@ -165,8 +165,6 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._remediation_hint: str | None = None
         # DT-4: density tier mirror — set by ToolPanel._on_tier_change
         self._density_tier: DensityTier = DensityTier.DEFAULT
-        # SLR-3: glyph-only streaming kind hint; None = not set.
-        self._streaming_kind_hint: "Any | None" = None
 
     # TBV-2: glyph map for stall level tiers
     _STALL_GLYPH_MAP: dict = {
@@ -211,33 +209,8 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             except Exception:  # il-ex-1-exempt: noqa: bare-except
                 self._tool_icon = "?"
 
-    # SLR-3: per-kind icon and label for streaming_kind_hint display.
-    _KIND_HINT_ICON: "dict[Any, str]" = {}   # populated lazily to avoid import cycle
-    _KIND_HINT_LABEL: "dict[Any, str]" = {}  # populated lazily to avoid import cycle
-
-    @classmethod
-    def _build_kind_hint_maps(cls) -> None:
-        if cls._KIND_HINT_ICON:
-            return
-        try:
-            from hermes_cli.tui.constants import _get_kind_icons, KIND_ICONS
-            from hermes_cli.tui.tool_payload import ResultKind
-            cls._KIND_HINT_ICON = dict(_get_kind_icons())
-            cls._KIND_HINT_LABEL = {
-                ResultKind.TEXT:   "text",
-                ResultKind.CODE:   "code",
-                ResultKind.DIFF:   "diff",
-                ResultKind.SEARCH: "search",
-                ResultKind.LOG:    "log",
-                ResultKind.JSON:   "json",
-                ResultKind.TABLE:  "table",
-                ResultKind.EMPTY:  "empty",
-            }
-        except Exception:  # il-ex-1-exempt: ResultKind import failure (partial install); maps remain empty, no hint shown
-            pass
-
     def attach_stream_axis_watcher(self, view: "Any") -> None:
-        """Register this header as a streaming_kind_hint axis watcher on view."""
+        """Register this header as an axis watcher on view (kind, state, user_kind_override)."""
         from hermes_cli.tui.services.tools import add_axis_watcher
         add_axis_watcher(view, self._on_axis_change)
 
@@ -248,33 +221,8 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             if self.is_attached:
                 self.refresh()
             return
-        if axis == "streaming_kind_hint":
-            self._streaming_kind_hint = new
-            if self.is_attached:
-                self.refresh()
-            return
-        if axis == "kind":
-            # AB-1: classifier resolution invalidates the pre-classification hint.
-            # user-authority-on-KIND: once `kind` arrives, the streaming hint yields.
-            if self._streaming_kind_hint is not None:
-                self._streaming_kind_hint = None
-                if self.is_attached:
-                    self.refresh()
-            return
         if axis == "state":
-            # SK-2: streaming hint is a STREAMING-only signal. Defensive clear on
-            # any transition into a resolving/terminal state — guards against a
-            # late axis-write race past writer-side clear in services/tools.py.
             from hermes_cli.tui.services.tools import ToolCallState
-            if new in (
-                ToolCallState.COMPLETING,
-                ToolCallState.DONE,
-                ToolCallState.ERROR,
-                ToolCallState.CANCELLED,
-            ) and self._streaming_kind_hint is not None:
-                self._streaming_kind_hint = None
-                if self.is_attached:
-                    self.refresh()
             # C1: populate remediation hint when ERROR arrives. Explicit refresh
             # handles the pre-collapsed case where watch_collapsed never fires.
             if new == ToolCallState.ERROR:
@@ -410,12 +358,6 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 icon_str = err_icon or icon_str
             except Exception:  # il-ex-1-exempt: noqa: bare-except
                 pass
-        # SLR-3: override icon with kind hint glyph during STREAMING.
-        if getattr(self, "_streaming_kind_hint", None) is not None and not self._is_complete and not self._tool_icon_error:
-            self._build_kind_hint_maps()
-            _hint_icon = self._KIND_HINT_ICON.get(self._streaming_kind_hint)
-            if _hint_icon:
-                icon_str = _hint_icon
         icon_cell_w = _safe_cell_width(icon_str) if icon_str else 0
         if icon_str:
             if self._tool_icon_error:
@@ -544,16 +486,6 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 tail_segments.append(("kind", Text(
                     f"  [as {kind_label}]",
                     style=f"dim italic {self._colors().accent}",
-                )))
-
-        # SLR-3: streaming kind hint chip + icon override — glyph-only, no flash.
-        if getattr(self, "_streaming_kind_hint", None) is not None and not self._is_complete:
-            self._build_kind_hint_maps()
-            _hint_label = self._KIND_HINT_LABEL.get(self._streaming_kind_hint, "")
-            if _hint_label:
-                tail_segments.append(("stream-hint", Text(
-                    f"  ~{_hint_label}",
-                    style="dim",
                 )))
 
         # P-2: trace-armed chip — visible while TRACE is queued but block still streaming

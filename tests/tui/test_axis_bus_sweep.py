@@ -23,7 +23,6 @@ def _make_view(**kwargs):
         state=None,
         kind=None,
         density=None,
-        streaming_kind_hint=None,
         user_kind_override=None,
         is_error=False,
         dur_ms=None,
@@ -41,114 +40,10 @@ def _make_view(**kwargs):
 
 def _make_header(is_attached: bool = True):
     from hermes_cli.tui.tool_blocks._header import ToolHeader
-    # ToolHeader owns _on_axis_change + _streaming_kind_hint (not ToolCallHeader)
     header = object.__new__(ToolHeader)
-    header._streaming_kind_hint = None
     type(header).is_attached = property(lambda self: is_attached)
     header.refresh = MagicMock()
     return header
-
-
-# ---------------------------------------------------------------------------
-# TestAB1KindAxisClearsStreamingHint
-# ---------------------------------------------------------------------------
-
-class TestAB1KindAxisClearsStreamingHint:
-    def test_kind_axis_change_clears_streaming_hint(self):
-        """kind axis fires → hint cleared, refresh called."""
-        header = _make_header(is_attached=True)
-        header._streaming_kind_hint = "json"
-        view = _make_view(streaming_kind_hint="json")
-
-        header._on_axis_change(view, "kind", None, "json")
-
-        assert header._streaming_kind_hint is None
-        header.refresh.assert_called_once()
-
-    def test_kind_axis_when_no_hint_present_no_op(self):
-        """kind axis fires when hint already None → no refresh."""
-        header = _make_header(is_attached=True)
-        header._streaming_kind_hint = None
-        view = _make_view(streaming_kind_hint=None)
-
-        header._on_axis_change(view, "kind", None, "log")
-
-        assert header._streaming_kind_hint is None
-        header.refresh.assert_not_called()
-
-    def test_kind_axis_change_with_unmounted_header_does_not_refresh(self):
-        """kind axis fires, is_attached=False → hint cleared but no refresh."""
-        header = _make_header(is_attached=False)
-        header._streaming_kind_hint = "text"
-        view = _make_view(streaming_kind_hint="text")
-
-        header._on_axis_change(view, "kind", None, "text")
-
-        assert header._streaming_kind_hint is None
-        header.refresh.assert_not_called()
-
-    def test_force_renderer_clears_hint_before_override_write(self):
-        """force_renderer calls set_axis(streaming_kind_hint, None) when hint is set."""
-        from hermes_cli.tui.services import tools as tools_mod
-
-        set_axis_calls = []
-        original_set_axis = tools_mod.set_axis
-
-        def spy_set_axis(v, axis, value):
-            set_axis_calls.append((axis, value))
-            original_set_axis(v, axis, value)
-
-        view = _make_view(streaming_kind_hint="text")
-
-        panel = MagicMock()
-        panel._view_state = view
-        panel._lookup_view_state = MagicMock(return_value=view)
-        panel.copy_content = MagicMock(return_value="output")
-        panel._tool_name = "test_tool"
-        panel._category = "shell"
-        panel._tool_args = {}
-        panel._body_line_count = MagicMock(return_value=0)
-        panel._swap_renderer = MagicMock()
-
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
-
-        with patch.object(tools_mod, "set_axis", side_effect=spy_set_axis):
-            # Import pick_renderer after patching so inner import in force_renderer uses spy
-            with patch("hermes_cli.tui.body_renderers.pick_renderer", MagicMock(return_value=MagicMock())):
-                _ToolPanelActionsMixin.force_renderer(panel, "log")
-
-        hint_clears = [(ax, v) for ax, v in set_axis_calls if ax == "streaming_kind_hint" and v is None]
-        assert hint_clears, (
-            f"set_axis(streaming_kind_hint, None) not called; all set_axis calls: {set_axis_calls}"
-        )
-
-    def test_force_renderer_revert_clears_hint(self):
-        """action_kind_revert clears hint via set_axis before setting user_kind_override=None."""
-        from hermes_cli.tui.services import tools as tools_mod
-
-        hint_cleared = []
-        original_set_axis = tools_mod.set_axis
-
-        def spy_set_axis(v, axis, value):
-            if axis == "streaming_kind_hint" and value is None:
-                hint_cleared.append(True)
-            original_set_axis(v, axis, value)
-
-        view = _make_view(streaming_kind_hint="json", user_kind_override="json")
-
-        panel = MagicMock()
-        panel._view_state = view
-        panel._lookup_view_state = MagicMock(return_value=view)
-        panel.force_renderer = MagicMock()
-        panel._flash_header = MagicMock()
-
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
-
-        with patch.object(tools_mod, "set_axis", side_effect=spy_set_axis):
-            _ToolPanelActionsMixin.action_kind_revert(panel)
-
-        assert hint_cleared, "set_axis(streaming_kind_hint, None) must be called on revert"
-        assert view.user_kind_override is None
 
 
 # ---------------------------------------------------------------------------
