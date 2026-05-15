@@ -527,6 +527,16 @@ class PulseMixin:
         if callable(parent_fn):
             parent_fn()
 
+    def on_reduced_motion_changed(self, event: object) -> None:
+        """SKN5-1: stop/start pulse when reduced-motion state changes mid-session."""
+        from hermes_cli.tui.messages import ReducedMotionChanged
+        if not isinstance(event, ReducedMotionChanged):
+            return
+        if event.enabled:
+            self._pulse_stop()
+        else:
+            self._pulse_start()
+
     def _pulse_step(self) -> None:
         """15Hz timer callback — must be plain def."""
         if getattr(self, "_pulse_paused", False):

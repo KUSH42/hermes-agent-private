@@ -70,11 +70,13 @@ class _LiveEngineMeta(dict):
         meta = get_engine_meta(key)
         if meta is None:
             raise KeyError(key)
-        return meta
+        return dict(meta)  # SKN5-3: return copy to prevent mutation of internal state
 
     def get(self, key: str, default: object = None) -> object:  # type: ignore[override]
         meta = get_engine_meta(key)
-        return meta if meta is not None else default
+        if meta is None:
+            return default
+        return dict(meta)  # SKN5-11: copy prevents callers mutating internal state
 
     def __contains__(self, key: object) -> bool:  # type: ignore[override]
         return get_engine_meta(str(key)) is not None
@@ -82,6 +84,29 @@ class _LiveEngineMeta(dict):
     def __iter__(self):  # type: ignore[override]
         from hermes_cli.tui.anim_engines import ENGINES
         return iter(k for k in _RAW_ENGINE_META if k in ENGINES)
+
+    # SKN5-3: __len__ / __bool__ / __getitem__ / keys / values / items / get
+    # must delegate to _RAW_ENGINE_META because _LiveEngineMeta inherits from
+    # dict but stores NO data in the dict store — all entries live in
+    # _RAW_ENGINE_META.  Without these overrides, dict.__len__ returns 0 and
+    # `bool(ENGINE_META)` is False even when engines are registered.
+
+    def __len__(self) -> int:  # type: ignore[override]
+        from hermes_cli.tui.anim_engines import ENGINES
+        return sum(1 for k in _RAW_ENGINE_META if k in ENGINES)
+
+    def __bool__(self) -> bool:
+        from hermes_cli.tui.anim_engines import ENGINES
+        return any(k in ENGINES for k in _RAW_ENGINE_META)
+
+    def keys(self):  # type: ignore[override]
+        return list(self.__iter__())
+
+    def values(self):  # type: ignore[override]
+        return [get_engine_meta(k) for k in self.__iter__()]
+
+    def items(self):  # type: ignore[override]
+        return [(k, get_engine_meta(k)) for k in self.__iter__()]
 
 
 ENGINE_META: dict[str, dict] = _LiveEngineMeta()

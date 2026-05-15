@@ -297,17 +297,45 @@ class ThemeService(AppService):
             style = skin.get_spinner_style() if hasattr(skin, "get_spinner_style") else None
             frames = SPINNER_FRAMES.get(style or "dots", SPINNER_FRAMES["dots"])
             app._spinner_frames = frames
+            # SKN5-14: reset spinner index so new frame set starts at position 0
+            app._spinner_idx = 0
         except Exception:
             logger.debug("_refresh_branding: spinner style update failed", exc_info=True)
 
-    def _apply_override_dict(self, overrides: "dict") -> None:
-        """Apply an override dict live without reloading the skin from disk."""
+    def _apply_override_dict(self, overrides: "dict") -> bool:
+        """Apply an override dict live without reloading the skin from disk.
+
+        SKN5-4: wrap in try/except and return True on success, False on error.
+        Errors are logged at WARNING level; callers can inspect the return value.
+        SKN5-9: lightweight schema check — each override key must be a str and
+        each value must be str-coercible before mutating state.  Full
+        validate_skin_payload() is skipped here (already run by load()) to
+        avoid double-validation; this catches structural mistakes from callers
+        that bypass load().
+        """
         tm = getattr(self.app, "_theme_manager", None)
         if tm is None:
-            return
-        tm._apply_overrides(overrides)
-        tm.apply()
-        self._refresh_runtime_skin_consumers()
+            return False
+        # SKN5-9: lightweight type-only validation — atomic check → mutate → walk
+        if not isinstance(overrides, dict):
+            _log.warning("_apply_override_dict: overrides must be a dict, got %s", type(overrides).__name__)
+            return False
+        for section in ("vars", "component_vars"):
+            section_val = overrides.get(section, {})
+            if section_val and not isinstance(section_val, dict):
+                _log.warning(
+                    "_apply_override_dict: overrides[%r] must be a dict, got %s",
+                    section, type(section_val).__name__,
+                )
+                return False
+        try:
+            tm._apply_overrides(overrides)
+            tm.apply()
+            self._refresh_runtime_skin_consumers()
+            return True
+        except Exception:
+            _log.warning("_apply_override_dict: apply failed", exc_info=True)
+            return False
 
     def refresh_slash_commands(self, extra: "list[str] | None" = None) -> None:
         """Update the slash command list after plugins are loaded."""

@@ -438,7 +438,10 @@ class CommandsService(AppService):
             if target not in ("on", "off", "toggle"):
                 app._flash_hint("Usage: /anim motion [on|off|toggle]", 2.0)
                 return
-            current = app.has_class("reduced-motion")
+            # SKN5-7: read from motion._reduced_motion (single source of truth)
+            # instead of app.has_class("reduced-motion") which can drift out of sync.
+            _motion_for_read = getattr(app, "motion", None)
+            current = _motion_for_read._reduced_motion if _motion_for_read is not None else app.has_class("reduced-motion")
             enable = (not current) if target == "toggle" else (target == "on")
             # SKN2-13: route through set_reduced_motion (single chokepoint for CSS class + message)
             motion = getattr(app, "motion", None)

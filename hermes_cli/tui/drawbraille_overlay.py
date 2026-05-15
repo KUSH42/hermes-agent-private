@@ -584,6 +584,18 @@ class DrawbrailleOverlay(Static):
         from hermes_cli.tui.services.theme import unregister_skin_consumer
         unregister_skin_consumer(self._refresh_resolved_colors_for_skin_swap)
 
+    def on_reduced_motion_changed(self, event: object) -> None:
+        """SKN5-1: stop/start animation when reduced-motion state changes mid-session."""
+        from hermes_cli.tui.messages import ReducedMotionChanged
+        if not isinstance(event, ReducedMotionChanged):
+            return
+        if event.enabled:
+            self._stop_anim()
+        else:
+            # Only restart if the overlay is currently visible
+            if self.has_class("-visible"):
+                self._start_anim()
+
     def on_resize(self, event: Resize) -> None:
         sdf_morph._noise_grid.cache_clear()   # PRF-3: evict stale (w,h) entries on resize
         if self._anim_params is None:

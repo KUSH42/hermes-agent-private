@@ -63,9 +63,14 @@ def tte_cache_key(
     render_width: int,
     skin_colors: tuple[str, str, str],   # (banner_title, banner_accent, banner_dim)
     params: dict[str, object],
+    skin_name: str = "",  # SKN5-5: include skin name to prevent cross-skin cache collisions
 ) -> str:
+    # SKN5-12: exclude consumer-only params that don't affect the rendered frames
+    # so cache entries are shared across sessions with different post-fade configs.
+    _CONSUMER_ONLY_PARAMS = frozenset({"_post_fade_frames", "_frame_rate"})
+    filtered_params = {k: v for k, v in params.items() if k not in _CONSUMER_ONLY_PARAMS}
     try:
-        params_str = json.dumps(params, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        params_str = json.dumps(filtered_params, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"tte_cache_key: params not JSON-serializable: {exc}") from exc
     tte_ver = _tte_version()
@@ -82,6 +87,7 @@ def tte_cache_key(
         f"{normed_colors[0]},{normed_colors[1]},{normed_colors[2]}",
         params_str,
         tte_ver,
+        skin_name,  # SKN5-5: skins with identical hex values no longer share cache entries
     ])
     # 14 hex chars = 56-bit prefix; collision resistance reduced to 56 bits.
     # Collision risk is explicitly accepted: birthday-paradox probability ≈ N²/2⁵⁷

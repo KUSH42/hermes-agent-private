@@ -237,6 +237,21 @@ def validate_skin_payload(
         raise SkinValidationError(
             f"{source}.vars: must be a mapping, got {type(vars_block).__name__}"
         )
+    # SKN5-15: hex-validate values that look like hex colors; skip $var-ref values
+    _HEX_SHAPE_RE = re.compile(r"^#?[0-9a-fA-F]{3,8}$")
+    _DOLLAR_REF_RE = re.compile(r"^\$")
+    for vk, vv in vars_block.items():
+        if not isinstance(vv, str):
+            continue
+        # $var-refs are resolved at runtime — skip validation
+        if _DOLLAR_REF_RE.match(vv):
+            continue
+        # Only validate strings that look like they intend to be hex
+        if _HEX_SHAPE_RE.match(vv):
+            try:
+                _validate_hex(f"{source}.vars.{vk}", vv)
+            except SkinValidationError:
+                raise
 
     if warn_missing:
         # syntax-theme/syntax-scheme are valid keys but live outside
@@ -544,6 +559,14 @@ class ThemeManager:
         """
         paths: list[Path] = [skin] if isinstance(skin, Path) else skin
         for p in paths:
+            # SKN5-13: snapshot state before loading so we can rollback on
+            # validator failure mid-overrides without partial state leaking.
+            _snap_css = dict(self._css_vars)
+            with self._component_vars_lock:
+                _snap_comp = dict(self._component_vars)
+            _snap_source = self._source_path
+            _snap_mtime = self._source_mtime_ns
+            _snap_digest = self._source_digest
             try:
                 self._load_path(p)
                 log(f"[THEME] loaded {p}")
@@ -551,6 +574,8 @@ class ThemeManager:
                     from hermes_cli.config import read_skin_overrides
                     overrides = read_skin_overrides()
                     # Validate merged (skin ⊕ overrides) — §8.4
+                    # SKN5-13: validate BEFORE mutating — if this raises,
+                    # we rollback to _snap_* and try the next path.
                     try:
                         validate_skin_payload(
                             {"component_vars": {**self._component_vars,
@@ -575,9 +600,23 @@ class ThemeManager:
             except (SkinError, SkinValidationError, OSError) as exc:  # il-ex-1-exempt: swallow
                 log.warning(f"[THEME] SKIN_LOAD_FAILED: {p}: {exc}")
                 print(f"SKIN_LOAD_FAILED: {p}: {exc}", file=sys.stderr)
+                # SKN5-13: rollback to pre-load state
+                self._css_vars = _snap_css
+                with self._component_vars_lock:
+                    self._component_vars = _snap_comp
+                self._source_path = _snap_source
+                self._source_mtime_ns = _snap_mtime
+                self._source_digest = _snap_digest
             except Exception as exc:
                 _log.warning("[THEME] unexpected error loading %s", p, exc_info=True)
                 print(f"SKIN_LOAD_FAILED: {p}: {exc}", file=sys.stderr)
+                # SKN5-13: rollback to pre-load state
+                self._css_vars = _snap_css
+                with self._component_vars_lock:
+                    self._component_vars = _snap_comp
+                self._source_path = _snap_source
+                self._source_mtime_ns = _snap_mtime
+                self._source_digest = _snap_digest
         return False
 
     def load_with_fallback(
@@ -604,8 +643,10 @@ class ThemeManager:
                 print(f"SKIN_LOAD_FAILED: {exc}", file=sys.stderr)
 
         # Reset partial state before falling through
+        # SKN5-6: wrap full-dict replacements with _component_vars_lock
         self._css_vars = {}
-        self._component_vars = _defaults_as_strs()
+        with self._component_vars_lock:
+            self._component_vars = _defaults_as_strs()
 
         if bundled_default is not None and bundled_default.exists():
             try:
@@ -615,7 +656,8 @@ class ThemeManager:
                 _log.warning("[THEME] SKIN_DEFAULT_FAILED", exc_info=True)
                 print(f"SKIN_DEFAULT_FAILED: {exc}", file=sys.stderr)
                 self._css_vars = {}
-                self._component_vars = _defaults_as_strs()
+                with self._component_vars_lock:  # SKN5-6
+                    self._component_vars = _defaults_as_strs()
 
         # Emergency: bypass YAML entirely; merge skin_overrides onto defaults
         try:
@@ -632,6 +674,13 @@ class ThemeManager:
                 )
         except Exception:  # il-ex-1-exempt: skin_overrides unavailable during emergency fallback — use bare defaults
             pass
+        # SKN5-2: emergency path calls _apply_overrides() directly without going through
+        # apply(), so consumers would never be notified.  Walk them explicitly here.
+        try:
+            from hermes_cli.tui.services.theme import refresh_skin_consumers
+            refresh_skin_consumers()
+        except Exception:
+            _log.warning("[THEME] refresh_skin_consumers in emergency fallback failed", exc_info=True)
         print("SKIN_EMERGENCY_FALLBACK: using COMPONENT_VAR_DEFAULTS only", file=sys.stderr)
         log.warning("[THEME] SKIN_EMERGENCY_FALLBACK")
         return "emergency"
@@ -658,7 +707,8 @@ class ThemeManager:
         updated = _defaults_as_strs()
         if isinstance(raw_component, dict):
             updated.update({str(k): str(v) for k, v in raw_component.items()})
-        self._component_vars = updated
+        with self._component_vars_lock:  # SKN5-6
+            self._component_vars = updated
         self._swap_source(None)  # dict loads cannot hot-reload
 
     def list_skins(self) -> list[str]:
@@ -692,7 +742,8 @@ class ThemeManager:
             updated_component = _defaults_as_strs()
             updated_component.update(payload.component_vars)
             self._css_vars = dict(payload.css_vars)
-            self._component_vars = updated_component
+            with self._component_vars_lock:  # SKN5-6
+                self._component_vars = updated_component
             self._swap_source(skin_path)
         else:
             self._swap_source(None)
@@ -701,11 +752,22 @@ class ThemeManager:
         return True
 
     def apply(self) -> None:
-        """Push the loaded skin to the app via ``refresh_css()``."""
+        """Push the loaded skin to the app via ``refresh_css()``.
+
+        SKN5-2: also walks all registered skin consumers so caches keyed on
+        resolved skin colour are invalidated on every apply() call — covering
+        normal load, hot-reload, and any future entry points that call apply()
+        directly.
+        """
         try:
             self._app.refresh_css()
         except Exception as exc:
             _log.warning("[THEME] refresh_css failed", exc_info=True)
+        try:
+            from hermes_cli.tui.services.theme import refresh_skin_consumers
+            refresh_skin_consumers()
+        except Exception:
+            _log.warning("[THEME] refresh_skin_consumers in apply() failed", exc_info=True)
 
     def start_hot_reload(self, poll_interval_s: float = 1.0) -> None:
         """Start background skin watcher.
@@ -836,11 +898,12 @@ class ThemeManager:
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)
         self._css_vars = css_vars
-        self._component_vars = updated_component
+        with self._component_vars_lock:  # SKN5-6
+            self._component_vars = updated_component
         log(f"[THEME] hot-reload triggered: {path}")
-        self.apply()
-        from hermes_cli.tui.services.theme import refresh_skin_consumers
-        refresh_skin_consumers()  # SKN4-1: walk all registered consumers
+        # SKN5-16: apply() now calls refresh_skin_consumers() internally (SKN5-2);
+        # the explicit call below is removed to avoid walking consumers twice.
+        self.apply()  # SKN4-1 covered transitively via apply() → refresh_skin_consumers()
 
     # ------------------------------------------------------------------
     # CSS variable output (consumed by HermesApp.get_css_variables)
@@ -908,7 +971,8 @@ class ThemeManager:
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)
         self._css_vars = css_vars
-        self._component_vars = updated_component
+        with self._component_vars_lock:  # SKN5-6
+            self._component_vars = updated_component
         self._swap_source(path)
         # SKN3-3: _swap_source zeroes _source_mtime_ns and _source_digest; write
         # them back from the post-load stat so the watcher's next tick sees an

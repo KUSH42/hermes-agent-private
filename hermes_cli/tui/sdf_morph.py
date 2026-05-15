@@ -249,8 +249,11 @@ class SDFMorphEngine:
         self._color = color
         self._color_b = color_b
 
-        # SDF-1: bake_timeout_s forwarded from cfg.sdf_bake_timeout_s (default 5.0)
-        self._baker = SDFBaker(resolution=128, font_size=font_size, timeout_s=bake_timeout_s)
+        # SKN5-10: lazy-init SDFBaker on first frame request (not in __init__)
+        # to avoid allocating the baker when the engine is carousel-skipped.
+        self._baker: "SDFBaker | None" = None
+        self._baker_font_size = font_size
+        self._baker_timeout_s = bake_timeout_s
         self._state = MorphState(
             char_a=text[0],
             char_b=text[1],
@@ -261,15 +264,27 @@ class SDFMorphEngine:
         )
         self._started = False
 
+    def _ensure_baker(self) -> "SDFBaker":
+        """SKN5-10: lazily create SDFBaker on first use."""
+        if self._baker is None:
+            self._baker = SDFBaker(
+                resolution=128,
+                font_size=self._baker_font_size,
+                timeout_s=self._baker_timeout_s,
+            )
+        return self._baker
+
     def on_mount(self, overlay: object) -> None:
         """Start bake worker on a background thread."""
         if self._started:
             return
         self._started = True
+        # SKN5-10: ensure baker exists before spawning bake worker
+        self._ensure_baker()
         overlay.run_worker(self._bake_worker, thread=True, group="sdf-bake")  # type: ignore[attr-defined]
 
     def _bake_worker(self) -> None:
-        self._baker.bake(self._text)
+        self._ensure_baker().bake(self._text)
 
     def next_frame(self, params: object) -> str:
         """AnimEngine protocol. Returns braille frame or empty string.
@@ -279,7 +294,8 @@ class SDFMorphEngine:
         Convert here — passing dots directly caused an 8× pixel blowup that
         turned _mask_to_canvas into a 140ms-per-frame hotspot at fill sizes.
         """
-        if not self._baker.ready.is_set():
+        baker = self._ensure_baker()
+        if not baker.ready.is_set():
             return ""
         dt_ms = getattr(params, "dt", 1 / 15) * 1000.0
         self._advance_state(dt_ms)
@@ -292,7 +308,7 @@ class SDFMorphEngine:
 
     def tick(self, dt_ms: float, canvas_w: int = 50, canvas_h: int = 14) -> str | None:
         """Direct tick interface (used by startup splash). Returns None if not ready."""
-        if not self._baker.ready.is_set():
+        if not self._ensure_baker().ready.is_set():
             return None
         self._advance_state(dt_ms)
         return self._render_frame(canvas_w=canvas_w, canvas_h=canvas_h)
@@ -317,8 +333,9 @@ class SDFMorphEngine:
 
     def _render_frame(self, canvas_w: int, canvas_h: int) -> str:
         s = self._state
-        sdf_a = self._baker.get(s.char_a)
-        sdf_b = self._baker.get(s.char_b)
+        baker = self._ensure_baker()
+        sdf_a = baker.get(s.char_a)
+        sdf_b = baker.get(s.char_b)
 
         sdf = (1.0 - s.t) * sdf_a + s.t * sdf_b
 
