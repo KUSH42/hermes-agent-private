@@ -87,7 +87,7 @@ async def test_has_pip_added_on_browse_enter():
         w.is_mounted = True
         w.has_class = MagicMock(return_value=False)
         w.add_class = MagicMock()
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.TURN_START, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.TURN_START, w)]
         app._svc_browse.apply_browse_pips()
         w.add_class.assert_called()
         call_args = [str(c) for c in w.add_class.call_args_list]
@@ -113,7 +113,7 @@ async def test_correct_pip_class_per_type():
             w.has_class = MagicMock(return_value=False)
             added = []
             w.add_class = MagicMock(side_effect=lambda *args: added.extend(args))
-            app._browse_anchors = [_make_anchor(anchor_type, w)]
+            app._svc_browse._browse_anchors = [_make_anchor(anchor_type, w)]
             app._svc_browse.apply_browse_pips()
             assert expected_cls in added, f"Expected {expected_cls} for {anchor_type}"
 
@@ -137,7 +137,7 @@ async def test_pip_cleared_on_browse_exit():
             label="Turn 1",
             turn_id=1,
         )
-        app._browse_anchors = [anchor]
+        app._svc_browse._browse_anchors = [anchor]
         panel.add_class("--has-pip", "--anchor-pip-turn")
         app._svc_browse.clear_browse_pips()
         assert not panel.has_class("--has-pip")
@@ -156,7 +156,7 @@ async def test_diff_tool_header_gets_anchor_pip_diff():
         w.has_class = MagicMock(return_value=True)  # has --diff-header
         added = []
         w.add_class = MagicMock(side_effect=lambda *args: added.extend(args))
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.TOOL_BLOCK, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.TOOL_BLOCK, w)]
         app._svc_browse.apply_browse_pips()
         assert "--anchor-pip-diff" in added
 
@@ -182,7 +182,7 @@ async def test_pip_reapplied_after_rebuild():
         app._svc_browse.rebuild_browse_anchors()
         await pilot.pause()
         # pips re-applied because browse_mode=True
-        assert panel.has_class("--has-pip") or not app._browse_anchors
+        assert panel.has_class("--has-pip") or not app._svc_browse._browse_anchors
 
 
 @pytest.mark.asyncio
@@ -196,7 +196,7 @@ async def test_enabled_false_skips_pips():
         w.is_mounted = True
         w.has_class = MagicMock(return_value=False)
         w.add_class = MagicMock()
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.TURN_START, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.TURN_START, w)]
         app._svc_browse.apply_browse_pips()
         w.add_class.assert_not_called()
 
@@ -218,7 +218,7 @@ async def test_badge_set_on_code_anchor():
         w.add_class = MagicMock()
         w._lang = "python"
         w._browse_badge = ""
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.CODE_BLOCK, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.CODE_BLOCK, w)]
         app._svc_browse.apply_browse_pips()
         assert w._browse_badge == "python \u00b7 1/1"
 
@@ -235,7 +235,7 @@ async def test_badge_set_on_diff_tool_header():
         w.has_class = MagicMock(return_value=True)  # --diff-header
         w.add_class = MagicMock()
         w._browse_badge = ""
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.TOOL_BLOCK, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.TOOL_BLOCK, w)]
         app._svc_browse.apply_browse_pips()
         assert w._browse_badge == "\u00b1 diff"
 
@@ -253,7 +253,7 @@ async def test_badge_cleared_on_browse_exit():
         w.add_class = MagicMock()
         w._lang = "python"
         w._browse_badge = ""
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.CODE_BLOCK, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.CODE_BLOCK, w)]
         app._svc_browse.apply_browse_pips()
         assert w._browse_badge == "python \u00b7 1/1"
         app._svc_browse.clear_browse_pips()
@@ -278,7 +278,7 @@ async def test_badge_sequence_number_correct():
             w._browse_badge = ""
             widgets.append(w)
             anchors.append(_make_anchor(BrowseAnchorType.CODE_BLOCK, w))
-        app._browse_anchors = anchors
+        app._svc_browse._browse_anchors = anchors
         app._svc_browse.apply_browse_pips()
         assert widgets[0]._browse_badge == "js \u00b7 1/3"
         assert widgets[1]._browse_badge == "js \u00b7 2/3"
@@ -298,7 +298,7 @@ async def test_badge_not_set_for_turn_start():
             w.has_class = MagicMock(return_value=False)
             w.add_class = MagicMock()
             w._browse_badge = ""
-            app._browse_anchors = [_make_anchor(anchor_type, w)]
+            app._svc_browse._browse_anchors = [_make_anchor(anchor_type, w)]
             app._svc_browse.clear_browse_pips()
             app._svc_browse.apply_browse_pips()
             assert w._browse_badge == "", f"Expected no badge for {anchor_type}"
@@ -374,7 +374,7 @@ async def test_browse_hint_includes_type_glyph():
         await pilot.pause()
         w = MagicMock()
         anchor = _make_anchor(BrowseAnchorType.CODE_BLOCK, w, "Code · python", 1)
-        app._browse_anchors = [anchor]
+        app._svc_browse._browse_anchors = [anchor]
         app._svc_browse.update_browse_status(anchor)
         # ‹› glyph (first char) should be in hint
         assert "\u2039" in app._browse_hint or "\u203a" in app._browse_hint or "‹›" in app._browse_hint
@@ -389,7 +389,7 @@ async def test_browse_hint_includes_map_hint():
         await pilot.pause()
         w = MagicMock()
         anchor = _make_anchor(BrowseAnchorType.TURN_START, w, "Turn 1", 1)
-        app._browse_anchors = [anchor]
+        app._svc_browse._browse_anchors = [anchor]
         app._svc_browse.update_browse_status(anchor)
         assert "\\ map" in app._browse_hint
 
@@ -409,7 +409,7 @@ async def test_config_enabled_false_skips_all_pips():
         w.is_mounted = True
         w.has_class = MagicMock(return_value=False)
         w.add_class = MagicMock()
-        app._browse_anchors = [_make_anchor(BrowseAnchorType.TURN_START, w)]
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.TURN_START, w)]
         app._svc_browse.apply_browse_pips()
         w.add_class.assert_not_called()
 
@@ -456,7 +456,7 @@ async def test_config_reasoning_false_skips_pip_in_reasoning():
         w.has_class = MagicMock(return_value=False)
         w.add_class = MagicMock()
         anchor = _make_anchor(BrowseAnchorType.CODE_BLOCK, w)
-        app._browse_anchors = [anchor]
+        app._svc_browse._browse_anchors = [anchor]
         # Patch _is_in_reasoning at the call site (browse service uses it directly)
         with patch.object(_browse_mod, "_is_in_reasoning", return_value=True):
             app._svc_browse.apply_browse_pips()

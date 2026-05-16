@@ -44,8 +44,8 @@ async def test_rebuild_anchors_empty():
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app._svc_browse.rebuild_browse_anchors()
-        assert app._browse_anchors == []
-        assert app._browse_cursor == 0
+        assert app._svc_browse._browse_anchors == []
+        assert app._svc_browse._browse_cursor == 0
 
 
 @pytest.mark.asyncio
@@ -60,7 +60,7 @@ async def test_rebuild_anchors_turn_start():
         await pilot.pause()
 
         app._svc_browse.rebuild_browse_anchors()
-        ts = [a for a in app._browse_anchors if a.anchor_type == BrowseAnchorType.TURN_START]
+        ts = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.TURN_START]
         assert len(ts) == 1
         assert ts[0].turn_id == 1
         assert ts[0].widget is panel
@@ -79,7 +79,7 @@ async def test_rebuild_anchors_code_block_complete():
         await pilot.pause()
 
         app._svc_browse.rebuild_browse_anchors()
-        cb = [a for a in app._browse_anchors if a.anchor_type == BrowseAnchorType.CODE_BLOCK]
+        cb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.CODE_BLOCK]
         assert len(cb) == 1
         assert cb[0].widget is scb
         assert "python" in cb[0].label
@@ -98,7 +98,7 @@ async def test_rebuild_anchors_code_block_streaming():
         await pilot.pause()
 
         app._svc_browse.rebuild_browse_anchors()
-        cb = [a for a in app._browse_anchors if a.anchor_type == BrowseAnchorType.CODE_BLOCK]
+        cb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.CODE_BLOCK]
         assert len(cb) == 0
 
 
@@ -114,7 +114,7 @@ async def test_rebuild_anchors_tool_header():
         await pilot.pause()
 
         app._svc_browse.rebuild_browse_anchors()
-        tb = [a for a in app._browse_anchors if a.anchor_type == BrowseAnchorType.TOOL_BLOCK]
+        tb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.TOOL_BLOCK]
         assert len(tb) == 1
         assert tb[0].label == block._header._label or tb[0].label == "Tool"
 
@@ -136,7 +136,7 @@ async def test_rebuild_anchors_document_order():
         await pilot.pause()
 
         app._svc_browse.rebuild_browse_anchors()
-        types = [a.anchor_type for a in app._browse_anchors]
+        types = [a.anchor_type for a in app._svc_browse._browse_anchors]
         assert types == [
             BrowseAnchorType.TURN_START,
             BrowseAnchorType.CODE_BLOCK,
@@ -157,7 +157,7 @@ async def test_rebuild_anchors_diff_header_label():
         await pilot.pause()
 
         app._svc_browse.rebuild_browse_anchors()
-        tb = [a for a in app._browse_anchors if a.anchor_type == BrowseAnchorType.TOOL_BLOCK]
+        tb = [a for a in app._svc_browse._browse_anchors if a.anchor_type == BrowseAnchorType.TOOL_BLOCK]
         assert len(tb) == 1
         assert tb[0].label.startswith("Diff · ")
 
@@ -173,9 +173,9 @@ async def test_rebuild_anchors_cursor_clamp():
             await output.mount(UserMessagePanel("x"))
         await pilot.pause()
 
-        app._browse_cursor = 99
+        app._svc_browse._browse_cursor = 99
         app._svc_browse.rebuild_browse_anchors()
-        assert app._browse_cursor == 2
+        assert app._svc_browse._browse_cursor == 2
 
 
 # ---------------------------------------------------------------------------
@@ -190,9 +190,9 @@ def _install_anchors(app: HermesApp, types: list[BrowseAnchorType]) -> list[Brow
         w.is_mounted = True
         w.add_class = MagicMock()
         anchors.append(BrowseAnchor(anchor_type=t, widget=w, label=f"Label {i}", turn_id=i + 1))
-    app._browse_anchors = anchors
     app._svc_browse._browse_anchors = anchors
-    app._browse_cursor = 0
+    app._svc_browse._browse_anchors = anchors
+    app._svc_browse._browse_cursor = 0
     app._svc_browse._browse_cursor = 0
     return anchors
 
@@ -201,7 +201,7 @@ def test_jump_anchor_forward_any():
     """_jump_anchor(+1) advances cursor from 0 to 1."""
     app = _make_app()
     _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._browse_cursor = 0
+    app._svc_browse._browse_cursor = 0
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -213,7 +213,7 @@ def test_jump_anchor_backward_any():
     """_jump_anchor(-1) moves cursor from 1 to 0."""
     app = _make_app()
     _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._browse_cursor = 1
+    app._svc_browse._browse_cursor = 1
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -225,7 +225,7 @@ def test_jump_anchor_forward_wrap():
     """] at last anchor wraps to first (index 0)."""
     app = _make_app()
     anchors = _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._browse_cursor = 1  # at last
+    app._svc_browse._browse_cursor = 1  # at last
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -237,7 +237,7 @@ def test_jump_anchor_backward_wrap():
     """[ at first anchor wraps to last."""
     app = _make_app()
     anchors = _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.CODE_BLOCK])
-    app._browse_cursor = 0  # at first
+    app._svc_browse._browse_cursor = 0  # at first
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -253,7 +253,7 @@ def test_jump_code_block_filtered():
         BrowseAnchorType.CODE_BLOCK,
         BrowseAnchorType.TOOL_BLOCK,
     ])
-    app._browse_cursor = 0
+    app._svc_browse._browse_cursor = 0
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -265,7 +265,7 @@ def test_jump_code_block_no_blocks():
     """} with no CODE_BLOCK anchors → no focus call, no crash."""
     app = _make_app()
     _install_anchors(app, [BrowseAnchorType.TURN_START, BrowseAnchorType.TOOL_BLOCK])
-    app._browse_cursor = 0
+    app._svc_browse._browse_cursor = 0
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -282,7 +282,7 @@ def test_jump_turn_start_forward():
         BrowseAnchorType.TOOL_BLOCK,    # idx 2
         BrowseAnchorType.TURN_START,    # idx 3
     ])
-    app._browse_cursor = 0
+    app._svc_browse._browse_cursor = 0
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -298,7 +298,7 @@ def test_jump_turn_start_backward():
         BrowseAnchorType.CODE_BLOCK,    # idx 1
         BrowseAnchorType.TURN_START,    # idx 2
     ])
-    app._browse_cursor = 2
+    app._svc_browse._browse_cursor = 2
 
     focused = []
     app._svc_browse.focus_anchor = lambda idx, anchor, **kw: focused.append(idx)
@@ -327,7 +327,7 @@ async def test_focus_anchor_adds_class():
             label="Turn 1",
             turn_id=1,
         )
-        app._browse_anchors = [anchor]
+        app._svc_browse._browse_anchors = [anchor]
         app._svc_browse.focus_anchor(0, anchor)
         await pilot.pause()
         assert panel.has_class("--browse-focused")
@@ -348,7 +348,7 @@ async def test_focus_anchor_clears_previous():
 
         a1 = BrowseAnchor(BrowseAnchorType.TURN_START, panel1, "Turn 1", 1)
         a2 = BrowseAnchor(BrowseAnchorType.TURN_START, panel2, "Turn 2", 2)
-        app._browse_anchors = [a1, a2]
+        app._svc_browse._browse_anchors = [a1, a2]
 
         app._svc_browse.focus_anchor(0, a1)
         await pilot.pause()
@@ -381,7 +381,7 @@ async def test_focus_anchor_scroll_called():
         output.scroll_to_widget = capture_scroll
 
         anchor = BrowseAnchor(BrowseAnchorType.TURN_START, panel, "Turn 1", 1)
-        app._browse_anchors = [anchor]
+        app._svc_browse._browse_anchors = [anchor]
         app._svc_browse.focus_anchor(0, anchor)
         await pilot.pause()
 
@@ -431,7 +431,7 @@ def test_focus_anchor_unmounted_widget():
         BrowseAnchor(BrowseAnchorType.CODE_BLOCK, unmounted, "Code · python", 1),
         BrowseAnchor(BrowseAnchorType.CODE_BLOCK, live_widget, "Code · bash", 1),
     ]
-    app._browse_anchors = [anchors[0]]  # only unmounted initially
+    app._svc_browse._browse_anchors = [anchors[0]]  # only unmounted initially
     app._svc_browse._browse_anchors = [anchors[0]]
 
     rebuild_calls = []
@@ -439,7 +439,7 @@ def test_focus_anchor_unmounted_widget():
     def fake_rebuild():
         rebuild_calls.append(1)
         # After rebuild, unmounted widget is gone; only live_widget remains
-        app._browse_anchors = [anchors[1]]
+        app._svc_browse._browse_anchors = [anchors[1]]
         app._svc_browse._browse_anchors = [anchors[1]]
 
     app._svc_browse.rebuild_browse_anchors = fake_rebuild
@@ -474,7 +474,7 @@ async def test_tab_path_unchanged():
         app._browse_total = 1
         await pilot.pause()
 
-        app._browse_cursor = 7   # set to a sentinel that Tab must NOT change
+        app._svc_browse._browse_cursor = 7   # set to a sentinel that Tab must NOT change
         app.browse_mode = True
         await pilot.pause()
 
@@ -482,7 +482,7 @@ async def test_tab_path_unchanged():
         await pilot.pause()
 
         # browse_index should have cycled; _browse_cursor untouched by Tab
-        assert app._browse_cursor == 0  # reset to 0 during browse entry rebuild
+        assert app._svc_browse._browse_cursor == 0  # reset to 0 during browse entry rebuild
 
 
 def test_browse_entry_no_anchors_allowed():
