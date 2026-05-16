@@ -336,18 +336,13 @@ class TestTOK8YoloFg:
 
 class TestTOK9McpAccentRetint:
     def test_mcp_accent_re_tinted_per_skin(self):
-        """matrix, solarized-dark, tokyo-night must have specific mcp accents."""
-        expected = {
-            "matrix": "#00ff41",
-            "solarized-dark": "#2aa198",
-            "tokyo-night": "#7aa2f7",
-        }
-        for skin, expected_color in expected.items():
+        """M-5: tool-tier-mcp-accent is a dead var (no live TCSS consumer); it must
+        not appear in any bundled DESIGN.md component-vars section."""
+        for skin in ("matrix", "solarized-dark", "tokyo-night"):
             content = _skin(skin)
             m = re.search(r'tool-tier-mcp-accent:\s*[\'"]?(#[0-9a-fA-F]+)', content)
-            assert m, f"{skin}: tool-tier-mcp-accent not found"
-            assert m.group(1).lower() == expected_color.lower(), (
-                f"{skin}: expected {expected_color}, got {m.group(1)}"
+            assert not m, (
+                f"{skin}: tool-tier-mcp-accent found in DESIGN.md after M-5 deletion"
             )
 
 

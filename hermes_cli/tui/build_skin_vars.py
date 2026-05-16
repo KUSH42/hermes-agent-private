@@ -11,7 +11,6 @@ Entry points:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import logging
 import re
 import sys
@@ -390,16 +389,6 @@ def _as_specs(defaults: dict[str, "str | VarSpec"]) -> dict[str, VarSpec]:
     return out
 
 
-def _compute_hash(specs: dict[str, VarSpec]) -> str:
-    """sha256 over (category, name, default, description, since, optional_in_skin)."""
-    h = hashlib.sha256()
-    for name in sorted(specs):
-        s = specs[name]
-        h.update(
-            f"{s.category}|{name}|{s.default}|{s.description}|{s.since}|{s.optional_in_skin}\n".encode()
-        )
-    return h.hexdigest()
-
 
 _HEX_HASH_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 _FORBIDDEN_GENERATOR_KEYS: frozenset[str] = frozenset({"syntax-theme", "syntax-scheme"})
@@ -445,14 +434,16 @@ def render_design_md_tcss_block(defaults: dict[str, "str | VarSpec"]) -> str:
 
 
 def render_tcss_block(defaults: dict[str, "str | VarSpec"]) -> str:
-    """Render the TCSS generated block content (between markers, inclusive)."""
+    """Render the TCSS generated block content (between markers, inclusive).
+
+    L-2: _compute_hash removed; _check_drift() is the authoritative drift gate.
+    """
     specs = _as_specs(defaults)
-    digest = _compute_hash(specs)
     by_cat: dict[str, list[tuple[str, VarSpec]]] = {}
     for name in sorted(specs):
         by_cat.setdefault(specs[name].category, []).append((name, specs[name]))
 
-    lines = [_TCSS_BEGIN, f"/* hash: sha256:{digest} */"]
+    lines = [_TCSS_BEGIN]
     for cat in sorted(by_cat):
         lines.append(f"/* category: {cat} */")
         for name, s in by_cat[cat]:
@@ -463,10 +454,12 @@ def render_tcss_block(defaults: dict[str, "str | VarSpec"]) -> str:
 
 
 def render_docstring_block(defaults: dict[str, "str | VarSpec"]) -> str:
-    """Render the skin_engine.py docstring component_vars block."""
+    """Render the skin_engine.py docstring component_vars block.
+
+    L-2: _compute_hash removed; hash comment omitted.
+    """
     specs = _as_specs(defaults)
-    digest = _compute_hash(specs)
-    lines = [_DOC_BEGIN, f"# hash: sha256:{digest}", "component_vars:"]
+    lines = [_DOC_BEGIN, "component_vars:"]
     by_cat: dict[str, list[tuple[str, VarSpec]]] = {}
     for name in sorted(specs):
         by_cat.setdefault(specs[name].category, []).append((name, specs[name]))

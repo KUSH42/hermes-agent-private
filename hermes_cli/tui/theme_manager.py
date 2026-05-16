@@ -168,22 +168,21 @@ def _validate_hex(path: str, value: Any) -> str:
     return value
 
 
-# Component vars whose values are non-hex string config (Pygments theme names,
-# scheme keys), not colors. Skipped by hex validation. See SYN-1 / DM-E.
-_NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset({
-    "syntax-theme",
-    "syntax-scheme",
-    "thinking-hue-shift-speed",
-})
-
 # Per-key type coercion map for non-hex component vars.
 # Each value is the expected constructor; validate_skin_payload uses it
 # to catch type mismatches before they surface as runtime errors.
+# L-5: _NON_HEX_COMPONENT_VARS is derived from this dict so the two
+# structures cannot drift. Add new non-hex vars here only.
 _NON_HEX_TYPES: dict[str, Callable[[Any], Any]] = {
     "thinking-hue-shift-speed": float,
     "syntax-theme": str,
     "syntax-scheme": str,
 }
+
+# Component vars whose values are non-hex string config (Pygments theme names,
+# scheme keys), not colors. Skipped by hex validation. See SYN-1 / DM-E.
+# L-5: derived from _NON_HEX_TYPES to ensure single source of truth.
+_NON_HEX_COMPONENT_VARS: frozenset[str] = frozenset(_NON_HEX_TYPES.keys())
 
 
 def validate_skin_payload(
@@ -317,8 +316,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "status-error-color":   "#ef5350",
     "status-warn-color":    "#FFA726",
     "status-context-color": "#5f87d7",
-    # Running indicator high-color (StatusBar ● + shimmer)
-    "running-indicator-hi-color": "#FFA726",
     # Running indicator dim-color (StatusBar ● pulse trough + shimmer base)
     "running-indicator-dim-color": "#6e6e6e",
     # FPS HUD background
@@ -384,36 +381,11 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "spinner-shimmer-dim":  "#555555",  # DEPRECATED: use shimmer-dim
     "spinner-shimmer-peak": "#d8d8d8",
     # ThinkingWidget braille-surface gradient colors
-    "thinking-spinner-dim": VarSpec(
-        "#4a4a4a",
-        description="ThinkingWidget braille surface dim color",
-        optional_in_skin=True,
-        category="animation",
-    ),
-    "thinking-spinner-peak": VarSpec(
-        "#d8d8d8",
-        description="ThinkingWidget braille surface peak color",
-        optional_in_skin=True,
-        category="animation",
-    ),
-    "thinking-chroma-a": VarSpec(
-        "#7b68ee",
-        description="ThinkingWidget chroma gradient top-row color",
-        optional_in_skin=True,
-        category="animation",
-    ),
-    "thinking-chroma-b": VarSpec(
-        "#00bcd4",
-        description="ThinkingWidget chroma gradient bottom-row color",
-        optional_in_skin=True,
-        category="animation",
-    ),
-    "thinking-hue-shift-speed": VarSpec(
-        "0.15",
-        description="Hue rotation turns/second; 0 = static",
-        optional_in_skin=True,
-        category="animation",
-    ),
+    "thinking-spinner-dim":  "#4a4a4a",
+    "thinking-spinner-peak": "#d8d8d8",
+    "thinking-chroma-a":     "#7b68ee",
+    "thinking-chroma-b":     "#00bcd4",
+    "thinking-hue-shift-speed": "0.15",
     # Second accent color — used for interactive key badges in HintBar
     "accent-interactive":   "#00bcd4",
     # PlanPanel (R1) colors moved to widget-scoped DEFAULT_CSS (TOK-10)
@@ -437,10 +409,8 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "text-muted-dim": "#3A3A3A",
     # SC-4: independently-themable focused-tool-block gutter (default = $accent-interactive)
     "tool-header-gutter-color": "#00bcd4",
-    # TOK-1: canonical 4-tier accent tokens
+    # TOK-1: canonical tier accent tokens (exec/query/mcp removed — M-5: no live TCSS consumer)
     "tool-tier-file-accent":     "#4DB6AC",  # file-type tier accent
-    "tool-tier-exec-accent":    "#81C784",   # exec/shell tier accent
-    "tool-tier-query-accent":    "#64B5F6",  # query/browse/search tier accent
     "tool-tier-agent-accent":    "#CE93D8",  # agent/reasoning/sub-agent tier accent
     # SKN2-2: 7× deprecated tool-tier aliases — resolved to canonical tier values
     # (matches hermes.tcss DEPRECATED alias declarations L75-82)
@@ -451,10 +421,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "tool-tier-browse-accent":  "#64B5F6",   # → tool-tier-query-accent
     "tool-tier-thinking-accent": "#CE93D8",  # → tool-tier-agent-accent
     "tool-tier-tooling-accent": "#CE93D8",   # → tool-tier-agent-accent
-    # reasoning-accent — alias to tool-tier-agent-accent value
-    "reasoning-accent":         "#CE93D8",   # → tool-tier-agent-accent
-    # DEPRECATED: aliases for old 8-key names — resolved at runtime via TCSS cascade
-    "tool-tier-mcp-accent":     "#9b59b6",   # MCP-specific accent (non-tier, kept for compat)
     # User message rail accent — used by UserMessagePanel border-left vkey.
     # TOK-2: #D4A017 warm gold passes WCAG AA; skins override per brand.
     "user-accent":               "#D4A017",
@@ -476,9 +442,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "attachment-chip-shimmer-dim":  "#6e6e6e",
     "attachment-chip-shimmer-peak": "#cccccc",
     "attachment-chip-remove-fg": "#ef5350",
-    # SKN2-3: plan panel colors (from plan_panel._NowSection / _NextSection DEFAULT_CSS)
-    "plan-now-fg":               "#ffb454",
-    "plan-pending-fg":           "#888888",
 }
 
 
@@ -822,11 +785,12 @@ class ThemeManager:
     # ------------------------------------------------------------------
 
     def _is_changed(self, path: Path) -> bool:
-        """Return True if path changed since last check; update fingerprints atomically.
+        """Return True if `path`'s mtime/digest differ from the last seen.
 
-        Both reads and writes of (_source_mtime_ns, _source_digest) happen under
-        _source_lock so the watcher thread and the event-loop thread (via
-        _swap_source / _load_path) cannot interleave torn updates (S-6).
+        Writes `_source_mtime_ns` and `_source_digest` under `_source_lock`.
+        Safe to call from `_watch_loop` (watcher thread) or the event loop
+        concurrently; the lock serialises the read-modify-write of the
+        fingerprint pair against `_swap_source` and `_load_path`.
         Uses nanosecond mtime for precision; falls back to sha256 when mtime
         matches (same-tick writes on slow filesystems).
         """
@@ -892,7 +856,8 @@ class ThemeManager:
         ``call_from_thread``.
         """
         while not self._watcher_stop.wait(self._watcher_interval_s):
-            path = self._source_path
+            with self._source_lock:
+                path = self._source_path
             if path is None:
                 continue
             try:
@@ -928,7 +893,9 @@ class ThemeManager:
         component_vars: dict[str, str],
     ) -> None:
         """Apply background-loaded skin data on the app thread."""
-        if self._source_path != path:
+        with self._source_lock:
+            current_source = self._source_path
+        if current_source != path:
             return
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)

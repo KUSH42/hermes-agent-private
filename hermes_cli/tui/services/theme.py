@@ -14,6 +14,8 @@ from .feedback import WARN as _WARN
 from hermes_cli.tui.io_boundary import safe_run
 from hermes_cli.tui import osc52 as _osc52
 from hermes_cli.tui.osc52 import CopyResult
+from hermes_cli.tui import theme_manager as _theme_manager
+from hermes_cli.tui.theme_manager import SkinValidationError
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -141,19 +143,13 @@ class ThemeService(AppService):
         self.app.call_after_refresh(self._do_refresh_runtime_skin_consumers)
 
     def _do_refresh_runtime_skin_consumers(self) -> None:
-        """One DOM walk; refresh all skin consumers after current frame (SVC-13)."""
-        # SKN3-STRUCT: walk registered cache invalidators first so the DOM refresh
-        # below sees fresh-resolved colours.
-        # SKN4-10: registration moved to animation module load; no re-register here.
-        # SKN4-6: dereference WeakMethod entries; skip GC'd widgets.
-        for entry in list(_skin_consumers):
-            cb = entry() if isinstance(entry, weakref.WeakMethod) else entry
-            if cb is None:
-                continue  # widget GC'd before unregister; skip silently
-            try:
-                cb()
-            except Exception:
-                logger.warning("skin consumer callback failed", exc_info=True)
+        """Refresh runtime/animation state after a skin change.
+
+        L-4: Consumer walk is owned by `refresh_skin_consumers`; this method
+        only refreshes runtime/animation state. Call sites that need the
+        consumer walk should call refresh_skin_consumers() first (or rely on
+        apply() → refresh_skin_consumers() dispatching it).
+        """
         from hermes_cli.tui.widgets.status_bar import clear_hint_cache as _clear_hint_cache
         from hermes_cli.tui.widgets import StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
@@ -307,16 +303,15 @@ class ThemeService(AppService):
 
         SKN5-4: wrap in try/except and return True on success, False on error.
         Errors are logged at WARNING level; callers can inspect the return value.
-        SKN5-9: lightweight schema check — each override key must be a str and
-        each value must be str-coercible before mutating state.  Full
-        validate_skin_payload() is skipped here (already run by load()) to
-        avoid double-validation; this catches structural mistakes from callers
-        that bypass load().
+        SKN5-9: structural validation — atomic check → validate → mutate → walk.
+        L-6: validate_skin_payload runs before any mutation so bad hex values
+        are rejected without touching _css_vars state.
+        L-3: SkinValidationError (user-input failure) is swallowed + warns;
+        any other exception re-raises (fail-loud per CLAUDE.md Rule 12).
         """
         tm = getattr(self.app, "_theme_manager", None)
         if tm is None:
             return False
-        # SKN5-9: lightweight type-only validation — atomic check → mutate → walk
         if not isinstance(overrides, dict):
             _log.warning("_apply_override_dict: overrides must be a dict, got %s", type(overrides).__name__)
             return False
@@ -328,14 +323,30 @@ class ThemeService(AppService):
                     section, type(section_val).__name__,
                 )
                 return False
+        # L-6: validate before mutating; bypass_load() callers skip load()'s validation
+        try:
+            _theme_manager.validate_skin_payload(
+                {"vars": overrides.get("vars", {}),
+                 "component_vars": overrides.get("component_vars", {})},
+                source="override",
+                warn_missing=False,
+            )
+        except SkinValidationError as exc:
+            _log.warning("skin override rejected: %s", exc)
+            return False
         try:
             tm._apply_overrides(overrides)
             tm.apply()
             self._refresh_runtime_skin_consumers()
             return True
-        except Exception:
-            _log.warning("_apply_override_dict: apply failed", exc_info=True)
+        except SkinValidationError as exc:
+            # L-3: user-input failure — swallow and warn; state unchanged
+            _log.warning("_apply_override_dict: apply failed: skin validation: %s", exc)
             return False
+        except Exception:
+            # L-3: programmer error — log full traceback and re-raise
+            _log.exception("_apply_override_dict: apply failed: unexpected error")
+            raise
 
     def refresh_slash_commands(self, extra: "list[str] | None" = None) -> None:
         """Update the slash command list after plugins are loaded."""
