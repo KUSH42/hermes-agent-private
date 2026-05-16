@@ -153,6 +153,7 @@ class _FakeWidget:
     def __init__(self):
         self._timer_callbacks = []
         self._refreshed = 0
+        self.is_on_screen = True
 
     def set_interval(self, interval, callback):
         handle = MagicMock()

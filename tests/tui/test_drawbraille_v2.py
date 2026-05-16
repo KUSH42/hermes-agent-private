@@ -378,7 +378,8 @@ def _make_sdf_engine_unready():
     """Return an SDFMorphEngine whose baker.ready is NOT set."""
     from hermes_cli.tui.sdf_morph import SDFMorphEngine
     engine = SDFMorphEngine(text="AB")
-    # baker.ready is a threading.Event — not set by default
+    # _baker is lazy — materialize without firing bake so baker.ready stays unset
+    engine._ensure_baker()
     return engine
 
 
@@ -386,7 +387,7 @@ def _make_sdf_engine_ready():
     """Return an SDFMorphEngine whose baker.ready IS set (simulate bake done)."""
     from hermes_cli.tui.sdf_morph import SDFMorphEngine
     engine = SDFMorphEngine(text="AB")
-    engine._baker.ready.set()
+    engine._ensure_baker().ready.set()
     return engine
 
 

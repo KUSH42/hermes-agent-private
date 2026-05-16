@@ -98,6 +98,14 @@ def _overlay_with_mock_app(**cfg_kw):
     ov._heat = 0.0
     ov._heat_target = 0.0
     ov._token_count_last = 0
+    # Phase B/C/D state (mirrors __init__ — fixture bypasses it via __new__)
+    ov._current_phase = "thinking"
+    ov._carousel_key = ""
+    ov._burst_counter = 0
+    ov._burst_decay_ticks = 0
+    ov._completion_burst_frames = 0
+    ov._visibility_state = "hidden"
+    ov._waiting = False
     # Phase 2: orchestrator owns engine/carousel/SDF/trail state
     ov._orchestrator = AnimOrchestrator(ov)
     # Phase 3: renderer owns color resolution + fade state
@@ -419,10 +427,14 @@ class TestPhaseB:
         assert selected_key in _ENGINES or selected_key == "sdf_morph"
 
     def test_engine_meta_covers_all_engines(self):
-        """B2: Every key in _ENGINES + 'sdf_morph' has an _ENGINE_META entry."""
-        all_keys = list(_ENGINES.keys()) + ["sdf_morph"]
-        missing = [k for k in all_keys if k not in _ENGINE_META]
+        """B2: Every key in _ENGINES has an _ENGINE_META entry; sdf_morph in _RAW only."""
+        from hermes_cli.tui.anim_engines.registry import _RAW_ENGINE_META
+        missing = [k for k in _ENGINES if k not in _ENGINE_META]
         assert missing == [], f"Missing _ENGINE_META entries: {missing}"
+        # sdf_morph is excluded from carousel (_NON_CAROUSEL_ENGINES) so it's
+        # not in ENGINES → not in the live ENGINE_META view, but documented
+        # in _RAW_ENGINE_META for metadata callers.
+        assert "sdf_morph" in _RAW_ENGINE_META
 
     def test_gallery_escape_no_change(self):
         """B2: Esc closes gallery without applying engine (animation key unchanged)."""
@@ -613,7 +625,9 @@ class TestPhaseD:
         ov._orchestrator._carousel_crossfade = None
         ov._orchestrator._current_engine_instance = None
         ov._current_engine_key = ""
-        cfg = _cfg(carousel=True, carousel_interval_s=5.0, crossfade_speed=0.04)
+        # phase_aware_carousel=False so the "Classic" engines aren't filtered out
+        # when _current_phase defaults to "thinking" (which only allows "Organic").
+        cfg = _cfg(carousel=True, carousel_interval_s=5.0, crossfade_speed=0.04, phase_aware_carousel=False)
         ov._cfg = cfg
 
         engine = ov._get_carousel_engine()

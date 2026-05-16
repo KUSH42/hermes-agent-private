@@ -310,7 +310,7 @@ class FakeApp:
         self._anim_force = None
         self.agent_running = False
 
-    def _flash_hint(self, msg: str, *args: object) -> None:
+    def _flash_hint(self, msg: str, *args: object, **kwargs: object) -> None:
         self._hints.append(msg)
 
     def _persist_anim_config(self, d: dict) -> None:  # type: ignore[override]
@@ -319,6 +319,12 @@ class FakeApp:
     def set_timer(self, delay: float, callback: object) -> MagicMock:  # noqa: ARG002
         m = MagicMock()
         self._timers.append(delay)
+        return m
+
+    def _track_timer(self, delay: float, callback: object, *, name: "str | None" = None) -> MagicMock:  # noqa: ARG002
+        m = MagicMock()
+        # Mirror into set_timer history so legacy tests asserting `set_timer` durations still work.
+        self.set_timer(delay, callback)
         return m
 
     def query_one(self, _cls: type) -> "FakeOverlay":
@@ -362,6 +368,7 @@ def make_fake_anim_app() -> FakeApp:
     app = FakeApp()
     svc = CommandsService.__new__(CommandsService)
     svc.app = app
+    svc._revert_timers = []
     app._svc_commands = svc
 
     # Capture persist_anim_config calls into app._persisted
