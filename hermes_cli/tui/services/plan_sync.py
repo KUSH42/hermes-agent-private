@@ -27,6 +27,12 @@ _log = logging.getLogger(__name__)
 
 
 class PlanSyncBroker:
+    """Mirrors view-state PHASE transitions onto plan rows via ToolRenderingService.
+
+    Idempotency is enforced by each mark_plan_* method on ToolRenderingService.
+    This class does not duplicate idempotency guards — it delegates.
+    """
+
     def __init__(self, svc: "ToolRenderingService") -> None:
         self._svc = svc
         self._bound: "dict[str, list]" = {}

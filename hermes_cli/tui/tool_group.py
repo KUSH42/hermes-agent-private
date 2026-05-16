@@ -238,38 +238,38 @@ class GroupOverflowChip(_Static):
     can_focus: bool = True
 
     BINDINGS = [
-        Binding("enter", "expand_group", "expand group", show=False),
+        Binding("enter", "expand_to_hero", "expand group", show=False),
     ]
 
     def __init__(self, overflow_count: int, err_count: int = 0, running_count: int = 0, **kwargs: object) -> None:
+        self._overflow_count = overflow_count
+        self._err_count = err_count
+        self._running_count = running_count
         text = self._build_text(overflow_count, err_count, running_count)
         super().__init__(text, **kwargs)
-        self._overflow_count = overflow_count
 
     @staticmethod
     def _build_text(overflow_count: int, err_count: int, running_count: int) -> str:
-        parts = [f"…+{overflow_count} more"]  # il-glyph-exempt: ellipsis is intentional
+        parts = [f"…+{overflow_count} more children"]  # il-glyph-exempt: ellipsis is intentional
         if err_count > 0:
             parts.append(f"{err_count} errors")
         if running_count > 0:
             parts.append(f"{running_count} running")
         return " \xb7 ".join(parts)
 
-    def action_expand_group(self) -> None:
+    def render(self) -> "object":
+        """Return Rich Text built from stored counts (works unmounted for tests)."""
+        from rich.text import Text
+        return Text(self._build_text(self._overflow_count, self._err_count, self._running_count))
+
+    def action_expand_to_hero(self) -> None:
         """Expand owning ToolGroup to HERO tier so all children are visible."""
         try:
-            from hermes_cli.tui.tool_panel.density import DensityTier
             group = self.parent.parent  # GroupOverflowChip → GroupBody → ToolGroup
-            if hasattr(group, "density"):
-                from hermes_cli.tui.services.tools import set_axis
-                view = getattr(group, "_view_state", None)
-                if view is not None:
-                    set_axis(view, "density", DensityTier.HERO)
-            # Re-apply (hide chip, show all children)
-            if hasattr(group, "_apply_overflow_cap"):
-                group._apply_overflow_cap()
+            if hasattr(group, "expand_to_hero"):
+                group.expand_to_hero()
         except Exception:  # il-ex-1-exempt: expansion is best-effort; group may be detached
-            _log.debug("GroupOverflowChip.action_expand_group failed", exc_info=True)
+            _log.debug("GroupOverflowChip.action_expand_to_hero failed", exc_info=True)
 
 
 # ---------------------------------------------------------------------------
@@ -777,6 +777,22 @@ class ToolGroup(Widget):
                 self._body.mount(chip)
             except Exception:  # il-ex-1-exempt: chip mount failure is cosmetic
                 _log.debug("GroupOverflowChip mount failed", exc_info=True)
+
+    def expand_to_hero(self) -> None:
+        """M-8: expand this group to HERO tier and re-apply overflow cap.
+
+        Called by GroupOverflowChip when user presses Enter on the chip.
+        Sets density=HERO on the view state so all children become visible.
+        """
+        try:
+            from hermes_cli.tui.tool_panel.density import DensityTier
+            view = getattr(self, "_view_state", None)
+            if view is not None:
+                from hermes_cli.tui.services.tools import set_axis
+                set_axis(view, "density", DensityTier.HERO)
+            self._apply_overflow_cap()
+        except Exception:  # il-ex-1-exempt: expansion is best-effort; group may be detached
+            _log.debug("ToolGroup.expand_to_hero failed", exc_info=True)
 
     def _refresh_header_counts(self) -> None:
         """PG-3: partial header update with live streaming counters."""

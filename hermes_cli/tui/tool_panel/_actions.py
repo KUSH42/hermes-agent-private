@@ -305,7 +305,7 @@ class _ToolPanelActionsMixin:
             try:
                 from hermes_cli.tui.services.tools import set_axis
                 set_axis(_view, "state", _view.state)  # no-op to validate view still live
-                _view.retry_count = _view.retry_count + 1
+                _view.retry_count += 1
             except Exception:  # il-ex-1-exempt: retry_count increment is best-effort
                 pass
         try:

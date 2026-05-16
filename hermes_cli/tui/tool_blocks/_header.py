@@ -494,7 +494,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             _retry_n = getattr(_view_m7, "retry_count", 0) if _view_m7 is not None else 0
             if _retry_n > 0:
                 tail_segments.append(("retry", Text(
-                    f"  retry \xd7 {_retry_n}",
+                    f"  retry × {_retry_n}",  # il-glyph-exempt: multiplication sign intentional
                     style=f"dim {self._colors().accent}",
                 )))
 

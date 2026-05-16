@@ -97,8 +97,25 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ClassificationResult, ToolPayload
     from hermes_cli.tui.services.tools import ToolCallState
 
-REGISTRY: list[type[BodyRenderer]] = [
-    # Phase C — high-specificity first
+# L-3: canonical streaming-tier tuple — single source of truth.
+# REGISTRY is built by unpacking this below so classes are never listed twice.
+# PlainBodyRenderer intentionally NOT here: its can_render always returns False,
+# so the walk never selects it. The streaming branch force-returns it directly
+# after exhausting the walk. Phase C never reaches it (accepted_phases excludes
+# COMPLETING/DONE).
+_STREAMING_TIER_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
+    ShellRenderer,
+    StreamingCodeRenderer,
+    FileRenderer,
+    StreamingSearchRenderer,
+    WebRenderer,
+    AgentRenderer,
+    TextRenderer,
+    MCPBodyRenderer,
+)
+
+# Phase-C renderers in specificity order (high → low).
+_PHASE_C_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
     BrowserNavigateRenderer,   # must come before JsonRenderer
     BrowserSnapshotRenderer,   # must come before JsonRenderer
     DiffRenderer,
@@ -111,19 +128,11 @@ REGISTRY: list[type[BodyRenderer]] = [
     ShellOutputRenderer,
     EmptyStateRenderer,
     FallbackRenderer,
-    # Streaming-tier — category-keyed; order does not matter (no two match same category)
-    ShellRenderer,
-    StreamingCodeRenderer,
-    FileRenderer,
-    StreamingSearchRenderer,
-    WebRenderer,
-    AgentRenderer,
-    TextRenderer,
-    MCPBodyRenderer,
-    # PlainBodyRenderer intentionally NOT in REGISTRY: its can_render always
-    # returns False, so the walk never selects it. The streaming branch
-    # force-returns it directly after exhausting the walk. Phase C never
-    # reaches it because accepted_phases excludes COMPLETING/DONE.
+)
+
+REGISTRY: list[type[BodyRenderer]] = [
+    *_PHASE_C_RENDERERS,
+    *_STREAMING_TIER_RENDERERS,
 ]
 
 # Sentinel ClassificationResult for streaming call sites where no classification
@@ -136,18 +145,6 @@ def _make_streaming_empty_cls() -> "ClassificationResult":
 # Eagerly created — ClassificationResult is a simple frozen dataclass with no
 # circular import risk at this point in the import chain.
 _STREAMING_EMPTY_CLS = _make_streaming_empty_cls()
-
-
-_STREAMING_TIER_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
-    ShellRenderer,
-    StreamingCodeRenderer,
-    FileRenderer,
-    StreamingSearchRenderer,
-    WebRenderer,
-    AgentRenderer,
-    TextRenderer,
-    MCPBodyRenderer,
-)
 
 
 def _build_streaming_lookup() -> "dict":
