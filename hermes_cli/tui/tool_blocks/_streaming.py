@@ -109,7 +109,8 @@ except ValueError:
         exc_info=True,
     )
     _SKELETON_DELAY_S = 0.1
-_SKELETON_GLYPH = "· · ·"
+# M-9: use named constant from constants.py (DSR-3 glyph table)
+from hermes_cli.tui.constants import GLYPH_SKELETON as _SKELETON_GLYPH
 # concept.md §perception-budgets: motion channel, streaming cadence row
 _SKELETON_PULSE_S = 0.4
 

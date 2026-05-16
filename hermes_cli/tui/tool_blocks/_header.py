@@ -488,6 +488,16 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                     style=f"dim italic {self._colors().accent}",
                 )))
 
+        # M-7: retry chip — visible when retry_count > 0; after kind-override, before trace_pending
+        if self._panel is not None:
+            _view_m7 = getattr(self._panel, "_view_state", None)
+            _retry_n = getattr(_view_m7, "retry_count", 0) if _view_m7 is not None else 0
+            if _retry_n > 0:
+                tail_segments.append(("retry", Text(
+                    f"  retry \xd7 {_retry_n}",
+                    style=f"dim {self._colors().accent}",
+                )))
+
         # P-2: trace-armed chip — visible while TRACE is queued but block still streaming
         if self._panel is not None and not self._is_complete:
             _p = self._panel

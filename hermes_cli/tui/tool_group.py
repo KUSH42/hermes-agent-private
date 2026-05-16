@@ -208,6 +208,71 @@ class GroupBody(Widget):
 
 
 # ---------------------------------------------------------------------------
+# GroupOverflowChip — shown when ToolGroup applies per-tier cap (M-8)
+# ---------------------------------------------------------------------------
+
+from textual.widgets import Static as _Static
+
+
+class GroupOverflowChip(_Static):
+    """M-8: focusable overflow chip shown when per-tier cap hides children.
+
+    Displays '…+N more children · N_err errors · N_running running'.
+    Enter key expands group to HERO tier to show all children.
+
+    _is_overflow_chip = True sentinel used by IL-GROUP-CAP-1 gate.
+    """
+
+    DEFAULT_CSS = """
+    GroupOverflowChip {
+        height: 1;
+        color: $text-muted;
+        text-style: dim;
+    }
+    GroupOverflowChip:focus {
+        background: $boost;
+    }
+    """
+
+    _is_overflow_chip: bool = True
+    can_focus: bool = True
+
+    BINDINGS = [
+        Binding("enter", "expand_group", "expand group", show=False),
+    ]
+
+    def __init__(self, overflow_count: int, err_count: int = 0, running_count: int = 0, **kwargs: object) -> None:
+        text = self._build_text(overflow_count, err_count, running_count)
+        super().__init__(text, **kwargs)
+        self._overflow_count = overflow_count
+
+    @staticmethod
+    def _build_text(overflow_count: int, err_count: int, running_count: int) -> str:
+        parts = [f"…+{overflow_count} more"]  # il-glyph-exempt: ellipsis is intentional
+        if err_count > 0:
+            parts.append(f"{err_count} errors")
+        if running_count > 0:
+            parts.append(f"{running_count} running")
+        return " \xb7 ".join(parts)
+
+    def action_expand_group(self) -> None:
+        """Expand owning ToolGroup to HERO tier so all children are visible."""
+        try:
+            from hermes_cli.tui.tool_panel.density import DensityTier
+            group = self.parent.parent  # GroupOverflowChip → GroupBody → ToolGroup
+            if hasattr(group, "density"):
+                from hermes_cli.tui.services.tools import set_axis
+                view = getattr(group, "_view_state", None)
+                if view is not None:
+                    set_axis(view, "density", DensityTier.HERO)
+            # Re-apply (hide chip, show all children)
+            if hasattr(group, "_apply_overflow_cap"):
+                group._apply_overflow_cap()
+        except Exception:  # il-ex-1-exempt: expansion is best-effort; group may be detached
+            _log.debug("GroupOverflowChip.action_expand_group failed", exc_info=True)
+
+
+# ---------------------------------------------------------------------------
 # GroupHeader
 # ---------------------------------------------------------------------------
 
@@ -630,6 +695,88 @@ class ToolGroup(Widget):
         # PG-3: save for _refresh_header_counts partial updates
         self._last_header_kwargs = dict(kwargs)
         self._header.update(**kwargs)
+
+        # M-8: apply per-tier overflow caps after header update
+        try:
+            self._apply_overflow_cap()
+        except Exception:  # il-ex-1-exempt: overflow cap is cosmetic; failure is safe to ignore
+            _log.debug("_apply_overflow_cap failed in recompute_aggregate", exc_info=True)
+
+    def _apply_overflow_cap(self) -> None:
+        """M-8: apply per-tier child count cap; mount overflow chip if needed.
+
+        Cap table (concept §Group overflow rule):
+          HERO=∞, DEFAULT=12, COMPACT=4, TRACE=0
+        ERR children are always-mounted regardless of cap.
+        """
+        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
+        from hermes_cli.tui.tool_panel.density import DensityTier
+        from hermes_cli.tui.services.tools import ToolCallState
+
+        if self._body is None:
+            return
+
+        # Remove any existing overflow chip first
+        for child in list(self._body.children):
+            if getattr(child, "_is_overflow_chip", False):
+                try:
+                    child.remove()
+                except Exception:  # il-ex-1-exempt: best-effort chip removal
+                    pass
+
+        # Determine cap from current density tier
+        view = getattr(self, "_view_state", None)
+        tier = getattr(view, "density", DensityTier.DEFAULT) if view is not None else DensityTier.DEFAULT
+        if tier == DensityTier.HERO:
+            cap = None  # HERO = unbounded
+        elif tier == DensityTier.DEFAULT:
+            cap = THRESHOLDS["GROUP_CAP_DEFAULT"]
+        elif tier == DensityTier.COMPACT:
+            cap = THRESHOLDS["GROUP_CAP_COMPACT"]
+        else:  # TRACE
+            cap = THRESHOLDS["GROUP_CAP_TRACE"]
+
+        if cap is None:
+            # HERO: show all children
+            for child in self._body.children:
+                child.styles.display = "block"
+            return
+
+        from hermes_cli.tui.tool_panel import ToolPanel as _TP
+        all_panels = [c for c in self._body.children if isinstance(c, _TP)]
+
+        # ERR children are always promoted past the cap
+        err_panels = [
+            p for p in all_panels
+            if getattr(getattr(p, "_view_state", None), "state", None) == ToolCallState.ERROR
+            or getattr(p, "_is_error", lambda: False)()
+        ]
+        non_err_panels = [p for p in all_panels if p not in err_panels]
+
+        visible_non_err = max(0, cap - len(err_panels))
+        shown = set(err_panels) | set(non_err_panels[:visible_non_err])
+        hidden = [p for p in non_err_panels[visible_non_err:]]
+
+        for panel in all_panels:
+            panel.styles.display = "block" if panel in shown else "none"
+
+        if hidden:
+            overflow_count = len(hidden)
+            running_count = sum(
+                1 for p in hidden
+                if getattr(getattr(p, "_view_state", None), "state", None) in (
+                    ToolCallState.STARTED, ToolCallState.STREAMING
+                )
+            )
+            chip = GroupOverflowChip(
+                overflow_count=overflow_count,
+                err_count=0,  # hidden ERR count (0 — ERRs are always promoted)
+                running_count=running_count,
+            )
+            try:
+                self._body.mount(chip)
+            except Exception:  # il-ex-1-exempt: chip mount failure is cosmetic
+                _log.debug("GroupOverflowChip mount failed", exc_info=True)
 
     def _refresh_header_counts(self) -> None:
         """PG-3: partial header update with live streaming counters."""

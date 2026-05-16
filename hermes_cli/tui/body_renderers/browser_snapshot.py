@@ -199,8 +199,9 @@ class BrowserSnapshotRenderer(BodyRenderer):
 
 
 def _set_kind() -> None:
-    from hermes_cli.tui.tool_payload import ResultKind
-    BrowserSnapshotRenderer.kind = ResultKind.JSON
+    # M-3: use first-class browser KIND constant (not generic JSON)
+    from hermes_cli.tui.constants import KIND_BROWSER_SNAPSHOT
+    BrowserSnapshotRenderer.kind = KIND_BROWSER_SNAPSHOT
 
 
 _set_kind()

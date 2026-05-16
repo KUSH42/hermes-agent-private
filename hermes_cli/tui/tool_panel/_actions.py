@@ -299,6 +299,15 @@ class _ToolPanelActionsMixin:
         if rs is None or not rs.is_error:
             self._flash_header("no error")
             return
+        # M-7: increment retry_count only on user-initiated retry (not preemption-CANCEL)
+        _view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
+        if _view is not None:
+            try:
+                from hermes_cli.tui.services.tools import set_axis
+                set_axis(_view, "state", _view.state)  # no-op to validate view still live
+                _view.retry_count = _view.retry_count + 1
+            except Exception:  # il-ex-1-exempt: retry_count increment is best-effort
+                pass
         try:
             self.app._svc_commands.initiate_retry()  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: retry failure surfaced via flash header
@@ -933,6 +942,18 @@ class _ToolPanelActionsMixin:
         body_lines = self._body_line_count() if hasattr(self, "_body_line_count") else 0  # type: ignore[attr-defined]
         new_tier = _next_legal_tier_static(current, direction, body_lines)
         if new_tier == current:
+            # M-6: flash no-op so user gets feedback at density floor/ceiling
+            try:
+                from hermes_cli.tui.services.feedback import NORMAL, HINT_KEY_DENSITY_CHANGE
+                self.app.feedback.flash(  # type: ignore[attr-defined]
+                    "hint-bar",
+                    "density: no legal step",
+                    tone="info",
+                    priority=NORMAL,
+                    key=HINT_KEY_DENSITY_CHANGE,
+                )
+            except Exception:  # il-ex-1-exempt: feedback flash on no-op is best-effort
+                pass
             return  # no legal step available
         body_pane = getattr(self, "_body_pane", None)  # type: ignore[attr-defined]
         if body_pane is not None and not getattr(body_pane, "_err_body_locked", False):
@@ -1010,6 +1031,21 @@ class _ToolPanelKindMixin:
 
         current_kind = view.user_kind_override
         next_kind = _next_kind(current_kind)
+
+        # M-6: if next_kind == current (cycle has ≤1 eligible entry), flash no-op and return
+        if next_kind == current_kind:
+            try:
+                from hermes_cli.tui.services.feedback import NORMAL, HINT_KEY_KIND_NOOP
+                self.app.feedback.flash(  # type: ignore[attr-defined]
+                    "hint-bar",
+                    "kind: no other choice",
+                    tone="info",
+                    priority=NORMAL,
+                    key=HINT_KEY_KIND_NOOP,
+                )
+            except Exception:  # il-ex-1-exempt: kind no-op flash is best-effort
+                pass
+            return
 
         from hermes_cli.tui.services.tools import set_user_kind_override
         set_user_kind_override(view, next_kind)

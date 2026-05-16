@@ -95,7 +95,7 @@ _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s
 _set_view_state_local = threading.local()
 
 # AXIS-V2-5: axis field set + optional strict guard (off by default; enable with HERMES_AXIS_BUS_STRICT=1).
-_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override", "streaming_kind_hint"})
+_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override", "error_category"})
 _AXIS_STRICT: bool = _is_truthy_env("HERMES_AXIS_BUS_STRICT")
 
 
@@ -134,6 +134,8 @@ class ToolCallViewState:
     stderr_tail: "tuple[str, ...]" = ()
     payload: str = ""
     failed_renderer_classes: "set" = _field(default_factory=set)
+    # M-7: retry counter; incremented ONLY by action_retry (user-initiated); never by preemption
+    retry_count: int = 0
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -942,6 +944,31 @@ class ToolRenderingService(AppService):
                 delete_view=False,
                 view=existing,
             )
+            # M-5: FC-2 race-loser flash — fires after REMOVED, before new view's STARTED.
+            # Per-block channel preferred; hint-bar fallback if channel not yet registered.
+            try:
+                from hermes_cli.tui.services.feedback import WARN
+                self.app.feedback.flash(
+                    f"tool-header::{tool_call_id}",
+                    "preempted",
+                    tone="preempted",
+                    priority=WARN,
+                )
+            except KeyError:
+                # KeyError: per-block channel not registered (race during early STARTED).
+                # FeedbackService.flash raises KeyError on unknown channel — see feedback.py:~403.
+                try:
+                    from hermes_cli.tui.services.feedback import WARN
+                    self.app.feedback.flash(
+                        "hint-bar",
+                        "preempted",
+                        tone="preempted",
+                        priority=WARN,
+                    )
+                except Exception:  # il-ex-1-exempt: hint-bar fallback is best-effort; swallow is correct
+                    pass
+            except Exception:  # il-ex-1-exempt: feedback service unavailable; flash is optional
+                pass
 
         label = get_display_name(tool_name)
         parent_id, depth = self._compute_parent_depth(tool_call_id)

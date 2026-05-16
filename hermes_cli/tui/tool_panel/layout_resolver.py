@@ -34,7 +34,10 @@ _HERO_KINDS = frozenset({ResultKind.DIFF, ResultKind.JSON, ResultKind.TABLE})
 THRESHOLDS: dict[str, int] = {
     # HERO tier
     "HERO_MIN_BODY_ROWS":       5,    # min body rows for HERO eligibility
-    "HERO_MAX_LINES":           8,    # max body rows before HERO is ineligible
+    "HERO_INELIGIBILITY_CEILING": 8,  # M-10: blocks taller than 8 rows are ineligible for HERO
+                                      # (not a clamp — HERO is still viewport-sized when chosen;
+                                      # this gate prevents scroll-off-screen with no recovery key).
+                                      # Concept §"HERO eligibility precedence" rule 4.
     "HERO_MIN_WIDTH":         100,    # min cols for auto-promote (user override bypasses)
     "MIN_HERO_VIEWPORT_ROWS":  16,    # min terminal rows for any HERO at all
 
@@ -89,6 +92,7 @@ _DROP_ORDER_DEFAULT: list[str] = [
     "linecount",     # size context, derivable
     "duration",      # often available via age microcopy in footer
     "kind",          # kind override label — drop before flash; invisible when no override
+    "retry",         # M-7: retry counter — drop after kind-override, before flash
     "flash",         # ephemeral — accept loss when space is tight
     "chevron",       # collapse hint — preserve mid-priority
     "diff",          # structural — preserve
@@ -102,6 +106,7 @@ _DROP_ORDER_HERO: list[str] = [
     "linecount",
     "duration",
     "kind",          # kind override — drop after duration, before flash
+    "retry",         # M-7: retry counter — drop after kind-override
     "flash",
     "diff",
     "chevron",
@@ -114,6 +119,7 @@ _DROP_ORDER_COMPACT: list[str] = [
     "linecount",
     "flash",
     "kind",          # kind override — after flash, before diff
+    "retry",         # M-7: retry counter — after kind-override
     "diff",
     "duration",      # B1: duration dropped before hero; hero is the load-bearing word
     "hero",
@@ -446,7 +452,7 @@ class ToolBlockLayoutResolver:
             if (
                 inp.kind not in _HERO_KINDS
                 or inp.body_line_count == 0
-                or inp.body_line_count > THRESHOLDS["HERO_MAX_LINES"]
+                or inp.body_line_count > THRESHOLDS["HERO_INELIGIBILITY_CEILING"]
                 or (inp.pressure >= 0.85 and not inp.has_focus)
             ):
                 base = DensityTier.DEFAULT
@@ -469,7 +475,7 @@ class ToolBlockLayoutResolver:
             # ≥0.85 disables it entirely).
             want_hero = (
                 inp.body_line_count > 0
-                and inp.body_line_count <= THRESHOLDS["HERO_MAX_LINES"]
+                and inp.body_line_count <= THRESHOLDS["HERO_INELIGIBILITY_CEILING"]
                 and inp.kind in _HERO_KINDS
                 and not pressure_blocks_hero
             )

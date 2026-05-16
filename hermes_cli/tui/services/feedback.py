@@ -53,6 +53,7 @@ HINT_KEY_COMPACTION_CRIT = "compaction-crit"
 HINT_KEY_PANE_FOCUS      = "pane-focus"
 HINT_KEY_DENSITY_CHANGE  = "density-change"   # tool_panel density-change toasts
 HINT_KEY_DENSITY_TOGGLE  = "density-toggle"   # app.py compact-toggle toasts (HB1-H4)
+HINT_KEY_KIND_NOOP       = "kind-noop"        # M-6: no-op flash when t key finds ≤1 eligible kind
 HINT_KEY_HISTORY_WRITE_ERR = "history-write-err"
 HINT_KEY_TOOL_DISCOVERY  = "tool-discovery"
 HINT_KEY_SCROLL_CATCHUP  = "scroll-catchup"

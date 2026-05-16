@@ -181,8 +181,9 @@ class BrowserNavigateRenderer(BodyRenderer):
 
 
 def _set_kind() -> None:
-    from hermes_cli.tui.tool_payload import ResultKind
-    BrowserNavigateRenderer.kind = ResultKind.JSON
+    # M-3: use first-class browser KIND constant (not generic JSON)
+    from hermes_cli.tui.constants import KIND_BROWSER_NAVIGATE
+    BrowserNavigateRenderer.kind = KIND_BROWSER_NAVIGATE
 
 
 _set_kind()

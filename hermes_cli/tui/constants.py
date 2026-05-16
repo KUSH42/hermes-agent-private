@@ -45,6 +45,8 @@ GLYPH_COLLAPSE      = "▾"
 GLYPH_CHEVRON       = "❯"
 GLYPH_BULLET        = "·"
 GLYPH_COLLAPSE_LEFT = "◂"
+# M-9: pre-first-chunk skeleton placeholder (DSR-3)
+GLYPH_SKELETON      = "· · ·"  # il-glyph-exempt: three-dot skeleton placeholder, intentional literal
 
 # Input prompt
 CHEVRON          = GLYPH_CHEVRON   # back-compat alias
@@ -73,6 +75,12 @@ ICON_ROTATE      = "⟳"
 
 # Severity
 ICON_WARNING     = "⚠"
+
+# M-3: browser KIND string constants — first-class KIND vocabulary entries.
+# Used as class attributes on browser renderers and as axis-bus KIND values.
+KIND_BROWSER_NAVIGATE  = "browser_navigate"
+KIND_BROWSER_SNAPSHOT  = "browser_snapshot"
+KIND_BROWSER_CONSOLE   = "browser_console"
 
 
 def _build_kind_icons() -> "MappingProxyType":

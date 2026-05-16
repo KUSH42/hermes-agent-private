@@ -103,12 +103,13 @@ class TestHeroRejectionReason:
 
     def test_hero_rejected_too_long_message(self):
         from hermes_cli.tui.tool_payload import ResultKind
-        from hermes_cli.tui.tool_panel.layout_resolver import _HERO_MAX_LINES
+        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
+        _HERO_INELIGIBILITY_CEILING = THRESHOLDS["HERO_INELIGIBILITY_CEILING"]
         mixin = self._make_mixin_with_resolver()
-        inputs = _make_inputs(kind=ResultKind.DIFF, body_line_count=_HERO_MAX_LINES + 1, width=120)
+        inputs = _make_inputs(kind=ResultKind.DIFF, body_line_count=_HERO_INELIGIBILITY_CEILING + 1, width=120)
         msg = mixin._hero_rejection_reason(inputs)
         assert "too long" in msg
-        assert str(_HERO_MAX_LINES + 1) in msg
+        assert str(_HERO_INELIGIBILITY_CEILING + 1) in msg
 
     def test_hero_rejected_too_narrow_message(self):
         from hermes_cli.tui.tool_payload import ResultKind

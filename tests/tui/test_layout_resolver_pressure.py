@@ -58,7 +58,7 @@ class TestThresholds:
         from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
         expected_keys = {
             "HERO_MIN_BODY_ROWS",
-            "HERO_MAX_LINES",
+            "HERO_INELIGIBILITY_CEILING",  # M-10: renamed from HERO_MAX_LINES
             "HERO_MIN_WIDTH",
             "MIN_HERO_VIEWPORT_ROWS",
             "DEFAULT_BODY_CLAMP",
@@ -76,7 +76,7 @@ class TestThresholds:
     def test_no_module_level_duplicates(self):
         import hermes_cli.tui.tool_panel.layout_resolver as mod
         assert not hasattr(mod, "_DEFAULT_BODY_CLAMP")
-        assert not hasattr(mod, "_HERO_MAX_LINES")
+        assert not hasattr(mod, "_HERO_MAX_LINES")  # M-10: key lives in THRESHOLDS dict only
         assert not hasattr(mod, "DEFAULT_HERO_MIN_WIDTH")
 
     def test_hero_min_body_rows_not_in_actions_module(self):

@@ -7,9 +7,7 @@ Two responsibilities:
      delegates to tool_group._recompute_group_state.  Synchronous;
      ERR-sticky latching preserved via cached current_state.
 
-Idempotency for (1) is enforced by ToolRenderingService.mark_plan_*
-guards (PENDING/RUNNING checks in services/tools.py:720-748), not by
-this broker.
+Idempotency is enforced by each mark_plan_* method on ToolRenderingService.
 """
 from __future__ import annotations
 
@@ -53,9 +51,15 @@ class PlanSyncBroker:
             case ToolCallState.CANCELLED:
                 self._svc.mark_plan_cancelled(tid)
             case ToolCallState.COMPLETING:
-                pass  # H-2/L-5: classifier gate; no plan transition.
+                pass  # H-2/L-5: classifier gate; no plan transition (see concept §PHASE→KIND)
+            case ToolCallState.GENERATED:
+                pass  # L-5: pre-materialisation; no plan row created yet
+            case ToolCallState.PENDING:
+                pass  # L-5: alloc-only sentinel; no renderer mount or plan row
+            case ToolCallState.REMOVED:
+                pass  # L-5: post-preemption archive; no further plan writes
             case _:
-                pass  # GENERATED, PENDING, REMOVED: no plan update.
+                raise AssertionError(f"PlanSyncBroker.on_view_state: unhandled phase {new!r}")
 
     # ---- group rollup facade (concept §ToolGroup / PlanSyncBroker) ----
 

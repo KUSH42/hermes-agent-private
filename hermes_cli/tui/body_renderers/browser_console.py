@@ -135,8 +135,9 @@ class BrowserConsoleRenderer(BodyRenderer):
 
 
 def _set_kind() -> None:
-    from hermes_cli.tui.tool_payload import ResultKind
-    BrowserConsoleRenderer.kind = ResultKind.JSON
+    # M-3: use first-class browser KIND constant (not generic JSON)
+    from hermes_cli.tui.constants import KIND_BROWSER_CONSOLE
+    BrowserConsoleRenderer.kind = KIND_BROWSER_CONSOLE
 
 
 _set_kind()
