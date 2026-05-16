@@ -24,6 +24,11 @@ _log = logging.getLogger(__name__)
 class WorkspaceService(AppService):
     """Service facade for workspace tracker operations.
 
+    **STATUS:** Forwarder only — state lives on `HermesApp` (`_workspace_tracker`,
+    `_git_poller`, `_git_poll_h`). Full extraction tracked as
+    `project_workspace_service_extraction.md` follow-up spec. Do not
+    add state to this class until the extraction lands.
+
     A-5 (minimal skeleton): delegates all operations to app-level attributes.
     Full extraction — moving _init_workspace_tracker, _run_git_poll,
     _analyze_complexity, on_workspace_updated, etc. into this class — is

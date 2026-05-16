@@ -108,10 +108,11 @@ class TestCDH1SubcommandDispatch:
         """When _slash_subcommands is empty, assist ends as NONE (not OVERLAY).
 
         Uses _HistoryMixin._show_subcommand_completions directly via unbound call.
-        _apply_assist fallback (no _resolve_assist) sets suggestion="" and
-        leaves assist as NONE.
+        _resolve_assist is mocked (required by _apply_assist after shim removal).
         """
         from hermes_cli.tui.input._history import _HistoryMixin
+
+        resolve_calls: list = []
 
         obj = types.SimpleNamespace(
             _slash_subcommands={},
@@ -119,15 +120,16 @@ class TestCDH1SubcommandDispatch:
             suggestion="",
             _set_overlay_mode=MagicMock(),
             _push_to_list=MagicMock(),
+            _resolve_assist=MagicMock(side_effect=lambda kind, suggestion="": resolve_calls.append(kind)),
         )
 
-        # Call the real method unbound; no _resolve_assist → _apply_assist shim
-        # leaves assist unchanged (NONE).
+        # Call the real method unbound; _resolve_assist mock is provided.
         _HistoryMixin._show_subcommand_completions(obj, "unknown_cmd", "")
 
-        assert obj.assist is AssistKind.NONE
         obj._set_overlay_mode.assert_not_called()
         obj._push_to_list.assert_not_called()
+        # _apply_assist(NONE) should have been called since no subcommands matched
+        assert any(k is AssistKind.NONE for k in resolve_calls)
 
 
 # ---------------------------------------------------------------------------

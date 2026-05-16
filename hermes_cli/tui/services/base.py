@@ -7,10 +7,20 @@ if TYPE_CHECKING:
 
 
 class AppService:
-    """
-    Base class for HermesApp-backed behavior services.
+    """Base class for HermesApp-backed behavior services.
+
+    Subclass and accept `app` as the first/only positional argument::
+
+        class MyService(AppService):
+            def __init__(self, app: "HermesApp") -> None:
+                super().__init__(app)
+
     Services are plain Python objects; no Textual reactives here.
     Init order on HermesApp is documented and load-bearing (see services/__init__.py).
+
+    Exception: `FeedbackService` (services/feedback.py) accepts a
+    `Scheduler` first for legacy reasons. Do not copy that pattern;
+    its asymmetry is tracked but not yet reconciled.
     """
 
     def __init__(self, app: "HermesApp") -> None:

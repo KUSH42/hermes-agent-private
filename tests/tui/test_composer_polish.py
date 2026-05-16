@@ -32,8 +32,8 @@ _DOCS_DIR = Path(__file__).parents[2] / "docs"
 # ---------------------------------------------------------------------------
 
 class TestCO1_ApplyAssistRename:
-    def test_apply_assist_callable_in_production_and_tests(self) -> None:
-        """_apply_assist works for a real _resolve_assist widget AND a bare fake."""
+    def test_apply_assist_requires_resolver_and_delegates(self) -> None:
+        """_apply_assist raises AttributeError on bare widget; delegates via _resolve_assist."""
         from hermes_cli.tui.input._assist import AssistKind
         from hermes_cli.tui.input._history import _apply_assist
 
@@ -49,16 +49,14 @@ class TestCO1_ApplyAssistRename:
         _apply_assist(w, AssistKind.GHOST, "hello")
         assert resolver_calls == [(AssistKind.GHOST, "hello")]
 
-        # Test shim path: widget without _resolve_assist
+        # New contract: bare widget without _resolve_assist must raise AttributeError.
         class _BareWidget:
             suggestion = ""
 
         b = _BareWidget()
-        _apply_assist(b, AssistKind.GHOST, "world")
-        assert b.suggestion == "world"
-
-        _apply_assist(b, AssistKind.NONE)
-        assert b.suggestion == ""
+        import pytest
+        with pytest.raises(AttributeError, match="_apply_assist requires widget._resolve_assist"):
+            _apply_assist(b, AssistKind.GHOST, "world")
 
 
 # ---------------------------------------------------------------------------

@@ -59,20 +59,18 @@ def _hide_ghost_legend(widget: object) -> None:
 
 
 def _apply_assist(widget: object, kind: AssistKind, suggestion: str = "") -> None:
-    """Apply an assist-kind change to *widget* — works in production and unit tests.
+    """Apply an assist-kind change to *widget* via ``widget._resolve_assist``.
 
-    Production path: delegates to ``widget._resolve_assist(kind, suggestion)``.
-    Test shim path: for unit fakes that do not bind ``_resolve_assist``, falls back
-    to directly setting ``widget.suggestion`` so ghost-text assertions still work.
+    ``_resolve_assist`` is the single write site for ASSIST state (concept §CC-12).
+    Tests must provide ``_resolve_assist`` on their widget stub (e.g. via Mock).
     """
     resolver = getattr(widget, "_resolve_assist", None)
-    if callable(resolver):
-        resolver(kind, suggestion)
-        return
-    if kind is AssistKind.GHOST:
-        widget.suggestion = suggestion  # type: ignore[attr-defined]
-        return
-    widget.suggestion = ""  # type: ignore[attr-defined]
+    if resolver is None:
+        raise AttributeError(
+            "_apply_assist requires widget._resolve_assist; "
+            "test setup must provide it"
+        )
+    return resolver(kind, suggestion)
 
 
 class _HistoryMixin:
@@ -254,6 +252,11 @@ class _HistoryMixin:
                 self._history_loading = True  # type: ignore[attr-defined]
                 try:
                     self.load_text(self._history[idx])  # type: ignore[attr-defined]
+                    # Note: action_rev_search uses 2-tuple move_cursor by design — it is
+                    # the rev-search entry point, not a navigation step. CMPDRIFT-6 audits
+                    # only the navigation paths (_history_load, _exit_rev_mode,
+                    # _rev_search_find) for flat-offset conversion. Do not "normalise" this
+                    # to cursor_pos = len(...) without revising CMPDRIFT-6 scope.
                     self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
                 except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
                     pass

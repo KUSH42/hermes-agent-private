@@ -490,7 +490,7 @@ class ThemeService(AppService):
                 # copy_to_clipboard has no return value; success inferred from absence of exception.
                 sync_outcomes.append(CopyResult(True, input_bytes, input_bytes, False))
             except Exception:
-                _log.debug("textual copy_to_clipboard failed", exc_info=True)
+                _log.warning("textual copy_to_clipboard failed", exc_info=True)
                 sync_outcomes.append(CopyResult(False, 0, input_bytes, False))
 
         # --- Channel 3: xclip fallback (async subprocess) ---

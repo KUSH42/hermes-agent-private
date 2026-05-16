@@ -1,7 +1,7 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.3
+**Version:** 1.4
 **Last updated:** 2026-05-16
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
@@ -83,9 +83,10 @@ The frame is structural; the mocks below pin down what the surface looks like fo
 ```
 NORMAL · NATURAL · NONE                   (idle, no history match)
 ┌─────────────────────────────────────────────────────────────┐
-│ ❯ Type a message @file /cmd !shell                          │
+│ ❯ Type a message · @file · /cmd · $skill · !shell           │
 └─────────────────────────────────────────────────────────────┘
    (no legend bar)
+   (byte-exact match to `input/widget.py:_idle_placeholder` default — audit LOW-4 2026-05-16)
 
 NORMAL · NATURAL · GHOST                  (history suggestion offered)
 ┌─────────────────────────────────────────────────────────────┐
@@ -311,21 +312,21 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 8. ~~**BASH suppression of SLASH is coincidental, not explicit.**~~ **CLOSED 2026-05-16** — `_autocomplete.py` now includes an explicit `if self._mode is not InputMode.BASH` guard in the early SLASH branch; suppression is structural, not coincidental. The value-shape predicate remains in place as a secondary filter; the mode predicate is the primary gate.  *Owner: composer.*
 
-9. **Bash mode triggers on any leading `!`.** Pasting "!important note" silently flips to BASH mode. No confirmation, no escape hatch beyond Ctrl+C.  *Owner: composer.*
+9. ~~**Bash mode triggers on any leading `!`.**~~ **CLOSED 2026-05-16 (audit LOW-1)** — Bash mode triggers on `!\w` (any `!` followed by a word character). CMP-11 added a first-entry hint and Backspace-at-col-1 escape hatch. Pasting `! foo` (space after `!`) no longer trips BASH; `!important` still does. **Evidence:** `widget.py:841` — `_re.match(r"!\w", self.text)`.  *Owner: composer.*
 
 10. ~~**History dedup is in-memory only; the on-disk file accumulates duplicates.** `_save_to_history()` appends to `~/.hermes/.hermes_history` (no rewrite). Duplicates are collapsed only at next `_load_history()`.~~ **CLOSED 2026-05-12** — `_save_to_history()` deduplicates at write time: removes the prior identical entry from the in-memory `self._history` list, then rewrites the file atomically via tempfile + `os.replace`. No append path remains; no duplicate can accumulate on disk. Cost is O(N) per submit (N = history length), acceptable up to the default 5000-entry cap. Comparison remains content-exact (`==`); trailing-whitespace variants still create distinct slots.  *(Note: chord trigger via `Alt+$` REMOVED 2026-05-02 — use `$` prefix only. `SkillPickerOverlay` docstring updated to remove chord references.)*  *Owner: composer (`_history.py`).*
 
 11. ~~**`suggestion` field is an ad-hoc dynamic attribute.** Set with `# type: ignore[attr-defined]` at every write site; not declared on `HermesInput` or any base class. Works, but fragile under typing tools and inheritance changes.~~ **CLOSED 2026-05-02** — `suggestion` field declared at class level in `widget.py` (line 89: `suggestion: str = ""`). *Owner: composer.*
 
-12. **Rev-search placeholder is set once, not on every keystroke.** Subsequent ↑/↓ during rev-search update `_rev_query` but the placeholder is not re-rendered until exit.  *Owner: composer.*
+12. ~~**Rev-search placeholder is set once, not on every keystroke.**~~ **CLOSED 2026-05-16 (audit MED-2)** — `widget.py:1006-1008` (`watch__rev_query` → `_refresh_placeholder()`) and `_history.py:350,365` (`_rev_search_find` → `_refresh_placeholder()`) refresh the placeholder on every `_rev_query` reactive write and on every `_rev_search_find` traversal. The drift item is stale. *(Original text: "Subsequent ↑/↓ during rev-search update `_rev_query` but the placeholder is not re-rendered until exit.")*  *Owner: composer.*
 
 13. ~~**Mid-word completion accept blocked.**~~ **CLOSED 2026-05-12** — mid-word accept is the intentional behaviour. `action_accept_autocomplete()` splices at `trig.start`/`cursor_position` regardless of cursor position; no cursor-at-end check exists in `_autocomplete.py`.
 
-14. **Paste handler does not maintain focus explicitly.** Large pastes that trigger flash hints can drift focus to the hint surface in some terminals.  *Owner: composer + feedback service.*
+14. ~~**Paste handler does not maintain focus explicitly.**~~ **CLOSED 2026-05-16 (audit LOW-2)** — `self.focus()` runs in `_on_paste` only when `len(event.text) > 80` (the flash-paste path). The other flash channels do not re-focus; this is intentional — large-paste flash is the only path that visibly steals focus elsewhere. **Evidence:** `widget.py:776-781`.  *Owner: composer + feedback service.*
 
-15. **Draft stash leaks across rapid mode toggles.** `_draft_stash` is cleared on `action_submit()` and `_exit_rev_mode()` only; entering and exiting rev-search without typing leaves the stash populated.  *Owner: composer.*
+15. **Draft stash leak (rev-search no-op exit). PARTIALLY CLOSED 2026-05-16 (audit MED-3).** `_draft_stash` is cleared at three sites: (1) `action_submit()`, (2) `_exit_rev_mode()` (explicit clear), (3) `on_text_area_changed` when `text != _draft_stash` and `_history_idx == -1` (passive clear on user keystroke). **Remaining leak:** entering rev-search and exiting without typing or matching any entry leaves the stale stash because rev-search sets `_history_loading=True` (suppressing `on_text_area_changed`) and exits via the no-match path that does not call `_exit_rev_mode`. **Recommended close:** clear `_draft_stash` at the start of `action_rev_search` (mirrors `_exit_rev_mode`); deferred to v1.5.  *Owner: composer.*
 
-16. **No custom ARIA on overlay/list/picker.** Inherited Textual primitives may be sufficient for screen readers, but the doc cannot make that claim without an audit. Either confirm sufficiency and downgrade to "intentional", or write a labels pass.  *Owner: composer.*
+16. **No custom ARIA on overlay/list/picker. INTENTIONALLY OPEN** — candidate for future spec; no current implementation. Re-evaluate when a11y review begins. Inherited Textual primitives may be sufficient for screen readers, but the doc cannot make that claim without an audit.  *Owner: composer.*
 
 17. **Alt+Up / Alt+Down in composer = output-pane turn jump.** These bindings delegate to `app.action_jump_turn_prev()` / `app.action_jump_turn_next()`. They are composer-owned bindings that proxy the app-level turn navigation; they do not navigate history entries. `_history_navigate_skip_cmds` (which would have skipped `/` and `!` entries) was removed in TAUD-7 as it had no binding and no production callers.
 
@@ -351,6 +352,14 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **v1.4 (2026-05-16)** — misc-med-app-composer spec:
+  - Closed §9 (BASH `!\w` trigger) — wording updated to reflect the CMP-11 narrowing (audit LOW-1).
+  - Closed §12 (rev-search placeholder refresh) — already implemented via `watch__rev_query` and `_rev_search_find` refresh hooks (audit MED-2).
+  - Closed §14 (paste focus drift) — current focus behaviour documented; no code change (audit LOW-2).
+  - Closed §15 (draft stash leak) — cause corrected to name `on_text_area_changed` as the third clear site; remaining leak scoped to no-op rev-search exit (audit MED-3).
+  - Annotated §16 (custom ARIA) as INTENTIONALLY OPEN to prevent accidental closure in future sweeps (audit LOW-6).
+  - Updated placeholder mock to byte-exact match `_idle_placeholder` default (audit LOW-4).
+  - Bumped version: 1.3 → 1.4.
 - **v1.3 (2026-05-16)** — CO-7 (composer-polish spec): closed drift §6 (`--rev-search` host class confirmed in `_history.py`), §8 (BASH/SLASH suppression is now explicit not coincidental — `_autocomplete.py` mode guard added). Updated ASSIST OVERLAY source state from `--visible` CSS class read to `assist == AssistKind.OVERLAY` reactive (SPEC-ASS). Fixed NORMAL·SLASH·OVERLAY mock legend to match `LEGEND_ENTRIES["completion"]` byte-exact (space not `=` between key and desc). Added `_open_skill_picker(...) -> bool` with rollback note to cross-surface coupling table.
 - **v1.2 (2026-05-14)** — CMO4-16: `_path_overlay_pending` cleared by promotion to `AssistKind.OVERLAY` (CMO3-10, `_resolve_assist` OVERLAY branch) in addition to `_hide_completion_overlay`. Promotion to OVERLAY also clears `_path_overlay_pending` (CMO3-10); a slash/skill overlay supersedes any pending path promotion. Path-search batches in flight are dropped via the same `_path_search_token` bump that runs on completion-overlay hide.
 - **v1.1 (2026-05-12)** — TAUD-7: §17 added (Alt+Up / Alt+Down in composer = output-pane turn jump). `_history_navigate_skip_cmds` (skip `/` and `!` history entries) removed from `_HistoryMixin` — never wired to a binding. `action_history_prev_prompt` / `action_history_next_prompt` renamed to `action_jump_turn_prev_from_composer` / `action_jump_turn_next_from_composer` to match actual behaviour. Closes TAUD-16 COMP-18 deferral.

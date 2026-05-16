@@ -25,11 +25,6 @@ _log = logging.getLogger(__name__)
 class BrowseService(AppService):
     """Browse mode, anchors, pips, minimap."""
 
-    def __getattr__(self, name: str):
-        if name == "mount_minimap_default":
-            return self._mount_minimap_default_compat
-        raise AttributeError(name)
-
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
         # Service-owned browse state

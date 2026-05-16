@@ -15,6 +15,9 @@ import shutil as _shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from textual.timer import Timer
+
 from hermes_cli.file_drop import detect_file_drop_text, parse_dragged_file_paste, resolve_dropped_paths
 
 from rich.cells import cell_len
@@ -186,7 +189,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._handling_file_drop: bool = False
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
-        self._dym_timer: "object | None" = None  # CMP-7: debounced did-you-mean hint timer
+        self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
         from ._token_guard import _OverlayTokenGuard
         self._paste_guard = _OverlayTokenGuard()  # CMO3-3: stale paste callback gating
 
