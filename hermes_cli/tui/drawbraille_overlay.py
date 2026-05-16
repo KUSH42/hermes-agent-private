@@ -542,6 +542,7 @@ class DrawbrailleOverlay(Static):
         except Exception:
             _log.debug("resolve_colors after skin swap failed", exc_info=True)
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; full setup done here
     def on_mount(self) -> None:
         from hermes_cli.tui.anim_orchestrator import AnimOrchestrator
         from hermes_cli.tui.drawbraille_renderer import DrawbrailleRenderer
@@ -575,6 +576,7 @@ class DrawbrailleOverlay(Static):
             life_seed=cfg.life_seed,
         )
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; animation cleanup done here
     def on_unmount(self) -> None:
         self._stop_anim()
         if self._auto_hide_handle is not None:

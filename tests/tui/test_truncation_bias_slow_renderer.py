@@ -123,7 +123,7 @@ class TestSummaryLine:
         payload = _make_payload("")
         cls_result = _make_cls_result()
         r = FallbackRenderer(payload, cls_result)
-        assert r.summary_line() == "(no output)"
+        assert r.summary_line() is None  # TB5-15: None for empty payload, not sentinel string
 
     def test_default_summary_line_with_rows(self):
         from hermes_cli.tui.body_renderers.fallback import FallbackRenderer

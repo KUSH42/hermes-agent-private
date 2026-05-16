@@ -58,6 +58,7 @@ class SlashDescPanel(RichLog):
     def __init__(self) -> None:
         super().__init__(markup=True, wrap=True, auto_scroll=False)
 
+    # il-super-chain-1-exempt: RichLog base has no lifecycle ops at this subclass level
     def on_mount(self) -> None:
         self.watch(self.app, "highlighted_candidate", self._on_candidate)
 
@@ -161,6 +162,7 @@ class CompletionOverlay(Vertical):
             yield SlashDescPanel()
         yield Static("", id="overflow-badge")
 
+    # il-super-chain-1-exempt: Vertical base has no lifecycle ops at this subclass level
     def on_mount(self) -> None:
         self._last_applied_w: int = 0
         self._last_applied_max_h: int = -1

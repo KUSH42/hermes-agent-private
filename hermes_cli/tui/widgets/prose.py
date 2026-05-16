@@ -102,7 +102,7 @@ class InlineProseLog(CopyableRichLog):
                     len(self._pending_during_reflow),
                 )
                 del self._pending_during_reflow[0]
-            return
+            return False  # STR6-2: queue path returns False — no new line committed
 
         from hermes_cli.tui.inline_prose import ImageSpan
         text = self._line_to_text(line)
@@ -111,9 +111,9 @@ class InlineProseLog(CopyableRichLog):
 
         # MSG-DEDUP-H1 Sub-fix A: index-collision guard (reflow race).
         # If _logical_count was reset mid-replay, the new line lands at an already-stored
-        # index — patch in place rather than appending a duplicate.
+        # index. Skip the write — the caller will re-emit on the next tick. Atomicity
+        # guarantee: no mutation occurs when returning False (STR6-2).
         if line_index in self._inline_lines:
-            self._rewrite_inline(line_index, line, text, plain)
             return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         # MSG-DEDUP-H1 Sub-fix B: plain-text dedup guard (producer re-emit).
@@ -148,8 +148,7 @@ class InlineProseLog(CopyableRichLog):
                 and plain != prev_plain
                 and _suffix_grapheme_count(plain[len(prev_plain):]) <= _PREFIX_EXTEND_MAX_GRAPHEMES
             ):
-                # Rewrite the previous slot in place; _logical_count is not incremented.
-                self._rewrite_inline(line_index - 1, line, text, plain)
+                # Skip — caller re-emits on next tick. No mutation (STR6-2 atomicity).
                 return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         self._inline_lines[line_index] = line

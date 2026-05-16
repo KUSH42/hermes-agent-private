@@ -166,6 +166,67 @@ class TestILSERVICE1:
             "services/app_hooks.py must be deleted (SVC5-10)"
         )
 
+    def test_b8_ilservice_enumerates_classes(self):
+        """B8: every `self._X = SomeClass(...)` in app.py must use register_service or
+        have an il-service-exempt: comment on the immediately preceding line."""
+        import re
+        app_path = _REPO_ROOT / "hermes_cli" / "tui" / "app.py"
+        src = app_path.read_text(encoding="utf-8")
+        lines = src.splitlines()
+        # Match lines like: self._name = ClassName(...) but NOT self._name: type = None
+        # Pattern: whitespace + self._word = CapWord(
+        _ASSIGN_RE = re.compile(r"^\s+self\.(_\w+)\s*=\s*[A-Z]\w*\(")
+        violations = []
+        for i, line in enumerate(lines):
+            m = _ASSIGN_RE.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            # Allow _svc_* names (registered via register_service)
+            if name.startswith("_svc_"):
+                continue
+            # Check for il-service-exempt tag on preceding line or same line
+            prev = lines[i - 1] if i > 0 else ""
+            if "il-service-exempt:" in prev or "il-service-exempt:" in line:
+                continue
+            # Allow if this line is inside a register_service call context
+            # (preceding line has register_service or this is inside one)
+            if "register_service(" in prev or "register_service(" in line:
+                continue
+            violations.append(f"L{i + 1}: {line.strip()}")
+        assert not violations, (
+            "B8/ILSERVICE-1: service-class assignments without register_service or il-service-exempt:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_b8_ilservice_fresh_service_without_register_caught(self):
+        """B8: synthetic source with bare self._mgr = Manager() is flagged."""
+        import re
+        synthetic = (
+            "class App:\n"
+            "    def __init__(self):\n"
+            "        self._mgr = Manager()  # no exempt tag, no register_service\n"
+        )
+        _ASSIGN_RE = re.compile(r"^\s+self\.(_\w+)\s*=\s*[A-Z]\w*\(")
+        lines = synthetic.splitlines()
+        flags = []
+        for i, line in enumerate(lines):
+            m = _ASSIGN_RE.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            if name.startswith("_svc_"):
+                continue
+            prev = lines[i - 1] if i > 0 else ""
+            if "il-service-exempt:" in prev or "il-service-exempt:" in line:
+                continue
+            if "register_service(" in prev or "register_service(" in line:
+                continue
+            flags.append(line.strip())
+        assert len(flags) == 1, (
+            f"B8: expected exactly 1 flag for bare self._mgr = Manager(), got {flags}"
+        )
+
 
 # ---------------------------------------------------------------------------
 # SVC5-1: ClipboardService.read_text + context_menu fix

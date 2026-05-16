@@ -673,3 +673,126 @@ class TestSTR61RingDriftFix:
         plain = "x" * 60
         engine._commit_with_ring(Text(plain), plain, kind="prose")
         assert len(engine._dup_body_ring) == 1
+
+
+# ---------------------------------------------------------------------------
+# STR6-2: write_inline atomicity — return-False paths must not mutate state
+# ---------------------------------------------------------------------------
+
+class TestSTR62WriteInlineAtomicity:
+    """STR6-2: all return-False paths in write_inline must leave widget state unchanged."""
+
+    def _make_log(self):
+        from hermes_cli.tui.widgets.prose import InlineProseLog
+        log = InlineProseLog.__new__(InlineProseLog)
+        log._reflowing = False
+        log._replaying = False
+        log._pending_during_reflow = []
+        log._SOURCE_OPS_CAP = 256
+        log._logical_count = 0
+        log._inline_lines = {}
+        log._inline_paint = {}
+        log._inline_emit_seen = {}
+        log._inline_source_appending = False
+        log._source_ops = []
+        log._line_to_text = lambda l: MagicMock()
+        log._line_to_plain = lambda l: "hello"
+        log._build_paint_plan = lambda l, t: {}
+        return log
+
+    def test_str6_2_queue_path_returns_false_not_none(self):
+        """Reflow-queue path (mid-reflow) must return False, not None."""
+        log = self._make_log()
+        log._reflowing = True
+        log._replaying = False
+        result = log.write_inline(["hello"])
+        assert result is False, "STR6-2: reflow-queue path must return False, not None"
+
+    def test_str6_2_index_collision_returns_false_no_mutation(self):
+        """Index-collision path: returns False and does NOT mutate _inline_lines."""
+        log = self._make_log()
+        sentinel = ["existing"]
+        log._inline_lines[0] = sentinel  # pre-occupy slot 0
+        log._logical_count = 0
+        before_lines = dict(log._inline_lines)
+        result = log.write_inline(["new"])
+        assert result is False, "STR6-2: index-collision must return False"
+        assert log._inline_lines == before_lines, (
+            "STR6-2: index-collision path must not mutate _inline_lines"
+        )
+
+    def test_str6_2_prefix_extension_returns_false_no_mutation(self):
+        """Prefix-extension path: returns False and does NOT mutate _inline_lines."""
+        from hermes_cli.tui.widgets.prose import InlineProseLog
+        log = InlineProseLog.__new__(InlineProseLog)
+        log._reflowing = False
+        log._replaying = False
+        log._pending_during_reflow = []
+        log._SOURCE_OPS_CAP = 256
+        log._logical_count = 1
+        prev_line = ["hello"]
+        log._inline_lines = {0: prev_line}
+        log._inline_paint = {}
+        log._inline_emit_seen = {}
+        log._inline_source_appending = False
+        log._source_ops = []
+        # prev line plain="hello", new line plain="hello!" — prefix extension
+        log._line_to_text = lambda l: MagicMock()
+        log._line_to_plain = lambda l: "hello!" if l == ["hello!"] else "hello"
+        log._build_paint_plan = lambda l, t: {}
+        before_lines = dict(log._inline_lines)
+        result = log.write_inline(["hello!"])
+        assert result is False, "STR6-2: prefix-extension must return False"
+        assert log._inline_lines == before_lines, (
+            "STR6-2: prefix-extension path must not mutate _inline_lines"
+        )
+
+
+# ---------------------------------------------------------------------------
+# STR6-3: AGENT shimmer width guard
+# ---------------------------------------------------------------------------
+
+class TestSTR63AgentShimmerWidthGuard:
+    """STR6-3: AGENT shimmer must not exceed width on narrow terminals."""
+
+    def _make_spec(self):
+        from unittest.mock import MagicMock
+        spec = MagicMock()
+        from hermes_cli.tui.tool_category import ToolCategory
+        spec.category = ToolCategory.AGENT
+        spec.name = "agent_tool"
+        spec.provenance = ""
+        spec.primary_result = "lines"
+        return spec
+
+    def _make_state(self):
+        from hermes_cli.tui.streaming_microcopy import StreamingState
+        return StreamingState(lines_received=0, bytes_received=0, elapsed_s=0.5)
+
+    def test_str6_3_agent_shimmer_narrow_falls_back_to_static(self):
+        """AGENT shimmer exceeding width must fall back to static text.
+
+        With elapsed_s=5.0 the shimmer is "❯ Thinking…  5s" (15 chars).
+        width=14 forces the fallback; result must fit within 14 cells.
+        """
+        from hermes_cli.tui.streaming_microcopy import microcopy_line, StreamingState
+        from rich.cells import cell_len
+        spec = self._make_spec()
+        state = StreamingState(lines_received=0, bytes_received=0, elapsed_s=5.0)
+        result = microcopy_line(spec, state, reduced_motion=False, width=14, shimmer_phase=0.0)
+        assert cell_len(result.plain) <= 14, (
+            f"STR6-3: AGENT shimmer result '{result.plain}' exceeds width=14 "
+            f"(cell_len={cell_len(result.plain)})"
+        )
+
+    def test_str6_3_agent_shimmer_wide_uses_shimmer(self):
+        """AGENT shimmer on a wide terminal returns the animated shimmer Text."""
+        from hermes_cli.tui.streaming_microcopy import microcopy_line
+        from rich.cells import cell_len
+        spec = self._make_spec()
+        state = self._make_state()
+        result = microcopy_line(spec, state, reduced_motion=False, width=120, shimmer_phase=0.5)
+        # Should contain "Thinking" characters from _thinking_shimmer
+        assert "hinking" in result.plain or "thinking" in result.plain.lower(), (
+            "STR6-3: wide AGENT should use shimmer containing 'thinking' text"
+        )

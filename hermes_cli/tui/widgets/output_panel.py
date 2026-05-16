@@ -253,6 +253,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         if self.scroll_state == ScrollState.JUMPED:
             self.scroll_state = ScrollState.ANCHORED
 
+    # il-super-chain-1-exempt: ScrollableContainer base has no custom lifecycle ops
     def on_mount(self) -> None:
         # Cache width for the startup banner daemon thread.
         try:

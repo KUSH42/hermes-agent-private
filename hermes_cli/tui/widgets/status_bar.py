@@ -1284,6 +1284,7 @@ class AttachmentChip(Static, can_focus=True):
         # Truncate display name to 24 chars (IB-INT-1)
         self._display_name: str = _truncate(path.name, 24)
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; tooltip setup done here
     def on_mount(self) -> None:
         # IB-VIS-3: Set tooltip unconditionally (full path + size).
         # Done in on_mount (not __init__) so that tooltip setter can access

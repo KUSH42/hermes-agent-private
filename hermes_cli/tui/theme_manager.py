@@ -596,6 +596,7 @@ class ThemeManager:
                         sorted(overrides.keys()) if isinstance(overrides, dict) else "<not-dict>",
                         exc_info=True,
                     )
+                self.apply()  # SKN6-1: push loaded skin to app on every success path
                 return True
             except (SkinError, SkinValidationError, OSError) as exc:  # il-ex-1-exempt: swallow
                 log.warning(f"[THEME] SKIN_LOAD_FAILED: {p}: {exc}")

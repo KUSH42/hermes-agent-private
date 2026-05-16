@@ -327,6 +327,7 @@ class _SessionNotification(Horizontal):
         self.remove_class("--visible")
         self._show_next()
 
+    # il-super-chain-1-exempt: Horizontal base has no lifecycle ops; timer cleanup is complete here
     def on_unmount(self) -> None:
         if self._timer is not None:
             try:

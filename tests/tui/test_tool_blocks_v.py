@@ -145,6 +145,61 @@ class TestTB5_1_ILCYCLE1:
             + str(set(RendererKind) - set(populated.keys()))
         )
 
+    def test_b3_ilcycle_walks_result_kind_cycles(self):
+        """B3/ILCYCLE-1 clause-b: _build_cycle_kinds (tool_panel/_actions.py) is the only
+        ResultKind sequence of >=3 members. No other module may define one without
+        an il-cycle-1-exempt: tag."""
+        actions_path = _TUI_DIR / "tool_panel" / "_actions.py"
+        _ALLOWLIST_FUNS = {"_build_cycle_kinds", "_next_kind_label"}
+        violations: list[str] = []
+        for py_file in _TUI_DIR.rglob("*.py"):
+            source = py_file.read_text(errors="replace")
+            if "ResultKind" not in source:
+                continue
+            try:
+                tree = ast.parse(textwrap.dedent(source))
+            except SyntaxError:
+                continue
+            lines = source.splitlines()
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.List, ast.Tuple)):
+                    continue
+                rk_elts = [
+                    e for e in node.elts
+                    if (
+                        isinstance(e, ast.Attribute)
+                        and isinstance(e.value, ast.Name)
+                        and e.value.id == "ResultKind"
+                    )
+                ]
+                if len(rk_elts) < 3:
+                    continue
+                lineno = node.lineno
+                # Allow sequences inside the canonical _build_cycle_kinds function
+                # and inside _next_kind_label (single-value references allowlist)
+                # by checking if this node is nested inside an allowlisted function
+                enclosing_fns = [
+                    n.name for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef)
+                    and n.lineno <= lineno <= getattr(n, "end_lineno", n.lineno)
+                ]
+                if any(fn in _ALLOWLIST_FUNS for fn in enclosing_fns):
+                    # Canonical definition or allowlisted — skip
+                    if py_file == actions_path:
+                        continue
+                # Check for il-cycle-1-exempt tag
+                prev = lines[lineno - 2] if lineno >= 2 else ""
+                same = lines[lineno - 1] if lineno <= len(lines) else ""
+                if "il-cycle-1-exempt:" in prev or "il-cycle-1-exempt:" in same:
+                    continue
+                violations.append(
+                    f"{py_file.relative_to(_TUI_DIR.parent.parent)}:{lineno}"
+                )
+        assert not violations, (
+            "B3/ILCYCLE-1: ResultKind sequences (>=3 members) outside _build_cycle_kinds:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
 
 # ---------------------------------------------------------------------------
 # TB5-2: _block_alive() helper unit tests

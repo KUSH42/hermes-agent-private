@@ -483,6 +483,7 @@ class HermesApp(App):
 
         # ThemeManager handles skin loading, component vars, and hot reload.
         # Must be constructed after super().__init__() so App internals exist.
+        # il-service-exempt: ThemeManager has its own lifecycle (start/stop_hot_reload); registered separately via _svc_theme
         self._theme_manager = ThemeManager(self)
         # Diagnostic probes — initialised in on_mount once the event loop runs.
         self._worker_watcher: WorkerWatcher | None = None
@@ -568,6 +569,7 @@ class HermesApp(App):
         self._session_db: object = None
         # Parallel worktree sessions
         self._own_session_id: str = ""          # set from --worktree-session-id CLI arg
+        # il-service-exempt: lazy-set to a SessionManager instance in on_mount; not a constructable service at init time
         self._session_mgr: "object | None" = None
         self._notify_listener: "object | None" = None
         self._sessions_poll_timer: "object | None" = None
@@ -610,6 +612,7 @@ class HermesApp(App):
         self._output_panel: OutputPanel = OutputPanel(id="output-panel")
         # PaneManager — owns layout mode, pane-width math, state persistence
         from hermes_cli.tui.pane_manager import PaneManager
+        # il-service-exempt: PaneManager is a UI layout helper, not a teardown-managed service
         self._pane_manager = PaneManager(cfg=_display_cfg)
 
         # RX1: FeedbackService — centralised flash coordinator.
@@ -915,8 +918,11 @@ class HermesApp(App):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._event_loop = asyncio.get_running_loop()
+        # il-service-exempt: diagnostic runtime probes — no lifecycle teardown via service registry
         self._worker_watcher = WorkerWatcher(self)
+        # il-service-exempt: diagnostic probe — no teardown required
         self._event_loop_probe = EventLoopLatencyProbe()
+        # il-service-exempt: perf alarm — lightweight; no teardown registration needed
         self._spinner_perf_alarm = SuspicionDetector(
             "spinner-tick",
             budget_ms=16.0,
@@ -926,6 +932,7 @@ class HermesApp(App):
             streak_count=2,
             cooldown_s=10.0,
         )
+        # il-service-exempt: perf alarm — lightweight; no teardown registration needed
         self._duration_perf_alarm = SuspicionDetector(
             "duration-tick",
             budget_ms=16.0,
@@ -935,6 +942,7 @@ class HermesApp(App):
             streak_count=2,
             cooldown_s=10.0,
         )
+        # il-service-exempt: perf alarm — lightweight; no teardown registration needed
         self._workspace_poll_perf_alarm = SuspicionDetector(
             "workspace-git-poll",
             budget_ms=250.0,
@@ -944,6 +952,7 @@ class HermesApp(App):
             streak_count=2,
             cooldown_s=20.0,
         )
+        # il-service-exempt: perf alarm — lightweight; no teardown registration needed
         self._workspace_apply_perf_alarm = SuspicionDetector(
             "workspace-apply",
             budget_ms=16.0,
@@ -957,9 +966,11 @@ class HermesApp(App):
         from textual import constants as _tc
         _frame_interval = 1.0 / _tc.MAX_FPS  # matches Screen._update_timer cadence
         # window=MAX_FPS → 1 s of rolling history; log every MAX_FPS ticks → 1 log/s
+        # il-service-exempt: frame rate diagnostic probe — no teardown via service registry
         self._frame_probe = FrameRateProbe(window=_tc.MAX_FPS, log_every=_tc.MAX_FPS)
         self._fps_hud_update_every = max(1, _tc.MAX_FPS // 4)  # update display at ~4 Hz
         self._consume_output()  # starts the @work consumer
+        # il-service-exempt: AnimationClock is a shared tick utility, not a teardown-managed service
         self._anim_clock = AnimationClock()
         self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)  # il-timer-exempt: app-level; stored in handle, stopped in on_unmount
         # APP-L2: these four set_interval timers (spinner/fps/duration/metrics)
@@ -1406,6 +1417,7 @@ class HermesApp(App):
         self._workspace_tracker = tracker
         self._git_poller = poller
         if not poller.is_git_repo:
+            # il-service-exempt: GitSnapshot is a plain state dataclass, not a lifecycle-managed service
             self._last_git_snapshot = GitSnapshot(
                 branch="",
                 dirty_count=0,

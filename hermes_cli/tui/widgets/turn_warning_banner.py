@@ -46,5 +46,6 @@ class TurnWarningBanner(Static):
     def watch_count(self, _new: int) -> None:
         self.update(self._render_msg())
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; initial render done here
     def on_mount(self) -> None:
         self.update(self._render_msg())

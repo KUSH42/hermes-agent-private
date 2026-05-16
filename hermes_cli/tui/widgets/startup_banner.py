@@ -44,9 +44,11 @@ class StartupBannerWidget(Static):
         super().__init__(Text(""), **kwargs)
         self._frame_count: int = 0
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; event set done here
     def on_mount(self) -> None:
         STARTUP_BANNER_READY.set()
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; event clear done here
     def on_unmount(self) -> None:
         # Clear so a hot-reload or second App instance waits correctly.
         STARTUP_BANNER_READY.clear()

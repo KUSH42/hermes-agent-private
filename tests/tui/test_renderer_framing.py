@@ -415,3 +415,36 @@ class TestRF6TierAware:
             density=DensityTier.TRACE,
         )
         assert "body-frame--trace" in frame.classes
+
+
+# ---------------------------------------------------------------------------
+# TestC3LogSummaryLineNone — C3: LogRenderer.summary_line returns None for absent output
+# ---------------------------------------------------------------------------
+
+class TestC3LogSummaryLineNone:
+    def test_c3_summary_line_returns_none_when_empty(self):
+        """summary_line returns None (not "(no output)") when output_raw is empty."""
+        from hermes_cli.tui.tool_payload import ResultKind
+        payload = _make_payload("")
+        cls_result = _make_cls_result(kind=ResultKind.LOG)
+        r = LogRenderer(payload, cls_result)
+        result = r.summary_line()
+        assert result is None, f"C3: expected None for empty log, got {result!r}"
+
+    def test_c3_summary_line_returns_none_compact_when_empty(self):
+        """COMPACT summary_line returns None (not "(no output)") when output_raw is empty."""
+        from hermes_cli.tui.tool_payload import ResultKind
+        payload = _make_payload("")
+        cls_result = _make_cls_result(kind=ResultKind.LOG)
+        r = LogRenderer(payload, cls_result)
+        result = r.summary_line(density=DensityTier.COMPACT)
+        assert result is None, f"C3: expected None for empty compact log, got {result!r}"
+
+    def test_c3_summary_line_returns_string_when_nonempty(self):
+        """summary_line returns a real string when output_raw has content."""
+        from hermes_cli.tui.tool_payload import ResultKind
+        payload = _make_payload("INFO: something happened")
+        cls_result = _make_cls_result(kind=ResultKind.LOG)
+        r = LogRenderer(payload, cls_result)
+        result = r.summary_line()
+        assert isinstance(result, str) and result, f"C3: expected non-empty string, got {result!r}"

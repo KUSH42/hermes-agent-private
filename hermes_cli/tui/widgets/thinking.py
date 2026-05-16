@@ -354,6 +354,7 @@ _LabelLine {
         self._lock: threading.Lock = _lock or threading.Lock()  # E-3: thread-safe lock
         self._background_hex = background_hex
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; style init done here
     def on_mount(self) -> None:
         self.styles.background = self._background_hex
         self._init_effect()

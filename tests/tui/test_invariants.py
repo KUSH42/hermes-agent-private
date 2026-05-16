@@ -4308,13 +4308,15 @@ class TestILAPP1:
     2026-05-14 cleanup pass: ceiling bumped to 2700 (current 2612 + small
     headroom). Bumping is preferred over splitting until app.py is targeted
     for refactor — splitting app.py was deferred in Spec 04 review.
+    2026-05-16 Spec 39 B8: +12 lines for il-service-exempt: annotations on
+    direct service-class assignments; ceiling bumped to 2715.
     """
 
     def test_app_py_loc_under_2500(self):
-        """app.py must be under 2700 lines (2026-05-14 cleanup-pass ceiling)."""
+        """app.py must be under 2715 lines (2026-05-16 Spec39-B8 ceiling)."""
         loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
-        assert loc <= 2700, (
-            f"ILAPP-1: app.py is {loc} LOC, exceeds 2700 ceiling. "
+        assert loc <= 2715, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2715 ceiling. "
             "Run the 5 shrink phases (Spec 04) to reduce boilerplate, or "
             "raise the cap with rationale."
         )
@@ -4569,7 +4571,13 @@ class TestILSuperChain1:
 
     _TUI_ROOT = _TUI_ROOT
     _LIFECYCLE_METHODS = frozenset({"on_mount", "on_unmount"})
-    _WIDGET_BASES = frozenset({"Widget", "Screen", "ModalScreen", "App"})
+    _WIDGET_BASES = frozenset({
+        # Core Textual widget hierarchy
+        "Widget", "Screen", "ModalScreen", "App",
+        # B9: transitively included bases whose MRO traverses Widget
+        "Static", "Vertical", "Horizontal", "Container",
+        "ScrollableContainer", "RichLog",
+    })
     _EXEMPT_TAG = "il-super-chain-1-exempt:"
 
     def _class_has_widget_base(self, node: ast.ClassDef) -> bool:
@@ -4758,6 +4766,52 @@ class TestILSuperChain1:
         assert not all_violations, (
             "ILSUPER-1: on_mount/on_unmount missing super() chain:\n"
             + "\n".join(f"  {v}" for v in all_violations)
+        )
+
+    def test_b9_ilsuper_chain_widget_bases_transitive(self) -> None:
+        """B9: _WIDGET_BASES must include Static, Vertical, Horizontal, Container,
+        ScrollableContainer, RichLog — the transitively-scoped bases."""
+        _REQUIRED = frozenset({
+            "Static", "Vertical", "Horizontal", "Container",
+            "ScrollableContainer", "RichLog",
+        })
+        missing = _REQUIRED - self._WIDGET_BASES
+        assert not missing, (
+            f"B9: _WIDGET_BASES missing transitive widget bases: {missing}"
+        )
+
+    def test_b9_fresh_static_subclass_missing_super_chain_caught(self) -> None:
+        """B9: a new Static subclass with bare on_mount is now flagged by the widened gate."""
+        src = (
+            "class MyStatic(Static):\n"
+            "    def on_mount(self) -> None:\n"
+            "        self.update('hello')\n"
+        )
+        src_lines = src.splitlines()
+        tree = ast.parse(src)
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not self._class_has_widget_base(node):
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if item.name not in self._LIFECYCLE_METHODS:
+                    continue
+                meth_lineno = item.lineno
+                meth_prev = src_lines[meth_lineno - 2].strip() if meth_lineno >= 2 else ""
+                meth_exempt = (
+                    self._EXEMPT_TAG in meth_prev
+                    and len(meth_prev.split(self._EXEMPT_TAG, 1)[-1].strip()) > 0
+                )
+                if meth_exempt:
+                    continue
+                if not self._has_super_call(item):
+                    violations.append(f"{node.name}.{item.name}")
+        assert violations, (
+            "B9: MyStatic(Static).on_mount without super() should be flagged by widened gate"
         )
 
 
@@ -5873,4 +5927,121 @@ class TestILSTREAM2:
         assert not violations, (
             "ILSTREAM-2: direct _dup_body_ring writes outside chokepoint:\n"
             + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def _get_chokepoint_ranges(self, tree):
+        """Return line ranges for _commit_with_ring and _apply_write_to_log."""
+        ranges: list[tuple[int, int]] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name in (
+                "_commit_with_ring", "_apply_write_to_log"
+            ):
+                end = getattr(node, "end_lineno", node.lineno)
+                ranges.append((node.lineno, end))
+        return ranges
+
+    def test_b2_widened_chokepoint_set_silences_log_texts_writes(self):
+        """B2: _log_texts/plains/source_ops mutations inside either chokepoint produce 0 violations."""
+        tree, lines, src = self._get_tree_and_lines()
+        chokepoint_ranges = self._get_chokepoint_ranges(tree)
+
+        # Mutation patterns: .append on tracked arrays, or subscript assign
+        _TRACKED_ARRAYS = {"_log_texts", "_log_plains", "_source_ops", "_dup_body_ring"}
+
+        violations = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and func.attr == "append"
+                    and isinstance(func.value, ast.Attribute)
+                    and func.value.attr in _TRACKED_ARRAYS
+                    and isinstance(func.value.value, ast.Name)
+                    and func.value.value.id == "self"
+                ):
+                    lineno = node.lineno
+                    in_chokepoint = any(s <= lineno <= e for s, e in chokepoint_ranges)
+                    if in_chokepoint:
+                        continue
+                    prev = lines[lineno - 2] if lineno >= 2 else ""
+                    same = lines[lineno - 1] if lineno <= len(lines) else ""
+                    if "il-stream-2-exempt:" in prev or "il-stream-2-exempt:" in same:
+                        continue
+                    violations.append(
+                        f"L{lineno}: self.{func.value.attr}.append(...) outside chokepoints"
+                    )
+            elif isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if (
+                        isinstance(tgt, ast.Subscript)
+                        and isinstance(tgt.value, ast.Attribute)
+                        and tgt.value.attr in _TRACKED_ARRAYS
+                        and isinstance(tgt.value.value, ast.Name)
+                        and tgt.value.value.id == "self"
+                    ):
+                        lineno = node.lineno
+                        in_chokepoint = any(s <= lineno <= e for s, e in chokepoint_ranges)
+                        if in_chokepoint:
+                            continue
+                        prev = lines[lineno - 2] if lineno >= 2 else ""
+                        same = lines[lineno - 1] if lineno <= len(lines) else ""
+                        if "il-stream-2-exempt:" in prev or "il-stream-2-exempt:" in same:
+                            continue
+                        violations.append(
+                            f"L{lineno}: self.{tgt.value.attr}[...] = ... outside chokepoints"
+                        )
+
+        assert not violations, (
+            "B2/ILSTREAM-2: tracked array mutations outside chokepoints without il-stream-2-exempt:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_b2_synthetic_log_texts_append_outside_chokepoint_flagged(self):
+        """B2: synthetic source with _log_texts.append outside chokepoint is flagged."""
+        import textwrap
+        synthetic = textwrap.dedent("""
+            class ResponseFlowEngine:
+                def _commit_with_ring(self):
+                    self._log_texts.append("ok")  # inside chokepoint — should not flag
+
+                def some_other_method(self):
+                    self._log_texts.append("bad")  # outside chokepoint — should flag
+        """)
+        tree = ast.parse(synthetic)
+        lines = synthetic.splitlines()
+
+        chokepoint_ranges = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name in (
+                "_commit_with_ring", "_apply_write_to_log"
+            ):
+                end = getattr(node, "end_lineno", node.lineno)
+                chokepoint_ranges.append((node.lineno, end))
+
+        _TRACKED_ARRAYS = {"_log_texts", "_log_plains", "_source_ops", "_dup_body_ring"}
+        flags = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not (
+                isinstance(func, ast.Attribute)
+                and func.attr == "append"
+                and isinstance(func.value, ast.Attribute)
+                and func.value.attr in _TRACKED_ARRAYS
+            ):
+                continue
+            lineno = node.lineno
+            in_chokepoint = any(s <= lineno <= e for s, e in chokepoint_ranges)
+            if in_chokepoint:
+                continue
+            prev = lines[lineno - 2] if lineno >= 2 else ""
+            same = lines[lineno - 1] if lineno <= len(lines) else ""
+            if "il-stream-2-exempt:" in prev or "il-stream-2-exempt:" in same:
+                continue
+            flags.append(lineno)
+
+        assert len(flags) == 1, (
+            f"B2: expected exactly 1 flag for the synthetic out-of-chokepoint append, got {flags}"
         )

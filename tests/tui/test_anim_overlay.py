@@ -1376,3 +1376,58 @@ class TestAnimLifecycleCoverage:
                 pass
 
         assert ov._anim_handle is None
+
+
+# ---------------------------------------------------------------------------
+# CMO6-3: AnimConfigPanel + AnimGalleryOverlay action_dismiss must call
+#          _restore_draft_after_dismiss from _DraftStashMixin
+# ---------------------------------------------------------------------------
+
+class TestCMO63AnimOverlaysDraftRestore:
+    """CMO6-3: AnimConfigPanel + AnimGalleryOverlay action_dismiss must call
+    _restore_draft_after_dismiss.  Verified by spying on the mixin method — avoids
+    needing Textual's full DOMNode init (which sets _classes etc.)."""
+
+    def test_cmo6_3_anim_config_panel_calls_restore(self):
+        """AnimConfigPanel.action_dismiss must call _restore_draft_after_dismiss."""
+        from hermes_cli.tui.widgets.anim_config_panel import AnimConfigPanel
+        panel = AnimConfigPanel.__new__(AnimConfigPanel)
+        panel._draft_before_inject = "my draft"
+        restore_called = []
+        panel._restore_draft_after_dismiss = lambda: restore_called.append(True)
+        panel.remove_class = MagicMock()
+        app = MagicMock()
+        with patch.object(type(panel), "app", new_callable=lambda: property(lambda self: app)):
+            panel.action_dismiss()
+        assert restore_called, (
+            "CMO6-3: AnimConfigPanel.action_dismiss must call _restore_draft_after_dismiss"
+        )
+
+    def test_cmo6_3_anim_gallery_overlay_calls_restore(self):
+        """AnimGalleryOverlay.action_dismiss must call _restore_draft_after_dismiss."""
+        from hermes_cli.tui.widgets.anim_config_panel import AnimGalleryOverlay
+        ov = AnimGalleryOverlay.__new__(AnimGalleryOverlay)
+        ov._draft_before_inject = "gallery draft"
+        restore_called = []
+        ov._restore_draft_after_dismiss = lambda: restore_called.append(True)
+        ov.remove_class = MagicMock()
+        app = MagicMock()
+        with patch.object(type(ov), "app", new_callable=lambda: property(lambda self: app)):
+            ov.action_dismiss()
+        assert restore_called, (
+            "CMO6-3: AnimGalleryOverlay.action_dismiss must call _restore_draft_after_dismiss"
+        )
+
+    def test_cmo6_3_draft_restored_via_mixin(self):
+        """_restore_draft_after_dismiss restores draft and clears sentinel."""
+        from hermes_cli.tui._composer_shared import _DraftStashMixin
+        mixin = _DraftStashMixin.__new__(_DraftStashMixin)
+        mixin._draft_before_inject = "saved draft"
+        inp = MagicMock()
+        app = MagicMock()
+        app.query_one = MagicMock(return_value=inp)
+        # _DraftStashMixin has no `app`; inject it as instance attr
+        mixin.app = app  # type: ignore[attr-defined]
+        mixin._restore_draft_after_dismiss()
+        inp.load_text.assert_called_once_with("saved draft")
+        assert mixin._draft_before_inject is None

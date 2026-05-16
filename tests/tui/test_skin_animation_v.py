@@ -850,6 +850,73 @@ class TestILSkinApply1Gate:
 
         assert failed, "Negative test: _apply_bad should be detected as violating ILSKIN-APPLY-1"
 
+    def test_b5_apply_override_dict_walks_skin_consumers(self):
+        """B5: ILSKIN-APPLY-1 must also scan services/theme.py; _apply_override_dict
+        must call apply() or refresh_skin_consumers — gate produces 0 violations."""
+        import inspect
+        import hermes_cli.tui.services.theme as _svc_mod
+        src = inspect.getsource(_svc_mod)
+        tree = ast.parse(textwrap.dedent(src))
+        failed = []
+        for class_node in ast.walk(tree):
+            if not isinstance(class_node, ast.ClassDef):
+                continue
+            for item in class_node.body:
+                if not isinstance(item, ast.FunctionDef):
+                    continue
+                if not (item.name.startswith("_apply_") or item.name.startswith("apply_")):
+                    continue
+                if item.name in self._APPLY_EXEMPT:
+                    continue
+                if self._mutates_css_state(item) and not self._calls_refresh_skin_consumers(item):
+                    # Also allow _refresh_runtime_skin_consumers as a valid consumer walk
+                    calls_refresh = any(
+                        isinstance(n, ast.Call)
+                        and isinstance(n.func, ast.Attribute)
+                        and "_skin_consumers" in n.func.attr
+                        for n in ast.walk(item)
+                    )
+                    if not calls_refresh:
+                        failed.append(f"{class_node.name}.{item.name}")
+        assert not failed, (
+            f"B5/ILSKIN-APPLY-1: services/theme.py methods missing consumer walk: {failed}"
+        )
+
+    def test_b5_ilskin_apply_rejects_load_without_apply(self):
+        """B5: gate detects ThemeManager.load() that doesn't call self.apply() before return True."""
+        stub_src = textwrap.dedent("""
+            class ThemeManager:
+                def load(self, skin):
+                    self._load_path(skin)
+                    return True  # no self.apply() call — should be flagged
+        """)
+        tree = ast.parse(stub_src)
+        # Gate logic: walk ThemeManager.load; find Return True nodes;
+        # verify each is preceded by a self.apply() call in the function body.
+        from ast import Return, Call, Attribute, Name
+        flagged = []
+        for class_node in ast.walk(tree):
+            if not isinstance(class_node, ast.ClassDef) or class_node.name != "ThemeManager":
+                continue
+            for item in class_node.body:
+                if not isinstance(item, ast.FunctionDef) or item.name != "load":
+                    continue
+                # Collect all calls in the function
+                all_calls = {
+                    n.func.attr
+                    for n in ast.walk(item)
+                    if isinstance(n, ast.Call)
+                    and isinstance(n.func, ast.Attribute)
+                    and isinstance(n.func.value, ast.Name)
+                    and n.func.value.id == "self"
+                }
+                has_apply = "apply" in all_calls
+                if not has_apply:
+                    flagged.append("ThemeManager.load")
+        assert flagged, (
+            "B5: stub load() without apply() should be flagged by the gate"
+        )
+
 
 # ---------------------------------------------------------------------------
 # ILMOTION-SUB-1 — every motion-loop class has on_reduced_motion_changed

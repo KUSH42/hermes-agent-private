@@ -404,3 +404,38 @@ def test_all_bundled_skins_have_pane_vars() -> None:
             assert key in comp, (
                 f"'{key}' missing from {skin_file.name} component_vars"
             )
+
+
+# ---------------------------------------------------------------------------
+# SKN6-1: ThemeManager.load() must call apply() on every success path
+# ---------------------------------------------------------------------------
+
+class TestSKN61LoadCallsApply:
+    """SKN6-1: load() must push the skin to the app via apply() on success."""
+
+    def test_skn6_1_load_calls_apply_on_success(self, tmp_path: Path) -> None:
+        """load() must call apply() after a successful skin load."""
+        p = _json(tmp_path, {"accent": "#7C3AED"})
+        app = _mock_app()
+        tm = ThemeManager(app)
+        apply_calls = []
+        original_apply = tm.apply
+        tm.apply = lambda: (apply_calls.append(1), original_apply())  # type: ignore[method-assign]
+        result = tm.load(p)
+        assert result is True
+        assert len(apply_calls) == 1, (
+            "SKN6-1: load() must call apply() exactly once on the success path"
+        )
+
+    def test_skn6_1_apply_not_called_on_failure(self, tmp_path: Path) -> None:
+        """load() must NOT call apply() if all paths fail."""
+        missing = tmp_path / "no_such_file.json"
+        app = _mock_app()
+        tm = ThemeManager(app)
+        apply_calls = []
+        tm.apply = lambda: apply_calls.append(1)  # type: ignore[method-assign]
+        result = tm.load(missing)
+        assert result is False
+        assert len(apply_calls) == 0, (
+            "SKN6-1: load() must not call apply() when all paths fail"
+        )

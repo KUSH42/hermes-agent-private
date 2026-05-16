@@ -360,6 +360,7 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
             self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
         except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
             pass
+        self._restore_draft_after_dismiss()  # CMO6-3: restore draft stashed before overlay inject
         self.remove_class("--visible")
         try:
             from hermes_cli.tui.input.widget import HermesInput
@@ -796,6 +797,7 @@ class AnimGalleryOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
         except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
             pass
+        self._restore_draft_after_dismiss()  # CMO6-3: restore draft stashed before overlay inject
         self.remove_class("--visible")
         try:
             from hermes_cli.tui.input.widget import HermesInput

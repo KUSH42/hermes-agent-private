@@ -299,6 +299,13 @@ def microcopy_line(
         result = _thinking_shimmer(shimmer_phase, state.elapsed_s, colors=colors)
         if stall is not None:
             result.append_text(stall)
+        # STR6-3: guard against narrow terminals — _thinking_shimmer is unconstrained
+        if width is not None:
+            from rich.cells import cell_len
+            if cell_len(result.plain) > width:
+                segments = [("thinking…", _VALUE_STYLE)]
+                segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+                return _microcopy_text(segs_w, elap_w, stall_w)
         return result
 
     if cat == ToolCategory.UNKNOWN:

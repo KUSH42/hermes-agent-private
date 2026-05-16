@@ -582,6 +582,7 @@ class PlanPanel(Vertical):
         yield _NextSection()
         yield _BudgetSection()
 
+    # il-super-chain-1-exempt: Vertical base has no lifecycle ops; watcher registration done here
     def on_mount(self) -> None:
         """Register watchers for app-level reactives."""
         app = self.app

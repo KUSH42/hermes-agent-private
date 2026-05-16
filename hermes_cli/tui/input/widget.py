@@ -216,6 +216,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     # --- Error state reactive ---
     error_state: reactive[str | None] = reactive(None)
 
+    # il-super-chain-1-exempt: TextArea base on_mount would reset content; intentionally skipped
     def on_mount(self) -> None:
         self._load_history()
         self._sync_height_to_content()

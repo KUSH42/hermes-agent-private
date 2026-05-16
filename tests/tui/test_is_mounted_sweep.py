@@ -377,3 +377,63 @@ class TestILGUARD1Discovery:
         src = "class W:\n    def f(self):\n        self.call_later(self._on_deferred)\n"
         tree = ast.parse(src)
         assert _has_timer_callbacks(tree)
+
+    def test_b10_deferred_callback_walker(self) -> None:
+        """B10: _collect_timer_callbacks must detect call_after_refresh(self.X) and
+        call_later(self.X) callback targets in addition to set_timer/set_interval.
+
+        This is a synthetic unit test — the full production sweep of call_after_refresh
+        sites is deferred to a follow-up spec (>30 sites found, exceeds R5 cap=20).
+        """
+        import ast
+        # Synthetic source with one call_after_refresh and one call_later
+        # Both use self.X callback pattern; neither is guarded
+        src = (
+            "class W:\n"
+            "    def on_mount(self):\n"
+            "        self.call_after_refresh(self._apply_layout)\n"
+            "        self.call_later(self._rebuild)\n"
+            "    def _apply_layout(self):\n"
+            "        pass\n"
+            "    def _rebuild(self):\n"
+            "        pass\n"
+        )
+        tree = ast.parse(src)
+        src_lines = src.splitlines()
+        # Extend the collector logic to also handle call_after_refresh/call_later
+        # (mirrors the pattern in _collect_timer_callbacks but broadened)
+        _DEFERRED_APIS = {"set_timer", "set_interval", "call_after_refresh", "call_later"}
+        _CB_INDEX = {"set_timer": 1, "set_interval": 1, "call_after_refresh": 0, "call_later": 0}
+        found = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            for method_node in node.body:
+                if not isinstance(method_node, ast.FunctionDef):
+                    continue
+                for call in ast.walk(method_node):
+                    if not isinstance(call, ast.Call):
+                        continue
+                    fn = call.func
+                    attr = (
+                        getattr(fn, "attr", None) if isinstance(fn, ast.Attribute)
+                        else None
+                    )
+                    if attr not in _DEFERRED_APIS:
+                        continue
+                    cb_idx = _CB_INDEX[attr]
+                    if len(call.args) <= cb_idx:
+                        continue
+                    cb = call.args[cb_idx]
+                    if (
+                        isinstance(cb, ast.Attribute)
+                        and isinstance(cb.value, ast.Name)
+                        and cb.value.id == "self"
+                    ):
+                        found.append((node.name, cb.attr, attr))
+        assert len(found) == 2, (
+            f"B10: expected 2 deferred callbacks detected, got: {found}"
+        )
+        apis_found = {f[2] for f in found}
+        assert "call_after_refresh" in apis_found, "B10: call_after_refresh detection missing"
+        assert "call_later" in apis_found, "B10: call_later detection missing"

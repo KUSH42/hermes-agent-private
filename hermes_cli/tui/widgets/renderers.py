@@ -133,6 +133,7 @@ class CopyableRichLog(RichLog, can_focus=False):
         self._replaying: bool = False
         self._streaming_active: bool = False
 
+    # il-super-chain-1-exempt: RichLog base has no custom lifecycle ops at this subclass level
     def on_mount(self) -> None:
         # Best-effort pre-warm only; on_resize is authoritative.
         self.call_after_refresh(self._capture_width)

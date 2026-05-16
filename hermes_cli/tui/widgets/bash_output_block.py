@@ -70,6 +70,7 @@ class BashOutputBlock(Static):
             yield Static("running…", id="bash-status")
         yield CopyableRichLog(id="bash-body", wrap=True, markup=False)
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; child queries done here
     def on_mount(self) -> None:
         self._body = self.query_one("#bash-body", CopyableRichLog)
         self._status = self.query_one("#bash-status", Static)
@@ -77,6 +78,7 @@ class BashOutputBlock(Static):
         self.add_class("--running")
         self._elapsed_timer = self.set_interval(0.5, self._tick_elapsed)  # il-timer-exempt: stored in handle; stopped in on_unmount
 
+    # il-super-chain-1-exempt: Static base has no lifecycle ops; timer+process cleanup done here
     def on_unmount(self) -> None:
         """Stop elapsed timer and kill any running process on widget removal."""
         if self._elapsed_timer is not None:
