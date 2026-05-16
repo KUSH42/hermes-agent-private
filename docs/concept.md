@@ -1043,8 +1043,12 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 ### v3.7 — 2026-05-16 — Audit 2026-05-16 closure (MED-TB-A + MED-TB-B)
 
 Closes 10 MED + 5 LOW from `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md`.
-HIGHs (H-1 ToolGroup/PlanSyncBroker, H-2 COMPLETING, H-3 stall threshold) remain
-open in separate specs; clauses CDD-6 and CDD-7 above flag this explicitly.
+HIGHs landed in commit 9be9edb5f: H-2 (COMPLETING phase entry, services/tools.py:1096)
+and H-3 (stall threshold 1.5s, _streaming.py:1061) are structurally closed. H-1
+(ToolGroup/PlanSyncBroker rollup ownership) is documented as drift-pending in the
+**v3.7 NOTE** at the PlanSyncBroker clause above — ToolGroup currently owns
+aggregation; PlanSyncBroker exposes a `bind_children`/`tick` facade for future
+reconciliation but is not yet on the hot path.
 
 Vocabulary additions:
 - PHASE: PENDING, REMOVED (B-2)

@@ -197,6 +197,7 @@ class _ToolPanelCompletionMixin:
 
     def _update_kind_from_classifier(self, line_count: int) -> None:
         try:
+            # il-arc-3-exempt: classifier pool helper is a service-layer private intentionally shared with the tool_panel completion path (TB-2); promoting it widens the public API for a single caller
             from hermes_cli.tui.services.tools import _classify_with_timeout
             from hermes_cli.tui.tool_payload import ToolPayload
             output_raw = ""
