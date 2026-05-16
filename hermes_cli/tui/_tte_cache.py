@@ -30,7 +30,7 @@ _GC_MAX_FILES: int = 10
 # Set when a corrupt cache file cannot be unlinked; disables cache for the remainder of this run
 _CACHE_DISABLED_FOR_RUN: threading.Event = threading.Event()
 
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 
 
 def _no_cache() -> bool:

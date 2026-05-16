@@ -133,42 +133,39 @@ ENGINES: dict[str, type] = {
 from .registry import ENGINE_META, PHASE_CATEGORIES  # noqa: F401
 
 # il-a1: animation label registry; written once at module load, never mutated at runtime
-# SKN2-13: _RAW_ANIMATION_LABELS includes all labels (incl. sdf_morph which is handled via
-# a special branch in anim_orchestrator and is NOT in ENGINES).  ANIMATION_LABELS is the
-# filtered view — only keys present in ENGINES — so callers can rely on ANIMATION_LABELS
-# ⊆ ENGINES without special-casing sdf_morph.
-# il-a1: static registry; never mutated after import
-_RAW_ANIMATION_LABELS: dict[str, str] = {
-    "dna":               "DNA Double Helix",
-    "rotating":          "Rotating 3D Helix",
-    "double_helix":      "Double Helix 3D",
-    "double_helix_lit":  "Double Helix 3D (Lit)",
-    "triple_helix":      "Triple Helix 3D",
-    "classic":           "Classic Triple Wave",
-    "morph":             "Morphing Helix",
-    "vortex":            "Vortex Spiral",
-    "wave":              "Wave Interference",
-    "thick":             "Thick Pulse",
-    "kaleidoscope":      "Kaleidoscope",
-    "sdf_morph":         "SDF Letter Morph",
-    "neural_pulse":      "Neural Pulse",
-    "fluid_field":       "Fluid Field",
-    "lissajous_weave":   "Lissajous Weave",
-    "aurora_ribbon":     "Aurora Ribbon",
-    "mandala_bloom":     "Mandala Bloom",
-    "flock_swarm":       "Flock Swarm",
-    "conway_life":       "Conway Life",
-    "rope_braid":        "Rope Braid",
-    "perlin_flow":       "Perlin Flow",
-    "hyperspace":        "Hyperspace",
-    "wave_function":     "Wave Function",
-    "strange_attractor": "Strange Attractor",
-    "wireframe_cube":    "Wireframe Cube",
-    "sierpinski":        "Sierpinski Triangle",
-    "plasma":            "Plasma",
-    "torus_3d":          "Torus 3D",
-    "matrix_rain":       "Matrix Rain",
-}
+# SKN2-13: sdf_morph is included in the raw dict below but filtered out by the ENGINES
+# membership check — callers can rely on ANIMATION_LABELS ⊆ ENGINES without special-casing.
+# il-a1: written once at module load; read-only after init
 ANIMATION_LABELS: dict[str, str] = {
-    k: v for k, v in _RAW_ANIMATION_LABELS.items() if k in ENGINES
+    k: v for k, v in {
+        "dna":               "DNA Double Helix",
+        "rotating":          "Rotating 3D Helix",
+        "double_helix":      "Double Helix 3D",
+        "double_helix_lit":  "Double Helix 3D (Lit)",
+        "triple_helix":      "Triple Helix 3D",
+        "classic":           "Classic Triple Wave",
+        "morph":             "Morphing Helix",
+        "vortex":            "Vortex Spiral",
+        "wave":              "Wave Interference",
+        "thick":             "Thick Pulse",
+        "kaleidoscope":      "Kaleidoscope",
+        "sdf_morph":         "SDF Letter Morph",
+        "neural_pulse":      "Neural Pulse",
+        "fluid_field":       "Fluid Field",
+        "lissajous_weave":   "Lissajous Weave",
+        "aurora_ribbon":     "Aurora Ribbon",
+        "mandala_bloom":     "Mandala Bloom",
+        "flock_swarm":       "Flock Swarm",
+        "conway_life":       "Conway Life",
+        "rope_braid":        "Rope Braid",
+        "perlin_flow":       "Perlin Flow",
+        "hyperspace":        "Hyperspace",
+        "wave_function":     "Wave Function",
+        "strange_attractor": "Strange Attractor",
+        "wireframe_cube":    "Wireframe Cube",
+        "sierpinski":        "Sierpinski Triangle",
+        "plasma":            "Plasma",
+        "torus_3d":          "Torus 3D",
+        "matrix_rain":       "Matrix Rain",
+    }.items() if k in ENGINES
 }

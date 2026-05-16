@@ -102,10 +102,29 @@ class KeyDispatchService(AppService):
                 inp = self.app.query_one(_HI)
                 inp.focus()
                 inp.insert_text("@")
-            except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
             event.prevent_default()
             return
+
+        # --- Alt+$ → open skill picker (agent mode only; suppressed in BASH mode) ---
+        # Use event.character == "$" for terminal-agnostic detection: the chord
+        # may be encoded as alt+4 (Shift implicit), alt+dollar_sign, or alt+$.
+        if getattr(event, "character", None) == "$" and key.startswith("alt+"):
+            from hermes_cli.tui.input._mode import InputMode
+            try:
+                from hermes_cli.tui.input.widget import HermesInput as _HI
+                inp = self.app.query_one(_HI)
+                if inp._mode is InputMode.BASH:
+                    # BASH mode: Alt+$ has no meaning; do NOT stop the event
+                    # so that Textual's Input widget can ignore it naturally.
+                    return
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+                pass
+            event.stop()  # swallow — $ must NOT land in the input buffer
+            self.app._open_skill_picker(seed_filter="", trigger_source="chord")
+            return
+
 
         # --- Alt+1–9 → switch parallel session by index ---
         if key.startswith("alt+") and key[4:].isdigit() and len(key) == 5:
@@ -675,7 +694,7 @@ class KeyDispatchService(AppService):
         if not _is_slash:
             try:
                 self.app.query_one(ThinkingWidget).activate()
-            except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
         # Reset per-turn plan/budget state before starting a new agent turn.
         if not _is_slash and hasattr(self.app, "cli") and self.app.cli is not None:

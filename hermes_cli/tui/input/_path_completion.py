@@ -258,9 +258,9 @@ class _PathCompletionMixin:
             CompletionContext.ABSOLUTE_PATH_REF,
         ):
             return
-        request = self._resolve_path_search_request(cwd=self._current_search_cwd)
         if message.query != self._current_batch_key:
             return
+        request = self._resolve_path_search_request(cwd=self._current_search_cwd)
 
         if len(self._raw_candidates) < 4096:
             self._raw_candidates.extend(message.batch)

@@ -15,11 +15,12 @@ from textual.css.query import NoMatches
 
 from hermes_cli.tool_icons import get_display_name
 from hermes_cli.tui.tool_panel.density import DensityTier
-from hermes_cli.tui import _env
+from hermes_cli.tui.env import is_truthy_env as _is_truthy_env
 from .base import AppService
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+    from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
     from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
 
 logger = logging.getLogger(__name__)
@@ -94,8 +95,8 @@ _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s
 _set_view_state_local = threading.local()
 
 # AXIS-V2-5: axis field set + optional strict guard (off by default; enable with HERMES_AXIS_BUS_STRICT=1).
-_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override"})
-_AXIS_STRICT: bool = _env.is_truthy_env("HERMES_AXIS_BUS_STRICT")
+_AXIS_FIELDS: frozenset = frozenset({"state", "density", "kind", "user_kind_override", "streaming_kind_hint"})
+_AXIS_STRICT: bool = _is_truthy_env("HERMES_AXIS_BUS_STRICT")
 
 
 @dataclass
@@ -1149,6 +1150,10 @@ class ToolRenderingService(AppService):
         return list(self._tool_views_history_by_id.get(tool_call_id, []))
 
     # --- lifecycle hooks ---
+
+    def wire_hooks(self, hooks: "AgentLifecycleHooks") -> None:
+        """A-6: register this service's lifecycle hooks with the shared hooks registry."""
+        hooks.register("on_turn_end_any", self.lc_drain_gen_queue, owner=self.app, priority=100, name="drain_gen_queue")
 
     def lc_drain_gen_queue(self, **_: object) -> None:
         """Lifecycle hook: drain _pending_gen_queue on turn end."""

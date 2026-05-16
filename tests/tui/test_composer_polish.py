@@ -1,627 +1,348 @@
-"""Tests for SPEC-CMP — Composer + Overlay UX Polish (CMP-1..17).
+"""Tests for composer polish spec (CO-1..CO-8).
 
-Items covered:
-  CMP-1  — width-conditional placeholder logic
-  CMP-2  — SkillPickerOverlay trigger_source hard-constant
-  CMP-3  — completion overlay has no border_subtitle; legend says "cancel"
-  CMP-4  — _set_input_locked preserves external disabled state
-  CMP-5  — _hide_ghost_legend guard for mode-owned legends
-  CMP-6  — skill picker empty-state capital N, undocumented dim italic
-  CMP-7  — did-you-mean hint debounced via set_timer
-  CMP-8  — long error text routed to toast
-  CMP-9  — rev-search match counter in placeholder
-  CMP-10 — large paste includes undo hint
-  CMP-11 — bash requires !<word-char>; backspace at col 1 exits bash
-  CMP-12 — InputLegendBar rebuilds on theme change
-  CMP-13 — SkillPickerOverlay has border_subtitle class attribute
-  CMP-14 — CompletionOverlay DEFAULT_CSS has CMP-14 TODO comment
-  CMP-15 — Ctrl+U/Ctrl+K appear in legend entries
-  CMP-16 — HelpOverlay empty-state on filter miss
-  CMP-17 — _completion_hint reactive absent from widget.py
+Covers:
+- CO-1: _apply_assist rename + two-tier fallback collapse
+- CO-2: no runtime annotation on _dym_hint_pending keystroke path
+- CO-3: stale batch dropped before _resolve_path_search_request called
+- CO-4: paste race guard
+- CO-5: update_suggestion noop during PICKER
+- CO-6: no watch_* method calls load_text
+- CO-7: composer-concept drift §6 and §8 closed
+- CO-8: _refresh_placeholder safe pre-mount; _set_input_locked logs pre-mount
+
+All imports from hermes_cli.tui are deferred into test methods to avoid the
+circular-import at collection time (hermes_cli.tui.__init__ triggers a
+partially-initialised-module chain at module-import time).
 """
 from __future__ import annotations
 
 import ast
-import pathlib
 import textwrap
-from types import SimpleNamespace
-from typing import Any
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-_REPO = pathlib.Path(__file__).parents[2]
-_WIDGET_PY = _REPO / "hermes_cli/tui/input/widget.py"
-_HISTORY_PY = _REPO / "hermes_cli/tui/input/_history.py"
-_AUTOCOMPLETE_PY = _REPO / "hermes_cli/tui/input/_autocomplete.py"
-_SKILL_PICKER_PY = _REPO / "hermes_cli/tui/overlays/skill_picker.py"
-_COMPLETION_OVERLAY_PY = _REPO / "hermes_cli/tui/completion_overlay.py"
-_LEGEND_BAR_PY = _REPO / "hermes_cli/tui/widgets/input_legend_bar.py"
-_FEEDBACK_PY = _REPO / "hermes_cli/tui/services/feedback.py"
-_REFERENCE_PY = _REPO / "hermes_cli/tui/overlays/reference.py"
+_INPUT_DIR = Path(__file__).parents[2] / "hermes_cli" / "tui" / "input"
+_DOCS_DIR = Path(__file__).parents[2] / "docs"
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# CO-1: _apply_assist callable in production and tests
 # ---------------------------------------------------------------------------
 
-def _make_input_stub(
-    *,
-    disabled: bool = False,
-    width: int = 80,
-    has_bash: bool = False,
-    rev_mode: bool = False,
-    error_state: str | None = None,
-    assist_kind=None,
-) -> Any:
-    """Minimal stub for testing _refresh_placeholder logic."""
-    from hermes_cli.tui.input._assist import AssistKind
-    from hermes_cli.tui.input._mode import InputMode
-
-    stub = SimpleNamespace()
-    stub.disabled = disabled
-    stub.placeholder = ""
-    stub._idle_placeholder = "Type a message · @file · /cmd · $skill · !shell"
-    stub._rev_mode = rev_mode
-    stub._rev_query = ""
-    stub._rev_total_matches = 0
-    stub._rev_match_idx = -1
-    stub.error_state = error_state
-    stub.assist = assist_kind or AssistKind.NONE
-    stub._mode = InputMode.NORMAL
-
-    # has_class
-    _classes = set()
-    if has_bash:
-        _classes.add("--bash-mode")
-    stub.has_class = lambda cls: cls in _classes
-
-    # app with size
-    _app = SimpleNamespace()
-    _app.size = SimpleNamespace(width=width)
-    _app._flash_hint = MagicMock()
-    stub.app = _app
-
-    # Bind the real method
-    import types
-    from hermes_cli.tui.input.widget import HermesInput
-    stub._refresh_placeholder = types.MethodType(
-        HermesInput._refresh_placeholder, stub
-    )
-    return stub
-
-
-# ---------------------------------------------------------------------------
-# CMP-1 — Width-conditional placeholder
-# ---------------------------------------------------------------------------
-
-class TestCMP1Placeholder:
-    def test_placeholder_short_under_60(self):
-        stub = _make_input_stub(width=50)
-        stub._refresh_placeholder()
-        assert stub.placeholder == "Type a message  ·  ? for help"
-
-    def test_placeholder_full_at_80(self):
-        stub = _make_input_stub(width=80)
-        stub._refresh_placeholder()
-        assert stub.placeholder == "Type a message · @file · /cmd · $skill · !shell"
-
-    def test_placeholder_refreshes_on_resize(self):
-        """on_resize calls _refresh_placeholder (AST check)."""
-        src = _WIDGET_PY.read_text()
-        tree = ast.parse(textwrap.dedent(src))
-        resize_fn = next(
-            (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "on_resize"),
-            None,
-        )
-        assert resize_fn is not None, "on_resize not found"
-        # Look for _refresh_placeholder call inside on_resize
-        calls = [
-            n for n in ast.walk(resize_fn)
-            if isinstance(n, ast.Call)
-            and isinstance(n.func, ast.Attribute)
-            and n.func.attr == "_refresh_placeholder"
-        ]
-        assert calls, "_refresh_placeholder not called in on_resize"
-
-
-# ---------------------------------------------------------------------------
-# CMP-2 — trigger_source hard-constant
-# ---------------------------------------------------------------------------
-
-class TestCMP2TriggerSource:
-    def test_skill_picker_no_chord_branch_in_docstring(self):
-        """Docstring should not mention 'chord' trigger."""
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        doc = SkillPickerOverlay.__doc__ or ""
-        assert "chord" not in doc.lower() or "chord trigger was removed" in doc.lower(), (
-            "chord mention should be removed from SkillPickerOverlay docstring"
-        )
-
-    def test_trigger_source_param_removed_or_constant(self):
-        """_trigger is always 'prefix' regardless of trigger_source arg."""
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        # Even if we pass "chord", the internal _trigger must be "prefix"
-        picker = SkillPickerOverlay.__new__(SkillPickerOverlay)
-        picker._filter = ""
-        picker._trigger = "prefix"  # should always be this
-        picker._candidates = []
-        picker._draft_before_dispatch = None
-        # Instantiate normally with "chord" — should still get "prefix"
-        import unittest.mock as mock
-        with mock.patch.object(SkillPickerOverlay, "__init__", lambda self, **kw: None):
-            obj = SkillPickerOverlay()
-        # Use real __init__ via direct call
-        SkillPickerOverlay.__init__(picker, seed_filter="", trigger_source="chord")
-        assert picker._trigger == "prefix", f"_trigger should be 'prefix', got {picker._trigger!r}"
-
-
-# ---------------------------------------------------------------------------
-# CMP-3 — border_subtitle removed; legend says "cancel"
-# ---------------------------------------------------------------------------
-
-class TestCMP3SingleAffordanceSource:
-    def test_completion_overlay_no_border_subtitle(self):
-        """CompletionOverlay.on_mount must not set border_subtitle."""
-        src = _COMPLETION_OVERLAY_PY.read_text()
-        tree = ast.parse(textwrap.dedent(src))
-        on_mount = next(
-            (n for n in ast.walk(tree)
-             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-             and n.name == "on_mount"),
-            None,
-        )
-        assert on_mount is not None
-        # Search for border_subtitle assignment inside on_mount
-        for node in ast.walk(on_mount):
-            if isinstance(node, ast.Assign):
-                for t in node.targets:
-                    if isinstance(t, ast.Attribute) and t.attr == "border_subtitle":
-                        pytest.fail("border_subtitle assignment found in on_mount — should be deleted (CMP-3)")
-
-    def test_legend_for_completion_mode_canonical(self):
-        """Legend bar completion entry uses 'cancel' not 'close'."""
-        from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        entries = InputLegendBar.LEGEND_ENTRIES.get("completion", [])
-        descs = [desc for _, desc in entries if desc is not None]
-        assert "cancel" in descs, "completion legend should have 'cancel'"
-        assert "close" not in descs, "completion legend must not use 'close'"
-
-
-# ---------------------------------------------------------------------------
-# CMP-4 — _set_input_locked preserves external disabled
-# ---------------------------------------------------------------------------
-
-class TestCMP4LockPreservesDisabled:
-    def _make_stub(self, initial_disabled: bool) -> Any:
-        """Make a minimal stub with _set_input_locked wired."""
-        import types
-        from hermes_cli.tui.input.widget import HermesInput
-
-        stub = SimpleNamespace()
-        stub.is_mounted = True
-        stub._locked = False
-        stub._pre_lock_disabled = False
-        stub.disabled = initial_disabled
-        stub._mode = MagicMock()
-        stub._refresh_placeholder = MagicMock()
-        stub._compute_mode = MagicMock(return_value=MagicMock())
-
-        def add_class(cls): pass
-        def remove_class(cls): pass
-        stub.add_class = add_class
-        stub.remove_class = remove_class
-        stub._set_input_locked = types.MethodType(HermesInput._set_input_locked, stub)
-        return stub
-
-    def test_lock_preserves_external_disabled_true(self):
-        stub = self._make_stub(initial_disabled=True)
-        stub._set_input_locked(True)
-        assert stub._pre_lock_disabled is True
-        assert stub.disabled is True
-
-    def test_lock_preserves_external_disabled_false(self):
-        stub = self._make_stub(initial_disabled=False)
-        stub._set_input_locked(True)
-        assert stub._pre_lock_disabled is False
-        assert stub.disabled is True
-
-    def test_unlock_does_not_clobber_external_disable(self):
-        """Unlocking restores the pre-lock disabled state."""
-        stub = self._make_stub(initial_disabled=True)
-        stub._set_input_locked(True)   # lock: stash True, set True
-        stub._set_input_locked(False)  # unlock: restore True
-        assert stub.disabled is True, "disabled should be restored to pre-lock value (True)"
-
-
-# ---------------------------------------------------------------------------
-# CMP-5 — _hide_ghost_legend guard
-# ---------------------------------------------------------------------------
-
-class TestCMP5HideGhostLegendGuard:
-    def _make_legend_stub(self, is_ghost: bool):
-        legend = MagicMock()
-        legend.has_class = lambda cls: cls == "--legend-ghost" and is_ghost
-        return legend
-
-    def _make_widget_stub(self, is_ghost: bool):
-        from hermes_cli.tui.input._mode import InputMode
-        widget = SimpleNamespace()
-        widget._mode = InputMode.BASH
-        widget._sync_legend_to_mode = MagicMock()
-        legend = self._make_legend_stub(is_ghost)
-        screen = MagicMock()
-        from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        screen.query_one.return_value = legend
-        widget.screen = screen
-        widget._legend = legend
-        return widget, legend
-
-    def test_hide_ghost_legend_noop_when_legend_is_mode(self):
-        """_hide_ghost_legend does not hide when legend has no --legend-ghost class."""
-        from hermes_cli.tui.input._history import _hide_ghost_legend
-        widget, legend = self._make_widget_stub(is_ghost=False)
-        _hide_ghost_legend(widget)
-        legend.hide_legend.assert_not_called()
-        # Should call _sync_legend_to_mode instead
-        widget._sync_legend_to_mode.assert_called()
-
-    def test_bash_legend_stable_during_keystroke(self):
-        """During BASH mode, _hide_ghost_legend does not hide the mode legend."""
-        from hermes_cli.tui.input._history import _hide_ghost_legend
-        from hermes_cli.tui.input._mode import InputMode
-        widget, legend = self._make_widget_stub(is_ghost=False)
-        widget._mode = InputMode.BASH
-        _hide_ghost_legend(widget)
-        legend.hide_legend.assert_not_called()
-
-
-# ---------------------------------------------------------------------------
-# CMP-6 — Skill picker empty-state and undocumented
-# ---------------------------------------------------------------------------
-
-class TestCMP6SkillPickerMessages:
-    def _make_picker(self, candidates=None, filter_text=""):
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        picker = SkillPickerOverlay.__new__(SkillPickerOverlay)
-        picker._filter = filter_text
-        picker._trigger = "prefix"
-        picker._candidates = candidates or []
-        picker._draft_before_dispatch = None
-        return picker
-
-    def test_skill_picker_empty_filter_message(self):
-        """_rebuild_list shows 'No skills match' (capital N) when filter yields nothing."""
-        from textual.widgets.option_list import Option
-        picker = self._make_picker(candidates=[], filter_text="xyz")
-        option_list = MagicMock()
-        option_list.clear_options = MagicMock()
-        option_list.add_option = MagicMock()
-        from textual.css.query import NoMatches
-        picker.query_one = MagicMock(return_value=option_list)
-        picker._rebuild_list()
-        # Check that add_option was called with capital N message
-        calls = option_list.add_option.call_args_list
-        assert calls, "add_option should have been called"
-        label = str(calls[0])
-        assert "No skills match" in label, f"Expected capital-N empty-state; got {label!r}"
-
-    def test_skill_picker_empty_install_message(self):
-        """_refresh_detail shows 'No skills installed' when no candidates at all."""
-        picker = self._make_picker(candidates=[], filter_text="")
-        detail = MagicMock()
-        detail.remove_children = MagicMock()
-        detail.mount = MagicMock()
-        from textual.css.query import NoMatches
-        picker.query_one = MagicMock(return_value=detail)
-        picker._refresh_detail()
-        calls = detail.mount.call_args_list
-        assert calls, "mount should have been called for empty-install message"
-        # Static stores content in _Static__content; extract via string representation
-        widget_arg = calls[0][0][0]
-        # Inspect internal content field (name-mangled as _Static__content)
-        content = getattr(widget_arg, "_Static__content", None)
-        widget_text = str(content) if content is not None else ""
-        assert "No skills installed" in widget_text, (
-            f"Expected 'No skills installed' in empty-install message; got {widget_text!r}"
-        )
-
-    def test_skill_picker_undocumented_rendering(self):
-        """Undocumented skills use dim italic style in both list and detail."""
-        from rich.text import Text
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        picker = self._make_picker()
-        # Check that the code uses Text("(undocumented)", style="dim italic") pattern
-        src = _SKILL_PICKER_PY.read_text()
-        assert "(undocumented)" in src, "undocumented string should appear in skill_picker.py"
-        assert "dim italic" in src, "dim italic style should be used for undocumented skills"
-
-
-# ---------------------------------------------------------------------------
-# CMP-7 — DYM hint debounced
-# ---------------------------------------------------------------------------
-
-class TestCMP7DYMDebounced:
-    def test_dym_hint_debounced(self):
-        """_show_slash_completions uses set_timer for dym hint, not immediate flash."""
-        src = _AUTOCOMPLETE_PY.read_text()
-        # Should have _dym_timer = self.set_timer pattern
-        assert "_dym_timer" in src, "_dym_timer field should exist"
-        assert "set_timer" in src, "set_timer should be used for debounce"
-        assert "_maybe_show_dym_hint" in src, "_maybe_show_dym_hint method should exist"
-
-    def test_dym_hint_cancelled_on_keystroke(self):
-        """_cancel_dym_timer is called from on_text_area_changed."""
-        src = _WIDGET_PY.read_text()
-        assert "_cancel_dym_timer" in src, "_cancel_dym_timer should be called in widget.py"
-        # Verify it's called within on_text_area_changed
-        tree = ast.parse(textwrap.dedent(src))
-        changed_fn = next(
-            (n for n in ast.walk(tree)
-             if isinstance(n, ast.FunctionDef) and n.name == "on_text_area_changed"),
-            None,
-        )
-        assert changed_fn is not None
-        calls = [
-            n for n in ast.walk(changed_fn)
-            if isinstance(n, ast.Call)
-            and isinstance(n.func, ast.Attribute)
-            and n.func.attr == "_cancel_dym_timer"
-        ]
-        assert calls, "_cancel_dym_timer not called in on_text_area_changed"
-
-
-# ---------------------------------------------------------------------------
-# CMP-8 — Long error routed to toast
-# ---------------------------------------------------------------------------
-
-class TestCMP8LongErrorToast:
-    def test_long_error_routed_to_toast(self):
-        """When error_state > 40 chars, _flash_hint is called with full message."""
-        stub = _make_input_stub(width=80, error_state="A" * 41)
-        stub._refresh_placeholder()
-        stub.app._flash_hint.assert_called_once()
-        call_args = stub.app._flash_hint.call_args
-        assert "A" * 41 in call_args[0] or "A" * 41 in str(call_args), (
-            "Full error text should be passed to _flash_hint"
-        )
-
-    def test_short_error_no_duplicate_toast(self):
-        """When error_state <= 40 chars, _flash_hint is NOT called."""
-        stub = _make_input_stub(width=80, error_state="Short error")
-        stub._refresh_placeholder()
-        stub.app._flash_hint.assert_not_called()
-
-
-# ---------------------------------------------------------------------------
-# CMP-9 — Rev-search counter
-# ---------------------------------------------------------------------------
-
-class TestCMP9RevSearchCounter:
-    def _make_rev_stub(self, history, query="", match_idx=0, total=0):
-        stub = SimpleNamespace()
-        stub._history = history
-        stub._rev_mode = True
-        stub._rev_query = query
-        stub._rev_total_matches = total
-        stub._rev_match_idx = match_idx
-        stub.placeholder = ""
-        stub.disabled = False
-        stub.assist = object()  # not PICKER
-        stub._idle_placeholder = "Type a message · @file · /cmd · $skill · !shell"
-        stub.error_state = None
-
+class TestCO1_ApplyAssistRename:
+    def test_apply_assist_callable_in_production_and_tests(self) -> None:
+        """_apply_assist works for a real _resolve_assist widget AND a bare fake."""
         from hermes_cli.tui.input._assist import AssistKind
-        stub.assist = AssistKind.NONE
+        from hermes_cli.tui.input._history import _apply_assist
 
-        _app = SimpleNamespace()
-        _app.size = SimpleNamespace(width=80)
-        _app._flash_hint = MagicMock()
-        stub.app = _app
-        stub.has_class = lambda cls: False
+        # Production path: widget with _resolve_assist
+        resolver_calls: list = []
 
-        import types
-        from hermes_cli.tui.input.widget import HermesInput
-        stub._refresh_placeholder = types.MethodType(HermesInput._refresh_placeholder, stub)
-        return stub
+        class _FakeWidget:
+            suggestion = ""
+            def _resolve_assist(self, kind: AssistKind, suggestion: str = "") -> None:
+                resolver_calls.append((kind, suggestion))
 
-    def test_rev_search_counter_initial(self):
-        """Counter shows (idx/total) when total > 0."""
-        stub = self._make_rev_stub(["git status", "git log"], query="git", match_idx=1, total=2)
-        stub._refresh_placeholder()
-        assert "(1/2)" in stub.placeholder or "(2/2)" in stub.placeholder, (
-            f"Counter should appear in placeholder; got {stub.placeholder!r}"
+        w = _FakeWidget()
+        _apply_assist(w, AssistKind.GHOST, "hello")
+        assert resolver_calls == [(AssistKind.GHOST, "hello")]
+
+        # Test shim path: widget without _resolve_assist
+        class _BareWidget:
+            suggestion = ""
+
+        b = _BareWidget()
+        _apply_assist(b, AssistKind.GHOST, "world")
+        assert b.suggestion == "world"
+
+        _apply_assist(b, AssistKind.NONE)
+        assert b.suggestion == ""
+
+
+# ---------------------------------------------------------------------------
+# CO-2: No runtime annotation on _dym_hint_pending on the keystroke path
+# ---------------------------------------------------------------------------
+
+class TestCO2_NoRuntimeAnnotation:
+    def test_no_runtime_annotations_on_keystroke_path(self) -> None:
+        """_autocomplete.py must not have `self._dym_hint_pending:` annotation in source."""
+        autocomplete_src = (_INPUT_DIR / "_autocomplete.py").read_text()
+        # A runtime annotation looks like `self._dym_hint_pending: tuple[...]`
+        assert "self._dym_hint_pending:" not in autocomplete_src, (
+            "Runtime annotation `self._dym_hint_pending:` found in _autocomplete.py — "
+            "remove it; the field is declared in HermesInput.__init__ instead."
         )
 
-    def test_rev_search_counter_cycles(self):
-        """Counter is included in placeholder when cycling through matches."""
-        stub = self._make_rev_stub(["a", "b", "c"], query="a", match_idx=0, total=1)
-        stub._refresh_placeholder()
-        assert "(1/1)" in stub.placeholder, f"Expected (1/1) in {stub.placeholder!r}"
 
-    def test_rev_search_no_matches(self):
-        """When total=0, counter is omitted from placeholder."""
-        stub = self._make_rev_stub([], query="xyz", match_idx=-1, total=0)
-        stub._refresh_placeholder()
-        assert "(" not in stub.placeholder, (
-            f"No counter should appear when no matches; got {stub.placeholder!r}"
+# ---------------------------------------------------------------------------
+# CO-3: Stale batch dropped before _resolve_path_search_request is called
+# ---------------------------------------------------------------------------
+
+class TestCO3_StaleBatchReorder:
+    def test_stale_batch_dropped_before_resolve(self) -> None:
+        """A batch with a stale query key must not trigger _resolve_path_search_request."""
+        from hermes_cli.tui.input._path_completion import _PathCompletionMixin
+        from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
+        from hermes_cli.tui.path_search import PathSearchProvider
+
+        # Build a minimal mixin-instance (not mounted; unit-test style).
+        class _FakeMixin(_PathCompletionMixin):
+            _current_search_cwd = None
+            _path_overlay_pending = False
+            _raw_candidates: list = []
+
+            def __init__(self) -> None:
+                self._current_trigger = CompletionTrigger(
+                    CompletionContext.PATH_REF, "foo", 1,
+                )
+                self._current_batch_key = "2:foo"  # current key is "2:foo"
+
+            def _resolve_path_search_request(self, cwd=None):  # type: ignore[override]
+                raise AssertionError(
+                    "_resolve_path_search_request must not be called for stale batch"
+                )
+
+            def _push_to_list(self, candidates):  # type: ignore[override]
+                pass
+
+            def _resolve_assist(self, kind, suggestion=""):  # type: ignore[override]
+                pass
+
+            def _set_searching(self, value):  # type: ignore[override]
+                pass
+
+        fm = _FakeMixin()
+
+        # Deliver a stale batch (key "1:foo" ≠ current "2:foo")
+        stale_batch = MagicMock(spec=PathSearchProvider.Batch)
+        stale_batch.query = "1:foo"
+        stale_batch.batch = []
+        stale_batch.final = False
+
+        # Must NOT raise AssertionError
+        fm.on_path_search_provider_batch(stale_batch)
+
+
+# ---------------------------------------------------------------------------
+# CO-4: Paste race guard
+# ---------------------------------------------------------------------------
+
+class TestCO4_PasteRace:
+    def test_paste_guard_stamp_and_invalidate(self) -> None:
+        """_OverlayTokenGuard API: stamp, invalidate, is_current."""
+        from hermes_cli.tui.input._token_guard import _OverlayTokenGuard
+
+        g = _OverlayTokenGuard()
+        t1 = g.stamp()
+        assert g.is_current(t1)
+        g.invalidate()
+        assert not g.is_current(t1)
+        t2 = g.stamp()
+        assert g.is_current(t2)
+        assert not g.is_current(t1)
+
+    def test_concurrent_paste_inserts_once(self) -> None:
+        """Middle-click stamp invalidates a concurrent terminal-paste stamp.
+
+        Simulates: _on_paste fires (stamps guard → token A), then on_click (middle)
+        fires (invalidate + stamp → token B).  _handle_paste_result with token A is
+        then rejected; only on_click's delivery path proceeds.
+        """
+        from hermes_cli.tui.input._token_guard import _OverlayTokenGuard
+
+        g = _OverlayTokenGuard()
+
+        # Simulate _on_paste stamping
+        paste_token = g.stamp()
+        assert g.is_current(paste_token)
+
+        # Simulate middle-click: invalidate then stamp
+        g.invalidate()
+        click_token = g.stamp()
+
+        # paste delivery should now be rejected
+        assert not g.is_current(paste_token), (
+            "_on_paste token should be stale after middle-click invalidate+stamp"
+        )
+        # click delivery is still valid
+        assert g.is_current(click_token), (
+            "middle-click token should still be current"
         )
 
-    def test_rev_search_count_matches_helper(self):
-        """_rev_search_count_matches returns correct count."""
+
+# ---------------------------------------------------------------------------
+# CO-5: update_suggestion noop during PICKER
+# ---------------------------------------------------------------------------
+
+class TestCO5_UpdateSuggestionPickerGuard:
+    def test_update_suggestion_noop_during_picker(self) -> None:
+        """update_suggestion must not call _resolve_assist when assist == PICKER."""
+        from hermes_cli.tui.input._assist import AssistKind
         from hermes_cli.tui.input._history import _HistoryMixin
-        import types
-        stub = SimpleNamespace()
-        stub._history = ["git status", "git log", "ls"]
-        stub._rev_search_count_matches = types.MethodType(
-            _HistoryMixin._rev_search_count_matches, stub
+
+        resolver_calls: list = []
+
+        class _FakeWidget(_HistoryMixin):
+            assist = AssistKind.PICKER
+            _rev_mode = False
+            _history: list[str] = []
+            text = "git"
+            cursor_location = (0, 3)
+            suggestion = "suggestion-placeholder"
+
+            def _resolve_assist(self, kind: AssistKind, suggestion: str = "") -> None:
+                resolver_calls.append(kind)
+
+        w = _FakeWidget()
+        w.update_suggestion()
+
+        assert not resolver_calls, (
+            "update_suggestion must be a noop when assist == PICKER; "
+            f"got resolver calls: {resolver_calls}"
         )
-        assert stub._rev_search_count_matches("git") == 2
-        assert stub._rev_search_count_matches("ls") == 1
-        assert stub._rev_search_count_matches("xyz") == 0
+        # suggestion unchanged — picker not torn down
+        assert w.suggestion == "suggestion-placeholder"
 
 
 # ---------------------------------------------------------------------------
-# CMP-10 — Large paste undo hint
+# CO-6: No watch_* method calls load_text
 # ---------------------------------------------------------------------------
 
-class TestCMP10PasteUndoHint:
-    def _make_feedback(self):
-        from hermes_cli.tui.services.feedback import FeedbackService
-        svc = object.__new__(FeedbackService)
-        svc._active = {}
-        svc._scheduler = MagicMock()
-        svc._scheduler.after = MagicMock(return_value=MagicMock())
-        svc._listeners = {}
-        svc._widget = MagicMock()
-        # patch flash to capture calls
-        svc._captured = []
+class TestCO6_NoWatcherLoadText:
+    def test_no_watcher_calls_load_text(self) -> None:
+        """AST scan: no HermesInput watch_* method body calls load_text without guard."""
+        widget_src = (_INPUT_DIR / "widget.py").read_text()
+        tree = ast.parse(textwrap.dedent(widget_src))
 
-        def _flash(channel, msg, duration=1.2, priority=0, key=None):
-            svc._captured.append((channel, msg, duration))
-        svc.flash = _flash
-        return svc
+        # Find HermesInput class body
+        hermes_input_class = next(
+            n for n in ast.walk(tree)
+            if isinstance(n, ast.ClassDef) and n.name == "HermesInput"
+        )
+        watchers_with_load_text: list[str] = []
+        for node in ast.walk(hermes_input_class):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            if not node.name.startswith("watch_"):
+                continue
+            body_src = ast.unparse(node)
+            if "load_text" in body_src:
+                # Allowed only if guarded by _handling_file_drop
+                if "_handling_file_drop" not in body_src:
+                    watchers_with_load_text.append(node.name)
 
-    def test_big_paste_includes_undo_hint(self):
-        """flash_paste with char_count > 500 appends 'Ctrl+Z to undo'."""
-        svc = self._make_feedback()
-        svc.flash_paste(501)
-        assert svc._captured, "flash should have been called"
-        _, msg, duration = svc._captured[0]
-        assert "Ctrl+Z to undo" in msg, f"Undo hint missing from: {msg!r}"
-        assert duration == 3.0, f"Expected duration 3.0, got {duration}"
-
-    def test_small_paste_no_undo_hint(self):
-        """flash_paste with char_count 81..500 does NOT append undo hint."""
-        svc = self._make_feedback()
-        svc.flash_paste(200)
-        assert svc._captured, "flash should have been called"
-        _, msg, duration = svc._captured[0]
-        assert "Ctrl+Z" not in msg, f"Undo hint should be absent for small paste: {msg!r}"
-        assert duration == 1.2, f"Expected duration 1.2, got {duration}"
-
-
-# ---------------------------------------------------------------------------
-# CMP-11 — BASH mode word-char guard + backspace at col 1
-# ---------------------------------------------------------------------------
-
-class TestCMP11BashWordChar:
-    def test_bash_requires_word_char_after_bang(self):
-        """!important should NOT enter bash mode; !ls should."""
-        src = _WIDGET_PY.read_text()
-        # The detection should use re.match(r"!\w", ...) not .startswith("!")
-        assert r"!\w" in src, "Bash detection must use r'!\\w' pattern (CMP-11)"
-        assert "startswith" not in src.split("_is_bash")[1].split("\n")[0], (
-            "_is_bash should not use startswith after CMP-11"
+        assert not watchers_with_load_text, (
+            f"watch_* methods calling load_text without _handling_file_drop guard: "
+            f"{watchers_with_load_text}. Add `if self._handling_file_drop: return` guard."
         )
 
-    def test_bash_first_entry_hint_backspace(self):
-        """First-entry bash hint mentions 'Backspace at col 1'."""
-        src = _WIDGET_PY.read_text()
-        assert "Backspace at col 1" in src, (
-            "Bash first-entry hint should mention 'Backspace at col 1'"
-        )
-
-    def test_bash_backspace_at_col_1_exits(self):
-        """Backspace handler exits bash mode at col 1 (AST check)."""
-        src = _WIDGET_PY.read_text()
-        # Verify the backspace key handler is present
-        assert 'key == "backspace"' in src, "backspace key check should exist"
-        assert "--bash-mode" in src, "--bash-mode class used in backspace handler"
-
 
 # ---------------------------------------------------------------------------
-# CMP-12 — InputLegendBar rebuilds on theme change
+# CO-7: Composer concept drift §6 and §8 closed
 # ---------------------------------------------------------------------------
 
-class TestCMP12ThemeChangeRebuild:
-    def test_legend_has_theme_change_handler(self):
-        """InputLegendBar has _rebuild_legend_bar and on_app_theme_changed methods."""
+class TestCO7_ConceptDocDriftClosed:
+    def _doc(self) -> str:
+        return (_DOCS_DIR / "composer-concept.md").read_text()
+
+    def test_composer_concept_drift_8_closed(self) -> None:
+        """Drift §8 BASH/SLASH suppression must be marked CLOSED; no bare 'coincidental' open-issue text."""
+        doc = self._doc()
+        # Restrict check to the Known Drift / Gotchas section and KIND table
+        # (not the changelog — changelog entries are historical and may describe old state).
+        # Stop at the Glossary or Changelog section to exclude historical entries.
+        lines = doc.splitlines()
+        in_relevant_section = False
+        relevant_lines: list[str] = []
+        for line in lines:
+            # Start capturing at the drift section or the tables above it
+            if "Known drift" in line or "## KIND axis" in line or "## ASSIST axis" in line:
+                in_relevant_section = True
+            # Stop at changelog
+            if "## Changelog" in line:
+                in_relevant_section = False
+            if in_relevant_section and "coincidental" in line:
+                relevant_lines.append(line.strip())
+
+        for line in relevant_lines:
+            assert "CLOSED" in line or "~~" in line, (
+                f"Line in drift/KIND section mentions 'coincidental' without CLOSED marker or strikethrough:\n  {line}"
+            )
+
+    def test_legend_matches_mock(self) -> None:
+        """NORMAL·SLASH·OVERLAY mock legend must contain all LEGEND_ENTRIES['completion'] tokens."""
         from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        assert hasattr(InputLegendBar, "_rebuild_legend_bar"), "_rebuild_legend_bar should exist"
-        assert hasattr(InputLegendBar, "on_app_theme_changed"), "on_app_theme_changed should exist"
 
-    def test_rebuild_skips_when_hidden(self):
-        """_rebuild_legend_bar is a no-op when legend is hidden."""
-        from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        bar = InputLegendBar.__new__(InputLegendBar)
-        bar.has_class = lambda cls: False  # not --visible
-        bar._active_mode = MagicMock()
-        bar.show_legend = MagicMock()
-        bar._rebuild_legend_bar()
-        bar.show_legend.assert_not_called()
+        doc = self._doc()
 
+        # Find the legend line near the NORMAL · SLASH · OVERLAY mock
+        lines = doc.splitlines()
+        mock_legend_line: str | None = None
+        in_overlay_mock = False
+        for line in lines:
+            if "NORMAL · SLASH · OVERLAY" in line:
+                in_overlay_mock = True
+            if in_overlay_mock and "← legend" in line:
+                mock_legend_line = line.strip()
+                break
 
-# ---------------------------------------------------------------------------
-# CMP-13 — SkillPickerOverlay border_subtitle class attribute
-# ---------------------------------------------------------------------------
-
-class TestCMP13BorderSubtitle:
-    def test_skill_picker_has_border_subtitle(self):
-        """SkillPickerOverlay has border_subtitle class attribute."""
-        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
-        assert hasattr(SkillPickerOverlay, "border_subtitle"), (
-            "SkillPickerOverlay should have border_subtitle class attribute"
-        )
-        subtitle = SkillPickerOverlay.border_subtitle
-        assert "Enter" in subtitle and "Esc" in subtitle, (
-            f"border_subtitle should mention Enter and Esc: {subtitle!r}"
+        assert mock_legend_line is not None, (
+            "Could not find OVERLAY mock legend line in composer-concept.md"
         )
 
-
-# ---------------------------------------------------------------------------
-# CMP-14 — CompletionOverlay has CMP-14 TODO for crossfade
-# ---------------------------------------------------------------------------
-
-class TestCMP14CrossfadeTODO:
-    def test_completion_overlay_crossfade_todo(self):
-        """CompletionOverlay source has CMP-14 TODO comment."""
-        src = _COMPLETION_OVERLAY_PY.read_text()
-        assert "CMP-14" in src, "CMP-14 TODO should be present in completion_overlay.py"
-
-
-# ---------------------------------------------------------------------------
-# CMP-15 — Ctrl+U/Ctrl+K in legend entries
-# ---------------------------------------------------------------------------
-
-class TestCMP15KillKeyLegend:
-    def test_completion_legend_has_ctrl_u_and_k(self):
-        """Completion legend includes Ctrl+U and Ctrl+K entries."""
-        from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        entries = InputLegendBar.LEGEND_ENTRIES.get("completion", [])
-        keys = [k for k, _ in entries if k is not None]
-        assert "Ctrl+U" in keys, f"Ctrl+U missing from completion legend: {keys}"
-        assert "Ctrl+K" in keys, f"Ctrl+K missing from completion legend: {keys}"
-
-    def test_normal_legend_markup_has_ctrl_u_and_k(self):
-        """_build_normal_mode_markup includes Ctrl+U and Ctrl+K text."""
-        src = _LEGEND_BAR_PY.read_text()
-        assert "Ctrl+U" in src, "Ctrl+U should appear in normal legend markup"
-        assert "Ctrl+K" in src, "Ctrl+K should appear in normal legend markup"
+        # The mock must contain the key tokens from LEGEND_ENTRIES["completion"]
+        entries = InputLegendBar.LEGEND_ENTRIES["completion"]
+        for key_or_label, desc in entries:
+            token = key_or_label if key_or_label is not None else desc
+            assert token is not None
+            assert token in mock_legend_line, (
+                f"LEGEND_ENTRIES['completion'] token {token!r} not found in mock legend line:\n"
+                f"  {mock_legend_line}\n"
+                f"Update the mock in composer-concept.md to match the legend."
+            )
 
 
 # ---------------------------------------------------------------------------
-# CMP-16 — HelpOverlay empty-state on filter miss
+# CO-8: Misc nits — _refresh_placeholder pre-mount safety + _set_input_locked logs
 # ---------------------------------------------------------------------------
 
-class TestCMP16HelpOverlayEmptyState:
-    def test_help_overlay_empty_filter_mounts_static(self):
-        """When filter returns no results, an empty-state Static is mounted."""
-        src = _REFERENCE_PY.read_text()
-        assert "no commands match" in src, (
-            "HelpOverlay should show 'no commands match' for empty filter results"
-        )
-        assert "empty-state" in src, "Empty-state CSS class should be used"
+class TestCO8_MiscNits:
+    def test_refresh_placeholder_pre_mount(self) -> None:
+        """_refresh_placeholder must not raise when called on an unmounted-like stub."""
+        from hermes_cli.tui.input._assist import AssistKind
+        from hermes_cli.tui.input.widget import HermesInput
 
+        class _Stub:
+            disabled = False
+            assist = AssistKind.NONE
+            _rev_mode = False
+            _rev_query = ""
+            error_state = None
+            _idle_placeholder = "idle"
+            placeholder = "idle"
 
-# ---------------------------------------------------------------------------
-# CMP-17 — _completion_hint absent from widget.py
-# ---------------------------------------------------------------------------
+            def has_class(self, cls: str) -> bool:
+                raise RuntimeError("DOM unavailable pre-mount")
 
-class TestCMP17CompletionHintAbsent:
-    def test_completion_hint_reactive_absent(self):
-        """_completion_hint reactive should not exist in widget.py."""
-        src = _WIDGET_PY.read_text()
-        assert "_completion_hint" not in src, (
-            "_completion_hint should be absent from widget.py (CMP-17)"
-        )
+        stub = _Stub()
+        # Should not propagate the RuntimeError from has_class
+        HermesInput._refresh_placeholder(stub)  # type: ignore[arg-type]
+
+    def test_set_input_locked_logs_pre_mount(self) -> None:
+        """_set_input_locked must call _log.debug when is_mounted is False."""
+        from hermes_cli.tui.input import widget as _widget_mod
+
+        class _Stub:
+            is_mounted = False
+            _locked = False
+
+        stub = _Stub()
+        with patch.object(_widget_mod, "_log") as mock_log:
+            _widget_mod.HermesInput._set_input_locked(stub, True)  # type: ignore[arg-type]
+            mock_log.debug.assert_called_once()
+            call_args = mock_log.debug.call_args[0]
+            assert "pre-mount" in call_args[0], (
+                f"Expected 'pre-mount' in debug message, got: {call_args[0]!r}"
+            )

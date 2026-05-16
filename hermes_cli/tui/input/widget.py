@@ -180,6 +180,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._input_height_override: int = 3
         self._suppress_autocomplete_once: bool = False
         self._sanitizing: bool = False
+        # _handling_file_drop: True while on_text_area_changed is processing a file-drop event.
+        # Invariant: no watch_* method on HermesInput calls load_text(); if one ever does,
+        # it must guard with `if self._handling_file_drop: return` to avoid re-entrant drops.
         self._handling_file_drop: bool = False
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
@@ -205,6 +208,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._write_fail_warned: bool = False
         self._ghost_legend_shown: bool = False  # A12: one-per-session gate
         self._bash_hint_shown: bool = False
+        self._dym_hint_pending: tuple[str, float] | None = None
 
     # --- Mode reactive (derived display state) ---
     _mode: reactive[InputMode] = reactive(InputMode.NORMAL)
@@ -240,6 +244,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if cmd is None:
             _log.debug("middle-click paste: no primary selection tool found (xclip/wl-paste)")
             return
+        self._paste_guard.invalidate()  # CMO3-3: invalidate any concurrent terminal paste stamp
         my_token = self._paste_guard.stamp()
         safe_run(
             self,
@@ -292,45 +297,49 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
         Priority (highest→lowest): locked > picker > rev-search > bash > completion > error > idle.
         Width-conditional: under 60 cols uses short sigil-discovery form.
+        Safe to call pre-mount; DOM/app access is guarded.
         """
-        if self.disabled:
-            self.placeholder = "running…  ·  Ctrl+C to interrupt"
-            return
-        if self.assist == AssistKind.PICKER:           # PICKER wins over rev-search, bash
-            self.placeholder = "(skill)"
-            return
-        if self._rev_mode:
-            query_display = self._rev_query or ""
-            # CMP-9: show match counter alongside rev-search query
-            rev_total = getattr(self, "_rev_total_matches", 0)
-            rev_idx = getattr(self, "_rev_match_idx", -1)
-            if rev_total > 0 and rev_idx >= 0:
-                idx_display = rev_total - rev_idx
-                self.placeholder = f"reverse-i-search: {query_display}_  ({idx_display}/{rev_total})"
+        try:
+            if self.disabled:
+                self.placeholder = "running…  ·  Ctrl+C to interrupt"
+                return
+            if self.assist == AssistKind.PICKER:           # PICKER wins over rev-search, bash
+                self.placeholder = "(skill)"
+                return
+            if self._rev_mode:
+                query_display = self._rev_query or ""
+                # CMP-9: show match counter alongside rev-search query
+                rev_total = getattr(self, "_rev_total_matches", 0)
+                rev_idx = getattr(self, "_rev_match_idx", -1)
+                if rev_total > 0 and rev_idx >= 0:
+                    idx_display = rev_total - rev_idx
+                    self.placeholder = f"reverse-i-search: {query_display}_  ({idx_display}/{rev_total})"
+                else:
+                    self.placeholder = f"reverse-i-search: {query_display}_"
+                return
+            if self.has_class("--bash-mode"):              # BASH wins over completion
+                self.placeholder = "! shell mode  ·  Enter runs  ·  Ctrl+C clear"
+                return
+            if self.assist == AssistKind.OVERLAY:          # COMPLETION — leave unchanged
+                return  # leave placeholder from underlying mode
+            if self.error_state:
+                snippet = self.error_state[:40] + ("…" if len(self.error_state) > 40 else "")
+                # CMP-8: route full error text to toast when truncated
+                if len(self.error_state) > 40:
+                    try:
+                        self.app._flash_hint(self.error_state, level="error", duration=5.0)
+                    except Exception:  # il-ex-1-exempt: flash_hint unavailable in test harness
+                        pass
+                self.placeholder = f"⚠ {snippet}  ·  Esc to clear"  # il-glyph-exempt: pre-DSR literal
+                return
+            # CMP-1: width-conditional idle placeholder
+            cols = self.app.size.width if self.app else 80
+            if cols < 60:
+                self.placeholder = "Type a message  ·  ? for help"
             else:
-                self.placeholder = f"reverse-i-search: {query_display}_"
-            return
-        if self.has_class("--bash-mode"):              # BASH wins over completion
-            self.placeholder = "! shell mode  ·  Enter runs  ·  Ctrl+C clear"
-            return
-        if self.assist == AssistKind.OVERLAY:          # COMPLETION — leave unchanged
-            return  # leave placeholder from underlying mode
-        if self.error_state:
-            snippet = self.error_state[:40] + ("…" if len(self.error_state) > 40 else "")
-            # CMP-8: route full error text to toast when truncated
-            if len(self.error_state) > 40:
-                try:
-                    self.app._flash_hint(self.error_state, level="error", duration=5.0)
-                except Exception:  # il-ex-1-exempt: flash_hint unavailable in test harness
-                    pass
-            self.placeholder = f"⚠ {snippet}  ·  Esc to clear"  # il-glyph-exempt: pre-DSR literal
-            return
-        # CMP-1: width-conditional idle placeholder
-        cols = self.app.size.width if self.app else 80
-        if cols < 60:
-            self.placeholder = "Type a message  ·  ? for help"
-        else:
-            self.placeholder = self._idle_placeholder
+                self.placeholder = self._idle_placeholder
+        except Exception:  # il-ex-1-exempt: pre-mount DOM/app access; placeholder update skipped
+            pass
 
     def watch_error_state(self, value: str | None) -> None:
         self.set_class(bool(value), "--error")
@@ -347,6 +356,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         External `disabled` state IS preserved across lock cycles (CMP-4).
         """
         if not getattr(self, "is_mounted", False):
+            _log.debug("lock request pre-mount, skipped: locked=%s", locked)
             return
         if locked and getattr(self, "_locked", False):
             return
@@ -749,6 +759,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     async def _on_paste(self, event: events.Paste) -> None:
         """Intercept terminal drag-and-drop before TextArea inserts raw path text."""
+        self._paste_guard.stamp()  # CMO3-3: invalidate any in-flight middle-click result
         try:
             resolution = resolve_dropped_paths(event.text, multi_line=True)
         except Exception:  # il-ex-1-exempt: drag parse failed — treat paste as plain text

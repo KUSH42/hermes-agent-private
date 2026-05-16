@@ -65,8 +65,10 @@ Built-in theme var hex equivalents (Textual dark theme defaults):
 - `$warning` = `#FEA62B`
 - `$primary` = `#0178D4`
 
-## Critical extension: border-left fails SILENTLY with component vars
+## Critical extension: border-left with component vars — WARNING RETIRED (2026-05-16)
 
-`color: $text-muted` in external TCSS works fine (falls back gracefully). But `border-left: vkey $text-muted` causes **silent app startup failure** (no logged error, OutputPanel not mounted, `_anim_clock_h` AttributeError on unmount). Diagnosed during Tool Panel v2 Phase 1 (2026-04-17).
+The earlier warning that component vars must not appear in `border-left` is **retired**. As of Textual 8.x, TCSS-declared `$var` defaults work correctly in `border-left` when those vars are also supplied at runtime via `get_css_variables()`.  `hermes.tcss` currently uses `$reasoning-accent`, `$tool-mcp-accent`, `$tool-vision-accent`, `$tool-unknown-accent`, `$sub-agent-border`, and the `$browse-*` palette vars in `border-left: vkey ...` rules without error.
 
-**Rule:** For `border-left` (and likely other border properties) in hermes.tcss, use ONLY Textual built-in design tokens: `$primary`, `$accent`, `$warning`, `$error`, `$success`. Component vars like `$text-muted`, `$app-bg`, `$rule-accent-color` must NOT be used in `border-left` declarations. Alpha percentages (`$primary 40%`) are fine.
+**What still applies:** the `$var: $other-var;` silent-failure rule above — variable-to-variable declarations (rhs is a `$ref`, not a hex literal) still produce a silently-missing key. Always use literal hex on the rhs of TCSS variable declarations.
+
+**Original diagnosis (2026-04-17):** the silent failure was caused by `$text-muted` being a Textual built-in theme token (not a TCSS-declared `$var`). Built-in theme tokens cannot be referenced in TCSS `$var: ...` declarations and their behavior in `border-left` was the symptom, not the category. Pure TCSS `$var` declarations with hex defaults are safe in `border-left`.

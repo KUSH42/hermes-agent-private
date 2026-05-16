@@ -11,7 +11,7 @@ from pathlib import Path
 _log = logging.getLogger(__name__)
 _GEO_CACHE_FORMAT_VER = 6  # bumped: SKN4-7 combined css_vars+component_vars hash
 
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 
 
 def is_cache_disabled() -> bool:

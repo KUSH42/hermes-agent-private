@@ -32,6 +32,11 @@ therefore skinnable without touching Python.
 
 **TW-CHROMA-1 — Per-row gradient in `_AnimSurface.render_line()`**
 
+> **Note:** Spec implementation diverged 2026-04-XX; this section reflects shipped behaviour.
+
+Shipped implementation: per-character sine sweep with row phase offset; OkLab
+interpolation between `_chroma_a_hex` and `_chroma_b_hex`; `dim` prefix dropped.
+
 Current (line 214):
 ```python
 text = Text(raw, style=f"dim {self._accent_hex}", no_wrap=True, ...)

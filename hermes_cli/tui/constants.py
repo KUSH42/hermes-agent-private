@@ -8,7 +8,7 @@ the icon everywhere.
 import os as _os
 from types import MappingProxyType
 
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 
 
 def accessibility_mode() -> bool:

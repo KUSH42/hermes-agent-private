@@ -69,7 +69,7 @@ _refresh_started = threading.Event()
 # THR2-18: stop event lets the daemon thread abort between phases (e.g. on app exit)
 _refresh_stop = threading.Event()
 
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 
 
 def is_cache_disabled() -> bool:

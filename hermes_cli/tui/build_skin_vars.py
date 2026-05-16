@@ -15,11 +15,10 @@ import hashlib
 import logging
 import re
 import sys
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from hermes_cli.tui.theme_manager import _NON_HEX_COMPONENT_VARS
+from hermes_cli.tui.theme_manager import _NON_HEX_COMPONENT_VARS, VarSpec
 
 _log = logging.getLogger(__name__)
 
@@ -35,20 +34,11 @@ TUI_DIR = _REPO / "hermes_cli" / "tui"
 
 
 # ---------------------------------------------------------------------------
-# VarSpec
+# VarSpec — re-exported from theme_manager (single definition, S-5)
 # ---------------------------------------------------------------------------
 
-
-@dataclass(frozen=True)
-class VarSpec:
-    """Canonical description of a component CSS variable."""
-
-    default: str
-    description: str = ""
-    since: str | None = None
-    optional_in_skin: bool = False
-    category: str = "misc"
-
+# VarSpec is imported from theme_manager above; re-export so callers that
+# import from build_skin_vars continue to work without change.
 
 def _default_of(x: "str | VarSpec") -> str:
     """Unwrap a COMPONENT_VAR_DEFAULTS value to its hex default."""
@@ -566,6 +556,10 @@ def fill_skin(skin_path: Path, defaults: dict[str, "str | VarSpec"]) -> int:
 _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "nameplate-idle-color",
     "nameplate-active-color",
+    "nameplate-decrypt-color",  # S-4: Python css.get() only; buried TCSS decl deleted
+    "accent-interactive",       # S-4: Python css.get() only; buried TCSS decl deleted
+    "pane-title-fg",            # S-7: no TCSS rule consumer; $var: declaration deleted
+    "pane-divider",             # S-7: no TCSS rule consumer; $var: declaration deleted
     "completion-empty-bg",      # consumed via Python css.get() only
     "user-echo-bullet-color",   # consumed via Python css.get() only
     "drawbraille-fg",           # SKN2-11: injected at runtime; no $var: declaration in hermes.tcss

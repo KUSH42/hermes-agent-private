@@ -68,8 +68,13 @@ class ReferenceModal(ModalOverlayMixin, Widget):
     ReferenceModal.--visible { display: block; }
     """
 
-    # No BINDINGS override — inherits escape from ModalOverlayMixin (MOD-M4).
-    # Subclasses that need their own escape action declare their own BINDINGS.
+    # Concrete subclasses MUST redeclare Binding("escape", "dismiss", priority=True) in
+    # their own BINDINGS — Textual does not flatten mixin BINDINGS through
+    # _merge_bindings. See feedback_textual_mixin_bindings_invisible.
+    # This base class hoists the binding so it flows through the DOMNode chain.
+    BINDINGS = [
+        Binding("escape", "dismiss", priority=True),
+    ]
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:

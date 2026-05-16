@@ -12,6 +12,7 @@ from ._thread_utils import safe_call_from_thread
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+    from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
 
 _log = logging.getLogger(__name__)
 
@@ -562,6 +563,11 @@ class SessionsService(AppService):
             pass
 
     # --- lifecycle hooks ---
+
+    def wire_hooks(self, hooks: "AgentLifecycleHooks") -> None:
+        """A-6: register this service's lifecycle hooks with the shared hooks registry."""
+        hooks.register("on_session_switch", self.lc_session_switch_cleanup, owner=self.app, priority=100, name="session_switch_cleanup")
+        hooks.register("on_session_resume", self.lc_session_resume_reset, owner=self.app, priority=100, name="session_resume_reset")
 
     def lc_session_switch_cleanup(self, target_id: str = "", **_: object) -> None:
         """Release blocking queues before execvp so agent threads don't hang."""

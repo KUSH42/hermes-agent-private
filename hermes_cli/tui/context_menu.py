@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +106,7 @@ class ContextMenu(ModalOverlayMixin, Widget):
       adds ``--visible``, and calls ``self.focus()``.
     - ``dismiss()`` removes ``--visible``.
     - ``on_blur`` fires when focus leaves → calls ``dismiss()``.
-    - ``on_key(escape)`` calls ``dismiss()`` and consumes the event.
+    - ``Binding("escape", "dismiss_overlay", priority=True)`` dismisses on Esc.
     - ``_ContextItem.on_click`` calls the item action then ``dismiss()``.
 
     Keyboard navigation (P0-C)
@@ -133,6 +133,7 @@ class ContextMenu(ModalOverlayMixin, Widget):
     """
 
     BINDINGS = [
+        Binding("escape", "dismiss_overlay", show=False, priority=True),
         Binding("up", "move_up", show=False, priority=True),
         Binding("down", "move_down", show=False, priority=True),
         Binding("enter", "execute_selected", show=False, priority=True),
@@ -337,8 +338,11 @@ class ContextMenu(ModalOverlayMixin, Widget):
             except Exception:
                 logger.debug("ContextMenu.dismiss_overlay: focus restore failed", exc_info=True)
 
+    def action_dismiss_overlay(self) -> None:
+        """Action handler for the escape binding — delegates to dismiss_overlay."""
+        self.dismiss_overlay()
+
     def on_blur(self) -> None:
         """Dismiss when focus leaves the menu."""
         self.dismiss_overlay()
-
 

@@ -21,8 +21,6 @@
 /* All $var defaults live in COMPONENT_VAR_DEFAULTS (theme_manager.py).
    Local declarations here block runtime skin overrides. */
 
-/* canonical horizontal indent for top-level message content */
-$body-indent: 2;
 /* Component variable declarations — must be present for Textual to parse $var refs */
 /* plan-now-fg and plan-pending-fg moved to PlanPanel.DEFAULT_CSS (TOK-10) */
 /* @skin-optional */
@@ -32,11 +30,6 @@ $panel-border: #333333;
 $pane-border: #333333;
 /* @skin-optional */
 $pane-border-focused: #5f87d7;
-/* @skin-optional */
-$pane-title-fg: #888888;
-/* @skin-optional */
-$pane-divider: #2a2a2a;
-/* @skin-optional */
 $footnote-ref-color: #888888;
 /* Citation chip colors */
 /* @skin-optional */
@@ -250,13 +243,6 @@ ToolBodyContainer .--microcopy.--secondary-args {
     display: block;
     color: $text-muted;
     opacity: 0.6;
-}
-
-WriteFileBlock .--wfb-writing-hint {
-    color: $text-muted;
-    opacity: 0.5;
-    text-style: italic;
-    height: 1;
 }
 
 BodyPane.--body-degraded {
@@ -1097,9 +1083,6 @@ SourcesBar {
     margin-top: 1;
 }
 
-$nameplate-decrypt-color: #00ff41;
-$accent-interactive: #00bcd4;
-
 AssistantNameplate {
     height: 1;
     width: 1fr;
@@ -1154,18 +1137,6 @@ ToolPanel.-l3 { background: $accent 8%; }
 /* ToolPanel:focus background already declared above.
    A border: tall rule here would add 2 rows of structural height and break
    sibling click hit-testing in async pilot tests. */
-
-/* --- v3-D: InputSection --- */
-InputSection { height: auto; padding: 0 0 0 2; margin-bottom: 1; display: none; }
-InputSection.-has-input { display: block; }
-
-/* --- v3-D: SectionDivider --- */
-SectionDivider { height: 1; color: $text-muted; }
-
-/* --- v3-D: TurnPhase containers --- */
-AgentThought { height: auto; }
-ToolSequence { height: auto; }
-AgentFinalResponse { height: auto; }
 
 /* === Nested Agent Tool Tree === */
 

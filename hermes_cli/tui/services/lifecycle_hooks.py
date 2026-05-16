@@ -302,6 +302,24 @@ class LifecycleService(AppService):
     def lc_dismiss_info_overlays(self, **_: object) -> None:
         self.app.ctx.dismiss_all_info_overlays()
 
+    def wire_hooks(self, hooks: "AgentLifecycleHooks") -> None:
+        """A-6: register this service's lifecycle hooks with the shared hooks registry."""
+        app = self.app
+        hooks.register("on_turn_start", self.lc_reset_turn_state, owner=app, priority=100, name="reset_turn_state")
+        hooks.register("on_turn_start", self.lc_dismiss_info_overlays, owner=app, priority=50, name="dismiss_info_overlays")
+        hooks.register("on_turn_end_any", self.lc_clear_output_dropped, owner=app, priority=100, name="clear_output_dropped_flag")
+        hooks.register("on_turn_end_any", self.lc_clear_spinner_label, owner=app, priority=100, name="clear_spinner_label")
+        hooks.register("on_turn_end_any", self.lc_clear_active_file, owner=app, priority=100, name="clear_active_file")
+        hooks.register("on_turn_end_any", self.lc_reset_response_metrics, owner=app, priority=100, name="reset_response_metrics")
+        hooks.register("on_turn_end_any", self.lc_clear_streaming_blocks, owner=app, priority=100, name="clear_streaming_blocks")
+        hooks.register("on_turn_end_any", self.lc_desktop_notify, owner=app, priority=10, name="desktop_notify")
+        hooks.register("on_turn_end_any", self.lc_restore_input_placeholder, owner=app, priority=900, name="restore_input_placeholder")
+        hooks.register("on_turn_end_success", self.lc_chevron_done_pulse, owner=app, priority=500, name="chevron_done_pulse")
+        hooks.register("on_turn_end_success", self.lc_auto_title, owner=app, priority=100, name="auto_title_first_turn")
+        hooks.register("on_compact_complete", self.lc_reset_compact_flags, owner=app, priority=100, name="reset_compaction_warn_flags")
+        hooks.register("on_error_set", self.lc_schedule_error_autoclear, owner=app, priority=100, name="schedule_status_error_autoclear")
+        hooks.register("on_error_clear", self.lc_cancel_error_timer, owner=app, priority=100, name="cancel_status_error_timer")
+
     def teardown(self) -> None:
         """Shutdown the hooks registry on unmount."""
         self.hooks.shutdown()

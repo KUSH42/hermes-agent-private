@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os as _os_mod
 
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 
 
 # ── Output queue threading ────────────────────────────────────────────────────

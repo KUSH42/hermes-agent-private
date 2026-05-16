@@ -14,6 +14,7 @@ from hermes_cli.tui.perf import measure
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
+    from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
     from hermes_cli.tui.widgets import OutputPanel
 
 import logging as _logging
@@ -365,6 +366,13 @@ class IOService(AppService):
             return Path(_os_mod.getcwd()).resolve()
 
     # --- lifecycle hooks ---
+
+    def wire_hooks(self, hooks: "AgentLifecycleHooks") -> None:
+        """A-6: register this service's lifecycle hooks with the shared hooks registry."""
+        app = self.app
+        hooks.register("on_turn_start", self.lc_osc_progress_start, owner=app, priority=10, name="osc_progress_start")
+        hooks.register("on_turn_end_any", self.lc_osc_progress_end, owner=app, priority=10, name="osc_progress_end")
+        hooks.register("on_interrupt", self.lc_osc_progress_end, owner=app, priority=10, name="osc_progress_end_interrupt")
 
     def lc_osc_progress_start(self) -> None:
         self.app._osc_progress_update(True)

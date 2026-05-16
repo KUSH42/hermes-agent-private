@@ -184,10 +184,11 @@ class DrawbrailleRenderer:
 
         rows = frame_str.split("\n")
         pieces: list[tuple[str, Style]] = []
-        for row in rows:
+        for row_idx, row in enumerate(rows):
             row_len = len(row)
             if row_len == 0:
-                pieces.append(("\n", Style()))
+                if row_idx < len(rows) - 1:
+                    pieces.append(("\n", Style()))
                 continue
 
             # Pre-compute color per position
@@ -221,5 +222,6 @@ class DrawbrailleRenderer:
                     run_start = i
                     run_color = c
 
-            pieces.append(("\n", Style()))
+            if row_idx < len(rows) - 1:
+                pieces.append(("\n", Style()))
         return Text.assemble(*pieces)

@@ -522,26 +522,35 @@ class ThemeManager:
         self._css_vars: dict[str, str] = {}
         # Component-part vars (cursor-color, etc.) merged on top
         self._component_vars: dict[str, str] = _defaults_as_strs()
-        # SKN2-11: lock guarding _component_vars — watcher thread reads it concurrently
-        self._component_vars_lock: threading.Lock = threading.Lock()
+        # Guards both _css_vars and _component_vars against torn reads (S-1, S-9)
+        self._component_vars_lock = threading.Lock()
         # Hot-reload tracking
         self._source_path: Path | None = None
         self._source_mtime_ns: int = 0
         self._source_digest: bytes = b""
+        # Guards _source_path/_source_mtime_ns/_source_digest atomicity (S-6)
+        self._source_lock = threading.Lock()
         self._watcher_thread: threading.Thread | None = None
         self._watcher_stop = threading.Event()
         self._watcher_interval_s: float = 1.0
 
-    def _swap_source(self, path: "Path | None") -> None:
-        """THR2-4: atomically rebind _source_path and reset fingerprints.
+    def _swap_source(
+        self,
+        path: "Path | None",
+        mtime_ns: "int | None" = None,
+        digest: "bytes | None" = None,
+    ) -> None:
+        """THR2-4 / S-6: atomically rebind _source_path and reset fingerprints.
 
         Callers on the event loop must go through this setter so the watcher
         thread never sees a path whose mtime/digest were cached against the
-        previous path.
+        previous path.  All three fields are written under ``_source_lock`` so
+        the watcher cannot observe a partial triple (S-6).
         """
-        self._source_path = path
-        self._source_mtime_ns = 0
-        self._source_digest = b""
+        with self._source_lock:
+            self._source_path = path
+            self._source_mtime_ns = mtime_ns if mtime_ns is not None else 0
+            self._source_digest = digest if digest is not None else b""
 
     # ------------------------------------------------------------------
     # Public load API
@@ -575,11 +584,12 @@ class ThemeManager:
                     from hermes_cli.config import read_skin_overrides
                     overrides = read_skin_overrides()
                     # Validate merged (skin ⊕ overrides) — §8.4
-                    # SKN5-13: validate BEFORE mutating — if this raises,
-                    # we rollback to _snap_* and try the next path.
+                    # S-2: snapshot under lock before splat to avoid torn read
                     try:
+                        with self._component_vars_lock:
+                            _base_comp = dict(self._component_vars)
                         validate_skin_payload(
-                            {"component_vars": {**self._component_vars,
+                            {"component_vars": {**_base_comp,
                                                 **(overrides.get("component_vars") or {})},
                              "vars": overrides.get("vars", {})},
                             source="skin_overrides",
@@ -741,6 +751,14 @@ class ThemeManager:
 
         if skin_path is not None:
             payload = load_skin_payload(skin_path)
+            # S-10: validate bundled skin payload before mutation so $-ref component
+            # vars surface as SkinValidationError rather than silently landing in
+            # _component_vars and poisoning future css_variables calls.
+            validate_skin_payload(
+                {"component_vars": payload.component_vars, "vars": dict(payload.css_vars)},
+                source=str(skin_path),
+                warn_missing=False,
+            )
             updated_component = _defaults_as_strs()
             updated_component.update(payload.component_vars)
             self._css_vars = dict(payload.css_vars)
@@ -923,7 +941,12 @@ class ThemeManager:
         state. If a future component var needs nested structure, wrap with
         MappingProxyType or deep-copy it here before returning.
         """
-        merged = {**self._css_vars, **self._component_vars}
+        # S-1: snapshot both dicts under the same lock so the reader cannot see
+        # a _css_vars version from one write cycle and _component_vars from another.
+        with self._component_vars_lock:
+            css = dict(self._css_vars)
+            comp = dict(self._component_vars)
+        merged = {**css, **comp}
         # Exclude glyph variables: they contain Nerd Font Unicode characters that
         # Textual's CSS tokenizer cannot parse as CSS variable values.
         merged = {k: v for k, v in merged.items() if not is_runtime_css_var(k)}
@@ -947,9 +970,10 @@ class ThemeManager:
         Dict-based loads are transient live previews; running overrides there
         would overwrite the preview value immediately.
         """
-        self._css_vars.update(overrides.get("vars", {}))
-        # SKN2-11: lock _component_vars access — watcher thread reads the same dict
+        # S-9: both updates under the same lock so concurrent readers cannot
+        # see new _css_vars with old _component_vars.
         with self._component_vars_lock:
+            self._css_vars.update(overrides.get("vars", {}))
             self._component_vars.update(overrides.get("component_vars", {}))
 
     def _load_path(self, path: Path) -> None:

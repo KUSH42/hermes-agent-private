@@ -626,16 +626,6 @@ ToolsScreen > #prefix-legend.--hidden {
             )
             event.stop()
 
-    async def on_key(self, event) -> None:
-        if event.key == "escape":
-            fi = self.query_one("#filter-input", Input)
-            if fi.display:
-                self._filter_text = ""
-                fi.display = False
-                fi.value = ""
-                await self._apply_filter()
-                event.prevent_default()
-
     async def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "filter-input":
             self._filter_text = event.value

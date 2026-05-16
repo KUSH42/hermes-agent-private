@@ -14,7 +14,7 @@ import os
 import time
 from pathlib import Path
 
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:

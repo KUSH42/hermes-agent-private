@@ -361,7 +361,7 @@ class AnimOrchestrator:
         if cfg.carousel:
             self._carousel_engines = [
                 k for k in _ENGINES
-                if _ENGINE_META.get(k, {}).get("category") not in {"Premium", "System"}
+                if _ENGINE_META.get(k, {}).get("category") not in {"Premium"}
             ]
             if len(self._carousel_engines) < 2:
                 self._carousel_engines = []

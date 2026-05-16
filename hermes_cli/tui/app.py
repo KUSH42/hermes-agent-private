@@ -24,7 +24,7 @@ import re
 import threading
 
 from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 from hermes_cli.tui.agent_phase import Phase as _Phase
 from hermes_cli.tui._timer_handle import TimerHandle as _TimerHandle
 # VOC-1: level constants for _flash_hint (values match feedback.py WARN=20, ERROR=30)
@@ -511,9 +511,6 @@ class HermesApp(App):
 
         # Browse-mode visit counter — first 3 visits show full hint, then compact
         self._browse_uses: int = 0
-        # Unified anchor list for []/{}/ Alt+↑↓ navigation
-        self._browse_anchors: list[BrowseAnchor] = []
-        self._browse_cursor: int = 0
         # Browse mode visual markers config (wired from cli.py)
         self._browse_markers_enabled: bool = True
         self._browse_reasoning_markers: bool = True
@@ -669,6 +666,9 @@ class HermesApp(App):
         self.register_service("_svc_motion",     MotionService(self))
         self.motion        = self._svc_motion
         self.register_service("_svc_clipboard",  TextualClipboardService(self))
+        # A-5: WorkspaceService skeleton — delegates to app-level methods for now
+        from hermes_cli.tui.services.workspace import WorkspaceService
+        self.register_service("_svc_workspace",  WorkspaceService(self))
 
         # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
         # never as a class attribute (class-level list would be shared across instances).
@@ -1686,34 +1686,6 @@ class HermesApp(App):
         # text in the echo panel; custom emoji remain enabled in assistant
         # responses where the richer layout path is designed for it.
         return
-        from hermes_cli.tui.response_flow import _EMOJI_RE
-        from hermes_cli.tui.kitty_graphics import get_caps, GraphicsCap
-        registry = getattr(self, "_emoji_registry", None)
-        if registry is None or not getattr(self, "_emoji_images_enabled", True):
-            return
-        cap = get_caps()
-        use_images = cap in (GraphicsCap.TGP, GraphicsCap.SIXEL)
-        seen: set[str] = set()
-        for m in _EMOJI_RE.finditer(text):
-            name = m.group(1).lower()
-            if name in seen:
-                continue
-            entry = registry.get(name)
-            if entry is None:
-                continue
-            seen.add(name)
-            try:
-                if entry.n_frames > 1 and use_images and entry.pil_image is not None:
-                    from hermes_cli.tui.emoji_registry import get_animated_emoji_widget_class
-                    cls = get_animated_emoji_widget_class()
-                    panel.mount(cls(entry))
-                elif use_images and entry.pil_image is not None:
-                    from hermes_cli.tui.widgets import InlineImage
-                    img = InlineImage(max_rows=entry.cell_height)
-                    img.image = entry.pil_image
-                    panel.mount(img)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
 
     # Hint phase + drawbraille methods extracted → _app_spinner.py
 
@@ -1921,38 +1893,18 @@ class HermesApp(App):
     # ── RX4: lifecycle hook registry + callbacks ──────────────────────────────
 
     def _register_lifecycle_hooks(self) -> None:
-        """Register cleanup callbacks on agent lifecycle transitions (RX4)."""
+        """Register cleanup callbacks on agent lifecycle transitions (RX4).
+
+        A-6: each service registers its own hooks via wire_hooks(); app.py only
+        handles hooks that must reference app-level methods directly.
+        """
         h = self.hooks
-        ah = self._svc_app_hooks
-        # ── on_turn_start ─────────────────────────────────────────────────
-        h.register("on_turn_start", ah.lc_reset_turn_state, owner=self, priority=100, name="reset_turn_state")
-        h.register("on_turn_start", self._svc_io.lc_osc_progress_start, owner=self, priority=10, name="osc_progress_start")
-        h.register("on_turn_start", ah.lc_dismiss_info_overlays, owner=self, priority=50, name="dismiss_info_overlays")
-        # ── on_turn_end_any ───────────────────────────────────────────────
-        h.register("on_turn_end_any", self._svc_io.lc_osc_progress_end, owner=self, priority=10, name="osc_progress_end")
-        h.register("on_turn_end_any", ah.lc_clear_output_dropped, owner=self, priority=100, name="clear_output_dropped_flag")
-        h.register("on_turn_end_any", ah.lc_clear_spinner_label, owner=self, priority=100, name="clear_spinner_label")
-        h.register("on_turn_end_any", ah.lc_clear_active_file, owner=self, priority=100, name="clear_active_file")
-        h.register("on_turn_end_any", ah.lc_reset_response_metrics, owner=self, priority=100, name="reset_response_metrics")
-        h.register("on_turn_end_any", ah.lc_clear_streaming_blocks, owner=self, priority=100, name="clear_streaming_blocks")
-        h.register("on_turn_end_any", self.feedback.lc_dismiss_turn_warning_banner, owner=self, priority=100, name="dismiss_turn_warning_banner")
-        h.register("on_turn_end_any", self._svc_tools.lc_drain_gen_queue, owner=self, priority=100, name="drain_gen_queue")
-        h.register("on_turn_end_any", ah.lc_desktop_notify, owner=self, priority=10, name="desktop_notify")
-        h.register("on_turn_end_any", ah.lc_restore_input_placeholder, owner=self, priority=900, name="restore_input_placeholder")
-        # ── on_turn_end_success ───────────────────────────────────────────
-        h.register("on_turn_end_success", ah.lc_chevron_done_pulse, owner=self, priority=500, name="chevron_done_pulse")
-        h.register("on_turn_end_success", ah.lc_auto_title, owner=self, priority=100, name="auto_title_first_turn")
-        # ── on_interrupt ──────────────────────────────────────────────────
-        h.register("on_interrupt", self._svc_io.lc_osc_progress_end, owner=self, priority=10, name="osc_progress_end_interrupt")
-        # ── on_compact_complete ───────────────────────────────────────────
-        h.register("on_compact_complete", ah.lc_reset_compact_flags, owner=self, priority=100, name="reset_compaction_warn_flags")
-        # ── on_error_set / on_error_clear ─────────────────────────────────
-        h.register("on_error_set", ah.lc_schedule_error_autoclear, owner=self, priority=100, name="schedule_status_error_autoclear")
-        h.register("on_error_clear", ah.lc_cancel_error_timer, owner=self, priority=100, name="cancel_status_error_timer")
-        # ── on_session_switch / on_session_resume ─────────────────────────
-        h.register("on_session_switch", self._svc_sessions.lc_session_switch_cleanup, owner=self, priority=100, name="session_switch_cleanup")
-        h.register("on_session_resume", self._svc_sessions.lc_session_resume_reset, owner=self, priority=100, name="session_resume_reset")
-        # ── on_streaming_start / on_streaming_end ─────────────────────────
+        # Delegate to each service that has its own wire_hooks() implementation.
+        for _svc in (self._svc_lifecycle, self._svc_io, self._svc_tools,
+                     self._svc_sessions, self.feedback):
+            if hasattr(_svc, "wire_hooks"):
+                _svc.wire_hooks(h)
+        # ── on_streaming_start / on_streaming_end (app-level; no service home) ──
         h.register("on_streaming_start", self._on_streaming_start, owner=self, priority=100, name="streaming_start")
         h.register("on_streaming_end", self._on_streaming_end, owner=self, priority=100, name="streaming_end")
         h.register("on_turn_end_any", self._on_streaming_end, owner=self, priority=50, name="streaming_end_safety")
@@ -2381,8 +2333,7 @@ class HermesApp(App):
         self.session_label = session_title or session_id[-8:]
         self._auto_title_done = False
         # D3: reset browse anchor state so old indices do not point to removed widgets
-        self._browse_anchors = []
-        self._browse_cursor = 0
+        self._svc_browse.reset_for_session_resume()
         self._browse_total = 0
         try:
             from hermes_cli.tui.input.widget import HermesInput

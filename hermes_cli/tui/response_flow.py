@@ -48,7 +48,7 @@ from hermes_cli.tui.ansi import (
     normalize_ansi_for_render,
     strip_ansi,
 )
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 
 if TYPE_CHECKING:

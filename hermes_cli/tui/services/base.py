@@ -25,5 +25,11 @@ class AppService:
         without resources to release don't need to implement it.
 
         Must be safe to call multiple times.
+
+        Lifecycle convention: each service exposes either ``shutdown()`` or
+        ``teardown()``, not both. The app-level shutdown loop (on_unmount)
+        calls ``teardown()`` on every ``_svc_*`` attribute. Services that
+        expose ``shutdown()`` (e.g. FeedbackService) must NOT also expose a
+        ``teardown()`` alias — the duplicate method is dead code.
         """
         return None

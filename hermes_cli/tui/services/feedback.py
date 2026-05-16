@@ -299,8 +299,9 @@ class FeedbackService:
     event-loop-side wrappers (_flash_hint, etc.) which then call flash().
     """
 
-    def __init__(self, scheduler: Scheduler) -> None:
+    def __init__(self, scheduler: Scheduler, app: Any = None) -> None:
         self._scheduler = scheduler
+        self.app = app  # A-7: injected HermesApp; used by lifecycle hook methods
         self._channels: dict[str, _ChannelRecord] = {}
         self._active: dict[str, FlashState] = {}  # channel -> active FlashState
         self._counter: int = 0
@@ -606,6 +607,10 @@ class FeedbackService:
         """Called at the start of each turn. No-op for flash state."""
         pass
 
+    def wire_hooks(self, hooks: "Any") -> None:
+        """A-6: register this service's lifecycle hooks with the shared hooks registry."""
+        hooks.register("on_turn_end_any", self.lc_dismiss_turn_warning_banner, owner=self.app, priority=100, name="dismiss_turn_warning_banner")
+
     def lc_dismiss_turn_warning_banner(self, **_: object) -> None:
         """Lifecycle hook: dismiss turn-warning and guardrail banners on turn end."""
         app = self.app
@@ -622,10 +627,6 @@ class FeedbackService:
     def on_session_switch(self) -> None:
         """Called on session switch. No-op for flash state."""
         pass
-
-    def teardown(self) -> None:
-        """SVC4-10: teardown hook — delegates to shutdown() for service loop compatibility."""
-        self.shutdown()
 
     def shutdown(self) -> None:
         """Stop all timers. Does NOT call adapter.restore() (widgets may be gone)."""

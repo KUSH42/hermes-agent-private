@@ -17,7 +17,7 @@ from textual.widgets import Static
 
 from hermes_cli.tui.widgets.utils import format_elapsed_compact as _format_elapsed_compact
 from hermes_cli.tui.tool_panel.density import DensityTier
-from hermes_cli.tui._env import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 
 
 class SubAgentBody(Vertical):

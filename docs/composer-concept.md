@@ -1,8 +1,8 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.1
-**Last updated:** 2026-05-12
+**Version:** 1.3
+**Last updated:** 2026-05-16
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
 
@@ -102,7 +102,7 @@ NORMAL · SLASH · OVERLAY                  (slash-command picker open)
 ┌─────────────────────────────────────────────────────────────┐
 │ ⊞ /cl_                                                      │
 └─────────────────────────────────────────────────────────────┘
-  @file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel           ← legend
+  @file  ·  Tab accept  ·  Enter accept  ·  Esc cancel            ← legend (LEGEND_ENTRIES["completion"] byte-exact; `=` notation replaced by space per _build_markup format)
 
 BASH · NATURAL · NONE                     (shell passthrough)
 ┌─────────────────────────────────────────────────────────────┐
@@ -165,7 +165,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 |---|---|---|---|
 | `NONE` | pre-detect sentinel; first keystroke replaces it | (none) | — |
 | `NATURAL` | none of the sigil patterns below | no overlay; ghost text may apply | — |
-| `SLASH_COMMAND` | `^/[\w-]*$` (entire value; fragment = `value[1:]` — no capture group, sliced by hand) at pos 0 (early branch in `_update_autocomplete`, single-line only — `'\n' not in value` guard). The branch does not read `_bash_mode`; suppression in BASH is coincidental to value-shape (drift §8). REV_SEARCH and LOCKED suppress detection upstream by gating `_update_autocomplete` itself. | `_show_slash_completions(fragment)` — fuzzy rank against `_slash_commands` | `--slash-only` (hides preview, shows `SlashDescPanel`) |
+| `SLASH_COMMAND` | `^/[\w-]*$` (entire value; fragment = `value[1:]` — no capture group, sliced by hand) at pos 0 (early branch in `_update_autocomplete`, single-line only — `'\n' not in value` guard). The branch explicitly checks `self._mode is not InputMode.BASH`; suppression in BASH is structural (drift §8 CLOSED). REV_SEARCH and LOCKED suppress detection upstream by gating `_update_autocomplete` itself. | `_show_slash_completions(fragment)` — fuzzy rank against `_slash_commands` | `--slash-only` (hides preview, shows `SlashDescPanel`) |
 | `SLASH_SUBCOMMAND` | `^/([\w-]+)\s+([\w-]*)$` | `_show_subcommand_completions()` — per-command subcommand list | `--slash-only` |
 | `PATH_REF` | `@<fragment>` at token boundary | `_show_path_completions(fragment)` — `PathSearchProvider.search()` (debounced 120ms, threaded). Fragment's leading sigil is recovered from `_current_trigger.start`. | (no class) |
 | `PLAIN_PATH_REF` | `./`, `../`, `~/` at token start | same path provider | same |
@@ -191,7 +191,7 @@ ASSIST is the umbrella for the four feedback channels. It is the only axis with 
 |--------|---------|--------------|-------------------------|
 | `NONE` | nothing | (default) | — |
 | `GHOST` | trailing dim suffix in TextArea | `self.suggestion` non-empty (ad-hoc str attribute set on the `HermesInput` instance by `_HistoryMixin`; not a Textual `TextArea` field — see drift §11) | OVERLAY, PICKER (cleared when those open) |
-| `OVERLAY` | floating `CompletionOverlay` above input | `_completion_overlay_visible()` predicate (reads `--visible` CSS class on `CompletionOverlay`) | GHOST, PICKER |
+| `OVERLAY` | floating `CompletionOverlay` above input | `assist == AssistKind.OVERLAY` (no DOM read; see SPEC-ASS) | GHOST, PICKER |
 | `PICKER` | full-screen skill picker | `SkillPickerOverlay` mounted in app | GHOST, OVERLAY |
 | `HINT_FLASH` | transient row via `app.feedback.flash()` | no observable predicate — fire-and-forget through the feedback service queue (composer cannot answer "is HINT_FLASH active?"); see drift §4 | (overlays others) |
 | `ERROR_FLASH` | placeholder takeover (with leading `⚠` glyph) | `error_state: str \| None` reactive | overridden by BASH placeholder; LOCKED overrides both (priority chain in `_refresh_placeholder()` is `disabled > --bash-mode > error_state > idle`) |
@@ -266,7 +266,7 @@ The composer is not self-contained; it routes through the app for several capabi
 | Coupling | Direction | Mechanism |
 |----------|-----------|-----------|
 | `PathSearchProvider` walk results | provider → app → input | `Batch` message, sibling-to-sibling via `HermesApp.on_path_search_provider_batch` (see `reference_path_search_routing.md`) |
-| Skill picker open/close | input → app | `app._open_skill_picker(seed_filter, trigger_source)` |
+| Skill picker open/close | input → app | `app._open_skill_picker(seed_filter, trigger_source) -> bool`; returns `False` if picker could not be opened (e.g. already active), triggering a rollback to `AssistKind.NONE` via `_resolve_assist_to_none()` (CMO4-7). |
 | Submission dispatch | input → app → services | `HermesInput.Submitted` → `_svc_keys.dispatch_input_submitted()` |
 | Feedback flashes | input → app | `app.feedback.flash()` / `app._flash_hint()` |
 | History file I/O | input → disk | `~/.hermes/.hermes_history`, rewritten atomically via tempfile + `os.replace` on every submit; duplicates deduplicated at write time (corrected 2026-05-12; see drift §10 closed) |
@@ -305,11 +305,11 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 5. **A12 ghost-legend gate is one-shot per session.** Once shown, never shown again. Clearing history does not re-arm. Consider tying the gate to "first ghost in *this* session has been seen" with explicit reset.  *Owner: composer.*
 
-6. **REV_SEARCH host-widget visual is empty; chevron color is the only visual signal beyond glyph.** *(Note: `--rev-search` CSS class added in `input/_history.py` as of 2026-05-02.)* No border change, no motion. The chevron *glyph* is `⟲` (glyph channel) and the chevron *color* is `$chevron-rev-search` (visual channel, but isolated to the chevron Label). The host TextArea looks identical to NORMAL. Redundancy is thin; failure mode = high in low-vision configurations. Adding a `--rev-search` host class with a border-side or background tint would close the gap.  *Owner: composer + skin (token).*
+6. ~~**REV_SEARCH host-widget visual is empty; chevron color is the only visual signal beyond glyph.**~~ **CLOSED 2026-05-16** — `--rev-search` CSS class is present in `input/_history.py` (`action_rev_search` adds it, `_exit_rev_mode` removes it). The class gate is structural; skins may use it for a border-side or background tint. Redundancy contract is met: chevron glyph (glyph channel) + `--rev-search` host class (visual channel) + placeholder text (a11y channel).  *Owner: composer + skin (token).*
 
 7. **ERROR_FLASH carries on a11y placeholder + a single inline `⚠` glyph; no border, no motion, and it is suppressed under BASH or LOCKED.** The leading `⚠` is one glyph signal but it does not survive when BASH or LOCKED takes over the placeholder, so the redundancy gap is mode-conditional. A misclick on Esc clears it silently regardless.  *Owner: composer + feedback service.*
 
-8. **BASH suppression of SLASH is coincidental, not explicit.** The early SLASH branch in `_update_autocomplete` checks `self.value.startswith("/")` (no lstrip). BASH is gated on `self.text.lstrip().startswith("!")`. The two predicates cannot both hold on the same value: SLASH requires the literal first byte to be `/`, while BASH allows leading whitespace before `!` and the `!` itself survives `lstrip()`. So in practice the slash overlay does not open in BASH today, and the comment above the early SLASH branch in `_autocomplete.py` is effectively correct. The fragility is that suppression depends on *value shape*, not on a *bash-mode predicate*: any future change loosening either gate (whitespace tolerance on SLASH, paste handling that prepends, alternate sigils) would reopen the gap silently. Fix is structural: add an explicit `if self._mode is InputMode.BASH: return` at the top of the early branch so suppression is in code, not in coincidence.  *Owner: composer.*
+8. ~~**BASH suppression of SLASH is coincidental, not explicit.**~~ **CLOSED 2026-05-16** — `_autocomplete.py` now includes an explicit `if self._mode is not InputMode.BASH` guard in the early SLASH branch; suppression is structural, not coincidental. The value-shape predicate remains in place as a secondary filter; the mode predicate is the primary gate.  *Owner: composer.*
 
 9. **Bash mode triggers on any leading `!`.** Pasting "!important note" silently flips to BASH mode. No confirmation, no escape hatch beyond Ctrl+C.  *Owner: composer.*
 
@@ -351,6 +351,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **v1.3 (2026-05-16)** — CO-7 (composer-polish spec): closed drift §6 (`--rev-search` host class confirmed in `_history.py`), §8 (BASH/SLASH suppression is now explicit not coincidental — `_autocomplete.py` mode guard added). Updated ASSIST OVERLAY source state from `--visible` CSS class read to `assist == AssistKind.OVERLAY` reactive (SPEC-ASS). Fixed NORMAL·SLASH·OVERLAY mock legend to match `LEGEND_ENTRIES["completion"]` byte-exact (space not `=` between key and desc). Added `_open_skill_picker(...) -> bool` with rollback note to cross-surface coupling table.
 - **v1.2 (2026-05-14)** — CMO4-16: `_path_overlay_pending` cleared by promotion to `AssistKind.OVERLAY` (CMO3-10, `_resolve_assist` OVERLAY branch) in addition to `_hide_completion_overlay`. Promotion to OVERLAY also clears `_path_overlay_pending` (CMO3-10); a slash/skill overlay supersedes any pending path promotion. Path-search batches in flight are dropped via the same `_path_search_token` bump that runs on completion-overlay hide.
 - **v1.1 (2026-05-12)** — TAUD-7: §17 added (Alt+Up / Alt+Down in composer = output-pane turn jump). `_history_navigate_skip_cmds` (skip `/` and `!` history entries) removed from `_HistoryMixin` — never wired to a binding. `action_history_prev_prompt` / `action_history_next_prompt` renamed to `action_jump_turn_prev_from_composer` / `action_jump_turn_next_from_composer` to match actual behaviour. Closes TAUD-16 COMP-18 deferral.
 - **v1.0 (2026-04-28)** — review pass 7 (second consecutive gate-met pass: 0 HIGH / 0 MED / 2 LOW). Applied both LOWs (line-number reference replaced with anchor citation; SLASH_COMMAND regex pattern shape clarified — no capture group, fragment sliced via `value[1:]`). Status flipped DRAFT → APPROVED.

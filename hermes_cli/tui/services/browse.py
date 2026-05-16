@@ -39,6 +39,11 @@ class BrowseService(AppService):
         # absent, but provide an instance alias that delegates to the new path.
         self.mount_minimap_default = self._mount_minimap_default_compat
 
+    def reset_for_session_resume(self) -> None:
+        """D3: clear anchor list and cursor so stale indices do not point to removed widgets."""
+        self._browse_anchors = []
+        self._browse_cursor = 0
+
     # --- browse_mode watcher target ---
 
     def on_browse_mode(self, value: bool) -> None:

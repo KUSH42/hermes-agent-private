@@ -27,7 +27,7 @@ def _stream_effect_cfg() -> dict:
         display_cfg = raw.get("display", {}) if isinstance(raw, dict) else {}
         skin_path = display_cfg.get("skin") if isinstance(display_cfg, dict) else None
     except Exception:  # il-ex-1-exempt: swallow
-        # widget refresh failed pre-mount; skip silently
+        # config dict access failed (raw.get("display") / display_cfg.get("skin")); skip silently
         pass
     if not skin_path:
         try:
@@ -40,7 +40,8 @@ def _stream_effect_cfg() -> dict:
     if skin_path:
         try:
             import yaml
-            skin = yaml.safe_load(open(skin_path)) or {}  # allow-sync-io: skin init, one-shot at startup
+            with open(skin_path) as fh:  # allow-sync-io: skin init, one-shot at startup
+                skin = yaml.safe_load(fh) or {}
             se_skin = skin.get("stream_effect")
             if isinstance(se_skin, str):
                 effect_name = se_skin
@@ -48,7 +49,8 @@ def _stream_effect_cfg() -> dict:
                 effect_name = se_skin.get("enabled", effect_name)
                 skin_se_cfg = {k: v for k, v in se_skin.items() if k != "enabled"}
         except Exception:  # il-ex-1-exempt: swallow
-            # reactive set failed before mount; skip gracefully
+            # YAML parse or file-open failed (yaml.safe_load / open(skin_path)); skip gracefully
+            _log.warning("_stream_effect_cfg: failed to load skin from %r", skin_path, exc_info=True)
             pass
     merged_se_cfg = {**se_cfg, **skin_se_cfg} if isinstance(se_cfg, dict) else skin_se_cfg
     result: dict = {
