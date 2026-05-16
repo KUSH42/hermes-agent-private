@@ -632,3 +632,44 @@ class TestSTR514EmitRuleExempt:
         assert found_exempt, (
             "STR5-14: no il-stream-2-exempt comment found before _dup_body_ring.append in _emit_rule"
         )
+
+
+# ---------------------------------------------------------------------------
+# STR6-1: _commit_with_ring ring writes restricted to kind=="prose"
+# ---------------------------------------------------------------------------
+
+class TestSTR61RingDriftFix:
+    """STR6-1: tool kinds must not pollute _dup_body_ring."""
+
+    def _make_engine(self):
+        from unittest.mock import MagicMock
+        from hermes_cli.tui.response_flow import ResponseFlowEngine
+        log = MagicMock()
+        log.write_with_source = MagicMock()
+        log.write_inline = MagicMock(return_value=True)
+        engine = ResponseFlowEngine.__new__(ResponseFlowEngine)
+        engine._prose_log = log
+        engine._log_texts = []
+        engine._log_plains = []
+        engine._dup_body_ring = __import__("collections").deque(maxlen=8)
+        engine._logical_index = 0
+        engine._last_prose_idx = -1
+        return engine
+
+    def test_str6_1_tool_kind_does_not_pollute_dup_body_ring(self):
+        """A long-plain tool-kind commit must not append to _dup_body_ring."""
+        from rich.text import Text
+        engine = self._make_engine()
+        plain = "x" * 60  # exceeds _DUP_BODY_MIN_LEN
+        engine._commit_with_ring(Text(plain), plain, kind="tool")
+        assert len(engine._dup_body_ring) == 0, (
+            "tool-kind commit must not write to _dup_body_ring"
+        )
+
+    def test_str6_1_prose_kind_still_writes_ring(self):
+        """prose kind must still append to the ring for dedup to work."""
+        from rich.text import Text
+        engine = self._make_engine()
+        plain = "x" * 60
+        engine._commit_with_ring(Text(plain), plain, kind="prose")
+        assert len(engine._dup_body_ring) == 1

@@ -930,7 +930,7 @@ class ResponseFlowEngine:
         if plain.strip():
             if kind == "prose":
                 self._last_prose_idx = self._logical_index - 1
-            if len(plain) >= _DUP_BODY_MIN_LEN:
+            if kind == "prose" and len(plain) >= _DUP_BODY_MIN_LEN:
                 self._dup_body_ring.append(_norm)
         return True
 
