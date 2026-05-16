@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 _CLASSIFIER_TIMEOUT_S: float = 0.050
 _CLASSIFIER_EXECUTOR: concurrent.futures.ThreadPoolExecutor = (
     concurrent.futures.ThreadPoolExecutor(
-        max_workers=4,
+        max_workers=6,  # TB-9: bumped from 4 to absorb pool starvation from slow payloads
         thread_name_prefix="hermes-classifier",
     )
 )
@@ -37,7 +37,13 @@ _pool_starvation_count: int = 0
 
 
 def _classify_with_cancel(payload: object, cancel_event: threading.Event) -> "ClassificationResult":
-    """classify_content wrapper that polls cancel_event and returns TEXT early if set."""
+    """classify_content wrapper that polls cancel_event and returns TEXT early if set.
+
+    # Cancel is best-effort: in-flight classify_content cannot be interrupted.
+    # The cancel_event check fires only at entry; if the underlying classifier is
+    # already running, it will complete. Pool starvation is mitigated by bumping
+    # max_workers rather than by real preemption.
+    """
     from hermes_cli.tui.content_classifier import classify_content, ClassificationResult
     from hermes_cli.tui.tool_payload import ResultKind
     if cancel_event.is_set():
@@ -123,6 +129,8 @@ class ToolCallViewState:
     # AXIS-2: KIND axis
     kind: "Any | None" = None
     user_kind_override: "Any | None" = None
+    # TB-6: user collapse override — survives remount when stored on view-state
+    user_collapse_override: bool = False
     # AXIS-2: DENSITY axis
     density: DensityTier = _field(default=DensityTier.DEFAULT)
     # AXIS-3: per-instance watcher list
@@ -172,7 +180,7 @@ class ToolCallViewState:
 # AXIS-3: Observer hook
 # ---------------------------------------------------------------------------
 
-AxisName = Literal["state", "kind", "density", "user_kind_override"]
+AxisName = Literal["state", "kind", "density", "user_kind_override", "error_category"]
 _AxisWatcher = Callable[["ToolCallViewState", AxisName, Any, Any], None]
 
 
@@ -935,6 +943,20 @@ class ToolRenderingService(AppService):
         # Preemption: existing live view for same id → archive it
         existing = self._tool_views_by_id.get(tool_call_id)
         if existing is not None:
+            # TB-4: fire race-loser feedback flash before terminalization so the user
+            # perceives that the prior view lost the race (concept §feedback contract).
+            try:
+                panel = existing.panel
+                if panel is not None and hasattr(self.app, "feedback"):
+                    _panel_ch = f"tool-header::{getattr(panel, 'id', None)}"
+                    self.app.feedback.flash(
+                        _panel_ch,
+                        "↩ replaced",  # il-glyph-exempt: pre-DSR literal
+                        duration=0.35,
+                        tone="err-enter",
+                    )
+            except Exception:  # il-ex-1-exempt: preemption flash is decorative; safe to skip
+                pass
             self._terminalize_tool_view(
                 tool_call_id,
                 terminal_state=ToolCallState.REMOVED,

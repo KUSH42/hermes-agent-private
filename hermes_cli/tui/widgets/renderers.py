@@ -121,7 +121,7 @@ class CopyableRichLog(RichLog, can_focus=False):
         super().__init__(**kwargs)
         _boost_layout_caches(self)
         self._plain_lines: list[str] = []
-        self._line_links: list[str] = []
+        self._line_links: list[str | None] = []
         self._render_width: int | None = None
         # Set to True inside write_with_source() so write() knows not to
         # re-append plain text (write_with_source already does it explicitly).

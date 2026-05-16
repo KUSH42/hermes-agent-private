@@ -378,8 +378,11 @@ class InlineImage(Widget):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
         from hermes_cli.tui.kitty_graphics import _get_renderer
-        if self._image_id is not None:
+        if self._image_id is None:
+            return
+        try:
             self._emit_raw(_get_renderer().delete_sequence(self._image_id))
+        finally:
             self._image_id = None
 
     def on_resize(self, event: "events.Resize") -> None:

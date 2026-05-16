@@ -135,6 +135,7 @@ class InlineMediaWidget(Widget):
         self._poller: "Any | None" = None
         self._show_timeline = self._cfg.show_timeline
         self._last_seekbar_w: int = 0
+        self._playback_active: bool = False
 
     def compose(self) -> ComposeResult:
         yield Static("", id="media-controls")
@@ -231,18 +232,25 @@ class InlineMediaWidget(Widget):
             self._set_error("max players active")
             return
         self._ctrl.start()
+        if self._ctrl._proc is None:
+            # mpv failed to launch; exit loading state
+            self._set_error("mpv launch failed")
+            self.post_message(self.PlaybackEnded())
+            return
         from hermes_cli.tui.media_player import MpvPoller
         self._poller = MpvPoller(
             self._ctrl,
             app,
             on_tick=self._on_tick,
             on_end=self._on_end,
+            widget=self,
         )
         self._poller.start()
         if hasattr(app, "_inc_active_media"):
             app._inc_active_media()
         else:
             app._active_media_count = getattr(app, "_active_media_count", 0) + 1  # type: ignore[attr-defined]
+        self._playback_active = True
         self.state = "playing"
 
     def _on_tick(self, pos: float, dur: float) -> None:
@@ -262,6 +270,7 @@ class InlineMediaWidget(Widget):
     def _on_end(self) -> None:
         if self.state != "playing":
             return
+        self._playback_active = False
         self.state = "stopped"
         app = self.app
         if hasattr(app, "_dec_active_media"):
@@ -276,12 +285,14 @@ class InlineMediaWidget(Widget):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        if self.state == "playing":
-            app = self.app
-            if hasattr(app, "_dec_active_media"):
-                app._dec_active_media()
-            else:
-                app._active_media_count = max(0, getattr(app, "_active_media_count", 0) - 1)  # type: ignore[attr-defined]
+        # W-2: _playback_active is the authoritative guard against double-decrement;
+        # it is set False by _on_end + here, so unmount mid-playback decrements once.
+        if self._playback_active:
+            try:
+                self.app._dec_active_media()
+            except Exception:
+                _log.warning("InlineMedia unmount counter decrement failed", exc_info=True)
+            self._playback_active = False
             self.state = "stopped"
         if self._poller:
             self._poller.stop()

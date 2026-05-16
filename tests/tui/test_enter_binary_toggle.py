@@ -172,7 +172,7 @@ class TestChildPanelNoPanelOverride:
 
     def test_childpanel_no_local_action_override(self):
         """MRO: action_toggle_collapse resolves on ToolPanel mixin, not ChildPanel."""
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
 
         # action_toggle_collapse must NOT be defined directly on ChildPanel
@@ -187,7 +187,7 @@ class _MinimalApp(App):
     """Minimal host for ChildPanel mount tests."""
 
     def compose(self) -> ComposeResult:
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
         block = Static("body")
         yield ChildPanel(block=block, tool_name="Bash", depth=1)
 
@@ -198,7 +198,7 @@ class TestChildPanelParity:
     @pytest.mark.asyncio
     async def test_childpanel_enter_uses_resolver_path(self):
         """After R4-1C: Enter on ChildPanel sets _user_collapse_override and calls _flash_header."""
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
         from hermes_cli.tui.tool_panel.density import DensityTier
 
         async with _MinimalApp().run_test() as pilot:
@@ -219,7 +219,7 @@ class TestChildPanelParity:
     @pytest.mark.asyncio
     async def test_childpanel_enter_matches_toolpanel_semantics(self):
         """ChildPanel Enter transitions match the R4-1A behavior table."""
-        from hermes_cli.tui.child_panel import ChildPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
         from hermes_cli.tui.tool_panel.density import DensityTier
 
         async with _MinimalApp().run_test() as pilot:

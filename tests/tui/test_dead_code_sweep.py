@@ -276,16 +276,6 @@ class TestCORE15GwMetaRe:
 # ---------------------------------------------------------------------------
 
 
-class TestWID10ChildPanel:
-    def test_child_panel_shim_removed(self):
-        """child_panel.py has live importers in sub_agent_panel.py and message_panel.py."""
-        # TST-4: verify the live consumers exist instead of skipping
-        import hermes_cli.tui.widgets.sub_agent_panel as sap
-        import hermes_cli.tui.widgets.message_panel as mp
-        assert hasattr(sap, "__file__"), "sub_agent_panel must exist (live consumer of child_panel)"
-        assert hasattr(mp, "__file__"), "message_panel must exist (live consumer of child_panel)"
-
-
 # ---------------------------------------------------------------------------
 # TestWID12StubWidgets
 # ---------------------------------------------------------------------------

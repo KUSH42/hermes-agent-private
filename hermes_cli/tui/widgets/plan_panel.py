@@ -634,8 +634,8 @@ class PlanPanel(Vertical):
                 app.add_class("plan-active")
             else:
                 app.remove_class("plan-active")
-        except Exception:  # il-ex-1-exempt: swallow
-            # cost label update failed; display continues with stale value
+        except Exception:  # il-ex-1-exempt: CSS-only side effect; failure is non-fatal
+            # app CSS class toggle failed; display continues with stale value
             pass
         # Debounced --active hide
         if has_any:
@@ -643,14 +643,14 @@ class PlanPanel(Vertical):
             if self._active_hide_timer is not None:
                 try:
                     self._active_hide_timer.stop()
-                except Exception:  # il-ex-1-exempt: swallow
-                    # plan entry widget absent; row update skipped
+                except Exception:  # il-ex-1-exempt: CSS-only side effect; failure is non-fatal
+                    # timer stop failure; non-fatal, timer handle cleared below
                     pass
                 self._active_hide_timer = None
             try:
                 self.add_class("--active")
-            except Exception:  # il-ex-1-exempt: swallow
-                # plan entry widget absent; row update skipped
+            except Exception:  # il-ex-1-exempt: CSS-only side effect; failure is non-fatal
+                # widget CSS class add failed; display continues without --active class
                 pass
         else:
             # Defer hide by 3s

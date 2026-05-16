@@ -221,6 +221,12 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             if self.is_attached:
                 self.refresh()
             return
+        if axis == "error_category":
+            # TB-13 M-TB-12: refresh remediation hint when error_category axis changes.
+            self._refresh_remediation_hint()
+            if self.is_attached:
+                self.refresh()
+            return
         if axis == "state":
             from hermes_cli.tui.services.tools import ToolCallState
             # C1: populate remediation hint when ERROR arrives. Explicit refresh
@@ -660,7 +666,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 self._feedback_channel_id(),
                 "✗",  # il-glyph-exempt: pre-DSR literal
                 duration=0.45,
-                tone="error",
+                tone="err-enter",
                 priority=ERROR,
             )
         except Exception:  # il-ex-1-exempt: FeedbackService unavailable; error flash is decorative, safe to skip

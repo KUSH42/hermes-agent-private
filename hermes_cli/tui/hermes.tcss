@@ -910,6 +910,10 @@ UserMessagePanel {
    Error tier accent stays via border/color, not extra margin. */
 ChildPanel { margin-bottom: 0; }
 
+/* TB-12: ERR phase always earns rest gap (concept §Multi-block rhythm).
+   Applies regardless of tier; specificity higher than tier classes. */
+ToolPanel.tool-panel--phase-err { margin-bottom: 1; }
+
 /* QW-03: collapsed strip always visible when collapsed; dimmer when unfocused */
 _CollapsedActionStrip { color: $text-muted 50%; }
 ToolPanel:focus _CollapsedActionStrip { color: $text-muted 85%; }

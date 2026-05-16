@@ -17,24 +17,37 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind
 
 
+# TB-10: canonical kind cycle — single source of truth for both action cycle and label preview.
+# Ordered cycle starting with None (revert to auto). Excludes TEXT (Fallback target) and
+# EMPTY (meaningless override). Both _build_cycle_kinds and _next_kind_label read this tuple.
+_CANONICAL_KIND_CYCLE: "tuple | None" = None
+
+
+def _get_canonical_kind_cycle() -> "tuple":
+    global _CANONICAL_KIND_CYCLE
+    if _CANONICAL_KIND_CYCLE is None:
+        from hermes_cli.tui.tool_payload import ResultKind
+        _CANONICAL_KIND_CYCLE = (
+            None,
+            ResultKind.CODE,
+            ResultKind.DIFF,
+            ResultKind.SEARCH,
+            ResultKind.LOG,
+            ResultKind.JSON,
+            ResultKind.TABLE,
+        )
+    return _CANONICAL_KIND_CYCLE
+
+
 # TB-H2: KIND override cycle list — ordered cycle starting with None (revert).
-# Excludes TEXT (Fallback target) and EMPTY (meaningless override).
+# Delegates to _CANONICAL_KIND_CYCLE so action and label stay in sync (TB-10).
 def _build_cycle_kinds() -> "list":
-    from hermes_cli.tui.tool_payload import ResultKind
-    return [
-        None,
-        ResultKind.CODE,
-        ResultKind.DIFF,
-        ResultKind.SEARCH,
-        ResultKind.LOG,
-        ResultKind.JSON,
-        ResultKind.TABLE,
-    ]
+    return list(_get_canonical_kind_cycle())
 
 
 def _next_kind(current: "ResultKind | None") -> "ResultKind | None":
     """Return the next KIND in the cycle after current, wrapping at end."""
-    cycle = _build_cycle_kinds()
+    cycle = _get_canonical_kind_cycle()
     try:
         idx = cycle.index(current)
     except ValueError:  # il-ex-1-exempt: off-cycle value (e.g. EMPTY) snaps to idx=-1 → next=None; swallow is correct
@@ -142,6 +155,11 @@ class _ToolPanelActionsMixin:
         self.collapsed = not getattr(self, "collapsed", False)  # type: ignore[attr-defined]
         self._user_collapse_override = True  # type: ignore[attr-defined]
         self._auto_collapsed = False  # type: ignore[attr-defined]
+        # TB-6: mirror write to view-state so override survives remount
+        _lookup = getattr(self, "_lookup_view_state", lambda: None)
+        _vs = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
+        if _vs is not None:
+            _vs.user_collapse_override = True
         self._flash_header("collapsed" if self.collapsed else "expanded")  # type: ignore[attr-defined]
 
     def action_open_primary(self) -> None:
@@ -675,9 +693,11 @@ class _ToolPanelActionsMixin:
 
     @staticmethod
     def _next_kind_label(current: "Any") -> str:
-        """Return the lowercase label of the kind cycling would advance to."""
-        from hermes_cli.tui.tool_payload import ResultKind as _RK
-        cycle = (None, _RK.CODE, _RK.JSON, _RK.DIFF, _RK.TABLE, _RK.LOG, _RK.SEARCH)
+        """Return the lowercase label of the kind cycling would advance to.
+
+        TB-10: reads _CANONICAL_KIND_CYCLE so label matches what action_cycle_kind would produce.
+        """
+        cycle = _get_canonical_kind_cycle()
         try:
             idx = cycle.index(current)
         except ValueError:  # il-ex-1-exempt: unknown kind; fallback to idx=-1 (next=cycle[0]) is correct

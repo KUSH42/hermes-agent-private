@@ -565,6 +565,18 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             self.remove_class(_cls)
         self.add_class(_TIER_CLASS_NAMES[decision.tier])
 
+        # TB-12: toggle ERR phase class for rhythm gap (concept §Multi-block rhythm).
+        try:
+            _vs_for_err = self._view_state or self._lookup_view_state()
+            from hermes_cli.tui.services.tools import ToolCallState as _TCS
+            _is_err_phase = (
+                _vs_for_err is not None
+                and _vs_for_err.state == _TCS.ERROR
+            )
+            self.set_class(_is_err_phase, "tool-panel--phase-err")
+        except Exception:  # il-ex-1-exempt: ERR class is decorative rhythm aid; safe to skip
+            pass
+
         # LL-1: flash on auto tier change.
         _reason = decision.reason if decision.reason != "parent_clamp" else "user"
         new_result = DensityResult(tier=decision.tier, reason=_reason)  # type: ignore[arg-type]

@@ -197,7 +197,7 @@ class _ToolPanelCompletionMixin:
 
     def _update_kind_from_classifier(self, line_count: int) -> None:
         try:
-            from hermes_cli.tui.content_classifier import classify_content
+            from hermes_cli.tui.services.tools import _classify_with_timeout
             from hermes_cli.tui.tool_payload import ToolPayload
             output_raw = ""
             block = self._block  # type: ignore[attr-defined]
@@ -223,7 +223,7 @@ class _ToolPanelCompletionMixin:
                 output_raw=output_raw,
                 line_count=line_count,
             )
-            result = classify_content(payload)
+            result = _classify_with_timeout(payload)
             # TB4-7: single writer for view.kind axis. Stamp BEFORE _maybe_swap_renderer
             # consumes view.kind. _maybe_swap_renderer must not re-write this axis.
             _lookup = getattr(self, "_lookup_view_state", lambda: None)
@@ -234,8 +234,8 @@ class _ToolPanelCompletionMixin:
             elif view is not None:
                 view.kind = result  # il-axis-1-exempt: test-stub fallback for SimpleNamespace views
             self._maybe_swap_renderer(result, payload)
-        except Exception:
-            _log.debug("Tool output classification failed", exc_info=True)
+        except Exception as exc:
+            _log.warning("classifier failed: %s", exc, exc_info=True)
 
     def _emit_diff_stat_for_renderer(self, renderer: "Any") -> None:
         """PG-3 / SC-1: iterate renderer.diff_lines and post per-line DiffStatUpdate.
@@ -468,12 +468,23 @@ class _ToolPanelCompletionMixin:
         _vs_kind = getattr(_vs, "kind", None) if _vs is not None else None
         kind = _vs_kind.kind if _vs_kind is not None else None
 
+        # TB-6: read user_collapse_override from view-state when available; fall back to widget attr
+        _view_collapse_override = (
+            getattr(_vs, "user_collapse_override", None)
+            if _vs is not None else None
+        )
+        _effective_collapse_override = (
+            _view_collapse_override
+            if _view_collapse_override is not None
+            else getattr(self, "_user_collapse_override", False)  # type: ignore[attr-defined]
+        )
+
         inputs = DensityInputs(
             phase=phase,
             is_error=bool(self._result_summary_v4.is_error),  # type: ignore[attr-defined]
             has_focus=False,  # focus check done above
             user_scrolled_up=user_scrolled_up,
-            user_override=self._user_collapse_override,  # type: ignore[attr-defined]
+            user_override=_effective_collapse_override,
             user_override_tier=self._user_override_tier,  # type: ignore[attr-defined]
             body_line_count=self._body_line_count(),
             threshold=threshold,
@@ -486,7 +497,7 @@ class _ToolPanelCompletionMixin:
         self._resolver.resolve(inputs)  # type: ignore[attr-defined]
 
         # Flash only on auto-collapse transitions, not on user-driven resolves.
-        if (not self._user_collapse_override  # type: ignore[attr-defined]
+        if (not _effective_collapse_override
                 and self._resolver.tier == DensityTier.COMPACT  # type: ignore[attr-defined]
                 and prev_tier != DensityTier.COMPACT):
             line_count = self._body_line_count()
@@ -602,7 +613,16 @@ class _ToolPanelCompletionMixin:
             return
 
         did_collapse = False
-        if not getattr(self, "_user_collapse_override", False):
+        # TB-6: prefer view-state for user_collapse_override; fall back to widget attr
+        _lookup = getattr(self, "_lookup_view_state", lambda: None)
+        _vs = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
+        _collapse_override = (
+            getattr(_vs, "user_collapse_override", None)
+            if _vs is not None else None
+        )
+        if _collapse_override is None:
+            _collapse_override = getattr(self, "_user_collapse_override", False)  # type: ignore[attr-defined]
+        if not _collapse_override:
             before = self.collapsed  # type: ignore[attr-defined]
             self._apply_complete_auto_collapse()
             did_collapse = self.collapsed and not before  # type: ignore[attr-defined]

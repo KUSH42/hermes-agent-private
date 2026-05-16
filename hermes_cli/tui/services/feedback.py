@@ -80,7 +80,7 @@ class ExpireReason(StrEnum):
 # Tones that encode state changes (not incidental motion). These flash even on
 # settled widgets because they signal that something the user cares about just
 # changed. Add a tone here only when its semantics match.
-_STATE_CHANGE_TONES: frozenset[str] = frozenset({"focus", "err-enter"})
+_STATE_CHANGE_TONES: frozenset[str] = frozenset({"err-enter"})
 
 
 @runtime_checkable
@@ -292,6 +292,9 @@ class FeedbackService:
     ------------
     Instantiate on HermesApp with an AppScheduler (or FakeScheduler in tests).
     Register channel adapters before any flash calls on those channels.
+
+    Note: `app` is injected post-construction by the wiring path in `wire_hooks()`.
+    Do not access `self.app` in `__init__` or before wiring is complete.
 
     Thread safety
     -------------

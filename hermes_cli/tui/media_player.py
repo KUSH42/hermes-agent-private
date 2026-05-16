@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 
 from textual.app import App
@@ -136,7 +136,7 @@ class MpvController:
             )
             self._ipc_started = False
         except Exception:
-            logger.debug("mpv launch failed", exc_info=True)
+            logger.warning("mpv launch failed", exc_info=True)
             self._proc = None
 
     def stop(self) -> None:
@@ -195,7 +195,8 @@ class MpvController:
                     time.sleep(0.1)
                     continue
                 return None
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception as exc:  # il-ex-1-exempt: IPC send failed; non-fatal, debug logged
+                logger.debug("mpv IPC send failed (likely not ready): %r", exc)
                 return None
 
 
@@ -217,11 +218,13 @@ class MpvPoller:
         app: App,
         on_tick: Callable[[float, float], None],
         on_end: Callable[[], None],
+        widget: "Any | None" = None,
     ) -> None:
         self._ctrl = ctrl
         self._app = app
         self._on_tick = on_tick
         self._on_end = on_end
+        self._widget = widget
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -242,6 +245,8 @@ class MpvPoller:
 
     def _poll_once(self) -> bool:
         """One iteration of the poll loop. Returns False to stop."""
+        if self._widget is not None and not self._widget.is_mounted:
+            return False
         try:
             if not self._ctrl.is_alive():
                 _safe_cft(self._app, self._on_end)
