@@ -67,7 +67,7 @@ Built-in theme var hex equivalents (Textual dark theme defaults):
 
 ## Critical extension: border-left with component vars — WARNING RETIRED (2026-05-16)
 
-The earlier warning that component vars must not appear in `border-left` is **retired**. As of Textual 8.x, TCSS-declared `$var` defaults work correctly in `border-left` when those vars are also supplied at runtime via `get_css_variables()`.  `hermes.tcss` currently uses `$reasoning-accent`, `$tool-mcp-accent`, `$tool-vision-accent`, `$tool-unknown-accent`, `$sub-agent-border`, and the `$browse-*` palette vars in `border-left: vkey ...` rules without error.
+The earlier warning that component vars must not appear in `border-left` is **retired**. As of Textual 8.x, TCSS-declared `$var` defaults work correctly in `border-left` when those vars are also supplied at runtime via `get_css_variables()`.  `hermes.tcss` currently uses `$tool-mcp-accent`, `$tool-vision-accent`, `$tool-unknown-accent`, `$sub-agent-border`, and the `$browse-*` palette vars in `border-left: vkey ...` rules without error. (`$reasoning-accent` was removed — any future consumer must add the var to both `COMPONENT_VAR_DEFAULTS` and `hermes.tcss` in the same commit.)
 
 **What still applies:** the `$var: $other-var;` silent-failure rule above — variable-to-variable declarations (rhs is a `$ref`, not a hex literal) still produce a silently-missing key. Always use literal hex on the rhs of TCSS variable declarations.
 

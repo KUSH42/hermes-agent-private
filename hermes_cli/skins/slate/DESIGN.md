@@ -209,6 +209,7 @@ x-hermes:
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
+    slash-cmd-color: '#7eb8f6'
 ---
 
 # Slate

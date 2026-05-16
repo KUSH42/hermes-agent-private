@@ -284,7 +284,7 @@ def validate_skin_payload(
 # These ensure skin files that omit component_vars still render correctly.
 # ---------------------------------------------------------------------------
 
-COMPONENT_VAR_DEFAULTS: dict[str, str] = {
+COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     # Global app background — used by HermesApp, chrome widgets, and response
     # content areas so everything renders at the same shade.  Users can override
     # in skin component_vars:  app-bg: "#0F0F0F"
@@ -319,7 +319,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # Running indicator dim-color (StatusBar ● pulse trough + shimmer base)
     "running-indicator-dim-color": "#6e6e6e",
     # FPS HUD background
-    "fps-hud-bg":           "#1a1a2e",
+    "fps-hud-bg":           VarSpec(default="#1a1a2e", optional_in_skin=True, description="FPS HUD background color", category="hud"),
     # User echo panel bullet color
     "user-echo-bullet-color": "#FFBF00",
     # Completion list empty-state background
@@ -362,26 +362,26 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "info": "#58A6FF",
     # syntax-theme is a pygments theme name (not hex) — tracked only in hermes.tcss + skins
     # Citation chip colors — used by SourcesBar
-    "cite-chip-bg": "#1a2030",
-    "cite-chip-fg": "#8899bb",
+    "cite-chip-bg": VarSpec(default="#1a2030", optional_in_skin=True, description="Citation chip background color", category="chip"),
+    "cite-chip-fg": VarSpec(default="#8899bb", optional_in_skin=True, description="Citation chip foreground color", category="chip"),
     # Browse mode visual markers — pip/badge colors per anchor type
-    "browse-turn":  "#d4a017",
-    "browse-code":  "#4caf50",
-    "browse-tool":  "#2196f3",
-    "browse-diff":  "#e040fb",
-    "browse-media": "#00bcd4",
-    "browse-subagent": "#9c27b0",
+    "browse-turn":     VarSpec(default="#d4a017", optional_in_skin=True, description="Browse mode turn anchor color", category="browse"),
+    "browse-code":     VarSpec(default="#4caf50", optional_in_skin=True, description="Browse mode code anchor color", category="browse"),
+    "browse-tool":     VarSpec(default="#2196f3", optional_in_skin=True, description="Browse mode tool anchor color", category="browse"),
+    "browse-diff":     VarSpec(default="#e040fb", optional_in_skin=True, description="Browse mode diff anchor color", category="browse"),
+    "browse-media":    VarSpec(default="#00bcd4", optional_in_skin=True, description="Browse mode media anchor color", category="browse"),
+    "browse-subagent": VarSpec(default="#9c27b0", optional_in_skin=True, description="Browse mode subagent anchor color", category="browse"),
     # AssistantNameplate animation colors
     "nameplate-idle-color":    "#888888",
     "nameplate-active-color":  "#7b68ee",
     "nameplate-decrypt-color": "#00ff41",
     # TOK-11: unified dim token; old names kept as deprecated aliases
-    "shimmer-dim": "#555555",
+    "shimmer-dim": VarSpec(default="#555555", optional_in_skin=True, description="Unified shimmer dim color (TOK-11)", category="animation"),
     # Spinner shimmer colors — F1: skinnable so light-bg skins stay readable
-    "spinner-shimmer-dim":  "#555555",  # DEPRECATED: use shimmer-dim
+    "spinner-shimmer-dim":  VarSpec(default="#555555", optional_in_skin=True, description="Spinner shimmer dim color (DEPRECATED: use shimmer-dim)", category="animation"),
     "spinner-shimmer-peak": "#d8d8d8",
     # ThinkingWidget braille-surface gradient colors
-    "thinking-spinner-dim":  "#4a4a4a",
+    "thinking-spinner-dim":  VarSpec(default="#4a4a4a", optional_in_skin=True, description="ThinkingWidget braille dim color", category="animation"),
     "thinking-spinner-peak": "#d8d8d8",
     "thinking-chroma-a":     "#7b68ee",
     "thinking-chroma-b":     "#00bcd4",
@@ -402,11 +402,11 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     "error-auth":           "#eab308",
     "error-network":        "#f97316",
     # SC-1: dim variants for exit-code ok, accessible markers, remediation hints
-    "error-dim":    "#8B2020",   # desaturated dim-red
-    "success-dim":  "#1E5C1E",   # desaturated dim-green
-    "warning-dim":  "#5C4A00",   # desaturated dim-yellow
+    "error-dim":    VarSpec(default="#8B2020", optional_in_skin=True, description="Desaturated dim red for error states", category="status"),
+    "success-dim":  VarSpec(default="#1E5C1E", optional_in_skin=True, description="Desaturated dim green for success states", category="status"),
+    "warning-dim":  VarSpec(default="#5C4A00", optional_in_skin=True, description="Desaturated dim yellow for warning states", category="status"),
     # SC-3: double-dim muted for parse-failure / meta-separator contexts
-    "text-muted-dim": "#3A3A3A",
+    "text-muted-dim": VarSpec(default="#3A3A3A", optional_in_skin=True, description="Double-dim muted text for meta-separator contexts", category="status"),
     # SC-4: independently-themable focused-tool-block gutter (default = $accent-interactive)
     "tool-header-gutter-color": "#00bcd4",
     # TOK-1: canonical tier accent tokens (exec/query/mcp removed — M-5: no live TCSS consumer)
@@ -428,20 +428,27 @@ COMPONENT_VAR_DEFAULTS: dict[str, str] = {
     # so sub-agent nesting is visible against dark bg.
     "sub-agent-border":          "#666666",
     # SKN2-2: FPS HUD foreground colors (from hermes.tcss ~L158-160)
-    "fps-hud-fg":                "#d8d8d8",
-    "fps-hud-fg-dim":            "#888888",
+    "fps-hud-fg":     VarSpec(default="#d8d8d8", optional_in_skin=True, description="FPS HUD primary foreground color", category="hud"),
+    "fps-hud-fg-dim": VarSpec(default="#888888", optional_in_skin=True, description="FPS HUD dim foreground color", category="hud"),
     # SKN2-2: yolo mode foreground (from hermes.tcss ~L162)
     "yolo-fg":                   "#000000",
     # SKN2-2: tooltip colors (defaults match Textual dark theme $panel / $text / $panel-lighten-2)
-    "tooltip-bg":                "#242F38",
-    "tooltip-fg":                "#cccccc",
-    "tooltip-border":            "#45505A",
+    "tooltip-bg":     VarSpec(default="#242F38", optional_in_skin=True, description="Tooltip background color", category="tooltip"),
+    "tooltip-fg":     VarSpec(default="#cccccc", optional_in_skin=True, description="Tooltip foreground text color", category="tooltip"),
+    "tooltip-border": VarSpec(default="#45505A", optional_in_skin=True, description="Tooltip border color", category="tooltip"),
+    # Slash-command suggestion foreground color in InputLegendBar
+    "slash-cmd-color": VarSpec(
+        default="#5f87d7",
+        optional_in_skin=True,
+        description="Slash-command suggestion foreground color in InputLegendBar",
+        category="input",
+    ),
     # SKN2-3: attachment chip skin tokens (from status_bar._ATTACHMENT_CSS_DEFAULTS)
-    "attachment-chip-fg":        "#a0a0a0",
-    "attachment-chip-bg":        "#1e1e2e",
-    "attachment-chip-shimmer-dim":  "#6e6e6e",
-    "attachment-chip-shimmer-peak": "#cccccc",
-    "attachment-chip-remove-fg": "#ef5350",
+    "attachment-chip-fg":           VarSpec(default="#a0a0a0", optional_in_skin=True, description="Attachment chip foreground color", category="chip"),
+    "attachment-chip-bg":           VarSpec(default="#1e1e2e", optional_in_skin=True, description="Attachment chip background color", category="chip"),
+    "attachment-chip-shimmer-dim":  VarSpec(default="#6e6e6e", optional_in_skin=True, description="Attachment chip shimmer dim color", category="chip"),
+    "attachment-chip-shimmer-peak": VarSpec(default="#cccccc", optional_in_skin=True, description="Attachment chip shimmer peak color", category="chip"),
+    "attachment-chip-remove-fg":    VarSpec(default="#ef5350", optional_in_skin=True, description="Attachment chip remove button foreground color", category="chip"),
 }
 
 

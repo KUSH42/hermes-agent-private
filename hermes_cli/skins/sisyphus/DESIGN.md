@@ -244,6 +244,7 @@ x-hermes:
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
+    slash-cmd-color: '#5f87d7'
 ---
 
 # Sisyphus

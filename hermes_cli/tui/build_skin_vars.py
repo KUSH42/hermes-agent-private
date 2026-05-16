@@ -682,6 +682,138 @@ def _scan_tcss_var_usage_typos(path: Path = TCSS_PATH) -> list[str]:
     return drifts
 
 
+_SKIN_VARS_SECTION_KEYS: frozenset[str] = frozenset({
+    "preview-syntax-theme",
+    "syntax-theme",
+    "syntax-scheme",
+})
+
+# Keys looked up via get_css_variables() that are intentionally NOT in
+# COMPONENT_VAR_DEFAULTS or Textual built-ins — runtime-injected values
+# passed through the CSS variable dict by non-skin machinery (e.g. grammar
+# renderer tier_accents dict, Catppuccin's $base theme var, diff-marker colors
+# injected by syntax highlighting). These are exempt from the SKV-4 gate.
+_PYTHON_GATE_EXEMPT_KEYS: frozenset[str] = frozenset({
+    "base",              # Catppuccin Textual theme var — not in hermes Textual build
+    "tier_accents",      # Dict injected by _grammar.py; not a hex color var
+    "addition-marker-fg",  # Diff syntax marker — injected by skin at runtime, not CVARS
+    "deletion-marker-fg",  # Diff syntax marker — injected by skin at runtime, not CVARS
+})
+
+
+def _scan_python_skin_var_lookups(root: Path) -> list[str]:
+    """AST-scan Python files for skin var lookups that aren't in COMPONENT_VAR_DEFAULTS.
+
+    Finds string-literal keys in these call patterns across hermes_cli/tui/**/*.py
+    (excluding response_flow.py):
+      1. <expr>.get_css_variables().get("key", ...)
+      2. COMPONENT_VAR_DEFAULTS["key"] or _CVARS["key"] direct subscript
+      3. <local>.get("key", ...) where <local> was assigned from get_css_variables()
+
+    Returns a list of error strings (empty = clean).
+
+    SKV-4: widens the typo gate to Python skin-var lookups.
+    """
+    import ast
+    from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _cvars
+
+    known_cvars = set(_cvars.keys())
+    allowed = known_cvars | TEXTUAL_BUILTIN_VARS | _SKIN_VARS_SECTION_KEYS | _PYTHON_GATE_EXEMPT_KEYS
+
+    errors: list[str] = []
+
+    # Walk all .py files under root, excluding response_flow.py
+    for py_file in sorted(root.rglob("*.py")):
+        if py_file.name == "response_flow.py":
+            continue
+        try:
+            source = py_file.read_text(encoding="utf-8", errors="replace")
+            tree = ast.parse(source, filename=str(py_file))
+        except SyntaxError:  # il-ex-1-exempt: unparseable files are skipped — not hermes code
+            continue
+        except OSError:  # il-ex-1-exempt: unreadable file — skip
+            continue
+
+        # Collect names assigned from get_css_variables() within each function
+        # so we can resolve <local>.get("key", ...) calls.
+        def _find_css_var_locals(func_node: ast.AST) -> set[str]:
+            """Return names bound to get_css_variables() call results."""
+            locals_set: set[str] = set()
+            for node in ast.walk(func_node):
+                if not isinstance(node, ast.Assign):
+                    continue
+                # match: <name> = <expr>.get_css_variables()
+                val = node.value
+                if (
+                    isinstance(val, ast.Call)
+                    and isinstance(val.func, ast.Attribute)
+                    and val.func.attr == "get_css_variables"
+                    and not val.args
+                    and not val.keywords
+                ):
+                    for tgt in node.targets:
+                        if isinstance(tgt, ast.Name):
+                            locals_set.add(tgt.id)
+            return locals_set
+
+        # Gather function-scope locals first (covers local css = self.app.get_css_variables())
+        css_var_locals: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                css_var_locals |= _find_css_var_locals(node)
+
+        try:
+            rel = py_file.relative_to(root.parent.parent)
+        except ValueError:  # il-ex-1-exempt: file outside repo root — use absolute path, safe fallback
+            rel = py_file
+
+        for node in ast.walk(tree):
+            key: str | None = None
+
+            # Pattern 1 & 2 (chained): <expr>.get_css_variables().get("key", ...)
+            # Pattern 3: <local>.get("key", ...) where local is a css-var dict
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "get"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and isinstance(node.args[0].value, str)
+            ):
+                arg_key = node.args[0].value
+                callee = node.func.value
+                # Check if callee is get_css_variables() or a local bound to it
+                is_css_get = (
+                    isinstance(callee, ast.Call)
+                    and isinstance(callee.func, ast.Attribute)
+                    and callee.func.attr == "get_css_variables"
+                ) or (
+                    isinstance(callee, ast.Name)
+                    and callee.id in css_var_locals
+                )
+                if is_css_get:
+                    key = arg_key
+
+            # Pattern: COMPONENT_VAR_DEFAULTS["key"] or _CVARS["key"]
+            elif (
+                isinstance(node, ast.Subscript)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in ("COMPONENT_VAR_DEFAULTS", "_CVARS")
+                and isinstance(node.slice, ast.Constant)
+                and isinstance(node.slice.value, str)
+            ):
+                key = node.slice.value
+
+            if key is not None and key not in allowed:
+                line_no = getattr(node, "lineno", "?")
+                errors.append(
+                    f"{rel}:{line_no}: key {key!r} not in COMPONENT_VAR_DEFAULTS, "
+                    f"Textual built-ins, or skin vars-section keys"
+                )
+
+    return errors
+
+
 def _check_drift() -> list[str]:
     """Return a list of drift descriptions, or [] if everything is in sync.  # il-glyph-exempt: pre-DSR literal
 

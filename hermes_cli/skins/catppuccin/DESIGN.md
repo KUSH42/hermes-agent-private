@@ -233,6 +233,7 @@ x-hermes:
     thinking-chroma-a: '#cba6f7'
     thinking-chroma-b: '#f5c2e7'
     thinking-hue-shift-speed: '0.10'
+    slash-cmd-color: '#cba6f7'
 ---
 
 # Catppuccin

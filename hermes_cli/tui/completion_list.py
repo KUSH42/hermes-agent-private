@@ -34,7 +34,7 @@ from textual.scroll_view import ScrollView
 from textual.strip import Strip
 
 from .animation import AnimationClock, lerp_color
-from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS
+from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS, _default_of
 
 _log = logging.getLogger(__name__)
 
@@ -141,7 +141,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         # No color literal — spec D / CSS-2 resolves path-suffix-color via css var;
         # _refresh_fuzzy_color() populates this at mount/theme-reload.
         self._style_path_suffix: Style = Style(dim=True)
-        self._style_empty: Style = Style(bgcolor=_CVARS["completion-empty-bg"])
+        self._style_empty: Style = Style(bgcolor=_default_of(_CVARS["completion-empty-bg"]))
         self._shimmer_phase: int = 0
         self._shimmer_timer: object | None = None
         self._auto_close_timer: object | None = None
@@ -169,7 +169,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
             # selection style — consistent across completion list and input widget.
             sel = css.get("cursor-selection-bg", "#3A5A8C")
             self._selected_style = Style(bgcolor=sel)
-            empty_bg = css.get("completion-empty-bg", _CVARS["completion-empty-bg"])
+            empty_bg = css.get("completion-empty-bg", _default_of(_CVARS["completion-empty-bg"]))
             self._completion_empty_bg: str = empty_bg
             self._style_empty = Style(bgcolor=empty_bg)  # PERF-1: refresh empty-bg cache
             path_color = self._safe_style_color(

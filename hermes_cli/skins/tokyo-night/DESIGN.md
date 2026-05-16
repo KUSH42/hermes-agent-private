@@ -227,6 +227,7 @@ x-hermes:
     thinking-chroma-a: '#7aa2f7'
     thinking-chroma-b: '#bb9af7'
     thinking-hue-shift-speed: '0.12'
+    slash-cmd-color: '#7aa2f7'
 ---
 
 # Tokyo-Night
