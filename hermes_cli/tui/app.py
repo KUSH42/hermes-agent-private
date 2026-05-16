@@ -521,6 +521,7 @@ class HermesApp(App):
         self._browse_streaming_flash: bool = True
         self._browse_turn_boundary_always: bool = True
         self._browse_minimap: bool = False
+        self._browse_minimap_viewport_rect: bool = True
         # Widgets that have a _browse_badge set — tracked for cleanup
         self._browse_badge_widgets: list = []
 

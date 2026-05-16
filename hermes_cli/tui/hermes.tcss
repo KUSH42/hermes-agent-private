@@ -83,6 +83,7 @@ $browse-code: #4caf50;
 $browse-tool: #2196f3;
 $browse-diff: #e040fb;
 $browse-media: #00bcd4;
+$browse-subagent: #9c27b0;
 $error-critical: #ef4444;
 $error-auth: #eab308;
 $error-network: #f97316;
@@ -639,6 +640,9 @@ StreamingCodeBlock.--anchor-pip-code {
 }
 .--anchor-pip-media {
     border-left: outer $browse-media;
+}
+.--anchor-pip-subagent {
+    border-left: outer $browse-subagent;
 }
 
 /* Browse mode — streaming→ready flash */

@@ -14,6 +14,7 @@ _log = logging.getLogger(__name__)
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
+from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Static
 
@@ -176,6 +177,11 @@ class StreamingCodeBlock(Widget):
     """
     _content_type: str = "code"
     _tooltip_text: str = "Click to expand/collapse  ·  double-click to copy"
+
+    _browse_badge: reactive[str] = reactive("")
+
+    def watch__browse_badge(self, badge: str) -> None:
+        self.border_title = badge if badge else ""
 
     def __init__(
         self,

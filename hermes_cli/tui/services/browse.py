@@ -9,7 +9,7 @@ from textual.css.query import NoMatches
 from hermes_cli.tui.browse_types import (
     BrowseAnchor,
     BrowseAnchorType,
-    _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH,
+    _BROWSE_TYPE_GLYPH_NARROW as _BROWSE_TYPE_GLYPH,
     _is_in_reasoning,
 )
 from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
@@ -348,6 +348,7 @@ class BrowseService(AppService):
                     "--anchor-pip-tool",
                     "--anchor-pip-diff",
                     "--anchor-pip-media",
+                    "--anchor-pip-subagent",
                 )
             except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
                 # Widget unmounted between is_mounted check and mutation; skip safely
@@ -392,6 +393,8 @@ class BrowseService(AppService):
                     pip_cls = "--anchor-pip-tool"  # has_class() unavailable on unmounted widget; fall back to tool pip
             elif anchor.anchor_type == BrowseAnchorType.MEDIA:
                 pip_cls = "--anchor-pip-media"
+            elif anchor.anchor_type == BrowseAnchorType.SUBAGENT_ROOT:
+                pip_cls = "--anchor-pip-subagent"
             else:
                 continue
             try:

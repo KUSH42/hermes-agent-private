@@ -461,3 +461,20 @@ async def test_config_reasoning_false_skips_pip_in_reasoning():
         with patch.object(_browse_mod, "_is_in_reasoning", return_value=True):
             app._svc_browse.apply_browse_pips()
         w.add_class.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_subagent_root_gets_anchor_pip_subagent():
+    """SUBAGENT_ROOT anchor type gets --anchor-pip-subagent class."""
+    from hermes_cli.tui.app import BrowseAnchorType
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        w = MagicMock()
+        w.is_mounted = True
+        w.has_class = MagicMock(return_value=False)
+        added = []
+        w.add_class = MagicMock(side_effect=lambda *args: added.extend(args))
+        app._svc_browse._browse_anchors = [_make_anchor(BrowseAnchorType.SUBAGENT_ROOT, w)]
+        app._svc_browse.apply_browse_pips()
+        assert "--anchor-pip-subagent" in added, "Expected --anchor-pip-subagent for SUBAGENT_ROOT"
