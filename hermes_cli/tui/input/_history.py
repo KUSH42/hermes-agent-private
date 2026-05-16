@@ -128,9 +128,9 @@ class _HistoryMixin:
         self._history_idx = -1  # CMO4-8: reset before append so any interleaved reader sees consistent state
         self._history.append(text)
         payload = _serialize_history_entries(self._history)
-        _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp_path: str | None = None
         try:
+            _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)  # CO-3: inside try so mkdir OSError triggers rollback
             with tempfile.NamedTemporaryFile(
                 "w",
                 encoding="utf-8",
@@ -216,6 +216,7 @@ class _HistoryMixin:
         """Reverse-search history (Ctrl+R)."""
         current = getattr(self, "text", "")  # type: ignore[attr-defined]
         if not self._rev_mode:
+            self._draft_stash = None  # CO-2: clear stale stash on rev-search entry (concept §15 v1.5)
             self._rev_mode = True
             self._rev_saved_value = current
             self._rev_query = current

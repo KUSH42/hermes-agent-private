@@ -114,7 +114,9 @@ class _PathCompletionMixin:
         except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint clear skipped
             pass
 
-    def _completion_overlay_visible(self) -> bool:
+    def _completion_overlay_active_for_navigation(self) -> bool:
+        """CO-5: returns True only when assist==OVERLAY (not during the _path_overlay_pending
+        window per CMO3-10a — Up/Down route to history navigation during that window)."""
         from ._assist import AssistKind
         return self.assist == AssistKind.OVERLAY  # type: ignore[attr-defined]
 
@@ -122,7 +124,7 @@ class _PathCompletionMixin:
         # COMP-AUDIT-M2: read state variable, not DOM, so both methods agree under teardown.
         # COMP-AUDIT-M3: _overlay_commands_only is True only for slash/skill completions;
         # subcommand completions set slash_only=False so Up navigates the list.
-        if not self._completion_overlay_visible():
+        if not self._completion_overlay_active_for_navigation():
             return False
         return self._overlay_commands_only  # type: ignore[attr-defined]
 

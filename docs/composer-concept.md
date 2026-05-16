@@ -148,6 +148,16 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 | `COMPLETION` | `_show_completion_overlay()` mounts overlay with `--visible` | `self._completion_overlay_visible()` is true | `⊞` | `@file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel` | (unchanged from underlying mode) | Asymmetric: this is the only mode where the placeholder does **not** change — see drift §1 |
 | `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). |
 
+**`_compute_mode` priority table** (higher rows win):
+
+| `disabled` | `_rev_mode` | `--bash-mode` class | `assist` | Resolved `InputMode` |
+|---|---|---|---|---|
+| True | any | any | any | LOCKED |
+| False | True | any | any | REV_SEARCH |
+| False | False | True | any | BASH |
+| False | False | False | OVERLAY | COMPLETION |
+| False | False | False | other | NORMAL |
+
 **Subscribers to MODE:**
 - `_sync_chevron_to_mode()` — reads `_CHEVRON_GLYPHS[mode]` and `_CHEVRON_VAR[mode]`, updates `#input-chevron` Label.
 - `_sync_legend_to_mode()` — looks up `key = _LEGEND_KEY[mode]` (host-side) and calls `InputLegendBar.show_legend(key)`. Legend literals are owned by `InputLegendBar.LEGEND_ENTRIES`, not by any host-side string table.
@@ -180,7 +190,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 - In `REV_SEARCH` and `LOCKED`: `_update_autocomplete` early-returns; no detection happens.
 - In `NORMAL` and `COMPLETION`: all kinds are eligible.
 
-Path completions (triggered by a trailing `/` or `~/`) defer the OVERLAY transition: the widget remains in NORMAL MODE until the first completion batch arrives. This avoids a brief flicker to MODE=COMPLETION if the path resolves instantly. CMO3-10.
+Path completions (triggered by a trailing `/` or `~/`) defer the OVERLAY transition: the widget remains in NORMAL MODE until the first completion batch arrives. This avoids a brief flicker to MODE=COMPLETION if the path resolves instantly. CMO3-10. CMO3-10a. During the `_path_overlay_pending=True` window `_completion_overlay_active_for_navigation()` returns False (because `assist` is still NONE), so Up/Down key handlers route to history navigation, not overlay navigation. This is correct: the overlay has no items yet. The pending window ends when the first completion batch promotes `assist` to OVERLAY.
 
 ---
 
@@ -324,7 +334,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 14. ~~**Paste handler does not maintain focus explicitly.**~~ **CLOSED 2026-05-16 (audit LOW-2)** — `self.focus()` runs in `_on_paste` only when `len(event.text) > 80` (the flash-paste path). The other flash channels do not re-focus; this is intentional — large-paste flash is the only path that visibly steals focus elsewhere. **Evidence:** `widget.py:776-781`.  *Owner: composer + feedback service.*
 
-15. **Draft stash leak (rev-search no-op exit). PARTIALLY CLOSED 2026-05-16 (audit MED-3).** `_draft_stash` is cleared at three sites: (1) `action_submit()`, (2) `_exit_rev_mode()` (explicit clear), (3) `on_text_area_changed` when `text != _draft_stash` and `_history_idx == -1` (passive clear on user keystroke). **Remaining leak:** entering rev-search and exiting without typing or matching any entry leaves the stale stash because rev-search sets `_history_loading=True` (suppressing `on_text_area_changed`) and exits via the no-match path that does not call `_exit_rev_mode`. **Recommended close:** clear `_draft_stash` at the start of `action_rev_search` (mirrors `_exit_rev_mode`); deferred to v1.5.  *Owner: composer.*
+15. **Draft stash leak (rev-search no-op exit). PARTIALLY CLOSED 2026-05-16 (audit MED-3).** `_draft_stash` is cleared at three sites: (1) `action_submit()`, (2) `_exit_rev_mode()` (explicit clear), (3) `on_text_area_changed` when `text != _draft_stash` and `_history_idx == -1` (passive clear on user keystroke). **Remaining leak:** entering rev-search and exiting without typing or matching any entry leaves the stale stash because rev-search sets `_history_loading=True` (suppressing `on_text_area_changed`) and exits via the no-match path that does not call `_exit_rev_mode`. **Recommended close:** clear `_draft_stash` at the start of `action_rev_search` (mirrors `_exit_rev_mode`); deferred to v1.5.  *Owner: composer.* **CLOSED v1.5 (2026-05-16 composer-rollback-races spec CO-2).** Fixed by adding `self._draft_stash = None` at the start of `action_rev_search` entry (the `if not self._rev_mode:` branch).
 
 16. **No custom ARIA on overlay/list/picker. INTENTIONALLY OPEN** — candidate for future spec; no current implementation. Re-evaluate when a11y review begins. Inherited Textual primitives may be sufficient for screen readers, but the doc cannot make that claim without an audit.  *Owner: composer.*
 

@@ -6105,3 +6105,26 @@ class TestILGroupCap1:
         assert THRESHOLDS["GROUP_CAP_DEFAULT"] == 12
         assert THRESHOLDS["GROUP_CAP_COMPACT"] == 4
         assert THRESHOLDS["GROUP_CAP_TRACE"] == 0
+
+
+class TestCO5RenameGate:
+    """CO-5 invariant: _completion_overlay_visible must not appear in hermes_cli/tui/input/.
+
+    Enforces that the CO-5 rename to _completion_overlay_active_for_navigation is complete
+    and not silently reverted.
+    """
+
+    _INPUT_DIR = _REPO_ROOT / "hermes_cli" / "tui" / "input"
+
+    def test_completion_overlay_visible_string_absent(self):
+        """No source file under hermes_cli/tui/input/ may contain '_completion_overlay_visible'."""
+        violations: list[str] = []
+        for py_file in self._INPUT_DIR.rglob("*.py"):
+            text = py_file.read_text(encoding="utf-8")
+            if "_completion_overlay_visible" in text:
+                violations.append(str(py_file.relative_to(_REPO_ROOT)))
+        assert not violations, (
+            "CO-5: old name '_completion_overlay_visible' found in input/ source files "
+            "(rename to '_completion_overlay_active_for_navigation' everywhere):\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )

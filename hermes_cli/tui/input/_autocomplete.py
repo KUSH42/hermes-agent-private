@@ -87,7 +87,7 @@ class _AutocompleteMixin:
             ):
                 self._show_path_completions(trigger.fragment)  # type: ignore[attr-defined]
             else:
-                if self._completion_overlay_visible():  # type: ignore[attr-defined]
+                if self._completion_overlay_active_for_navigation():  # type: ignore[attr-defined]
                     self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
 
     def _show_slash_completions(self, fragment: str) -> None:
@@ -221,7 +221,7 @@ class _AutocompleteMixin:
 
     def action_completion_page_up(self) -> None:
         """PageUp: jump one page up in the completion list."""
-        if not self._completion_overlay_visible():  # type: ignore[attr-defined]
+        if not self._completion_overlay_active_for_navigation():  # type: ignore[attr-defined]
             return
         try:
             clist = self.screen.query_one(VirtualCompletionList)  # type: ignore[attr-defined]
@@ -234,7 +234,7 @@ class _AutocompleteMixin:
 
     def action_completion_page_down(self) -> None:
         """PageDown: jump one page down in the completion list."""
-        if not self._completion_overlay_visible():  # type: ignore[attr-defined]
+        if not self._completion_overlay_active_for_navigation():  # type: ignore[attr-defined]
             return
         try:
             clist = self.screen.query_one(VirtualCompletionList)  # type: ignore[attr-defined]
@@ -253,7 +253,7 @@ class _AutocompleteMixin:
         When the completion overlay is not visible, Tab delegates to
         action_cursor_right() which accepts the ghost-text suggestion (if any).
         """
-        if not self._completion_overlay_visible():  # type: ignore[attr-defined]
+        if not self._completion_overlay_active_for_navigation():  # type: ignore[attr-defined]
             self.action_cursor_right()  # type: ignore[attr-defined]
             return
         try:

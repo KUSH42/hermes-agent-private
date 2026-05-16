@@ -469,6 +469,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self._dismiss_skill_picker()
                 # CMO4-7: use helper to avoid duplicating NONE teardown logic.
                 self._resolve_assist_to_none()
+                # CO-4: clear _path_overlay_pending so a stale in-flight path batch cannot
+                # re-promote assist to OVERLAY after the PICKER rollback.
+                if getattr(self, "_path_overlay_pending", False):
+                    self._path_overlay_pending = False
+                    if hasattr(self, "_path_search_token"):
+                        self._path_search_token += 1
                 # CMO4-2: defer update_suggestion so outer _resolve_assist completes first;
                 # prevents synchronous re-entry that causes NONE→GHOST→NONE watcher flicker.
                 try:
@@ -615,7 +621,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 except Exception as exc:  # drop parse failed — fall through to submit
                     _log.debug("file drop detection failed: %s", exc, exc_info=True)
             # B-2: Enter accepts highlighted completion when overlay is visible
-            if self._completion_overlay_visible():
+            if self._completion_overlay_active_for_navigation():
                 try:
                     from hermes_cli.tui.completion_list import VirtualCompletionList
                     clist = self.screen.query_one(VirtualCompletionList)
@@ -654,7 +660,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 return
             # WID2-6: dismiss completion overlay before generic modal pipeline so
             # stale modals on the stack don't misroute the escape.
-            if self._completion_overlay_visible():
+            if self._completion_overlay_active_for_navigation():
                 self._resolve_assist(AssistKind.NONE)
                 return
             try:
@@ -679,13 +685,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 return
 
         if key == "pageup":
-            if self._completion_overlay_visible():
+            if self._completion_overlay_active_for_navigation():
                 event.prevent_default()
                 self.action_completion_page_up()
                 return
 
         if key == "pagedown":
-            if self._completion_overlay_visible():
+            if self._completion_overlay_active_for_navigation():
                 event.prevent_default()
                 self.action_completion_page_down()
                 return
@@ -704,7 +710,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 event.prevent_default()
                 self.action_history_prev()
                 return
-            if self._completion_overlay_visible():
+            if self._completion_overlay_active_for_navigation():
                 event.prevent_default()
                 self._move_highlight(-1)
                 return
@@ -747,7 +753,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 event.prevent_default()
                 self.action_history_next()
                 return
-            if self._completion_overlay_visible():
+            if self._completion_overlay_active_for_navigation():
                 event.prevent_default()
                 self._move_highlight(+1)
                 return
@@ -898,12 +904,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     def action_history_prev(self) -> None:
         if self._completion_overlay_slash_only():
             self._resolve_assist(AssistKind.NONE)
-            self._suppress_autocomplete_once = True
-        elif self._completion_overlay_visible():
+        elif self._completion_overlay_active_for_navigation():
             self._move_highlight(-1)
             return
         if self.disabled or not self._history:
             return
+        # CO-1: set suppression AFTER the early-return guard so it is only set
+        # when _history_load will actually execute (avoids poisoning on empty history).
+        self._suppress_autocomplete_once = True
         if self._history_idx == -1:
             if self._draft_stash is None:
                 self.save_draft_stash()
@@ -918,7 +926,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self._completion_overlay_slash_only():
             self._resolve_assist(AssistKind.NONE)
             self._suppress_autocomplete_once = True
-        elif self._completion_overlay_visible():
+        elif self._completion_overlay_active_for_navigation():
             self._move_highlight(+1)
             return
         if self.disabled or self._history_idx == -1:
