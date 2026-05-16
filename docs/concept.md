@@ -1,8 +1,8 @@
 # Tool Block Concept: Three Axes, One Pipeline
 
-**Status:** FROZEN through 2026-05-11 (concept note, not a spec)
-**Version:** 3.6
-**Last updated:** 2026-04-27
+**Status:** Active (freeze lifted 2026-05-11)
+**Version:** 3.7
+**Last updated:** 2026-05-16
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -71,8 +71,8 @@ Every tool block is the product of **three orthogonal axes**:
 
 | Axis | Values | Question |
 |------|--------|----------|
-| **PHASE** | `GENERATED → STARTED → STREAMING → COMPLETING → {DONE, ERR, CANCEL}` | When in life? |
-| **KIND** | `shell, code, json, diff, table, log, search, empty, binary, text` | What is the content? |
+| **PHASE** | `GENERATED → STARTED → STREAMING → COMPLETING → {DONE, ERR, CANCEL, REMOVED}` (PENDING is alloc-only; REMOVED is the post-preemption archive sentinel — neither publishes renderer events.) | When in life? |
+| **KIND** | `shell, code, json, diff, table, log, search, empty, binary, text, browser_navigate, browser_snapshot, browser_console` | What is the content? |
 | **DENSITY** | `HERO (T0), DEFAULT (T1), COMPACT (T2), TRACE (T3)` | How much real estate? |
 
 Each axis has a **resolver** (decides the value) and **subscribers** (react to it). All three values are published on `ToolCallViewState`, the per-block axis bus. Every render decision is a lookup into the (phase, kind, density) cube. Every part of the block (header, tail, body, footer) is a function of those three values, written in shared channels.
@@ -112,6 +112,7 @@ The frame is text-rich; the four mocks below pin down what it actually looks lik
 1. **Pressure gate first.** `pressure ≥ 0.6` restricts HERO to focused candidates only; `pressure ≥ 0.85` disables HERO entirely (focused block stays at DEFAULT). Pressure wins over focus.
 2. **Threshold gate second.** A focused block under low pressure must still meet `HERO_MIN_BODY_ROWS`; a 2-row body never earns HERO even with focus. Focus does not force HERO past its row threshold.
 3. **Tie-break last.** Among the remaining candidates that pass (1) and (2), apply focused ▸ only ▸ first ▸ most-recent.
+4. **Ineligibility ceiling** — blocks whose body would exceed `HERO_INELIGIBILITY_CEILING` rows (8) are auto-demoted to DEFAULT. This is not a HERO clamp (HERO is still viewport-sized when chosen); it is an *eligibility* rule preventing blocks that would scroll off-screen with no recovery key from being promoted in the first place.
 
 Focus is therefore a *qualifier*, not an override. The only override that bypasses these gates is `PHASE = ERR` (errors are loud).
 
@@ -197,6 +198,8 @@ The user must always know whether work is happening, finished, or broken — wit
 **Implemented in** `tool_blocks/_streaming.py::StreamingToolBlock._arm_settled_timer`; flash suppression in `services/feedback.py::FeedbackService.flash` via `tone="focus"` / `tone="err-enter"` exemption (FS-3, commit 64086b808).
 
 **Stall is motion-only, not a PHASE node.** When STREAMING produces no chunks for ≥1.5s, the motion channel switches the pulse from "active" to "frozen" cadence; PHASE *stays* `STREAMING`. We deliberately did not add a `STALLED` node — stall is a UI affordance for the user, not a lifecycle fact for subscribers. Renderers, classifiers, and the broker continue to see `STREAMING` and behave identically. When the next chunk arrives, motion silently resumes the active cadence with no PHASE transition.
+
+**Two thresholds exist by design:** `MOTION_FREEZE_THRESHOLD_S=1.5` (motion channel pulse freeze) and `STALL_SOFT_THRESHOLD_S=5.0` (microcopy escalation chip appears at 5s, escalates at 30s and 90s). The two-tier design separates the motion signal (fast, sub-perceptual recovery) from the microcopy signal (slower, text-based). **v3.7 NOTE:** H-3 in spec `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md` tracks whether these thresholds should reconcile into a single perception budget. Until H-3 lands, treat the stall microcopy escalation rows as implementation-backed but subject to revision.
 
 **Live-tail scroll behaviour.** A STREAMING block is sticky-bottom by default — newly appended chunks scroll the live tail to keep the most recent row in view. Three exits from sticky mode:
 
@@ -343,8 +346,10 @@ The a11y channel is more than ARIA strings. It has a verbosity policy and a cont
 | ERR | error border tint | `┃` heavy gutter | brief flash | "error: <category>" |
 | Focus | focus ring color | — | — | focus announce |
 | KIND change (user override) | accent flash | new icon | flash | "kind set to <X>" |
+| KIND = browser_navigate | navigate icon chip | `❯` gutter leader | — | "browser navigate" announce |
+| KIND = browser_snapshot | snapshot icon chip | `❯` gutter leader | — | "browser snapshot" announce |
+| KIND = browser_console | console icon chip | `❯` gutter leader | — | "browser console" announce |
 | DONE | dim border | gutter softens | soft fade | "complete" |
-| Streaming KIND hint | `~<kind>` chip in header | kind icon override | — | "running \<kind\>" announce updated |
 
 Adding a new signal? Fill its row in this table before merging.
 
@@ -439,6 +444,7 @@ DEFAULT (T1) clamps body to `DEFAULT_BODY_CLAMP` rows. The default truncation st
 | `shell`, `text` | tail-bias (default) | streaming context |
 | `search` | priority-bias | top N hits by score, no middle elision |
 | `empty`, `binary` | n/a | body suppressed |
+| `browser_navigate`, `browser_snapshot`, `browser_console` | tail-bias (default) | equivalent to `log` truncation at DEFAULT; each has distinct glyph, header chip, and a11y label per renderer (see §Redundant-signal rule) |
 
 Strategy is a renderer property declared on the `BodyRenderer` subclass (`truncation_bias = "head" | "tail" | "priority" | <callable>`), not an axis. COMPACT (T2) collapses to a one-line summary derived by the renderer (`BodyRenderer.summary_line(payload)`) regardless of bias; the strategy table only governs DEFAULT clamping. HERO never truncates by clamp — only by viewport (see HERO body height contract). Every truncation point is glyph-marked; silent elision is forbidden.
 
@@ -452,7 +458,8 @@ Numbers are commitments, not aspirations. Failing one is a regression.
 |-------|--------|---------|-------|
 | PHASE transition → user-visible change | ≤ 100 ms | visual + motion | `set_axis` → repaint |
 | First STREAMING chunk → first painted row | ≤ 120 ms | visual | live tail must not lag perceptibly |
-| Stall detection (no chunk) → freeze pulse | 1.5 s | motion | distinguishes "running slowly" from "stuck" |
+| Motion freeze (pulse switches to frozen) | ≥1.5 s no chunks | motion | `MOTION_FREEZE_THRESHOLD_S=1.5`; distinguishes "running slowly" from "stuck" |
+| Stall microcopy escalation (chip 5s/30s/90s) | ≥5 s no chunks | visual + glyph | `STALL_SOFT_THRESHOLD_S=5.0`; escalating microcopy chip on header |
 | COMPLETING → final renderer swap | ≤ 250 ms | visual | classifier + render budget combined |
 | Group child transition → group header reflow | ≤ 50 ms (debounced 30 ms) | visual | broker debounces to avoid chatter under heavy fan-out |
 | User keypress → flash feedback | ≤ 16 ms | motion | next-frame; below this users perceive lag |
@@ -462,7 +469,7 @@ Numbers are commitments, not aspirations. Failing one is a regression.
 | Flash duration | 240 ms | motion | uniform per channel (FC-1) |
 | DENSITY resolver run | ≤ 1 ms / block | — | one pass through `LayoutInputs` → `tier`+drop decisions; no I/O, no allocation in steady state |
 | Group aggregation tick | ≤ 5 ms / 100 children | — | broker debounces 30ms; one tick batches all transitions in window |
-| KIND classifier run | ≤ 50 ms / payload | — | runs once at COMPLETING; if exceeded, classifier returns `unknown` and renderer falls to `RawTextRenderer` |
+| KIND classifier run | ≤ 50 ms / payload | — | runs once at COMPLETING; if exceeded, classifier returns `unknown` and renderer falls to `FallbackRenderer` |
 | Stall detector wakeup | 250 ms timer / streaming block | — | shared timer, not per-block; checks last-chunk timestamp |
 | Header scan time (recognition) | ≤ 500 ms / ≤ 7 chips | visual + glyph | a HERO header must be scannable inside a single fixation pass; chip count above 7 forces drop-order to fire even at low width pressure (Miller's 7±2). DEFAULT cap = 5 chips, COMPACT = 3, TRACE = 2. |
 | Density tier transition repaint | instant (no easing) | visual | tier changes are hard repaints, not animated; the only motion is a one-frame outline flash on geometry delta (see "Settled state" below). Animation across reflow is forbidden — terminals can't sustain 60fps interpolation and stutter is worse than a clean cut. |
@@ -489,12 +496,10 @@ Orthogonality means resolvers do not depend on each other's *state* in the stead
 
 | From → To | Where | What flows | Constraint |
 |-----------|-------|------------|------------|
-| PHASE → KIND | `ToolPanel` invokes classifier at COMPLETING | trigger only, not state read | KIND resolves once per block, gated by PHASE entering COMPLETING. A separate glyph-only signal (`streaming_kind_hint`) may update the header icon and chip during STREAMING — see note below. |
+| PHASE → KIND | `ToolPanel` invokes classifier at COMPLETING | trigger only, not state read | KIND resolves once per block, gated by PHASE entering COMPLETING. |
 | PHASE → DENSITY | ER cell rule (`PHASE=ERR` bypasses parent clamp) | phase value as resolver input | Errors override clamp; encoded in `LayoutInputs`, not ad-hoc |
 | KIND → DENSITY | renderer declares min-height needs at each tier | per-tier display contract | Renderer is a *subscriber*, not a resolver — declares needs, does not set tier |
 | DENSITY → PHASE | none | — | Forbidden. A block's tier never changes its lifecycle state. |
-
-**Note on streaming KIND hint (SLR-3).** A separate, glyph-only signal — `streaming_kind_hint` — may update the header icon and category chip during STREAMING based on a first-chunk sniff. It does not mutate `view_state.kind` and does not pick a renderer; the body keeps streaming through the raw renderer. Hint clears at COMPLETING; classifier output then drives both icon and renderer as today. The hint is a guess, the classifier is resolution. `_MIN_HINT_PREFIX_BYTES = 8` is documented inline in `services/tools.py`; full classifier window remains 256 bytes. Header-side defensive clear in `tool_blocks/_header.py::_on_axis_change` on the `"state"` axis when transitioning into the inlined terminal/resolving set `{COMPLETING, DONE, ERROR, CANCELLED}` guards against late axis-write races (SK-2, 2026-04-27).
 
 Anything not in this table is an axis violation. Example violations seen in review:
 - A renderer reading `view_state.phase` to pick a *different renderer* — that's KIND resolution leaking into a subscriber. Fix: route through `pick_renderer` with phase as a kwarg.
@@ -509,6 +514,7 @@ Not all `(PHASE, KIND, DENSITY)` cells are legal. KIND resolves once at COMPLETI
 
 | PHASE | KIND reachable | DENSITY reachable | Notes |
 |-------|----------------|-------------------|-------|
+| PENDING | `?` only | none | Pre-allocation, no widget mounted. KIND unresolved; tier irrelevant; no axis-bus events except the initial PENDING write. |
 | GENERATED | `?` only | DEFAULT, COMPACT, TRACE | No body yet — HERO threshold gate fails. |
 | STARTED | `?` only | DEFAULT, COMPACT, TRACE | Same as GENERATED. |
 | STREAMING | `?` only | all four | HERO becomes eligible once live tail crosses `HERO_MIN_BODY_ROWS`. Mid-stream classification is out of scope (see "where the frame does not fit"). |
@@ -516,6 +522,7 @@ Not all `(PHASE, KIND, DENSITY)` cells are legal. KIND resolves once at COMPLETI
 | DONE | any resolved KIND | all four | Stable terminal. |
 | ERR | any resolved KIND **or** `?` | all four (ER three-row contract overrides body clamp) | Classifier may not have run if PHASE jumped to ERR before COMPLETING; KIND can stay `?`. ER cell rule applies regardless. |
 | CANCEL | `?` if cancelled before COMPLETING; resolved KIND if after | all four | Late cancel after a successful classify keeps the resolved KIND. |
+| REMOVED | (frozen at last value) | (frozen at last value) | Post-preemption archive. No further axis events. Subscribers must treat as read-only. |
 
 Illegal cells (representative):
 
@@ -539,7 +546,7 @@ Reachability is a static invariant. A resolver, classifier, or test fixture prod
 ### KIND
 - **Resolver:** `content_classifier.py::classify_content`
 - **State:** `ClassificationResult(kind, confidence, metadata)` — runs once at COMPLETING
-- **Confidence threshold:** `KIND_MIN_CONFIDENCE` (in `content_classifier.THRESHOLDS`, currently 0.5). Below threshold, `pick_renderer` falls to `FallbackRenderer` regardless of declared kind. Disclosure band 0.5–0.7: renderer surfaces `⚠ low-confidence: <kind>` caption via `_low_confidence_caption()`. The thresholds are single named constants in `THRESHOLDS`; this doc names *that* they exist, not their numeric values. `KIND_MIN_CONFIDENCE = 0.5`, disclosure band 0.5–0.7.
+- **Confidence threshold:** `KIND_MIN_CONFIDENCE` (in `content_classifier.THRESHOLDS`, currently 0.5). Below threshold, `pick_renderer` falls to `FallbackRenderer` regardless of declared kind. Disclosure band 0.5–0.7: renderer surfaces `⚠ low-confidence: <kind>` caption via `_low_confidence_caption()`. The thresholds are single named constants in `THRESHOLDS`; this doc names *that* they exist, not their numeric values. `KIND_MIN_CONFIDENCE = 0.5`, disclosure band 0.5–0.7. (`FallbackRenderer` lives at `hermes_cli/tui/body_renderers/fallback.py`.)
 - **Subscribers:** `body_renderers/__init__.py::pick_renderer` (selects renderer subclass)
 
 ### DENSITY
@@ -599,9 +606,9 @@ A diff renderer declines while STREAMING (falls back to raw). A shell renderer a
 
 | Condition | Behavior |
 |-----------|----------|
-| `kind = unknown`, low confidence | `pick_renderer` returns `RawTextRenderer` |
-| Renderer raises during `render()` | Caught, logged with `exc_info=True`, fallback to `RawTextRenderer`; block tagged so it does not retry every density change |
-| Renderer exceeds 250ms COMPLETING budget | Soft deadline: panel mounts a placeholder widget (kind icon + "rendering…" + freeze-pulse glyph) at 250ms, schedules the slow render in a worker, swaps in result via `call_from_thread`. Hard deadline at 2s: cancel the worker, fall back to `RawTextRenderer`, log at `warning`. Block tagged so density changes re-enter the same fast/slow split. |
+| `kind = unknown`, low confidence | `pick_renderer` returns `FallbackRenderer` |
+| Renderer raises during `render()` | Caught, logged with `exc_info=True`, fallback to `FallbackRenderer`; block tagged so it does not retry every density change |
+| Renderer exceeds 250ms COMPLETING budget | Soft deadline: panel mounts a placeholder widget (kind icon + "rendering…" + freeze-pulse glyph) at 250ms, schedules the slow render in a worker, swaps in result via `call_from_thread`. Hard deadline at 2s: cancel the worker, fall back to `FallbackRenderer`, log at `warning`. Block tagged so density changes re-enter the same fast/slow split. |
 | Classifier throws | Treated as `kind = unknown`; logged |
 | Classifier exceeds 50ms budget | Cancelled; treated as `kind = unknown`; logged at `warning` |
 | Resolver throws | Last-known good tier reused; logged at `error`; block does not crash the panel |
@@ -619,7 +626,7 @@ Keys bound while a tool block has focus. Block-level only — global keys (e.g. 
 | `D` | cycle DENSITY tier forward | DENSITY (override) | order: `DEFAULT → COMPACT → TRACE → HERO → DEFAULT`; wraps; pressure-forbidden tiers (HERO under `pressure ≥ 0.85` or `body_rows < HERO_MIN_BODY_ROWS`) flash + skip silently to next legal tier; flashes on no-op |
 | `Shift+D` | cycle DENSITY tier backward | DENSITY (override) | reverse order, same skip semantics |
 | `c` | copy block content (kind-aware) | — | uses `BodyRenderer.copy_text()` |
-| `r` | retry (errored blocks only) | PHASE (re-invokes runtime) | not an override; triggers a real new call. **Same id**: prior view-state collapses to CANCEL via the preemption path before the new GENERATED enters STARTED. Scrollback position preserved. The new view-state's `retry_count` increments; chip displays `retry × N` (N counts `r`-initiated retries since the original GENERATED — preemption-CANCELs do *not* increment) |
+| `r` | retry (errored blocks only) | PHASE (re-invokes runtime) | not an override; triggers a real new call. **Same id**: prior view-state collapses to CANCEL via the preemption path before the new GENERATED enters STARTED. Scrollback position preserved. The new view-state's `retry_count: int` (default 0) increments on each `r`-initiated retry; chip displays `retry × N` when N > 0 (N counts `r`-initiated retries since the original GENERATED — preemption-CANCELs do *not* increment). Implementation-backed via Part A M-7. |
 | `e` | edit-and-retry args (errored blocks) | — | opens command editor; on submit, behaves like `r` (same `retry_count` semantics) |
 | `Enter` | toggle expand/collapse (binary) — `D` for full density cycle | DENSITY (override) | binary on every panel; HERO reachable only via D |
 | `F1` | help overlay for current block | — | pinned; not subject to drop order (HF-C) |
@@ -796,6 +803,8 @@ Routing rules:
 
 ### ToolGroup / PlanSyncBroker — the multi-block primitive
 
+**v3.7 NOTE:** In current production, the rollup broker is `tool_group.ToolGroup`, not `services/plan_sync.py::PlanSyncBroker`. The clause below describes the intended contract; H-1 in spec `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md` is the open reconciliation. Until H-1 lands, treat the 30ms-debounce and ≤5ms-aggregation-budget rows as aspirational, not enforced.
+
 A plan step can spawn one or more tool calls. **`ToolGroup` is the only legal multi-block container in the harness** — there is no other way to bind blocks together, by design. Anything else (siblings, parents, "related" calls) must either be a group or be unrelated.
 
 ```
@@ -868,9 +877,24 @@ When PHASE = ERR, the block re-binds its three rows to a fixed contract (see "Pe
 
 **Error category taxonomy.** The header chip ("ENOENT", "EACCES", "EXIT 128", etc.) is derived deterministically from a small, named enum — not free-form stderr text. Resolution order:
 
-1. **Stderr signal regex** — known patterns map to categories (`fatal: ambiguous argument` → `ENOENT`-class for git, `command not found` → `ENOENT`, `permission denied` → `EACCES`, `connection refused` → `ENETUNREACH`, etc.). The regex set is a closed module-level table.
+1. **Stderr signal regex** — known patterns map to categories (`fatal: ambiguous argument` → `ENOENT`-class for git, `command not found` → `ENOENT`, `permission denied` → `EACCES`, `connection refused` → `ENETUNREACH`, `not a directory` → `ENOTDIR`, `invalid argument` → `EINVAL`, timeout patterns → `TIMEOUT`, etc.). The regex set is a closed module-level table.
 2. **Exit code class** — non-zero exit codes fall back to coarse categories (`signal`, `usage`, `runtime`, `unknown`) when no stderr signal matches.
 3. **Bare fallback** — when neither yields a category, the chip is the literal `"error"`. Never blank, never the raw stderr first line.
+
+The complete 10-category enum: `ENOENT, EACCES, ENOTDIR, EINVAL, ENETUNREACH, TIMEOUT, signal, usage, runtime, unknown/error`.
+
+| Category | Trigger | Recovery hints |
+|----------|---------|----------------|
+| `ENOENT` | `command not found`, `no such file` patterns | `[r]etry`, `[e]dit-args` |
+| `EACCES` | `permission denied` patterns | `[e]dit-args` |
+| `ENOTDIR` | `not a directory` patterns | `[r]etry`, `[e]dit-args` |
+| `EINVAL` | `invalid argument`, `invalid option` patterns | `[e]dit-args` |
+| `ENETUNREACH` | `connection refused`, `network unreachable` patterns | `[r]etry` |
+| `TIMEOUT` | timeout / deadline exceeded patterns | `[r]etry` |
+| `signal` | killed by signal (exit codes 128+N) | `[r]etry` |
+| `usage` | usage/help text heuristics | `[e]dit-args` |
+| `runtime` | unclassified non-zero exit | `[r]etry` |
+| `unknown/error` | bare fallback | — |
 
 The taxonomy lives next to the rendering service so that recovery hints (`[r]etry`, `[e]dit-args`) can branch on category rather than parsing strings at the footer. Adding a category = appending to the regex/exit-class table + listing the recovery hints it should surface. The chip vocabulary is closed; renderers and skins read it but never invent new categories.
 
@@ -900,7 +924,7 @@ A label that violates the contract is a review block, not a style nit. The cumul
 
 ### User overrides
 
-User input that overrides a resolver is recorded on `ToolCallViewState`, not on the widget that received the keypress. `user_kind_override` (KO-1..5) and `_user_collapse_override` (DR-2) are both view-state fields; the resolver reads them as inputs. This invariant means a user override survives re-mount, view-state replay, and parent-clamp recomputation. Widgets are stateless windows onto the view-state.
+User input that overrides a resolver is recorded on `ToolCallViewState`, not on the widget that received the keypress. `user_kind_override` (KO-1..5), `_user_collapse_override` (DR-2), and `retry_count: int` are all view-state fields; the resolver reads them as inputs. This invariant means a user override survives re-mount, view-state replay, and parent-clamp recomputation. Widgets are stateless windows onto the view-state.
 
 ---
 
@@ -1010,10 +1034,42 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 | ●     | U+25CF    | `GLYPH_RUNNING` | running / active state |
 | ○     | U+25CB    | `GLYPH_PEND`    | pending / empty |
 | ·     | U+00B7    | `GLYPH_BULLET`  | meta separator |
+| · · · | U+00B7 ×3 | `GLYPH_SKELETON` | pre-first-chunk placeholder affordance (dim ellipsis in skeleton row during STARTED) |
 
 ---
 
 ## Changelog
+
+### v3.7 — 2026-05-16 — Audit 2026-05-16 closure (MED-TB-A + MED-TB-B)
+
+Closes 10 MED + 5 LOW from `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md`.
+HIGHs (H-1 ToolGroup/PlanSyncBroker, H-2 COMPLETING, H-3 stall threshold) remain
+open in separate specs; clauses CDD-6 and CDD-7 above flag this explicitly.
+
+Vocabulary additions:
+- PHASE: PENDING, REMOVED (B-2)
+- KIND: browser_navigate, browser_snapshot, browser_console (B-3)
+- Error taxonomy: ENOTDIR, EINVAL, TIMEOUT (B-4)
+- Glyph: GLYPH_SKELETON (B-13)
+
+Clause additions:
+- HERO eligibility precedence rule 4: ineligibility ceiling (B-10)
+- Two-tier stall escalation row (B-7)
+
+Implementation backfills (clause unchanged, code now matches):
+- Group overflow caps + chip (B-8 / Part A M-8)
+- Preemption FC-2 flash (B-9 / Part A M-5)
+- t/D no-op flashes (B-11 / Part A M-6)
+- retry_count field + chip (B-12 / Part A M-7)
+
+Cosmetic:
+- SLR-3 streaming_kind_hint references removed (B-1)
+- RawTextRenderer → FallbackRenderer (B-5)
+- ToolGroup/PlanSyncBroker clause flagged as drift-pending-H-1 (B-6)
+- Stall escalation documented as explicit two-tier (1.5s motion / 5s microcopy); H-3 tracks reconciliation (B-7)
+
+Convergence: 14-day stable-clock restarts from this commit per CLAUDE.md
+tool-block done-criterion (2).
 
 ### v3.6.1 — 2026-05-12 — TAUD-3: exact gen_index pairing for `_pop_pending_gen_for`
 
@@ -1033,13 +1089,7 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 - 2026-05-02 (bug-fix): user_kind_override writes routed through a single
   set_user_kind_override helper that fires a header refresh, satisfying the
   user-overrides clause without expanding the AxisName taxonomy. (TBC-6)
-- 2026-05-02 (bug-fix / factual correction): the symbol `RawTextRenderer` used
-  in §Failure modes and §Confidence threshold refers to the existing
-  `FallbackRenderer` class (`hermes_cli/tui/body_renderers/fallback.py`); the
-  two names denote the same renderer. RawTextRenderer is mounted on
-  build_widget exception, and the slow-renderer 250 ms tag is per-block and
-  triggers worker dispatch on subsequent renders of the same block.
-  (TBC-2, TBC-3)
+- 2026-05-02 (bug-fix / factual correction): `RawTextRenderer` → `FallbackRenderer` rename completed across §Failure modes, §Confidence threshold, §Renderer dispatch contract in v3.7. (TBC-2, TBC-3 — rename now complete; v3.7 B-5 closes this footnote)
 - 2026-05-02 (bug-fix): hint priority order corrected so [t]/[T] precede e/o/u/E
   contextual extras within the KIND-specific bucket. (TBM-1)
 - 2026-05-02 (note): _set_view_state now rejects recursive entry with WARNING.
@@ -1105,7 +1155,7 @@ Audit pass closing seven gaps identified in v3.1 review (G1–G5 + M1–M2).
 - **ToolGroupState transition graph** added to ToolGroup section: PENDING → RUNNING → {DONE, ERR, CANCELLED}; ERR is sticky once latched; ERR > CANCEL; DONE requires all children DONE; terminal absorbing; idempotent ticks; `bind_children` immutable post-registration. (G1)
 - **Resolver and aggregation cost budgets** added to perception budgets: ≤1ms/block resolver, ≤5ms/100-children group aggregation, ≤50ms classifier, 250ms shared stall-detector tick. New "compound budgets" note covers fan-out repaint composition. (G2)
 - **Concurrency invariants** new section between implementation map and dispatch contract: `set_axis` is event-loop-only, workers must marshal via `call_from_thread`, stall detector is one shared interval (not per-block) and emits motion-channel updates rather than PHASE transitions, motion-intensity swap is synchronous, broker debounce on event loop. View-state needs no locks. (G3)
-- **Slow-renderer fallback contract** added to dispatch failure modes: 250ms soft deadline mounts placeholder + worker-thread render; 2s hard deadline cancels and falls to `RawTextRenderer`; classifier 50ms budget cancels to `unknown`. (G4)
+- **Slow-renderer fallback contract** added to dispatch failure modes: 250ms soft deadline mounts placeholder + worker-thread render; 2s hard deadline cancels and falls to `FallbackRenderer`; classifier 50ms budget cancels to `unknown`. (G4)
 - **View-state lookup contract** added to PHASE transition model: `live_by_id` (≤1 per id) + `history_by_id` (append-only); inbound events route to live only; preemption sequence specified atomically; `r` retry inherits `retry_of` link; widgets bind once and never re-bind. (G5)
 - **Stall channel-bleed honesty** added to motion-intensity section: stall is motion-primary with glyph-fallback under reduced/none — a controlled exception to channel orthogonality, named rather than denied. (M1)
 - **HERO eligibility precedence** added to canonical mocks: pressure gate → threshold gate → tie-break. Focus is a qualifier, not an override; only `PHASE = ERR` bypasses gates. (M2)
