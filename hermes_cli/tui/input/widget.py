@@ -695,6 +695,15 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 event.prevent_default()
                 self._rev_search_find(direction=-1)
                 return
+            # While browsing history, keep cycling even if loading a "/foo" entry
+            # re-opened the slash picker — otherwise the picker hijacks Up.
+            if (
+                self._completion_overlay_slash_only()
+                and self._history_idx != -1
+            ):
+                event.prevent_default()
+                self.action_history_prev()
+                return
             if self._completion_overlay_visible():
                 event.prevent_default()
                 self._move_highlight(-1)
@@ -730,6 +739,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if self._rev_mode:
                 event.prevent_default()
                 self._rev_search_find(direction=+1)
+                return
+            if (
+                self._completion_overlay_slash_only()
+                and self._history_idx != -1
+            ):
+                event.prevent_default()
+                self.action_history_next()
                 return
             if self._completion_overlay_visible():
                 event.prevent_default()
