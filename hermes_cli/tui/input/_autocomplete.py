@@ -316,13 +316,17 @@ class _AutocompleteMixin:
         lines = text.split("\n")
         return row == len(lines) - 1 and col == len(lines[-1])
 
-    def action_cursor_right(self) -> None:
-        """→: accept ghost suggestion when cursor is at end of text; otherwise plain right."""  # il-glyph-exempt: pre-DSR literal
-        if self.suggestion and self._cursor_at_end():  # type: ignore[attr-defined]
+    def action_cursor_right(self, select: bool = False) -> None:
+        """→: accept ghost suggestion when cursor is at end of text; otherwise plain right.
+
+        Forwards *select* to super so shift+right keeps growing the selection
+        instead of collapsing it.
+        """  # il-glyph-exempt: pre-DSR literal
+        if not select and self.suggestion and self._cursor_at_end():  # type: ignore[attr-defined]
             self.insert(self.suggestion)  # type: ignore[attr-defined]
             self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
             return
-        super().action_cursor_right()
+        super().action_cursor_right(select)
 
     def action_dismiss_autocomplete(self) -> None:
         """Dismiss completion overlay; routes through _resolve_assist (ILASSIST-1)."""

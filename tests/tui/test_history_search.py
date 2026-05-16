@@ -874,7 +874,8 @@ async def test_click_inside_overlay_does_not_steal_focus():
 @pytest.mark.asyncio
 async def test_token_and_both_required():
     """Multi-token query requires ALL tokens to appear in the entry."""
-    from hermes_cli.tui.widgets import _substring_search, _TurnEntry, MessagePanel
+    from hermes_cli.tui.widgets.overlays import _substring_search, _TurnEntry
+    from hermes_cli.tui.widgets import MessagePanel
 
     def _make_entry(idx, text):
         mp = MagicMock(spec=MessagePanel)
@@ -897,7 +898,7 @@ async def test_token_and_both_required():
 @pytest.mark.asyncio
 async def test_token_and_single_token_unchanged():
     """Single-token query behaves as a plain substring search (unchanged)."""
-    from hermes_cli.tui.widgets import _substring_search, _TurnEntry
+    from hermes_cli.tui.widgets.overlays import _substring_search, _TurnEntry
 
     def _make_entry(idx, text):
         mp = MagicMock()
@@ -917,7 +918,7 @@ async def test_token_and_single_token_unchanged():
 @pytest.mark.asyncio
 async def test_token_and_whitespace_only_query_shows_all():
     """Whitespace-only query (e.g. '   ') returns empty list (fall-through to browse-all)."""
-    from hermes_cli.tui.widgets import _substring_search, _TurnEntry
+    from hermes_cli.tui.widgets.overlays import _substring_search, _TurnEntry
 
     def _make_entry(idx, text):
         mp = MagicMock()
@@ -1105,7 +1106,7 @@ async def test_deep_scroll_fires_at_3_lines():
         if overlay._index:
             result = next(iter(overlay._index), None)
             if result:
-                from hermes_cli.tui.widgets import _SearchResult
+                from hermes_cli.tui.widgets.overlays import _SearchResult
                 sr = _SearchResult(entry=result, match_spans=(), first_match_offset=10)
                 # Should not raise
                 try:

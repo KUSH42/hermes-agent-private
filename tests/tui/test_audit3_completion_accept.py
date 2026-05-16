@@ -30,6 +30,7 @@ def _make_autocomplete_inp(value: str, cursor_pos: int, highlighted_cmd: str | N
     inp._completion_overlay_visible = lambda: True
     inp._hide_completion_overlay = MagicMock()
     inp._resolve_assist = MagicMock()
+    inp._history_loading = False  # CMO4-14: required by action_accept_autocomplete
 
     mock_clist = MagicMock()
     if highlighted_cmd is not None:
@@ -62,6 +63,7 @@ def _make_path_autocomplete_inp(
     inp.app._flash_hint = MagicMock()
     inp._completion_overlay_visible = lambda: True
     inp._resolve_assist = MagicMock()
+    inp._history_loading = False  # CMO4-14: required by action_accept_autocomplete
 
     candidate = PathCandidate(display=display, insert_text=insert_text, abs_path=f"/tmp/{display}")
     mock_clist = MagicMock()
@@ -132,10 +134,15 @@ def _make_key_event(key: str) -> MagicMock:
 
 class TestI4MidStringTab:
     def test_slash_mid_string_replaces_value(self):
-        """Slash candidates replace the whole value even with a mid-string cursor."""
+        """Slash accept replaces prefix and preserves any text after cursor.
+
+        COMP-AUDIT-M12: editing a slash command mid-text no longer loses the
+        trailing fragment. With value='foobar' cursor at 3, accepting '/help'
+        emits '/help' + suffix 'bar' = '/helpbar'.
+        """
         inp, mock_clist = _make_autocomplete_inp("foobar", cursor_pos=3, highlighted_cmd="/help")
         inp.action_accept_autocomplete()
-        assert inp.value == "/help "
+        assert inp.value == "/helpbar"
         inp._resolve_assist.assert_called_once()
 
     def test_tab_mid_string_no_flash(self):

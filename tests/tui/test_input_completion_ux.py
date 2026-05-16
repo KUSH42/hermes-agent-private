@@ -486,6 +486,7 @@ class TestSlashFlashDebounce:
             inp._show_slash_completions("unkno")
             inp._show_slash_completions("unkno")
             inp._show_slash_completions("unkno")
+            inp._maybe_show_dym_hint()  # CMP-7: fire the debounced hint synchronously
             await pilot.pause()
 
             assert len(flash_calls) == 1  # only once
@@ -502,7 +503,9 @@ class TestSlashFlashDebounce:
             app._flash_hint = lambda msg, dur=1.5: flash_calls.append(msg)
 
             inp._show_slash_completions("abc")
+            inp._maybe_show_dym_hint()  # CMP-7: fire first debounced hint
             inp._show_slash_completions("def")
+            inp._maybe_show_dym_hint()  # CMP-7: fire second debounced hint
             await pilot.pause()
 
             assert len(flash_calls) == 2  # one for each unique fragment

@@ -142,6 +142,11 @@ class _PathCompletionMixin:
         getter = getattr(app, "get_working_directory", None)
         if callable(getter):
             return getter()
+        # Spec 04 moved get_working_directory off HermesApp onto _svc_io.
+        svc_io = getattr(app, "_svc_io", None)
+        getter = getattr(svc_io, "get_working_directory", None)
+        if callable(getter):
+            return getter()
         return Path.cwd()
 
     def _resolve_path_search_request(self, cwd: Path | None = None) -> _PathSearchRequest:

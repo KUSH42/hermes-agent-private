@@ -325,7 +325,8 @@ async def test_path_completion_triggers_walker(tmp_path: Path) -> None:
         await pilot.pause()
 
         assert len(search_calls) > 0, "PathSearchProvider.search was not called"
-        assert search_calls[0][0] == "src"
+        # CMO5-12: batch_key is token-prefixed (e.g. "1:src")
+        assert search_calls[0][0].endswith(":src")
         assert search_calls[0][1] == workspace
         assert search_calls[0][2]["match_query"] == "src"
         assert search_calls[0][2]["insert_prefix"] == ""
@@ -357,8 +358,9 @@ async def test_path_completion_resolves_parent_root(tmp_path: Path) -> None:
         await asyncio.sleep(0.15)
         await pilot.pause()
 
-        assert search_calls[0][0] == "../src"
-        assert search_calls[0][1] == workspace.parent
+        assert search_calls[0][0].endswith(":../src")  # CMO5-12 token prefix
+        # COMP-AUDIT-M10: code uses .absolute() not .resolve(); compare resolved
+        assert search_calls[0][1].resolve() == workspace.parent.resolve()
         assert search_calls[0][2]["match_query"] == "src"
         assert search_calls[0][2]["insert_prefix"] == "../"
 
@@ -385,7 +387,7 @@ async def test_path_completion_resolves_absolute_root() -> None:
         await asyncio.sleep(0.15)
         await pilot.pause()
 
-        assert search_calls[0][0] == "/tmp/demo"
+        assert search_calls[0][0].endswith(":/tmp/demo")  # CMO5-12 token prefix
         assert search_calls[0][1] == Path("/tmp")
         assert search_calls[0][2]["match_query"] == "demo"
         assert search_calls[0][2]["insert_prefix"] == "/tmp/"
@@ -405,6 +407,7 @@ async def test_path_completion_populates_list() -> None:
         inp._current_trigger = CompletionTrigger(
             CompletionContext.PATH_REF, "src", 1
         )
+        inp._current_batch_key = "src"  # CMO5-12: match the batch query directly
         batch_msg = PathSearchProvider.Batch(
             query="src",
             batch=[
@@ -460,6 +463,7 @@ async def test_plain_path_ref_batch_accepted() -> None:
         inp._current_trigger = CompletionTrigger(
             CompletionContext.PLAIN_PATH_REF, "foo", 0
         )
+        inp._current_batch_key = "./foo"  # CMO5-12: match the batch query directly
         batch_msg = PathSearchProvider.Batch(
             query="./foo",
             batch=[PathCandidate(display="foo/bar.py", abs_path="/tmp/foo/bar.py", insert_text="./foo/bar.py")],
@@ -527,6 +531,9 @@ async def test_tab_accepts_highlighted_path() -> None:
         clist.items = (PathCandidate(display="src/main.py", abs_path="/tmp/src/main.py"),)
         clist.highlighted = 0
 
+        # COMP-AUDIT-M9: overlay assist promoted on batch arrival; force in test
+        from hermes_cli.tui.input._assist import AssistKind
+        inp._resolve_assist(AssistKind.OVERLAY)
         inp.action_accept_autocomplete()
         await pilot.pause()
 
@@ -546,6 +553,7 @@ async def test_app_relays_batch_to_hermes_input() -> None:
         inp = app.query_one(HermesInput)
 
         inp._current_trigger = CompletionTrigger(CompletionContext.PATH_REF, "foo", 1)
+        inp._current_batch_key = "foo"  # CMO5-12: match the batch query directly
         batch_msg = _PSP.Batch(
             query="foo",
             batch=[PathCandidate(display="foo/bar.py", abs_path="/tmp/foo/bar.py")],
@@ -583,6 +591,8 @@ async def test_tab_accepts_plain_path_candidate() -> None:
         clist.items = (PathCandidate(display="src/main.py", abs_path="/tmp/src/main.py"),)
         clist.highlighted = 0
 
+        from hermes_cli.tui.input._assist import AssistKind
+        inp._resolve_assist(AssistKind.OVERLAY)
         inp.action_accept_autocomplete()
         await pilot.pause()
 
@@ -617,6 +627,8 @@ async def test_tab_accepts_absolute_path_candidate() -> None:
         )
         clist.highlighted = 0
 
+        from hermes_cli.tui.input._assist import AssistKind
+        inp._resolve_assist(AssistKind.OVERLAY)
         inp.action_accept_autocomplete()
         await pilot.pause()
 
@@ -971,9 +983,10 @@ async def test_paste_file_drop_still_works() -> None:
 
         # Simulate paste with dragged file path text
         fake_path_text = "/tmp/example.txt"
+        from hermes_cli.file_drop import DropResolution
         with patch(
-            "hermes_cli.tui.input.widget.parse_dragged_file_paste",
-            return_value=[Path(fake_path_text)],
+            "hermes_cli.tui.input.widget.resolve_dropped_paths",
+            return_value=DropResolution(paths=[Path(fake_path_text)]),
         ):
             paste_event = _events.Paste(fake_path_text)
             await inp._on_paste(paste_event)
