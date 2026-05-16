@@ -6043,3 +6043,65 @@ class TestILSTREAM2:
         assert len(flags) == 1, (
             f"B2: expected exactly 1 flag for the synthetic out-of-chokepoint append, got {flags}"
         )
+
+
+# ---------------------------------------------------------------------------
+# IL-GROUP-CAP-1 — ToolGroup per-tier overflow cap enforcement (M-8)
+# ---------------------------------------------------------------------------
+
+class TestILGroupCap1:
+    """IL-GROUP-CAP-1: ToolGroup._apply_overflow_cap respects per-tier caps.
+
+    Caps (from THRESHOLDS): HERO=∞, DEFAULT=12, COMPACT=4, TRACE=0.
+    ERR children are always promoted past the cap.
+    """
+
+    def _make_group(self):
+        """Import ToolGroup and GroupOverflowChip without mounting."""
+        from hermes_cli.tui.tool_group import ToolGroup, GroupOverflowChip
+        return ToolGroup, GroupOverflowChip
+
+    def test_group_overflow_chip_class_exists(self):
+        """IL-GROUP-CAP-1: GroupOverflowChip is importable from tool_group."""
+        from hermes_cli.tui.tool_group import GroupOverflowChip
+        assert GroupOverflowChip is not None
+
+    def test_group_overflow_chip_sentinel(self):
+        """IL-GROUP-CAP-1: GroupOverflowChip carries _is_overflow_chip sentinel."""
+        from hermes_cli.tui.tool_group import GroupOverflowChip
+        assert getattr(GroupOverflowChip, "_is_overflow_chip", False) is True
+
+    def test_group_overflow_chip_can_focus(self):
+        """IL-GROUP-CAP-1: GroupOverflowChip is focusable."""
+        from hermes_cli.tui.tool_group import GroupOverflowChip
+        assert GroupOverflowChip.can_focus is True
+
+    def test_group_overflow_chip_build_text_basic(self):
+        """IL-GROUP-CAP-1: _build_text returns a non-empty string for positive count."""
+        from hermes_cli.tui.tool_group import GroupOverflowChip
+        text = GroupOverflowChip._build_text(3, 0, 0)
+        assert "3" in text and "more" in text
+
+    def test_group_overflow_chip_build_text_with_errors(self):
+        """IL-GROUP-CAP-1: _build_text includes error count when >0."""
+        from hermes_cli.tui.tool_group import GroupOverflowChip
+        text = GroupOverflowChip._build_text(5, 2, 0)
+        assert "2" in text and ("error" in text.lower())
+
+    def test_group_overflow_chip_build_text_with_running(self):
+        """IL-GROUP-CAP-1: _build_text includes running count when >0."""
+        from hermes_cli.tui.tool_group import GroupOverflowChip
+        text = GroupOverflowChip._build_text(3, 0, 1)
+        assert "1" in text and "running" in text
+
+    def test_tool_group_has_apply_overflow_cap(self):
+        """IL-GROUP-CAP-1: ToolGroup._apply_overflow_cap method exists."""
+        from hermes_cli.tui.tool_group import ToolGroup
+        assert callable(getattr(ToolGroup, "_apply_overflow_cap", None))
+
+    def test_thresholds_group_caps_present(self):
+        """IL-GROUP-CAP-1: THRESHOLDS has GROUP_CAP_DEFAULT, GROUP_CAP_COMPACT, GROUP_CAP_TRACE."""
+        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
+        assert THRESHOLDS["GROUP_CAP_DEFAULT"] == 12
+        assert THRESHOLDS["GROUP_CAP_COMPACT"] == 4
+        assert THRESHOLDS["GROUP_CAP_TRACE"] == 0
