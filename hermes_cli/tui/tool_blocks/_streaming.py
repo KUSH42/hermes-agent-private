@@ -28,7 +28,7 @@ from hermes_cli.tui.body_renderers import RendererKind, RENDERER_KIND_CYCLE
 from hermes_cli.tui.widgets import CopyableRichLog, HintBar, KindOverrideChanged
 from hermes_cli.tui.ansi import strip_ansi as _strip_ansi
 from hermes_cli.tui.stall_level import (  # noqa: F401
-    StallLevel, STALL_SOFT_THRESHOLD_S, _stall_level_for,
+    StallLevel, STALL_SOFT_THRESHOLD_S, MOTION_FREEZE_THRESHOLD_S, _stall_level_for,
     MotionState, compute_motion_state,
 )
 
@@ -1057,7 +1057,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             and not self._is_unmounted  # PERF-4: mirror guard used in _update_microcopy
             and self._bytes_received == 0
             and self._last_line_time > 0.0  # set in on_mount (:210); 0.0 before mount
-            and time.monotonic() - self._last_line_time > STALL_SOFT_THRESHOLD_S  # unified threshold from stall_level.py
+            and time.monotonic() - self._last_line_time > MOTION_FREEZE_THRESHOLD_S  # H-3: 1.5s per concept §455
         )
 
     # ------------------------------------------------------------------

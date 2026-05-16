@@ -1063,6 +1063,11 @@ class ToolRenderingService(AppService):
 
         terminal_state = ToolCallState.ERROR if is_error else ToolCallState.DONE
 
+        # H-2: enter COMPLETING before classifier/body close so KIND resolution
+        # is gated by PHASE per concept §"Coupling table"; _TERMINAL_STATES
+        # excludes COMPLETING so _set_view_state won't guard against this write.
+        self._set_view_state(view, ToolCallState.COMPLETING)
+
         if diff_lines is not None:
             self.close_streaming_tool_block_with_diff(
                 tool_call_id, dur_str, is_error, diff_lines, header_stats, summary=summary

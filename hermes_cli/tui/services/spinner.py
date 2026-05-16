@@ -90,7 +90,8 @@ class SpinnerService(AppService):
                         app._theme_manager.css_variables
                         if app._theme_manager else {}
                     )
-                    _shimmer_dim = _cvars.get("spinner-shimmer-dim", "#555555")
+                    _shimmer_dim = _cvars.get("shimmer-dim",
+                                              _cvars.get("spinner-shimmer-dim", "#555555"))
                     _shimmer_peak = _cvars.get("spinner-shimmer-peak", "#d8d8d8")
                     shimmer = shimmer_text(
                         padded,

@@ -571,12 +571,13 @@ class ThemeManager:
         for p in paths:
             # SKN5-13: snapshot state before loading so we can rollback on
             # validator failure mid-overrides without partial state leaking.
-            _snap_css = dict(self._css_vars)
             with self._component_vars_lock:
+                _snap_css = dict(self._css_vars)
                 _snap_comp = dict(self._component_vars)
-            _snap_source = self._source_path
-            _snap_mtime = self._source_mtime_ns
-            _snap_digest = self._source_digest
+            with self._source_lock:
+                _snap_source = self._source_path
+                _snap_mtime = self._source_mtime_ns
+                _snap_digest = self._source_digest
             try:
                 self._load_path(p)
                 log(f"[THEME] loaded {p}")
@@ -612,23 +613,19 @@ class ThemeManager:
             except (SkinError, SkinValidationError, OSError) as exc:  # il-ex-1-exempt: swallow
                 log.warning(f"[THEME] SKIN_LOAD_FAILED: {p}: {exc}")
                 print(f"SKIN_LOAD_FAILED: {p}: {exc}", file=sys.stderr)
-                # SKN5-13: rollback to pre-load state
-                self._css_vars = _snap_css
+                # SKN5-13: rollback to pre-load state (H-2: both locks)
                 with self._component_vars_lock:
+                    self._css_vars = _snap_css
                     self._component_vars = _snap_comp
-                self._source_path = _snap_source
-                self._source_mtime_ns = _snap_mtime
-                self._source_digest = _snap_digest
+                self._swap_source(_snap_source, _snap_mtime, _snap_digest)
             except Exception as exc:
                 _log.warning("[THEME] unexpected error loading %s", p, exc_info=True)
                 print(f"SKIN_LOAD_FAILED: {p}: {exc}", file=sys.stderr)
-                # SKN5-13: rollback to pre-load state
-                self._css_vars = _snap_css
+                # SKN5-13: rollback to pre-load state (H-2: both locks)
                 with self._component_vars_lock:
+                    self._css_vars = _snap_css
                     self._component_vars = _snap_comp
-                self._source_path = _snap_source
-                self._source_mtime_ns = _snap_mtime
-                self._source_digest = _snap_digest
+                self._swap_source(_snap_source, _snap_mtime, _snap_digest)
         return False
 
     def load_with_fallback(
@@ -655,9 +652,9 @@ class ThemeManager:
                 print(f"SKIN_LOAD_FAILED: {exc}", file=sys.stderr)
 
         # Reset partial state before falling through
-        # SKN5-6: wrap full-dict replacements with _component_vars_lock
-        self._css_vars = {}
+        # H-4: both dict writes inside one lock block
         with self._component_vars_lock:
+            self._css_vars = {}
             self._component_vars = _defaults_as_strs()
 
         if bundled_default is not None and bundled_default.exists():
@@ -667,8 +664,9 @@ class ThemeManager:
             except Exception as exc:
                 _log.warning("[THEME] SKIN_DEFAULT_FAILED", exc_info=True)
                 print(f"SKIN_DEFAULT_FAILED: {exc}", file=sys.stderr)
-                self._css_vars = {}
-                with self._component_vars_lock:  # SKN5-6
+                # H-4: both dict writes inside one lock block
+                with self._component_vars_lock:
+                    self._css_vars = {}
                     self._component_vars = _defaults_as_strs()
 
         # Emergency: bypass YAML entirely; merge skin_overrides onto defaults
@@ -715,11 +713,12 @@ class ThemeManager:
             source="<dict>",
             warn_missing=False,
         )
-        self._css_vars = {str(k): str(v) for k, v in d.items()}
         updated = _defaults_as_strs()
         if isinstance(raw_component, dict):
             updated.update({str(k): str(v) for k, v in raw_component.items()})
-        with self._component_vars_lock:  # SKN5-6
+        # H-4: both dict writes inside one lock block
+        with self._component_vars_lock:
+            self._css_vars = {str(k): str(v) for k, v in d.items()}
             self._component_vars = updated
         self._swap_source(None)  # dict loads cannot hot-reload
 
@@ -761,8 +760,9 @@ class ThemeManager:
             )
             updated_component = _defaults_as_strs()
             updated_component.update(payload.component_vars)
-            self._css_vars = dict(payload.css_vars)
-            with self._component_vars_lock:  # SKN5-6
+            # H-4: both dict writes inside one lock block
+            with self._component_vars_lock:
+                self._css_vars = dict(payload.css_vars)
                 self._component_vars = updated_component
             self._swap_source(skin_path)
         else:
@@ -822,23 +822,37 @@ class ThemeManager:
     # ------------------------------------------------------------------
 
     def _is_changed(self, path: Path) -> bool:
-        """Return True if path has changed since last check; update internal state.
+        """Return True if path changed since last check; update fingerprints atomically.
 
+        Both reads and writes of (_source_mtime_ns, _source_digest) happen under
+        _source_lock so the watcher thread and the event-loop thread (via
+        _swap_source / _load_path) cannot interleave torn updates (S-6).
         Uses nanosecond mtime for precision; falls back to sha256 when mtime
-        matches (same-tick writes on slow filesystems).  Not thread-safe on its
-        own — callers own synchronisation (only one caller path active at a time:
-        either check_for_changes() OR _watch_loop()).
+        matches (same-tick writes on slow filesystems).
         """
         stat = path.stat()
-        if stat.st_mtime_ns > self._source_mtime_ns:
-            self._source_mtime_ns = stat.st_mtime_ns
-            self._source_digest = hashlib.sha256(path.read_bytes()).digest()
-            return True
-        if stat.st_mtime_ns == self._source_mtime_ns:
-            digest = hashlib.sha256(path.read_bytes()).digest()
-            if digest != self._source_digest:
-                self._source_digest = digest
-                return True
+        new_mtime = stat.st_mtime_ns
+        # Read snapshot under lock before any blocking I/O.
+        with self._source_lock:
+            cur_mtime = self._source_mtime_ns
+            cur_digest = self._source_digest
+        if new_mtime > cur_mtime:
+            new_digest = hashlib.sha256(path.read_bytes()).digest()
+            with self._source_lock:
+                # Re-check: _swap_source may have raced us between stat and here.
+                if new_mtime > self._source_mtime_ns:
+                    self._source_mtime_ns = new_mtime
+                    self._source_digest = new_digest
+                    return True
+                return False
+        if new_mtime == cur_mtime:
+            new_digest = hashlib.sha256(path.read_bytes()).digest()
+            with self._source_lock:
+                if (self._source_mtime_ns == new_mtime
+                        and new_digest != self._source_digest):
+                    self._source_digest = new_digest
+                    return True
+                return False
         return False
 
     def check_for_changes(self) -> bool:
@@ -859,7 +873,8 @@ class ThemeManager:
         # does not permanently silence itself until its mtime changes again.
         try:
             self._load_path(self._source_path)
-            self._source_mtime_ns = stat.st_mtime_ns   # stored only on success
+            with self._source_lock:  # L-8/S-6: SKN2-16 stamp must be atomic
+                self._source_mtime_ns = stat.st_mtime_ns   # stored only on success
             log(f"[THEME] hot-reload triggered: {self._source_path}")
             self.apply()
             from hermes_cli.tui.services.theme import refresh_skin_consumers
@@ -917,8 +932,9 @@ class ThemeManager:
             return
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)
-        self._css_vars = css_vars
-        with self._component_vars_lock:  # SKN5-6
+        # H-4: both dict writes inside one lock block
+        with self._component_vars_lock:
+            self._css_vars = css_vars
             self._component_vars = updated_component
         log(f"[THEME] hot-reload triggered: {path}")
         # SKN5-16: apply() now calls refresh_skin_consumers() internally (SKN5-2);
@@ -996,16 +1012,16 @@ class ThemeManager:
         )
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)
-        self._css_vars = css_vars
-        with self._component_vars_lock:  # SKN5-6
+        # H-4: both dict writes inside one lock block
+        with self._component_vars_lock:
+            self._css_vars = css_vars
             self._component_vars = updated_component
-        self._swap_source(path)
-        # SKN3-3: _swap_source zeroes _source_mtime_ns and _source_digest; write
-        # them back from the post-load stat so the watcher's next tick sees an
-        # unchanged fingerprint and skips a redundant reload + refresh_css.
+        # L-7/SKN3-3: compute mtime+digest first, then call _swap_source once with
+        # all three args so the watcher never observes the (path, 0, b"") window.
         try:
-            import hashlib as _hashlib
-            self._source_mtime_ns = path.stat().st_mtime_ns
-            self._source_digest = _hashlib.sha256(raw_bytes).digest() if raw_bytes else b""
-        except OSError:  # il-ex-1-exempt: stat race — leave at 0, watcher will retry
-            self._source_mtime_ns = 0
+            _mtime_ns = path.stat().st_mtime_ns
+            _digest = hashlib.sha256(raw_bytes).digest() if raw_bytes else b""
+        except OSError:  # il-ex-1-exempt: stat race during load — leave fingerprints at 0
+            _mtime_ns = 0
+            _digest = b""
+        self._swap_source(path, _mtime_ns, _digest)
