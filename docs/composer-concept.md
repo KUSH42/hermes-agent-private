@@ -102,7 +102,7 @@ NORMAL · SLASH · OVERLAY                  (slash-command picker open)
 ┌─────────────────────────────────────────────────────────────┐
 │ ⊞ /cl_                                                      │
 └─────────────────────────────────────────────────────────────┘
-  @file  ·  Tab accept  ·  Enter accept  ·  Esc cancel            ← legend (LEGEND_ENTRIES["completion"] byte-exact; `=` notation replaced by space per _build_markup format)
+  @file  ·  Tab accept  ·  Enter accept  ·  Esc cancel  ·  Ctrl+U clear line  ·  Ctrl+K cut to end            ← legend (LEGEND_ENTRIES["completion"] byte-exact; `=` notation replaced by space per _build_markup format)
 
 BASH · NATURAL · NONE                     (shell passthrough)
 ┌─────────────────────────────────────────────────────────────┐

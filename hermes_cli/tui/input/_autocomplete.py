@@ -135,7 +135,7 @@ class _AutocompleteMixin:
                 self._last_slash_hint_fragment = fragment  # type: ignore[attr-defined]
                 self._last_slash_hint_time = now  # type: ignore[attr-defined]
                 # CMP-7: stash (hint, duration) and fire after 0.5s debounce
-                self._dym_hint_pending: tuple[str, float] = (hint, duration)  # type: ignore[attr-defined]
+                self._dym_hint_pending = (hint, duration)  # type: ignore[attr-defined]
                 # Cancel any previous pending timer
                 _prev_timer = getattr(self, "_dym_timer", None)
                 if _prev_timer is not None:
