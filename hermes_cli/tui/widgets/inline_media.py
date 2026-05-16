@@ -602,10 +602,18 @@ class AttachmentBar(Widget):
         if self._direction == "inbound":
             raise ValueError("remove_image is not supported for inbound direction")
         from hermes_cli.tui.widgets.status_bar import AttachmentChip
+        key = self._dedupe_key(str(path))
         for chip in list(self.query(AttachmentChip)):
             if chip._path == path:
                 chip.remove()
                 break
+        # H-2: keep dicts in lockstep with the DOM; pop unconditionally — missing key is benign
+        self._chips_by_key.pop(key, None)
+        if key in self._chip_order:
+            self._chip_order.remove(key)
+        str_path = str(path)
+        if str_path in self._paths:
+            self._paths.remove(str_path)
         self._recompute_visibility()
 
     def clear(self) -> None:

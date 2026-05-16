@@ -260,6 +260,8 @@ class InlineMediaWidget(Widget):
             _log.debug("MediaWidget._update failed", exc_info=True)
 
     def _on_end(self) -> None:
+        if self.state != "playing":
+            return
         self.state = "stopped"
         app = self.app
         if hasattr(app, "_dec_active_media"):
@@ -274,6 +276,13 @@ class InlineMediaWidget(Widget):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
+        if self.state == "playing":
+            app = self.app
+            if hasattr(app, "_dec_active_media"):
+                app._dec_active_media()
+            else:
+                app._active_media_count = max(0, getattr(app, "_active_media_count", 0) - 1)  # type: ignore[attr-defined]
+            self.state = "stopped"
         if self._poller:
             self._poller.stop()
         if self._ctrl:

@@ -209,12 +209,17 @@ _AnimSurface {
         self._init_engine()
 
     def _init_engine(self) -> None:
+        from hermes_cli.tui.drawbraille_overlay import _ENGINES
+        cls = _ENGINES.get(self._engine_key)
+        if cls is None:
+            logger.debug("ThinkingWidget: engine %r not in _ENGINES", self._engine_key)
+            cls = _ENGINES.get("dna")
+        if cls is None:
+            logger.warning("ThinkingWidget: dna engine not found; clearing surface")
+            self._engine = None
+            self._frame_lines = []
+            return
         try:
-            from hermes_cli.tui.drawbraille_overlay import _ENGINES
-            cls = _ENGINES.get(self._engine_key)
-            if cls is None:
-                logger.debug("ThinkingWidget: engine %r not in _ENGINES", self._engine_key)
-                cls = _ENGINES["dna"]
             self._engine = cls()
             if hasattr(self._engine, "on_mount"):
                 # Provide a minimal shim with .app
@@ -223,8 +228,18 @@ _AnimSurface {
                         self.app = widget.app
                 self._engine.on_mount(_Shim(self))
         except Exception:
-            logger.debug("ThinkingWidget: engine init failed", exc_info=True)
-            self._engine = None
+            logger.warning("ThinkingWidget: engine init failed for %r, falling back to dna", self._engine_key, exc_info=True)
+            fallback = _ENGINES.get("dna")
+            if fallback is not None and fallback is not cls:
+                try:
+                    self._engine = fallback()
+                except Exception:
+                    logger.exception("ThinkingWidget: fallback engine 'dna' also failed")
+                    self._engine = None
+                    self._frame_lines = []
+            else:
+                self._engine = None
+                self._frame_lines = []
 
     def _build_params(self, dt: float) -> "AnimParams | None":
         from hermes_cli.tui.anim_engines import AnimParams

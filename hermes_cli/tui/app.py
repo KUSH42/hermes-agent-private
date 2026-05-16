@@ -1634,7 +1634,7 @@ class HermesApp(App):
             widget = InlineMediaWidget(url=url, kind=kind)
             output.mount(widget, before=output.query_one(_TW))
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; ThinkingWidget may not be mounted yet
-            pass
+            _log.debug("_mount_inline_media_widget: ThinkingWidget anchor not yet mounted; skipping mount of %s", kind)
         except Exception:  # il-ex-1-exempt: non-critical media mount; failure is safe to ignore
             _log.warning("_mount_inline_media_widget failed", exc_info=True)
 

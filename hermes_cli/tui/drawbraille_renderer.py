@@ -85,6 +85,16 @@ class DrawbrailleRenderer:
         self._fade_state = "stable"
         self._fade_alpha = 1.0
 
+    def _apply_alpha(self, hex_color: str, alpha: float, fade_in: bool) -> str:
+        """Dim hex_color by alpha scalar; lerp from black when fade_in=True."""
+        if fade_in:
+            return lerp_color("#000000", hex_color, alpha)
+        if alpha >= 1.0:
+            return hex_color
+        r, g, b = _hex_to_rgb(hex_color)
+        # LNK-1: round() to avoid off-by-1 chroma truncation in multi-step fades
+        return "#{:02x}{:02x}{:02x}".format(round(r * alpha), round(g * alpha), round(b * alpha))
+
     # ── frame rendering ────────────────────────────────────────────────────
 
     def render_frame(
@@ -102,51 +112,38 @@ class DrawbrailleRenderer:
         The caller must call cancel_fade_out() before this method if _waiting=True
         to prevent the None-return hide signal.
         """
-        render_color = self._resolved_color
+        # Extract alpha scalar and fade_in flag; applied uniformly to all color branches.
+        alpha = 1.0
+        fade_in_active = False
 
         if self._fade_state == "out" and cfg is not None:
             self._fade_step -= 1
             if self._fade_step <= 0:
                 # Signal to caller: time to _do_hide()
                 return None
-            self._fade_alpha = self._fade_step / max(cfg.fade_out_frames, 1)
-            # Apply dim to the pre-resolved color via _hex_to_rgb scalar multiply
-            r, g, b = _hex_to_rgb(self._resolved_color)
-            a = self._fade_alpha
-            # LNK-1: round() instead of int() to avoid off-by-1 chroma truncation
-            # during multi-step fade (e.g. int(0.996 * 255) = 253 not 254).
-            render_color = "#{:02x}{:02x}{:02x}".format(
-                round(r * a), round(g * a), round(b * a)
-            )
+            alpha = self._fade_step / max(cfg.fade_out_frames, 1)
+            self._fade_alpha = alpha
         elif self._fade_state == "in" and self._fade_step > 0:
             fade_in_frames = cfg.fade_in_frames if cfg is not None else 3
             alpha = 1.0 - self._fade_step / max(fade_in_frames, 1)
-            render_color = lerp_color("#000000", self._resolved_color, alpha)
+            fade_in_active = True
             self._fade_step -= 1
             if self._fade_step <= 0:
                 self._fade_state = "stable"
         elif visibility_state == "ambient" and cfg is not None:
-            # Phase D: ambient color-channel dimming (dim pre-resolved color)
-            r, g, b = _hex_to_rgb(self._resolved_color)
-            a = cfg.ambient_alpha
-            # LNK-1: round() to avoid chroma drift in multi-step fades
-            render_color = "#{:02x}{:02x}{:02x}".format(
-                round(r * a), round(g * a), round(b * a)
-            )
+            alpha = cfg.ambient_alpha
             self._fade_state = "stable"
         else:
             self._fade_state = "stable"
-            render_color = self._resolved_color
 
-        # Hue-shift delta applied to single/gradient modes when enabled.
-        # Fade-out already baked into render_color; rotation preserves the dim.
-        hue_delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0
-
+        # Hue-shift applied AFTER alpha; rotation preserves the dim because
+        # _hue_rotate rotates in HSV without changing value when V is already scaled.
         if self._resolved_multi_colors:
-            return self._render_multi_color(frame_str, t, hue_shift_speed)
+            return self._render_multi_color(frame_str, t, hue_shift_speed, alpha, fade_in_active)
         elif gradient:
-            color_a = self._resolved_color
-            color_b = self._resolved_color_b
+            hue_delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0
+            color_a = self._apply_alpha(self._resolved_color, alpha, fade_in_active)
+            color_b = self._apply_alpha(self._resolved_color_b, alpha, fade_in_active)
             if hue_delta:
                 color_a = _hue_rotate(color_a, hue_delta)
                 color_b = _hue_rotate(color_b, hue_delta)
@@ -161,12 +158,15 @@ class DrawbrailleRenderer:
                 pieces.append((row + "\n", Style(color=hex_c)))
             return Text.assemble(*pieces)
         else:
+            hue_delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0
+            render_color = self._apply_alpha(self._resolved_color, alpha, fade_in_active)
+            # LNK-1: round() in _apply_alpha avoids off-by-1 chroma truncation
             if hue_delta:
                 render_color = _hue_rotate(render_color, hue_delta)
             style = Style(color=render_color)
             return Text(frame_str, style=style)
 
-    def _render_multi_color(self, frame_str: str, t: float, hue_shift_speed: float) -> Text:
+    def _render_multi_color(self, frame_str: str, t: float, hue_shift_speed: float, alpha: float = 1.0, fade_in: bool = False) -> Text:
         """Per-character N-stop gradient with time-based hue-shift drift.
 
         Each character's column position maps to a position on the gradient.
@@ -181,6 +181,10 @@ class DrawbrailleRenderer:
         stop_rgbs = self._resolved_multi_color_rgbs
         if stop_rgbs is None:
             stop_rgbs = [_rgb_cached(c) for c in colors]
+
+        # Apply alpha dim to every stop before rendering.
+        if fade_in or alpha < 1.0:
+            stop_rgbs = [tuple(round(ch * alpha) for ch in rgb) for rgb in stop_rgbs]
 
         rows = frame_str.split("\n")
         pieces: list[tuple[str, Style]] = []
@@ -203,7 +207,7 @@ class DrawbrailleRenderer:
                     pos = 2.0 - pos
 
                 if n_stops == 1:
-                    hex_c = colors[0]
+                    hex_c = "#{:02x}{:02x}{:02x}".format(*stop_rgbs[0])
                 else:
                     segment = pos * (n_stops - 1)
                     seg_idx = min(int(segment), n_stops - 2)

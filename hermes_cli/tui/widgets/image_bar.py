@@ -124,15 +124,24 @@ class ImageBar(AttachmentBar):
         return self._static_content
 
     def update_images(self, images: list) -> None:
-        """Diff-mount AttachmentChips for each path; remove stale chips."""
+        """Diff-mount AttachmentChips and keep tracking dicts in sync."""
         current = {chip._path: chip for chip in self.query(AttachmentChip)}
         desired = list(images)
         desired_set = set(desired)
 
+        # Remove stale chips and drop their dict entries.
         for path, chip in current.items():
             if path not in desired_set:
                 chip.remove()
+                key = self._dedupe_key(str(path))
+                self._chips_by_key.pop(key, None)
+                if key in self._chip_order:
+                    self._chip_order.remove(key)
+                sp = str(path)
+                if sp in self._paths:
+                    self._paths.remove(sp)
 
+        # Add / reorder.
         for i, path in enumerate(desired):
             if path in current:
                 current[path]._index = i
@@ -144,6 +153,14 @@ class ImageBar(AttachmentBar):
                 self.mount(chip, before=anchor)
             else:
                 self.mount(chip)
+            key = self._dedupe_key(str(path))
+            self._chips_by_key[key] = chip
+            if key not in self._chip_order:
+                self._chip_order.append(key)
+            sp = str(path)
+            if sp not in self._paths:
+                self._paths.append(sp)
+
         # Dual-call: private toggles CSS; public writes app.status_attachment_count_hidden.
         self._recompute_visibility()
         self.recompute_visibility()

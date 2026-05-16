@@ -95,6 +95,17 @@ class ReasoningPanel(Widget):
             engine._pygments_theme = engine._skin_vars.get("preview-syntax-theme", "monokai")
             self._reasoning_engine = engine
 
+    def on_unmount(self) -> None:
+        engine = self._reasoning_engine
+        if engine is not None:
+            teardown = getattr(engine, "teardown", None)
+            if callable(teardown):
+                try:
+                    teardown()
+                except Exception:
+                    _log.debug("ReasoningFlowEngine.teardown failed", exc_info=True)
+            self._reasoning_engine = None
+
     def compose(self) -> ComposeResult:
         yield self._collapsed_stub
         yield self._reasoning_log
