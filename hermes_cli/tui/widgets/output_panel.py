@@ -163,6 +163,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         target_id = self._abandoned_block_ids[0]
         try:
             target = self.query_one(f"#{target_id}")
+            self.scroll_state = ScrollState.JUMPED
+            self._last_scroll_origin = "jump_to_abandoned"
             self.screen.scroll_to_widget(target, animate=True)
         except Exception:  # il-ex-1-exempt: widget may have been evicted; no-op is correct
             _log.debug("action_jump_to_abandoned: widget #%s not found (evicted?)", target_id)

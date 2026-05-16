@@ -13,13 +13,16 @@ LiveLineWidget        (always present)
 ThinkingWidget        (display:none by default; activated during streaming)
 ```
 
-**All dynamic content mounts use `before=output.query_one(ThinkingWidget)` as anchor:**
+**All dynamic content mounts use `output._live_anchor()` as the canonical anchor:**
+
+`_live_anchor()` returns the first present of (LiveLineWidget, ThinkingWidget), or None if neither is composed.
+If the anchor is None the mount is skipped (logged at DEBUG).
 
 | Widget | Call | Mount target |
 |---|---|---|
 | MessagePanel | `output.new_message()` | `output.mount(mp, before=output.query_one(ThinkingWidget))` |
 | UserEchoPanel | `app.echo_user_message()` | `output.mount(uep, before=output.query_one(ThinkingWidget))` |
-| InlineMediaWidget | `app._mount_inline_media_widget()` | `output.mount(widget, before=output.query_one(ThinkingWidget))` |
+| InlineMediaWidget | `app._mount_inline_media_widget()` | `anchor = output._live_anchor(); output.mount(widget, before=anchor)` |
 
 **Why this works across turns:** When turn N+1 starts, new content is inserted at `before=ThinkingWidget`. Turn N's ToolBlocks/STBs (already mounted before ThinkingWidget) stay correctly ordered *between* turn N's MessagePanel and turn N+1's UserEchoPanel. No orphaning.
 

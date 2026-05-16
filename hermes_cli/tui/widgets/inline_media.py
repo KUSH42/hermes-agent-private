@@ -211,6 +211,13 @@ class InlineImage(Widget):
             get_inline_images_mode,
         )
         if new_image is None or get_inline_images_mode() == "off":
+            if self._image_id is not None:
+                try:
+                    from hermes_cli.tui.kitty_graphics import _get_renderer
+                    self._emit_raw(_get_renderer().delete_sequence(self._image_id))
+                except Exception:
+                    _log.debug("InlineImage delete on watch_image(None) failed", exc_info=True)
+                self._image_id = None
             self._tgp_seq = ""
             self._tgp_transmitted = False
             self._tgp_placeholder_strips = []
@@ -224,6 +231,13 @@ class InlineImage(Widget):
             self._src_path = str(new_image)
         img = _load_image(new_image)
         if img is None:
+            if self._image_id is not None:
+                try:
+                    from hermes_cli.tui.kitty_graphics import _get_renderer
+                    self._emit_raw(_get_renderer().delete_sequence(self._image_id))
+                except Exception:
+                    _log.debug("InlineImage delete on watch_image(None) failed", exc_info=True)
+                self._image_id = None
             self._tgp_seq = ""
             self._tgp_transmitted = False
             self._tgp_placeholder_strips = []
@@ -270,7 +284,7 @@ class InlineImage(Widget):
         try:
             result = self._encode_tgp_placeholder(img)
         except Exception:
-            _log.debug("InlineMedia image load failed", exc_info=True)
+            _log.debug("InlineImage._prepare_tgp_async encode failed", exc_info=True)
             return
         if self.is_mounted:
             from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid widgets→services circ
@@ -359,7 +373,7 @@ class InlineImage(Widget):
             sys.stdout.write(seq)
             sys.stdout.flush()
         except Exception:
-            _log.debug("InlineMedia video load failed", exc_info=True)
+            _log.debug("InlineImage._emit_raw stdout write failed", exc_info=True)
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:

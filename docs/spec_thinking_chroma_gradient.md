@@ -48,8 +48,6 @@ row position `y / max(1, total_rows - 1)`, using `_lerp_hex()` (see
 TW-CHROMA-5).  Total rows = `self.size.height`.  Row 0 = chroma-a, last row
 = chroma-b.
 
-The `dim` prefix is intentional (braille is detail, not headline) — keep it.
-
 **TW-CHROMA-2 — New component CSS vars for gradient endpoints**
 
 Add three entries to `COMPONENT_VAR_DEFAULTS` in `theme_manager.py`:

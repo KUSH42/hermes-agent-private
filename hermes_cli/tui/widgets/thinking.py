@@ -314,8 +314,8 @@ _AnimSurface {
                     return Strip([Segment(" " * width, Style(bgcolor=self._background_hex))], width)  # no dim — would darken bg
                 return self._render_gradient_line(raw, y)
         except Exception:  # il-ex-1-exempt: swallow
-            # thinking content parse failed; widget shows empty content
-            pass
+            # frame_lines slice/render failed; fall back to blank row
+            _log.debug("_AnimSurface.render_line frame slice failed", exc_info=True)
         return Strip([Segment(" " * width, Style(bgcolor=self._background_hex))], width)
 
     def _render_gradient_line(self, raw: str, row: int) -> Strip:
@@ -994,6 +994,10 @@ _LabelLine   { height: 1;   width: 1fr; }
             if self._label_line is not None:
                 try:
                     from hermes_cli.stream_effects import make_stream_effect
+                    # event-loop-only invariant: timer is the sole reader of _effect.
+                    # Lock not taken here; tick_label reads from the same event-loop thread.
+                    assert threading.current_thread() is threading.main_thread(), \
+                        "_LabelLine._effect reassignment must happen on the event loop"
                     self._label_line._effect = make_stream_effect(
                         {"stream_effect": self._resolved_effect},
                         lock=self._label_line._lock,
@@ -1024,6 +1028,10 @@ _LabelLine   { height: 1;   width: 1fr; }
                 lw_effect = self._resolved_long_wait_effect
                 try:
                     from hermes_cli.stream_effects import make_stream_effect
+                    # event-loop-only invariant: timer is the sole reader of _effect.
+                    # Lock not taken here; tick_label reads from the same event-loop thread.
+                    assert threading.current_thread() is threading.main_thread(), \
+                        "_LabelLine._effect reassignment must happen on the event loop"
                     self._label_line._effect = make_stream_effect(
                         {"stream_effect": lw_effect},
                         lock=self._label_line._lock,

@@ -1628,15 +1628,12 @@ class HermesApp(App):
         cfg = _inline_media_config()
         if not cfg.enabled:
             return
-        try:
-            from hermes_cli.tui.widgets.thinking import ThinkingWidget as _TW
-            output = self.query_one(OutputPanel)
-            widget = InlineMediaWidget(url=url, kind=kind)
-            output.mount(widget, before=output.query_one(_TW))
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; ThinkingWidget may not be mounted yet
-            _log.debug("_mount_inline_media_widget: ThinkingWidget anchor not yet mounted; skipping mount of %s", kind)
-        except Exception:  # il-ex-1-exempt: non-critical media mount; failure is safe to ignore
-            _log.warning("_mount_inline_media_widget failed", exc_info=True)
+        output = self.query_one(OutputPanel)
+        anchor = output._live_anchor()
+        if anchor is None:
+            _log.debug("inline media mount: no live anchor available; skipping")
+            return
+        output.mount(InlineMediaWidget(url=url, kind=kind), before=anchor)
 
     # IO methods extracted → _app_io.py
 
