@@ -161,11 +161,14 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         yield Static("", id="sess-confirm")
         yield Static(_SESS_FOOTER_LEGEND, id="sess-footer")
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per open_sessions() / dismiss_overlay() cycle.
-        pass
+        # Intentionally bypass ModalOverlayMixin.on_mount; still walk past
+        # it via the MRO so future Widget.on_mount hooks are not dropped.
+        parent_on_mount = getattr(super(ModalOverlayMixin, self), "on_mount", None)
+        if callable(parent_on_mount):
+            parent_on_mount()
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
@@ -661,11 +664,14 @@ COMPACT      minimal view
         Binding("question_mark", "dismiss", "Close", priority=True, show=False),
     ]
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per show_overlay() / dismiss_overlay() cycle.
-        pass
+        # Intentionally bypass ModalOverlayMixin.on_mount; still walk past
+        # it via the MRO so future Widget.on_mount hooks are not dropped.
+        parent_on_mount = getattr(super(ModalOverlayMixin, self), "on_mount", None)
+        if callable(parent_on_mount):
+            parent_on_mount()
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:

@@ -20,6 +20,7 @@ from hermes_cli.tui.anim_engines import (
     ENGINE_META as _ENGINE_META,
     PHASE_CATEGORIES as _PHASE_CATEGORIES,
 )
+from hermes_cli.tui.anim_engines.registry import _NON_CAROUSEL_ENGINES
 from hermes_cli.tui.perf import measure
 
 if TYPE_CHECKING:
@@ -240,12 +241,11 @@ class AnimOrchestrator:
                     k for k in self._carousel_engines
                     if _ENGINE_META.get(k, {}).get("category") in allowed
                     and k != self._carousel_key
-                    and k != "sdf_morph"
                 ]
             else:
                 candidates = self._carousel_engines  # unknown phase: full fallback pool
         else:
-            candidates = [k for k in self._carousel_engines if k != self._carousel_key and k != "sdf_morph"]
+            candidates = [k for k in self._carousel_engines if k != self._carousel_key]
         return random.choice(candidates) if candidates else None
 
     def get_carousel_engine(self, cfg: "DrawbrailleOverlayCfg") -> AnimEngine:
@@ -361,7 +361,7 @@ class AnimOrchestrator:
         if cfg.carousel:
             self._carousel_engines = [
                 k for k in _ENGINES
-                if _ENGINE_META.get(k, {}).get("category") not in {"Premium"}
+                if k not in _NON_CAROUSEL_ENGINES
             ]
             if len(self._carousel_engines) < 2:
                 self._carousel_engines = []

@@ -155,7 +155,8 @@ class DrawbrailleRenderer:
             rgb_b = _rgb_cached(color_b)
             for i, row in enumerate(rows):
                 hex_c = lerp_color_rgb(rgb_a, rgb_b, i / n)
-                pieces.append((row + "\n", Style(color=hex_c)))
+                suffix = "\n" if i < n - 1 else ""
+                pieces.append((row + suffix, Style(color=hex_c)))
             return Text.assemble(*pieces)
         else:
             hue_delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0

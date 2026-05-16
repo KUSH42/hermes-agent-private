@@ -171,8 +171,18 @@ class ModalOverlayMixin:
 
         Default (ephemeral): calls self.remove(). on_unmount fires → stack pop + focus restore.
         Permanent widgets override: hide themselves, call app.pop_modal, restore focus directly.
+
+        Public dismiss API has three names by design:
+          - dismiss()         — Textual modal convention
+          - action_dismiss()  — binding-action convention
+          - dismiss_overlay() — concrete implementation
+        Each is tested independently; keep the chain even if it looks
+        redundant. See audit 2026-05-16 §L-3.
         """
+        from textual.css.query import NoMatches
         try:
             self.remove()  # type: ignore[attr-defined]
-        except Exception:
-            _log.debug("ModalOverlayMixin.dismiss_overlay: remove() failed", exc_info=True)
+        except (NoMatches, RuntimeError):
+            # Overlay already detached (idempotent dismiss) or modal stack
+            # mid-teardown; safe to skip the remove.
+            _log.debug("dismiss_overlay: remove on already-detached overlay", exc_info=True)

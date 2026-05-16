@@ -6,10 +6,16 @@ only the metadata and phase-routing tables that don't need engine classes.
 """
 from __future__ import annotations
 
-# SKN3-7: _RAW_ENGINE_META keeps all entries (incl. sdf_morph) for documentation
+# Engines excluded from the carousel by key (not by category).
+# _NON_CAROUSEL_ENGINES is the single source of truth for carousel exclusions;
+# anim_orchestrator.init_carousel uses this set instead of the old "Premium"
+# category check. SKN3-7: anim_orchestrator no longer needs `k != "sdf_morph"` guards.
+# il-a1: static constant; immutable after import
+_NON_CAROUSEL_ENGINES: frozenset[str] = frozenset({"sdf_morph"})
+
+# _RAW_ENGINE_META keeps all entries (incl. sdf_morph) for documentation
 # / metadata callers that need the full set.  ENGINE_META is the filtered view —
-# only keys present in ENGINES — so anim_orchestrator.pick_carousel_candidate
-# doesn't need the `k != "sdf_morph"` defensive guard.
+# only keys present in ENGINES.
 # Written once at module load; never mutated at runtime.
 # il-a1: static registry; immutable after import
 _RAW_ENGINE_META: dict[str, dict] = {
@@ -44,8 +50,8 @@ _RAW_ENGINE_META: dict[str, dict] = {
     "wave_function":     {"category": "Mathematical", "desc": "Quantum wave packets with interference"},
     "sierpinski":        {"category": "Mathematical", "desc": "IFS chaos game fractal — Sierpinski triangle with trail decay"},
     "plasma":            {"category": "Mathematical", "desc": "Demoscene plasma — sum of sine fields thresholded into braille"},
-    # Premium (sdf_morph handled via _get_sdf_engine)
-    "sdf_morph":         {"category": "Premium",      "desc": "Typographic SDF letter morphing ✦"},
+    # Non-carousel engine (handled via _get_sdf_engine; excluded by _NON_CAROUSEL_ENGINES)
+    "sdf_morph":         {"desc": "Typographic SDF letter morphing ✦"},
 }
 
 

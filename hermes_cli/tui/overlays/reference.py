@@ -76,13 +76,17 @@ class ReferenceModal(ModalOverlayMixin, Widget):
         Binding("escape", "dismiss", priority=True),
     ]
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Intentionally does NOT call ModalOverlayMixin.on_mount().
         # ReferenceModal is a permanent pre-mounted widget; modal registration
         # happens lazily in show_overlay(), not at DOM mount time.
         if self._modal_title and self.is_mounted:
             self.border_title = self._modal_title
+        # Intentionally bypass ModalOverlayMixin.on_mount; still walk past
+        # it via the MRO so future Widget.on_mount hooks are not dropped.
+        parent_on_mount = getattr(super(ModalOverlayMixin, self), "on_mount", None)
+        if callable(parent_on_mount):
+            parent_on_mount()
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:

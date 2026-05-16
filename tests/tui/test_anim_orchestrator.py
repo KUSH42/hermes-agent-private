@@ -360,13 +360,18 @@ def test_o21_engine_on_mount_called() -> None:
 
 # O-22: pick_carousel_candidate excludes "sdf_morph" from rotation
 def test_o22_carousel_excludes_sdf_morph() -> None:
+    # M-1/M-3: sdf_morph excluded at init_carousel time via _NON_CAROUSEL_ENGINES,
+    # not via a guard in pick_carousel_candidate.
     ov = _make_overlay()
     orch = AnimOrchestrator(ov)
     cfg = _make_cfg(carousel=True, phase_aware_carousel=False)
-    orch._carousel_engines = ["dna", "sdf_morph", "rotating"]
-    orch._carousel_key = "dna"
+    orch.init_carousel(cfg)
+    orch._carousel_key = orch._carousel_engines[0] if orch._carousel_engines else ""
 
-    # Run many times to ensure sdf_morph never selected
+    assert "sdf_morph" not in orch._carousel_engines, (
+        "init_carousel must exclude sdf_morph via _NON_CAROUSEL_ENGINES"
+    )
+    # Also verify picker never returns sdf_morph (belt + suspenders)
     results = set()
     for _ in range(20):
         r = orch.pick_carousel_candidate("thinking", cfg)

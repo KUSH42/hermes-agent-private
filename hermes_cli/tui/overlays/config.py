@@ -193,7 +193,6 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 yield Button("Cancel",  id="co-yolo-cancel",  variant="default", classes="co-btn")
             yield Static("[dim]Space · Esc close[/dim]", classes="co-footer")
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
         # push_modal / --modal are managed per show_overlay() / dismiss_overlay() cycle.
@@ -207,6 +206,11 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 ol.add_option(Option(f"  {label}", id=f"co-verbose-opt-{value}"))
         except NoMatches:  # il-ex-1-exempt: swallow
             pass  # widget not yet in DOM during deferred mount; options absent but non-fatal
+        # Intentionally bypass ModalOverlayMixin.on_mount; still walk past
+        # it via the MRO so future Widget.on_mount hooks are not dropped.
+        parent_on_mount = getattr(super(ModalOverlayMixin, self), "on_mount", None)
+        if callable(parent_on_mount):
+            parent_on_mount()
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
