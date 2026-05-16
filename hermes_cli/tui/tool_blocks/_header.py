@@ -91,13 +91,14 @@ def _remap_spans(seg: Text, strip_n: int) -> list:
 # C1: remediation hints for collapsed+error headers; keys are ErrorCategory .value strings
 _REMEDIATION_BY_CATEGORY: dict[str, str] = {
     "EACCES":  "→ Approve & retry",  # il-glyph-exempt: pre-DSR literal
-    "timeout": "→ Retry",  # il-glyph-exempt: pre-DSR literal
-    "EINVAL":  "→ Edit args",  # il-glyph-exempt: pre-DSR literal
-    "usage":   "→ Edit args",  # il-glyph-exempt: pre-DSR literal
-    "ENOENT":  "→ Edit path",  # il-glyph-exempt: pre-DSR literal
-    "ENOTDIR": "→ Edit path",  # il-glyph-exempt: pre-DSR literal
-    "signal":  "→ Resume",  # il-glyph-exempt: pre-DSR literal
-    # "error" (UNKNOWN), "ENETUNREACH", "runtime" — no hint
+    "TIMEOUT":     "→ Retry",  # il-glyph-exempt: pre-DSR literal
+    "EINVAL":      "→ Edit args",  # il-glyph-exempt: pre-DSR literal
+    "usage":       "→ Edit args",  # il-glyph-exempt: pre-DSR literal
+    "ENOENT":      "→ Edit path",  # il-glyph-exempt: pre-DSR literal
+    "ENOTDIR":     "→ Edit path",  # il-glyph-exempt: pre-DSR literal
+    "ENETUNREACH": "→ Retry",  # il-glyph-exempt: pre-DSR literal
+    "signal":      "→ Resume",  # il-glyph-exempt: pre-DSR literal
+    # "error" (UNKNOWN), "runtime" — no hint
 }
 
 

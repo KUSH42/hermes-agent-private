@@ -14,7 +14,7 @@ class ErrorCategory(str, Enum):
     SIGNAL      = "signal"
     USAGE       = "usage"
     RUNTIME     = "runtime"
-    TIMEOUT     = "timeout"
+    TIMEOUT     = "TIMEOUT"
     UNKNOWN     = "error"
 
 
