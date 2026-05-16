@@ -87,3 +87,15 @@ caveman/
 
 website/static/api/skills-index.json
 models-dev-upstream/
+
+# Triage 2026-05-16 — local noise
+nohup.out
+*.log
+*.gif
+*.mp3
+*.m4a
+/raw_takes/
+/tts/
+/rec/
+/.claude/
+test-write.md
