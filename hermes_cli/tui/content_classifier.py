@@ -50,11 +50,14 @@ _CLASSIFY_CACHE_MAXSIZE = 16
 
 
 def _cached_classify(output_raw: str, tool_name: str, arg_query: str | None) -> ClassificationResult:
+    global _classify_cache_hits, _classify_cache_misses
     _hash = hashlib.md5(output_raw.encode(), usedforsecurity=False).hexdigest()
     _key = (_hash, tool_name, arg_query)
     if _key in _classify_cache:
         _classify_cache.move_to_end(_key)  # STR3-4: LRU promotion on hit
+        _classify_cache_hits += 1
         return _classify_cache[_key]
+    _classify_cache_misses += 1
     result = _classify_uncached(output_raw, tool_name, arg_query)
     if len(_classify_cache) >= _CLASSIFY_CACHE_MAXSIZE:
         _classify_cache.popitem(last=False)  # evict least-recently-used
@@ -186,8 +189,30 @@ def classify_content(payload: object) -> ClassificationResult:
     return _cached_classify(output_raw[:_CLASSIFY_MAX_BYTES], tool_name, query)
 
 
-# Expose cache_clear for tests (mirrors lru_cache interface)
+# Expose cache_clear + cache_info for tests (mirrors lru_cache interface).
+# Manual LRU stays — _classify_cache keys on md5(output_raw) to keep up to 64 KiB
+# strings out of the dict; @lru_cache would key on the raw string and 64× memory.
+from functools import _CacheInfo  # type: ignore[attr-defined]
+_classify_cache_hits = 0
+_classify_cache_misses = 0
+
+
 def _cache_clear() -> None:
+    global _classify_cache_hits, _classify_cache_misses
     _classify_cache.clear()
+    _classify_cache_hits = 0
+    _classify_cache_misses = 0
+
+
+def _cache_info() -> _CacheInfo:
+    return _CacheInfo(
+        hits=_classify_cache_hits,
+        misses=_classify_cache_misses,
+        maxsize=_CLASSIFY_CACHE_MAXSIZE,
+        currsize=len(_classify_cache),
+    )
+
 
 classify_content.cache_clear = _cache_clear  # type: ignore[attr-defined]
+_cached_classify.cache_clear = _cache_clear  # type: ignore[attr-defined]
+_cached_classify.cache_info = _cache_info  # type: ignore[attr-defined]

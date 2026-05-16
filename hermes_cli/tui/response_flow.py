@@ -32,6 +32,7 @@ import re
 import threading
 import time as _time
 from collections import deque
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal, Optional
 
@@ -248,6 +249,7 @@ _EMOJI_MOD = r"[‍️]"
 _TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
 
 
+@lru_cache(maxsize=128)
 def _normalise_trailing_emoji(s: str) -> str:
     return _TRAILING_EMOJI_RE.sub("", s).rstrip()
 
@@ -946,33 +948,14 @@ class ResponseFlowEngine:
         self._section_rule_pending_blank = False
         self._injecting_section_blank = False
 
-    def _commit_to_log(self, rich_text: "Text", plain: str) -> None:
-        """R-B1 primary commit: write to prose log AND record in parallel tracking.
+    def _do_commit(self, rich_text: "Text", plain: str) -> None:
+        """Primary write path shared by _commit_to_log and SECT-2 blank injection.
 
-        Use for every primary prose-line commit (one per \\n-delimited chunk).
-        Increments _logical_index in lock-step with the write so late-arriving
-        callbacks can capture committed_idx = _logical_index - 1.
+        Splitting this out eliminates the self-recursion that _commit_to_log
+        previously used for SECT-2 blank injection. Callers that need to
+        bypass SECT-2 blank consumption call _do_commit directly; _commit_to_log
+        is the canonical entry point for ordinary prose commits.
         """
-        # SECT-2: consume pending blank flag set by a prior section-rule commit.
-        # STR-8: consume only if re-entrant _commit_to_log actually appended a line;
-        # dedup may eat the blank, so we must check len(_log_plains) before/after.
-        if (self._section_rule_pending_blank
-                and not self._injecting_section_blank
-                and plain.strip()
-                and self._logical_index > 0):
-            old_len = len(self._log_plains)
-            self._injecting_section_blank = True
-            try:
-                self._commit_to_log(Text(""), "")
-            finally:
-                self._injecting_section_blank = False
-            if len(self._log_plains) > old_len:
-                self._section_rule_pending_blank = False
-            # else: blank was deduped — keep flag armed for next real commit
-        elif self._section_rule_pending_blank and not plain.strip():
-            # source-supplied blank already satisfies separator; consume flag without injecting
-            self._section_rule_pending_blank = False
-
         # ISPD-1: trailing-emoji-tolerant dedup — fires only when at least one
         # side carries a trailing Unicode emoji grapheme or :shortcode: token.
         # STR-17: run both normalisers before comparison so mixed Unicode+shortcode
@@ -998,6 +981,30 @@ class ResponseFlowEngine:
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
             self._section_rule_pending_blank = True
+
+    def _commit_to_log(self, rich_text: "Text", plain: str) -> None:
+        """R-B1 primary commit: write to prose log AND record in parallel tracking.
+
+        Use for every primary prose-line commit (one per \\n-delimited chunk).
+        Increments _logical_index in lock-step with the write so late-arriving
+        callbacks can capture committed_idx = _logical_index - 1.
+        """
+        # SECT-2: consume pending blank flag set by a prior section-rule commit.
+        # STR-8: consume only if injected blank actually appended a line;
+        # dedup may eat the blank, so we must check len(_log_plains) before/after.
+        if (self._section_rule_pending_blank
+                and plain.strip()
+                and self._logical_index > 0):
+            old_len = len(self._log_plains)
+            self._do_commit(Text(""), "")
+            if len(self._log_plains) > old_len:
+                self._section_rule_pending_blank = False
+            # else: blank was deduped — keep flag armed for next real commit
+        elif self._section_rule_pending_blank and not plain.strip():
+            # source-supplied blank already satisfies separator; consume flag without injecting
+            self._section_rule_pending_blank = False
+
+        self._do_commit(rich_text, plain)
 
     def _commit_to_log_inline(
         self,
@@ -1868,19 +1875,14 @@ class ResponseFlowEngine:
         if cursor < len(plain):
             spans.append(TextSpan(text=rich_text[cursor:]))
 
-        # SECT-2: consume pending blank flag before committing this emoji line
-        # (mirrors the consume block in _commit_to_log, since the emoji path
-        # mutates _log_texts/_log_plains directly and bypasses _commit_to_log).
+        # SECT-2: consume pending blank flag before committing this emoji line.
+        # The emoji path mutates _log_texts/_log_plains directly and bypasses
+        # _commit_to_log, so we mirror its SECT-2 blank injection via _do_commit.
         if (self._section_rule_pending_blank
-                and not self._injecting_section_blank
                 and plain.strip()
                 and self._logical_index > 0):
             self._section_rule_pending_blank = False
-            self._injecting_section_blank = True
-            try:
-                self._commit_to_log(Text(""), "")
-            finally:
-                self._injecting_section_blank = False
+            self._do_commit(Text(""), "")
         elif self._section_rule_pending_blank and not plain.strip():
             self._section_rule_pending_blank = False
 
@@ -2046,9 +2048,11 @@ class ResponseFlowEngine:
         self._footnote_defs.clear()
         self._footnote_order.clear()
         self._footnote_def_open = None
-        # Mount SourcesBar if any citations were collected
+        # Mount SourcesBar if any citations were collected.
+        # Snapshot _dropped_citation_count here — the reset on the next line
+        # races with call_after_refresh otherwise.
         if self._cite_entries and self._citations_enabled:
-            self._mount_sources_bar()   # captures entries before clear below
+            self._mount_sources_bar(dropped=self._dropped_citation_count)
         self._cite_entries.clear()
         self._cite_order.clear()
         self._dropped_citation_count = 0
@@ -2073,13 +2077,16 @@ class ResponseFlowEngine:
         # the completed turn doesn't bleed into the next turn.
         self._block_buf.reset()
 
-    def _mount_sources_bar(self) -> None:
-        """Mount SourcesBar below the panel after the next refresh."""
+    def _mount_sources_bar(self, dropped: int) -> None:
+        """Mount SourcesBar below the panel after the next refresh.
+
+        ``dropped`` must be captured by the caller before any state reset.
+        Reading ``self._dropped_citation_count`` inside the deferred
+        ``_do_mount`` would race with flush()'s reset of that field to 0.
+        """
         from hermes_cli.tui.widgets import SourcesBar
         entries = [(n, *self._cite_entries[n]) for n in self._cite_order]
         panel = self._panel
-
-        dropped = self._dropped_citation_count
 
         def _do_mount() -> None:
             try:
