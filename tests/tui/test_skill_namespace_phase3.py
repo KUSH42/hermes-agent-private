@@ -147,7 +147,7 @@ class TestKnownSlashCleansed:
     def test_known_slash_matches_registry_snapshot(self):
         """KNOWN_SLASH_COMMANDS mirrors the non-gateway registry names plus /loop."""
         from hermes_cli.commands import COMMAND_REGISTRY
-        from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS
+        from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS
         expected = {"/loop"}
         for cmd in COMMAND_REGISTRY:
             if cmd.gateway_only:
@@ -162,7 +162,7 @@ class TestKnownSlashCleansed:
 
     def test_known_slash_known_skills_disjoint_after_normalization(self, _clean_known_skills):
         """refresh_known_skills(['review-pr','gif-search']) → no AssertionError."""
-        from hermes_cli.tui._app_constants import (
+        from hermes_cli.tui.app_constants import (
             refresh_known_skills, KNOWN_SKILLS, _KNOWN_SLASH_BARE,
         )
         refresh_known_skills(["review-pr", "gif-search"])
@@ -171,7 +171,7 @@ class TestKnownSlashCleansed:
     def test_refresh_assertion_fires_on_overlap(self, _clean_known_skills):
         """refresh_known_skills(['help']) → AssertionError (bare 'help' collides with /help)."""
         import pytest
-        from hermes_cli.tui._app_constants import refresh_known_skills
+        from hermes_cli.tui.app_constants import refresh_known_skills
         with pytest.raises(AssertionError, match="collides with built-in"):
             refresh_known_skills(["help"])
 
@@ -181,7 +181,7 @@ class TestKnownSlashCleansed:
     @_pytest.fixture(autouse=False)
     def _clean_known_skills(self):
         """Unconditionally clear KNOWN_SKILLS before and after each test."""
-        from hermes_cli.tui._app_constants import KNOWN_SKILLS
+        from hermes_cli.tui.app_constants import KNOWN_SKILLS
         KNOWN_SKILLS.clear()
         try:
             yield
@@ -230,7 +230,7 @@ class TestDocsSweep:
 
     def test_no_remaining_slash_skill_examples_in_skill_md(self):
         """No SKILL.md in the repo has /skill-name invocation examples (excl. built-ins)."""
-        from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS
+        from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS
 
         known_bare = {c.lstrip("/") for c in KNOWN_SLASH_COMMANDS} | {"skills"}
         repo = _repo_root()

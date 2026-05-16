@@ -386,18 +386,18 @@ def test_underscore_module_filenames_renamed():
     assert hasattr(au_mod, "_log_lag")
     assert hasattr(au_mod, "_CPYTHON_FAST_PATH")
 
-    # Old names still import (shims), but must re-export from canonical modules
+    # _ansi shim still present — re-exports from canonical ansi module
     import hermes_cli.tui._ansi as _ansi_mod
-    import hermes_cli.tui._app_constants as _ac_mod
-    import hermes_cli.tui._app_utils as _au_mod
     assert _ansi_mod.strip_ansi is ansi_mod.strip_ansi
-    assert _ac_mod.get_known_skills is ac_mod.get_known_skills
-    assert _au_mod._log_lag is au_mod._log_lag
 
-    # Shim files must contain the "Retire when" comment
-    for fname in ("_ansi.py", "_app_constants.py", "_app_utils.py"):
-        src = (TUI_ROOT / fname).read_text()
-        assert "Retire when" in src, f"{fname} shim missing 'Retire when' comment"
+    # _ansi.py shim must contain the "Retire when" comment
+    src = (TUI_ROOT / "_ansi.py").read_text()
+    assert "Retire when" in src, "_ansi.py shim missing 'Retire when' comment"
+
+    # _app_constants and _app_utils shims have been retired (A-8)
+    assert not (TUI_ROOT / "_app_constants.py").exists(), "_app_constants.py shim should be deleted"
+    assert not (TUI_ROOT / "_app_utils.py").exists(), "_app_utils.py shim should be deleted"
+    assert not (TUI_ROOT / "_env.py").exists(), "_env.py shim should be deleted"
 
 
 # ---------------------------------------------------------------------------

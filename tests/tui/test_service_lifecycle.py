@@ -506,7 +506,7 @@ class TestKnownSkillsAtomic:
 
     def test_known_skills_refresh_atomic_under_lock(self):
         """get_known_skills() never returns partial set during concurrent refresh."""
-        from hermes_cli.tui._app_constants import refresh_known_skills, get_known_skills
+        from hermes_cli.tui.app_constants import refresh_known_skills, get_known_skills
 
         # Run concurrent refreshes and verify each observed snapshot is a complete frozenset
         errors = []
@@ -539,7 +539,7 @@ class TestKnownSkillsAtomic:
 
     def test_known_skills_disjoint_invariant_holds(self):
         """refresh_known_skills raises ValueError when new set overlaps with _KNOWN_SLASH_BARE."""
-        from hermes_cli.tui._app_constants import refresh_known_skills, _KNOWN_SLASH_BARE
+        from hermes_cli.tui.app_constants import refresh_known_skills, _KNOWN_SLASH_BARE
 
         # Pick a name that collides with a known slash command bare name
         colliding = next(iter(_KNOWN_SLASH_BARE))

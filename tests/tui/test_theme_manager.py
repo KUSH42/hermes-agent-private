@@ -385,12 +385,26 @@ def test_matrix_skin_has_pane_vars(tmp_path: Path) -> None:
 
 
 def test_pane_vars_declared_in_tcss() -> None:
-    """hermes.tcss must declare all 4 $pane-* CSS variables."""
+    """hermes.tcss must declare TCSS-consumed $pane-* CSS variables.
+
+    pane-border and pane-border-focused are referenced in TCSS rules and
+    must be declared.  pane-title-fg and pane-divider are Python-only vars
+    (consumed via css.get() / COMPONENT_VAR_DEFAULTS); their TCSS declarations
+    were deleted by S-7 (Spec 25-hygiene-iii) since no TCSS rule consumes them.
+    """
     tcss_path = Path(__file__).parent.parent.parent / "hermes_cli" / "tui" / "hermes.tcss"
     assert tcss_path.exists(), f"hermes.tcss not found at {tcss_path}"
     content = tcss_path.read_text()
-    for var in ["$pane-border", "$pane-border-focused", "$pane-title-fg", "$pane-divider"]:
+    # Only TCSS-rule-consuming vars require a $var: declaration in hermes.tcss
+    for var in ["$pane-border", "$pane-border-focused"]:
         assert var in content, f"'{var}' not declared in hermes.tcss"
+    # Python-only vars must NOT have a buried TCSS declaration (S-7 contract)
+    for var in ["$pane-title-fg", "$pane-divider"]:
+        assert var not in content, (
+            f"'{var}' is a Python-only component var; its TCSS $var: declaration "
+            f"was deleted by S-7 and must not be reintroduced. "
+            f"If it now has a TCSS rule consumer, add it to the TCSS-rule list above."
+        )
 
 
 def test_all_bundled_skins_have_pane_vars() -> None:

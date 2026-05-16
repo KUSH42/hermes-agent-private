@@ -93,8 +93,10 @@ def test_t2_referenced_defaults_declared_in_tcss() -> None:
 
 
 def test_t2_all_defaults_declared_post_phase4() -> None:
+    from hermes_cli.tui.build_skin_vars import _PYTHON_ONLY_COMPONENT_VARS
     decls = scan_tcss_declarations()
-    missing = set(COMPONENT_VAR_DEFAULTS.keys()) - set(decls.keys())
+    # Python-only vars are intentionally absent from TCSS; exclude them from this gate.
+    missing = set(COMPONENT_VAR_DEFAULTS.keys()) - set(decls.keys()) - _PYTHON_ONLY_COMPONENT_VARS
     assert not missing, sorted(missing)
 
 

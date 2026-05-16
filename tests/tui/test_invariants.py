@@ -3965,8 +3965,6 @@ class TestILENV1NoLegacyTruthy:
         r"bool\(\s*os\.(?:environ\.get|getenv)\("
     )
     _EXEMPT_FILES = {
-        # _env.py defines the canonical parser
-        "hermes_cli/tui/_env.py",
         # osc8/osc_progress/utils use intentional 3-state probes (1/0/missing), not boolean flags
         "hermes_cli/tui/osc8.py",
         "hermes_cli/tui/osc_progress.py",

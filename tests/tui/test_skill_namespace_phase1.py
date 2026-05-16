@@ -118,13 +118,13 @@ def test_slash_skill_blocked_in_tui():
 
     Regression guard: /skill-name must stay rejected in Phase 1.
     """
-    from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS
+    from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS
     assert "/review-pr" not in KNOWN_SLASH_COMMANDS
 
 
 def test_dollar_in_bash_mode_no_dispatch():
     """In BASH mode the keys gate is active; $ input is not submitted as skill."""
-    from hermes_cli.tui._app_constants import KNOWN_SKILLS, refresh_known_skills
+    from hermes_cli.tui.app_constants import KNOWN_SKILLS, refresh_known_skills
     # KNOWN_SKILLS empty → flash hint, no dispatch
     refresh_known_skills([])
     assert "foo" not in KNOWN_SKILLS
@@ -234,13 +234,13 @@ def test_set_skills_populates_field():
 
 def test_populate_skills_separate_call():
     """populate_skills does not touch _slash_commands."""
-    from hermes_cli.tui.types import SkillCandidate
-    from hermes_cli.tui._app_constants import refresh_known_skills, KNOWN_SKILLS
+    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.app_constants import refresh_known_skills, KNOWN_SKILLS
 
     refresh_known_skills(["review-pr"])
     assert "review-pr" in KNOWN_SKILLS
     # refresh_known_skills is separate from KNOWN_SLASH_COMMANDS
-    from hermes_cli.tui._app_constants import KNOWN_SLASH_COMMANDS
+    from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS
     assert "review-pr" not in KNOWN_SLASH_COMMANDS
 
 
@@ -619,7 +619,7 @@ def test_typo_suggestions_filter_by_prefix():
 
 def test_known_skills_populated_after_scan():
     """refresh_known_skills populates KNOWN_SKILLS with bare names."""
-    from hermes_cli.tui._app_constants import KNOWN_SKILLS, refresh_known_skills
+    from hermes_cli.tui.app_constants import KNOWN_SKILLS, refresh_known_skills
     refresh_known_skills(["review-pr", "gif-search"])
     assert "review-pr" in KNOWN_SKILLS
     assert "gif-search" in KNOWN_SKILLS
@@ -627,7 +627,7 @@ def test_known_skills_populated_after_scan():
 
 def test_known_skills_updates_after_plugin_load():
     """Second refresh_known_skills replaces the set contents."""
-    from hermes_cli.tui._app_constants import KNOWN_SKILLS, refresh_known_skills
+    from hermes_cli.tui.app_constants import KNOWN_SKILLS, refresh_known_skills
     refresh_known_skills(["review-pr"])
     assert "review-pr" in KNOWN_SKILLS
     refresh_known_skills(["new-skill"])
@@ -636,14 +636,14 @@ def test_known_skills_updates_after_plugin_load():
 
 def test_dollar_unknown_flashes_hint():
     """KNOWN_SKILLS empty → $nope not in set → would flash hint."""
-    from hermes_cli.tui._app_constants import KNOWN_SKILLS, refresh_known_skills
+    from hermes_cli.tui.app_constants import KNOWN_SKILLS, refresh_known_skills
     refresh_known_skills([])
     assert "nope" not in KNOWN_SKILLS
 
 
 def test_refresh_is_atomic_replace():
     """refresh_known_skills(["a","b"]) then (["c"]) → set contains only {"c"}."""
-    from hermes_cli.tui._app_constants import KNOWN_SKILLS, refresh_known_skills
+    from hermes_cli.tui.app_constants import KNOWN_SKILLS, refresh_known_skills
     refresh_known_skills(["a", "b"])
     assert KNOWN_SKILLS == {"a", "b"}
     refresh_known_skills(["c"])
@@ -737,7 +737,7 @@ def test_dollar_dispatch_in_gateway_mode():
 
 def test_known_skills_set_safe_without_tui():
     """refresh_known_skills outside TUI → set populated, no widget query."""
-    from hermes_cli.tui._app_constants import KNOWN_SKILLS, refresh_known_skills
+    from hermes_cli.tui.app_constants import KNOWN_SKILLS, refresh_known_skills
     # Should not raise even with no app running
     refresh_known_skills(["standalone-skill"])
     assert "standalone-skill" in KNOWN_SKILLS
