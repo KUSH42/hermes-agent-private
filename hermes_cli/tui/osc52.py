@@ -4,9 +4,6 @@ Write-only: sets the terminal's clipboard without any readback.  Compatible
 with kitty, WezTerm, Ghostty, iTerm2, alacritty, xterm ≥203, tmux (requires
 set-clipboard on), and Windows Terminal.
 
-Must only be called from the Textual event loop thread
-(os.write to stdout.fileno() is safe during TUI operation).
-
 SVC6-4 (Spec 38 C4): write() is a test-patchable seam; production OSC 52
 emission goes through app._write_osc which builds the sequence itself. Do
 not delete write() — multiple tests patch it directly.
@@ -19,6 +16,8 @@ import os
 import sys
 import time as _time
 from dataclasses import dataclass
+
+from hermes_cli.tui import _osc_writer
 
 _log = logging.getLogger(__name__)
 
@@ -49,11 +48,15 @@ class CopyResult:
         return self.bytes_written / self.bytes_input if self.bytes_input else 1.0
 
 
-def write(text: str) -> CopyResult:
+def write(text: str, *, app: object = None) -> CopyResult:
     """Emit OSC 52 clipboard-write sequence for *text*.
 
     Returns a CopyResult describing success, byte counts, and whether the
     payload was truncated to _MAX_RAW_BYTES.  Never raises.
+
+    When *app* is provided the sequence is routed through _osc_writer.write_osc
+    (the serialised WriterThread path). When *app* is None the raw os.write
+    fallback is used (headless / pre-startup callers).
 
     Truncates to _MAX_RAW_BYTES and logs a WARNING if the payload is larger.
     """
@@ -89,7 +92,17 @@ def write(text: str) -> CopyResult:
     if os.environ.get("TMUX"):
         seq = f"\033Ptmux;\033{seq}\033\\"
 
+    if app is not None:
+        _osc_writer.write_osc(seq.encode("ascii"), app=app)
+        return CopyResult(
+            success=True,
+            bytes_written=len(raw),
+            bytes_input=len(input_bytes),
+            truncated=truncated,
+        )
     try:
+        _log.debug("osc52 raw fallback")
+        # il-osc-exempt: detached — app=None path; headless / pre-startup caller with no driver available
         os.write(sys.stdout.fileno(), seq.encode("ascii"))
         return CopyResult(
             success=True,

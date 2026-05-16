@@ -26,6 +26,8 @@ _log = logging.getLogger(__name__)
 # the syscall silently. Process-scoped; intentionally never reset at runtime.
 _tty_unavailable: bool = False
 
+from hermes_cli.tui import _osc_writer
+
 import rich.color
 from rich.segment import Segment
 from rich.style import Style
@@ -170,7 +172,7 @@ def _detect_caps() -> GraphicsCap:
     return GraphicsCap.NONE
 
 
-def _apc_probe() -> bool:
+def _apc_probe(*, app: object = None) -> bool:
     """Send a Kitty TGP query to stdout; return True if terminal responds with OK.
 
     Sets stdin to raw mode with 100 ms read timeout. Always restores cooked
@@ -187,8 +189,13 @@ def _apc_probe() -> bool:
         old_settings = termios.tcgetattr(fd)
         tty.setraw(fd)
         # Query: transmit a 1×1 white pixel PNG as a capability probe
-        sys.stdout.write("\x1b_Gi=31,s=1,v=1,a=q,t=d,f=32;AAAA\x1b\\")
-        sys.stdout.flush()
+        _probe_seq = "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=32;AAAA\x1b\\"
+        if app is not None:
+            _osc_writer.write_osc(_probe_seq, app=app)
+        else:
+            # il-osc-exempt: startup — no app handle exists during terminal capability probe
+            sys.stdout.write(_probe_seq)
+            sys.stdout.flush()
         # Wait up to 100 ms for a response
         rlist, _, _ = select.select([sys.stdin], [], [], 0.1)
         if not rlist:
@@ -225,7 +232,7 @@ def _apc_probe() -> bool:
 # § 4.2.5  Sixel probe + encoding
 # ---------------------------------------------------------------------------
 
-def _sixel_probe() -> bool:
+def _sixel_probe(*, app: object = None) -> bool:
     """Send DA1 (Primary Device Attributes); return True if terminal reports Sixel."""
     global _tty_unavailable
     if _tty_unavailable:
@@ -237,8 +244,13 @@ def _sixel_probe() -> bool:
         fd = sys.stdin.fileno()
         old = termios.tcgetattr(fd)
         tty.setraw(fd)
-        sys.stdout.write("\x1b[c")
-        sys.stdout.flush()
+        _da1_seq = "\x1b[c"
+        if app is not None:
+            _osc_writer.write_osc(_da1_seq, app=app)
+        else:
+            # il-osc-exempt: startup — no app handle exists during terminal capability probe
+            sys.stdout.write(_da1_seq)
+            sys.stdout.flush()
         rlist, _, _ = select.select([sys.stdin], [], [], 0.1)
         if not rlist:
             return False

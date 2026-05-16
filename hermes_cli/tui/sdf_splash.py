@@ -87,6 +87,7 @@ def run_sdf_splash(cfg: object) -> None:
     last = time.monotonic()
     try:
         # SKN4-3: hide-cursor write moved inside try so the finally always restores it.
+        # il-osc-exempt: startup — splash runs before the Textual App is created; no driver available
         sys.stdout.write("\x1b[?25l\x1b[2J\x1b[H")
         sys.stdout.flush()
         while time.monotonic() < deadline:
@@ -95,10 +96,12 @@ def run_sdf_splash(cfg: object) -> None:
             last = now
             frame = engine.tick(dt_ms, canvas_w=canvas_w, canvas_h=canvas_h)
             if frame:
+                # il-osc-exempt: startup — splash runs before the Textual App is created; no driver available
                 sys.stdout.write("\x1b[H" + frame)
                 sys.stdout.flush()
             time.sleep(1 / 15)
     finally:
         # Restore cursor, clear screen
+        # il-osc-exempt: startup — splash runs before the Textual App is created; no driver available
         sys.stdout.write("\x1b[?25h\x1b[2J\x1b[H")
         sys.stdout.flush()

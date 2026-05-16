@@ -299,6 +299,7 @@ class InlineImageCache:
         entry = self._entries.pop(key, None)
         if entry and entry.image_id:
             try:
+                # il-osc-exempt: detached — InlineImageCache has no app reference; best-effort eviction write
                 sys.stdout.write(f"\x1b_Ga=d,d=I,i={entry.image_id},q=2\x1b\\")
                 sys.stdout.flush()
             except Exception:

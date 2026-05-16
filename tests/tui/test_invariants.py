@@ -6107,6 +6107,64 @@ class TestILGroupCap1:
         assert THRESHOLDS["GROUP_CAP_TRACE"] == 0
 
 
+# ---------------------------------------------------------------------------
+# IL-OSC-5 — No raw os.write / sys.stdout.write for OSC sequences outside writer
+# ---------------------------------------------------------------------------
+
+_OSC_WRITER_FILE = _TUI_ROOT / "_osc_writer.py"
+
+# Patterns that flag a raw OSC/stdout write
+_IL_OSC_RAW_WRITE_RE = re.compile(
+    r"sys\.stdout\.write\s*\(|os\.write\s*\(\s*sys\.stdout"
+)
+
+# Exemption comment must appear on the same line or the immediately-preceding line
+_IL_OSC_EXEMPT_RE = re.compile(r"#\s*il-osc-exempt\s*:", re.IGNORECASE)
+
+_IL_OSC_KEYWORDS = (
+    "startup", "detached", "unavailable", "safe to skip",
+    "expected", "intentional", "teardown safe",
+)
+
+
+def _il_osc_violations(path: pathlib.Path) -> list[tuple[int, str]]:
+    """Return (lineno, line) for raw OSC writes without an il-osc-exempt comment."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    violations: list[tuple[int, str]] = []
+    for i, line in enumerate(lines):
+        if not _IL_OSC_RAW_WRITE_RE.search(line):
+            continue
+        # Allow if same-line exempt comment present
+        if _IL_OSC_EXEMPT_RE.search(line):
+            continue
+        # Allow if immediately-preceding line has exempt comment
+        if i > 0 and _IL_OSC_EXEMPT_RE.search(lines[i - 1]):
+            continue
+        violations.append((i + 1, line.strip()))
+    return violations
+
+
+class TestILOSC5NoRawOscWrites:
+    """IL-OSC-5 — All raw stdout OSC writes must go through _osc_writer.write_osc.
+
+    Exceptions require a ``# il-osc-exempt: <keyword>`` comment on the same or
+    preceding line. Known exempt sites: kitty_graphics.py probe (startup).
+    """
+
+    def test_no_raw_osc_writes_outside_writer(self) -> None:
+        offenders: list[str] = []
+        for path in sorted(_TUI_ROOT.rglob("*.py")):
+            if path == _OSC_WRITER_FILE:
+                continue  # writer itself is excluded from scan
+            for ln, text in _il_osc_violations(path):
+                rel = path.relative_to(_REPO_ROOT).as_posix()
+                offenders.append(f"{rel}:{ln}: {text}")
+        assert offenders == [], (
+            f"IL-OSC-5 raw write violations ({len(offenders)}):\n"
+            + "\n".join(offenders)
+        )
+
+
 class TestCO5RenameGate:
     """CO-5 invariant: _completion_overlay_visible must not appear in hermes_cli/tui/input/.
 

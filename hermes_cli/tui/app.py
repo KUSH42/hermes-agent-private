@@ -196,6 +196,7 @@ from hermes_cli.tui.browse_types import (
     _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH,
     _is_in_reasoning,
 )
+from hermes_cli.tui._osc_writer import write_osc as _write_osc_canonical
 
 # CSS file path — relative to this module
 _CSS_PATH = Path(__file__).parent / "hermes.tcss"
@@ -593,8 +594,6 @@ class HermesApp(App):
         self._unmounting: bool = False
         # ILSERVICE-1: service registry — all services registered here; teardown iterates this
         self._service_registry: dict[str, Any] = {}
-        # SVC5-5: lock serialising all OSC 52 os.write calls
-        self._osc_lock: threading.Lock = threading.Lock()
         # Panel-ready gate: cli.py waits on this Event before starting chat() so
         # streaming only begins after the new MessagePanel and its engine are
         # mounted.  Eliminates the multi-line-chunk race where lines arrive on the
@@ -1216,6 +1215,7 @@ class HermesApp(App):
             import sys as _sys
             from hermes_cli.tui.kitty_graphics import get_caps, GraphicsCap, _get_renderer
             if get_caps() == GraphicsCap.TGP:
+                # il-osc-exempt: teardown safe — app is shutting down, driver may be gone
                 _sys.stdout.write(_get_renderer().delete_all_sequence())
                 _sys.stdout.flush()
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
@@ -1355,52 +1355,16 @@ class HermesApp(App):
                 logger.warning("service shutdown failed", extra={"name": name}, exc_info=True)
             self._service_registry.pop(name, None)
 
-    # SVC5-5: serialised OSC 52 writer
+    # SVC5-5: serialised OSC 52 writer — delegates to osc52.write via canonical writer
 
     def _write_osc(self, text: str) -> "Any":
-        """Write an OSC 52 clipboard-write sequence, serialised by _osc_lock.
+        """Write an OSC 52 clipboard-write sequence via the canonical write_osc serialiser.
 
-        Acquires _osc_lock so that this os.write call cannot race with other
-        direct os.write callers (e.g. Textual's WriterThread). Returns a CopyResult.
+        Routes through _osc_writer.write_osc (WriterThread) rather than acquiring
+        _osc_lock + os.write. Returns a CopyResult.
         """
-        import base64 as _base64
-        import os as _os
-        import sys as _sys
-        import time as _osc_time
-        from hermes_cli.tui.osc52 import CopyResult, _MAX_RAW_BYTES, _TRUNCATE_WARN_INTERVAL_S
         import hermes_cli.tui.osc52 as _osc52_mod
-        _pre_slice_bytes = len(text.encode("utf-8", errors="replace"))
-        truncated = _pre_slice_bytes > _MAX_RAW_BYTES
-        if len(text) > _MAX_RAW_BYTES:
-            text = text[:_MAX_RAW_BYTES]
-        input_bytes = text.encode("utf-8", errors="replace")
-        raw = input_bytes
-        if truncated:
-            now = _osc_time.time()
-            if now - _osc52_mod._last_truncate_warn_at >= _TRUNCATE_WARN_INTERVAL_S:
-                _osc52_mod._last_truncate_warn_at = now
-                logger.warning(
-                    "OSC 52 payload truncated: %d bytes → %d (terminal base64 cap)",  # il-glyph-exempt: log.warning, dev-facing — not a UI literal
-                    _pre_slice_bytes,
-                    _MAX_RAW_BYTES,
-                )
-            raw = input_bytes[:_MAX_RAW_BYTES].decode("utf-8", errors="ignore").encode("utf-8")
-        b64 = _base64.b64encode(raw).decode("ascii")
-        seq = f"\033]52;c;{b64}\a"
-        if _os.environ.get("TMUX"):
-            seq = f"\033Ptmux;\033{seq}\033\\"
-        with self._osc_lock:
-            try:
-                _os.write(_sys.stdout.fileno(), seq.encode("ascii"))
-                return CopyResult(
-                    success=True,
-                    bytes_written=len(raw),
-                    bytes_input=len(input_bytes),
-                    truncated=truncated,
-                )
-            except OSError:
-                logger.debug("OSC 52 write failed", exc_info=True)
-                return CopyResult(success=False, bytes_written=0, bytes_input=len(input_bytes), truncated=False)
+        return _osc52_mod.write(text, app=self)
 
     def _track_timer(self, delay: float, callback: object, *, name: "str | None" = None) -> object:
         """Schedule a timer AND register it for unmount sweep (SVC3-3).

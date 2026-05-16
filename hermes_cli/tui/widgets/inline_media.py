@@ -28,6 +28,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from hermes_cli.tui.tooltip import TooltipMixin
+from hermes_cli.tui import _osc_writer
 
 _MAX_THUMBNAILS = 40
 
@@ -369,11 +370,7 @@ class InlineImage(Widget):
         return Strip.blank(self.size.width or 80)
 
     def _emit_raw(self, seq: str) -> None:
-        try:
-            sys.stdout.write(seq)
-            sys.stdout.flush()
-        except Exception:
-            _log.debug("InlineImage._emit_raw stdout write failed", exc_info=True)
+        _osc_writer.write_osc(seq, app=self.app)
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
