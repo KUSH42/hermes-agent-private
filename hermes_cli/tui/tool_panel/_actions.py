@@ -78,12 +78,10 @@ def _density_cycle() -> "tuple":
     return _DENSITY_CYCLE
 
 
-# DC-3: concept §H5 threshold — HERO requires at least this many body rows.
-_HERO_MIN_BODY_ROWS: int = 5
-
-
 def _is_hero_row_legal(body_lines: int) -> bool:
-    return body_lines >= _HERO_MIN_BODY_ROWS
+    # DC-3: concept §H5 threshold — use THRESHOLDS dict as single source of truth.
+    from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
+    return body_lines >= THRESHOLDS["HERO_MIN_BODY_ROWS"]
 
 
 def _next_legal_tier_static(
@@ -141,9 +139,10 @@ class _ToolPanelActionsMixin:
         return cycle[(idx - 1) % len(cycle)]
 
     def action_toggle_collapse(self) -> None:
-        self.collapsed = not self.collapsed  # type: ignore[attr-defined]
+        self.collapsed = not getattr(self, "collapsed", False)  # type: ignore[attr-defined]
         self._user_collapse_override = True  # type: ignore[attr-defined]
         self._auto_collapsed = False  # type: ignore[attr-defined]
+        self._flash_header("collapsed" if self.collapsed else "expanded")  # type: ignore[attr-defined]
 
     def action_open_primary(self) -> None:
         import os
@@ -293,6 +292,31 @@ class _ToolPanelActionsMixin:
             return
         self.app.theming.copy_text_with_hint("\n".join(paths))  # type: ignore[attr-defined]
         self._flash_header(f"copied paths ({len(paths)})")
+
+    def _hero_rejection_reason(self, inp: "object") -> str:
+        """Explain why a HERO tier request was downgraded (P-1 polish spec).
+
+        Returns a human-readable reason string used in the rejection flash.
+        """
+        from hermes_cli.tui.tool_panel.layout_resolver import _HERO_KINDS, THRESHOLDS
+        _ceiling = THRESHOLDS["HERO_INELIGIBILITY_CEILING"]
+        _kind = getattr(inp, "kind", None)
+        if _kind is None:
+            return "kind unclassified"
+        if _kind not in _HERO_KINDS:
+            kind_name = getattr(_kind, "value", str(_kind)).lower()
+            return f"kind {kind_name} not eligible"
+        _body = getattr(inp, "body_line_count", 0)
+        if _body == 0:
+            return "no body content"
+        if _body > _ceiling:
+            return f"body too long ({_body} rows > {_ceiling})"
+        _w = getattr(inp, "width", 0)
+        _resolver = getattr(self, "_resolver", None)  # type: ignore[attr-defined]
+        _hero_min = getattr(_resolver, "hero_min_width", 0) if _resolver is not None else 0
+        if _w and _hero_min and _w < _hero_min:
+            return f"terminal too narrow ({_w} < {_hero_min})"
+        return "ineligible"
 
     def action_retry(self) -> None:
         rs = self._result_summary_v4  # type: ignore[attr-defined]
@@ -775,9 +799,12 @@ class _ToolPanelActionsMixin:
 
         primary, contextual = self._collect_hints()
         primary = primary[:2]
-        shown = list(primary)
-        if not narrow:
-            shown += contextual[:2]
+        all_contextual = contextual
+        shown_contextual = [] if narrow else all_contextual[:2]
+        shown = list(primary) + shown_contextual
+
+        # P-7: overflow marker — count hints that were collected but not shown
+        _dropped = len(all_contextual) - len(shown_contextual)
 
         t = Text()
         for i, (key, label) in enumerate(shown):
@@ -785,6 +812,9 @@ class _ToolPanelActionsMixin:
                 t.append("  ", style="dim")
             t.append(key, style="bold")
             t.append(f" {label}", style="dim")
+
+        if _dropped > 0:
+            t.append(f"  +{_dropped} more", style="dim")
 
         if _power_keys_exist:
             t.append("  F1", style="bold dim")

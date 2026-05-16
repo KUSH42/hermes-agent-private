@@ -20,6 +20,7 @@ from hermes_cli.tui.anim_engines import (
     ENGINE_META as _ENGINE_META,
     PHASE_CATEGORIES as _PHASE_CATEGORIES,
 )
+# il-arc-3-exempt: orchestrator is the canonical consumer of this internal set; no public alias exists
 from hermes_cli.tui.anim_engines.registry import _NON_CAROUSEL_ENGINES
 from hermes_cli.tui.perf import measure
 
