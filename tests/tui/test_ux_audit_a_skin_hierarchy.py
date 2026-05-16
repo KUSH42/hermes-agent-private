@@ -72,13 +72,19 @@ class TestA1NameplateAnimDeadCode:
                 "animation guard must not fire for visible widgets"
             )
 
-    def test_app_construction_no_animation_kwargs(self):
-        """app.py must not pass effects_enabled, idle_effect, or glitch_enabled to AssistantNameplate."""
+    def test_app_construction_wires_animation_kwargs_from_config(self):
+        """app.py wires AssistantNameplate animation kwargs from user config attrs.
+
+        Earlier audit drafts proposed removing these as dead; in fact they
+        wire to `_nameplate_effects`/`_nameplate_idle_effect`/`_nameplate_glitch`
+        config sources (see widgets/nameplate.py:89-117). Assert they remain
+        kwarg-driven (not hardcoded literals).
+        """
         source = _APP_PY.read_text()
         tree = ast.parse(source)
 
-        dead_kwargs = {"effects_enabled", "idle_effect", "glitch_enabled"}
-        found = set()
+        live_kwargs = {"effects_enabled", "idle_effect", "glitch_enabled"}
+        found: set[str] = set()
 
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
@@ -92,12 +98,11 @@ class TestA1NameplateAnimDeadCode:
             if name != "AssistantNameplate":
                 continue
             for kw in node.keywords:
-                if kw.arg in dead_kwargs:
+                if kw.arg in live_kwargs:
                     found.add(kw.arg)
 
-        assert not found, (
-            f"app.py AssistantNameplate(...) still passes dead kwargs: {found}. "
-            "Drop effects_enabled, idle_effect, glitch_enabled."
+        assert found == live_kwargs, (
+            f"AssistantNameplate kwargs drift: expected {live_kwargs}, got {found}"
         )
 
 
@@ -230,20 +235,26 @@ class TestA4CategoryOpacityTable:
 
 class TestA5ErrorBannerToken:
     def test_error_banner_uses_theme_error_token(self):
-        """The .error-banner rule must not contain any hardcoded hex colors."""
-        tcss = _TCSS.read_text()
-        m = re.search(r"\.error-banner\s*\{([^}]*)\}", tcss, re.DOTALL)
-        assert m, "No .error-banner rule found in hermes.tcss"
-        block = m.group(1)
+        """Error styling consolidated onto ToolPanel.tool-panel--error using $error token.
 
+        The standalone .error-banner rule was removed (no widget carries that
+        class); error visual state now lives on ToolPanel via tool-panel--error.
+        """
+        tcss = _TCSS.read_text()
+        m = re.search(r"ToolPanel\.tool-panel--error\s*\{([^}]*)\}", tcss, re.DOTALL)
+        if m is None:
+            # Single-property form: `ToolPanel.tool-panel--error { ... }` may be
+            # collapsed onto one line; match the property directly.
+            line_m = re.search(r"ToolPanel\.tool-panel--error\s+\{[^}]*\$error[^}]*\}", tcss)
+            assert line_m, "No ToolPanel.tool-panel--error rule referencing $error found"
+            return
+        block = m.group(1)
         hex_match = re.search(r"#[0-9a-fA-F]{3,6}", block)
         assert not hex_match, (
-            f".error-banner contains hardcoded hex color: {hex_match.group()!r}; "
+            f"tool-panel--error contains hardcoded hex color: {hex_match.group()!r}; "
             "use $error token instead"
         )
-        assert "$error" in block, (
-            ".error-banner must reference $error for color properties"
-        )
+        assert "$error" in block, "tool-panel--error must reference $error token"
 
 
 # ── A6 — Density tier vocabulary (DEFAULT not STANDARD) ───────────────────────
