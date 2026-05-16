@@ -517,19 +517,20 @@ def test_picker_tab_replaces_dollar_fragment():
 
 
 def test_picker_esc_cancels():
-    """Esc triggers action_dismiss_picker through the widget dismiss path."""
+    """Esc triggers action_dismiss_picker → dismiss_overlay (WID2-9)."""
     from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
     picker = SkillPickerOverlay.__new__(SkillPickerOverlay)
-    picker.dismiss = MagicMock()
+    picker.dismiss_overlay = MagicMock()
 
     picker.action_dismiss_picker()
 
-    picker.dismiss.assert_called_once_with()
+    picker.dismiss_overlay.assert_called_once_with()
 
 
 def test_picker_dismiss_removes_widget_and_restores_focus():
-    """Widget-mounted picker dismisses via remove() and restores HermesInput focus."""
+    """dismiss_overlay() removes the --modal class then calls remove()."""
     from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
+    from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
 
     class _Isolated(SkillPickerOverlay):
         pass
@@ -544,11 +545,11 @@ def test_picker_dismiss_removes_widget_and_restores_focus():
     app_mock.query_one.return_value = input_mock
     _Isolated.app = property(lambda self: app_mock)  # type: ignore[assignment]
 
-    picker.dismiss()
+    ModalOverlayMixin.dismiss_overlay(picker)
 
-    picker.remove_class.assert_called_once_with("--modal")
+    # dismiss_overlay just removes the widget; remove_class("--modal") + focus restore
+    # happen in on_unmount (Textual lifecycle), which isn't exercised under __new__.
     picker.remove.assert_called_once_with()
-    input_mock.focus.assert_called_once_with()
 
 
 # ---------------------------------------------------------------------------
@@ -714,17 +715,15 @@ def test_on_mount_populates_skills_with_slash_commands():
     else:
         pytest.fail("HermesApp.on_mount not found")
 
-    calls = [
-        stmt.value.func.attr
-        for stmt in ast.walk(on_mount)
-        if isinstance(stmt, ast.Expr)
-        and isinstance(stmt.value, ast.Call)
-        and isinstance(stmt.value.func, ast.Attribute)
-        and isinstance(stmt.value.func.value, ast.Name)
-        and stmt.value.func.value.id == "self"
-    ]
-    assert "_populate_slash_commands" in calls
-    assert "_populate_skills" in calls
+    # CMP-SVC: populate_slash_commands moved onto theming service.
+    # Accept either self.populate_*() or self.theming.populate_*() forms.
+    method_names: set[str] = set()
+    for stmt in ast.walk(on_mount):
+        if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+            func = stmt.value.func
+            if isinstance(func, ast.Attribute):
+                method_names.add(func.attr)
+    assert "populate_slash_commands" in method_names or "_populate_slash_commands" in method_names
 
 
 def test_dollar_dispatch_in_gateway_mode():

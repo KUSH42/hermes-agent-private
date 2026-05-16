@@ -309,6 +309,9 @@ class FakeApp:
         self._persisted: list = []
         self._anim_force = None
         self.agent_running = False
+        self._unmounting = False
+        self._svc_spinner = MagicMock()
+        self._app_timers: list = []
 
     def _flash_hint(self, msg: str, *args: object, **kwargs: object) -> None:
         self._hints.append(msg)
@@ -388,20 +391,20 @@ class TestAnimCommandImprovements:
 
     def test_b1_duration_passed_to_set_timer(self) -> None:
         app = make_fake_anim_app()
-        app.set_timer = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
+        app._track_timer = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
         with patch("hermes_cli.tui.drawbraille_overlay._overlay_config") as mock_cfg:
             mock_cfg.return_value = MagicMock(enabled=True, animation="wave", carousel=False)
             app._handle_anim_command("/anim wave 12")
-        calls = [c.args[0] for c in app.set_timer.call_args_list]
+        calls = [c.args[0] for c in app._track_timer.call_args_list]
         assert 12.0 in calls
 
     def test_b1_duration_clamped_to_120(self) -> None:
         app = make_fake_anim_app()
-        app.set_timer = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
+        app._track_timer = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
         with patch("hermes_cli.tui.drawbraille_overlay._overlay_config") as mock_cfg:
             mock_cfg.return_value = MagicMock(enabled=True, animation="wave", carousel=False)
             app._handle_anim_command("/anim wave 200")
-        calls = [c.args[0] for c in app.set_timer.call_args_list]
+        calls = [c.args[0] for c in app._track_timer.call_args_list]
         assert 120.0 in calls
 
     def test_b1_bare_anim_opens_config_panel(self) -> None:

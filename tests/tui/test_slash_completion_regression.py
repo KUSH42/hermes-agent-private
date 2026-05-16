@@ -409,6 +409,8 @@ def test_typing_slash_does_not_trigger_file_drop_detection():
     inp._history_idx = -1
     inp._history = []
     inp._classes = frozenset()
+    inp._dym_timer = None  # CMP-7: cancel guard sentinel
+    inp._rev_mode = True  # short-circuit assist reactive access after guard check
 
     posted: list = []
 

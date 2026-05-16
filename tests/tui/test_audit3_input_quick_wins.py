@@ -70,9 +70,12 @@ class _FakeInput:
 
 # Attach real mixin methods
 from hermes_cli.tui.input._history import _HistoryMixin, _show_ghost_legend, _hide_ghost_legend
+from hermes_cli.tui.input._assist import AssistKind
 _FakeInput._rev_search_find = _HistoryMixin._rev_search_find
+_FakeInput._rev_search_count_matches = _HistoryMixin._rev_search_count_matches
 _FakeInput.action_rev_search = _HistoryMixin.action_rev_search
 _FakeInput.update_suggestion = _HistoryMixin.update_suggestion
+_FakeInput.assist = AssistKind.NONE
 
 
 # ---------------------------------------------------------------------------
@@ -187,7 +190,10 @@ class TestI3BashHintFlash:
         """Exiting bash mode calls feedback.cancel('hint-bar')."""
         w = _I3Widget()
         _I3Widget._sync_bash_mode_ui(w, False)
-        w.app.feedback.cancel.assert_called_once_with("hint-bar")
+        # impl passes a key kwarg (HINT_KEY_BASH_MODE) — accept either arg form
+        w.app.feedback.cancel.assert_called_once()
+        args, _kwargs = w.app.feedback.cancel.call_args
+        assert args[0] == "hint-bar"
 
 
 # ---------------------------------------------------------------------------
@@ -412,8 +418,9 @@ class TestI16PasteFlash:
         src = inspect.getsource(HermesInput._on_paste)
         # Must have `> 80` guard around the flash call
         assert "> 80" in src, "_on_paste must gate flash on len > 80"
-        flash_idx = src.find("_flash_hint")
+        flash_idx = src.find("flash_paste")
         guard_idx = src.find("> 80")
+        assert flash_idx > 0, "_on_paste must call feedback.flash_paste"
         assert guard_idx < flash_idx, "len > 80 guard must precede the flash call"
 
     def test_paste_flash_fires_for_large_pastes(self):

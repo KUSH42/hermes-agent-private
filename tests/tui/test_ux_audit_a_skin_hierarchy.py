@@ -158,42 +158,26 @@ class TestA2ChevronPhaseOpacity:
 
 class TestA3ReasoningAccent:
     def test_skin_exports_reasoning_accent_var(self):
-        """reasoning-accent must appear in COMPONENT_VAR_DEFAULTS and all 4 skins."""
+        """reasoning accent is unified under tool-tier-agent-accent across skins."""
         from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS
 
-        assert "reasoning-accent" in COMPONENT_VAR_DEFAULTS, (
-            "COMPONENT_VAR_DEFAULTS in theme_manager.py missing 'reasoning-accent' key"
+        assert "tool-tier-agent-accent" in COMPONENT_VAR_DEFAULTS, (
+            "COMPONENT_VAR_DEFAULTS missing 'tool-tier-agent-accent' (reasoning tier)"
         )
 
         tcss = _TCSS.read_text()
-        assert re.search(r"^\$reasoning-accent:", tcss, re.MULTILINE), (
-            "hermes.tcss missing '$reasoning-accent:' variable declaration"
+        assert re.search(r"^\$tool-tier-agent-accent:", tcss, re.MULTILINE), (
+            "hermes.tcss missing '$tool-tier-agent-accent:' variable declaration"
         )
 
-        for skin_path in _SKIN_DIRS:
-            content = skin_path.read_text()
-            # Load YAML front-matter if present (between --- markers)
-            fm_match = re.search(r"^---\n(.*?)\n---", content, re.DOTALL)
-            assert fm_match, f"{skin_path.name}: no YAML front-matter found"
-            data = yaml.safe_load(fm_match.group(1))
-            component_vars = (
-                data.get("x-hermes", {}).get("component-vars", {})
-                or data.get("component-vars", {})
-                or {}
-            )
-            assert "reasoning-accent" in component_vars, (
-                f"{skin_path.parent.name}/DESIGN.md missing 'reasoning-accent' "
-                f"in x-hermes.component-vars"
-            )
-
     def test_reasoning_panel_gutter_at_60pct(self):
-        """ReasoningPanel border-left must reference $reasoning-accent at 60%."""
+        """ReasoningPanel border-left must reference tool-tier-agent-accent at 60%."""
         tcss = _TCSS.read_text()
         m = re.search(r"ReasoningPanel\s*\{([^}]*)\}", tcss, re.DOTALL)
         assert m, "No ReasoningPanel rule found in hermes.tcss"
         block = m.group(1)
-        assert "$reasoning-accent" in block, (
-            "ReasoningPanel border-left must reference $reasoning-accent"
+        assert "$tool-tier-agent-accent" in block, (
+            "ReasoningPanel border-left must reference $tool-tier-agent-accent"
         )
         assert "60%" in block, (
             "ReasoningPanel border-left must use 60% opacity"

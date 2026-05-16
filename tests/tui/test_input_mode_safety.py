@@ -20,6 +20,8 @@ class _FakeInput:
         self._history_idx: int = -1
         self._draft_stash: "str | None" = None
         self._history_loading: bool = False
+        from hermes_cli.tui.input._assist import AssistKind
+        self.assist = AssistKind.NONE
         self._idle_placeholder: str = "Type a message  @file  /  commands"
         self._chevron_label: str = "❯ "
         self._rev_mode: bool = False
@@ -355,6 +357,7 @@ class TestBashModeUI:
 
         mock_app = MagicMock()
         mock_app._get_selected_text.return_value = ""
+        mock_app.theming.get_selected_text.return_value = ""
         mock_app._svc_bash = MagicMock()
         mock_app._svc_bash.is_running = False
 
@@ -380,6 +383,7 @@ class TestBashModeUI:
 
         mock_app = MagicMock()
         mock_app._get_selected_text.return_value = ""
+        mock_app.theming.get_selected_text.return_value = ""
         mock_app._svc_bash = MagicMock()
         mock_app._svc_bash.is_running = True
 
@@ -404,6 +408,7 @@ class TestBashModeUI:
 
         mock_app = MagicMock()
         mock_app._get_selected_text.return_value = ""
+        mock_app.theming.get_selected_text.return_value = ""
         mock_app._svc_bash = MagicMock()
         mock_app._svc_bash.is_running = False
 
@@ -436,6 +441,7 @@ class TestBashModeUI:
 
         mock_app = MagicMock()
         mock_app._get_selected_text.return_value = ""
+        mock_app.theming.get_selected_text.return_value = ""
         mock_app._svc_bash = MagicMock()
         mock_app._svc_bash.is_running = False
 

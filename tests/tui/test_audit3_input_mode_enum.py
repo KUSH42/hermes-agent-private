@@ -20,11 +20,14 @@ from unittest.mock import MagicMock, patch
 
 def _make_inp(**kwargs) -> types.SimpleNamespace:
     """Build a SimpleNamespace that satisfies _compute_mode() and _sync_*."""
+    from hermes_cli.tui.input._assist import AssistKind
+    # Map legacy kwarg `_completion_overlay_active=True` → assist=AssistKind.OVERLAY
+    overlay = kwargs.pop("_completion_overlay_active", False)
     defaults = dict(
         disabled=False,
         _rev_mode=False,
         suggestion="",
-        _completion_overlay_active=False,
+        assist=AssistKind.OVERLAY if overlay else AssistKind.NONE,
     )
     defaults.update(kwargs)
     inp = types.SimpleNamespace(**defaults)
@@ -394,7 +397,9 @@ class TestInputModeTransitions:
         mock_overlay = MagicMock()
         mock_inp.screen.query_one.return_value = mock_overlay
         _PathCompletionMixin._show_completion_overlay(mock_inp)
-        assert InputMode.COMPLETION in mock_inp._set_mode_calls
+        # CMP-M5: _show_completion_overlay no longer writes self._mode directly;
+        # watch_assist() drives _compute_mode() once self.assist is assigned.
+        mock_overlay.add_class.assert_any_call("--visible")
 
     def test_completion_hide_triggers_recompute(self):
         from hermes_cli.tui.input._mode import InputMode
@@ -425,7 +430,8 @@ class TestInputModeTransitions:
         mock_overlay = MagicMock()
         mock_inp.screen.query_one.return_value = mock_overlay
         _PathCompletionMixin._hide_completion_overlay(mock_inp)
-        assert InputMode.NORMAL in mock_inp._set_mode_calls
+        # CMP-M5: mode sync moved to watch_assist(); _hide just clears CSS state.
+        mock_overlay.remove_class.assert_any_call("--visible")
 
     def test_normal_preserves_ghost_legend_when_suggestion_active(self):
         """M1: NORMAL mode with active ghost suggestion should NOT hide legend."""
@@ -464,5 +470,7 @@ class TestInputModeCSSVars:
 
     def test_locked_legend_key_in_input_legend_bar(self):
         from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        assert "locked" in InputLegendBar.LEGENDS
-        assert "Ctrl+C" in InputLegendBar.LEGENDS["locked"]
+        assert "locked" in InputLegendBar.LEGEND_ENTRIES
+        # locked tier shows Ctrl+C interrupt affordance (⌃C glyph)
+        keys = [k for k, _ in InputLegendBar.LEGEND_ENTRIES["locked"] if k]
+        assert any("C" in k for k in keys), f"locked legend missing Ctrl+C: {keys}"
