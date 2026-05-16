@@ -99,3 +99,7 @@ nohup.out
 /rec/
 /.claude/
 test-write.md
+
+hermes_cli/tui_dist/*
+hermes_cli/scripts/
+docs/superpowers/*

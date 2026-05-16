@@ -64,7 +64,7 @@ _SENSITIVE_BODY_KEYS = frozenset({
 # cli.py) or `HERMES_REDACT_SECRETS=false` in ~/.hermes/.env. An opt-out
 # warning is logged at gateway and CLI startup so operators see the
 # downgrade — see `_log_redaction_status()` in gateway/run.py and cli.py.
-_REDACT_ENABLED = os.getenv("HERMES_REDACT_SECRETS", "true").lower() in ("1", "true", "yes", "on")
+_REDACT_ENABLED = os.getenv("HERMES_REDACT_SECRETS", "true").lower() in {"1", "true", "yes", "on"}
 
 # Known API key prefixes -- match the prefix + contiguous token chars
 _PREFIX_PATTERNS = [
@@ -184,19 +184,6 @@ _FORM_BODY_RE = re.compile(
 # Compile known prefix patterns into one alternation
 _PREFIX_RE = re.compile(
     r"(?<![A-Za-z0-9_-])(" + "|".join(_PREFIX_PATTERNS) + r")(?![A-Za-z0-9_-])"
-)
-
-_FAST_MARKERS_CASE_SENSITIVE = (
-    "sk-", "ghp_", "github_pat_", "gho_", "ghu_", "ghs_", "ghr_",
-    "xox", "AIza", "pplx-", "fal_", "fc-", "bb_live_", "gAAAA",
-    "AKIA", "sk_live_", "sk_test_", "rk_live_", "SG.", "hf_", "r8_",
-    "npm_", "pypi-", "dop_v1_", "doo_v1_", "am_", "sk_", "tvly-",
-    "exa_", "Authorization:", "://", "PRIVATE KEY",
-)
-_FAST_MARKERS_LOWER = (
-    "api_key", "apikey", "token", "secret", "password", "passwd",
-    "credential", "authorization:", "bearer", "access_token",
-    "refresh_token", "auth_token",
 )
 
 
@@ -342,15 +329,6 @@ def redact_sensitive_text(text: str, *, force: bool = False, code_file: bool = F
         return text
     if not (force or _REDACT_ENABLED):
         return text
-    # Fast path for large plain text blobs with no secret-like markers.
-    # This avoids running several regex passes across large source files or
-    # logs that contain no credentials at all.
-    if len(text) > 8192:
-        lower_text = text.lower()
-        if not any(marker in text for marker in _FAST_MARKERS_CASE_SENSITIVE) and not any(
-            marker in lower_text for marker in _FAST_MARKERS_LOWER
-        ):
-            return text
 
     # Known prefixes (sk-, ghp_, etc.)
     text = _PREFIX_RE.sub(lambda m: _mask_token(m.group(1)), text)
