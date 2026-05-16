@@ -282,6 +282,7 @@ class TestInputModeTransitions:
             _classes: set = set()
             _set_mode_calls: list = []
             app = MagicMock()
+            _resolve_assist = MagicMock()  # _apply_assist hook (concept §CC-12)
 
             def has_class(self, c):
                 return c in self._classes

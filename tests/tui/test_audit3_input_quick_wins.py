@@ -78,6 +78,15 @@ _FakeInput.update_suggestion = _HistoryMixin.update_suggestion
 _FakeInput.assist = AssistKind.NONE
 
 
+def _fake_resolve_assist(self, kind, suggestion=""):
+    """Stand-in for the real resolver: mirror kind→suggestion onto the widget."""
+    self.assist = kind
+    self.suggestion = suggestion if kind == AssistKind.GHOST else ""
+
+
+_FakeInput._resolve_assist = _fake_resolve_assist  # concept §CC-12 single ASSIST write site
+
+
 # ---------------------------------------------------------------------------
 # I1 — Rev-search ↑↓ routes to _rev_search_find
 # ---------------------------------------------------------------------------
