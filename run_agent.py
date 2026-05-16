@@ -1157,7 +1157,10 @@ class AIAgent:
         stream_delta_callback: callable = None,
         interim_assistant_callback: callable = None,
         tool_gen_callback: callable = None,
+        tool_gen_args_delta_callback: callable = None,
         status_callback: callable = None,
+        tool_batch_callback: callable = None,
+        usage_callback: callable = None,
         max_tokens: int = None,
         reasoning_config: Dict[str, Any] = None,
         service_tier: str = None,
@@ -1383,6 +1386,9 @@ class AIAgent:
         self.interim_assistant_callback = interim_assistant_callback
         self.status_callback = status_callback
         self.tool_gen_callback = tool_gen_callback
+        self.tool_gen_args_delta_callback = tool_gen_args_delta_callback
+        self.tool_batch_callback = tool_batch_callback
+        self.usage_callback = usage_callback
 
         
         # Tool execution state — allows _vprint during tool execution
@@ -7996,18 +8002,34 @@ class AIAgent:
             except Exception:
                 pass
 
-    def _fire_tool_gen_started(self, tool_name: str) -> None:
+    def _fire_tool_gen_started(self, idx: int, tool_name: str) -> None:
         """Notify display layer that the model is generating tool call arguments.
 
-        Fires once per tool name when the streaming response begins producing
-        tool_call / tool_use tokens.  Gives the TUI a chance to show a spinner
-        or status line so the user isn't staring at a frozen screen while a
-        large tool payload (e.g. a 45 KB write_file) is being generated.
+        Fires once per tool-call slot when the streaming response begins
+        producing tool_call / tool_use tokens.  idx is the per-turn slot index
+        (1:1 with _fire_tool_gen_args_delta ordering) so the TUI can route
+        deltas to the correct pending tool block.
         """
         cb = self.tool_gen_callback
         if cb is not None:
             try:
-                cb(tool_name)
+                cb(idx, tool_name)
+            except Exception:
+                pass
+
+    def _fire_tool_gen_args_delta(
+        self, idx: int, tool_name: str, delta: str, accumulated: str
+    ) -> None:
+        """Notify display layer of a partial tool-call argument chunk.
+
+        Fires once per streaming delta while tool-call arguments are being
+        generated.  idx pairs with _fire_tool_gen_started's slot index.
+        Callback errors are swallowed so a TUI bug can't kill the agent loop.
+        """
+        cb = getattr(self, "tool_gen_args_delta_callback", None)
+        if cb is not None:
+            try:
+                cb(idx, tool_name, delta, accumulated)
             except Exception:
                 pass
 
@@ -8090,9 +8112,12 @@ class AIAgent:
                         self._fire_stream_delta(text)
                         deltas_were_sent["yes"] = True
 
+                    _bedrock_tool_idx = [0]
+
                     def _on_tool(name):
                         _fire_first()
-                        self._fire_tool_gen_started(name)
+                        self._fire_tool_gen_started(_bedrock_tool_idx[0], name)
+                        _bedrock_tool_idx[0] += 1
 
                     def _on_reasoning(text):
                         _fire_first()
@@ -8327,6 +8352,13 @@ class AIAgent:
                                 entry["function"]["name"] = tc_delta.function.name
                             if tc_delta.function.arguments:
                                 entry["function"]["arguments"] += tc_delta.function.arguments
+                                if idx in tool_gen_notified:
+                                    self._fire_tool_gen_args_delta(
+                                        idx,
+                                        entry["function"]["name"],
+                                        tc_delta.function.arguments,
+                                        entry["function"]["arguments"],
+                                    )
                         extra = getattr(tc_delta, "extra_content", None)
                         if extra is None and hasattr(tc_delta, "model_extra"):
                             extra = (tc_delta.model_extra or {}).get("extra_content")
@@ -8339,7 +8371,11 @@ class AIAgent:
                         if name and idx not in tool_gen_notified:
                             tool_gen_notified.add(idx)
                             _fire_first_delta()
-                            self._fire_tool_gen_started(name)
+                            self._fire_tool_gen_started(idx, name)
+                            # Replay accumulated args so deltas pre-name aren't lost
+                            args_so_far = entry["function"]["arguments"]
+                            if args_so_far:
+                                self._fire_tool_gen_args_delta(idx, name, args_so_far, args_so_far)
                             # Record the partial tool-call name so the outer
                             # stub-builder can surface a user-visible warning
                             # if streaming dies before this tool's arguments
@@ -8426,6 +8462,8 @@ class AIAgent:
             works unchanged.
             """
             has_tool_use = False
+            # Per-content-block argument accumulation for tool_use blocks
+            _tool_blocks_by_idx: dict[int, dict] = {}
 
             # Reset stale-stream timer for this attempt
             last_chunk_time["t"] = time.time()
@@ -8473,18 +8511,33 @@ class AIAgent:
 
                     if event_type == "content_block_start":
                         block = getattr(event, "content_block", None)
+                        block_idx = getattr(event, "index", None)
                         if block and getattr(block, "type", None) == "tool_use":
                             has_tool_use = True
-                            tool_name = getattr(block, "name", None)
+                            tool_name = getattr(block, "name", "") or ""
+                            if block_idx is not None:
+                                _tool_blocks_by_idx[block_idx] = {"name": tool_name, "args": ""}
                             if tool_name:
                                 _fire_first_delta()
-                                self._fire_tool_gen_started(tool_name)
+                                self._fire_tool_gen_started(
+                                    block_idx if block_idx is not None else 0,
+                                    tool_name,
+                                )
 
                     elif event_type == "content_block_delta":
                         delta = getattr(event, "delta", None)
+                        block_idx = getattr(event, "index", None)
                         if delta:
                             delta_type = getattr(delta, "type", None)
-                            if delta_type == "text_delta":
+                            if delta_type == "input_json_delta":
+                                partial = getattr(delta, "partial_json", "") or ""
+                                if partial and block_idx is not None and block_idx in _tool_blocks_by_idx:
+                                    entry = _tool_blocks_by_idx[block_idx]
+                                    entry["args"] += partial
+                                    self._fire_tool_gen_args_delta(
+                                        block_idx, entry["name"], partial, entry["args"],
+                                    )
+                            elif delta_type == "text_delta":
                                 text = getattr(delta, "text", "")
                                 if text and not has_tool_use:
                                     _fire_first_delta()
@@ -11056,6 +11109,14 @@ class AIAgent:
 
             parsed_calls.append((tool_call, function_name, function_args, block_result, blocked_by_guardrail))
 
+        # ── Batch callback (fires before any per-tool callbacks) ─────────
+        if self.tool_batch_callback:
+            try:
+                batch_payload = [(tc.id, name, args) for tc, name, args, _br, _bg in parsed_calls]
+                self.tool_batch_callback(batch_payload)
+            except Exception as cb_err:
+                logging.debug(f"Tool batch callback error: {cb_err}")
+
         # ── Logging / callbacks ──────────────────────────────────────────
         tool_names_str = ", ".join(name for _, name, _, _, _ in parsed_calls)
         if not self.quiet_mode:
@@ -11385,6 +11446,22 @@ class AIAgent:
 
     def _execute_tool_calls_sequential(self, assistant_message, messages: list, effective_task_id: str, api_call_count: int = 0) -> None:
         """Execute tool calls sequentially (original behavior). Used for single calls or interactive tools."""
+        # Fire batch callback once before the loop — full batch is known at entry.
+        if self.tool_batch_callback:
+            try:
+                batch_payload = []
+                for tc in assistant_message.tool_calls:
+                    try:
+                        args = json.loads(tc.function.arguments)
+                    except Exception:
+                        args = {}
+                    if not isinstance(args, dict):
+                        args = {}
+                    batch_payload.append((tc.id, tc.function.name, args))
+                self.tool_batch_callback(batch_payload)
+            except Exception as cb_err:
+                logging.debug(f"Tool batch callback error: {cb_err}")
+
         for i, tool_call in enumerate(assistant_message.tool_calls, 1):
             # SAFETY: check interrupt BEFORE starting each tool.
             # If the user sent "stop" during a previous tool's execution,
@@ -13479,6 +13556,17 @@ class AIAgent:
                             self.session_estimated_cost_usd += float(cost_result.amount_usd)
                         self.session_cost_status = cost_result.status
                         self.session_cost_source = cost_result.source
+
+                        # Fire usage_callback per API call — TUI accumulates per-turn.
+                        if self.usage_callback:
+                            try:
+                                self.usage_callback(
+                                    canonical_usage.input_tokens,
+                                    canonical_usage.output_tokens,
+                                    float(cost_result.amount_usd) if cost_result.amount_usd is not None else 0.0,
+                                )
+                            except Exception as cb_err:
+                                logging.debug(f"Usage callback error: {cb_err}")
 
                         # Persist token counts to session DB for /insights.
                         # Do this for every platform with a session_id so non-CLI
