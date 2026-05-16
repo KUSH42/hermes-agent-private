@@ -931,3 +931,75 @@ class TestILMotionSub1Gate:
                 failed.append(cls.name)
 
         assert failed, "Negative test: _BadWidget should be detected by ILMOTION-SUB-1 gate"
+
+    # --- clause (b) ---
+
+    def _get_set_interval_motion_classes(self, tree: ast.AST) -> list[ast.ClassDef]:
+        """Return classes that call set_interval(_, self._X) where X ends with
+        _animate, _pulse, or _step."""
+        _MOTION_SUFFIXES = ("_animate", "_pulse", "_step")
+        result = []
+        for class_node in ast.walk(tree):
+            if not isinstance(class_node, ast.ClassDef):
+                continue
+            found = False
+            for node in ast.walk(class_node):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                if not (isinstance(func, ast.Attribute) and func.attr == "set_interval"):
+                    continue
+                if len(node.args) < 2:
+                    continue
+                cb = node.args[1]
+                if not isinstance(cb, ast.Attribute):
+                    continue
+                if any(cb.attr.endswith(suf) for suf in _MOTION_SUFFIXES):
+                    found = True
+                    break
+            if found:
+                result.append(class_node)
+        return result
+
+    def test_b6_ilmotion_sub_clause_b_implemented(self):
+        """Clause (b): classes in the B6 modules that call set_interval with a
+        _step/_animate/_pulse callback must define on_reduced_motion_changed."""
+        import inspect
+        import importlib
+
+        _B6_MODULES = [
+            "hermes_cli.tui.completion_list",
+            "hermes_cli.tui.widgets.image_bar",
+        ]
+        failed = []
+        for mod_name in _B6_MODULES:
+            mod = importlib.import_module(mod_name)
+            src = inspect.getsource(mod)
+            tree = ast.parse(textwrap.dedent(src))
+            for cls in self._get_set_interval_motion_classes(tree):
+                if self._parent_in_allowlist(cls):
+                    continue
+                if not self._has_on_reduced_motion(cls):
+                    failed.append(f"{mod_name}.{cls.name}")
+
+        assert not failed, (
+            f"ILMOTION-SUB-1 clause (b): these classes call set_interval with a motion "
+            f"callback but lack on_reduced_motion_changed: {failed}"
+        )
+
+    def test_b6_ilmotion_sub_clause_b_negative(self):
+        """Negative test: a stub class with set_interval(_step cb) but no handler
+        must be flagged by the clause (b) walk."""
+        stub_src = textwrap.dedent("""
+            class _BadWidget:
+                def start(self):
+                    self.set_interval(0.1, self._pulse_step)
+        """)
+        tree = ast.parse(stub_src)
+        failed = []
+        for cls in self._get_set_interval_motion_classes(tree):
+            if self._parent_in_allowlist(cls):
+                continue
+            if not self._has_on_reduced_motion(cls):
+                failed.append(cls.name)
+        assert failed, "Negative: _BadWidget should be flagged by clause (b) walk"

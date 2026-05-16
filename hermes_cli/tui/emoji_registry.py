@@ -377,15 +377,34 @@ def _build_animated_emoji_widget() -> "type":
                 if self._img is not None:
                     self._img.image = self._entry.path
                 return
+            _motion = getattr(getattr(self, "app", None), "motion", None)
+            if _motion is not None:
+                from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
+                if not _motion.should_animate_widget(self, _Ch.SHIMMER, _Ti.EXPRESSIVE):
+                    if self._img is not None:
+                        self._img.image = self._frames[0]
+                    return
+                _motion.register(_Ch.SHIMMER)
             if self._img is not None:
                 self._img.image = self._frames[0]
             if len(self._frames) > 1:
                 # THR2-1: register timer so ManagedTimerMixin stops it on unmount
                 self._register_timer(self.set_timer(self._delays[0], self._advance_frame))
 
+        def _stop_animation(self) -> None:
+            _motion = getattr(getattr(self, "app", None), "motion", None)
+            if _motion is not None:
+                from hermes_cli.tui.services.motion import Channel as _Ch
+                _motion.unregister(_Ch.SHIMMER)
+
+        def on_reduced_motion_changed(self, event: object) -> None:
+            if getattr(event, "enabled", False):
+                self._stop_animation()
+
         def _advance_frame(self) -> None:
             # THR2-1: stop self-perpetuating chain if widget was unmounted
             if not self.is_mounted:
+                self._stop_animation()
                 return
             self._current_frame = (self._current_frame + 1) % max(len(self._frames), 1)
             if self._img is not None and self._frames:

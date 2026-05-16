@@ -229,8 +229,9 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         _motion = getattr(getattr(self, "app", None), "motion", None)
         if _motion is not None:
             from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
-            if not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
+            if not _motion.should_animate_widget(self, _Ch.SHIMMER, _Ti.EXPRESSIVE):
                 return
+            _motion.register(_Ch.SHIMMER)
         clock: AnimationClock | None = getattr(
             getattr(self, "app", None), "_anim_clock", None
         )
@@ -243,7 +244,15 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         if self._shimmer_timer is not None:
             self._shimmer_timer.stop()
             self._shimmer_timer = None
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.SHIMMER)
         self._shimmer_phase = 0
+
+    def on_reduced_motion_changed(self, event: object) -> None:
+        if getattr(event, "enabled", False):
+            self._stop_shimmer()
 
     def _advance_shimmer(self) -> None:
         """Timer callback — plain def, no await."""

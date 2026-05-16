@@ -53,6 +53,10 @@ class ImageBar(AttachmentBar):
         if self._shimmer_timer is not None:
             self._shimmer_timer.stop()  # type: ignore[union-attr]
             self._shimmer_timer = None
+        _motion = getattr(getattr(self, "app", None), "motion", None)
+        if _motion is not None:
+            from hermes_cli.tui.services.motion import Channel as _Ch
+            _motion.unregister(_Ch.SHIMMER)
         self._shimmer_base = None
         self._shimmer_skip = []
         self._shimmer_tick = 0
@@ -63,13 +67,16 @@ class ImageBar(AttachmentBar):
         _motion = getattr(getattr(self, "app", None), "motion", None)
         try:
             _no_anim = (_motion is not None
-                        and not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE))
+                        and not _motion.should_animate_widget(self, _Ch.SHIMMER, _Ti.EXPRESSIVE))
         except Exception:  # il-ex-1-exempt: motion service unavailable during teardown
             _no_anim = True
         if _no_anim:
             self._static_content = base_text
             self.refresh()
             return
+
+        if _motion is not None:
+            _motion.register(_Ch.SHIMMER)
 
         self._shimmer_base = base_text
         self._shimmer_skip = []
@@ -78,6 +85,7 @@ class ImageBar(AttachmentBar):
 
         def _step() -> None:
             if not self.is_mounted:
+                self._shimmer_stop()
                 return
             self._shimmer_tick += 1
             _ticks_remaining[0] -= 1
@@ -89,6 +97,10 @@ class ImageBar(AttachmentBar):
         if self._shimmer_timer is not None:
             self._shimmer_timer.stop()  # type: ignore[union-attr]
         self._shimmer_timer = self.set_interval(1 / fps, _step)  # il-timer-exempt: ImageBar.on_unmount calls _shimmer_stop
+
+    def on_reduced_motion_changed(self, event: object) -> None:
+        if getattr(event, "enabled", False):
+            self._shimmer_stop()
 
     def render(self) -> "RenderResult":
         if self._shimmer_base is not None and self._shimmer_timer is not None:
