@@ -74,6 +74,8 @@ def _make_footer(summary=None):
     fp._last_summary = summary
     fp._density = None
     fp.styles = types.SimpleNamespace(display="block")
+    fp._is_streaming = False  # TB4-14: explicit streaming gate (added post-fixture-creation)
+    fp._show_all_artifacts = False
     from hermes_cli.tui.tool_panel.density import DensityTier
     fp._density = DensityTier.DEFAULT
     return fp

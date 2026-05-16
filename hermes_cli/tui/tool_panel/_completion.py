@@ -236,7 +236,7 @@ class _ToolPanelCompletionMixin:
                 view.kind = result  # il-axis-1-exempt: test-stub fallback for SimpleNamespace views
             self._maybe_swap_renderer(result, payload)
         except Exception as exc:
-            _log.warning("classifier failed: %s", exc, exc_info=True)
+            _log.debug("classifier failed: %s", exc, exc_info=True)
 
     def _emit_diff_stat_for_renderer(self, renderer: "Any") -> None:
         """PG-3 / SC-1: iterate renderer.diff_lines and post per-line DiffStatUpdate.

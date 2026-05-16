@@ -356,11 +356,14 @@ class ToolBlockLayoutResolver:
         """Backward-compat path used by callers that only need the tier."""
         decision = self.resolve_full(inputs)
         last = self._last_decision  # TB3-5: compare (tier, reason) not just tier
-        changed = (
-            last is None
-            or last.tier != decision.tier
-            or last.reason != decision.reason
-        )
+        if last is None:
+            # First resolve: fire only if tier moved from initial DEFAULT.
+            changed = decision.tier != self._tier
+        else:
+            changed = (
+                last.tier != decision.tier
+                or last.reason != decision.reason
+            )
         if changed:
             self._tier = decision.tier
             self._last_decision = decision

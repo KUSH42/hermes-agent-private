@@ -439,6 +439,7 @@ class TestRendererExceptionLogging:
         panel = self._make_panel_mixin()
 
         mock_body_pane = MagicMock()
+        mock_body_pane._err_body_locked = False  # TB3-6 gate must be falsey to enter swap path
         panel._body_pane = mock_body_pane
 
         mock_result = MagicMock()

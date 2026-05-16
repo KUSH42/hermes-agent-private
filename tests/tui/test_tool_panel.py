@@ -1420,7 +1420,7 @@ def test_action_copy_ansi_uses_copy_with_hint():
     import inspect
     from hermes_cli.tui.tool_panel import ToolPanel
     src = inspect.getsource(ToolPanel.action_copy_ansi)
-    assert "_copy_text_with_hint" in src, "action_copy_ansi must delegate to _copy_text_with_hint"
+    assert "copy_text_with_hint" in src, "action_copy_ansi must delegate to app.theming.copy_text_with_hint"
     assert "_flash_header" in src, "action_copy_ansi must call _flash_header after copy"
 
 

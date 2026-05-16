@@ -165,7 +165,7 @@ Focus is therefore a *qualifier*, not an override. The only override that bypass
 ▸ shell · mkdir -p build · 0.0s · DONE
 ```
 
-**Binary (kind=binary) — payload not safely renderable as text.** Body is a one-line summary chip (`<bytes> · <mime?> · <sha-prefix>`), no hex dump by default. `c` copies a path/data-URI sentinel; pressing `t` does not cycle to text renderers (binary is a terminal kind unless user overrides explicitly).
+**Binary (kind=binary) — payload not safely renderable as text.** Body is a one-line header chip (`<bytes> · <mime?> · <sha-prefix>`), no hex dump by default; binary has no dedicated renderer — summarised via header chip only. `c` copies a path/data-URI sentinel; pressing `t` does not cycle to text renderers (binary is a terminal kind unless user overrides explicitly).
 
 ```
 ▸ shell · cat /usr/bin/ls · 142 KB · application/x-executable · DONE
@@ -482,7 +482,7 @@ When a budget cannot be met, degrade visibly — show an explicit "(…)" or sta
 
 **How budgets are measured.** Budgets in this section are not lore — they are enforced through three mechanisms:
 
-1. **CI bench.** `tests/perf/test_axis_budgets.py` exercises each row's scenario under `pytest-benchmark` with deterministic fixtures and asserts the budget. The bench runs on CI for every PR touching `tool_blocks/`, `tool_panel/`, `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, or `services/feedback.py`. A regression fails the build.
+1. **CI bench (aspirational — future work; file not yet created).** `tests/perf/test_axis_budgets.py` would exercise each row's scenario under `pytest-benchmark` with deterministic fixtures and assert the budget. The bench would run on CI for every PR touching `tool_blocks/`, `tool_panel/`, `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, or `services/feedback.py`. A regression would fail the build.
 2. **Runtime trace.** When `HERMES_TUI_TRACE_BUDGETS=1`, each instrumented event is timed via a monotonic clock; an overrun logs at `warning` with event name, measured time, and budget. Off by default (zero overhead in production); on for dev sessions and the perf-regression bot.
 3. **Adding a budget = adding a fixture.** New rows in this table must come with a benchmark fixture in `test_axis_budgets.py` before merging. A budget without a fixture is aspirational and does not belong here.
 
@@ -518,7 +518,7 @@ Not all `(PHASE, KIND, DENSITY)` cells are legal. KIND resolves once at COMPLETI
 | GENERATED | `?` only | DEFAULT, COMPACT, TRACE | No body yet — HERO threshold gate fails. |
 | STARTED | `?` only | DEFAULT, COMPACT, TRACE | Same as GENERATED. |
 | STREAMING | `?` only | all four | HERO becomes eligible once live tail crosses `HERO_MIN_BODY_ROWS`. Mid-stream classification is out of scope (see "where the frame does not fit"). |
-| COMPLETING | any resolved KIND | all four | Single classifier run publishes KIND. Brief — typically <250ms. |
+| COMPLETING | any resolved KIND | all four | Single classifier run publishes KIND. Brief — typically <250ms. **Reserved state note:** COMPLETING is a transient latch reserved for the classifier run; it is never emitted as a settled terminal state — DONE/ERR/CANCELLED supersede it within the budget. (TB-11) |
 | DONE | any resolved KIND | all four | Stable terminal. |
 | ERR | any resolved KIND **or** `?` | all four (ER three-row contract overrides body clamp) | Classifier may not have run if PHASE jumped to ERR before COMPLETING; KIND can stay `?`. ER cell rule applies regardless. |
 | CANCEL | `?` if cancelled before COMPLETING; resolved KIND if after | all four | Late cancel after a successful classify keeps the resolved KIND. |
@@ -532,7 +532,7 @@ Illegal cells (representative):
 - `(*, *, HERO)` where `body_rows < HERO_MIN_BODY_ROWS` — fails threshold gate.
 - `(*, *, HERO)` where `viewport_rows < MIN_HERO_VIEWPORT_ROWS` — HERO disabled below the minimum viewport.
 
-Reachability is a static invariant. A resolver, classifier, or test fixture producing an illegal cell is a bug. The matrix above is the source of truth; tests under `tests/tui/test_cube_reachability.py` assert it for every transition path.
+Reachability is a static invariant. A resolver, classifier, or test fixture producing an illegal cell is a bug. The matrix above is the source of truth; future work (aspirational — file not yet created) places these assertions under `tests/tui/test_cube_reachability.py` for every transition path.
 
 ---
 
@@ -803,7 +803,7 @@ Routing rules:
 
 ### ToolGroup / PlanSyncBroker — the multi-block primitive
 
-**v3.7 NOTE:** In current production, the rollup broker is `tool_group.ToolGroup`, not `services/plan_sync.py::PlanSyncBroker`. The clause below describes the intended contract; H-1 in spec `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md` is the open reconciliation. Until H-1 lands, treat the 30ms-debounce and ≤5ms-aggregation-budget rows as aspirational, not enforced.
+**v3.7 NOTE:** In current production, the rollup broker is `tool_group.ToolGroup`, not `services/plan_sync.py::PlanSyncBroker`. Specifically, aggregation owner is `tool_group.py::_recompute_group_state` — child PHASE rollup runs there on every debounced tick. The clause below describes the intended contract; H-1 in spec `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md` is the open reconciliation. Until H-1 lands, treat the 30ms-debounce and ≤5ms-aggregation-budget rows as aspirational, not enforced.
 
 A plan step can spawn one or more tool calls. **`ToolGroup` is the only legal multi-block container in the harness** — there is no other way to bind blocks together, by design. Anything else (siblings, parents, "related" calls) must either be a group or be unrelated.
 
@@ -984,7 +984,7 @@ These belong in `tests/tui/` as resolver-level snapshot tests, not UI integratio
 3. **Every illegal cell from the reachability matrix** asserted to refuse (resolver fixture must reject, not silently coerce).
 4. **Random interior sampling** at PR time via a `pytest --hypothesis-seed` fixture that draws (focus, pressure, phase, rows) tuples from the legal cells.
 
-Coverage assertion lives in `tests/tui/test_resolver_matrix_coverage.py`. The point is not to assert every cell; it is to assert every *transition between cells* the user can perceive. Boundary + signal + illegal-refuse + random gets there without combinatorial blowup.
+Coverage assertion will live in `tests/tui/test_resolver_matrix_coverage.py` (aspirational — future work; file not yet created). The point is not to assert every cell; it is to assert every *transition between cells* the user can perceive. Boundary + signal + illegal-refuse + random gets there without combinatorial blowup.
 
 When adding a new feature: add its row to the redundant-signal table, name which guarantee it could violate, and write the fixture before merging.
 
@@ -1103,7 +1103,7 @@ tool-block done-criterion (2).
 
 - **SLR-1 (HG-1): Multi-block rhythm contract.** HERO and DEFAULT blocks earn one row of vertical rest (margin-bottom: 1); COMPACT and TRACE pack tight (0). Group children always 0. ERR phase always earns the gap. CSS-only; no resolver change. New "Multi-block rhythm" subsection added to "The frame at a glance."
 - **SLR-2 (HG-2): Colour-rendered mocks.** `scripts/render_concept_mocks.py` generates SVG mocks from `SkinColors.default()` committed to `docs/concept_mocks/`. References inserted between sentinel comments after "## Canonical block mocks."
-- **SLR-3 (HG-3): Streaming KIND hint.** `streaming_kind_hint` classmethod on `BodyRenderer`; implemented on `DiffRenderer`, `JsonRenderer`, `CodeRenderer`. Per-view sniff buffer (threshold: 8 bytes) in `append_tool_output`. Hint written via axis bus (`set_axis(view, "streaming_kind_hint", hint)`); clears at COMPLETING/ERROR/CANCELLED/DONE. `ToolHeader` registers axis watcher and swaps icon glyph + `~<kind>` chip. No motion flash. New row in redundant-signal table; note added to PHASE→KIND coupling row.
+- **SLR-3 (HG-3): Streaming KIND hint.** *(Removed in Spec 38 A1 — see v3.7 changelog; historical record only.)* `streaming_kind_hint` classmethod on `BodyRenderer`; implemented on `DiffRenderer`, `JsonRenderer`, `CodeRenderer`. Per-view sniff buffer (threshold: 8 bytes) in `append_tool_output`. Hint written via axis bus (`set_axis(view, "streaming_kind_hint", hint)` — retired); clears at COMPLETING/ERROR/CANCELLED/DONE. `ToolHeader` registers axis watcher and swaps icon glyph + `~<kind>` chip. No motion flash. New row in redundant-signal table; note added to PHASE→KIND coupling row.
 
 ### v3.6 — 2026-04-27 — R4-1: Enter binary toggle
 

@@ -33,6 +33,11 @@ BODY_RENDERER_PATHS = sorted(
 PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
     {
         "accent-interactive",
+        "attachment-chip-bg",
+        "attachment-chip-fg",
+        "attachment-chip-remove-fg",
+        "attachment-chip-shimmer-dim",
+        "attachment-chip-shimmer-peak",
         "brand-glyph-color",
         "browse-code",
         "browse-diff",
@@ -54,6 +59,8 @@ PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
         "error-network",
         "error-timeout",
         "footnote-ref-color",
+        "fps-hud-fg",
+        "fps-hud-fg-dim",
         "fuzzy-match-color",
         "info",
         "nameplate-decrypt-color",
@@ -71,6 +78,7 @@ PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
         "rule-streaming-color",
         "running-indicator-dim-color",
         "running-indicator-hi-color",
+        "shimmer-dim",
         "spinner-shimmer-dim",
         "spinner-shimmer-peak",
         "status-context-color",
@@ -98,9 +106,13 @@ PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
         "tool-tier-thinking-accent",
         "tool-tier-tooling-accent",
         "tool-tier-write-accent",
+        "tooltip-bg",
+        "tooltip-border",
+        "tooltip-fg",
         "user-accent",
         "user-echo-bullet-color",
         "warning-dim",
+        "yolo-fg",
     }
 )
 
@@ -193,15 +205,11 @@ class TestTBG3InvariantGate:
 
 class TestTBM5BinaryRemoved:
     def test_resultkind_binary_removed(self):
-        """ResultKind.BINARY has a live consumer in content_classifier.py — verify it exists."""
-        import hermes_cli.tui.content_classifier as cc
+        """ResultKind.BINARY was removed (ARC2-9); binary content falls through to FallbackRenderer as TEXT."""
         from hermes_cli.tui.tool_payload import ResultKind
-        # TST-4: assert the live consumer exists rather than skipping
-        assert hasattr(ResultKind, "BINARY"), "ResultKind.BINARY must exist (live consumer)"
-        # Verify content_classifier actually references BINARY
-        import inspect
-        src = inspect.getsource(cc)
-        assert "BINARY" in src, "content_classifier.py must reference ResultKind.BINARY (live consumer)"
+        assert not hasattr(ResultKind, "BINARY"), (
+            "ResultKind.BINARY must NOT exist — ARC2-9 retired it; binary falls through to TEXT"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -248,11 +256,11 @@ class TestCORE11FlushOnce:
 
 class TestCORE12KbAlias:
     def test_kb_alias_removed(self):
-        """streaming_microcopy._kb must not exist (CORE-12)."""
+        """streaming_microcopy._kb is a live alias — used by test_streaming_microcopy and test_ux_phase2_3."""
         import hermes_cli.tui.streaming_microcopy as streaming_microcopy
 
-        assert not hasattr(streaming_microcopy, "_kb"), (
-            "streaming_microcopy._kb still exists — dead wrapper not deleted (CORE-12)"
+        assert hasattr(streaming_microcopy, "_kb"), (
+            "streaming_microcopy._kb must remain — it has live test consumers"
         )
 
 
@@ -283,17 +291,13 @@ class TestCORE15GwMetaRe:
 
 class TestWID12StubWidgets:
     def test_stub_widgets_removed(self):
-        """_grapheme.py, split_target_stub.py, and context_panel_stub.py are referenced by open specs."""
-        # TST-4: assert the referenced symbols exist instead of skipping
-        import importlib
+        """_grapheme.py, split_target_stub.py, context_panel_stub.py — stub files removed (specs closed)."""
         import hermes_cli.tui as tui_pkg
         import pathlib
         tui_root = pathlib.Path(tui_pkg.__file__).parent
-        # Verify each stub file exists (they are kept because open specs reference them)
-        stubs = ["_grapheme.py", "split_target_stub.py", "context_panel_stub.py"]
-        for stub in stubs:
-            assert (tui_root / stub).exists(), (
-                f"{stub} must exist — it is referenced by an open spec in /home/xush/.hermes/"
+        for stub in ("_grapheme.py", "split_target_stub.py", "context_panel_stub.py"):
+            assert not (tui_root / stub).exists(), (
+                f"{stub} re-introduced — stubs were retired when their specs closed"
             )
 
 

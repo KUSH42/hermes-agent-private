@@ -152,7 +152,18 @@ class _ToolPanelActionsMixin:
         return cycle[(idx - 1) % len(cycle)]
 
     def action_toggle_collapse(self) -> None:
-        self.collapsed = not getattr(self, "collapsed", False)  # type: ignore[attr-defined]
+        # R4-1A: binary toggle. COMPACT → DEFAULT (expand); anything else → COMPACT (collapse).
+        from hermes_cli.tui.tool_panel.density import DensityInputs
+        from hermes_cli.tui.services.tools import ToolCallState
+        _resolver = getattr(self, "_resolver", None)  # type: ignore[attr-defined]
+        _current_tier = getattr(_resolver, "tier", DensityTier.DEFAULT) if _resolver is not None else DensityTier.DEFAULT
+        if _current_tier == DensityTier.COMPACT:
+            _target = DensityTier.DEFAULT
+            _label = "expanded"
+        else:
+            _target = DensityTier.COMPACT
+            _label = "collapsed"
+        self._user_override_tier = _target  # type: ignore[attr-defined]
         self._user_collapse_override = True  # type: ignore[attr-defined]
         self._auto_collapsed = False  # type: ignore[attr-defined]
         # TB-6: mirror write to view-state so override survives remount
@@ -160,7 +171,31 @@ class _ToolPanelActionsMixin:
         _vs = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
         if _vs is not None:
             _vs.user_collapse_override = True
-        self._flash_header("collapsed" if self.collapsed else "expanded")  # type: ignore[attr-defined]
+        if _resolver is not None:
+            _phase = _vs.state if _vs is not None else ToolCallState.DONE
+            _vs_kind = getattr(_vs, "kind", None) if _vs is not None else None
+            _kind = _vs_kind.kind if _vs_kind is not None else None
+            _w = getattr(getattr(self, "size", None), "width", 0)  # type: ignore[attr-defined]
+            _inputs = DensityInputs(
+                phase=_phase,
+                is_error=bool(self._is_error()) if hasattr(self, "_is_error") else False,  # type: ignore[attr-defined]
+                has_focus=False,
+                user_scrolled_up=False,
+                user_override=True,
+                user_override_tier=_target,
+                body_line_count=self._body_line_count() if hasattr(self, "_body_line_count") else 0,  # type: ignore[attr-defined]
+                threshold=20,
+                row_budget=None,
+                kind=_kind,
+                parent_clamp=getattr(self, "_parent_clamp_tier", None),  # type: ignore[attr-defined]
+                is_streaming=False,
+                width=_w,
+            )
+            try:
+                _resolver.resolve(_inputs)
+            except Exception:  # il-ex-1-exempt: resolver invocation best-effort; flash still fires
+                _log.debug("action_toggle_collapse resolver.resolve failed", exc_info=True)
+        self._flash_header(_label, tone="info")  # type: ignore[attr-defined]
 
     def action_open_primary(self) -> None:
         import os
