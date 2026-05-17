@@ -111,11 +111,12 @@ BASH · NATURAL · NONE                     (shell passthrough)
 └─────────────────────────────────────────────────────────────┘
   shell mode · Tab=path · Enter=run · Ctrl+C=clear              ← legend
 
-REV_SEARCH · NATURAL · NONE               (Ctrl+R recall)
+REV_SEARCH · NATURAL · GHOST_BIDIR        (Ctrl+R recall)
 ┌─────────────────────────────────────────────────────────────┐
-│ ⟲ reverse-i-search: dif_                                    │
+│ ⟲ git commit -m foo                                         │
+│   └─prefix─┘└─query─┘└─suffix─┘                             │
 └─────────────────────────────────────────────────────────────┘
-  Ctrl+G abort · Esc accept · ↑↓ cycle                          ← legend
+  rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort  ·  1/3 matches  ← legend + status
 
 LOCKED · — · NONE                         (agent streaming)
 ┌─────────────────────────────────────────────────────────────┐
@@ -144,7 +145,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 |------|-----------------------------|-----------------------------------|---------|-----------------------------------|--------------------|-------|
 | `NORMAL` | default | (no other gate true) | `❯` (accent) | (hidden, except A12 ghost legend) | `_idle_placeholder` | KIND axis still active; ghost may show |
 | `BASH` | text after `lstrip()` begins with `!` (toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab=path  ·  Enter=run  ·  Ctrl+C=clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND not explicitly suppressed but structurally unreachable (drift §8 names this fragility) |
-| `REV_SEARCH` | `Ctrl+R` action sets `_rev_mode = True` | `getattr(self, "_rev_mode", False)` | `⟲` | `rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort` | `reverse-i-search: <query>_` | Ghost cleared; overlay disabled; saves draft to `_rev_saved_value` |
+| `REV_SEARCH` | `Ctrl+R` action sets `_rev_mode = True` | `getattr(self, "_rev_mode", False)` | `⟲` | `rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort` | `_idle_placeholder` (RSG-5: status flash on hint-bar instead) | Bidirectional ghost reflects matched entry; overlay disabled; saves draft to `_rev_saved_value` |
 | `COMPLETION` | `_show_completion_overlay()` mounts overlay with `--visible` | `self._completion_overlay_visible()` is true | `⊞` | `@file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel` | (unchanged from underlying mode) | Asymmetric: this is the only mode where the placeholder does **not** change — see drift §1 |
 | `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). |
 
@@ -202,6 +203,7 @@ ASSIST is the umbrella for the four feedback channels. It is the only axis with 
 |--------|---------|--------------|-------------------------|
 | `NONE` | nothing | (default) | — |
 | `GHOST` | trailing dim suffix in TextArea | `self.suggestion` non-empty (ad-hoc str attribute set on the `HermesInput` instance by `_HistoryMixin`; not a Textual `TextArea` field — see drift §11) | OVERLAY, PICKER (cleared when those open) |
+| `GHOST_BIDIR` | dim prefix + real query text + dim suffix, all rendered via `render_line` override in TextArea | `self.suggestion_prefix` non-empty OR (`self.suggestion` non-empty AND `_rev_mode`); source: `HermesInput.suggestion_prefix` reactive + `TextArea.suggestion`; rendering path differs from `GHOST` (uses `Strip.join` in `render_line`) | OVERLAY, PICKER |
 | `OVERLAY` | floating `CompletionOverlay` above input | `assist == AssistKind.OVERLAY` (no DOM read; see SPEC-ASS) | GHOST, PICKER |
 | `PICKER` | full-screen skill picker | `SkillPickerOverlay` mounted in app | GHOST, OVERLAY |
 | `HINT_FLASH` | transient row via `app.feedback.flash()` | no observable predicate — fire-and-forget through the feedback service queue (composer cannot answer "is HINT_FLASH active?"); see drift §4 | (overlays others) |
@@ -217,6 +219,8 @@ ASSIST is the umbrella for the four feedback channels. It is the only axis with 
 4. The candidate is not equal to current text (single-line) or to the current last line (multi-line) — prevents zero-length ghost.
 
 For multi-line input, only the last line's suffix is suggested; suggestion clears if cursor moves off the last line.
+
+5. In MODE=REV_SEARCH, both `suggestion_prefix` and `suggestion` are computed from the matched history entry around the typed query: prefix = entry text before the query match, suffix = entry text after the match. Query must be single-line; paste of multi-line text exits rev-mode.
 
 **A12 one-shot legend gate.** `_ghost_legend_shown` is set the first time GHOST is offered in a session and never re-flips. Intent: keep the legend bar quiet after the user has learned the affordance. Side effect: clearing all history does not re-arm the legend — see drift §5.
 
@@ -257,16 +261,17 @@ Each row encodes one signal; cells in *italics* indicate a downstream signal car
 |--------|:------:|:-----:|:------:|:----:|
 | MODE = LOCKED | --locked CSS | ⊘ chevron | — | placeholder text |
 | MODE = BASH | --bash-mode CSS | $ chevron | — | placeholder text |
-| MODE = REV_SEARCH | chevron color only (no host class — drift §6) | ⟲ chevron | — | placeholder text |
+| MODE = REV_SEARCH | `--rev-search` CSS + GHOST_BIDIR visual | ⟲ chevron | — | hint-bar status flash (RSG-5) |
 | KIND = SLASH_COMMAND | overlay --visible | `/` sigil | — | legend bar (*via MODE = COMPLETION*) |
 | KIND = PATH_* | overlay --visible | `@` / `./` / `~/` sigil | shimmer rows | legend bar (*via MODE = COMPLETION*) |
 | ASSIST = GHOST | dim suffix | ghost text glyphs | — | A12 legend (one-shot) |
+| ASSIST = GHOST_BIDIR | dim prefix + query + dim suffix | bidir ghost glyphs | — | hint-bar status (RSG-5) |
 | ASSIST = OVERLAY | overlay `--visible` | (overlay frame) | mount/unmount | legend bar (*via MODE = COMPLETION*) |
 | ASSIST = PICKER | full-screen mount | (picker frame + sigil `$`) | mount/unmount | (Textual default ARIA — drift §16) |
 | ASSIST = HINT_FLASH | (transient row visual) | flash glyph | flash mount/unmount | (text content) |
 | ASSIST = ERROR_FLASH | (none) | leading `⚠` in placeholder | — | placeholder text |
 
-ERROR_FLASH and REV_SEARCH each currently carry on **only one** channel (a11y placeholder, glyph chevron). Both are redundancy-contract violations — see drift §6, §7.
+ERROR_FLASH currently carries on **only one** channel (glyph-in-placeholder). REV_SEARCH now carries on three channels (GHOST_BIDIR visual, ⟲ chevron, hint-bar status flash) — redundancy contract met. See drift §7 for ERROR_FLASH remaining gap.
 
 ---
 
@@ -362,6 +367,14 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **v1.5 (2026-05-17)** — RSG (rev-search inline ghost spec):
+  - Updated `suggestion_prefix` reactive field added to `HermesInput`; parallel to `TextArea.suggestion`; drives bidir ghost prefix rendering via `render_line` override.
+  - Added `GHOST_BIDIR` row to ASSIST table: source state `suggestion_prefix non-empty OR (suggestion non-empty AND _rev_mode)`; rendering via `Strip.join` in `render_line`.
+  - Added rule 5 to GHOST eligibility rules: REV_SEARCH mode computes prefix+suffix from matched history entry.
+  - Updated REV_SEARCH mock to show bidir ghost (`prefix + query + suffix`) with hint-bar status line.
+  - Updated MODE table REV_SEARCH row: placeholder source → `_idle_placeholder`; Notes → "Bidirectional ghost reflects matched entry".
+  - Closed redundancy-contract gap for REV_SEARCH (now carries on 3 channels: GHOST_BIDIR visual, ⟲ chevron, hint-bar status flash).
+  - Bumped version: 1.4 → 1.5.
 - **v1.4 (2026-05-16)** — misc-med-app-composer spec:
   - Closed §9 (BASH `!\w` trigger) — wording updated to reflect the CMP-11 narrowing (audit LOW-1).
   - Closed §12 (rev-search placeholder refresh) — already implemented via `watch__rev_query` and `_rev_search_find` refresh hooks (audit MED-2).

@@ -28,6 +28,7 @@ from textual.binding import Binding
 from textual.css.query import NoMatches
 from textual.message import Message
 from textual.reactive import reactive
+from textual.strip import Strip
 from textual.widgets import Label, TextArea
 
 from hermes_cli.tui.constants import ICON_COPY
@@ -90,6 +91,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     """
 
     suggestion: str = ""
+    suggestion_prefix: reactive[str] = reactive("")  # RSG-1: prefix half of bidir ghost
     DEFAULT_CSS = """
     HermesInput {
         height: auto;
@@ -221,6 +223,58 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     # --- Error state reactive ---
     error_state: reactive[str | None] = reactive(None)
+
+    # --- RSG-1: bidir ghost cache invalidation ---
+    def watch_suggestion_prefix(self) -> None:
+        self._line_cache.clear()
+
+    # --- RSG-1: bidirectional ghost render ---
+    def render_line(self, y: int) -> Strip:
+        """Render a single line; bidir ghost path when suggestion_prefix is set or in REV_SEARCH mode."""
+        if not self.suggestion_prefix and self._mode is not InputMode.REV_SEARCH:
+            return super().render_line(y)
+
+        prefix = self.suggestion_prefix
+        suffix = self.suggestion
+        prefix_lines = prefix.split("\n") if prefix else [""]
+        suffix_lines = suffix.split("\n") if suffix else [""]
+        P = len(prefix_lines) - 1  # number of pure-prefix rows above the query row
+        dim = self.get_component_rich_style("text-area--suggestion")
+
+        scroll_x, scroll_y = self.scroll_offset
+        absolute_y = scroll_y + y
+
+        if absolute_y < P:
+            # Pure prefix row
+            raw = prefix_lines[absolute_y]
+            seg = RichText(raw, style=dim)
+            return Strip(seg.render(self.app.console), cell_len(raw))
+
+        if absolute_y == P:
+            # Query row: dim prefix-last + real query + dim suffix-first
+            # Let TextArea render the query row natively first, then prepend prefix.
+            query_strip = super().render_line(y)
+            prefix_last = prefix_lines[-1]
+            if prefix_last:
+                prefix_seg = RichText(prefix_last, style=dim)
+                prefix_strip = Strip(prefix_seg.render(self.app.console), cell_len(prefix_last))
+                query_strip = Strip.join([prefix_strip, query_strip])
+            # Append suffix-first at the end of this row (if present and not already in suggestion)
+            if suffix_lines and suffix_lines[0]:
+                suf = suffix_lines[0]
+                suf_seg = RichText(suf, style=dim)
+                suf_strip = Strip(suf_seg.render(self.app.console), cell_len(suf))
+                query_strip = Strip.join([query_strip, suf_strip])
+            return query_strip
+
+        # Suffix rows below query
+        suf_row = absolute_y - P  # index into suffix_lines
+        if suf_row < len(suffix_lines):
+            raw = suffix_lines[suf_row]
+            seg = RichText(raw, style=dim)
+            return Strip(seg.render(self.app.console), cell_len(raw))
+
+        return Strip.blank(self.size.width, self.rich_style)
 
     # il-super-chain-1-exempt: TextArea base on_mount would reset content; intentionally skipped
     def on_mount(self) -> None:
@@ -674,6 +728,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self.error_state = None
                 return
             if self._rev_mode:
+                # Esc = ACCEPT (mirrors persistent hint "Esc accept · Ctrl+G abort").
+                # On no-match, _exit_rev_mode restores the pre-search draft (CMP-2 path).
                 self._exit_rev_search()
                 return
             # WID2-6: dismiss completion overlay before generic modal pipeline so
@@ -870,12 +926,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             finally:
                 self._sanitizing = False
             return
-        # CMP-1: while in rev-search mode, update the query from text and re-search.
-        # _history_loading guard: skip when _rev_search_find itself loaded a match.
-        if self._rev_mode and not self._history_loading:
-            self._rev_query = self.text
-            self._rev_search_find()
-            return
+
 
         # COMP-AUDIT-M1: reorder — compute mode BEFORE _update_autocomplete so that
         # _update_autocomplete reads the correct _mode (e.g. avoids opening SKILL picker

@@ -302,10 +302,15 @@ class _AutocompleteMixin:
         Forwards *select* to super so shift+right keeps growing the selection
         instead of collapsing it.
         """  # il-glyph-exempt: pre-DSR literal
-        if not select and self.suggestion and self._cursor_at_end():  # type: ignore[attr-defined]
-            self.insert(self.suggestion)  # type: ignore[attr-defined]
-            self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
-            return
+        if not select and self._cursor_at_end():  # type: ignore[attr-defined]
+            _has_ghost = self.suggestion or getattr(self, "suggestion_prefix", "")  # type: ignore[attr-defined]
+            if getattr(self, "_rev_mode", False) and _has_ghost:  # RSG-6: → in rev-mode accepts full match
+                self._exit_rev_mode(accept=True)  # type: ignore[attr-defined]
+                return
+            if self.suggestion:  # type: ignore[attr-defined]
+                self.insert(self.suggestion)  # type: ignore[attr-defined]
+                self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
+                return
         super().action_cursor_right(select)
 
     def action_dismiss_autocomplete(self) -> None:
