@@ -259,13 +259,23 @@ def _normalise_trailing_emoji(s: str) -> str:
     return _TRAILING_EMOJI_RE.sub("", s).rstrip()
 
 
+def _ring_norm(plain: str) -> str:
+    """Concept I-2: unified normalisation for every _dup_body_ring read/write.
+
+    Combines trailing-emoji normalisation with shortcode stripping so
+    `foo` / `foo 🐸` / `foo :tada:` collapse to the same key. Every ring
+    lookup or append must use this; mismatched norms across sites would
+    silently mis-hit the ring (concept FM-3 leak class).
+    """
+    return _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))
+
+
 # CSDP-1: stray role-avatar glyph prefix sanitiser
 # STR2-3: narrowed to same _EMOJI_BASE allowlist as _TRAILING_EMOJI_RE.
 _SECTION_TITLE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 \-—:'\"().]{3,}$")
 _STRAY_ROLE_GLYPH_RE = re.compile(rf"^({_EMOJI_BASE})\s(?=[A-Z0-9])")
 
 # CSDP-2: bounded ring for cross-section dup detection
-_DUP_BODY_RING_SIZE = 8  # EOPD-2: dead after _COMMIT_RING_SIZE introduced; delete in follow-up cleanup
 _DUP_BODY_MIN_LEN = 40  # SCP-2 path only after EOPD-2; commit_paragraph uses _is_dedup_candidate instead
 _COMMIT_RING_SIZE = 64  # EOPD-2: widened ring for commit_paragraph
 _SHORT_LINE_DUP_ALLOWLIST: "frozenset[str]" = frozenset({
@@ -950,7 +960,7 @@ class ResponseFlowEngine:
         write_fn: if provided, called instead of write_with_source; return False from
         write_fn to abort counter advancement (used by write_inline dup guard).
         """
-        _norm = _normalise_trailing_emoji(plain) if plain else plain
+        _norm = _ring_norm(plain) if plain else plain
         # EOPD-3: prefix-extension ratchet. If `plain` extends the most-recently committed
         # prose line, rewrite that entry in place rather than appending a duplicate.
         if kind == "prose" and self._log_plains:
@@ -1167,7 +1177,7 @@ class ResponseFlowEngine:
             old_plain = self._log_plains[logical_index]
             new_plain = new_text.plain
             if _is_dedup_candidate(old_plain):
-                old_norm = _normalise_trailing_emoji(old_plain)
+                old_norm = _ring_norm(old_plain)
                 try:
                     self._dup_body_ring.remove(old_norm)  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
                 except ValueError:
@@ -1177,7 +1187,7 @@ class ResponseFlowEngine:
             self._log_plains[logical_index] = new_plain
             if _is_dedup_candidate(new_plain):
                 # il-stream-2-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
-                self._dup_body_ring.append(_normalise_trailing_emoji(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
+                self._dup_body_ring.append(_ring_norm(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
             # STR5-6: if user has scrolled up, emit as new line instead of rewriting in place
             # to avoid scrolling them back to the tail on each emoji-suffix decoration update.
             _scroll_y = getattr(getattr(self._prose_log, "scroll_offset", None), "y", None)
@@ -1235,7 +1245,7 @@ class ResponseFlowEngine:
             self._guard_last_plain = plain
             if len(plain) >= _DUP_BODY_MIN_LEN:
                 # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
-                self._dup_body_ring.append(_normalise_trailing_emoji(plain))  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
+                self._dup_body_ring.append(_ring_norm(plain))  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
@@ -1254,7 +1264,7 @@ class ResponseFlowEngine:
                 _log.debug("SCP-2: dropping idempotent re-emit; len=%d", len(plain))
                 return None
             # CSDP-2: also drop if this long body was recently committed (cross-section dup).
-            _norm = _normalise_trailing_emoji(plain)
+            _norm = _ring_norm(plain)
             if len(plain) >= _DUP_BODY_MIN_LEN and _norm in self._dup_body_ring:
                 _log.debug("CSDP-2: cross-section dup drop; len=%d", len(plain))
                 return None
@@ -1282,7 +1292,7 @@ class ResponseFlowEngine:
         # Non-prefix line: exit tracking mode, reset baseline.
         self._guard_tracking = False
         # CSDP-2: check ring before committing this new body.
-        _norm = _normalise_trailing_emoji(plain)
+        _norm = _ring_norm(plain)
         if len(plain) >= _DUP_BODY_MIN_LEN and _norm in self._dup_body_ring:
             _log.debug("CSDP-2: cross-section non-prefix dup drop; len=%d", len(plain))
             return None
@@ -2470,7 +2480,7 @@ class ResponseFlowEngine:
         # CSDP-2.B: ring check after _sync_prose_log so prose_log identity is up-to-date.
         if self._pending_heading is not None:
             rt, plain = self._pending_heading
-            heading_key = _normalise_trailing_emoji(plain)  # plain is pre-strip; see Known Limitation
+            heading_key = _ring_norm(plain)  # plain is pre-strip; see Known Limitation
             if len(plain) >= _DUP_BODY_MIN_LEN and heading_key in self._dup_body_ring:
                 self._pending_heading = None
                 _log.debug("CSDP-2.B: suppressed duplicate heading+rule; key=%r", heading_key[:60])
@@ -2478,7 +2488,7 @@ class ResponseFlowEngine:
         rule = _make_rule(self._prose_log)
         if self._pending_heading is not None:
             rt, plain = self._pending_heading
-            heading_key = _normalise_trailing_emoji(plain)
+            heading_key = _ring_norm(plain)
             self._pending_heading = None
             combined = rt.copy()
             combined.append("\n")
@@ -2490,7 +2500,7 @@ class ResponseFlowEngine:
             if len(plain) >= _DUP_BODY_MIN_LEN:
                 # il-stream-2-exempt: heading+rule uses compound ring key; bypass is intentional
                 self._dup_body_ring.append(heading_key)  # il-stream-1-exempt: CSDP-2.A heading dedup, not a prose commit
-                combined_key = _normalise_trailing_emoji(plain + "\n---")
+                combined_key = _ring_norm(plain + "\n---")
                 # il-stream-2-exempt: heading+rule uses compound ring key; bypass is intentional
                 self._dup_body_ring.append(combined_key)  # il-stream-1-exempt: CSDP-2.A heading+rule composite key
         else:

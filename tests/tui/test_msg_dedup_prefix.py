@@ -23,7 +23,12 @@ from textual.geometry import Region
 
 
 def _make_inline_log(width: int = 80):
-    """Create an InlineProseLog with fixed render width — no Textual app required."""
+    """Create an InlineProseLog with fixed render width — no Textual app required.
+
+    Stub overrides write() to bypass RichLog's deferred-render path (which
+    requires a mounted widget with known size). Each write appends a placeholder
+    strip to self.lines and advances _logical_count.
+    """
     from hermes_cli.tui.widgets.prose import InlineProseLog
 
     class _StubLog(InlineProseLog):
@@ -32,6 +37,14 @@ def _make_inline_log(width: int = 80):
         @property
         def scrollable_content_region(self):  # type: ignore[override]
             return Region(0, 0, self._test_width, 100)
+
+        def write(self, content, **_kwargs):  # type: ignore[override]
+            idx = self._logical_count
+            self.lines.append(content)
+            self._logical_visual_rows[idx] = 1
+            self._visual_row_offsets.append(self._visual_row_offsets[-1] + 1)
+            self._logical_count += 1
+            return self
 
     widget = _StubLog(markup=False, highlight=False, wrap=True)
     widget._render_width = width
@@ -59,44 +72,53 @@ def _make_image_line(text_str: str = "caption"):
 
 
 class TestSubfixCBasic:
-    def test_trailing_emoji_dedup_collapses_pair(self):
-        """Emit base line then prefix-extended line; only 1 slot in _inline_lines."""
+    """Sub-fix C (Spec 39): prefix-extension now skips with return False — no rewrite.
+
+    Caller (commit_paragraph) re-emits on the next tick. Slot 0 retains the
+    original (shorter-prefix) line; counters do not advance for the skipped emit.
+    """
+
+    def test_trailing_emoji_extension_skipped(self):
+        """Sub-fix C skip: only 1 slot, slot 0 still holds the BASE line (not extended)."""
         log = _make_inline_log()
         log.write_inline(_make_line("1. Hantavirus on a Cruise Ship"))
-        log.write_inline(_make_line("1. Hantavirus on a Cruise Ship \U0001f6f3️"))
+        result = log.write_inline(_make_line("1. Hantavirus on a Cruise Ship \U0001f6f3️"))
+        assert result is False
         assert len(log._inline_lines) == 1
         plain = log._line_to_plain(log._inline_lines[0])
-        assert plain.endswith("\U0001f6f3️")
+        # Spec 39: skip semantics — base is preserved, extension is dropped (caller re-emits).
+        assert plain == "1. Hantavirus on a Cruise Ship"
 
-    def test_trailing_emoji_dedup_paint_plan_replaced(self):
-        """After Sub-fix C fires, the paint plan at slot 0 reflects the new line."""
+    def test_paint_plan_unchanged_on_skip(self):
+        """Sub-fix C skips → no mutation → paint plan at slot 0 is identical."""
         log = _make_inline_log()
         log.write_inline(_make_line("1. Hantavirus on a Cruise Ship"))
         first_plan = log._inline_paint.get(0)
         log.write_inline(_make_line("1. Hantavirus on a Cruise Ship \U0001f6f3️"))
         second_plan = log._inline_paint.get(0)
-        # The paint plan must have been updated (rewrite_inline refreshes it).
         assert second_plan is not None
-        assert second_plan != first_plan
+        # Spec 39 STR6-2 atomicity: skip path mutates nothing.
+        assert second_plan == first_plan
 
-    def test_trailing_emoji_dedup_logical_count_unchanged(self):
-        """Sub-fix C rewrites in place; _logical_count stays at 1 after both emits."""
+    def test_logical_count_unchanged_on_skip(self):
+        """Skip path does not call super().write() → _logical_count stays at 1."""
         log = _make_inline_log()
         log.write_inline(_make_line("1. Hantavirus on a Cruise Ship"))
         assert log._logical_count == 1
         log.write_inline(_make_line("1. Hantavirus on a Cruise Ship \U0001f6f3️"))
+        # Sub-fix C returns False before super().write() → counter does not advance.
         assert log._logical_count == 1
 
-    def test_emit_seen_old_plain_evicted(self):
-        """After Sub-fix C fires, the original plain is removed from _inline_emit_seen."""
+    def test_emit_seen_unchanged_on_skip(self):
+        """Sub-fix C skip path does not register the extended plain in _inline_emit_seen."""
         log = _make_inline_log()
         base_plain = "1. Hantavirus on a Cruise Ship"
         extended_plain = base_plain + " \U0001f6f3️"
         log.write_inline(_make_line(base_plain))
         log.write_inline(_make_line(extended_plain))
-        # Old plain evicted by _rewrite_inline; new plain registered.
-        assert base_plain not in log._inline_emit_seen
-        assert extended_plain in log._inline_emit_seen
+        # Spec 39: extension is skipped → base remains registered, extension never added.
+        assert base_plain in log._inline_emit_seen
+        assert extended_plain not in log._inline_emit_seen
 
 
 # ---------------------------------------------------------------------------

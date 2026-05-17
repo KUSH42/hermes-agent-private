@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, patch, call
 
 import pytest
 
-from hermes_cli.tui import _app_constants
+from hermes_cli.tui import app_constants
 from hermes_cli.tui.app import HermesApp
 
 
@@ -38,7 +38,7 @@ def _make_app() -> HermesApp:
 # ---------------------------------------------------------------------------
 
 def test_fast_in_known_slash_commands():
-    assert "/fast" in _app_constants.KNOWN_SLASH_COMMANDS
+    assert "/fast" in app_constants.KNOWN_SLASH_COMMANDS
 
 
 # ---------------------------------------------------------------------------
@@ -105,7 +105,7 @@ async def test_schedule_with_text_flashes_and_forwards():
 # ---------------------------------------------------------------------------
 
 def test_schedule_in_known_slash_commands():
-    assert "/schedule" in _app_constants.KNOWN_SLASH_COMMANDS
+    assert "/schedule" in app_constants.KNOWN_SLASH_COMMANDS
 
 
 # ---------------------------------------------------------------------------

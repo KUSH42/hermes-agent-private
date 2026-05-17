@@ -13,7 +13,6 @@ from hermes_cli.tui.widgets.nameplate import (  # ARC2-17: privates from owner m
     _NPIdleBeat,
     _NPState,
     _NP_POOL,
-    _NP_IDLE_COLOR,
     _NP_ACTIVE_COLOR,
     _NP_ERROR_COLOR,
 )

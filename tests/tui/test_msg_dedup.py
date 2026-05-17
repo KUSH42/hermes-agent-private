@@ -26,7 +26,13 @@ from textual.geometry import Region
 
 
 def _make_inline_log(width: int = 80):
-    """Create an InlineProseLog with fixed render width — no Textual app required."""
+    """Create an InlineProseLog with fixed render width — no Textual app required.
+
+    Stub overrides write() to bypass RichLog's deferred-render path (which
+    requires a mounted widget with known size). Each write appends a placeholder
+    strip to self.lines and advances _logical_count, mirroring InlineProseLog.write
+    semantics without needing the Textual app/console.
+    """
     from hermes_cli.tui.widgets.prose import InlineProseLog
 
     class _StubLog(InlineProseLog):
@@ -36,6 +42,15 @@ def _make_inline_log(width: int = 80):
         @property
         def scrollable_content_region(self):  # type: ignore[override]
             return Region(0, 0, self._test_width, 100)
+
+        def write(self, content, **_kwargs):  # type: ignore[override]
+            # Bypass RichLog deferred-render; fake a single-row append per write.
+            idx = self._logical_count
+            self.lines.append(content)
+            self._logical_visual_rows[idx] = 1
+            self._visual_row_offsets.append(self._visual_row_offsets[-1] + 1)
+            self._logical_count += 1
+            return self
 
     widget = _StubLog(markup=False, highlight=False, wrap=True)
     widget._render_width = width
@@ -71,8 +86,16 @@ class TestWriteInlineAppend:
 
 
 class TestRewriteInlineSubfixA:
-    def test_rewrite_inline_patches_in_place(self):
-        """Index-collision (reflow race): _rewrite_inline updates in place, no count change."""
+    """Sub-fix A (Spec 39): index-collision now skips with return False — no rewrite.
+
+    Caller (commit_paragraph) re-emits on the next tick. The _rewrite_inline
+    method still exists for direct callers (e.g. reflow-race recovery) and is
+    covered separately below.
+    """
+
+    def test_subfix_a_skips_on_index_collision(self):
+        """When line_index already occupies _inline_lines, write_inline returns False
+        without mutating state (Spec 39 STR6-2 atomicity)."""
         log = _make_inline_log()
         line_v1 = _make_line("version one")
         line_v2 = _make_line("version two")
@@ -84,28 +107,34 @@ class TestRewriteInlineSubfixA:
         # Simulate reflow reset: _logical_count back to 0, but _inline_lines[0] still set
         log._logical_count = 0
 
-        # write_inline with same idx in _inline_lines → _rewrite_inline path
-        log.write_inline(line_v2)
+        # write_inline with line_index already in _inline_lines → Sub-fix A skip
+        result = log.write_inline(line_v2)
 
-        # _logical_count must NOT increment (stayed at 0, rewrite does not call super().write())
+        # Spec 39: no mutation, return False, caller re-emits on next tick
+        assert result is False
         assert log._logical_count == 0
-        assert log._inline_lines[0] is line_v2
-        # Exactly one source op (the rewrite updates in place, no new op added)
-        assert len(log._source_ops) == 1
+        assert log._inline_lines[0] is line_v1  # unchanged
+        assert len(log._source_ops) == 1  # no new op appended
 
-    def test_source_ops_idempotent_under_rewrite(self):
-        """After _rewrite_inline, _source_ops has exactly one entry and its content is updated."""
+    def test_rewrite_inline_direct_call_patches_in_place(self):
+        """_rewrite_inline (direct caller path) updates slot + source_op without
+        advancing _logical_count or appending a new op."""
         log = _make_inline_log()
         line_v1 = _make_line("original")
         line_v2 = _make_line("updated")
 
         log.write_inline(line_v1)
-        log._logical_count = 0  # simulate reflow reset
-        log.write_inline(line_v2)
+        assert log._logical_count == 1
+        assert len(log._source_ops) == 1
 
-        # Still one op, and it points to the new line
+        # Direct rewrite: patches in place
+        log._rewrite_inline(0, line_v2)
+
+        assert log._inline_lines[0] is line_v2
         assert len(log._source_ops) == 1
         assert log._source_ops[0].content is line_v2
+        # Direct rewrite path does not call super().write() → no count change
+        assert log._logical_count == 1
 
 
 # ---------------------------------------------------------------------------

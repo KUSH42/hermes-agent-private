@@ -14,7 +14,7 @@ import os
 import sys
 import threading
 
-from utils import is_truthy_env
+from hermes_cli.tui.env import is_truthy_env
 import time
 from collections import deque
 from pathlib import Path
@@ -63,6 +63,7 @@ class OutputJSONLWriter:
             with self._rotate_lock:
                 try:
                     self._fp.write(line)
+                    self._fp.flush()
                     self._row_count += 1
                     if self._row_count > self._MAX_ROWS:
                         self._rotate_locked()
