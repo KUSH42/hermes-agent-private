@@ -471,11 +471,11 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
             "auto",
             "$accent",
             "$primary",
-            "#00d7ff",
-            "#00ff41",
-            "#ff00aa",
-            "#ffb454",
-            "#ffffff",
+            "#00d7ff",  # il-hex-1-exempt: animation preset color constants — not skin-controlled
+            "#00ff41",  # il-hex-1-exempt: animation preset color constants — not skin-controlled
+            "#ff00aa",  # il-hex-1-exempt: animation preset color constants — not skin-controlled
+            "#ffb454",  # il-hex-1-exempt: animation preset color constants — not skin-controlled
+            "#ffffff",  # il-hex-1-exempt: animation preset color constants — not skin-controlled
         ]
         current = str(f.value)
         if current not in palette:

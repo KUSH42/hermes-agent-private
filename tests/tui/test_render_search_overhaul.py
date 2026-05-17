@@ -120,7 +120,7 @@ class TestPathHeader:
         raw = "foo.py\n1:x\n"
         renderer = _make_renderer(raw)
         text = renderer.build()
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         # Find span with accent colour
         accent_spans = [
             span for span in text._spans
@@ -508,7 +508,7 @@ class TestStickyGroupHeader:
             assert sticky.display is False
 
     def test_group_rule_dim_style(self):
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         rule = build_rule(colors=colors)
         # build_rule sets muted colour on the Text base style (not a span)
         base_style_str = str(rule.style)

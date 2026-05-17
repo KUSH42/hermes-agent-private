@@ -76,10 +76,10 @@ from ._shared import (
 from ._header import ToolHeader, ToolBodyContainer
 
 
-_DIFF_DEL_FG_FALLBACK = "#ef5350"
-_DIFF_ADD_FG_FALLBACK = "#5fd75f"
-_DIFF_ADD_BG_FALLBACK = "#1a3a1a"
-_DIFF_DEL_BG_FALLBACK = "#3a1a1a"
+_DIFF_DEL_FG_FALLBACK = "#ef5350"  # il-hex-1-exempt: module-level fallback constant
+_DIFF_ADD_FG_FALLBACK = "#5fd75f"  # il-hex-1-exempt: module-level fallback constant
+_DIFF_ADD_BG_FALLBACK = "#1a3a1a"  # il-hex-1-exempt: module-level fallback constant
+_DIFF_DEL_BG_FALLBACK = "#3a1a1a"  # il-hex-1-exempt: module-level fallback constant
 
 
 def _get_streaming_renderer_map() -> "dict":

@@ -242,6 +242,10 @@ x-hermes:
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
     slash-cmd-color: '#F29C38'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
 ---
 
 # Charizard

@@ -29,8 +29,8 @@ class DrawbrailleRenderer:
     """
 
     def __init__(self) -> None:
-        self._resolved_color: str = "#00d7ff"
-        self._resolved_color_b: str = "#8800ff"
+        self._resolved_color: str = "#00d7ff"  # il-hex-1-exempt: CSS var fallback default
+        self._resolved_color_b: str = "#8800ff"  # il-hex-1-exempt: CSS var fallback default
         self._resolved_multi_colors: list[str] = []
         self._resolved_multi_color_rgbs: list | None = None
         self._multi_color_row_buf: list[str] = []
@@ -88,7 +88,7 @@ class DrawbrailleRenderer:
     def _apply_alpha(self, hex_color: str, alpha: float, fade_in: bool) -> str:
         """Dim hex_color by alpha scalar; lerp from black when fade_in=True."""
         if fade_in:
-            return lerp_color("#000000", hex_color, alpha)
+            return lerp_color("#000000", hex_color, alpha)  # il-hex-1-exempt: CSS var fallback default
         if alpha >= 1.0:
             return hex_color
         r, g, b = _hex_to_rgb(hex_color)

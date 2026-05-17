@@ -266,6 +266,10 @@ x-hermes:
     slash-cmd-color: '#00ff41'
     plan-now-fg: '#ffb454'
     plan-pending-fg: '#888888'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
   tool_prefix: │
   tool_icons:
     search_files: ⌕

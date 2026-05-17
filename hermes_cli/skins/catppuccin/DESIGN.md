@@ -234,6 +234,10 @@ x-hermes:
     thinking-chroma-b: '#f5c2e7'
     thinking-hue-shift-speed: '0.10'
     slash-cmd-color: '#cba6f7'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
 ---
 
 # Catppuccin

@@ -685,10 +685,10 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
     def _render_syntax_fixture(self, theme: str) -> None:
         try:
             css = self.app.get_css_variables()
-            background = css.get("app-bg", "#1e1e1e")
+            background = css.get("app-bg", "#1e1e1e")  # il-hex-1-exempt: CSS var fallback default
         except Exception:
             _log.debug("ConfigOverlay syntax fixture CSS lookup failed", exc_info=True)
-            background = "#1e1e1e"
+            background = "#1e1e1e"  # il-hex-1-exempt: CSS var fallback default
         try:
             lang, fixture = self._syntax_fixture_content()
             self.query_one("#co-syntax-fixture", Static).update(
@@ -736,7 +736,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             tm = None
         if tm is not None and hasattr(tm, "_css_vars"):
             try:
-                tm._css_vars["preview-syntax-theme"] = theme
+                tm._css_vars["preview-syntax-theme"] = theme  # il-skin-1-exempt: direct internal write to config-overlay managed css_vars; not a consumer lookup
                 if hasattr(tm, "refresh_css"):
                     tm.refresh_css()
             except Exception:

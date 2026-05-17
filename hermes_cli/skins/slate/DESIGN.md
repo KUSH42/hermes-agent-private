@@ -212,6 +212,10 @@ x-hermes:
     slash-cmd-color: '#7eb8f6'
     plan-now-fg: '#ffb454'
     plan-pending-fg: '#888888'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
 ---
 
 # Slate

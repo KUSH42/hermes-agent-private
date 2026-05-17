@@ -231,7 +231,7 @@ def render_tool_row(
 
     if cursor:
         css_vars = app.get_css_variables() if app is not None else {}
-        bg = css_vars.get("overlay-selection-bg", "#333399")
+        bg = css_vars.get("overlay-selection-bg", "#333399")  # il-hex-1-exempt: CSS var fallback default
         row.stylize(f"bold on {bg}", 0, len(row))
 
     return row

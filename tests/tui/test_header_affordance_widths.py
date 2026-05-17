@@ -211,7 +211,7 @@ def _luminance(hex_color: str) -> float:
 class TestSeparatorPalette:
 
     def test_default_separator_dim_in_visible_range(self):
-        d = SkinColors.default()
+        d = SkinColors._fallback()
         lum = _luminance(d.separator_dim)
         # must be darker than muted but not near-black
         assert lum > 0.03, f"separator_dim too dark: {d.separator_dim} lum={lum:.4f}"

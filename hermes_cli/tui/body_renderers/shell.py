@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from hermes_cli.tui.widgets import CopyableRichLog
 
 
-_ERROR_FG_FALLBACK: str = "#E06C75"
+_ERROR_FG_FALLBACK: str = "#E06C75"  # il-hex-1-exempt: module-level fallback constant
 
 
 class ShellOutputRenderer(BodyRenderer):

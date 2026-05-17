@@ -266,7 +266,7 @@ class TestB5LinecountTruncatedBadge:
         from rich.text import Text
         from hermes_cli.tui.body_renderers._grammar import SkinColors
 
-        _c = SkinColors.default()
+        _c = SkinColors._fallback()
         lc_text = ">99K" if line_count > 99999 else f"{line_count}L"
         if truncated > 0:
             lc_text = f"{lc_text} [trunc:{truncated}]"
@@ -291,7 +291,7 @@ class TestB5LinecountTruncatedBadge:
         from hermes_cli.tui.body_renderers._grammar import SkinColors
         from hermes_cli.tui.tool_blocks._header import ToolHeader
 
-        default_colors = SkinColors.default()
+        default_colors = SkinColors._fallback()
         expected_color = default_colors.warning_dim
 
         # Structural guard: source must contain the truncated branch

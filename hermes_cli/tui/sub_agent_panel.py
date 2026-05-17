@@ -62,11 +62,11 @@ class SubAgentHeader(Widget):
             if error_count > 0:
                 err_word = "error" if error_count == 1 else "errors"
                 try:
-                    warn_color = self.app.get_css_variables().get("status-warn-color", "#FFA726")
+                    warn_color = self.app.get_css_variables().get("status-warn-color", "#FFA726")  # il-hex-1-exempt: CSS var fallback default
                 # il-ex-1-route: css-var probe falls back to hex literal when token missing
                 except Exception:
                     _log.debug("SubAgentPanel: css var lookup failed", exc_info=True)
-                    warn_color = "#FFA726"
+                    warn_color = "#FFA726"  # il-hex-1-exempt: CSS var fallback default
                 segments.append(("errors", _Text(f"  {error_count} {err_word}", style=f"bold {warn_color}")))
                 # D-2: show up to 3 distinct error_kind glyphs (canonical via _ERROR_DISPLAY)
                 if error_kinds:

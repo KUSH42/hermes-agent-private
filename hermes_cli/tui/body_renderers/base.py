@@ -55,7 +55,7 @@ class BodyRenderer(ABC):
     def colors(self) -> "SkinColors":
         if self._colors is None:
             from hermes_cli.tui.body_renderers._grammar import SkinColors
-            self._colors = SkinColors.from_app(self._app) if self._app else SkinColors.default()
+            self._colors = SkinColors.from_app(self._app) if self._app else SkinColors._fallback()
         return self._colors
 
     def decision_or_default(

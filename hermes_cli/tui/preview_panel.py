@@ -126,13 +126,13 @@ class PreviewPanel(RichLog):
         try:
             css = self.app.get_css_variables()
             theme = css.get("preview-syntax-theme", "")
-            background = css.get("app-bg", "#1e1e1e")
+            background = css.get("app-bg", "#1e1e1e")  # il-hex-1-exempt: CSS var fallback default
             if not theme:
                 theme = "monokai" if _hex_luminance(background) < 128 else "default"
         except Exception:
             _log.debug("PreviewPanel: css var lookup failed", exc_info=True)
             theme = "monokai"
-            background = "#1e1e1e"
+            background = "#1e1e1e"  # il-hex-1-exempt: CSS var fallback default
         try:
             renderable = Syntax(
                 head,

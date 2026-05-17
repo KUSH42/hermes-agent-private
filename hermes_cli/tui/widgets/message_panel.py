@@ -725,8 +725,8 @@ class _EchoBullet(PulseMixin, Widget):
         super().__init__(**kwargs)
         self._message = message
         self._expanded: bool = False
-        self._bullet_peak: str = "#FFBF00"
-        self._bullet_dim: str = "#6e6e6e"
+        self._bullet_peak: str = "#FFBF00"  # il-hex-1-exempt: instance init default — resolved from CSS vars on mount
+        self._bullet_dim: str = "#6e6e6e"  # il-hex-1-exempt: instance init default — resolved from CSS vars on mount
         self._turn_started: bool = False
         self._turn_complete: bool = False
         self._watcher_registered: bool = False
@@ -736,9 +736,9 @@ class _EchoBullet(PulseMixin, Widget):
         try:
             v = self.app.get_css_variables()
             self._bullet_peak = (
-                v.get("user-echo-bullet-color") or v.get("primary", "#5f87d7")
+                v.get("user-echo-bullet-color") or v.get("primary", "#5f87d7")  # il-hex-1-exempt: instance init default — resolved from CSS vars on mount
             )
-            self._bullet_dim = v.get("running-indicator-dim-color", "#6e6e6e")
+            self._bullet_dim = v.get("running-indicator-dim-color", "#6e6e6e")  # il-hex-1-exempt: instance init default — resolved from CSS vars on mount
         except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             # widget absent during cleanup; skip gracefully
             pass

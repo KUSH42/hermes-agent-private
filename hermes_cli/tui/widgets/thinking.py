@@ -84,11 +84,11 @@ _DEFAULT_EFFECT_POOL: list[str] = sorted(_WHITELIST_EFFECT - {"flash"})  # flash
 # 3- or 6-digit hex, optional leading "#". Anchored.
 _HEX_COLOR_RE = re.compile(r"^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
-_DEFAULT_ACCENT_HEX = "#888888"
-_DEFAULT_TEXT_HEX = "#ffffff"
-_DEFAULT_APP_BG_HEX = "#1e1e1e"
-_DEFAULT_SPINNER_DIM_HEX = "#4a4a4a"
-_DEFAULT_SPINNER_PEAK_HEX = "#d8d8d8"
+_DEFAULT_ACCENT_HEX = "#888888"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+_DEFAULT_TEXT_HEX = "#ffffff"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+_DEFAULT_APP_BG_HEX = "#1e1e1e"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+_DEFAULT_SPINNER_DIM_HEX = "#4a4a4a"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+_DEFAULT_SPINNER_PEAK_HEX = "#d8d8d8"  # il-hex-1-exempt: CSS var fallback default / instance-init default
 
 
 def _normalize_hex(value: str | None, default: str) -> str:
@@ -177,8 +177,8 @@ _AnimSurface {
 }
 """
 
-    _chroma_a_hex: str = "#7b68ee"
-    _chroma_b_hex: str = "#00bcd4"
+    _chroma_a_hex: str = "#7b68ee"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+    _chroma_b_hex: str = "#00bcd4"  # il-hex-1-exempt: CSS var fallback default / instance-init default
     _chroma_a_rgb: tuple[int, int, int] = (123, 104, 238)
     _chroma_b_rgb: tuple[int, int, int] = (0, 188, 212)
 
@@ -195,7 +195,7 @@ _AnimSurface {
         self._frame_lines: list[str] = []
         self._elapsed: float = 0.0
         self._last_w: int = 0
-        self._accent_hex: str = "#888888"
+        self._accent_hex: str = "#888888"  # il-hex-1-exempt: CSS var fallback default / instance-init default
         self._background_hex: str = background_hex
         self._peak_hex: str = _DEFAULT_SPINNER_PEAK_HEX
         self._background_rgb: tuple[int, int, int] = _hex_to_rgb(self._background_hex)
@@ -265,7 +265,7 @@ _AnimSurface {
     def tick_anim(
         self,
         dt: float,
-        accent_hex: str = "#888888",
+        accent_hex: str = "#888888",  # il-hex-1-exempt: CSS var fallback default / instance-init default
         peak_hex: str | None = None,
         background_hex: str | None = None,
         *,
@@ -468,8 +468,8 @@ _LabelLine   { height: 1;   width: 1fr; }
     _spinner_peak_hex: str = _DEFAULT_SPINNER_PEAK_HEX
     _spinner_dim_rgb: tuple[int, int, int] = _hex_to_rgb(_DEFAULT_SPINNER_DIM_HEX)
     _spinner_peak_rgb: tuple[int, int, int] = _hex_to_rgb(_DEFAULT_SPINNER_PEAK_HEX)
-    _chroma_a_hex: str = "#7b68ee"
-    _chroma_b_hex: str = "#00bcd4"
+    _chroma_a_hex: str = "#7b68ee"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+    _chroma_b_hex: str = "#00bcd4"  # il-hex-1-exempt: CSS var fallback default / instance-init default
     _chroma_hue_speed: float = 0.15
 
     # Label text
@@ -689,8 +689,8 @@ _LabelLine   { height: 1;   width: 1fr; }
         )
         self._spinner_dim_rgb = _hex_to_rgb(self._spinner_dim_hex)
         self._spinner_peak_rgb = _hex_to_rgb(self._spinner_peak_hex)
-        self._chroma_a_hex = _normalize_hex(css_vars.get("thinking-chroma-a"), "#7b68ee")
-        self._chroma_b_hex = _normalize_hex(css_vars.get("thinking-chroma-b"), "#00bcd4")
+        self._chroma_a_hex = _normalize_hex(css_vars.get("thinking-chroma-a"), "#7b68ee")  # il-hex-1-exempt: CSS var fallback default / instance-init default
+        self._chroma_b_hex = _normalize_hex(css_vars.get("thinking-chroma-b"), "#00bcd4")  # il-hex-1-exempt: CSS var fallback default / instance-init default
         raw_speed = str(css_vars.get("thinking-hue-shift-speed", "0.15"))
         try:
             self._chroma_hue_speed = float(raw_speed)
@@ -1063,7 +1063,7 @@ _LabelLine   { height: 1;   width: 1fr; }
                 chroma_b = _hue_rotate(self._chroma_b_hex, hue_delta)
             self._anim_surface.tick_anim(
                 dt,
-                accent_hex=self._spinner_dim_hex or "#888888",
+                accent_hex=self._spinner_dim_hex or "#888888",  # il-hex-1-exempt: CSS var fallback default / instance-init default
                 peak_hex=self._spinner_peak_hex,
                 background_hex=self._app_bg_hex,
                 chroma_a=chroma_a,

@@ -122,7 +122,7 @@ _SPINNER_FRAMES: tuple[str, ...] = (
 )
 
 # Gutter fallback color
-_GUTTER_FALLBACK: str = "#FFD700"
+_GUTTER_FALLBACK: str = "#FFD700"  # il-hex-1-exempt: module-level fallback constant
 
 _FILE_TOOL_NAMES: frozenset[str] = frozenset({
     "patch", "read_file", "write_file", "create_file",
@@ -355,9 +355,9 @@ _AGENT_PRIMARY_ARGS: frozenset[str] = frozenset({"thought", "description", "task
 _AGENT_MAX_CELLS: int = 40
 _TRUNCATION_MARGIN: int = 3
 
-_DIFF_ADD_FALLBACK: str = "#5fd75f"
-_DIFF_DEL_FALLBACK: str = "#ef5350"
-_RUNNING_FALLBACK: str = "#c0c0c0"
+_DIFF_ADD_FALLBACK: str = "#5fd75f"  # il-hex-1-exempt: module-level fallback constant
+_DIFF_DEL_FALLBACK: str = "#ef5350"  # il-hex-1-exempt: module-level fallback constant
+_RUNNING_FALLBACK: str = "#c0c0c0"  # il-hex-1-exempt: module-level fallback constant
 _VISIBLE_DIFF_ROW_RE = re.compile(r"^\s*\d+\s+([+-])\s")
 
 

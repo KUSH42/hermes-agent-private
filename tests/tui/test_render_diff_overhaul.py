@@ -155,7 +155,7 @@ class TestCollapseAffordance:
         body_text = _build_body_text(
             "@@ -1,2 +1,2 @@",
             ["-old", "+new", " context"],
-            SkinColors.default(),
+            SkinColors._fallback(),
         )
         for line in body_text.plain.splitlines():
             assert line.startswith(("+ ", "- ", "  "))
@@ -261,7 +261,7 @@ class TestFileHeader:
         assert "-2" in plain
 
     def test_file_header_uses_success_error_colors(self):
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         header = build_path_header(
             "src/foo.py",
             right_meta=Text.assemble(
@@ -277,7 +277,7 @@ class TestFileHeader:
         assert any(colors.error.lower() in str(span.style.color).lower() for span in minus_spans)
 
     def test_file_header_accent_glyph(self):
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         header = build_path_header("src/foo.py", right_meta="+1 -1", colors=colors)
         spans = _find_overlapping_spans(header, glyph := header.plain[0])
         assert glyph == "▸"
@@ -339,7 +339,7 @@ class TestGutter:
         assert any(line.startswith("  context") for line in lines)
 
     def test_gutter_is_not_copyable(self):
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         line_text = diff_gutter("+", colors=colors)
         line_text.append("hello")
         filtered = CopyableRichLog._filter_non_copyable(line_text)
@@ -347,11 +347,11 @@ class TestGutter:
         assert filtered == "hello"
 
     def test_gutter_add_uses_success_color(self):
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         gutter = diff_gutter("+", colors=colors)
         assert colors.success.lower() in str(gutter._spans[0].style.color).lower()
 
     def test_gutter_del_uses_error_color(self):
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         gutter = diff_gutter("-", colors=colors)
         assert colors.error.lower() in str(gutter._spans[0].style.color).lower()

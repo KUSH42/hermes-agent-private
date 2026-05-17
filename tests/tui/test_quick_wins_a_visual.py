@@ -59,7 +59,7 @@ class TestVP2WebSearchTruncation:
 
         long_desc = "X" * 250
         items = [{"title": "T", "url": "http://x.com", "description": long_desc}]
-        result = _render_web_search_results(items, colors=SkinColors.default())
+        result = _render_web_search_results(items, colors=SkinColors._fallback())
 
         # Rich Text __str__ concatenates spans
         text_str = str(result)
@@ -68,7 +68,7 @@ class TestVP2WebSearchTruncation:
         assert "…+133" in text_str
         # muted style on the chip span
         found_muted = any(
-            span.style == SkinColors.default().muted
+            span.style == SkinColors._fallback().muted
             for span in result._spans  # type: ignore[attr-defined]
         )
         assert found_muted, "chip span must be styled with colors.muted"
@@ -79,7 +79,7 @@ class TestVP2WebSearchTruncation:
 
         short_desc = "S" * 100
         items = [{"title": "T", "url": "http://x.com", "description": short_desc}]
-        result = _render_web_search_results(items, colors=SkinColors.default())
+        result = _render_web_search_results(items, colors=SkinColors._fallback())
 
         text_str = str(result)
         assert "…+" not in text_str
@@ -174,7 +174,7 @@ class TestVP6ChevronShapeStable:
         from hermes_cli.tui.body_renderers._grammar import SkinColors
         from rich.text import Text
 
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         if density_tier == _DT.HERO:
             glyph = "  ★"
         elif collapsed:
@@ -189,7 +189,7 @@ class TestVP6ChevronShapeStable:
         from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
         from hermes_cli.tui.body_renderers._grammar import SkinColors
 
-        sep_dim = SkinColors.default().separator_dim
+        sep_dim = SkinColors._fallback().separator_dim
 
         glyph_with, style_with = self._chevron_glyph_and_style(DensityTier.HERO, True)
         glyph_without, style_without = self._chevron_glyph_and_style(DensityTier.HERO, False)
@@ -203,7 +203,7 @@ class TestVP6ChevronShapeStable:
         from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
         from hermes_cli.tui.body_renderers._grammar import SkinColors
 
-        sep_dim = SkinColors.default().separator_dim
+        sep_dim = SkinColors._fallback().separator_dim
 
         glyph_with, style_with = self._chevron_glyph_and_style(DensityTier.DEFAULT, True, collapsed=True)
         glyph_without, style_without = self._chevron_glyph_and_style(DensityTier.DEFAULT, False, collapsed=True)
@@ -217,7 +217,7 @@ class TestVP6ChevronShapeStable:
         from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
         from hermes_cli.tui.body_renderers._grammar import SkinColors
 
-        sep_dim = SkinColors.default().separator_dim
+        sep_dim = SkinColors._fallback().separator_dim
 
         glyph_with, style_with = self._chevron_glyph_and_style(DensityTier.DEFAULT, True, collapsed=False)
         glyph_without, style_without = self._chevron_glyph_and_style(DensityTier.DEFAULT, False, collapsed=False)
@@ -239,7 +239,7 @@ class TestVP7TruncationFooterAction:
             "hermes_cli.tui.constants.accessibility_mode", lambda: False
         )
         from hermes_cli.tui.body_renderers._grammar import truncation_footer, SkinColors
-        result = truncation_footer(hidden_n=5, unit="earlier", action=None, colors=SkinColors.default())
+        result = truncation_footer(hidden_n=5, unit="earlier", action=None, colors=SkinColors._fallback())
         # build_rule returns a Rich Text; str() gives plain text
         text_str = str(result)
         assert "5 earlier hidden" in text_str
@@ -250,7 +250,7 @@ class TestVP7TruncationFooterAction:
             "hermes_cli.tui.constants.accessibility_mode", lambda: False
         )
         from hermes_cli.tui.body_renderers._grammar import truncation_footer, SkinColors
-        result = truncation_footer(hidden_n=5, colors=SkinColors.default())
+        result = truncation_footer(hidden_n=5, colors=SkinColors._fallback())
         text_str = str(result)
         assert "5 lines hidden" in text_str
         assert "expand" in text_str

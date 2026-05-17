@@ -29,7 +29,7 @@ def run_sdf_splash(cfg: object) -> None:
     hold_ms = float(getattr(cfg, "hold_ms", 400))
     morph_ms = float(getattr(cfg, "morph_ms", 600))
     render_mode = getattr(cfg, "render_mode", "dissolve")
-    color = getattr(cfg, "color", "#00ff66")
+    color = getattr(cfg, "color", "#00ff66")  # il-hex-1-exempt: animation color parameter default — not skin-controlled
     total_duration_s = float(getattr(cfg, "total_duration_s", 5.0))
 
     tw, th = shutil.get_terminal_size((80, 24))

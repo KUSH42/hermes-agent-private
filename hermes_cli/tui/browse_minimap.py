@@ -39,11 +39,11 @@ class BrowseMinimap(Widget):
 
     def __init__(self) -> None:
         super().__init__()
-        self._accent_cached: str = "#7aa2f7"  # bundled default accent
+        self._accent_cached: str = "#7aa2f7"  # bundled default accent; il-hex-1-exempt: CSS var / instance-init fallback default
         self._accent_dirty: bool = True
         self._full_miss_warned: bool = False  # set by full-miss warn latch
         self._viewport_rect_enabled: bool = True
-        self._viewport_bg_cached: str = "#1e2030"  # bundled default panel-darken-1
+        self._viewport_bg_cached: str = "#1e2030"  # bundled default panel-darken-1; il-hex-1-exempt: CSS var / instance-init fallback default
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
@@ -61,7 +61,7 @@ class BrowseMinimap(Widget):
         # Cache viewport bg color from skin variables.
         try:
             self._viewport_bg_cached = self.app.get_css_variables().get(
-                "panel-darken-1", "#1e2030"
+                "panel-darken-1", "#1e2030"  # il-hex-1-exempt: CSS var / instance-init fallback default
             )
         except Exception:
             _log.debug("BrowseMinimap: viewport bg lookup failed", exc_info=True)
@@ -88,7 +88,7 @@ class BrowseMinimap(Widget):
         self._accent_dirty = True
         try:
             self._viewport_bg_cached = self.app.get_css_variables().get(
-                "panel-darken-1", "#1e2030"
+                "panel-darken-1", "#1e2030"  # il-hex-1-exempt: CSS var / instance-init fallback default
             )
         except Exception:
             _log.debug("BrowseMinimap: viewport bg refresh failed on skin change", exc_info=True)
@@ -99,7 +99,7 @@ class BrowseMinimap(Widget):
 
     def _refresh_accent(self) -> None:
         try:
-            self._accent_cached = self.app.get_css_variables().get("accent", "#7aa2f7")
+            self._accent_cached = self.app.get_css_variables().get("accent", "#7aa2f7")  # il-hex-1-exempt: CSS var / instance-init fallback default
         except Exception:
             _log.debug("BrowseMinimap: accent lookup failed", exc_info=True)
         self._accent_dirty = False

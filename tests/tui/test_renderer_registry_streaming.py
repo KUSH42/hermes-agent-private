@@ -842,7 +842,7 @@ class TestJEU1MCPFinalize:
         from hermes_cli.tui.body_renderers.fallback import select_body_renderable
         from hermes_cli.tui.body_renderers._grammar import SkinColors
 
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         sentinel = Text("sentinel value")
         result = select_body_renderable("not json at all", colors, sentinel)
         assert result is sentinel, "seam must return fallback_text by identity for non-JSON"

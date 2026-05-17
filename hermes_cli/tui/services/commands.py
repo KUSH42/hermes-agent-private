@@ -682,13 +682,13 @@ class CommandsService(AppService):
                 if sub2.startswith("#"):
                     color1 = _validate_hex(sub2)
                     if color1 is None:
-                        app._flash_hint("Color must be 6-char hex e.g. #ff0000", 2.0)
+                        app._flash_hint("Color must be 6-char hex e.g. #ff0000", 2.0)  # il-hex-1-exempt: user-facing message example literal — not used as a color
                         return
                     updates["color"] = color1
                 if len(args) > 2 and args[2].startswith("#"):
                     color2 = _validate_hex(args[2])
                     if color2 is None:
-                        app._flash_hint("Color2 must be 6-char hex e.g. #0000ff", 2.0)
+                        app._flash_hint("Color2 must be 6-char hex e.g. #0000ff", 2.0)  # il-hex-1-exempt: user-facing message example literal — not used as a color
                         return
                     updates["color_secondary"] = color2
                 self.persist_anim_config(updates)

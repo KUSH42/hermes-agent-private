@@ -10,14 +10,10 @@ _log = logging.getLogger(__name__)
 
 from rich.text import Text
 
-from hermes_cli.tui.body_renderers import (
-    GLYPH_ERROR,
-    GLYPH_META_SEP,
-    GLYPH_WARNING,
-    glyph as _glyph,
-)
+# DA-D: body_renderers and tool_blocks imports are lazy (inside functions) to
+# avoid circular imports — streaming_microcopy is imported early in the startup
+# chain; top-level body_renderers/tool_blocks imports would cause circular deps.
 from hermes_cli.tui.constants import GLYPH_CHEVRON
-from hermes_cli.tui.tool_blocks import format_duration_v4 as _format_duration_v4
 from hermes_cli.tui.stall_level import (  # re-export for callers
     StallLevel,
     STALL_SOFT_THRESHOLD_S,
@@ -64,8 +60,8 @@ def _thinking_shimmer(
     """Animated shimmer for AGENT category microcopy."""
     from hermes_cli.tui.animation import lerp_color_rgb, _rgb_cached
     from hermes_cli.tui.body_renderers import SkinColors
-    accent = colors.accent if colors is not None else SkinColors.default().accent
-    dim    = colors.muted  if colors is not None else SkinColors.default().muted
+    accent = colors.accent if colors is not None else SkinColors._fallback().accent
+    dim    = colors.muted  if colors is not None else SkinColors._fallback().muted
     # PRF2-6: decode hex once before the loop; lerp_color_rgb avoids per-character parse
     rgb_dim = _rgb_cached(dim)
     rgb_accent = _rgb_cached(accent)
@@ -93,14 +89,25 @@ _SEP_STYLE = "dim"
 _ELAPSED_STYLE = "dim"
 _STALL_STYLE = "bold yellow"
 _ERROR_STYLE = "bold #E06C75"   # il-tok-1-exempt: DEAD-level fallback constant; matches _ERROR_FG_FALLBACK in _grammar.py
-# STR5-12: cache separator glyph at module level to avoid repeated _glyph() calls
-_SEP = _glyph(GLYPH_META_SEP)
+# DA-D: GLYPH_META_SEP (·) and GLYPH_WARNING/GLYPH_ERROR inlined to avoid body_renderers top-import.
+# GLYPH_ERR/GLYPH_WARN imported from constants.py (already imported); GLYPH_META_SEP is "·".
+from hermes_cli.tui.constants import GLYPH_ERR as _GLYPH_ERR, GLYPH_WARN as _GLYPH_WARN
+_GLYPH_META_SEP = "·"
+# STR5-12: cache separator glyph at module level.
+# DA-D: use accessibility_mode() directly instead of body_renderers.glyph() to avoid circular.
+def _glyph(g: str) -> str:
+    """Accessibility-aware glyph fallback (mirrors _grammar.glyph for meta/stall glyphs)."""
+    from hermes_cli.tui.constants import accessibility_mode
+    _ASCII: dict[str, str] = {"·": "-", "⚠": "!", "✗": "x"}
+    return _ASCII.get(g, g) if accessibility_mode() and g in _ASCII else g
+
+_SEP = _glyph(_GLYPH_META_SEP)
 
 
 _STALL_SUFFIX: dict[StallLevel, tuple[str, str, str]] = {
-    StallLevel.SOFT:   (GLYPH_WARNING, "stalled?",                     "warning"),
-    StallLevel.LIKELY: (GLYPH_WARNING, "likely failed — ^C to cancel",  "warning"),
-    StallLevel.DEAD:   (GLYPH_ERROR,   "no response (90s+)",            "error"),
+    StallLevel.SOFT:   (_GLYPH_WARN, "stalled?",                     "warning"),
+    StallLevel.LIKELY: (_GLYPH_WARN, "likely failed — ^C to cancel",  "warning"),
+    StallLevel.DEAD:   (_GLYPH_ERR,  "no response (90s+)",            "error"),
 }
 
 

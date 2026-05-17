@@ -414,9 +414,15 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "text-muted-dim": VarSpec(default="#3A3A3A", optional_in_skin=True, description="Double-dim muted text for meta-separator contexts", category="status"),
     # SC-4: independently-themable focused-tool-block gutter (default = $accent-interactive)
     "tool-header-gutter-color": VarSpec(default="#00bcd4", optional_in_skin=True, description="Focused tool block header gutter color", category="tool"),
-    # TOK-1: canonical tier accent tokens (exec/query/mcp removed — M-5: no live TCSS consumer)
+    # TOK-1: canonical tier accent tokens — DA-D adds exec/query (previously undeclared)
     "tool-tier-file-accent":     VarSpec(default="#4DB6AC", optional_in_skin=True, description="File-type tier tool accent color", category="tool"),
     "tool-tier-agent-accent":    VarSpec(default="#CE93D8", optional_in_skin=True, description="Agent/reasoning/sub-agent tier tool accent color", category="tool"),
+    # DA-D: exec/query tier accents — previously consumed via css_vars.get() with no declaration
+    "tool-tier-exec-accent":     VarSpec(default="#81C784", optional_in_skin=True, description="Exec/shell-type tier tool accent color", category="tool"),
+    "tool-tier-query-accent":    VarSpec(default="#64B5F6", optional_in_skin=True, description="Query/browse-type tier tool accent color", category="tool"),
+    # DA-D: icon/separator dim tokens — previously consumed in SkinColors.from_app() with no declaration
+    "icon-dim":                  VarSpec(default="#6e6e6e", optional_in_skin=True, description="Spinner low-end / dimmed tool icon color", category="tool"),
+    "separator-dim":             VarSpec(default="#555555", optional_in_skin=True, description="Header tail separators (chevron slot, meta sep)", category="tool"),
     # SKN2-2: 7× deprecated tool-tier aliases — resolved to canonical tier values
     # (matches hermes.tcss DEPRECATED alias declarations L75-82)
     "tool-tier-read-accent":    "#4DB6AC",   # → tool-tier-file-accent

@@ -42,7 +42,7 @@ GUTTER_SIGN_WIDTH     = 2
 
 _FOCUS_PREFIX_ASCII = ">"   # FS-1 ASCII fallback for FOCUS_PREFIX
 
-_ERROR_FG_FALLBACK: str = "#E06C75"  # used when SkinColors is None
+_ERROR_FG_FALLBACK: str = "#E06C75"  # il-hex-1-exempt: module-level fallback constant; used when SkinColors is None
 
 _ASCII_GLYPHS: dict[str, str] = {
     "▸": ">",
@@ -113,7 +113,7 @@ def get_tier_gutter_glyphs() -> "MappingProxyType[Any, str]":
 
 @dataclass(frozen=True)
 class SkinColors:
-    accent:        str  # hex, e.g. "#0178D4"
+    accent:        str  # il-hex-1-exempt: field type annotation example, not a literal
     muted:         str  # hex text-muted
     success:       str  # hex success fg
     error:         str  # hex error fg
@@ -126,13 +126,13 @@ class SkinColors:
     syntax_theme:  str  # pygments theme name
     syntax_scheme: str  # SYNTAX_SCHEMES key (logical token palette)
     # SC-1: dim variants for exit-code ok, remediation hints
-    error_dim:          str = "#8B2020"   # $error-dim
-    success_dim:        str = "#1E5C1E"   # $success-dim
-    warning_dim:        str = "#5C4A00"   # $warning-dim
+    error_dim:          str = "#8B2020"   # il-hex-1-exempt: SkinColors field default; mirrors $error-dim token
+    success_dim:        str = "#1E5C1E"   # il-hex-1-exempt: SkinColors field default; mirrors $success-dim token
+    warning_dim:        str = "#5C4A00"   # il-hex-1-exempt: SkinColors field default; mirrors $warning-dim token
     # SC-3: double-dim muted for parse-failure / chevron / meta contexts
-    text_muted_dim:     str = "#3A3A3A"   # $text-muted-dim
+    text_muted_dim:     str = "#3A3A3A"   # il-hex-1-exempt: SkinColors field default; mirrors $text-muted-dim token
     # SC-4: independently-themable gutter for focused ToolPanel
-    tool_header_gutter: str = "#00bcd4"   # $tool-header-gutter-color (default = $accent-interactive)
+    tool_header_gutter: str = "#00bcd4"   # il-hex-1-exempt: SkinColors field default; mirrors $tool-header-gutter-color token
     # PG-4: group terminal state glyphs
     group_done:      str = "✓"
     group_partial:   str = "~"
@@ -147,18 +147,37 @@ class SkinColors:
     )
 
     @classmethod
+    def _fallback(cls) -> "SkinColors":
+        """Single-source hex defaults used when no app/CSS is available. DA-D: replaces default()."""
+        _accent = "#0178D4"  # il-hex-1-exempt: canonical fallback palette — single source of truth
+        return cls(
+            accent=_accent,
+            muted="#888888",          # il-hex-1-exempt: canonical fallback palette
+            success="#4CAF50",        # il-hex-1-exempt: canonical fallback palette
+            error="#E06C75",          # il-hex-1-exempt: canonical fallback palette
+            warning="#FEA62B",        # il-hex-1-exempt: canonical fallback palette
+            info="#58A6FF",           # il-hex-1-exempt: canonical fallback palette
+            icon_dim="#6e6e6e",       # il-hex-1-exempt: canonical fallback palette
+            separator_dim="#555555",  # il-hex-1-exempt: canonical fallback palette; visible mid-gray
+            diff_add_bg="#1a3a1a",    # il-hex-1-exempt: canonical fallback palette; aligned with diff-add-bg component var default
+            diff_del_bg="#3a1a1a",    # il-hex-1-exempt: canonical fallback palette; aligned with diff-del-bg component var default
+            syntax_theme="ansi_dark",
+            syntax_scheme="hermes",
+        )
+
+    @classmethod
     def from_app(cls, app) -> "SkinColors":
         """Resolve skin vars at mount time. Falls back to defaults when unresolved."""
         if app is None:
-            return cls.default()
+            return cls._fallback()
         try:
             css_vars: dict[str, str] = app.get_css_variables()
             if not isinstance(css_vars, dict):
-                return cls.default()
+                return cls._fallback()
         except Exception:
             _log.debug("SkinColors.from_app: get_css_variables failed", exc_info=True)
-            return cls.default()
-        d = cls.default()
+            return cls._fallback()
+        d = cls._fallback()
 
         _hex_re = __import__("re").compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
         _NON_HEX_KEYS = {"syntax-theme", "syntax-scheme"}
@@ -207,31 +226,6 @@ class SkinColors:
             }),
         )
 
-    @classmethod
-    def default(cls) -> "SkinColors":
-        """Hex defaults used when no app is available."""
-        accent = "#0178D4"
-        return cls(
-            accent=accent,
-            muted="#888888",
-            success="#4CAF50",
-            error="#E06C75",
-            warning="#FEA62B",
-            info="#58A6FF",
-            icon_dim="#6e6e6e",
-            separator_dim="#555555",  # visible mid-gray; drop dim SGR at call sites
-            diff_add_bg="#1a3a1a",  # aligned with diff-add-bg component var default
-            diff_del_bg="#3a1a1a",  # aligned with diff-del-bg component var default
-            syntax_theme="ansi_dark",
-            syntax_scheme="hermes",
-            error_dim="#8B2020",
-            success_dim="#1E5C1E",
-            warning_dim="#5C4A00",
-            text_muted_dim="#3A3A3A",
-            tool_header_gutter="#00bcd4",
-            tier_accents=MappingProxyType({k: accent for k in TIER_KEYS}),
-        )
-
     def resolve_syntax_palette(
         self, overrides: "dict[str, str] | None" = None
     ) -> "dict[str, str]":
@@ -258,7 +252,7 @@ def build_path_header(
     colors: "SkinColors | None" = None,
 ) -> "object":
     """Render '▸ path/to/file.py  · N' with accent ▸, bold path, dim meta."""
-    d = SkinColors.default()
+    d = SkinColors._fallback()
     accent = colors.accent if colors else d.accent
     muted  = colors.muted  if colors else d.muted
 
@@ -276,7 +270,7 @@ def build_path_header(
 
 def build_gutter_line_num(line_num: int, *, colors: "SkinColors | None" = None) -> "object":
     """Render `    42 │ ` right-padded to 6 chars + gutter glyph."""
-    muted = colors.muted if colors else SkinColors.default().muted
+    muted = colors.muted if colors else SkinColors._fallback().muted
 
     t = Text()
     t.append(f"{line_num:>{GUTTER_LINE_NUM_WIDTH}}", style=Style(color=muted))
@@ -286,7 +280,7 @@ def build_gutter_line_num(line_num: int, *, colors: "SkinColors | None" = None) 
 
 def build_rule(label: str = "", *, colors: "SkinColors | None" = None) -> "object":
     """Render '── label ──' as a dim horizontal rule; empty label → just '──'."""
-    muted = colors.muted if colors else SkinColors.default().muted
+    muted = colors.muted if colors else SkinColors._fallback().muted
 
     t = Text(style=Style(color=muted))
     t.append(glyph("──"))
@@ -349,5 +343,5 @@ def user_forced_caption(kind: "object") -> Text:
     kind_val = kind.value if isinstance(kind, ResultKind) else str(kind)
     return Text(
         f"  rendering as {kind_val} (manual override — press t to cycle)",
-        style=f"dim italic {SkinColors.default().muted}",
+        style=f"dim italic {SkinColors._fallback().muted}",
     )

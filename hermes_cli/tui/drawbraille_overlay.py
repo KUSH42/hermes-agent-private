@@ -333,7 +333,7 @@ _PRESETS: dict[str, dict] = {
         "fps": 24,
     },
     "hacker": {
-        "color": "#00ff41",
+        "color": "#00ff41",  # il-hex-1-exempt: animation config color — not skin-controlled
         "animation": "dna",
         "carousel": True,
         "carousel_interval_s": 4.0,

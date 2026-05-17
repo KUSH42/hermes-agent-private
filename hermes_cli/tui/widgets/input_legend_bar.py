@@ -46,18 +46,18 @@ class InputLegendBar(Static):
     def _key_color(self) -> str:
         try:
             v = self.app.get_css_variables() or {}
-            return v.get("accent-interactive", v.get("primary", "#5f87d7"))
+            return v.get("accent-interactive", v.get("primary", "#5f87d7"))  # il-hex-1-exempt: CSS var fallback default
         except Exception:
             _log.debug("InputLegendBar: get_css_variables failed", exc_info=True)
-            return "#5f87d7"
+            return "#5f87d7"  # il-hex-1-exempt: CSS var fallback default
 
     def _cmd_token_color(self) -> str:
         try:
             v = self.app.get_css_variables() or {}
-            return v.get("slash-cmd-color", v.get("accent-interactive", v.get("primary", "#5f87d7")))
+            return v.get("slash-cmd-color", v.get("accent-interactive", v.get("primary", "#5f87d7")))  # il-hex-1-exempt: CSS var fallback default
         except Exception:
             _log.debug("InputLegendBar: cmd_token_color failed", exc_info=True)
-            return "#5f87d7"
+            return "#5f87d7"  # il-hex-1-exempt: CSS var fallback default
 
     def _build_normal_mode_markup(self) -> str:
         k = self._key_color()

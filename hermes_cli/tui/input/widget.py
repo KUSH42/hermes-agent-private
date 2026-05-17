@@ -1117,7 +1117,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if theme is None:
             return
         from rich.style import Style as RichStyle
-        color = "#A8D46E"  # fallback matches default $chevron-shell
+        color = "#A8D46E"  # fallback matches default $chevron-shell; il-hex-1-exempt: CSS var fallback default; matches $chevron-shell token
         try:
             color = self.app.get_css_variables().get("chevron-shell", color)
         except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget

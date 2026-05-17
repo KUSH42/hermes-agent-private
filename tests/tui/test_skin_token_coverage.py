@@ -114,13 +114,13 @@ class TestSK3LegacyMuted:
 
 
 # ---------------------------------------------------------------------------
-# SK-4 — streaming_microcopy fallback colors use SkinColors.default()
+# SK-4 — streaming_microcopy fallback colors use SkinColors._fallback()
 # ---------------------------------------------------------------------------
 
 
 class TestSK4Microcopy:
     def test_microcopy_fallback_uses_cvars(self):
-        """Fallback accent/muted come from SkinColors.default(), not #00ff99/#446644."""
+        """Fallback accent/muted come from SkinColors._fallback(), not #00ff99/#446644."""
         from hermes_cli.tui.body_renderers._grammar import SkinColors
         from hermes_cli.tui.streaming_microcopy import _thinking_shimmer
 
@@ -131,7 +131,7 @@ class TestSK4Microcopy:
         assert "#446644" not in rendered.lower(), "legacy muted literal #446644 found in shimmer"
 
         # Verify canonical defaults appear in rendered output
-        default = SkinColors.default()
+        default = SkinColors._fallback()
         expected_accent = default.accent.lower().lstrip("#")
         expected_muted = default.muted.lower().lstrip("#")
         rendered_lower = rendered.lower()

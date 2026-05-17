@@ -35,7 +35,7 @@ class TestBrowserNavigateTitleSize:
         data = {**_BASE, "title": "Before you continue", "content_length": 2969}
         r = _make_renderer("browser_navigate", json.dumps(data))
         result = r.build()
-        muted_color = SkinColors.default().muted
+        muted_color = SkinColors._fallback().muted
         muted_style = Style(color=muted_color)
         plain = result.plain
         sep_idx = plain.find(" · ")

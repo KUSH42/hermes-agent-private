@@ -41,11 +41,23 @@ $tool-mcp-accent: #9b59b6;
 $tool-vision-accent: #00bcd4;
 /* @skin-optional */
 $tool-unknown-accent: #888888;
-/* A-6: display tier accent tokens (exec/query removed — M-5: no live consumer) */
+/* A-6 / DA-D: tier accent tokens — file/agent/exec/query */
 /* @skin-optional */
 $tool-tier-file-accent:  #4DB6AC;
 /* @skin-optional */
 $tool-tier-agent-accent: #CE93D8;
+/* @skin-optional */
+$tool-tier-exec-accent:  #81C784;
+/* @skin-optional */
+$tool-tier-query-accent: #64B5F6;
+/* DA-D: icon/separator dim tokens */
+/* @skin-optional */
+$icon-dim: #6e6e6e;
+/* @skin-optional */
+$separator-dim: #555555;
+/* DA-D: drawbraille-fg TCSS declaration — removed from _PYTHON_ONLY_COMPONENT_VARS */
+/* @skin-optional */
+$drawbraille-fg: #00d7ff;
 /* SC-1: dim tone variants for exit-code, accessible markers, remediation hints */
 /* @skin-optional */
 $error-dim: #8B2020;

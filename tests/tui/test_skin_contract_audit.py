@@ -44,7 +44,7 @@ def _mock_header(skin: SkinColors | None = None) -> "object":
     from hermes_cli.tui.tool_blocks._header import ToolHeader
     h = ToolHeader.__new__(ToolHeader)
     # Wire minimal state
-    h._skin_colors_cache = skin or SkinColors.default()
+    h._skin_colors_cache = skin or SkinColors._fallback()
     return h
 
 
@@ -147,13 +147,13 @@ class TestSC2TierAccents:
 
     def test_unknown_tier_falls_back_to_accent(self):
         """Tier keys not in TIER_KEYS get accent fallback via .get()."""
-        skin = SkinColors.default()
+        skin = SkinColors._fallback()
         result = skin.tier_accents.get("unknown-tier", skin.accent)
         assert result == skin.accent
 
     def test_tier_accents_dict_immutable_after_load(self):
         """tier_accents is a MappingProxyType — mutation raises TypeError."""
-        skin = SkinColors.default()
+        skin = SkinColors._fallback()
         with pytest.raises(TypeError):
             skin.tier_accents["new_key"] = "#123456"  # type: ignore[index]
 
@@ -248,7 +248,7 @@ class TestSC3BodyRenderers:
 
     def test_text_muted_dim_field_in_skin_colors(self):
         """SkinColors.text_muted_dim field exists and resolves from CSS vars."""
-        skin = SkinColors.default()
+        skin = SkinColors._fallback()
         assert hasattr(skin, "text_muted_dim")
         assert skin.text_muted_dim.startswith("#")
         # from_app resolves text-muted-dim
@@ -270,7 +270,7 @@ class TestSC3BodyRenderers:
 class TestSC4Gutter:
     def test_tool_header_gutter_field_present(self):
         """SkinColors.tool_header_gutter field exists and has a hex default."""
-        skin = SkinColors.default()
+        skin = SkinColors._fallback()
         assert hasattr(skin, "tool_header_gutter")
         assert re.fullmatch(r"#[0-9a-fA-F]{6}", skin.tool_header_gutter)
 

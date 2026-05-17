@@ -57,7 +57,7 @@ class TestBuildPathHeader:
     def test_build_path_header_accent(self, monkeypatch):
         monkeypatch.delenv("HERMES_NO_UNICODE", raising=False)
         from hermes_cli.tui.body_renderers._grammar import build_path_header, SkinColors
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         t = build_path_header("src/foo.py", right_meta="247 lines", colors=colors)
         # Check spans: glyph span is bold=False but has color=accent
         # path span has bold=True
@@ -120,12 +120,12 @@ class TestSkinColors:
         mock_app = MagicMock()
         mock_app.get_css_variables.return_value = {}
         colors = SkinColors.from_app(mock_app)
-        default = SkinColors.default()
+        default = SkinColors._fallback()
         assert colors == default
 
     def test_skin_colors_default_has_all_fields(self):
         from hermes_cli.tui.body_renderers._grammar import SkinColors
-        d = SkinColors.default()
+        d = SkinColors._fallback()
         hex_re = re.compile(r"^#[0-9a-fA-F]{6}$")
         for field_name in ("accent", "muted", "success", "error", "warning", "info",
                            "diff_add_bg", "diff_del_bg"):
@@ -153,7 +153,7 @@ class TestSkinColors:
         payload = types.SimpleNamespace(output_raw="hi", category=None)
         cls_result = types.SimpleNamespace(metadata=None, kind=None, confidence=1.0)
         r = FallbackRenderer(payload, cls_result)
-        assert r.colors == SkinColors.default()
+        assert r.colors == SkinColors._fallback()
 
 
 # ---------------------------------------------------------------------------

@@ -228,6 +228,10 @@ x-hermes:
     thinking-chroma-b: '#bb9af7'
     thinking-hue-shift-speed: '0.12'
     slash-cmd-color: '#7aa2f7'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
 ---
 
 # Tokyo-Night

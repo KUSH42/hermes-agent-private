@@ -334,16 +334,16 @@ class TestCSS7TCSSDoc:
 
 
 # ---------------------------------------------------------------------------
-# CSS-8 — SkinColors.default() alignment
+# CSS-8 — SkinColors._fallback() alignment (DA-D: renamed from .default())
 # ---------------------------------------------------------------------------
 
 
 class TestCSS8SkinColorsDefault:
     def test_skin_colors_default_diff_bgs_match_palette(self):
-        """SkinColors.default() diff bgs must match COMPONENT_VAR_DEFAULTS."""
+        """SkinColors._fallback() diff bgs must match COMPONENT_VAR_DEFAULTS."""
         from hermes_cli.tui.body_renderers._grammar import SkinColors
         from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS, _default_of
-        d = SkinColors.default()
+        d = SkinColors._fallback()
         assert d.diff_add_bg == _default_of(COMPONENT_VAR_DEFAULTS["diff-add-bg"]), (
             f"diff_add_bg mismatch: SkinColors={d.diff_add_bg!r}, "
             f"COMPONENT_VAR_DEFAULTS={_default_of(COMPONENT_VAR_DEFAULTS['diff-add-bg'])!r}"
@@ -357,19 +357,19 @@ class TestCSS8SkinColorsDefault:
         """Already-aligned fields (error, info, success, muted) must still match their var defaults."""
         from hermes_cli.tui.body_renderers._grammar import SkinColors
         from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS, _default_of
-        d = SkinColors.default()
+        d = SkinColors._fallback()
         assert d.error == _default_of(COMPONENT_VAR_DEFAULTS["chevron-error"]), (
-            "SkinColors.default().error drifted from chevron-error"
+            "SkinColors._fallback().error drifted from chevron-error"
         )
         assert d.info == _default_of(COMPONENT_VAR_DEFAULTS["info"]), (
-            "SkinColors.default().info drifted from info var"
+            "SkinColors._fallback().info drifted from info var"
         )
         assert d.success == _default_of(COMPONENT_VAR_DEFAULTS["chevron-done"]), (
-            "SkinColors.default().success drifted from chevron-done"
+            "SkinColors._fallback().success drifted from chevron-done"
         )
 
     def test_skin_colors_default_textual_builtin_alignment(self):
-        """accent and warning in SkinColors.default() either match Textual built-ins or
+        """accent and warning in SkinColors._fallback() either match Textual built-ins or
         have an inline comment in _grammar.py explaining the deliberate divergence."""
         grammar_src = (_REPO / "hermes_cli" / "tui" / "body_renderers" / "_grammar.py").read_text()
         # The test verifies the comment contract; actual hex matching requires live App

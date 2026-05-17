@@ -235,7 +235,7 @@ class SDFMorphEngine:
     def __init__(self, text: str = "HERMES", hold_ms: float = 900,
                  morph_ms: float = 700, mode: str = "dissolve",
                  outline_w: float = 0.08, dissolve_spread: float = 0.15,
-                 font_size: int = 96, color: str = "#00ff66",
+                 font_size: int = 96, color: str = "#00ff66",  # il-hex-1-exempt: animation color parameter default — not skin-controlled
                  color_b: str | None = None,
                  bake_timeout_s: float = 5.0) -> None:
         text = text.strip()

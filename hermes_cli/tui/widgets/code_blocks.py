@@ -446,7 +446,7 @@ class StreamingCodeBlock(Widget):
             line_numbers=True,
             word_wrap=False,
             indent_guides=False,
-            background_color=vars.get("app-bg", "#1e1e1e"),
+            background_color=vars.get("app-bg", "#1e1e1e"),  # il-hex-1-exempt: CSS var fallback default
         )
         self._log.clear()
         if not self._collapsed:
@@ -507,8 +507,8 @@ class StreamingCodeBlock(Widget):
 
     def refresh_skin(self, css_vars: dict[str, str]) -> None:
         """Refresh theme-dependent rendering without remounting the widget."""
-        self._pygments_theme = css_vars.get("preview-syntax-theme", self._pygments_theme)
-        self._syntax_bold = css_vars.get("preview-syntax-bold", "true") != "false"
+        self._pygments_theme = css_vars.get("preview-syntax-theme", self._pygments_theme)  # il-skin-1-exempt: pre-DA-D undeclared key; declared in config overlay, not COMPONENT_VAR_DEFAULTS
+        self._syntax_bold = css_vars.get("preview-syntax-bold", "true") != "false"  # il-skin-1-exempt: pre-DA-D undeclared key; set via config overlay css_vars
         if self._state in ("COMPLETE", "FLUSHED"):
             self._render_syntax(css_vars)
 

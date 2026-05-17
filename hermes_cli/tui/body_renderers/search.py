@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 _HIT_RE     = re.compile(r"^(\s*)(\d+)[:]\s*(.*)")
 _CONTEXT_RE = re.compile(r"^(\s*)(\d+)[\-]\s*(.*)")
 
-_LINK_COLOR_FALLBACK = "#7fa8d8"
+_LINK_COLOR_FALLBACK = "#7fa8d8"  # il-hex-1-exempt: module-level fallback constant
 
 
 # ---------------------------------------------------------------------------

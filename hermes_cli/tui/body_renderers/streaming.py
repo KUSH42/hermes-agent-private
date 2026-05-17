@@ -380,7 +380,7 @@ class FileRenderer(BodyRenderer):
         """
         from hermes_cli.tui.body_renderers import SkinColors
         app = kwargs.get("app")
-        colors = SkinColors.from_app(app) if app else SkinColors.default()
+        colors = SkinColors.from_app(app) if app else SkinColors._fallback()
 
         stripped = plain.strip()
 
@@ -460,7 +460,7 @@ def _render_web_search_results(
     """Render web_search JSON result list as a formatted Text block."""
     from hermes_cli.tui.body_renderers import SkinColors
     if colors is None:
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
     t = Text()
     for i, item in enumerate(items):
         if not isinstance(item, dict):

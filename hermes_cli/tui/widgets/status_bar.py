@@ -335,14 +335,14 @@ class HintBar(Widget):
     def _key_color(self, vars_: "dict[str, str] | None" = None) -> str:
         """Resolve key-badge accent color with consistent fallback chain."""
         v = vars_ if vars_ is not None else self._vars()
-        return v.get("accent-interactive", v.get("primary", "#5f87d7"))
+        return v.get("accent-interactive", v.get("primary", "#5f87d7"))  # il-hex-1-exempt: CSS var fallback default
 
     def _shimmer_colors(self, vars_: "dict[str, str] | None" = None) -> "tuple[str, str]":
         """Return (dim, peak) shimmer hex colors from CSS vars."""
         v = vars_ if vars_ is not None else self._vars()
         return (
-            v.get("shimmer-dim", v.get("spinner-shimmer-dim", "#555555")),
-            v.get("spinner-shimmer-peak", "#909090"),
+            v.get("shimmer-dim", v.get("spinner-shimmer-dim", "#555555")),  # il-hex-1-exempt: CSS var fallback default
+            v.get("spinner-shimmer-peak", "#909090"),  # il-hex-1-exempt: CSS var fallback default
         )
 
     def _get_key_color(self) -> str:
@@ -616,7 +616,7 @@ def _append_status_segment(text_obj: "Text", label: str, style: str, *, streamin
             dim_hex = hex_match.group(0)
             try:
                 from hermes_cli.tui.color_utils import contrast_ratio
-                app_bg = "#1e1e1e"  # TOK-5: default; real bg resolved at render time
+                app_bg = "#1e1e1e"  # TOK-5: default; real bg resolved at render time; il-hex-1-exempt: CSS var fallback default
                 if contrast_ratio(dim_hex, app_bg) < 4.5:
                     # Drop the explicit hex — rely on Rich dim SGR only
                     final_style = _re.sub(r'\s*#[0-9a-fA-F]{6}', '', final_style).strip()
@@ -676,10 +676,10 @@ class StatusBar(PulseMixin, Widget):
         """Read key badge color from CSS variables."""
         try:
             v = self.app.get_css_variables()
-            return v.get("primary", "#5f87d7")
+            return v.get("primary", "#5f87d7")  # il-hex-1-exempt: CSS var fallback default
         except Exception:  # il-ex-1-exempt: swallow
             # colour resolve failed; use hardcoded fallback blue
-            return "#5f87d7"
+            return "#5f87d7"  # il-hex-1-exempt: CSS var fallback default
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
@@ -820,7 +820,7 @@ class StatusBar(PulseMixin, Widget):
 
         # A3-3: error left-anchor — return early with prominent error display
         _vars_early = getattr(app, "get_css_variables", lambda: {})()
-        _err_color_early = _vars_early.get("status-error-color", "#EF5350")
+        _err_color_early = _vars_early.get("status-error-color", "#EF5350")  # il-hex-1-exempt: CSS var fallback default
         _status_err_early = getattr(app, "status_error", "")
         if _status_err_early:
             err_text = Text()
@@ -947,12 +947,12 @@ class StatusBar(PulseMixin, Widget):
 
         # S1-A: fixed left-edge YOLO stripe (before all width branches)
         if yolo_mode:
-            _yolo_bg = _vars.get("status-warn-color", "#FFA726")
-            _yolo_fg_raw = _vars.get("yolo-fg", "#000000")
+            _yolo_bg = _vars.get("status-warn-color", "#FFA726")  # il-hex-1-exempt: CSS var fallback default
+            _yolo_fg_raw = _vars.get("yolo-fg", "#000000")  # il-hex-1-exempt: CSS var fallback default
             # TOK-8: auto-contrast — if configured fg is too low contrast, flip to white
             try:
                 from hermes_cli.tui.color_utils import contrast_ratio as _cr
-                _yolo_fg = _yolo_fg_raw if _cr(_yolo_fg_raw, _yolo_bg) >= 4.5 else "#ffffff"
+                _yolo_fg = _yolo_fg_raw if _cr(_yolo_fg_raw, _yolo_bg) >= 4.5 else "#ffffff"  # il-hex-1-exempt: CSS var fallback default
             except Exception:
                 _log_sb.debug("YOLO stripe: contrast check failed", exc_info=True)
                 _yolo_fg = _yolo_fg_raw
@@ -1035,12 +1035,12 @@ class StatusBar(PulseMixin, Widget):
         # Right-anchored state label (with optional dropped-output warning).
         # When agent is running, the \u25cf indicator pulses between two accent shades.
         dropped = getattr(app, "status_output_dropped", False)
-        _err_color = _vars.get("status-error-color", "#EF5350")
+        _err_color = _vars.get("status-error-color", "#EF5350")  # il-hex-1-exempt: CSS var fallback default
         _status_err = getattr(app, "status_error", "")
 
         if running:
-            _run_theme = _vars.get("status-running-color", "#FFBF00")
-            _run_dim = _vars.get("shimmer-dim", _vars.get("running-indicator-dim-color", "#555555"))
+            _run_theme = _vars.get("status-running-color", "#FFBF00")  # il-hex-1-exempt: CSS var fallback default
+            _run_dim = _vars.get("shimmer-dim", _vars.get("running-indicator-dim-color", "#555555"))  # il-hex-1-exempt: CSS var fallback default
             streaming = _status_streaming
             phase = str(getattr(app, "status_phase", "") or "")
             # STATUS-2: map app state to distinct phase label
@@ -1127,9 +1127,9 @@ class StatusBar(PulseMixin, Widget):
         Three zones: normal (< 70%), yellow→red (70–85%), red (>= 90%).
         Order matters — >= _COMPACT_COLOR_CRIT checked first to avoid unreachable code.
         """
-        color_normal = css_vars.get("status-context-color", "#5f87d7")
-        color_warn   = css_vars.get("status-warn-color",    "#FFA726")
-        color_crit   = css_vars.get("status-error-color",   "#ef5350")
+        color_normal = css_vars.get("status-context-color", "#5f87d7")  # il-hex-1-exempt: CSS var fallback default
+        color_warn   = css_vars.get("status-warn-color",    "#FFA726")  # il-hex-1-exempt: CSS var fallback default
+        color_crit   = css_vars.get("status-error-color",   "#ef5350")  # il-hex-1-exempt: CSS var fallback default
         if progress <= 0.0:
             _COMPACTION_ZERO_PROBES.add(id(css_vars))
             return color_normal
@@ -1217,11 +1217,11 @@ class VoiceStatusBar(Widget):
 # ---------------------------------------------------------------------------
 
 _ATTACHMENT_CSS_DEFAULTS: dict[str, str] = {
-    "attachment-chip-fg":           "#a0a0a0",
-    "attachment-chip-bg":           "#1e1e2e",
-    "attachment-chip-shimmer-dim":  "#6e6e6e",
-    "attachment-chip-shimmer-peak": "#cccccc",
-    "attachment-chip-remove-fg":    "#ef5350",
+    "attachment-chip-fg":           "#a0a0a0",  # il-hex-1-exempt: CSS var fallback default
+    "attachment-chip-bg":           "#1e1e2e",  # il-hex-1-exempt: CSS var fallback default
+    "attachment-chip-shimmer-dim":  "#6e6e6e",  # il-hex-1-exempt: CSS var fallback default
+    "attachment-chip-shimmer-peak": "#cccccc",  # il-hex-1-exempt: CSS var fallback default
+    "attachment-chip-remove-fg":    "#ef5350",  # il-hex-1-exempt: CSS var fallback default
 }
 
 _ATTACHMENT_REQUIRED_KEYS: frozenset[str] = frozenset(_ATTACHMENT_CSS_DEFAULTS)

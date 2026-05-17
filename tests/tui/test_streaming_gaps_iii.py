@@ -368,7 +368,7 @@ class TestSTR39SearchStreamTruncation:
 class TestSTR310MaybeJsonPretty:
     def _colors(self):
         from hermes_cli.tui.body_renderers._grammar import SkinColors
-        return SkinColors.default()
+        return SkinColors._fallback()
 
     def test_maybe_json_pretty_unwraps_top_level_string(self):
         """A top-level JSON-encoded string must be returned as Text with real newlines."""

@@ -48,22 +48,22 @@ class FPSCounter(Widget):
     avg_ms: reactive[float] = reactive(0.0, repaint=True)
 
     def _fps_hud_fg(self) -> str:
-        """Resolve $fps-hud-fg from CSS vars, defaulting to #d8d8d8."""
+        """Resolve $fps-hud-fg from CSS vars, defaulting to #d8d8d8."""  # il-hex-1-exempt: CSS var fallback default
         try:
             css_vars = self.app.get_css_variables()
-            return css_vars.get("fps-hud-fg", "#d8d8d8")
+            return css_vars.get("fps-hud-fg", "#d8d8d8")  # il-hex-1-exempt: CSS var fallback default
         except Exception:
             _log.debug("FPSCounter: could not resolve fps-hud-fg", exc_info=True)
-            return "#d8d8d8"
+            return "#d8d8d8"  # il-hex-1-exempt: CSS var fallback default
 
     def _fps_hud_fg_dim(self) -> str:
-        """Resolve $fps-hud-fg-dim from CSS vars, defaulting to #888888."""
+        """Resolve $fps-hud-fg-dim from CSS vars, defaulting to #888888."""  # il-hex-1-exempt: CSS var fallback default
         try:
             css_vars = self.app.get_css_variables()
-            return css_vars.get("fps-hud-fg-dim", "#888888")
+            return css_vars.get("fps-hud-fg-dim", "#888888")  # il-hex-1-exempt: CSS var fallback default
         except Exception:
             _log.debug("FPSCounter: could not resolve fps-hud-fg-dim", exc_info=True)
-            return "#888888"
+            return "#888888"  # il-hex-1-exempt: CSS var fallback default
 
     def render(self) -> RenderResult:
         # fps here is the event-loop timer delivery rate (target: 10 Hz).

@@ -481,10 +481,10 @@ class _ToolPanelActionsMixin:
             console.print(t, highlight=False)
         html = console.export_html(inline_styles=True)
         try:
-            bg_hex = self.app.get_css_variables().get("base", "#1e1e2e")  # type: ignore[attr-defined]  # noqa: hex
+            bg_hex = self.app.get_css_variables().get("base", "#1e1e2e")  # type: ignore[attr-defined]  # noqa: hex; il-hex-1-exempt: CSS var fallback default
         except Exception:  # il-ex-1-exempt: CSS variables unavailable; fallback to default background is correct
             _log.debug("tool_panel._actions:482: swallowed", exc_info=True)
-            bg_hex = "#1e1e2e"  # noqa: hex
+            bg_hex = "#1e1e2e"  # noqa: hex; il-hex-1-exempt: CSS var fallback default
         html = html.replace('<pre style="', f'<pre style="background:{bg_hex}; ', 1)
         tmp_path = f"/tmp/hermes_copy_{int(_time.time())}.html"
         self.app.theming.copy_text_with_hint(html)  # type: ignore[attr-defined]

@@ -137,7 +137,7 @@ def _artifact_icon(kind: str) -> str:
     return _icons.get(kind, "[?]")
 
 
-_ACCENT_FALLBACK: str = "#5f87d7"  # used when CSS accent-interactive/primary vars are missing
+_ACCENT_FALLBACK: str = "#5f87d7"  # used when CSS accent-interactive/primary vars are missing; il-hex-1-exempt: module-level fallback constant
 
 _SLOW_DEADLINE_S: float = 0.25
 _HARD_DEADLINE_S: float = 2.0

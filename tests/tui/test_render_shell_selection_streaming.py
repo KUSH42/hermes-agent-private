@@ -114,11 +114,11 @@ class TestShellExitAndStderr:
         payload = _make_payload(output_raw="", exit_code=1, header_has_cwd=True)
         r = _shell_renderer(payload)
         # Ensure colors are set
-        r._colors = SkinColors.default()
+        r._colors = SkinColors._fallback()
         text = r.build()
         # Find a span that contains 'exit'
         found_error_color = any(
-            SkinColors.default().error.lower() in str(s.style.color).lower()
+            SkinColors._fallback().error.lower() in str(s.style.color).lower()
             for s in text._spans
         )
         assert found_error_color
@@ -347,7 +347,7 @@ class TestStreamingDiffGutter:
         r = FileRenderer()
         result = r.render_diff_line("+added line")
         # Find a span with bgcolor matching diff_add_bg
-        default_bg = SkinColors.default().diff_add_bg
+        default_bg = SkinColors._fallback().diff_add_bg
         found = any(
             span.style.bgcolor and default_bg.lower() in str(span.style.bgcolor).lower()
             for span in result._spans

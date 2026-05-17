@@ -32,7 +32,7 @@ def _state(**kwargs) -> StreamingState:
 
 
 def _skin(**overrides) -> SkinColors:
-    base = SkinColors.default()
+    base = SkinColors._fallback()
     if not overrides:
         return base
     fields = dict(

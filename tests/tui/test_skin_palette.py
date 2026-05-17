@@ -32,7 +32,7 @@ BUNDLED_NAMES = ("matrix", "catppuccin", "solarized-dark", "tokyo-night")
 
 class TestSkinColorsDesignMdSyntax:
     def test_default_syntax_scheme_is_hermes(self):
-        assert SkinColors.default().syntax_scheme == "hermes"
+        assert SkinColors._fallback().syntax_scheme == "hermes"
 
     def test_from_app_reads_syntax_scheme(self):
         app = MagicMock()
@@ -48,11 +48,11 @@ class TestSkinColorsDesignMdSyntax:
         }
         sc = SkinColors.from_app(app)
         # color falls back, syntax_scheme accepts the non-hex string
-        assert sc.info == SkinColors.default().info
+        assert sc.info == SkinColors._fallback().info
         assert sc.syntax_scheme == "tokyo-night"
 
     def test_resolve_syntax_palette_with_overrides(self):
-        sc = SkinColors.default()._replace_syntax_scheme("catppuccin") if False else SkinColors(
+        sc = SkinColors._fallback()._replace_syntax_scheme("catppuccin") if False else SkinColors(
             accent="#000000", muted="#000000", success="#000000", error="#000000",
             warning="#000000", info="#000000",
             icon_dim="#000000", separator_dim="#000000",

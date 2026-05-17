@@ -184,9 +184,9 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
             from hermes_cli.skin_engine import get_active_skin
             skin = get_active_skin()
         gradient = (
-            skin.get_color("banner_title", "#FFD700"),
-            skin.get_color("banner_accent", "#FFBF00"),
-            skin.get_color("banner_dim", "#CD7F32"),
+            skin.get_color("banner_title", "#FFD700"),  # il-hex-1-exempt: skin.get_color fallback — skin subsystem, not body-renderer consumer
+            skin.get_color("banner_accent", "#FFBF00"),  # il-hex-1-exempt: skin.get_color fallback — skin subsystem, not body-renderer consumer
+            skin.get_color("banner_dim", "#CD7F32"),  # il-hex-1-exempt: skin.get_color fallback — skin subsystem, not body-renderer consumer
         )
         cfg = getattr(effect, "effect_config", None)
         if color_cls is not None and cfg and hasattr(cfg, "final_gradient_stops") and not has_colors_override:
@@ -418,9 +418,9 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
             from hermes_cli.skin_engine import get_active_skin
             skin = get_active_skin()
         gradient = (
-            skin.get_color("banner_title",  "#FFD700"),
-            skin.get_color("banner_accent", "#FFBF00"),
-            skin.get_color("banner_dim",    "#CD7F32"),
+            skin.get_color("banner_title",  "#FFD700"),  # il-hex-1-exempt: skin.get_color fallback — skin subsystem, not body-renderer consumer
+            skin.get_color("banner_accent", "#FFBF00"),  # il-hex-1-exempt: skin.get_color fallback — skin subsystem, not body-renderer consumer
+            skin.get_color("banner_dim",    "#CD7F32"),  # il-hex-1-exempt: skin.get_color fallback — skin subsystem, not body-renderer consumer
         )
         cfg = getattr(effect, "effect_config", None)
         if color_cls is not None and cfg and hasattr(cfg, "final_gradient_stops"):

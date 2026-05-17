@@ -555,7 +555,7 @@ _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "pane-divider",             # S-7: no TCSS rule consumer; $var: declaration deleted
     "completion-empty-bg",      # consumed via Python css.get() only
     "user-echo-bullet-color",   # consumed via Python css.get() only
-    "drawbraille-fg",           # SKN2-11: injected at runtime; no $var: declaration in hermes.tcss
+    # drawbraille-fg moved to hermes.tcss $var: block by DA-D; no longer Python-only
     # SKN2-6: deprecated tool-tier aliases removed from TCSS (SKN2-6), live in
     # COMPONENT_VAR_DEFAULTS only for backwards-compat runtime resolution
     "tool-tier-read-accent",

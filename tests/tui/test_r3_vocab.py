@@ -98,7 +98,7 @@ def _make_app(**overrides):
 
 class TestSkinColorsNewFields:
     def test_skincolors_default_has_icon_dim_and_separator_dim(self):
-        d = SkinColors.default()
+        d = SkinColors._fallback()
         assert d.icon_dim == "#6e6e6e"
         assert d.separator_dim == "#555555"
 
@@ -119,7 +119,7 @@ class TestSkinColorsNewFields:
             "separator-dim": "not-a-hex",
         }
         c = SkinColors.from_app(mock_app)
-        d = SkinColors.default()
+        d = SkinColors._fallback()
         assert c.icon_dim == d.icon_dim
         assert c.separator_dim == d.separator_dim
 
@@ -128,7 +128,7 @@ class TestToolHeaderColorsCache:
     def test_tool_header_colors_cache_lazy(self):
         h = _bare_header()
         h._skin_colors_cache = None
-        sentinel = SkinColors.default()
+        sentinel = SkinColors._fallback()
         with patch.object(type(h), "app", new_callable=PropertyMock, return_value=MagicMock()):
             with patch.object(SkinColors, "from_app", return_value=sentinel) as mocked:
                 a = h._colors()
@@ -143,13 +143,13 @@ class TestToolHeaderColorsCache:
         with patch.object(type(h), "app", new_callable=PropertyMock, return_value=MagicMock()):
             with patch.object(SkinColors, "from_app", side_effect=RuntimeError("no app")):
                 c = h._colors()
-        assert c == SkinColors.default()
+        assert c == SkinColors._fallback()
 
 
 class TestToolHeaderUsesSkinColors:
     def test_chevron_slot_uses_separator_dim(self):
-        custom = SkinColors.default().__class__(
-            **{**SkinColors.default().__dict__, "separator_dim": "#cafe11"}
+        custom = SkinColors._fallback().__class__(
+            **{**SkinColors._fallback().__dict__, "separator_dim": "#cafe11"}
         )
         h = _bare_header(_has_affordances=False, _is_complete=False)
         result = _render(h, from_app_colors=custom, width=120)
@@ -160,8 +160,8 @@ class TestToolHeaderUsesSkinColors:
         assert "#cafe11" in styles
 
     def test_meta_separator_uses_separator_dim(self):
-        custom = SkinColors.default().__class__(
-            **{**SkinColors.default().__dict__, "separator_dim": "#beadda"}
+        custom = SkinColors._fallback().__class__(
+            **{**SkinColors._fallback().__dict__, "separator_dim": "#beadda"}
         )
         # Two tail segments → meta separator " · " painted.
         h = _bare_header(
@@ -180,8 +180,8 @@ class TestToolHeaderUsesSkinColors:
     def test_warn_fallback_uses_skincolors_warning(self):
         # Force the warning flash path: _flash_tone="warning" with unexpired flash.
         import time as _t
-        custom = SkinColors.default().__class__(
-            **{**SkinColors.default().__dict__, "warning": "#bada55"}
+        custom = SkinColors._fallback().__class__(
+            **{**SkinColors._fallback().__dict__, "warning": "#bada55"}
         )
         h = _bare_header(
             _tool_name="bash", _is_complete=True,
@@ -195,8 +195,8 @@ class TestToolHeaderUsesSkinColors:
 
     @pytest.mark.parametrize("missing_value", [None, ""])
     def test_focus_accent_falls_back_to_skin_accent(self, missing_value):
-        custom = SkinColors.default().__class__(
-            **{**SkinColors.default().__dict__, "accent": "#abc123"}
+        custom = SkinColors._fallback().__class__(
+            **{**SkinColors._fallback().__dict__, "accent": "#abc123"}
         )
         # Trigger the flash branch.
         import time as _t

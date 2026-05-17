@@ -276,7 +276,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             # NoActiveAppError is at private textual._context.NoActiveAppError;
             # catch base Exception rather than depend on a private import.
             _log.debug("tool_blocks._header:269: swallowed", exc_info=True)
-            c = SkinColors.default()
+            c = SkinColors._fallback()
         self._skin_colors_cache = c
         return c
 

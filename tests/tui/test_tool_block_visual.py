@@ -329,7 +329,7 @@ class TestTBV8JsonTruncation:
     def _maybe_json_pretty(self, raw: str):
         from hermes_cli.tui.body_renderers.fallback import _maybe_json_pretty
         from hermes_cli.tui.body_renderers._grammar import SkinColors
-        return _maybe_json_pretty(raw, SkinColors.default())
+        return _maybe_json_pretty(raw, SkinColors._fallback())
 
     def test_json_truncation_clean_close(self):
         """Short JSON (≤200 lines) has no truncation marker."""
@@ -411,7 +411,7 @@ class TestTBV10DiffHunkAffordance:
         """Collapsed hunk summary should NOT contain 'c to copy' or 'space to expand'."""
         from hermes_cli.tui.body_renderers.diff import _collapsed_hunk_hint
         from hermes_cli.tui.body_renderers._grammar import SkinColors
-        result = _collapsed_hunk_hint("@@ -1,5 +1,6 @@ def foo():", 4, SkinColors.default())
+        result = _collapsed_hunk_hint("@@ -1,5 +1,6 @@ def foo():", 4, SkinColors._fallback())
         text = str(result)
         assert "c to copy" not in text
         assert "space to expand" not in text
@@ -420,7 +420,7 @@ class TestTBV10DiffHunkAffordance:
         """The _collapsed_hunk_hint still contains @@ context and line count."""
         from hermes_cli.tui.body_renderers.diff import _collapsed_hunk_hint
         from hermes_cli.tui.body_renderers._grammar import SkinColors
-        result = _collapsed_hunk_hint("@@ -1,5 +1,10 @@ class Foo:", 9, SkinColors.default())
+        result = _collapsed_hunk_hint("@@ -1,5 +1,10 @@ class Foo:", 9, SkinColors._fallback())
         text = str(result)
         assert "+9 lines" in text
 

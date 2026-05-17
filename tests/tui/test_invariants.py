@@ -510,22 +510,28 @@ def _il2_strip_comment(line: str) -> str:
 
 
 def _il2_in_skin_default_or_dataclass_body(path: pathlib.Path, lineno: int) -> bool:
-    """True if the given line is inside SkinColors.default() or the SkinColors dataclass body."""
+    """True if the given line is inside SkinColors._fallback()/_fallback() or the SkinColors dataclass body.
+
+    DA-D: SkinColors._fallback() was replaced by SkinColors._fallback(); both are
+    canonical palette sources and their hex literals are intentional.
+    """
     if path.name != "_grammar.py":
         return False
     tree = _ast_walk(path)
+    # DA-D: _fallback is the new canonical palette method (replaces .default())
+    _PALETTE_METHODS: frozenset[str] = frozenset({"default", "_fallback"})
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == "SkinColors":
             # Whole dataclass body covers field defaults at the class level.
             cls_start = node.lineno
             cls_end = node.end_lineno or cls_start
             if cls_start <= lineno <= cls_end:
-                # Check whether we are inside a method body other than default().
+                # Check whether we are inside a method body that is NOT a palette method.
                 for sub in node.body:
                     if isinstance(sub, ast.FunctionDef):
                         sub_end = sub.end_lineno or sub.lineno
-                        if sub.lineno <= lineno <= sub_end and sub.name != "default":
-                            # Inside a non-default method — fail unless allowlisted elsewhere.
+                        if sub.lineno <= lineno <= sub_end and sub.name not in _PALETTE_METHODS:
+                            # Inside a non-palette method — fail unless allowlisted elsewhere.
                             return False
                 return True
     return False
@@ -578,17 +584,17 @@ class TestIL2RawHex:
         assert offenders == [], "IL-2 raw-hex violations:\n" + "\n".join(offenders)
 
     def test_skin_default_palette_exempt(self) -> None:
-        """Meta: hits inside SkinColors.default() body are not flagged."""
+        """Meta: hits inside SkinColors._fallback() body are not flagged (DA-D: renamed from .default())."""
         path = _TUI_ROOT / "body_renderers" / "_grammar.py"
-        # Find the line of accent="#0178D4" inside SkinColors.default().
+        # Find the line of _accent = "#0178D4" inside SkinColors._fallback().
         src = _src(path)
         for i, line in enumerate(src.splitlines(), start=1):
-            if 'accent = "#0178D4"' in line or 'accent="#0178D4"' in line:
+            if '"#0178D4"' in line:
                 assert _il2_in_skin_default_or_dataclass_body(path, i), (
                     f"line {i} ({line.strip()!r}) should be considered inside SkinColors palette"
                 )
                 return
-        pytest.fail("Couldn't locate accent='#0178D4' line in _grammar.py SkinColors.default()")
+        pytest.fail("Couldn't locate '#0178D4' line in _grammar.py SkinColors._fallback()")
 
     def test_noqa_hex_escape_hatch_works(self) -> None:
         """Meta: a synthetic source line with `# noqa: hex` is exempt."""
@@ -6477,61 +6483,276 @@ class TestCO5RenameGate:
 
 
 # ---------------------------------------------------------------------------
-# SK-8 — No bare hex in skin-token gate paths
+# SK-8 — No bare hex in hermes_cli/tui/**/*.py (DA-D: widened from 7 files)
 # ---------------------------------------------------------------------------
 
-_SKIN_TOK_GATE_FILES = [
-    "hermes_cli/tui/overlays/interrupt.py",
-    "hermes_cli/tui/widgets/plan_panel.py",
-    "hermes_cli/tui/overlays/_legacy.py",
-    "hermes_cli/tui/streaming_microcopy.py",
-    "hermes_cli/tui/widgets/renderers.py",
-    "hermes_cli/tui/completion_list.py",
-    "hermes_cli/tui/widgets/nameplate.py",
-]
+# DA-D: gate now walks ALL Python files under hermes_cli/tui/.
+# Files that ARE the token declaration source are excluded from the gate — they
+# contain hex by design (COMPONENT_VAR_DEFAULTS) and are not token consumers.
+_SK8_SKIP_FILENAMES: frozenset[str] = frozenset({
+    "theme_manager.py",   # IS the declaration source (COMPONENT_VAR_DEFAULTS)
+    "build_skin_vars.py", # validates declarations; not a color consumer
+    "skin_loader.py",     # raw skin loading; not a CSS-var consumer
+})
+
+# skin palette files under hermes_cli/skins/ hold DESIGN.md YAML — no .py files
+# exist today but the allowlist is here as a safety net for future additions.
+_SK8_SKIP_DIRS: tuple[str, ...] = ("hermes_cli/skins",)
 
 _BARE_HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}")
-_EXEMPT_TAGS = ("il-tok-1-exempt", "il-glyph-exempt")
+# DA-D: il-hex-1-exempt added as accepted tag (alongside legacy il-tok-1-exempt)
+_EXEMPT_TAGS = ("il-tok-1-exempt", "il-glyph-exempt", "il-hex-1-exempt")
 
 
 def _scan_bare_hex_violations(repo_root: pathlib.Path) -> list[str]:
-    """Return a list of '<file>:<lineno>: <line>' strings for unexempted bare hex literals."""
+    """Return '<file>:<lineno>: <line>' strings for unexempted bare hex literals.
+
+    DA-D: walks all .py files under hermes_cli/tui/ (previously only 7 files).
+    Skips pure comment lines and docstring bodies — those are not token consumers.
+    Skips declaration-source files (theme_manager.py, build_skin_vars.py, skin_loader.py).
+    """
+    import ast as _ast
+
+    tui_root = repo_root / "hermes_cli" / "tui"
     violations: list[str] = []
-    for rel in _SKIN_TOK_GATE_FILES:
-        path = repo_root / rel
-        if not path.exists():
+
+    for py_file in sorted(tui_root.rglob("*.py")):
+        if py_file.name in _SK8_SKIP_FILENAMES:
             continue
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        rel = py_file.relative_to(repo_root).as_posix()
+
+        # Parse to find docstring line ranges (false positives in example strings)
+        try:
+            tree = _ast.parse(py_file.read_text(encoding="utf-8"))
+        except SyntaxError:
+            continue
+        docstring_lines: set[int] = set()
+        for node in _ast.walk(tree):
+            if isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef,
+                                  _ast.ClassDef, _ast.Module)):
+                if (node.body
+                        and isinstance(node.body[0], _ast.Expr)
+                        and isinstance(node.body[0].value, _ast.Constant)
+                        and isinstance(node.body[0].value.value, str)):
+                    ds = node.body[0]
+                    for ln in range(ds.lineno, (ds.end_lineno or ds.lineno) + 1):
+                        docstring_lines.add(ln)
+
+        for lineno, line in enumerate(py_file.read_text(encoding="utf-8").splitlines(), start=1):
             if not _BARE_HEX_RE.search(line):
                 continue
             if any(tag in line for tag in _EXEMPT_TAGS):
                 continue
+            if line.lstrip().startswith("#"):
+                continue  # pure comment line
+            if lineno in docstring_lines:
+                continue  # inside a docstring
             violations.append(f"{rel}:{lineno}: {line.rstrip()}")
     return violations
 
 
 class TestSK8HexGate:
-    """SK-8: no bare hex literals outside exemption tags in the 7 gate files."""
+    """SK-8: no bare hex literals outside exemption tags across hermes_cli/tui/."""
 
     def test_no_bare_hex_in_skin_paths(self):
-        """Positive gate — zero violations across the 7 gate files."""
+        """Positive gate — zero violations across all tui Python files."""
         violations = _scan_bare_hex_violations(_REPO_ROOT)
         assert not violations, (
-            "SK-8: bare hex literal(s) found outside il-tok-1-exempt / il-glyph-exempt tags:\n"
+            "SK-8: bare hex literal(s) found outside il-tok-1-exempt / il-hex-1-exempt tags:\n"
             + "\n".join(f"  {v}" for v in violations)
         )
 
     def test_gate_catches_bare_hex(self, tmp_path):
         """Negative gate — gate detects a bare hex in a synthetic file."""
-        import shutil
-        # Copy one gate file to tmp_path but also inject a bare hex to catch
         fake_root = tmp_path / "repo"
         fake_dir = fake_root / "hermes_cli" / "tui" / "overlays"
         fake_dir.mkdir(parents=True)
         fake_file = fake_dir / "interrupt.py"
-        fake_file.write_text('x = "#deadbe"  # no exemption tag\n', encoding="utf-8")
+        fake_file.write_text('x = "#deadbeef"  # no exemption tag\n', encoding="utf-8")
         violations = _scan_bare_hex_violations(fake_root)
         assert violations, "negative gate: expected at least one violation but found none"
+
+
+# ---------------------------------------------------------------------------
+# DA-D: test_skin_lookup_declared — every css_vars.get(key) key must be declared
+# ---------------------------------------------------------------------------
+
+def _collect_declared_skin_keys(repo_root: pathlib.Path) -> frozenset[str]:
+    """Return set of all skin token keys declared in any of the 3 canonical sources.
+
+    Sources:
+    1. COMPONENT_VAR_DEFAULTS keys in theme_manager.py (parsed from the dict literal)
+    2. $var: lines in hermes.tcss
+    3. component-vars: entries in hermes_cli/skins/*/DESIGN.md
+    """
+    import re as _re
+
+    keys: set[str] = set()
+
+    # Source 1: COMPONENT_VAR_DEFAULTS keys from theme_manager.py
+    # Extract quoted dict keys: "key-name": or "key-name" followed by VarSpec/hex
+    tm_path = repo_root / "hermes_cli" / "tui" / "theme_manager.py"
+    if tm_path.exists():
+        for m in _re.finditer(r'"([a-z][a-z0-9-]+)"\s*:', tm_path.read_text()):
+            keys.add(m.group(1))
+
+    # Source 2: $var: declarations in hermes.tcss
+    tcss_path = repo_root / "hermes_cli" / "tui" / "hermes.tcss"
+    if tcss_path.exists():
+        for m in _re.finditer(r'^\$([a-z][a-z0-9-]+)\s*:', tcss_path.read_text(), _re.MULTILINE):
+            keys.add(m.group(1))
+
+    # Source 3: component-vars entries in all DESIGN.md skin files
+    skins_dir = repo_root / "hermes_cli" / "skins"
+    if skins_dir.exists():
+        for design_md in skins_dir.rglob("DESIGN.md"):
+            in_component_vars = False
+            for line in design_md.read_text(encoding="utf-8").splitlines():
+                if "component-vars:" in line or "component_vars:" in line:
+                    in_component_vars = True
+                    continue
+                if in_component_vars:
+                    # YAML key line: "  key-name: value" or "    key-name: value"
+                    m = _re.match(r'^\s+([a-z][a-z0-9-]+)\s*:', line)
+                    if m:
+                        keys.add(m.group(1))
+                    elif line.strip() and not line.startswith(" ") and not line.startswith("\t"):
+                        in_component_vars = False  # left the block
+
+    return frozenset(keys)
+
+
+def _collect_css_var_lookup_keys(repo_root: pathlib.Path) -> list[tuple[str, int, str]]:
+    """Return (key, lineno, rel_path) for CSS var lookups in body_renderers/, widgets/,
+    tool_blocks/, overlays/ under hermes_cli/tui/.
+
+    Only matches patterns that clearly access a CSS variable dict:
+    - css_vars.get("key", ...)
+    - _cvars.get("key", ...)
+    - get_css_variables().get("key", ...) or get_css_variables()["key"]
+    - _vars.get("key") / vars.get("key") when the receiver name ends in 'vars' or 'css'
+
+    Keys tagged with # il-skin-1-exempt are excluded.
+    CSS var keys always use kebab-case with at least one dash (e.g. "icon-dim", "app-bg").
+    Single-word keys (e.g. "type", "level", "dna") are not CSS var keys.
+    """
+    import re as _re
+
+    tui_root = repo_root / "hermes_cli" / "tui"
+    scan_dirs = [
+        tui_root / "body_renderers",
+        tui_root / "widgets",
+        tui_root / "tool_blocks",
+        tui_root / "overlays",
+    ]
+
+    results: list[tuple[str, int, str]] = []
+    # CSS var dict access patterns — receiver must look like a CSS vars container
+    # Captures: css_vars.get("key"), _cvars.get("key"), get_css_variables()["key"] etc.
+    # Key must contain at least one hyphen (CSS var naming convention).
+    _CSS_VAR_RE = _re.compile(
+        r'(?:'
+        r'(?:css_vars|_cvars|_css|cvars|css_variables|get_css_variables\(\))'
+        r'(?:\s*\[\s*|\s*\.get\(\s*)'
+        r')'
+        r"""["']([a-z][a-z0-9]*(?:-[a-z0-9]+)+)["']"""
+    )
+
+    for scan_dir in scan_dirs:
+        if not scan_dir.exists():
+            continue
+        for py_file in sorted(scan_dir.rglob("*.py")):
+            rel = py_file.relative_to(repo_root).as_posix()
+            for lineno, line in enumerate(py_file.read_text(encoding="utf-8").splitlines(), start=1):
+                if "il-skin-1-exempt" in line:
+                    continue
+                for m in _CSS_VAR_RE.finditer(line):
+                    results.append((m.group(1), lineno, rel))
+    return results
+
+
+def test_skin_lookup_declared():
+    """DA-D AC#2: every css_vars.get(key) key in body_renderers/widgets/tool_blocks/overlays
+    must appear in at least one canonical declaration source.
+    """
+    declared = _collect_declared_skin_keys(_REPO_ROOT)
+    lookups = _collect_css_var_lookup_keys(_REPO_ROOT)
+
+    # Keys allowed to be looked up without being in our declaration sources
+    # (Textual built-ins, skin subsystem keys, etc.)
+    _TEXTUAL_BUILTINS: frozenset[str] = frozenset({
+        "primary", "accent", "background", "success", "error", "warning", "surface",
+        "text", "text-muted", "text-disabled", "panel", "boost", "base",
+        "success-lighten-1", "error-lighten-1", "warning-lighten-1",
+        "panel-lighten-1", "panel-lighten-2", "panel-darken-1", "panel-darken-2",
+        "accent-lighten-1", "accent-lighten-2", "accent-darken-1", "accent-darken-2",
+        "primary-darken-1", "primary-darken-2", "primary-lighten-1",
+        "surface-darken-1", "surface-darken-2", "surface-lighten-1", "surface-lighten-2",
+        "info",  # Textual built-in (also declared in COMPONENT_VAR_DEFAULTS)
+    })
+
+    undeclared: list[str] = []
+    for key, lineno, rel in lookups:
+        if key in declared:
+            continue
+        if key in _TEXTUAL_BUILTINS:
+            continue
+        undeclared.append(f"{rel}:{lineno}: key={key!r}")
+
+    assert not undeclared, (
+        "DA-D SK-lookup: css_vars key(s) have no declaration in COMPONENT_VAR_DEFAULTS, "
+        "hermes.tcss, or any DESIGN.md component-vars:\n"
+        + "\n".join(f"  {u}" for u in sorted(undeclared))
+    )
+
+
+# ---------------------------------------------------------------------------
+# DA-D: test_no_circular_top_imports — streaming_microcopy.py and body_renderers/__init__.py
+# ---------------------------------------------------------------------------
+
+def test_no_circular_top_imports():
+    """DA-D AC#3: streaming_microcopy.py must not top-import from tool_blocks or body_renderers;
+    body_renderers/__init__.py must not top-import from tool_blocks.
+    Lazy imports inside functions are allowed.
+    """
+    import ast as _ast
+
+    _FORBIDDEN: dict[str, frozenset[str]] = {
+        "hermes_cli/tui/streaming_microcopy.py": frozenset({"tool_blocks", "body_renderers"}),
+        "hermes_cli/tui/body_renderers/__init__.py": frozenset({"tool_blocks"}),
+    }
+
+    violations: list[str] = []
+    for rel, forbidden_mods in _FORBIDDEN.items():
+        py_file = _REPO_ROOT / rel
+        if not py_file.exists():
+            continue
+        tree = _ast.parse(py_file.read_text(encoding="utf-8"))
+
+        # Only check top-level import statements (not inside functions/classes)
+        for node in tree.body:
+            if isinstance(node, (_ast.Import, _ast.ImportFrom)):
+                mod = ""
+                if isinstance(node, _ast.Import):
+                    for alias in node.names:
+                        mod = alias.name
+                        for fm in forbidden_mods:
+                            if fm in mod:
+                                violations.append(
+                                    f"{rel}:{node.lineno}: top-level import from forbidden module {fm!r}: {mod!r}"
+                                )
+                elif isinstance(node, _ast.ImportFrom) and node.module:
+                    mod = node.module
+                    for fm in forbidden_mods:
+                        if fm in mod:
+                            violations.append(
+                                f"{rel}:{node.lineno}: top-level import from forbidden module {fm!r}: {mod!r}"
+                            )
+
+    assert not violations, (
+        "DA-D: top-level imports from circular-risk modules found:\n"
+        + "\n".join(f"  {v}" for v in violations)
+    )
 
 
 # ---------------------------------------------------------------------------

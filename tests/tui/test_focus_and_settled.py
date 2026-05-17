@@ -55,7 +55,7 @@ def _make_header(*, focused: bool = False, is_child: bool = False,
     h._remediation_hint = None
     h._skin_colors_cache = None
 
-    colors = SkinColors.default()
+    colors = SkinColors._fallback()
     h._skin_colors_cache = colors
     h._focused_gutter_color = colors.tool_header_gutter
 
@@ -129,7 +129,7 @@ class TestFocusPrefix:
 
     def test_focus_prefix_styled_with_accent(self):
         from hermes_cli.tui.body_renderers._grammar import SkinColors, FOCUS_PREFIX
-        colors = SkinColors.default()
+        colors = SkinColors._fallback()
         h = _make_header(focused=True)
         rich_text = _render_rich(h)
         assert rich_text is not None
