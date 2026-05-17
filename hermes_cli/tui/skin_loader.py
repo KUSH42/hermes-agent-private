@@ -125,6 +125,13 @@ def load_skin_full(path: Path) -> tuple[dict[str, str], dict[str, str]]:
         if semantic in _GLASS_KEYS:
             out.setdefault(semantic, value)
 
+    # SKN-7: deprecation alias — remap old typo to canonical name
+    if "drawille-canvas-color" in out and "drawbraille-canvas-color" not in out:
+        _log.warning(
+            "skin_loader: 'drawille-canvas-color' is deprecated; use 'drawbraille-canvas-color'"
+        )
+        out["drawbraille-canvas-color"] = out.pop("drawille-canvas-color")
+
     return out, component_vars
 
 
@@ -159,6 +166,13 @@ def load_skin(path: Path) -> dict[str, str]:
             out.setdefault(target, value)
         if semantic in _GLASS_KEYS:
             out.setdefault(semantic, value)
+
+    # SKN-7: deprecation alias
+    if "drawille-canvas-color" in out and "drawbraille-canvas-color" not in out:
+        _log.warning(
+            "skin_loader: 'drawille-canvas-color' is deprecated; use 'drawbraille-canvas-color'"
+        )
+        out["drawbraille-canvas-color"] = out.pop("drawille-canvas-color")
 
     return out
 

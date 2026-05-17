@@ -370,6 +370,18 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self.disabled = True
             self._locked = True
             self.add_class("--locked")
+            # CMP-8/9/10/11: clear pending path overlay state on LOCKED entry so a
+            # debounce that fires during stream doesn't open the overlay mid-stream.
+            if getattr(self, "_path_overlay_pending", False):
+                self._path_overlay_pending = False  # type: ignore[attr-defined]
+            if getattr(self, "_path_debounce_timer", None) is not None:
+                try:
+                    self._path_debounce_timer.stop()  # type: ignore[attr-defined]
+                except Exception:  # il-ex-1-exempt: timer already fired; stop is best-effort
+                    pass
+                self._path_debounce_timer = None  # type: ignore[attr-defined]
+            if self.assist is AssistKind.OVERLAY:
+                self._resolve_assist(AssistKind.NONE)
         else:
             self.disabled = self._pre_lock_disabled  # CMP-4: restore external disabled state
             self._locked = False
@@ -415,6 +427,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 except Exception:  # il-ex-1-exempt: pre-mount race; logged
                     # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
                     _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
+                # CMP-6: GHOST→GHOST with changed suggestion may represent a kind change
+                # (path-hint vs subcommand-hint); re-sync legend so the bar reflects the
+                # current suggestion context.
+                try:
+                    self._sync_legend_to_mode(self._mode)
+                except Exception:  # il-ex-1-exempt: pre-mount race; legend sync not critical
+                    pass
             return
         # --- Tear down current state ---
         if current is AssistKind.OVERLAY:
@@ -857,6 +876,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             finally:
                 self._sanitizing = False
             return
+        # CMP-1: while in rev-search mode, update the query from text and re-search.
+        # _history_loading guard: skip when _rev_search_find itself loaded a match.
+        if self._rev_mode and not self._history_loading:
+            self._rev_query = self.text
+            self._rev_search_find()
+            return
+
         # COMP-AUDIT-M1: reorder — compute mode BEFORE _update_autocomplete so that
         # _update_autocomplete reads the correct _mode (e.g. avoids opening SKILL picker
         # during a bash-mode toggle keystroke).

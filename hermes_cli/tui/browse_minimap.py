@@ -47,10 +47,8 @@ class BrowseMinimap(Widget):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
-        try:
-            self.app.register_skin_callback(self._on_skin_changed)
-        except AttributeError:
-            _log.debug("BrowseMinimap: app has no register_skin_callback", exc_info=True)
+        from hermes_cli.tui.services.theme import register_skin_consumer
+        register_skin_consumer(self._on_skin_changed)
         # Accent is loaded lazily on first render_line call (_accent_dirty=True).
         # Calling _refresh_accent() here would invoke get_css_variables() during mount
         # which can queue extra screen refreshes and slow down pilot.pause() in tests.
@@ -75,6 +73,15 @@ class BrowseMinimap(Widget):
                 self.watch(output, "scroll_y", self._on_output_scroll, init=False)
             except (NoMatches, AttributeError):
                 _log.debug("BrowseMinimap.on_mount: could not watch output scroll_y", exc_info=True)
+
+    def on_unmount(self) -> None:
+        # il-ex-1-exempt: expected during teardown; skin consumer may already be removed
+        try:
+            from hermes_cli.tui.services.theme import unregister_skin_consumer
+            unregister_skin_consumer(self._on_skin_changed)
+        except Exception:
+            _log.debug("BrowseMinimap.on_unmount: skin unregister failed", exc_info=True)
+        # Textual auto-cleans watch() subscriptions on unmount; no explicit cancel needed.
 
     def _on_skin_changed(self, *_args: object, **_kwargs: object) -> None:
         self._accent_dirty = True
@@ -107,8 +114,9 @@ class BrowseMinimap(Widget):
             self._accent_dirty = False
 
         app = self.app
-        anchors = getattr(app, "_browse_anchors", [])
-        cursor = getattr(app, "_browse_cursor", 0)
+        svc_browse = getattr(app, "_svc_browse", None)
+        anchors = svc_browse.browse_anchors if svc_browse is not None else []
+        cursor = svc_browse.browse_cursor if svc_browse is not None else 0
 
         viewport_rect_enabled = bool(getattr(self, "_viewport_rect_enabled", False))
 

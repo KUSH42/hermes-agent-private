@@ -112,11 +112,12 @@ class SDFBaker:
             logger.warning("_SDFBaker.bake: glyph baking failed; splash will fall back", exc_info=True)
             self.failed.set()
 
-    def get(self, ch: str) -> np.ndarray:
+    def get(self, ch: str) -> "np.ndarray | None":
+        if not self.ready.is_set():
+            return None
         # SKN4-9: Bind once; if the dict is swapped after this read, we still hold
         # a valid reference to the prior version.
-        cache = self._cache
-        return cache[ch]
+        return self._cache.get(ch)
 
     def _bake_char(self, ch: str, deadline: float | None = None) -> np.ndarray:
         res = self._resolution

@@ -533,15 +533,24 @@ class CommandsService(AppService):
                 ov.animation = "sdf_morph"
                 ov.show(cfg)
 
+                _sdf_handle: list[Any] = [None]  # CORE-32: capture handle for self-removal
+
                 def _revert_sdf() -> None:
                     # SVC4-1: guard against revert firing mid-teardown
                     if getattr(app, "_unmounting", False):
                         return
+                    # CORE-32: remove completed handle so list doesn't grow unbounded
+                    try:
+                        self._revert_timers.remove(_sdf_handle[0])
+                    except ValueError:
+                        pass
                     ov.animation = _overlay_config().animation
                     app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
                 # SVC4-1 / THR2-7: route through _track_timer so registered in app._app_timers
-                self._revert_timers.append(app._track_timer(10.0, _revert_sdf, name="commands.revert_sdf"))
+                _h = app._track_timer(10.0, _revert_sdf, name="commands.revert_sdf")
+                _sdf_handle[0] = _h
+                self._revert_timers.append(_h)
             except NoMatches:  # il-ex-1-exempt: swallow
                 # Overlay not mounted; config already persisted — silent skip is correct
                 pass
@@ -764,14 +773,23 @@ class CommandsService(AppService):
             except ValueError:  # il-ex-1-exempt: swallow
                 preview_dur = 4.0
 
+            _eng_handle: list[Any] = [None]  # CORE-32: capture handle for self-removal
+
             def _revert_engine() -> None:
                 # SVC4-1: guard against revert firing mid-teardown
                 if getattr(app, "_unmounting", False):
                     return
+                # CORE-32: remove completed handle so list doesn't grow unbounded
+                try:
+                    self._revert_timers.remove(_eng_handle[0])
+                except ValueError:
+                    pass
                 app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
             # SVC4-1 / THR2-7: route through _track_timer so registered in app._app_timers
-            self._revert_timers.append(app._track_timer(preview_dur, _revert_engine, name="commands.revert_engine"))
+            _h2 = app._track_timer(preview_dur, _revert_engine, name="commands.revert_engine")
+            _eng_handle[0] = _h2
+            self._revert_timers.append(_h2)
         except NoMatches:  # il-ex-1-exempt: swallow
             # DrawbrailleOverlay not mounted; preview skipped — correct
             pass

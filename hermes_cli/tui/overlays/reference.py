@@ -122,10 +122,10 @@ class ReferenceModal(ModalOverlayMixin, Widget):
             pass  # app has no pop_modal — graceful degrade
         if target is not None:
             try:
-                if target.is_mounted:
+                if getattr(target, "is_attached", target.is_mounted):
                     target.focus()
-            except Exception:  # il-ex-1-exempt: swallow
-                pass  # focus() unavailable — best-effort, non-fatal
+            except Exception:  # il-ex-1-exempt: detached widget; best-effort focus restore
+                _log.debug("dismiss_overlay: focus restore failed for %r", target, exc_info=True)
 
     def dismiss(self) -> None:
         """Public close helper — delegates to action_dismiss (regression contract)."""

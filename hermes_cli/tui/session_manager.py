@@ -95,7 +95,23 @@ class SessionIndex:
                 self._dirty = False
                 self._write_sync(data)
                 return
-            # _track_timer does not block; calling inside the lock is safe (SVC4-6).
+            # CORE-18: _track_timer requires the event-loop thread; use call_from_thread
+            # when write() is called from a worker thread (@work(thread=True)).
+            if threading.current_thread() is threading.main_thread():
+                self._pending_write_timer = app._track_timer(  # type: ignore[union-attr]
+                    0.2, self._flush_index, name="session_index.flush"
+                )
+            else:
+                app.call_from_thread(self._schedule_flush)  # type: ignore[union-attr]
+
+    def _schedule_flush(self) -> None:
+        """CORE-18: schedule the debounce timer — must be called from the event-loop thread."""
+        app = self._app
+        if app is None or getattr(app, "_unmounting", False):
+            return
+        with self._thread_lock:
+            if self._pending_write_timer is not None:
+                return
             self._pending_write_timer = app._track_timer(  # type: ignore[union-attr]
                 0.2, self._flush_index, name="session_index.flush"
             )

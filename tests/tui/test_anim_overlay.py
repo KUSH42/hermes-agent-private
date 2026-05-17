@@ -1445,3 +1445,46 @@ class TestCMO63AnimOverlaysDraftRestore:
         mixin._restore_draft_after_dismiss()
         inp.load_text.assert_called_once_with("saved draft")
         assert mixin._draft_before_inject is None
+
+
+# ---------------------------------------------------------------------------
+# Spec C OUT-1 regressions (appended)
+# ---------------------------------------------------------------------------
+
+class TestScrollBadgeComposeRegression:
+    def test_scroll_badge_missing_from_compose_regression(self):
+        """OUT-1 regression: badge must be yielded from compose(), not mounted imperatively."""
+        from hermes_cli.tui.widgets.output_panel import OutputPanel, OutputPanelScrollBadge
+
+        panel = OutputPanel.__new__(OutputPanel)
+        yielded = []
+        try:
+            gen = OutputPanel.compose(panel)
+            while True:
+                yielded.append(next(gen))
+        except StopIteration:
+            pass
+        badge_types = [type(w) for w in yielded if isinstance(w, OutputPanelScrollBadge)]
+        assert len(badge_types) == 1, (
+            "OUT-1: exactly one OutputPanelScrollBadge must be yielded from compose()"
+        )
+
+    def test_scroll_badge_mount_order_after_fix(self):
+        """OUT-1: badge must appear before live-output widgets in compose()."""
+        from hermes_cli.tui.widgets.output_panel import OutputPanel, OutputPanelScrollBadge
+        from hermes_cli.tui.widgets.renderers import LiveLineWidget
+
+        panel = OutputPanel.__new__(OutputPanel)
+        order = []
+        try:
+            gen = OutputPanel.compose(panel)
+            while True:
+                order.append(type(next(gen)))
+        except StopIteration:
+            pass
+
+        assert OutputPanelScrollBadge in order, "Badge must be in compose() output"
+        assert LiveLineWidget in order, "LiveLineWidget must be in compose() output"
+        badge_pos = order.index(OutputPanelScrollBadge)
+        live_pos = order.index(LiveLineWidget)
+        assert badge_pos < live_pos, "OUT-1: badge must precede LiveLineWidget"

@@ -178,6 +178,7 @@ class CharacterPacer:
                 _log.exception("CharacterPacer._tick: on_reveal raised (failure %d)", self._reveal_failure_count)
                 if self._reveal_failure_count >= 3:
                     _log.error("CharacterPacer: stopping after 3 consecutive on_reveal failures")
+                    self._buf.clear()
                     self.stop()
             self._next_emit_at += len(batch) * interval
 

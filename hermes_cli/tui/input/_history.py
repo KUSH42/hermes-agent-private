@@ -292,14 +292,24 @@ class _HistoryMixin:
                 self._history_loading = False  # type: ignore[attr-defined]
             self._history_idx = -1  # type: ignore[attr-defined]
         else:
-            # Accepted a rev-search match: sync _history_idx so subsequent up/down
-            # continues relative to the matched entry instead of drifting to a
-            # stale pre-rev-search position.
+            # Accept: sync _history_idx so subsequent up/down continues relative to
+            # the matched entry. CMP-2: if no match was ever found (match_idx out of
+            # range), restore the pre-search value to avoid silently discarding the
+            # user's draft.
             hist = getattr(self, "_history", [])
             if 0 <= match_idx < len(hist):
                 self._history_idx = match_idx  # type: ignore[attr-defined]
             else:
+                # No match found — restore original draft (CMP-2)
                 self._history_idx = -1  # type: ignore[attr-defined]
+                self._history_loading = True  # type: ignore[attr-defined]
+                try:
+                    self.load_text(saved)  # type: ignore[attr-defined]
+                    self.cursor_pos = len(saved)  # type: ignore[attr-defined]
+                except Exception:  # il-ex-1-exempt: TextArea API unavailable — draft restore skipped
+                    pass
+                finally:
+                    self._history_loading = False  # type: ignore[attr-defined]
         # Cancel the persistent rev-search hint (key-scoped: only cancels HINT_KEY_REV_SEARCH)
         try:
             from hermes_cli.tui.services import feedback as _fb

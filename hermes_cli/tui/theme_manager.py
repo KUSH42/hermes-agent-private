@@ -318,6 +318,8 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "status-context-color": "#5f87d7",
     # Running indicator dim-color (StatusBar ● pulse trough + shimmer base)
     "running-indicator-dim-color": "#6e6e6e",
+    # Running indicator hi-color (StatusBar ● active/bright phase)
+    "running-indicator-hi-color":  VarSpec(default="#FFA726", optional_in_skin=True, description="Running indicator bright phase color", category="status"),
     # FPS HUD background
     "fps-hud-bg":           VarSpec(default="#1a1a2e", optional_in_skin=True, description="FPS HUD background color", category="hud"),
     # User echo panel bullet color
@@ -348,13 +350,13 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     # Animation overlay foreground; skins may override independently of $accent
     "drawbraille-fg": "#00d7ff",
     # Panel border color — used by SourcesBar and other bordered panels
-    "panel-border":       "#333333",
+    "panel-border":       VarSpec(default="#333333", optional_in_skin=True, description="Panel border color for SourcesBar and bordered panels", category="panel"),
     # Footnote superscript marker color (in _render_footnote_section)
     "footnote-ref-color": "#888888",
     # MCP tool accent — purple; reserved for future _refresh_gutter_color wiring
-    "tool-mcp-accent": "#9b59b6",
+    "tool-mcp-accent": VarSpec(default="#9b59b6", optional_in_skin=True, description="MCP tool gutter accent color", category="tool"),
     # Vision tool accent — teal
-    "tool-vision-accent": "#00bcd4",
+    "tool-vision-accent": VarSpec(default="#00bcd4", optional_in_skin=True, description="Vision tool gutter accent color", category="tool"),
     # Diff background colors — used by ToolBlock._diff_bg_colors() and DiffRenderer
     "diff-add-bg": "#1a3a1a",
     "diff-del-bg": "#3a1a1a",
@@ -393,12 +395,12 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "plan-pending-fg": "#888888",
     # PlanPanel (R1) colors moved to widget-scoped DEFAULT_CSS (TOK-10)
     # Pane layout border colors — used by PaneContainer in v2 layout
-    "pane-border":          "#333333",
-    "pane-border-focused":  "#5f87d7",
+    "pane-border":          VarSpec(default="#333333", optional_in_skin=True, description="Pane layout border color", category="panel"),
+    "pane-border-focused":  VarSpec(default="#5f87d7", optional_in_skin=True, description="Pane layout focused border color", category="panel"),
     "pane-title-fg":        "#888888",
     "pane-divider":         "#2a2a2a",
     # Neutral-category tool accent — unknown-category tools get grey gutter accent
-    "tool-unknown-accent":  "#888888",
+    "tool-unknown-accent":  VarSpec(default="#888888", optional_in_skin=True, description="Unknown/neutral category tool gutter accent color", category="tool"),
     # v4 error-kind classification colors (tool_result_parse._ERROR_DISPLAY)
     "error-timeout":        "#f59e0b",
     "error-critical":       "#ef4444",
@@ -411,10 +413,10 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     # SC-3: double-dim muted for parse-failure / meta-separator contexts
     "text-muted-dim": VarSpec(default="#3A3A3A", optional_in_skin=True, description="Double-dim muted text for meta-separator contexts", category="status"),
     # SC-4: independently-themable focused-tool-block gutter (default = $accent-interactive)
-    "tool-header-gutter-color": "#00bcd4",
+    "tool-header-gutter-color": VarSpec(default="#00bcd4", optional_in_skin=True, description="Focused tool block header gutter color", category="tool"),
     # TOK-1: canonical tier accent tokens (exec/query/mcp removed — M-5: no live TCSS consumer)
-    "tool-tier-file-accent":     "#4DB6AC",  # file-type tier accent
-    "tool-tier-agent-accent":    "#CE93D8",  # agent/reasoning/sub-agent tier accent
+    "tool-tier-file-accent":     VarSpec(default="#4DB6AC", optional_in_skin=True, description="File-type tier tool accent color", category="tool"),
+    "tool-tier-agent-accent":    VarSpec(default="#CE93D8", optional_in_skin=True, description="Agent/reasoning/sub-agent tier tool accent color", category="tool"),
     # SKN2-2: 7× deprecated tool-tier aliases — resolved to canonical tier values
     # (matches hermes.tcss DEPRECATED alias declarations L75-82)
     "tool-tier-read-accent":    "#4DB6AC",   # → tool-tier-file-accent
@@ -437,7 +439,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "fps-hud-fg":     VarSpec(default="#d8d8d8", optional_in_skin=True, description="FPS HUD primary foreground color", category="hud"),
     "fps-hud-fg-dim": VarSpec(default="#888888", optional_in_skin=True, description="FPS HUD dim foreground color", category="hud"),
     # SKN2-2: yolo mode foreground (from hermes.tcss ~L162)
-    "yolo-fg":                   "#000000",
+    "yolo-fg":                   VarSpec(default="#000000", optional_in_skin=True, description="YOLO mode overlay foreground color", category="overlay"),
     # SKN2-2: tooltip colors (defaults match Textual dark theme $panel / $text / $panel-lighten-2)
     "tooltip-bg":     VarSpec(default="#242F38", optional_in_skin=True, description="Tooltip background color", category="tooltip"),
     "tooltip-fg":     VarSpec(default="#cccccc", optional_in_skin=True, description="Tooltip foreground text color", category="tooltip"),
