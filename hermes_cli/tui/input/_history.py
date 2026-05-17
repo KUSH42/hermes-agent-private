@@ -130,7 +130,7 @@ class _HistoryMixin:
         try:
             _removed_idx = self._history.index(text)
             self._history.remove(text)
-        except ValueError:  # il-ex-1-exempt: swallow
+        except ValueError:  # il-ex-1-exempt: ValueError expected when text absent; index+remove pair is intentionally idempotent
             pass
         self._history_idx = -1  # CMO4-8: reset before append so any interleaved reader sees consistent state
         self._history.append(text)
@@ -141,7 +141,7 @@ class _HistoryMixin:
         _text_cap = text
         _self = self
 
-        def _write_fn() -> None:
+        def _write_fn() -> None:  # il-w1: thread worker; OSError handled inside via rollback and user flash
             tmp_path: str | None = None
             try:
                 _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)

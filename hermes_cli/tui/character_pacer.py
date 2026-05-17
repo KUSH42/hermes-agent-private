@@ -46,7 +46,7 @@ class CharacterPacer:
             self._app = app
         try:
             self._owner_widget_ref = weakref.ref(owner_widget) if owner_widget is not None else None
-        except TypeError:
+        except TypeError:  # il-ex-1-exempt: TypeError expected for non-weakref-able objects like MagicMock; lambda closure is correct fallback
             # Not all objects support weak references (e.g. MagicMock in tests)
             self._owner_widget_ref = (lambda: owner_widget) if owner_widget is not None else None
         self._clock = clock if clock is not None else time.monotonic
