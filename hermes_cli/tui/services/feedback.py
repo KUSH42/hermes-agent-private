@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import time
+import weakref
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Callable, Protocol, runtime_checkable
@@ -278,6 +279,9 @@ class FlashHandle:
 class _ChannelRecord:
     adapter: ChannelAdapter
     lifecycle_aware: bool = False
+    # DA-I M3: weak reference to the owning widget; None for non-widget channels.
+    # Used to auto-deregister channels whose widget has been GC'd.
+    widget_ref: "weakref.ref | None" = None
 
 
 # ---------------------------------------------------------------------------
@@ -335,6 +339,15 @@ class FeedbackService:
         the _registering guard so the new adapter never receives a stray
         timer-driven restore() from a flash registered against the old adapter.
         """
+        # DA-I M3: capture a weakref to the adapter's widget (if any) so that
+        # flash() can prune channels whose widget has been GC'd without requiring
+        # every widget to call deregister_channel in on_unmount.
+        _widget = getattr(adapter, "widget", None)
+        try:
+            _wref: "weakref.ref | None" = weakref.ref(_widget) if _widget is not None else None
+        except TypeError:
+            # Not weakly referenceable (e.g. builtins); treat as non-widget channel.
+            _wref = None
         if name in self._channels:
             _previous = type(self._channels[name].adapter).__name__
             _incoming = type(adapter).__name__
@@ -349,13 +362,13 @@ class FeedbackService:
                         name, self._active[name], ExpireReason.UNMOUNTED,
                     )
                 self._channels[name] = _ChannelRecord(
-                    adapter=adapter, lifecycle_aware=lifecycle_aware,
+                    adapter=adapter, lifecycle_aware=lifecycle_aware, widget_ref=_wref,
                 )
             finally:
                 self._registering.discard(name)
         else:
             self._channels[name] = _ChannelRecord(
-                adapter=adapter, lifecycle_aware=lifecycle_aware,
+                adapter=adapter, lifecycle_aware=lifecycle_aware, widget_ref=_wref,
             )
 
     def deregister_channel(self, name: str) -> None:
@@ -403,6 +416,14 @@ class FeedbackService:
         sequence rely on this single-threaded convention; multi-threaded use is
         undefined behavior and would need an explicit contract bump.
         """
+        # DA-I M3: prune channels whose widget has been GC'd before dispatching.
+        # Channels without a widget_ref (e.g. app-level hint-bar adapters that
+        # hold a strong ref themselves) are left untouched.
+        self._channels = {
+            k: v for k, v in self._channels.items()
+            if v.widget_ref is None or v.widget_ref() is not None
+        }
+
         if channel not in self._channels:
             raise KeyError(f"FeedbackService: channel {channel!r} not registered")
 

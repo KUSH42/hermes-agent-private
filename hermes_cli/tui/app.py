@@ -22,6 +22,7 @@ import platform
 import queue
 import re
 import threading
+import weakref
 
 from hermes_cli.tui.app_constants import KNOWN_SLASH_COMMANDS as _KNOWN_SLASH_COMMANDS
 from hermes_cli.tui.env import is_truthy_env
@@ -520,8 +521,11 @@ class HermesApp(App):
         self._browse_turn_boundary_always: bool = True
         self._browse_minimap: bool = False
         self._browse_minimap_viewport_rect: bool = True
-        # Widgets that have a _browse_badge set — tracked for cleanup
-        self._browse_badge_widgets: list = []
+        # Widgets that have a _browse_badge set — tracked for cleanup.
+        # DA-I M2: stored as WeakRef so unmounted widgets don't prevent GC.
+        self._browse_badge_widgets: list[weakref.ref] = []
+        # DA-I M5: memoised result of get_css_variables(); invalidated on skin change.
+        self._css_variables_cache: dict | None = None  # il-growth-exempt: bounded singleton reset on every skin change
 
         # Active StreamingToolBlocks keyed by tool_call_id
         self._active_streaming_blocks: dict[str, Any] = {}
@@ -2400,7 +2404,13 @@ class HermesApp(App):
     # --- from _app_theme.py ---
 
     def get_css_variables(self) -> "dict[str, str]":
-        """Merge ThemeManager overrides into Textual's CSS variable resolution."""
+        """Merge ThemeManager overrides into Textual's CSS variable resolution.
+
+        DA-I M5: result is memoised; cache is invalidated in
+        ThemeService._refresh_runtime_skin_consumers() on every skin change.
+        """
+        if self._css_variables_cache is not None:
+            return self._css_variables_cache
         base = super().get_css_variables()
         tm = getattr(self, "_theme_manager", None)
         if tm is not None:
@@ -2410,7 +2420,9 @@ class HermesApp(App):
             # Exclude glyph variables: Nerd Font chars crash the CSS tokenizer.
             overrides = {k: v for k, v in _defaults_as_strs().items()
                          if not is_runtime_css_var(k)}
-        return {**base, **overrides}
+        result = {**base, **overrides}
+        self._css_variables_cache = result
+        return result
 
     def _flash_hint(
         self,

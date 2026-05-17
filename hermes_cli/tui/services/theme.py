@@ -93,7 +93,7 @@ def refresh_skin_consumers() -> None:
     for entry in snapshot:
         cb = entry() if isinstance(entry, weakref.WeakMethod) else entry
         if cb is None:
-            continue  # widget GC'd before unregister; drop on next compact
+            continue  # DA-I AC#6: WeakMethod dereferenced to None — widget GC'd; skip silently (no stale accumulation)
         try:
             cb()
         except Exception:
@@ -146,7 +146,15 @@ class ThemeService(AppService):
         return ok
 
     def _refresh_runtime_skin_consumers(self) -> None:
-        """Schedule a deferred skin refresh; returns immediately (SVC-13)."""
+        """Schedule a deferred skin refresh; returns immediately (SVC-13).
+
+        DA-I M5: invalidate the get_css_variables() cache now, before the
+        deferred refresh fires, so any synchronous callers between here and the
+        refresh see a fresh result.
+        """
+        _app = self.app
+        if _app is not None:
+            _app._css_variables_cache = None
         self.app.call_after_refresh(self._do_refresh_runtime_skin_consumers)
 
     def _do_refresh_runtime_skin_consumers(self) -> None:

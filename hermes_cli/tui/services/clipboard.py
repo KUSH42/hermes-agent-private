@@ -8,6 +8,7 @@ Two thin subclasses marshal callbacks back to the correct event-loop thread:
 """
 from __future__ import annotations
 
+import concurrent.futures as _cf
 import logging
 import threading
 from pathlib import Path
@@ -34,6 +35,8 @@ class ClipboardService:
         # THR2-6: guard reassignment of _cancel_evt so cancel_in_flight and _spawn
         # cannot race between the old event check and the new event assignment
         self._cancel_lock: threading.Lock = threading.Lock()
+        # DA-I M4: single reusable executor — avoids spawning an OS thread per paste.
+        self._executor: _cf.ThreadPoolExecutor = _cf.ThreadPoolExecutor(max_workers=1)
 
     def probe(self, on_done: Callable[[bool], None], timeout: float = 8.0) -> None:
         """Check whether clipboard has an image. Dispatches on_done via _dispatch."""
@@ -51,10 +54,8 @@ class ClipboardService:
         SVC5-1: runs pyperclip.paste() in a thread executor; dispatches via
         safe_call_from_thread so the callback fires on the event-loop thread.
         Subclasses override _dispatch_text to marshal to the correct thread.
+        DA-I M4: reuses self._executor (created in __init__) — no new OS thread per call.
         """
-        import concurrent.futures as _cf
-        executor = _cf.ThreadPoolExecutor(max_workers=1)
-
         def _worker() -> None:
             text = ""
             try:
@@ -62,11 +63,13 @@ class ClipboardService:
                 text = pyperclip.paste() or ""
             except Exception:
                 _log.debug("ClipboardService.read_text: pyperclip.paste failed", exc_info=True)
-            finally:
-                executor.shutdown(wait=False)
             self._dispatch_text(callback, text)
 
-        executor.submit(_worker)
+        self._executor.submit(_worker)
+
+    def close(self) -> None:
+        """Shut down the reusable read_text executor. Safe to call multiple times."""
+        self._executor.shutdown(wait=False)
 
     def _dispatch_text(self, callback: Callable[[str], None], text: str) -> None:
         """Dispatch *text* to *callback* on the event-loop thread.
@@ -82,6 +85,7 @@ class ClipboardService:
     def teardown(self) -> None:
         """SVC4-9 / SVC4-10: cancel in-flight probe/extract on service teardown."""
         self.cancel_in_flight()
+        self.close()
 
     def cancel_in_flight(self) -> None:
         """Drop any pending callback from the current in-flight operation.

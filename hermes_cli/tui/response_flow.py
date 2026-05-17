@@ -2081,6 +2081,11 @@ class ResponseFlowEngine:
         self._cite_partial_buf = None
         self._emitted_media_urls.clear()
         self._emoji_mounts = 0
+        # DA-I M1: per-turn eviction — dedup only within a single turn; clear at
+        # turn boundary so keys don't accumulate across unbounded session length.
+        _app = getattr(self._panel, "app", None)
+        if _app is not None:
+            _app._emitted_guardrail_keys.clear()
         self._last_prose_plain = None  # reset per-turn; avoids cross-turn DOUBLE-EMIT false-positives
         self._guard_last_plain = None
         self._guard_tracking = False

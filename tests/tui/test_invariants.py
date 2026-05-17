@@ -7331,3 +7331,171 @@ def test_widget_class_attr_mutable_ban() -> None:
         "DA-G: Mutable class-body defaults in Widget subclasses (migrate to __init__):\n"
         + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-I: Unbounded session-state growth gate
+# ---------------------------------------------------------------------------
+
+# Attributes known to be legitimately long-lived without a clear/pop site.
+# Format: "ClassName.attr_name" — add new entries when introducing intentional
+# accumulators with an # il-growth-exempt: <reason> comment in production code.
+_GROWTH_EXEMPT_ATTRS: frozenset[str] = frozenset({
+    # Bounded singleton; reset on every skin change (see DA-I M5 comment in app.py)
+    "HermesApp._css_variables_cache",
+    # Keyed registry — entries managed by register/deregister pairs
+    "HermesApp._active_streaming_blocks",
+    "HermesApp._guardrail_banners",
+    # Undo/session state — intentionally session-scoped
+    "HermesApp._last_user_input",
+    # FeedbackService internals — lifecycle managed via register/deregister
+    "FeedbackService._channels",
+    "FeedbackService._active",
+    "FeedbackService._registering",
+    # ToolRenderingService — session-wide tool-call registry; keyed by tool_call_id
+    # and used by current_turn_tool_calls(); no eviction required (bounded by session)
+    "ToolRenderingService._turn_tool_calls",
+})
+
+# Mutation method names that signal "this attribute grows"
+_GROW_METHODS: frozenset[str] = frozenset({"add", "append", "extend", "update", "insert"})
+# Eviction method names that signal "this attribute shrinks"
+_EVICT_METHODS: frozenset[str] = frozenset({"clear", "pop", "discard", "remove", "popitem"})
+
+
+def _scan_unbounded_attrs(fpath: pathlib.Path) -> list[str]:
+    """Return list of '<ClassName>.<attr>: <detail>' strings for potential unbounded attrs."""
+    src = fpath.read_text(encoding="utf-8")
+    # Skip files with the il-growth-exempt tag (they've been audited at module level)
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return []
+
+    warnings: list[str] = []
+    lines = src.splitlines()
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        class_name = node.name
+
+        # Collect annotated instance attributes from __init__ (type hint present)
+        # and track which methods grow/evict them.
+        attr_methods_grow: dict[str, set[str]] = {}
+        attr_methods_evict: dict[str, set[str]] = {}
+
+        for item in ast.walk(node):
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            fn_name = item.name
+            for stmt in ast.walk(item):
+                # self.attr.add(...) / self.attr.append(...)
+                if not isinstance(stmt, ast.Expr):
+                    continue
+                call = stmt.value
+                if not isinstance(call, ast.Call):
+                    continue
+                func = call.func
+                if not isinstance(func, ast.Attribute):
+                    continue
+                meth = func.attr
+                obj = func.value
+                # obj must be self.attr
+                if not (isinstance(obj, ast.Attribute) and
+                        isinstance(obj.value, ast.Name) and obj.value.id == "self"):
+                    continue
+                attr_name = obj.attr
+                key = f"{class_name}.{attr_name}"
+                if meth in _GROW_METHODS:
+                    attr_methods_grow.setdefault(attr_name, set()).add(fn_name)
+                elif meth in _EVICT_METHODS:
+                    attr_methods_evict.setdefault(attr_name, set()).add(fn_name)
+
+        # Also catch item-assignment: self.attr[key] = value (grows a dict)
+        for item in ast.walk(node):
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            fn_name = item.name
+            for stmt in ast.walk(item):
+                if not isinstance(stmt, ast.Assign):
+                    continue
+                for tgt in stmt.targets:
+                    if not isinstance(tgt, ast.Subscript):
+                        continue
+                    obj = tgt.value
+                    if not (isinstance(obj, ast.Attribute) and
+                            isinstance(obj.value, ast.Name) and obj.value.id == "self"):
+                        continue
+                    attr_name = obj.attr
+                    attr_methods_grow.setdefault(attr_name, set()).add(fn_name)
+
+        # Item-delete: del self.attr[key]
+        for item in ast.walk(node):
+            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            fn_name = item.name
+            for stmt in ast.walk(item):
+                if not isinstance(stmt, ast.Delete):
+                    continue
+                for tgt in stmt.targets:
+                    if not isinstance(tgt, ast.Subscript):
+                        continue
+                    obj = tgt.value
+                    if not (isinstance(obj, ast.Attribute) and
+                            isinstance(obj.value, ast.Name) and obj.value.id == "self"):
+                        continue
+                    attr_name = obj.attr
+                    attr_methods_evict.setdefault(attr_name, set()).add(fn_name)
+
+        # Flag attrs that grow in 2+ methods but have no eviction site at all
+        for attr_name, grow_fns in attr_methods_grow.items():
+            if len(grow_fns) < 2:
+                continue
+            key = f"{class_name}.{attr_name}"
+            if key in _GROWTH_EXEMPT_ATTRS:
+                continue
+            # Check for inline il-growth-exempt annotation in source
+            # (scan for "il-growth-exempt" near any line referencing self.attr)
+            exempt_inline = any(
+                "il-growth-exempt" in lines[i]
+                for i in range(len(lines))
+                if f"self.{attr_name}" in lines[i]
+            )
+            if exempt_inline:
+                continue
+            if attr_name not in attr_methods_evict:
+                warnings.append(
+                    f"{fpath.name}:{class_name}.{attr_name} grows in "
+                    f"{sorted(grow_fns)} but has no .clear()/.pop()/del site"
+                )
+
+    return warnings
+
+
+def test_no_unbounded_session_state() -> None:
+    """DA-I AC#7: AST heuristic over app.py and services/*.py.
+
+    Detects instance attributes that grow (via .add/.append/item-assign) in
+    more than one method but have no eviction site (.clear/.pop/item-delete).
+    Surfaces as a whitelist-gated warning so new unbounded containers are caught.
+
+    Tag legitimate growth with # il-growth-exempt: <reason> on any line that
+    references the attribute, or add the key to _GROWTH_EXEMPT_ATTRS above.
+    """
+    scan_paths = [
+        _TUI_ROOT / "app.py",
+        *sorted((_TUI_ROOT / "services").glob("*.py")),
+    ]
+    all_warnings: list[str] = []
+    for fpath in scan_paths:
+        if not fpath.exists():
+            continue
+        all_warnings.extend(_scan_unbounded_attrs(fpath))
+
+    assert not all_warnings, (
+        "DA-I: Potential unbounded session-state accumulators detected.\n"
+        "Add # il-growth-exempt: <reason> near the attribute's usage or add\n"
+        "the key to _GROWTH_EXEMPT_ATTRS in test_invariants.py.\n\n"
+        + "\n".join(all_warnings)
+    )

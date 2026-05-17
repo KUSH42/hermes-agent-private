@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import weakref
 from typing import TYPE_CHECKING
 
 from textual.css.query import NoMatches
@@ -363,7 +364,10 @@ class BrowseService(AppService):
             except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
                 # Widget unmounted between is_mounted check and mutation; skip safely
                 pass
-        for w in app._browse_badge_widgets:
+        for r in app._browse_badge_widgets:
+            w = r()
+            if w is None:
+                continue  # DA-I M2: widget already GC'd; skip safely
             try:
                 w._browse_badge = ""
             except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
@@ -376,6 +380,8 @@ class BrowseService(AppService):
         app = self.app
         if not app._browse_markers_enabled:
             return
+        # DA-I M2: prune dead weakrefs before re-applying pips.
+        app._browse_badge_widgets = [r for r in app._browse_badge_widgets if r() is not None]
         self.clear_browse_pips()
         anchors = self._browse_anchors  # MMP-M4: single source of truth on service
         code_anchors = [a for a in anchors if a.anchor_type == BrowseAnchorType.CODE_BLOCK]
@@ -418,14 +424,14 @@ class BrowseService(AppService):
                 badge = f"{lang} · {seq}/{total_code}"
                 try:
                     w._browse_badge = badge
-                    app._browse_badge_widgets.append(w)
+                    app._browse_badge_widgets.append(weakref.ref(w))  # DA-I M2
                 except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
                     # Widget unmounted between is_mounted check and mutation; skip safely
                     pass
             elif pip_cls == "--anchor-pip-diff" and len(app._browse_badge_widgets) < 200:
                 try:
                     w._browse_badge = "± diff"  # il-glyph-exempt: pre-DSR literal
-                    app._browse_badge_widgets.append(w)
+                    app._browse_badge_widgets.append(weakref.ref(w))  # DA-I M2
                     w.refresh()
                 except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
                     # Widget unmounted between is_mounted check and mutation; skip safely
