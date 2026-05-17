@@ -242,6 +242,8 @@ x-hermes:
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
     slash-cmd-color: '#5DB8F5'
+    plan-now-fg: '#ffb454'
+    plan-pending-fg: '#888888'
 ---
 
 # Poseidon

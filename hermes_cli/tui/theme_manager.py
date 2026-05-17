@@ -388,6 +388,9 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "thinking-hue-shift-speed": "0.15",
     # Second accent color — used for interactive key badges in HintBar
     "accent-interactive":   "#00bcd4",
+    # PlanPanel foreground tokens — SK-2: expose as skinnable vars
+    "plan-now-fg":    "#ffb454",
+    "plan-pending-fg": "#888888",
     # PlanPanel (R1) colors moved to widget-scoped DEFAULT_CSS (TOK-10)
     # Pane layout border colors — used by PaneContainer in v2 layout
     "pane-border":          "#333333",

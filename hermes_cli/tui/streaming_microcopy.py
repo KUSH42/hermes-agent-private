@@ -63,8 +63,9 @@ def _thinking_shimmer(
 ) -> Text:
     """Animated shimmer for AGENT category microcopy."""
     from hermes_cli.tui.animation import lerp_color_rgb, _rgb_cached
-    accent = colors.accent if colors is not None else "#00ff99"
-    dim    = colors.muted  if colors is not None else "#446644"
+    from hermes_cli.tui.body_renderers import SkinColors
+    accent = colors.accent if colors is not None else SkinColors.default().accent
+    dim    = colors.muted  if colors is not None else SkinColors.default().muted
     # PRF2-6: decode hex once before the loop; lerp_color_rgb avoids per-character parse
     rgb_dim = _rgb_cached(dim)
     rgb_accent = _rgb_cached(accent)
@@ -91,7 +92,7 @@ _VALUE_STYLE = ""
 _SEP_STYLE = "dim"
 _ELAPSED_STYLE = "dim"
 _STALL_STYLE = "bold yellow"
-_ERROR_STYLE = "bold #E06C75"   # DEAD-level fallback; matches _ERROR_FG_FALLBACK in _grammar.py
+_ERROR_STYLE = "bold #E06C75"   # il-tok-1-exempt: DEAD-level fallback constant; matches _ERROR_FG_FALLBACK in _grammar.py
 # STR5-12: cache separator glyph at module level to avoid repeated _glyph() calls
 _SEP = _glyph(GLYPH_META_SEP)
 

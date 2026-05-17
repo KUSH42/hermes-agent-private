@@ -227,6 +227,8 @@ x-hermes:
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
     slash-cmd-color: '#FFBF00'
+    plan-now-fg: '#ffb454'
+    plan-pending-fg: '#888888'
 ---
 
 # Default

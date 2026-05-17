@@ -15,6 +15,7 @@ from textual import events
 from textual.widget import Widget
 
 from hermes_cli.tui.messages import ReducedMotionChanged
+from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS
 
 _log = logging.getLogger(__name__)
 _LOG = logging.getLogger(__name__)
@@ -24,11 +25,10 @@ _LOG = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _NP_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*"
-_NP_DECRYPT_COLOR = Style.parse("bold #00ff41")
-_NP_IDLE_COLOR = Style.parse("#888888")
-_NP_ACTIVE_COLOR = Style.parse("bold #7b68ee")
+_NP_DECRYPT_COLOR = Style.parse("bold #00ff41")  # il-tok-1-exempt: pre-mount fallback constant; overridden by _derive_skin_colors on_mount
+_NP_ACTIVE_COLOR = Style.parse("bold #7b68ee")   # il-tok-1-exempt: pre-mount fallback constant; overridden by _derive_skin_colors on_mount
 _NP_ERROR_COLOR = Style.parse("bold red")
-_NP_DIM_COLOR = Style.parse("dim #888888")
+_NP_DIM_COLOR = Style.parse("dim #888888")       # il-tok-1-exempt: pre-mount fallback constant; overridden by _derive_skin_colors on_mount
 
 
 def _lerp_hex(a: str, b: str, t: float) -> str:
@@ -119,20 +119,20 @@ class AssistantNameplate(Widget):
         self._glitch_from_idle = False  # True when glitch was triggered from IDLE state
         self._error_frame = 0
         self._last_was_error = False
-        self._error_color_hex: str = "#ef5350"
-        self._accent_hex = "#7b68ee"
+        self._error_color_hex: str = "#ef5350"   # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
+        self._accent_hex = "#7b68ee"              # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         self._linked_rule: "Any | None" = None
-        self._active_dim_hex = "#3d3480"
-        self._text_hex = "#cccccc"
+        self._active_dim_hex = "#3d3480"          # il-tok-1-exempt: computed lerp interim; no skin equivalent
+        self._text_hex = "#cccccc"                # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         self._decrypt_style: Style = _NP_DECRYPT_COLOR
         self._morph_dim_style: Style = _NP_DIM_COLOR
         # C-5/C-2: derived in on_mount; fallbacks point to module constants until then
-        self._active_style: Style = _NP_ACTIVE_COLOR
-        self._idle_color_hex: str = "#888888"
+        self._active_style: Style = _NP_ACTIVE_COLOR  # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
+        self._idle_color_hex: str = "#888888"     # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         self._active_phase: float = 0.0
         # C-2/C-5: theme-derived colors (updated in on_mount; fallbacks match constants)
-        self._active_style: Style = _NP_ACTIVE_COLOR
-        self._idle_color_hex: str = "#888888"
+        self._active_style: Style = _NP_ACTIVE_COLOR  # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
+        self._idle_color_hex: str = "#888888"     # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         # morph state
         self._morph_src = ""
         self._morph_dst = ""
@@ -153,19 +153,19 @@ class AssistantNameplate(Widget):
             tier_accents_raw = css_vars.get("tier_accents", {})
             if isinstance(tier_accents_raw, dict) and tier in tier_accents_raw:
                 return tier_accents_raw[tier]
-        return css_vars.get("nameplate-active-color", "#7b68ee")
+        return css_vars.get("nameplate-active-color", _CVARS["nameplate-active-color"])
 
     def _derive_skin_colors(self, css_vars: dict, tier: "str | None" = None) -> None:
         """Recompute all skin-derived color fields from *css_vars*. Safe to call post-mount."""
         self._accent_hex = self._resolve_accent_hex(css_vars, tier)
-        self._text_hex = css_vars.get("foreground", "#cccccc")
-        self._active_dim_hex = _lerp_hex("#000000", self._accent_hex, 0.30)
+        self._text_hex = css_vars.get("foreground", "#cccccc")  # il-tok-1-exempt: foreground CSS fallback; no CVARS equivalent
+        self._active_dim_hex = _lerp_hex("#000000", self._accent_hex, 0.30)  # il-tok-1-exempt: lerp base — no skin equivalent
         self._active_style = Style.parse(f"bold {self._accent_hex}")
         self._idle_color_hex = _lerp_hex(self._text_hex, self._accent_hex, 0.25)
-        self._error_color_hex = css_vars.get("status-error-color", "#ef5350")
-        decrypt_hex = css_vars.get("nameplate-decrypt-color", "#00ff41")
+        self._error_color_hex = css_vars.get("status-error-color", _CVARS["status-error-color"])
+        decrypt_hex = css_vars.get("nameplate-decrypt-color", _CVARS["nameplate-decrypt-color"])
         self._decrypt_style = Style.parse(f"bold {decrypt_hex}")
-        morph_dim_hex = _lerp_hex(self._text_hex, "#000000", 0.72)
+        morph_dim_hex = _lerp_hex(self._text_hex, "#000000", 0.72)  # il-tok-1-exempt: lerp base — no skin equivalent
         self._morph_dim_style = Style.parse(morph_dim_hex)
 
     def refresh_skin_colors(self) -> None:

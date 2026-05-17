@@ -582,21 +582,29 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         total = max(1, int(payload.countdown_s or 1))
         remaining = payload.remaining
         bar_width = max(10, getattr(self.content_size, "width", 40) or 40)
-        w.update(self._build_countdown_strip(remaining, total, bar_width))
+        colors = self.app.get_css_variables()
+        w.update(self._build_countdown_strip(remaining, total, bar_width, colors))
 
     @staticmethod
-    def _build_countdown_strip(remaining: int, total: int, width: int) -> Text:
+    def _build_countdown_strip(remaining: int, total: int, width: int, colors: dict[str, str] | None = None) -> Text:
         import os as _os
         from rich.style import Style
         no_unicode = _os.environ.get("HERMES_NO_UNICODE", "")
+        if colors is None:
+            colors = {}
+
+        _ctx   = colors.get("status-context-color", "#5f87d7")   # il-tok-1-exempt: CVARS default fallback
+        _warn  = colors.get("status-warn-color",    "#FFA726")   # il-tok-1-exempt: CVARS default fallback
+        _err   = colors.get("status-error-color",   "#ef5350")   # il-tok-1-exempt: CVARS default fallback
+        _dim   = colors.get("running-indicator-dim-color", "#6e6e6e")  # il-tok-1-exempt: CVARS default fallback
 
         if remaining > 5:
-            bar_color = "#5f87d7"
+            bar_color = _ctx
         elif remaining > 1:
             t = (5.0 - remaining) / 4.0
-            bar_color = lerp_color("#5f87d7", "#FFA726", t)
+            bar_color = lerp_color(_ctx, _warn, t)
         else:
-            bar_color = "#ef5350"
+            bar_color = _err
 
         label = f"{remaining:>2}s"
         label_width = len(label) + 1
@@ -605,9 +613,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         result = Text()
         if not no_unicode:
             if remaining <= 1:
-                result.append("⚠⚠ ", Style(color="#ef5350", bold=True))  # il-glyph-exempt: pre-DSR literal
+                result.append("⚠⚠ ", Style(color=_err, bold=True))  # il-glyph-exempt: pre-DSR literal
             elif remaining <= 3:
-                result.append("⚠ ", Style(color="#FFA726", bold=True))  # il-glyph-exempt: pre-DSR literal
+                result.append("⚠ ", Style(color=_warn, bold=True))  # il-glyph-exempt: pre-DSR literal
 
         ratio = min(1.0, remaining / max(1, total))
         filled = int(bar_width * ratio)
@@ -619,8 +627,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if meniscus:
             result.append("▒" * meniscus, Style(color=bar_color))
         if empty:
-            result.append("░" * empty, Style(color="#6e6e6e"))
-        result.append(f" {label}", Style(color="#6e6e6e"))
+            result.append("░" * empty, Style(color=_dim))
+        result.append(f" {label}", Style(color=_dim))
         return result
 
     # ── Variant rendering ───────────────────────────────────────────────────
@@ -657,7 +665,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         for i, c in enumerate(payload.choices):
             label = c.label or c.id
             if i == payload.selected:
-                parts.append(f"[bold #FFD700]\\[ {label} ←\\][/bold #FFD700]")
+                parts.append(f"[bold #FFD700]\\[ {label} ←\\][/bold #FFD700]")  # il-tok-1-exempt: Rich markup literal; not a skin token bypass
             else:
                 parts.append(f"[dim]\\[ {label} \\][/dim]")
         return "     " + "  ".join(parts)

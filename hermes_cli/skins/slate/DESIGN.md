@@ -210,6 +210,8 @@ x-hermes:
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
     slash-cmd-color: '#7eb8f6'
+    plan-now-fg: '#ffb454'
+    plan-pending-fg: '#888888'
 ---
 
 # Slate

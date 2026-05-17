@@ -149,6 +149,9 @@ $attachment-chip-shimmer-dim: #6e6e6e;
 $attachment-chip-shimmer-peak: #cccccc;
 /* @skin-optional */
 $attachment-chip-remove-fg: #ef5350;
+/* SK-2: PlanPanel foreground tokens */
+$plan-now-fg: #ffb454;
+$plan-pending-fg: #888888;
 /* --- Python-only component vars (no $var: declaration by design) ---
  * These are injected at runtime by ThemeManager.css_variables() but are
  * consumed exclusively from Python (not referenced in any selector):

@@ -132,9 +132,8 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         super().__init__()
         self.virtual_size = Size(0, 0)
         # Cached at mount; refreshed on theme reload via _refresh_fuzzy_color()
-        self._fuzzy_match_style: str = "bold #FFD866"
-        # Default matches $cursor-selection-bg; overridden by skin via _refresh_fuzzy_color()
-        self._selected_style: Style = Style(bgcolor="#3A5A8C")
+        self._fuzzy_match_style: str = "bold #FFD866"  # il-tok-1-exempt: pre-mount fallback; overridden by _refresh_fuzzy_color on_mount
+        # _selected_style is set in on_mount from $cursor-selection-bg; no pre-mount default needed
         # PERF-1 caches: pre-built Style objects to avoid per-render allocation.
         self._style_text_normal: Style = Style(dim=True)
         self._style_text_selected: Style = Style()
@@ -163,18 +162,18 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         """Sync fuzzy match highlight, selection, and empty-state colors from the active skin."""
         try:
             css = self.app.get_css_variables()
-            color = css.get("fuzzy-match-color", "#FFD866")
+            color = css.get("fuzzy-match-color", "#FFD866")   # il-tok-1-exempt: CVARS default fallback
             self._fuzzy_match_style = f"bold {color}"
             # Use cursor-selection-bg so selection colour matches the input cursor
             # selection style — consistent across completion list and input widget.
-            sel = css.get("cursor-selection-bg", "#3A5A8C")
+            sel = css.get("cursor-selection-bg", "#3A5A8C")   # il-tok-1-exempt: CVARS default fallback
             self._selected_style = Style(bgcolor=sel)
             empty_bg = css.get("completion-empty-bg", _default_of(_CVARS["completion-empty-bg"]))
             self._completion_empty_bg: str = empty_bg
             self._style_empty = Style(bgcolor=empty_bg)  # PERF-1: refresh empty-bg cache
             path_color = self._safe_style_color(
                 css.get("text-muted", ""),
-                fallback=css.get("text-muted-dim", "#888888"),
+                fallback=css.get("text-muted-dim", "#888888"),   # il-tok-1-exempt: CVARS default fallback
             )
             self._style_path_suffix = Style(dim=True, color=path_color)  # PERF-1: refresh path-suffix cache
         except Exception:
@@ -188,7 +187,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         colors. Rich cannot parse those directly, so guard the cache refresh path and
         use a concrete fallback instead of dropping the whole theme refresh.
         """
-        for candidate in (value, fallback, "#888888"):
+        for candidate in (value, fallback, "#888888"):   # il-tok-1-exempt: last-resort fallback color
             if not candidate:
                 continue
             try:
@@ -196,7 +195,7 @@ class VirtualCompletionList(ScrollView, can_focus=True):
             except Exception:  # il-ex-1-exempt: swallow
                 continue
             return candidate
-        return "#888888"
+        return "#888888"   # il-tok-1-exempt: last-resort fallback color; unreachable in normal operation
 
     def refresh_theme(self) -> None:
         """Called by HermesApp.apply_skin() after a hot-reload.
@@ -275,12 +274,12 @@ class VirtualCompletionList(ScrollView, can_focus=True):
         phase = self._shimmer_phase
         try:
             v = self.app.get_css_variables()
-            app_bg = v.get("app-bg", "#1e1e1e")
+            app_bg = v.get("app-bg", "#1e1e1e")   # il-tok-1-exempt: CVARS default fallback
         except Exception:
             _log.debug("VirtualCompletionList._render_shimmer_row: css var lookup failed", exc_info=True)
-            app_bg = "#1e1e1e"
-        trough = lerp_color(app_bg, "#000000", 0.3)
-        peak   = lerp_color(app_bg, "#888888", 0.35)
+            app_bg = "#1e1e1e"   # il-tok-1-exempt: exception-path fallback; skin-resolved in try block
+        trough = lerp_color(app_bg, "#000000", 0.3)   # il-tok-1-exempt: lerp base — no skin equivalent
+        peak   = lerp_color(app_bg, "#888888", 0.35)  # il-tok-1-exempt: lerp endpoint — neutral grey
         # Pre-parse trough/peak to RGB for batch lerp_color_rgb calls
         from hermes_cli.tui.animation import _rgb_cached, lerp_color_rgb
         trough_rgb = _rgb_cached(trough)

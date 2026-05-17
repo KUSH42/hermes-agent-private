@@ -36,6 +36,7 @@ from hermes_cli.tui.tooltip import TooltipMixin
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 
 from hermes_cli.tui.animation import AnimationClock, PulseMixin, lerp_color, pulse_phase_offset
+from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS
 from hermes_cli.tui.messages import ReducedMotionChanged
 from .utils import (
     _ANSI_SEQ_RE,
@@ -851,10 +852,10 @@ class TitledRule(PulseMixin, Widget):
         # display it unchanged on the left while the right side carries phase indicators.
         _stripped = _raw_title.lstrip()
         self._brand_glyph: str = (_stripped[0] if _stripped and not _stripped[0].isalnum() else "●")  # il-glyph-exempt: pre-DSR literal
-        self._fade_start = fade_start or _skin_color("rule_start", "#555555")
-        self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")
-        self._accent = accent or _skin_color("banner_title", "#FFD700")
-        self._title_color = title_color or _skin_color("banner_title", "#FFD700")
+        self._fade_start = fade_start or _skin_color("rule_start", "#555555")    # il-tok-1-exempt: _skin_color fallback; skin-resolved at construction
+        self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")          # il-tok-1-exempt: _skin_color fallback; skin-resolved at construction
+        self._accent = accent or _skin_color("banner_title", "#FFD700")          # il-tok-1-exempt: _skin_color fallback; skin-resolved at construction
+        self._title_color = title_color or _skin_color("banner_title", "#FFD700")  # il-tok-1-exempt: _skin_color fallback; skin-resolved at construction
         self._show_state = show_state
         self._created_at = created_at  # datetime | None — shown as HH:MM when set
         self._nameplate: "Any | None" = None
@@ -890,12 +891,12 @@ class TitledRule(PulseMixin, Widget):
     def _compute_phase_color(self, v: dict[str, str]) -> str:
         """Return phase-keyed glyph color for show_state=True (footer) instances only."""
         if self._glyph_error:
-            return v.get("status-error-color", "#EF5350")
+            return v.get("status-error-color", "#EF5350")   # il-tok-1-exempt: CVARS default fallback
         if getattr(self.app, "agent_running", False):
-            return v.get("rule-streaming-color", v.get("primary", "#5f87d7"))
+            return v.get("rule-streaming-color", v.get("primary", "#5f87d7"))   # il-tok-1-exempt: CVARS default fallback
         if self._settled:
-            return v.get("rule-settled-color", v.get("primary-darken-3", "#4a7aaa"))
-        return v.get("brand-glyph-color", v.get("primary-darken-3", "#2d4a6e"))
+            return v.get("rule-settled-color", v.get("primary-darken-3", "#4a7aaa"))   # il-tok-1-exempt: CVARS default fallback
+        return v.get("brand-glyph-color", v.get("primary-darken-3", _CVARS["brand-glyph-color"]))
 
     def _clear_settled(self) -> None:
         self._settled = False
@@ -1011,15 +1012,15 @@ class TitledRule(PulseMixin, Widget):
         v = {}
         try:
             v = self.app.get_css_variables()
-            glyph_idle = v.get("brand-glyph-color", v.get("primary-darken-3", _skin_color("banner_dim", "#2d4a6e")))
-            glyph_active = v.get("primary", _skin_color("banner_title", "#5f87d7"))
-            glyph_err = v.get("status-error-color", "#EF5350")
+            glyph_idle = v.get("brand-glyph-color", v.get("primary-darken-3", _CVARS["brand-glyph-color"]))
+            glyph_active = v.get("primary", _skin_color("banner_title", "#5f87d7"))   # il-tok-1-exempt: _skin_color fallback; skin-resolved from css_vars
+            glyph_err = v.get("status-error-color", "#EF5350")   # il-tok-1-exempt: CVARS default fallback
         except Exception:  # il-ex-1-exempt: swallow
             # SkinColors lookup failed; use hardcoded gold fallback
-            glyph_idle = _skin_color("banner_title", "#FFD700")
-            glyph_active = _skin_color("banner_title", "#5f87d7")
-            glyph_err = "#EF5350"
-        meta_color = v.get("foreground", "#aaaaaa")
+            glyph_idle = _skin_color("banner_title", "#FFD700")    # il-tok-1-exempt: exception-path fallback only
+            glyph_active = _skin_color("banner_title", "#5f87d7")  # il-tok-1-exempt: exception-path fallback only
+            glyph_err = "#EF5350"   # il-tok-1-exempt: exception-path fallback only
+        meta_color = v.get("foreground", "#aaaaaa")   # il-tok-1-exempt: foreground CSS fallback; no CVARS equivalent
 
         if self._glyph_error:
             glyph_color = glyph_err
@@ -1038,7 +1039,7 @@ class TitledRule(PulseMixin, Widget):
         if self._show_state and not self._glyph_error:
             agent_running = getattr(self.app, "agent_running", False)
             cmd_running = getattr(self.app, "command_running", False)
-            warn_color = v.get("status-warn-color", "#FFA726")
+            warn_color = v.get("status-warn-color", "#FFA726")   # il-tok-1-exempt: CVARS default fallback
             dim_color = v.get("primary-darken-3", glyph_idle)
             if agent_running:
                 state_suffix = Text(" live ")
@@ -1097,11 +1098,11 @@ class TitledRule(PulseMixin, Widget):
         width = self._rule_width()
         filled = int(width * self.progress)
         if self.progress >= 0.9:
-            bar_color = _skin_color("error_color", "#E06C75")
+            bar_color = _skin_color("error_color", "#E06C75")    # il-tok-1-exempt: _skin_color fallback; skin-resolved at call site
         elif self.progress >= 0.75:
-            bar_color = _skin_color("warning_color", "#FFA726")
+            bar_color = _skin_color("warning_color", "#FFA726")  # il-tok-1-exempt: _skin_color fallback; skin-resolved at call site
         else:
-            bar_color = _skin_color("caution_color", "#FFBF00")
+            bar_color = _skin_color("caution_color", "#FFBF00")  # il-tok-1-exempt: _skin_color fallback; skin-resolved at call site
         empty_color = fade_start  # use live-reloaded dim colour
         t = Text()
         t.append("━" * filled, style=bar_color)
@@ -1126,8 +1127,8 @@ class PlainRule(Widget):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self._fade_start = fade_start or _skin_color("rule_start", "#555555")
-        self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")
+        self._fade_start = fade_start or _skin_color("rule_start", "#555555")  # il-tok-1-exempt: _skin_color fallback; skin-resolved at construction
+        self._fade_end = fade_end or _skin_color("rule_end", "#2A2A2A")        # il-tok-1-exempt: _skin_color fallback; skin-resolved at construction
         self._max_width = max_width
 
     def render(self) -> RenderResult:

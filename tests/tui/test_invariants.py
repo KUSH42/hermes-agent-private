@@ -6186,3 +6186,61 @@ class TestCO5RenameGate:
             "(rename to '_completion_overlay_active_for_navigation' everywhere):\n"
             + "\n".join(f"  {v}" for v in violations)
         )
+
+
+# ---------------------------------------------------------------------------
+# SK-8 — No bare hex in skin-token gate paths
+# ---------------------------------------------------------------------------
+
+_SKIN_TOK_GATE_FILES = [
+    "hermes_cli/tui/overlays/interrupt.py",
+    "hermes_cli/tui/widgets/plan_panel.py",
+    "hermes_cli/tui/overlays/_legacy.py",
+    "hermes_cli/tui/streaming_microcopy.py",
+    "hermes_cli/tui/widgets/renderers.py",
+    "hermes_cli/tui/completion_list.py",
+    "hermes_cli/tui/widgets/nameplate.py",
+]
+
+_BARE_HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}")
+_EXEMPT_TAGS = ("il-tok-1-exempt", "il-glyph-exempt")
+
+
+def _scan_bare_hex_violations(repo_root: pathlib.Path) -> list[str]:
+    """Return a list of '<file>:<lineno>: <line>' strings for unexempted bare hex literals."""
+    violations: list[str] = []
+    for rel in _SKIN_TOK_GATE_FILES:
+        path = repo_root / rel
+        if not path.exists():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not _BARE_HEX_RE.search(line):
+                continue
+            if any(tag in line for tag in _EXEMPT_TAGS):
+                continue
+            violations.append(f"{rel}:{lineno}: {line.rstrip()}")
+    return violations
+
+
+class TestSK8HexGate:
+    """SK-8: no bare hex literals outside exemption tags in the 7 gate files."""
+
+    def test_no_bare_hex_in_skin_paths(self):
+        """Positive gate — zero violations across the 7 gate files."""
+        violations = _scan_bare_hex_violations(_REPO_ROOT)
+        assert not violations, (
+            "SK-8: bare hex literal(s) found outside il-tok-1-exempt / il-glyph-exempt tags:\n"
+            + "\n".join(f"  {v}" for v in violations)
+        )
+
+    def test_gate_catches_bare_hex(self, tmp_path):
+        """Negative gate — gate detects a bare hex in a synthetic file."""
+        import shutil
+        # Copy one gate file to tmp_path but also inject a bare hex to catch
+        fake_root = tmp_path / "repo"
+        fake_dir = fake_root / "hermes_cli" / "tui" / "overlays"
+        fake_dir.mkdir(parents=True)
+        fake_file = fake_dir / "interrupt.py"
+        fake_file.write_text('x = "#deadbe"  # no exemption tag\n', encoding="utf-8")
+        violations = _scan_bare_hex_violations(fake_root)
+        assert violations, "negative gate: expected at least one violation but found none"

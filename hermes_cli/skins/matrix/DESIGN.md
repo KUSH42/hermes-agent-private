@@ -264,6 +264,8 @@ x-hermes:
     thinking-chroma-b: '#00ff41'
     thinking-hue-shift-speed: '0.30'
     slash-cmd-color: '#00ff41'
+    plan-now-fg: '#ffb454'
+    plan-pending-fg: '#888888'
   tool_prefix: │
   tool_icons:
     search_files: ⌕

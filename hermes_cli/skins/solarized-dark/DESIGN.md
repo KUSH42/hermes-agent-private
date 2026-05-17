@@ -229,6 +229,8 @@ x-hermes:
     thinking-chroma-b: '#2aa198'
     thinking-hue-shift-speed: '0.08'
     slash-cmd-color: '#268bd2'
+    plan-now-fg: '#ffb454'
+    plan-pending-fg: '#888888'
 ---
 
 # Solarized-Dark

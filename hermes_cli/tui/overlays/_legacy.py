@@ -275,9 +275,9 @@ class SessionOverlay(ModalOverlayMixin, Widget):
             return bool(s and s.startswith("#") and len(s) in (4, 7, 9) and
                         all(c in "0123456789abcdefABCDEF" for c in s[1:]))
 
-        color_tokens_warning = "#FEA62B"
-        color_tokens_muted = "#767C8C"
-        color_tokens_disabled = "#3E4252"
+        color_tokens_warning = "#FEA62B"    # il-tok-1-exempt: skin-resolved below; default is pre-resolve fallback
+        color_tokens_muted = "#767C8C"      # il-tok-1-exempt: skin-resolved below; default is pre-resolve fallback
+        color_tokens_disabled = "#3E4252"   # il-tok-1-exempt: skin-resolved below; default is pre-resolve fallback
         try:
             from hermes_cli.tui.body_renderers._grammar import SkinColors
             sc = SkinColors.from_app(self.app)
@@ -496,9 +496,9 @@ class _SessionRow(Static):
         idx: int,
         title_width: int = 18,
         heavy_threshold: int = 200_000,
-        color_tokens_warning: str = "#FEA62B",
-        color_tokens_muted: str = "#767C8C",
-        color_tokens_disabled: str = "#3E4252",
+        color_tokens_warning: str = "#FEA62B",   # il-tok-1-exempt: default param; caller resolves from skin
+        color_tokens_muted: str = "#767C8C",     # il-tok-1-exempt: default param; caller resolves from skin
+        color_tokens_disabled: str = "#3E4252",  # il-tok-1-exempt: default param; caller resolves from skin
         **kwargs: object,
     ) -> None:
         self._meta = session_meta
@@ -535,7 +535,7 @@ class _SessionRow(Static):
         else:
             # Render 'untitled' in dim italic style; pad to title_width
             padded = f"{'untitled':<{tw}}"
-            t.append(padded, style=Style(color="#767C8C", italic=True))
+            t.append(padded, style=Style(color=self._color_tokens_muted, italic=True))
         t.append(" ")  # sep after title
 
         # Last-active slot (11 chars, right-padded)

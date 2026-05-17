@@ -8,9 +8,9 @@ Sections:
   _NextSection      — pending tools (max 5 + "+N more")
   _BudgetSection    — turn cost/token display, click opens UsageOverlay
 
-TOK-10: plan-now-fg (#ffb454) and plan-pending-fg (#888888) are widget-scoped
-colors defined in _NowSection.DEFAULT_CSS and _NextSection.DEFAULT_CSS — they
-no longer live in hermes.tcss global namespace.
+SK-2: plan-now-fg and plan-pending-fg are skinnable tokens declared in
+COMPONENT_VAR_DEFAULTS and hermes.tcss; consumed via $plan-now-fg / $plan-pending-fg
+in _NowSection.DEFAULT_CSS and _NextSection.DEFAULT_CSS.
 """
 from __future__ import annotations
 
@@ -155,7 +155,7 @@ class _NowSection(Vertical):
         height: auto;
         width: 1fr;
         display: none;
-        color: #ffb454;
+        color: $plan-now-fg;
     }
     _NowSection.--visible { display: block; }
     """
@@ -255,7 +255,7 @@ class _NextSection(Vertical):
         height: auto;
         width: 1fr;
         display: none;
-        color: #888888;
+        color: $plan-pending-fg;
         opacity: 0.8;
     }
     _NextSection.--visible { display: block; }
