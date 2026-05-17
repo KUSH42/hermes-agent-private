@@ -1,8 +1,8 @@
 # Tool Block Concept: Three Axes, One Pipeline
 
 **Status:** Active (freeze lifted 2026-05-11)
-**Version:** 3.7
-**Last updated:** 2026-05-16
+**Version:** 3.8
+**Last updated:** 2026-05-17
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -926,6 +926,22 @@ A label that violates the contract is a review block, not a style nit. The cumul
 
 User input that overrides a resolver is recorded on `ToolCallViewState`, not on the widget that received the keypress. `user_kind_override` (KO-1..5), `_user_collapse_override` (DR-2), and `retry_count: int` are all view-state fields; the resolver reads them as inputs. This invariant means a user override survives re-mount, view-state replay, and parent-clamp recomputation. Widgets are stateless windows onto the view-state.
 
+### SubAgent body content
+
+The AGENT-category KIND `delegate_task` is special: it owns a panel whose body mounts a sub-tree of activity from a child agent running in an isolated process/conversation. That sub-tree carries three independent content surfaces inside the `SubAgentPanel` body, each on its own row in the body's vertical stack:
+
+| Surface          | What it holds                                              | DENSITY                                    | Lifetime                                                                 |
+|------------------|------------------------------------------------------------|--------------------------------------------|--------------------------------------------------------------------------|
+| **Reasoning**    | Child agent's internal thinking, batched or streamed       | inherits parent's tier                     | open on first reasoning event; close on next non-reasoning event         |
+| **Nested calls** | One `ChildPanel` per child tool invocation, in arrival order, with `├─` / `└─` gutters per `SubAgentHeader._set_gutter` | each `ChildPanel` resolves DENSITY independently | from `subagent.tool` to `subagent.tool_complete`                         |
+| **Response**     | Child agent's final summary text returned on success       | DEFAULT only                               | mounted once on `subagent.response_text`; persists                       |
+
+**Routing axis.** A new identity kwarg `subagent_id` (set by `_build_child_progress_callback` and threaded through every relayed event) keys events to their owning `SubAgentPanel` even when sibling subagents run concurrently. Without `subagent_id` an event is dropped silently — this is the correct behaviour for events relayed from grand-children whose panels are not materialised at the current depth (depth cap = 3, per Cube reachability).
+
+**Channel discipline.** Reasoning text is rendered `dim italic` so a reader parsing the row stack distinguishes "internal thought" from result content without colour (a11y channel rule). Response text uses the default body style. Neither surface participates in the redundant-signal table — they are information-bearing surfaces, not status signals.
+
+**Why this is not a new KIND.** The three surfaces are content slots inside the existing AGENT/delegate_task block, not new tool blocks. PHASE × KIND × DENSITY axes on the outer block resolve unchanged; the body slot composition is local to the AGENT KIND. This preserves the "exactly three axes" rule.
+
 ---
 
 ## Where this frame *does not* fit cleanly
@@ -1039,6 +1055,10 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 ---
 
 ## Changelog
+
+### v3.8 — 2026-05-17 — SubAgent body content surfaces
+
+Adds `### SubAgent body content` to "Surrounding surfaces". Names three content slots inside the AGENT/delegate_task `SubAgentPanel`: Reasoning, Nested calls, Response. Introduces the `subagent_id` routing kwarg (set by `_build_child_progress_callback` and threaded through every relayed event). Not a new KIND or axis — purely a body-slot composition note for the existing AGENT KIND; PHASE × KIND × DENSITY resolution on the outer block is unchanged. Specs `/home/xush/.hermes/2026-05-16-subagent-display-{A,B,C}-spec.md`. Post-freeze new clause; user-approved 2026-05-17.
 
 ### v3.7 — 2026-05-16 — Audit 2026-05-16 closure (MED-TB-A + MED-TB-B)
 
