@@ -1743,3 +1743,56 @@ async def test_swap_renderer_deferred_applied_on_mount():
 
         # Pending must be cleared after flush.
         assert panel._pending_renderer_swap is None
+
+
+# ---------------------------------------------------------------------------
+# TDB-F F-4: FooterPane streaming flag reads from axis-bus, not block flags
+# ---------------------------------------------------------------------------
+
+def test_footer_streaming_flag_from_axis():
+    """F-4: _render_footer reads _is_streaming from axis-bus; suppresses actions when True."""
+    from hermes_cli.tui.tool_result_parse import ResultSummaryV4, Action
+    from unittest.mock import MagicMock
+
+    footer = FooterPane.__new__(FooterPane)
+    footer._show_all_artifacts = False
+    footer._last_summary = None
+    footer._last_promoted = frozenset()
+    footer._last_resize_w = 80
+    footer._diff_kind = ""
+    footer._narrow_diff_glyph = "+-"
+    footer._density = None
+    footer._is_streaming = True
+
+    footer._content = MagicMock()
+    footer._stderr_row = MagicMock()
+    footer._remediation_row = MagicMock()
+    footer._artifact_row = MagicMock()
+    footer._artifact_row.query.return_value = []
+
+    captured_actions = []
+
+    def _fake_rebuild(summary, actions_to_render):
+        captured_actions.extend(actions_to_render)
+
+    footer._rebuild_action_buttons = _fake_rebuild
+    footer._rebuild_artifact_buttons = MagicMock()
+
+    from hermes_cli.tui.tool_panel.density import DensityTier
+    footer._density = DensityTier.DEFAULT
+
+    summary = ResultSummaryV4(
+        primary="done",
+        exit_code=0,
+        chips=(),
+        stderr_tail="",
+        actions=(Action("copy body", "c", "copy_body", "data"),),
+        artifacts=(),
+        is_error=False,
+    )
+
+    footer._render_footer(summary, frozenset())
+
+    assert captured_actions == [], (
+        "F-4: _render_footer must pass [] to _rebuild_action_buttons when _is_streaming=True"
+    )

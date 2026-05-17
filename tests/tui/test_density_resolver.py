@@ -741,3 +741,53 @@ class TestDR5ViewStateMirror:
             await pilot.pause()
             # vs.density must still be COMPACT (not re-written, proving no spurious write)
             assert vs.density == vs_density_before
+
+
+# ---------------------------------------------------------------------------
+# TDB-F F-6: User override is honoured during STREAMING phase
+# ---------------------------------------------------------------------------
+
+class TestTDBF6UserOverrideDuringStreaming:
+    """F-6: user_override beats STREAMING gate in layout resolver."""
+
+    def test_layout_user_override_during_streaming(self):
+        """HERO user override during STREAMING phase returns (HERO, user), not DEFAULT."""
+        from hermes_cli.tui.tool_panel.density import DensityResolver, DensityTier
+        from hermes_cli.tui.tool_panel.layout_resolver import LayoutInputs, _HERO_KINDS
+        from hermes_cli.tui.services.tools import ToolCallState
+
+        r = DensityResolver()
+        hero_kind = next(iter(_HERO_KINDS))
+        inp = LayoutInputs(
+            phase=ToolCallState.STREAMING,
+            is_error=False,
+            has_focus=True,
+            user_scrolled_up=False,
+            user_override=True,
+            user_override_tier=DensityTier.HERO,
+            body_line_count=5,
+            threshold=20,
+            kind=hero_kind,
+            pressure=0.0,
+        )
+        tier, reason = r._compute_tier(inp)
+        assert tier == DensityTier.HERO, (
+            f"F-6: user HERO override during STREAMING must return HERO, got {tier}"
+        )
+        assert reason == "user", (
+            f"F-6: reason must be user, got {reason!r}"
+        )
+
+    def test_streaming_without_override_still_returns_default(self):
+        """F-6: STREAMING with no user override still returns DEFAULT (regression guard)."""
+        from hermes_cli.tui.tool_panel.density import DensityResolver, DensityTier
+        from hermes_cli.tui.services.tools import ToolCallState
+
+        r = DensityResolver()
+        inp = _make_inputs(
+            phase=ToolCallState.STREAMING,
+            body_line_count=200,
+            threshold=5,
+            user_override=False,
+        )
+        assert r.resolve(inp) == DensityTier.DEFAULT
