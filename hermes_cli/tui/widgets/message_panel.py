@@ -401,6 +401,28 @@ class MessagePanel(Widget):
                     # widget absent during refresh; skip gracefully
                     pass
                 self._carry_partial = None
+            # EOPD-1 follow-up: drain LiveLineWidget._pre_engine_lines on engine
+            # attach. Without this, lines committed before the engine was ready
+            # remain buffered until the next chunk triggers a drain — which
+            # never happens if the stream stops after the first chunk (e.g.
+            # single-chunk auto-create test path).
+            try:
+                from hermes_cli.tui.widgets.renderers import LiveLineWidget
+                live = self.app.query_one(LiveLineWidget)
+                pe_buf = getattr(live, "_pre_engine_lines", None)
+                if pe_buf:
+                    for buffered in pe_buf:
+                        try:
+                            self._response_engine.process_line(buffered)
+                        except Exception:  # il-ex-1-exempt: swallow, replay best-effort
+                            pass
+                    pe_buf.clear()
+                    try:
+                        self._response_engine.flush()
+                    except Exception:  # il-ex-1-exempt: swallow, replay best-effort
+                        pass
+            except NoMatches:  # il-ex-1-exempt: detached; LiveLineWidget absent in some test harnesses
+                pass
         # Signal cli.py that the engine is ready — streaming may now start.
         try:
             ev = getattr(self.app, "_panel_ready_event", None)
