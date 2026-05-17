@@ -298,10 +298,11 @@ class InlineImageCache:
     def _drop_entry(self, key: tuple) -> None:
         entry = self._entries.pop(key, None)
         if entry and entry.image_id:
+            out = sys.__stdout__ if sys.__stdout__ is not None else sys.stdout
             try:
                 # il-osc-exempt: detached — InlineImageCache has no app reference; best-effort eviction write
-                sys.stdout.write(f"\x1b_Ga=d,d=I,i={entry.image_id},q=2\x1b\\")
-                sys.stdout.flush()
+                out.write(f"\x1b_Ga=d,d=I,i={entry.image_id},q=2\x1b\\")
+                out.flush()
             except Exception:
                 logger.debug("InlineImageCache: kitty delete-image write failed", exc_info=True)
 

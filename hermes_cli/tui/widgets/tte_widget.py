@@ -72,6 +72,12 @@ class TTEWidget(Widget):
             self._done_event.set()
             self._done_event = None
 
+    def on_unmount(self) -> None:
+        self.stop()
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
+
     # il-w1: done_event is now an explicit parameter — no shared-state race with play()/stop()
     @work(thread=True, exclusive=True)
     def _run_animation(

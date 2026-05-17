@@ -351,9 +351,12 @@ class StreamingCodeBlock(Widget):
             self.add_class("--browse-newly-anchored")
             try:
                 self.set_timer(0.6, lambda: self.remove_class("--browse-newly-anchored"))  # il-timer-exempt: one-shot lambda; remove_class idempotent
-            except Exception:  # il-ex-1-exempt: swallow
-                # widget absent during refresh; skip silently
-                pass
+            except Exception:
+                _log.debug("StreamingCodeBlock: failed to schedule class-removal timer; removing class immediately", exc_info=True)
+                try:
+                    self.remove_class("--browse-newly-anchored")
+                except Exception:  # il-ex-1-exempt: widget detached during fallback; safe to skip
+                    pass
 
     def _try_render_mermaid_async(self) -> None:
         """Dispatch mermaid rendering via safe_run (io_boundary).

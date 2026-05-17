@@ -41,8 +41,10 @@ def _schedule_awaitable(value: object) -> None:
     if hasattr(value, "__await__"):
         try:
             asyncio.ensure_future(value)  # type: ignore[arg-type]
-        except Exception:  # il-ex-1-exempt: swallow
-            pass  # ensure_future failed outside a running loop; awaitable dropped safely
+        except RuntimeError:
+            _log.debug("_schedule_awaitable: no running event loop; awaitable dropped", exc_info=True)
+        except Exception:
+            _log.exception("_schedule_awaitable: unexpected failure; widget may be incomplete")
 
 # ── Engine whitelists ─────────────────────────────────────────────────────────
 

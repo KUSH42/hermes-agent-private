@@ -774,7 +774,9 @@ class StatusBar(PulseMixin, Widget):
             getattr(self, "app", None), "_anim_clock", None
         )
         if clock is not None:
-            self._streaming_anim_timer = clock.subscribe(2, self._stream_tick_cb)
+            self._streaming_anim_timer = clock.subscribe(
+                2, self._stream_tick_cb, on_evict=self._on_streaming_anim_evicted
+            )
         else:
             self._streaming_anim_timer = self.set_interval(1 / 8, self._stream_tick_cb)  # il-timer-exempt: fallback; _stop_stream_anim stops handle
 
@@ -782,6 +784,16 @@ class StatusBar(PulseMixin, Widget):
         if self._streaming_anim_timer is not None:
             self._streaming_anim_timer.stop()
             self._streaming_anim_timer = None
+        self._stream_tick = 0
+
+    def _on_streaming_anim_evicted(self) -> None:
+        """TDB-E E-2: AnimationClock evicted the streaming-anim subscriber after 5 failures.
+        Clear visible streaming indicator so the user is not misled into thinking a stream is alive."""
+        import logging as _logging
+        _logging.getLogger(__name__).warning(
+            "status_bar: streaming animation subscriber evicted from AnimationClock; clearing indicator"
+        )
+        self._streaming_anim_timer = None
         self._stream_tick = 0
 
     def _on_streaming_dim(self, streaming: bool = False) -> None:

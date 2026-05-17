@@ -109,7 +109,7 @@ class SDFBaker:
             self._cache = new_cache
             self.ready.set()
         except Exception:
-            logger.warning("_SDFBaker.bake: glyph baking failed; splash will fall back", exc_info=True)
+            logger.exception("_SDFBaker.bake: glyph baking failed; splash will fall back")
             self.failed.set()
 
     def get(self, ch: str) -> "np.ndarray | None":

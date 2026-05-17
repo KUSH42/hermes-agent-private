@@ -466,10 +466,16 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             return
         to_remove = turn_children[: len(turn_children) - max_keep]
         for child in to_remove:
+            engine = getattr(child, "_response_engine", None)
+            if engine is not None:
+                try:
+                    engine.teardown()
+                except Exception:
+                    _log.debug("evict_old_turns: engine teardown failed for %r", child, exc_info=True)
             try:
                 child.remove()
-            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
-                pass  # widget may already be mid-removal from a previous call
+            except Exception:
+                _log.debug("evict_old_turns: remove failed for %r", child, exc_info=True)
 
     def flush_live(self) -> None:
         """Commit any in-progress buffered line to current message's RichLog."""

@@ -443,9 +443,8 @@ class InlineProseLog(CopyableRichLog):
             # (e.g. unit tests). render_line shows alt_text until repaint.
             try:
                 self._prerender_halfblock(mode, wid, hb_spans)
-            except Exception:  # il-ex-1-exempt: swallow
-                # Markdown render failed; prose widget shows empty content
-                pass
+            except Exception:
+                _log.debug("_prerender_halfblock: worker dispatch failed; image will not render", exc_info=True)
         elif rendered_tgp:
             self.refresh()
 

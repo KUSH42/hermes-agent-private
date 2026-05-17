@@ -331,7 +331,13 @@ class AnimationClock:
         self._subscriber_failures: dict[int, int] = {}
         self._handles: dict[int, "_ClockSubscription"] = {}
 
-    def subscribe(self, divisor: int, callback: Callable[[], None]) -> _ClockSubscription:
+    def subscribe(
+        self,
+        divisor: int,
+        callback: Callable[[], None],
+        *,
+        on_evict: "Callable[[], None] | None" = None,
+    ) -> _ClockSubscription:
         """Register *callback* to fire every *divisor* ticks. Returns a stoppable handle.
 
         THR2-11: MUST be called from the event-loop thread — _subscribers is not
@@ -357,6 +363,7 @@ class AnimationClock:
             _log.debug("AnimationClock.subscribe: qualname lookup failed", exc_info=True)
             self._sub_names[sub_id] = repr(callback)
         handle = _ClockSubscription(self, sub_id)
+        handle._on_evict = on_evict
         self._handles[sub_id] = handle
         return handle
 
