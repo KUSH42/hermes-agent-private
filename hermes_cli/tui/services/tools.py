@@ -247,6 +247,7 @@ class ToolRenderingService(AppService):
         self._turn_tool_calls: dict = {}
         self._agent_stack: list = []
         self._subagent_panels: dict = {}
+        self._nested_child_panels_by_tool_call_id: dict = {}
         self._open_tool_count: int = 0  # A1: tracks concurrent open tool blocks
         # SM-01: unified tool-call state machine indexes
         self._tool_views_by_id: dict = {}
@@ -343,6 +344,29 @@ class ToolRenderingService(AppService):
                 self.app.query_one(_DO).signal("thinking")
             except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional
                 pass
+
+    # ------------------------------------------------------------------
+    # Subagent event routing (Spec B stub — Spec C fills in the body)
+    # ------------------------------------------------------------------
+
+    def handle_subagent_event(
+        self,
+        event_type: str,
+        tool_name: "str | None",
+        preview: "str | None",
+        args: "dict | None",
+        kwargs: dict,
+    ) -> None:
+        """Entry point for subagent.* events relayed from delegate_tool.
+
+        Spec B stub — logs and returns. Spec C dispatches to nested rendering.
+        Must wrap dispatch body in try/except + ``logger.exception`` once Spec C
+        fills it in (per CLAUDE.md fail-loud rule).
+        """
+        logger.debug(
+            "subagent event (stub): %s tool=%s subagent_id=%s",
+            event_type, tool_name, kwargs.get("subagent_id"),
+        )
 
     # ------------------------------------------------------------------
     # ToolBlock mounting

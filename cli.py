@@ -11223,6 +11223,37 @@ class HermesCLI:
         stacked line to scrollback on tool.completed so users can see the
         full history of tool calls (not just the current one in the spinner).
         """
+        _SUBAGENT_EVENTS = frozenset({
+            "subagent.spawn_requested",
+            "subagent.start", "subagent.complete",
+            "subagent.thinking",
+            "subagent.reasoning_open", "subagent.reasoning_delta", "subagent.reasoning_close",
+            "subagent.tool", "subagent.tool_complete",
+            "subagent.progress", "subagent_progress",
+        })
+        if event_type in _SUBAGENT_EVENTS:
+            tui = _hermes_app
+            if tui is None:
+                return  # PT mode: no nested rendering
+            svc = getattr(tui, "_svc_tools", None)
+            if svc is None:
+                return
+            payload = dict(kwargs)
+            try:
+                tui.call_from_thread(
+                    svc.handle_subagent_event,
+                    event_type,
+                    function_name,
+                    preview,
+                    function_args,
+                    payload,
+                )
+            except RuntimeError as exc:
+                # App is shutting down — Textual raises RuntimeError("App is not running")
+                # when _loop is None. Only expected RuntimeError here; log and swallow.
+                logger.debug("Subagent dispatch dropped during shutdown: %s", exc)
+            return
+
         if event_type == "tool.completed":
             self._tool_start_time = 0.0
             # Print stacked scrollback line for "all" / "new" modes
