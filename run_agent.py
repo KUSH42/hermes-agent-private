@@ -8020,7 +8020,10 @@ class AIAgent:
                 cb(text)
                 delivered = True
             except Exception:
-                pass
+                logging.getLogger("run_agent").exception(
+                    "_fire_stream_delta: callback %r raised; delta dropped",
+                    getattr(cb, "__qualname__", repr(cb)),
+                )
         if delivered:
             self._record_streamed_assistant_text(text)
 

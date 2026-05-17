@@ -3958,7 +3958,7 @@ class HermesCLI:
                     # cause LiveLineWidget to split each 12-char flush into its
                     # own committed line (the narrow-wrap bug).
                     if _hermes_app is not None and _hermes_app._event_loop is not None:
-                        _hermes_app.write_output(emit)
+                        _hermes_app.io.write_output(emit)
                     else:
                         _cprint(emit)
 

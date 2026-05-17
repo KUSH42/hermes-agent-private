@@ -1910,6 +1910,19 @@ class HermesApp(App):
             self._response_segment_start_time = _time.monotonic()
         self._refresh_live_response_metrics()
 
+    # Reasoning forwarders — cli.py calls these on the app instance directly
+    # (predates the ToolRenderingService split). Restoring the forwarders is
+    # cheaper than fixing all 7 cli.py callsites and matches the API contract
+    # cli.py was written against.
+    def open_reasoning(self, title: str = "Reasoning") -> None:
+        self._svc_tools.open_reasoning(title)
+
+    def append_reasoning(self, delta: str) -> None:
+        self._svc_tools.append_reasoning(delta)
+
+    def close_reasoning(self) -> None:
+        self._svc_tools.close_reasoning()
+
     def mark_response_stream_delta(self, text: str) -> None:
         """Record streamed response text for rolling live tok/s."""
         if self._response_segment_start_time is None or not text:
