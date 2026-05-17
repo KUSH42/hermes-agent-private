@@ -208,8 +208,8 @@ class _NowSection(Vertical):
                 _log.debug("_NowSection._stop_timer: timer stop failed", exc_info=True)  # timer stop failed; handle cleared below
             self._timer_handle = None
 
+    # il-super-chain-1-exempt: Widget has no on_unmount; bogus super call removed (cf. cfc277eaf for ReasoningPanel)
     def on_unmount(self) -> None:
-        super().on_unmount()
         self._stop_timer()
 
     def _tick(self) -> None:
@@ -597,8 +597,8 @@ class PlanPanel(Vertical):
         except Exception:
             _log.exception("_show_panel_unavailable failed")
 
+    # il-super-chain-1-exempt: Vertical→Container→Widget has no on_unmount; bogus super call removed
     def on_unmount(self) -> None:
-        super().on_unmount()
         if self._active_hide_timer is not None:
             try:
                 self._active_hide_timer.stop()
