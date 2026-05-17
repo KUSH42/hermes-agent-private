@@ -183,10 +183,11 @@ def _substitute_unicode_shortcodes(
     rich_text: "Text",
     registry: "object | None",
 ) -> "tuple[str, Text]":
-    """Replace :shortcode: tokens with Unicode glyphs when image registry misses.
+    """Replace :shortcode: tokens with Unicode glyphs, including image-claimed names.
 
-    Image-registry entries are left intact (image path wins). Unknown shortcodes
-    pass through as literals so coverage gaps remain visible.
+    All call sites are prose-path or non-image contexts (mutually exclusive with
+    _write_prose_inline_emojis), so the image path will never overwrite these glyphs.
+    Unknown shortcodes pass through as literals so coverage gaps remain visible.
     Returns (new_plain, new_rich_text); fast-path returns same objects unchanged.
     """
     if ":" not in plain:
@@ -200,8 +201,8 @@ def _substitute_unicode_shortcodes(
     plan: list[tuple[int, int, str]] = []
     for m in matches:
         name = m.group(1).lower()
-        if registry is not None and registry.get(name) is not None:
-            continue  # image registry owns this token
+        # Do NOT skip image-claimed names: prose call sites are mutually exclusive
+        # with _write_prose_inline_emojis, so no image renderer will overwrite.
         glyph = shortcode_to_unicode(name)
         if glyph is None:
             continue

@@ -65,15 +65,14 @@ class TestSubstitution:
         assert new_plain == "👽"
         assert "👽" in new_rich.plain
 
-    def test_image_registry_wins_over_unicode_table(self):
-        """When registry has :bug:, substitution must leave it as :bug: literal."""
+    def test_image_claimed_shortcode_substituted_via_unicode(self):
+        """Image-claimed :bug: must be substituted to unicode; prose path is mutually exclusive with image renderer."""
         registry = _FakeRegistry({"bug"})
         plain = ":bug:"
         rt = Text(plain)
         new_plain, new_rich = _substitute_unicode_shortcodes(plain, rt, registry)
-        # image registry owns it — must not be replaced
-        assert new_plain == ":bug:"
-        assert new_rich.plain == ":bug:"
+        assert new_plain != ":bug:", "image-claimed shortcode must be substituted in prose context"
+        assert ":bug:" not in new_rich.plain
 
     def test_unknown_shortcode_left_intact(self):
         plain = ":zorblax:"
@@ -264,14 +263,15 @@ class TestMissedBranches:
         assert "\U0001F47D" in plain, f"Expected 👽 in plain, got {plain!r}"
         assert ":alien:" not in plain
 
-    def test_inline_code_label_branch_keeps_image_registry_winner(self):
+    def test_inline_code_label_branch_substitutes_image_claimed_shortcode(self):
+        """image-claimed shortcode is substituted via unicode table when image path is not reached."""
         engine, calls = _make_dispatch_engine(registry=_FakeRegistry({"alien"}))
         engine._clf.is_inline_code_label.return_value = (":alien:", "code_value")
         engine._dispatch_normal_state(":alien: code_value", False)
         assert calls, "_write_prose should have been called"
         _, plain = calls[0]
-        # Registry owns :alien: → substitution helper must NOT replace it
-        assert "\U0001F47D" not in plain
+        # Prose path is mutually exclusive with image renderer → unicode substitution applies
+        assert "\U0001F47D" in plain, f"Expected 👽 in plain, got {plain!r}"
 
     def test_inline_code_label_branch_keeps_unknown_shortcode_literal(self):
         engine, calls = _make_dispatch_engine(registry=None)
@@ -313,3 +313,36 @@ class TestMissedBranches:
         assert calls, "_write_prose should have been called"
         _, out_plain = calls[0]
         assert out_plain == "no shortcuts here"
+
+
+class TestImageClaimedFallback:
+    """RND-1: image-claimed shortcodes fall back to unicode in prose contexts."""
+
+    def test_image_claimed_shortcode_substituted_in_prose(self):
+        registry = _FakeRegistry({"alien"})
+        plain = ":alien:"
+        rt = Text(plain)
+        new_plain, _rt = _substitute_unicode_shortcodes(plain, rt, registry)
+        assert "\U0001F47D" in new_plain, f"Expected 👽, got {new_plain!r}"
+        assert ":alien:" not in new_plain
+
+    def test_image_claimed_shortcode_sick_substituted(self):
+        registry = _FakeRegistry({"sick"})
+        plain = ":sick:"
+        rt = Text(plain)
+        new_plain, _rt = _substitute_unicode_shortcodes(plain, rt, registry)
+        assert ":sick:" not in new_plain
+
+    def test_unicode_only_shortcode_substitutes(self):
+        plain = ":fire:"
+        rt = Text(plain)
+        new_plain, _rt = _substitute_unicode_shortcodes(plain, rt, None)
+        assert "\U0001F525" in new_plain, f"Expected 🔥, got {new_plain!r}"
+
+    def test_screenshot_repro_alien_sick_render_unicode(self):
+        registry = _FakeRegistry({"alien", "sick"})
+        plain = "( :alien: ) some text ( :sick: )"
+        rt = Text(plain)
+        new_plain, _rt = _substitute_unicode_shortcodes(plain, rt, registry)
+        assert ":alien:" not in new_plain, f":alien: still present in {new_plain!r}"
+        assert ":sick:" not in new_plain, f":sick: still present in {new_plain!r}"
