@@ -212,11 +212,10 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         if callable(parent_on_mount):
             parent_on_mount()
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
-        # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.
-        pass
+        # Permanent widget: stack/focus cleanup owned by dismiss_overlay(), not lifecycle hooks.
+        # DA-E H10: super().on_unmount() is safe — _modal_registered guard prevents double-pop.
+        super().on_unmount()
 
     # ── Visibility / tab switching ────────────────────────────────────────
 
@@ -230,6 +229,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # DA-E H6: guard so dismiss_overlay pops exactly once
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             _log.debug("ConfigOverlay.show_overlay: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by show_overlay (permanent widget override)
@@ -249,10 +249,12 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         target = self._restore_focus_to()  # capture focus target before any DOM/CSS mutation
         self._revert_skin_preview_if_any()
         self.remove_class("--visible", "--modal")  # il-m1: owned by dismiss_overlay (permanent override)
-        try:
-            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
-        except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
-            _log.debug("ConfigOverlay.dismiss_overlay: app has no pop_modal")
+        if self._modal_registered:  # DA-E H6: pop at most once
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+            except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
+                _log.debug("ConfigOverlay.dismiss_overlay: app has no pop_modal")
         if target is not None:
             try:
                 if target.is_mounted:

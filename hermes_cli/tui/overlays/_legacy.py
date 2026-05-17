@@ -25,26 +25,12 @@ from textual.widgets import Button, Checkbox, ContentSwitcher, Input, OptionList
 from textual.widgets.option_list import Option
 
 
-try:
-    from hermes_cli.config import (
-        _set_nested as _cfg_set_nested,
-        get_hermes_home as _cfg_get_hermes_home,
-        read_raw_config as _cfg_read_raw_config,
-        save_config as _cfg_save_config,
-    )
-except ImportError:  # il-ex-1-exempt: swallow
-    def _cfg_read_raw_config():  # type: ignore[misc]
-        return {}
-
-    def _cfg_save_config(cfg):  # type: ignore[misc]
-        pass
-
-    def _cfg_set_nested(cfg, key, value):  # type: ignore[misc]
-        pass
-
-    def _cfg_get_hermes_home():  # type: ignore[misc]
-        from pathlib import Path
-        return Path.home() / ".hermes"
+from hermes_cli.config import (  # DA-E H7: hard import — fail loud, no silent no-op fallback
+    _set_nested as _cfg_set_nested,
+    get_hermes_home as _cfg_get_hermes_home,
+    read_raw_config as _cfg_read_raw_config,
+    save_config as _cfg_save_config,
+)
 
 
 _SESS_FOOTER_LEGEND = "[dim]↑↓ navigate · Enter resume · N new · D delete · Esc close[/dim]"
@@ -170,11 +156,11 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         if callable(parent_on_mount):
             parent_on_mount()
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
-        # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.
-        pass
+        # Permanent widget: stack/focus cleanup owned by dismiss_overlay(), not lifecycle hooks.
+        # DA-E H10: super().on_unmount() is safe here — _modal_registered guard prevents
+        # double-pop when the overlay was already dismissed cleanly.
+        super().on_unmount()
 
     def on_resize(self, event) -> None:
         if not self.has_class("--visible") or not self._sessions:
@@ -194,6 +180,7 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # DA-E H6: guard so dismiss_overlay pops exactly once
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             _log.debug("SessionOverlay.open_sessions: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by open_sessions (permanent widget override)
@@ -211,10 +198,12 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         """Permanent-widget dismiss: hide without removing from DOM."""
         target = self._restore_focus_to()
         self.remove_class("--visible", "--modal")  # il-m1: owned by dismiss_overlay (permanent override)
-        try:
-            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
-        except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
-            _log.debug("SessionOverlay.dismiss_overlay: app has no pop_modal")
+        if self._modal_registered:  # DA-E H6: pop at most once
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+            except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
+                _log.debug("SessionOverlay.dismiss_overlay: app has no pop_modal")
         if target is not None:
             try:
                 if target.is_mounted:
@@ -673,11 +662,11 @@ COMPACT      minimal view
         if callable(parent_on_mount):
             parent_on_mount()
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
-        # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.
-        pass
+        # Permanent widget: stack/focus cleanup owned by dismiss_overlay(), not lifecycle hooks.
+        # DA-E H10: super().on_unmount() is safe here — _modal_registered guard prevents
+        # double-pop when the overlay was already dismissed cleanly.
+        super().on_unmount()
 
     @classmethod
     def _fmt_key(cls, key: str) -> str:
@@ -734,6 +723,7 @@ COMPACT      minimal view
         self._capture_focus_caller()  # capture ToolPanel (or whatever has focus) before we steal it
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # DA-E H6: guard so dismiss_overlay pops exactly once
         except AttributeError:  # il-ex-1-exempt: swallow
             _log.debug("ToolPanelHelpOverlay.show_overlay: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by show_overlay (permanent widget override)
@@ -747,10 +737,12 @@ COMPACT      minimal view
         """Permanent-widget dismiss: hide without removing from DOM."""
         target = self._restore_focus_to()
         self.remove_class("--visible", "--modal")  # il-m1: owned by dismiss_overlay (permanent override)
-        try:
-            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
-        except AttributeError:  # il-ex-1-exempt: swallow
-            _log.debug("ToolPanelHelpOverlay.dismiss_overlay: app has no pop_modal")
+        if self._modal_registered:  # DA-E H6: pop at most once
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+            except AttributeError:  # il-ex-1-exempt: swallow
+                _log.debug("ToolPanelHelpOverlay.dismiss_overlay: app has no pop_modal")
         if target is not None:
             try:
                 if target.is_mounted:

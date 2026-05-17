@@ -100,6 +100,7 @@ class ReferenceModal(ModalOverlayMixin, Widget):
         self._capture_focus_caller()  # record focus caller before we steal focus
         try:
             self.app.push_modal(self)  # register in arbiter stack  # il-m1: push via arbiter
+            self._modal_registered = True  # DA-E H6: guard so dismiss_overlay pops exactly once
         except AttributeError:  # il-ex-1-exempt: swallow
             pass  # HermesApp not yet patched or tests without push_modal — graceful degrade
         if self._modal_title:
@@ -116,10 +117,12 @@ class ReferenceModal(ModalOverlayMixin, Widget):
         target = self._restore_focus_to()
         self.hide_overlay()
         self.remove_class("--modal")  # il-m1: owned by ReferenceModal.dismiss_overlay (permanent override)
-        try:
-            self.app.pop_modal(self)
-        except AttributeError:  # il-ex-1-exempt: swallow
-            pass  # app has no pop_modal — graceful degrade
+        if self._modal_registered:  # DA-E H6: pop at most once
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)
+            except AttributeError:  # il-ex-1-exempt: swallow
+                pass  # app has no pop_modal — graceful degrade
         if target is not None:
             try:
                 if getattr(target, "is_attached", target.is_mounted):

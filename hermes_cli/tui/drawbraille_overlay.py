@@ -473,10 +473,15 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
     life_seed:       reactive[str]   = reactive("gosper")
     depth_cues:      reactive[bool]  = reactive(True)
 
+    # DA-E M9: per-class refcount so shared SDF cache is only wiped when the last
+    # instance unmounts (multiple DrawbrailleOverlay instances can coexist).
+    _instance_count: int = 0
+
     # ── lifecycle ──────────────────────────────────────────────────────────
 
     def __init__(self, **kwargs: object) -> None:
         super().__init__(**kwargs)
+        DrawbrailleOverlay._instance_count += 1
         # WID2-19: scalar state moved from class body to __init__ (per-instance, not shared)
         self._anim_handle: "_ClockSubscription | Timer | None" = None
         self._anim_params: "AnimParams | None" = None
@@ -582,7 +587,10 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         if self._auto_hide_handle is not None:
             self._auto_hide_handle.stop()
             self._auto_hide_handle = None
-        sdf_morph._noise_grid.cache_clear()   # PRF-3: evict pinned numpy arrays
+        # DA-E M9: only wipe shared SDF cache when the last instance unmounts.
+        DrawbrailleOverlay._instance_count = max(0, DrawbrailleOverlay._instance_count - 1)
+        if DrawbrailleOverlay._instance_count == 0:
+            sdf_morph._noise_grid.cache_clear()   # PRF-3: evict pinned numpy arrays
         from hermes_cli.tui.services.theme import unregister_skin_consumer
         unregister_skin_consumer(self._refresh_resolved_colors_for_skin_swap)
         super().on_unmount()  # ManagedTimerMixin._stop_all_managed

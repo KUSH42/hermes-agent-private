@@ -6658,3 +6658,53 @@ def test_worker_thread_marshalling():
         " (use safe_call_from_thread or add # il-thread-1-exempt: <reason>):\n"
         + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-E AC#12: overlay lifecycle base class gate
+# ---------------------------------------------------------------------------
+
+def test_overlay_lifecycle_pattern() -> None:
+    """DA-E AC#12: every *Overlay class defined in hermes_cli/tui/overlays/ must inherit
+    ModalOverlayMixin (directly or via a parent that does).
+
+    AST sweep: checks direct bases only (sufficient — ReferenceModal subclasses inherit
+    transitively and are excluded by the 'already-via-parent' allowlist).
+    """
+    overlay_dir = _REPO_ROOT / "hermes_cli" / "tui" / "overlays"
+    # Classes that inherit from another class in this dir (ReferenceModal subclasses etc.)
+    # are excluded: they pick up ModalOverlayMixin transitively.
+    _TRANSITIVE_OK = frozenset({
+        "HelpOverlay",
+        "UsageOverlay",
+        "CommandsOverlay",
+        "WorkspaceOverlay",
+    })
+    violations: list[str] = []
+    for fpath in sorted(overlay_dir.glob("*.py")):
+        if fpath.name.startswith("_"):
+            continue  # skip _modal_mixin, _aliases, _adapters
+        raw = fpath.read_text(encoding="utf-8")
+        tree = ast.parse(raw)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if not node.name.endswith("Overlay"):
+                continue
+            if node.name in _TRANSITIVE_OK:
+                continue
+            base_names: list[str] = []
+            for base in node.bases:
+                if isinstance(base, ast.Name):
+                    base_names.append(base.id)
+                elif isinstance(base, ast.Attribute):
+                    base_names.append(base.attr)
+            if not any(b == "ModalOverlayMixin" for b in base_names):
+                violations.append(
+                    f"{fpath.relative_to(_REPO_ROOT)}:{node.lineno}: "
+                    f"{node.name} does not inherit ModalOverlayMixin directly"
+                )
+    assert not violations, (
+        "Overlay classes missing ModalOverlayMixin base (DA-E AC#12):\n"
+        + "\n".join(violations)
+    )

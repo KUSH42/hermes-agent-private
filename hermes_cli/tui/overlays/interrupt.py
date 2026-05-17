@@ -208,6 +208,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
     """
 
     BINDINGS = [
+        # DA-E H8: explicitly include dismiss_modal so ModalOverlayMixin Esc behaviour is not
+        # load-order dependent (mixin BINDINGS are invisible to subclasses per Textual MRO rules).
+        Binding("escape", "dismiss_modal", "Cancel", priority=True, show=False),
         Binding("escape", "dismiss", "Cancel", priority=True, show=False),
         Binding("ctrl+shift+escape", "drain_queue", "Dismiss all", priority=True, show=False),
     ]
@@ -232,6 +235,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # A-2: double-Enter guard for destructive approval choices
         self._confirm_destructive_id: str | None = None
         self._confirm_destructive_timer: Any = None
+        # DA-E M7: re-entrancy guard for dismiss_current / _tick_countdown expiry
+        self._resolving: bool = False
 
     def compose(self) -> ComposeResult:
         # Single body container; variant renderers mount children into it.
@@ -305,7 +310,14 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
 
     def dismiss_current(self, value: str | None = "") -> None:
         """Resolve the current payload (empty ⇒ cancel) and advance the queue."""
-        self._teardown_current(resolve=True, value=value)
+        # DA-E M7: re-entrancy guard — countdown expiry and user Enter can race
+        if self._resolving:
+            return
+        self._resolving = True
+        try:
+            self._teardown_current(resolve=True, value=value)
+        finally:
+            self._resolving = False
         if self._queue:
             nxt = self._queue.pop(0)
             # Defer activation to let the AwaitRemove for teardown complete;
@@ -421,6 +433,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # as the active modal.
         try:
             self.app.push_modal(self)  # type: ignore[attr-defined]
+            self._modal_registered = True  # DA-E H6: guard so _teardown_current pops exactly once
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
 
@@ -517,21 +530,22 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
 
         self.display = False
 
-        try:
-            self.app.pop_modal(self)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            _log.debug("InterruptOverlay._teardown_current: pop_modal failed", exc_info=True)
-        finally:
-            if restore_target is not None:
-                try:
-                    if restore_target.is_mounted:
-                        restore_target.focus()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                    _log.debug(
-                        "InterruptOverlay._teardown_current: focus restore to %r failed",
-                        restore_target,
-                        exc_info=True,
-                    )
+        if self._modal_registered:  # DA-E H6: pop at most once; clears before focus restore
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug("InterruptOverlay._teardown_current: pop_modal failed", exc_info=True)
+        if restore_target is not None:
+            try:
+                if restore_target.is_mounted:
+                    restore_target.focus()
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug(
+                    "InterruptOverlay._teardown_current: focus restore to %r failed",
+                    restore_target,
+                    exc_info=True,
+                )
 
     # ── Countdown ──────────────────────────────────────────────────────────
 
@@ -571,7 +585,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             self.add_class("--urgency-danger")
         self._refresh_countdown_display()
         if payload.expired:
-            # Timeout ⇒ cancel.
+            # Timeout ⇒ cancel. DA-E M7: dismiss_current checks _resolving; safe to call directly.
             self.dismiss_current("")
 
     def _refresh_countdown_display(self) -> None:

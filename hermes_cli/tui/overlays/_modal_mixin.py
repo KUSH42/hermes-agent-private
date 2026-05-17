@@ -63,6 +63,9 @@ class ModalOverlayMixin:
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._focus_caller: Widget | None = None  # CMO4-4: per-instance init
+        # DA-E H6/H10: tracks whether push_modal was called so on_unmount can
+        # pop at most once and permanent overlays never leak a stale registration.
+        self._modal_registered: bool = False
 
     # ------------------------------------------------------------------
     # Focus capture helper (callable before on_mount too)
@@ -97,6 +100,7 @@ class ModalOverlayMixin:
         self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # type: ignore[attr-defined]
+            self._modal_registered = True  # DA-E H6: mark so on_unmount pops exactly once
         except AttributeError:  # il-ex-1-exempt: swallow
             _log.debug("ModalOverlayMixin.on_mount: app has no push_modal (HermesApp not yet patched)")
         self.add_class("--modal")  # il-m1: owned by ModalOverlayMixin; do not set raw --modal elsewhere
@@ -106,13 +110,21 @@ class ModalOverlayMixin:
             parent_fn()
 
     def on_unmount(self) -> None:
-        """Restore focus, remove CSS class, deregister from stack."""
+        """Restore focus, remove CSS class, deregister from stack.
+
+        DA-E H10: only pops modal when _modal_registered is True so that
+        permanent overlays that already dismissed cleanly (and set
+        _modal_registered=False in their own dismiss_overlay) do not
+        double-pop on a forced unmount.
+        """
         target = self._restore_focus_to()
         self.remove_class("--modal")  # il-m1: owned by ModalOverlayMixin
-        try:
-            self.app.pop_modal(self)  # type: ignore[attr-defined]
-        except AttributeError:  # il-ex-1-exempt: swallow
-            _log.debug("ModalOverlayMixin.on_unmount: app has no pop_modal")
+        if self._modal_registered:
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # type: ignore[attr-defined]
+            except AttributeError:  # il-ex-1-exempt: swallow
+                _log.debug("ModalOverlayMixin.on_unmount: app has no pop_modal")
         if target is not None:
             try:
                 if target.is_mounted:

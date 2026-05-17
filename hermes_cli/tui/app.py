@@ -2067,12 +2067,13 @@ class HermesApp(App):
 
     def action_show_help(self) -> None:
         """Toggle the keyboard-shortcut reference overlay."""
+        # DA-E C2: route through overlay's own show/dismiss, not raw CSS class manipulation.
         try:
             overlay = self.query_one(KeymapOverlay)
             if overlay.has_class("--visible"):
-                overlay.remove_class("--visible")
+                overlay.dismiss_overlay()
             else:
-                overlay.add_class("--visible")
+                overlay.show()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
@@ -2082,7 +2083,9 @@ class HermesApp(App):
 
     def action_show_usage(self) -> None:
         """C5: Show the usage/cost overlay (F2 key)."""
-        self._dismiss_all_info_overlays()
+        # DA-E C1: use canonical dismiss path (was undefined _dismiss_all_info_overlays).
+        # DA-E C2: route through overlay's show_overlay(), not raw add_class("--visible").
+        self._svc_context.dismiss_all_info_overlays()
         try:
             ov = self.query_one(UsageOverlay)
             agent = getattr(self.cli, "agent", None) if self.cli else None
@@ -2090,7 +2093,7 @@ class HermesApp(App):
                 agent = self.cli
             if agent is not None:
                 ov.refresh_data(agent)
-            ov.add_class("--visible")
+            ov.show_overlay()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 

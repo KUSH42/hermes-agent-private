@@ -410,9 +410,9 @@ ToolsScreen > #prefix-legend.--hidden {
     def dismiss_overlay(self) -> None:
         """MOD-7: Screen pattern — pop_screen instead of remove().
 
-        Textual calls on_unmount() after pop_screen completes. ToolsScreen.on_unmount
-        cancels timers then delegates to super().on_unmount(), which calls pop_modal,
-        removes --modal, and restores focus.
+        DA-E M8: ToolsScreen dropped ModalOverlayMixin at CMPDRIFT-8. Textual's
+        Screen stack handles focus restoration natively; no pop_modal or --modal
+        cleanup is needed here.
         """
         self.app.pop_screen()
 

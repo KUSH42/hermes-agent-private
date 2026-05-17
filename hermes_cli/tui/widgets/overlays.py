@@ -417,10 +417,10 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         # push_modal / --modal are managed per show() / action_dismiss() cycle.
         self._update_content()
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        # Permanent widget: do NOT call ModalOverlayMixin.on_unmount().
-        pass
+        # Permanent widget: stack/focus cleanup owned by dismiss_overlay(), not lifecycle hooks.
+        # DA-E H10: super().on_unmount() is safe — _modal_registered guard prevents double-pop.
+        super().on_unmount()
 
     def on_resize(self) -> None:
         try:
@@ -452,6 +452,7 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # DA-E H6: guard so dismiss_overlay pops exactly once
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             _log.debug("KeymapOverlay.show: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by show (permanent widget override)
@@ -469,10 +470,12 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         """Permanent-widget dismiss: hide without removing from DOM."""
         target = self._restore_focus_to()
         self.remove_class("--visible", "--modal")  # il-m1: owned by dismiss_overlay (permanent override)
-        try:
-            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
-        except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
-            _log.debug("KeymapOverlay.dismiss_overlay: app has no pop_modal")
+        if self._modal_registered:  # DA-E H6: pop at most once
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+            except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
+                _log.debug("KeymapOverlay.dismiss_overlay: app has no pop_modal")
         if target is not None:
             try:
                 if target.is_mounted:
@@ -520,7 +523,8 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         Binding("escape", "dismiss", priority=True),
         Binding("ctrl+f", "dismiss", priority=True),
         Binding("ctrl+g", "dismiss", priority=True),
-        Binding("ctrl+c", "dismiss", priority=True),
+        # DA-E L3: ctrl+c removed — global interrupt convention takes priority.
+        # Users must be able to interrupt the agent while search overlay has focus.
         Binding("up", "move_up", priority=True),
         Binding("down", "move_down", priority=True),
         Binding("ctrl+p", "move_up", priority=True),
@@ -557,11 +561,10 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         # push_modal / --modal are managed per open_search() / dismiss_overlay() cycle.
         pass
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        # Permanent widget: never removed from DOM. ModalOverlayMixin.on_unmount must NOT
-        # be called here — stack/focus cleanup is owned by dismiss_overlay(), not lifecycle hooks.
-        pass
+        # Permanent widget: stack/focus cleanup owned by dismiss_overlay(), not lifecycle hooks.
+        # DA-E H10: super().on_unmount() is safe — _modal_registered guard prevents double-pop.
+        super().on_unmount()
 
     def open_search(self) -> None:
         """Build frozen snapshot index, show overlay, focus search input."""
@@ -594,6 +597,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # DA-E H6: guard so dismiss_overlay pops exactly once
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             _log.debug("HistorySearchOverlay.open_search: app has no push_modal")
         self.add_class("--modal", "--visible")  # il-m1: owned by open_search (permanent widget override)
@@ -639,10 +643,12 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             self.app.query_one(HintBar).hint = self._saved_hint
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
-        try:
-            self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
-        except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
-            _log.debug("HistorySearchOverlay.dismiss_overlay: app has no pop_modal")
+        if self._modal_registered:  # DA-E H6: pop at most once
+            self._modal_registered = False
+            try:
+                self.app.pop_modal(self)  # il-m1: deregister from arbiter stack
+            except AttributeError:  # il-ex-1-exempt: pop_modal absent in tests or pre-patch HermesApp — graceful degrade
+                _log.debug("HistorySearchOverlay.dismiss_overlay: app has no pop_modal")
         if target is not None:
             try:
                 if target.is_mounted:
