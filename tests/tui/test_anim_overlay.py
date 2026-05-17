@@ -1488,3 +1488,37 @@ class TestScrollBadgeComposeRegression:
         badge_pos = order.index(OutputPanelScrollBadge)
         live_pos = order.index(LiveLineWidget)
         assert badge_pos < live_pos, "OUT-1: badge must precede LiveLineWidget"
+
+
+class TestSdfConcurrentInstances:
+    """B-2: each SDFMorphEngine owns its own _mask_canvas (not shared global)."""
+
+    def test_sdf_concurrent_instances_have_separate_canvases(self):
+        """B-2: Two SDFMorphEngine instances must have distinct _mask_canvas objects."""
+        import numpy as np
+        from hermes_cli.tui.sdf_morph import SDFMorphEngine
+
+        engine_a = SDFMorphEngine(text="AB")
+        engine_b = SDFMorphEngine(text="CD")
+
+        # Build a minimal boolean mask (4 rows x 4 cols of dots)
+        mask = np.zeros((4, 4), dtype=bool)
+        mask[0, 0] = True
+        mask[1, 1] = True
+
+        # Trigger canvas creation for both engines
+        engine_a._mask_to_canvas(mask, 4, 4)
+        engine_b._mask_to_canvas(mask, 4, 4)
+
+        assert engine_a._mask_canvas is not None
+        assert engine_b._mask_canvas is not None
+        assert id(engine_a._mask_canvas) != id(engine_b._mask_canvas), (
+            "B-2: each SDFMorphEngine must own its own BrailleCanvas instance"
+        )
+
+    def test_sdf_canvas_not_module_global(self):
+        """B-2: module should not expose _mask_canvas_cache after fix."""
+        import hermes_cli.tui.sdf_morph as _mod
+        assert not hasattr(_mod, "_mask_canvas_cache"), (
+            "B-2: _mask_canvas_cache must be removed from module scope"
+        )

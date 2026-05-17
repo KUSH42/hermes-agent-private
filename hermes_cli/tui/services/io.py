@@ -172,13 +172,13 @@ class IOService(AppService):
                 app._event_loop.call_soon_threadsafe(
                     app._output_queue.put_nowait, text
                 )
-            if app.status_output_dropped:
+            if app._io_dropped_event.is_set():
                 safe_call_from_thread(app, setattr, app, "status_output_dropped", False)
             qsize = app._output_queue.qsize()
             maxsize = app._output_queue.maxsize
-            if not app.status_output_pressure and qsize >= maxsize * 3 // 4:
+            if not app._io_pressure_event.is_set() and qsize >= maxsize * 3 // 4:
                 safe_call_from_thread(app, setattr, app, "status_output_pressure", True)
-            elif app.status_output_pressure and qsize < maxsize // 2:
+            elif app._io_pressure_event.is_set() and qsize < maxsize // 2:
                 safe_call_from_thread(app, setattr, app, "status_output_pressure", False)
         except asyncio.QueueFull:  # il-ex-1-exempt: swallow
             from hermes_cli.tui.perf import _queue_probe
@@ -190,7 +190,8 @@ class IOService(AppService):
                     app._output_queue.maxsize,
                 )
             safe_call_from_thread(app, setattr, app, "status_output_dropped", True)
-            app._io_dropped_chunks_this_turn += 1
+            with app._io_dropped_lock:
+                app._io_dropped_chunks_this_turn += 1
         except RuntimeError:  # il-ex-1-exempt: swallow
             pass
 

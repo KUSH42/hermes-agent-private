@@ -154,6 +154,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
             cps=cps,
             on_reveal=self.append_code_chars,
             app=self.app,
+            owner_widget=self,
         )
         self._pacer = self._register_pacer(pacer)
 

@@ -474,6 +474,9 @@ class HermesApp(App):
         self._cached_spinner_overlay = None  # cached DOM ref — avoids per-tick query_one
         self._event_loop: asyncio.AbstractEventLoop | None = None
         self._io_dropped_chunks_this_turn: int = 0
+        self._io_dropped_lock = threading.Lock()
+        self._io_dropped_event = threading.Event()    # mirrors status_output_dropped
+        self._io_pressure_event = threading.Event()   # mirrors status_output_pressure
 
         # ThemeManager handles skin loading, component vars, and hot reload.
         # Must be constructed after super().__init__() so App internals exist.
@@ -2491,6 +2494,18 @@ class HermesApp(App):
         if self._unmounting:
             return
         self._svc_watchers.on_compact(value)
+
+    def watch_status_output_dropped(self, val: bool) -> None:
+        if val:
+            self._io_dropped_event.set()
+        else:
+            self._io_dropped_event.clear()
+
+    def watch_status_output_pressure(self, val: bool) -> None:
+        if val:
+            self._io_pressure_event.set()
+        else:
+            self._io_pressure_event.clear()
 
     def watch_status_compaction_progress(self, value: float) -> None:
         if self._unmounting:

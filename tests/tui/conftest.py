@@ -14,6 +14,14 @@ from unittest.mock import patch
 
 import pytest
 
+from hermes_cli.tui.io_boundary import reset_module_state_for_testing
+
+
+@pytest.fixture(autouse=True)
+def _reset_io_boundary():
+    yield
+    reset_module_state_for_testing()
+
 
 @pytest.fixture(autouse=True)
 def _inject_missing_css_var_defaults():

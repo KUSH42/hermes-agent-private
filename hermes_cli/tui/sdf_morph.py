@@ -191,20 +191,6 @@ def _noise_grid(w: int, h: int, t_q: float) -> np.ndarray:
     n /= 1.75
     return n
 
-_mask_canvas_cache: "BrailleCanvas | None" = None
-
-def _mask_to_canvas(mask: np.ndarray, dot_w: int, dot_h: int) -> str:
-    """Convert boolean dot mask to braille frame string."""
-    global _mask_canvas_cache
-    from hermes_cli.tui.braille_canvas import BrailleCanvas
-    if _mask_canvas_cache is None:
-        _mask_canvas_cache = BrailleCanvas()
-    canvas = _mask_canvas_cache
-    canvas._chars.clear()  # reuse allocation instead of fresh dict per frame
-    ys, xs = np.where(mask[:dot_h, :dot_w])
-    for x, y in zip(xs.tolist(), ys.tolist()):
-        canvas.set(x, y)
-    return canvas.frame()
 
 def _resolve_color(color: str, color_b: str | None,
                     t: float, is_morphing: bool) -> str:
@@ -264,6 +250,19 @@ class SDFMorphEngine:
             seq_idx=0,
         )
         self._started = False
+        self._mask_canvas: "BrailleCanvas | None" = None
+
+    def _mask_to_canvas(self, mask: "np.ndarray", dot_w: int, dot_h: int) -> str:
+        """Convert boolean dot mask to braille frame string. Instance-scoped; not shared."""
+        from hermes_cli.tui.braille_canvas import BrailleCanvas
+        if self._mask_canvas is None:
+            self._mask_canvas = BrailleCanvas()
+        canvas = self._mask_canvas
+        canvas._chars.clear()
+        ys, xs = np.where(mask[:dot_h, :dot_w])
+        for x, y in zip(xs.tolist(), ys.tolist()):
+            canvas.set(x, y)
+        return canvas.frame()
 
     def _ensure_baker(self) -> "SDFBaker":
         """SKN5-10: lazily create SDFBaker on first use."""
@@ -351,7 +350,7 @@ class SDFMorphEngine:
         mask = _apply_render_mode(sdf_scaled, self._mode, s.t,
                                    self._outline_w, self._dissolve_spread)
 
-        frame = _mask_to_canvas(mask, dot_w, dot_h)
+        frame = self._mask_to_canvas(mask, dot_w, dot_h)
 
         color = _resolve_color(self._color, self._color_b, s.t,
                                 s.phase == "morph")
