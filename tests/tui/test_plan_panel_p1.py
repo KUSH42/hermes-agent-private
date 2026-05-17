@@ -266,62 +266,58 @@ class TestScrollToTool(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class TestPlanNowEntryClickable(unittest.TestCase):
-    """P1-1: After show_call(), #now-line is a _PlanEntry (not plain Static)."""
+    """P1-1: After show_call(), #now-line is a _PlanEntry (not plain Static).
+
+    PP-3 (plan-panel-chokepoint spec): compose now yields _PlanEntry directly so
+    show_call() always finds an existing entry via query_one and calls update() on it.
+    The mount-fallback path is eliminated. Tests below reflect post-PP-3 behaviour.
+    """
 
     def _make_now_section(self):
-        from hermes_cli.tui.widgets.plan_panel import _NowSection
+        from hermes_cli.tui.widgets.plan_panel import _NowSection, _PlanEntry
         ns = _NowSection.__new__(_NowSection)
         ns._base_text = ""
         ns._elapsed_s = 0
         ns._timer_handle = None
         ns._start_monotonic = 0.0
-        # Track mounted widgets
         ns._mounted = []
-        def _remove_query(selector, *args):
-            m = MagicMock()
-            m.remove = MagicMock()
-            return m
-        ns.query_one = MagicMock(side_effect=Exception("not found"))
+        # Simulate compose having yielded a _PlanEntry (PP-3: query_one succeeds)
+        fake_entry = MagicMock(spec=_PlanEntry)
+        fake_entry._tool_call_id = None
+        ns.query_one = MagicMock(return_value=fake_entry)
         ns.mount = MagicMock(side_effect=lambda w: ns._mounted.append(w))
         ns._ensure_timer = MagicMock()
+        ns._fake_entry = fake_entry
         return ns
 
     def test_show_call_mounts_plan_entry(self):
-        """show_call() mounts a _PlanEntry, not a plain Static."""
-        from hermes_cli.tui.widgets.plan_panel import _PlanEntry
+        """show_call() updates existing _PlanEntry; mount NOT called (PP-3)."""
         ns = self._make_now_section()
         call = _make_call("RUNNING", label="read_file", tool_call_id="tcid-now")
         ns.show_call(call)
-        self.assertTrue(len(ns._mounted) > 0, "mount() must be called")
-        widget = ns._mounted[-1]
-        self.assertIsInstance(widget, _PlanEntry,
-                              f"Expected _PlanEntry, got {type(widget)}")
+        # PP-3: compose yields _PlanEntry; mount fallback path eliminated
+        self.assertEqual(len(ns._mounted), 0,
+                         "mount() must NOT be called — PP-3 eliminates fallback path")
+        ns._fake_entry.update.assert_called_once()
 
     def test_show_call_entry_has_correct_tool_call_id(self):
-        """Mounted _PlanEntry has _tool_call_id matching the call."""
-        from hermes_cli.tui.widgets.plan_panel import _PlanEntry
+        """show_call() sets _tool_call_id on the existing entry."""
         ns = self._make_now_section()
         call = _make_call("RUNNING", tool_call_id="tcid-now-abc")
         ns.show_call(call)
-        widget = ns._mounted[-1]
-        self.assertIsInstance(widget, _PlanEntry)
-        self.assertEqual(widget._tool_call_id, "tcid-now-abc")
+        self.assertEqual(ns._fake_entry._tool_call_id, "tcid-now-abc")
 
     def test_show_call_entry_id_is_now_line(self):
-        """Mounted entry has id='now-line'."""
-        from hermes_cli.tui.widgets.plan_panel import _PlanEntry
+        """show_call() queries '#now-line' (the id set by compose)."""
         ns = self._make_now_section()
         call = _make_call("RUNNING", tool_call_id="tcid-x")
         ns.show_call(call)
-        widget = ns._mounted[-1]
-        # id is set via kwargs in constructor — check _node_id or id attribute
-        # _PlanEntry is a Static so id is set by Textual internals from kwargs
-        # We can check via __init__ call args through inspection or Widget._id
-        # The simpler check: confirm it's a _PlanEntry with expected _tool_call_id
-        self.assertIsInstance(widget, _PlanEntry)
+        # query_one must have been called with '#now-line'
+        args, _ = ns.query_one.call_args
+        self.assertEqual(args[0], "#now-line")
 
-    def test_show_call_removes_old_now_line(self):
-        """show_call() calls query_one('#now-line').remove() before mounting."""
+    def test_show_call_updates_existing_entry_not_remove(self):
+        """show_call() calls .update() on existing entry; does NOT call .remove()."""
         from hermes_cli.tui.widgets.plan_panel import _NowSection, _PlanEntry
         ns = _NowSection.__new__(_NowSection)
         ns._base_text = ""
@@ -330,15 +326,18 @@ class TestPlanNowEntryClickable(unittest.TestCase):
         ns._start_monotonic = 0.0
         ns._mounted = []
 
-        mock_old = MagicMock()
-        ns.query_one = MagicMock(return_value=mock_old)
+        mock_entry = MagicMock(spec=_PlanEntry)
+        mock_entry._tool_call_id = None
+        ns.query_one = MagicMock(return_value=mock_entry)
         ns.mount = MagicMock(side_effect=lambda w: ns._mounted.append(w))
         ns._ensure_timer = MagicMock()
 
         call = _make_call("RUNNING", tool_call_id="tcid-replace")
         ns.show_call(call)
 
-        mock_old.remove.assert_called_once()
+        mock_entry.update.assert_called_once()
+        self.assertFalse(hasattr(mock_entry, "remove") and mock_entry.remove.called,
+                         "remove() must not be called — update() path is used")
 
     def test_update_now_line_still_works_after_show_call(self):
         """_update_now_line can still query #now-line (as Static subclass)."""

@@ -166,7 +166,7 @@ class _NowSection(Vertical):
     _base_text: str = ""
 
     def compose(self) -> ComposeResult:
-        yield Static("", id="now-line")
+        yield _PlanEntry("", id="now-line")
 
     def show_call(self, call: "PlannedCall") -> None:
         """Update the Now line and (re)start the elapsed timer."""
@@ -183,16 +183,14 @@ class _NowSection(Vertical):
         except NoMatches:  # il-ex-1-swallow: no existing entry; create a new one
             entry = _PlanEntry(new_text, tool_call_id=call.tool_call_id, id="now-line")
             self.mount(entry)
-        except Exception:  # il-ex-1-exempt: swallow
-            pass
         self._ensure_timer()
 
     def clear(self) -> None:
         """Clear the Now line and stop the timer."""
         self._base_text = ""
         try:
-            self.query_one("#now-line", Static).update("")
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+            self.query_one("#now-line", _PlanEntry).update("")
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
         self._stop_timer()
 
@@ -213,9 +211,6 @@ class _NowSection(Vertical):
 
     def on_unmount(self) -> None:
         self._stop_timer()
-        parent_fn = getattr(super(), "on_unmount", None)
-        if callable(parent_fn):
-            parent_fn()
 
     def _tick(self) -> None:
         if _DETERMINISTIC:
@@ -239,7 +234,7 @@ class _NowSection(Vertical):
             text = self._base_text
         try:
             self.query_one("#now-line", Static).update(text)
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
 
@@ -341,7 +336,7 @@ class _BudgetSection(Horizontal):
         text = f"{cost_str} · {in_k}↑ {out_k}↓"
         try:
             self.query_one("#budget-line", Static).update(text)
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
     def on_click(self) -> None:
@@ -478,7 +473,7 @@ class _PlanPanelHeader(Horizontal):
                            "chip-errors", "chip-cost"):
                 self.query_one(f"#{seg_id}").display = False
             self.query_one("#plan-f9-badge").display = True
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
     def _show_chip(self, chevron: str, running: int, pending: int,
@@ -496,6 +491,8 @@ class _PlanPanelHeader(Horizontal):
                 title_text += "all done"
             else:
                 title_text += "—"
+            if pending > 0:
+                title_text += f"  {pending}⏵"
             self.query_one("#plan-chip-title", Static).update(title_text)
             self.query_one("#plan-chip-title").display = True
 
@@ -505,14 +502,6 @@ class _PlanPanelHeader(Horizontal):
 
             d_seg = self.query_one("#chip-done", _ChipSegment)
             d_seg.display = False
-
-            # pending count only shown when > 0 — reuse chip-done slot is not ideal;
-            # use chip-running slot to display pending remainder
-            # Actually use the title for pending count too (as per spec)
-            if pending > 0:
-                # Append pending count to title
-                title_text += f"  {pending}⏵"
-                self.query_one("#plan-chip-title", Static).update(title_text)
 
             e_seg = self.query_one("#chip-errors", _ChipSegment)
             e_seg.display = errors > 0
@@ -528,7 +517,7 @@ class _PlanPanelHeader(Horizontal):
                 c_seg.update(f"{_format_compact_tokens(tokens_in)}↑ {_format_compact_tokens(tokens_out)}↓")
 
             self.query_one("#plan-f9-badge").display = True
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
     def on_click(self) -> None:
@@ -586,31 +575,30 @@ class PlanPanel(Vertical):
     def on_mount(self) -> None:
         """Register watchers for app-level reactives."""
         app = self.app
-        # Watch planned_calls
         try:
             self.watch(app, "planned_calls", self._on_planned_calls_changed)
-        except Exception:  # il-ex-1-exempt: swallow
-            pass
-        # Watch budget reactives
-        try:
             self.watch(app, "turn_cost_usd", self._on_budget_changed)
             self.watch(app, "turn_tokens_in", self._on_budget_changed)
             self.watch(app, "turn_tokens_out", self._on_budget_changed)
-        except Exception:  # il-ex-1-exempt: swallow
-            pass
-        # Watch collapse reactive
-        try:
             self.watch(app, "plan_panel_collapsed", self._on_collapse_changed)
-        except Exception:  # il-ex-1-exempt: swallow
-            pass
-        # Initial render
-        self._rebuild()
-        # Sync collapsed state immediately to avoid mount flash
-        try:
+            self._rebuild()
             self._on_collapse_changed(getattr(self.app, "plan_panel_collapsed", True))
-        except Exception:  # il-ex-1-exempt: swallow
-            # widget absent during refresh; skip gracefully
-            pass
+        except Exception:
+            _log.exception("PlanPanel.on_mount: watcher registration failed")
+            try:
+                self._show_panel_unavailable()
+            except Exception:
+                _log.exception("_show_panel_unavailable failed")
+
+    def _show_panel_unavailable(self) -> None:
+        """Hide normal panel sections and mount a placeholder on watcher failure."""
+        try:
+            for cls in (_PlanPanelHeader, _NowSection, _NextSection, _BudgetSection):
+                for w in self.query(cls):
+                    w.display = False
+            self.mount(Static("panel unavailable", id="plan-unavailable"))
+        except Exception:
+            _log.exception("_show_panel_unavailable failed")
 
     def on_unmount(self) -> None:
         if self._active_hide_timer is not None:
@@ -619,9 +607,6 @@ class PlanPanel(Vertical):
             except Exception:
                 _log.debug("PlanPanel: active_hide_timer stop on unmount", exc_info=True)
             self._active_hide_timer = None
-        parent_fn = getattr(super(), "on_unmount", None)
-        if callable(parent_fn):
-            parent_fn()
 
     def _on_planned_calls_changed(self, calls: list) -> None:
         self._rebuild()
@@ -705,7 +690,7 @@ class PlanPanel(Vertical):
             try:
                 sec = self.query_one(sec_cls)
                 sec.set_class(not collapsed, "--visible")
-            except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+            except NoMatches:  # il-ex-1-exempt: swallow
                 pass
 
     def _rebuild(self) -> None:
@@ -750,7 +735,7 @@ class PlanPanel(Vertical):
             header.update_header(self._collapsed, running, pending, done, errors, cost_usd,
                                  next_tool_name=next_tool_name,
                                  tokens_in=tokens_in_h, tokens_out=tokens_out_h)
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
     def _rebuild_now(self, calls: list) -> None:
@@ -762,14 +747,14 @@ class PlanPanel(Vertical):
                 now_sec.show_call(running[0])
             else:
                 now_sec.clear()
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
     def _rebuild_next(self, calls: list) -> None:
         try:
             next_sec = self.query_one(_NextSection)
             next_sec.update_calls(calls)
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
 
     def _refresh_budget_visibility(self, has_active: bool, calls: list) -> None:
@@ -786,5 +771,5 @@ class PlanPanel(Vertical):
         )
         try:
             self.query_one(_BudgetSection).set_class(show, "--visible")
-        except (NoMatches, Exception):  # il-ex-1-exempt: swallow
+        except NoMatches:  # il-ex-1-exempt: swallow
             pass
