@@ -5943,6 +5943,7 @@ class TestILSTREAM1:
 
     _ALLOWLIST = frozenset({
         "_commit_with_ring",
+        "commit_paragraph",  # EOPD-1: canonical name; _commit_with_ring is alias
         "_apply_write_to_log",
         "_guard_cumulative_prefix",
         "_reset_log_state",
@@ -6174,10 +6175,11 @@ class TestILSTREAM2:
         """_dup_body_ring.append calls outside _commit_with_ring need il-stream-2-exempt tag."""
         tree, lines, src = self._get_tree_and_lines()
 
-        # Find _commit_with_ring body line range to exclude its own appends
+        # Find commit_paragraph / _commit_with_ring body line range to exclude its own appends
+        # EOPD-1: def renamed to commit_paragraph; _commit_with_ring is now a class-level alias.
         ring_method_ranges: list[tuple[int, int]] = []
         for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef) and node.name == "_commit_with_ring":
+            if isinstance(node, ast.FunctionDef) and node.name in ("commit_paragraph", "_commit_with_ring"):
                 end = getattr(node, "end_lineno", node.lineno)
                 ring_method_ranges.append((node.lineno, end))
 
@@ -6222,11 +6224,12 @@ class TestILSTREAM2:
         )
 
     def _get_chokepoint_ranges(self, tree):
-        """Return line ranges for _commit_with_ring and _apply_write_to_log."""
+        """Return line ranges for commit_paragraph / _commit_with_ring and _apply_write_to_log."""
+        # EOPD-1: canonical def is now commit_paragraph; keep "_commit_with_ring" as harmless no-op.
         ranges: list[tuple[int, int]] = []
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef) and node.name in (
-                "_commit_with_ring", "_apply_write_to_log"
+                "commit_paragraph", "_commit_with_ring", "_apply_write_to_log"
             ):
                 end = getattr(node, "end_lineno", node.lineno)
                 ranges.append((node.lineno, end))
@@ -7827,3 +7830,54 @@ def test_skill_renderer_precedes_fallback_and_agent():
     assert pc.index(SkillRenderer) < pc.index(FallbackRenderer)
     assert st.index(SkillRenderer) < st.index(AgentRenderer)
     assert st.index(SkillRenderer) < st.index(MCPBodyRenderer)
+
+
+# ---------------------------------------------------------------------------
+# EOPD-4: single-chokepoint gate — direct write_inline/write_with_source calls
+# ---------------------------------------------------------------------------
+
+_EOPD_FILES = [
+    _TUI_ROOT / "response_flow.py",
+    _TUI_ROOT / "widgets" / "renderers.py",
+    _TUI_ROOT / "widgets" / "prose.py",
+]
+
+_EOPD_CHOKEPOINT_ALLOWLIST: frozenset[tuple[str, str]] = frozenset({
+    ("hermes_cli/tui/response_flow.py", "write_inline"),          # _DimRichLogProxy
+    ("hermes_cli/tui/response_flow.py", "_commit_to_log_inline"), # lambda callback
+    ("hermes_cli/tui/response_flow.py", "_apply_write_to_log"),   # rewrite helper
+    ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),        # renderers reflow
+    ("hermes_cli/tui/widgets/prose.py", "write_inline"),          # InlineProseLog's own write
+    ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),            # prose reflow
+    ("hermes_cli/tui/widgets/prose.py", "_replay_inline_op"),     # replay delegate
+})
+
+
+def test_eopd_single_chokepoint() -> None:
+    """EOPD-4: no function outside commit_paragraph may call write_inline/write_with_source directly."""
+    violations: list[str] = []
+    for path in _EOPD_FILES:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            try:
+                rel = str(path.relative_to(_REPO_ROOT))
+            except ValueError:
+                rel = str(path)  # path outside repo (e.g. test synthetic files)
+            if fn.name == "commit_paragraph":
+                continue
+            if (rel, fn.name) in _EOPD_CHOKEPOINT_ALLOWLIST:
+                continue
+            for node in ast.walk(fn):
+                if not isinstance(node, ast.Call):
+                    continue
+                f = node.func
+                if not isinstance(f, ast.Attribute):
+                    continue
+                if f.attr in ("write_inline", "write_with_source"):
+                    violations.append(f"{rel}:{node.lineno} in {fn.name}()")
+    assert not violations, (
+        "EOPD-4: direct write_inline/write_with_source outside "
+        "commit_paragraph:\n" + "\n".join(violations)
+    )

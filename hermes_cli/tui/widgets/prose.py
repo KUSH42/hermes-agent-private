@@ -17,6 +17,7 @@ from rich.style import Style
 from rich.text import Text
 from textual import events, work
 from textual.app import ComposeResult
+from textual.geometry import Size
 from textual.selection import Selection
 from textual.strip import Strip
 from textual.widget import Widget
@@ -26,11 +27,6 @@ from .renderers import CopyableRichLog, _WriteOp, _apply_span_style
 from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 from hermes_cli.tui.widgets._grapheme import suffix_grapheme_count as _suffix_grapheme_count
 
-# MSG-DEDUP Sub-fix C: max graphemes in the suffix delta for a prefix-extension rewrite.
-# Rationale: real-world trailing additions are 1–3 graphemes (space + emoji + optional
-# modifier). 6 allows space + ZWJ family (3 graphemes) + VS-16 + skin-tone with headroom,
-# while excluding genuine continuation text (>6 graphemes of regular prose).
-_PREFIX_EXTEND_MAX_GRAPHEMES: int = 6
 
 if TYPE_CHECKING:
     pass
@@ -126,13 +122,14 @@ class InlineProseLog(CopyableRichLog):
             return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         # MSG-DEDUP-H1 Sub-fix C: prefix-extension dedup (producer trailing-glyph re-emit).
-        # If the immediately preceding *inline* line is a strict prefix of the new plain
-        # and the suffix delta is small (≤ _PREFIX_EXTEND_MAX_GRAPHEMES graphemes), treat
-        # the new emission as a rewrite of that prior row, not a new row.
+        # If the immediately preceding *inline* line is a strict prefix of the new plain,
+        # treat the new emission as a rewrite of that prior row, not a new row.
         # Guard: skip for any line containing an ImageSpan on either side — image identity
         # (span_index, image key) must be preserved and cannot be inferred from plain text alone.
         # Note: `ImageSpan` is already imported at the top of write_inline (line 94); no
         # re-import is needed here.
+        # EOPD-3: cap removed; ratchet in commit_paragraph handles prose-kind; this branch
+        # covers inline-kind continuations regardless of suffix length.
         if (
             plain
             and not self._replaying
@@ -146,7 +143,6 @@ class InlineProseLog(CopyableRichLog):
                 prev_plain
                 and plain.startswith(prev_plain)
                 and plain != prev_plain
-                and _suffix_grapheme_count(plain[len(prev_plain):]) <= _PREFIX_EXTEND_MAX_GRAPHEMES
             ):
                 # Skip — caller re-emits on next tick. No mutation (STR6-2 atomicity).
                 return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
@@ -334,6 +330,9 @@ class InlineProseLog(CopyableRichLog):
                     self._prerender_line_images(idx, iline)
             # Rebuild prefix-sum after non-incremental mutations to _logical_visual_rows.
             self._rebuild_visual_row_offsets()
+            # EOPD-5: sync virtual_size so scrollbar reflects post-resize row count.
+            new_height = self._visual_row_offsets[-1] if self._visual_row_offsets else 0
+            self.virtual_size = Size(self.virtual_size.width, new_height)
         self.refresh()
 
     def on_unmount(self) -> None:

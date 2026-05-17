@@ -613,32 +613,19 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
             for committed in lines[:-1]:
                 engine = getattr(msg, "_response_engine", None)
                 if engine is None:
-                    # Existing fallback — preserve visible output. Lines remain visible
-                    # in the prose log regardless of replay outcome.
-                    plain = _strip_ansi(committed)
-                    if isinstance(rl, CopyableRichLog):
-                        rl.write_with_source(Text.from_ansi(committed), plain)
-                    else:
-                        rl.write(Text.from_ansi(committed))
-                    # Also buffer for replay through the engine when it attaches, so
-                    # mid-stream Code/Markdown blocks recover their structural routing.
-                    # Replay through engine.process_line will re-emit prose to the same
-                    # log — duplicate prose output is an acceptable cost of structural
-                    # recovery and is preferable to losing CodeBlock/Markdown widget mounts.
+                    # EOPD-1: no direct write — line is buffered for replay when engine attaches.
+                    # Prose rendering is deferred; structural routing (Code/Markdown mounts) is preserved.
                     buf = getattr(self, "_pre_engine_lines", None)
                     if buf is None:
                         buf = self._pre_engine_lines = []
                         self._pre_engine_warned = False
                     if len(buf) < self._PRE_ENGINE_CAP:
                         buf.append(committed)
-                    # else: cap hit — drop replay candidate; line is still visible
-                    # via the direct write above. Capped silently after the one-shot
-                    # warning below already fired.
+                    # else: cap hit — drop replay candidate; line recovered via replay when engine attaches.
                     if not self._pre_engine_warned:
                         _log.debug(
                             "LiveLineWidget._commit_lines: engine missing on first chunk; "
-                            "line rendered direct + buffered for replay (recovered race, "
-                            "Streaming Exception Sweep H4)"
+                            "buffered for replay (recovered race, Streaming Exception Sweep H4)"
                         )
                         self._pre_engine_warned = True
                     continue

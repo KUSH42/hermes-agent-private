@@ -265,8 +265,34 @@ _SECTION_TITLE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 \-—:'\"().]{3,}$")
 _STRAY_ROLE_GLYPH_RE = re.compile(rf"^({_EMOJI_BASE})\s(?=[A-Z0-9])")
 
 # CSDP-2: bounded ring for cross-section dup detection
-_DUP_BODY_RING_SIZE = 8
-_DUP_BODY_MIN_LEN = 40
+_DUP_BODY_RING_SIZE = 8  # EOPD-2: dead after _COMMIT_RING_SIZE introduced; delete in follow-up cleanup
+_DUP_BODY_MIN_LEN = 40  # SCP-2 path only after EOPD-2; commit_paragraph uses _is_dedup_candidate instead
+_COMMIT_RING_SIZE = 64  # EOPD-2: widened ring for commit_paragraph
+_SHORT_LINE_DUP_ALLOWLIST: "frozenset[str]" = frozenset({
+    "---",  # also caught by _SECTION_RULE_RE below; kept as explicit fast-path
+    "----", "—", "──", "‧", "›", "•", "⋯",
+})
+_EMOJI_SHORTCODE_RE = re.compile(r"^:[a-z0-9_+\-]+:$")
+
+
+def _is_dedup_candidate(plain: str) -> bool:
+    """EOPD-2: return True if `plain` is substantial enough to participate in ring dedup.
+
+    Excludes separators, pure punctuation, and emoji shortcodes so short structural
+    lines do not bloat or mis-hit the ring.
+    """
+    stripped = plain.strip()
+    if not stripped:
+        return False
+    if stripped in _SHORT_LINE_DUP_ALLOWLIST:
+        return False
+    if _SECTION_RULE_RE.match(stripped):
+        return False
+    if all(not ch.isalnum() for ch in stripped):
+        return False
+    if _EMOJI_SHORTCODE_RE.match(stripped):
+        return False
+    return True
 
 
 def _strip_stray_role_glyph_prefix(plain: str, rich_text: "Text") -> "tuple[str, Text]":
@@ -835,7 +861,7 @@ class ResponseFlowEngine:
         self._guard_last_plain: Optional[str] = None  # None = not yet armed this turn
         self._guard_tracking: bool = False               # True once a prefix extension observed
         # CSDP-2: bounded ring for cross-section exact-match dedup (tracking-False re-emissions)
-        self._dup_body_ring: deque[str] = deque(maxlen=_DUP_BODY_RING_SIZE)
+        self._dup_body_ring: deque[str] = deque(maxlen=_COMMIT_RING_SIZE)
         # SECT-2: trailing blank after section rule
         self._section_rule_pending_blank: bool = False
         self._injecting_section_blank: bool = False  # re-entry guard for injected blank
@@ -906,7 +932,7 @@ class ResponseFlowEngine:
                     len(self._log_texts),
                 )
 
-    def _commit_with_ring(
+    def commit_paragraph(
         self,
         rich_text: "Text",
         plain: str,
@@ -914,7 +940,9 @@ class ResponseFlowEngine:
         kind: str,
         write_fn: "Callable[[Text, str], bool | None] | None" = None,
     ) -> bool:
-        """STR5-2: single owner for ring populate + check. Every commit site routes here.
+        """EOPD-1: canonical chokepoint for every prose/inline commit.
+
+        STR5-2: single owner for ring populate + check. Every commit site routes here.
 
         Return False if the ring rejects the line as a dup, or if write_fn signals dup.
         Return True on successful commit.
@@ -923,7 +951,30 @@ class ResponseFlowEngine:
         write_fn to abort counter advancement (used by write_inline dup guard).
         """
         _norm = _normalise_trailing_emoji(plain) if plain else plain
-        if kind == "prose" and len(plain) >= _DUP_BODY_MIN_LEN and _norm in self._dup_body_ring:
+        # EOPD-3: prefix-extension ratchet. If `plain` extends the most-recently committed
+        # prose line, rewrite that entry in place rather than appending a duplicate.
+        if kind == "prose" and self._log_plains:
+            from hermes_cli.tui.inline_prose import ImageSpan  # noqa: PLC0415  # lazy: inline_prose doesn't import response_flow; no circular risk; cached after first call
+            prev_plain = self._log_plains[-1]
+            prev_has_image = any(
+                isinstance(s, ImageSpan)
+                for s in getattr(self._log_texts[-1], "_spans", [])
+                # Note: Text._spans stores actual span objects (including ImageSpan) embedded by write_inline.
+                # This mirrors the existing pattern at response_flow.py:1073-1074.
+            )
+            if (
+                prev_plain
+                and self._last_prose_idx is not None  # None until first prose commit; avoids TypeError
+                and self._last_prose_idx == len(self._log_plains) - 1  # tail IS last prose
+                and _is_dedup_candidate(prev_plain)
+                and not prev_has_image  # STR2-2: never rewrite ImageSpan entries
+                and plain != prev_plain
+                and plain.startswith(prev_plain)
+            ):
+                self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                self._last_prose_idx = len(self._log_plains) - 1  # invariant: equals guard value; explicit contract doc
+                return True
+        if kind == "prose" and _is_dedup_candidate(plain) and _norm in self._dup_body_ring:
             return False
         if write_fn is not None:
             result = write_fn(rich_text, plain)
@@ -937,9 +988,13 @@ class ResponseFlowEngine:
         if plain.strip():
             if kind == "prose":
                 self._last_prose_idx = self._logical_index - 1
-            if kind == "prose" and len(plain) >= _DUP_BODY_MIN_LEN:
+            if kind == "prose" and _is_dedup_candidate(plain):
                 self._dup_body_ring.append(_norm)
         return True
+
+    # EOPD-1: backwards-compat alias; keeps existing call sites in _do_commit, tests, etc.
+    # Must NOT be decorated (decorator changes identity; ILSTREAM-1 gate checks by name).
+    _commit_with_ring = commit_paragraph
 
     def _reset_log_state(self) -> None:
         """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
@@ -1111,7 +1166,7 @@ class ResponseFlowEngine:
             # future re-emissions of the OLD plain that no longer exists in the log.
             old_plain = self._log_plains[logical_index]
             new_plain = new_text.plain
-            if len(old_plain) >= _DUP_BODY_MIN_LEN:
+            if _is_dedup_candidate(old_plain):
                 old_norm = _normalise_trailing_emoji(old_plain)
                 try:
                     self._dup_body_ring.remove(old_norm)  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
@@ -1120,7 +1175,7 @@ class ResponseFlowEngine:
                     pass  # il-ex-1-exempt: deque.remove on absent member is the rotation case
             self._log_texts[logical_index] = new_text
             self._log_plains[logical_index] = new_plain
-            if len(new_plain) >= _DUP_BODY_MIN_LEN:
+            if _is_dedup_candidate(new_plain):
                 # il-stream-2-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
                 self._dup_body_ring.append(_normalise_trailing_emoji(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
             # STR5-6: if user has scrolled up, emit as new line instead of rewriting in place

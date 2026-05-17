@@ -70,7 +70,6 @@ class TestSubfixCBasic:
 
     def test_trailing_emoji_dedup_paint_plan_replaced(self):
         """After Sub-fix C fires, the paint plan at slot 0 reflects the new line."""
-        from hermes_cli.tui.widgets.prose import _PREFIX_EXTEND_MAX_GRAPHEMES  # noqa: F401
         log = _make_inline_log()
         log.write_inline(_make_line("1. Hantavirus on a Cruise Ship"))
         first_plan = log._inline_paint.get(0)
@@ -106,12 +105,12 @@ class TestSubfixCBasic:
 
 
 class TestSubfixCBoundaries:
-    def test_continuation_paragraph_not_collapsed(self):
-        """Long suffix (>6 graphemes of regular prose) → two distinct rows."""
+    def test_continuation_paragraph_collapsed(self):
+        """EOPD-3: cap removed — any startswith extension collapses to rewrite (1 row)."""
         log = _make_inline_log()
         log.write_inline(_make_line("foo"))
         log.write_inline(_make_line("foo bar baz qux quux corge grault"))
-        assert len(log._inline_lines) == 2
+        assert len(log._inline_lines) == 1
 
     def test_leading_emoji_change_not_collapsed(self):
         """New line prepends emoji — not a startswith match — both rows kept."""
