@@ -238,6 +238,71 @@ class _ToolCallRecord:
     children: list = _field(default_factory=list)
 
 
+def _build_subagent_v4_summary(
+    kwargs: dict,
+    *,
+    duration_key: str,            # "duration" for tool_complete; "duration_seconds" for complete
+    is_error_from_status: bool,   # True for SANR-5 (derive is_error from status string)
+) -> "Any":
+    """Spec C helper — build a minimal ResultSummaryV4 from event kwargs.
+
+    Uses the real ResultSummaryV4 dataclass (`tool_result_parse.py:89`) so the
+    full downstream code path (ToolPanel.set_result_summary,
+    ChildPanel._notify_child_complete, error glyph rendering) works without
+    AttributeErrors on missing fields.
+
+    Two call sites differ on kwarg names: `subagent.tool_complete` forwards
+    the child's `tool.completed` kwargs (`duration` seconds; `is_error`,
+    `error_kind`), while `subagent.complete` uses `duration_seconds` and
+    `status` (`delegate_tool.py:1760`).
+
+    The `dur_ms` field is computed for ChildPanel._notify_child_complete
+    (which takes it as a positional int arg via `getattr(...)`-style read);
+    it is NOT a ResultSummaryV4 field. We expose it as a sidecar attribute
+    on a SimpleNamespace wrapper so callers that need both can read both.
+    """
+    from hermes_cli.tui.tool_result_parse import ResultSummaryV4
+    raw_dur = kwargs.get(duration_key) or 0.0
+    try:
+        dur_ms = int(float(raw_dur) * 1000)
+    except (TypeError, ValueError):  # il-ex-1-exempt: malformed duration → 0 ms fallback is correct
+        dur_ms = 0
+    if is_error_from_status:
+        status = kwargs.get("status")
+        is_error = status in ("failed", "error", "timeout")
+        error_kind = status if is_error else None
+    else:
+        is_error = bool(kwargs.get("is_error", False))
+        error_kind = kwargs.get("error_kind")
+    rs = ResultSummaryV4(
+        primary=None,
+        exit_code=None,
+        chips=(),
+        stderr_tail="",
+        actions=(),
+        artifacts=(),
+        is_error=is_error,
+        error_kind=error_kind,
+    )
+    # dur_ms is read by ChildPanel.set_result_summary via getattr(summary,
+    # ..., None); attach as a sidecar attribute. The dataclass is frozen+
+    # slotted so we cannot setattr on it — return a wrapper that delegates
+    # attribute access to the real summary plus exposes dur_ms.
+    return _SubAgentSummaryWrapper(rs, dur_ms)
+
+
+class _SubAgentSummaryWrapper:
+    """Wrap a frozen ResultSummaryV4 + dur_ms sidecar so getattr finds both."""
+    __slots__ = ("_rs", "dur_ms")
+
+    def __init__(self, rs: "Any", dur_ms: int) -> None:
+        self._rs = rs
+        self.dur_ms = dur_ms
+
+    def __getattr__(self, name: str) -> "Any":
+        return getattr(self._rs, name)
+
+
 class ToolRenderingService(AppService):
     """Tool block mounting, streaming, reasoning, plan-call tracking."""
 
@@ -359,14 +424,211 @@ class ToolRenderingService(AppService):
     ) -> None:
         """Entry point for subagent.* events relayed from delegate_tool.
 
-        Spec B stub — logs and returns. Spec C dispatches to nested rendering.
-        Must wrap dispatch body in try/except + ``logger.exception`` once Spec C
-        fills it in (per CLAUDE.md fail-loud rule).
+        Dispatches to per-event handlers (Spec C SANR-1..5). Each handler
+        is wrapped in try/except + ``logger.exception`` per CLAUDE.md
+        fail-loud rule; one event handler failing must not crash the
+        event-loop tick or block subsequent events.
         """
-        logger.debug(
-            "subagent event (stub): %s tool=%s subagent_id=%s",
-            event_type, tool_name, kwargs.get("subagent_id"),
+        try:
+            if event_type == "subagent.start":
+                self._on_subagent_start(kwargs)
+                return
+            if event_type == "subagent.tool":
+                self._on_subagent_tool(tool_name, preview, args, kwargs)
+                return
+            if event_type == "subagent.tool_complete":
+                self._on_subagent_tool_complete(kwargs)
+                return
+            if event_type == "subagent.reasoning_open":
+                self._on_subagent_reasoning_open(kwargs)
+                return
+            if event_type == "subagent.reasoning_delta":
+                self._on_subagent_reasoning_delta(kwargs, preview)
+                return
+            if event_type == "subagent.reasoning_close":
+                self._on_subagent_reasoning_close(kwargs)
+                return
+            if event_type == "subagent.complete":
+                self._on_subagent_complete(kwargs)
+                return
+            # subagent.thinking, subagent.progress, subagent_progress,
+            # subagent.spawn_requested — not rendered by Spec C; legacy
+            # consumers (gateway) handle them. Silent drop.
+        except Exception:
+            logger.exception("subagent event %s handler failed", event_type)
+
+    # ------------------------------------------------------------------
+    # Spec C SANR-1..5 helpers
+    # ------------------------------------------------------------------
+
+    def _lookup_ready_panel(self, kwargs: dict) -> "Any | None":
+        """Return the SubAgentPanel for this subagent_id only if it is fully
+        mounted and its body container is ready to accept children. Returns
+        None otherwise (race-guard: drop the event).
+
+        Single sanctioned access point from event-handler bodies — never
+        call ``self._subagent_panels.get(...)`` inline from handlers.
+        SANR-1's ``_on_subagent_start`` is the sole exception (it owns
+        the index entry and does not look up).
+        """
+        panel = self._subagent_panels.get(kwargs.get("subagent_id"))
+        if panel is None:
+            return None
+        if not panel.is_mounted:
+            return None
+        if getattr(panel, "_body", None) is None:
+            return None
+        return panel
+
+    def _close_open_reasoning_region(self, panel: "Any") -> None:
+        """Defensively finalise a reasoning region before mounting a sibling.
+
+        Called from non-reasoning handlers (tool, tool_complete, complete)
+        so a finalize side-effect (advisory only — see SANR-3) always runs
+        before any new body content lands below it.
+        """
+        region = getattr(panel, "_reasoning_region", None)
+        if region is not None and not region._finalized:
+            region.finalize()
+
+    def _on_subagent_start(self, kwargs: dict) -> None:
+        from hermes_cli.tui.sub_agent_panel import SubAgentPanel
+        parent_tool_call_id = kwargs.get("tool_call_id")
+        subagent_id = kwargs.get("subagent_id")
+        if not parent_tool_call_id or not subagent_id:
+            return  # No identity → cannot route subsequent events.
+
+        block = self.app._active_streaming_blocks.get(parent_tool_call_id)
+        if block is None:
+            # Fallback: mount free-standing under current_message's response
+            # block. MessagePanel composes _response_rule + _response_block
+            # (message_panel.py:325-327); _response_block hosts nested panels.
+            msg = self.current_message_panel()
+            if msg is None:
+                return
+            host = getattr(msg, "_response_block", None) or msg
+        else:
+            panel = getattr(block, "_tool_panel", None)
+            body_pane = getattr(panel, "_body_pane", None) if panel is not None else None
+            host = body_pane if body_pane is not None else self.current_message_panel()
+            if host is None:
+                return
+
+        sap = SubAgentPanel(depth=int(kwargs.get("depth", 0) or 0))
+        host.mount(sap)
+        self._subagent_panels[subagent_id] = sap
+
+    def _on_subagent_tool(self, tool_name: "str | None", preview: "str | None",
+                          args: "dict | None", kwargs: dict) -> None:
+        panel = self._lookup_ready_panel(kwargs)
+        if panel is None:
+            return
+        child_tool_call_id = kwargs.get("tool_call_id")
+        if not child_tool_call_id:
+            return
+
+        self._close_open_reasoning_region(panel)
+
+        from hermes_cli.tui.tool_blocks._streaming import StreamingToolBlock
+        from hermes_cli.tui.tool_panel._child import ChildPanel
+
+        # Depth: kwargs["depth"] carries the SubAgentPanel's depth (from
+        # delegate_tool _identity_kwargs). ChildPanel sits one level below.
+        child_depth = min(int(kwargs.get("depth", 0) or 0) + 1, 3)
+        block = StreamingToolBlock(
+            label=tool_name or "tool",
+            tool_name=tool_name,
+            tool_input=args if isinstance(args, dict) else None,
+            tool_call_id=child_tool_call_id,
         )
+        child = ChildPanel(
+            block,
+            tool_name=tool_name or "",
+            depth=child_depth,
+            parent_subagent=panel,
+        )
+        panel.add_child_panel(child)  # handles gutter glyphs ├─ / └─
+        self._nested_child_panels_by_tool_call_id[child_tool_call_id] = child
+
+    def _on_subagent_tool_complete(self, kwargs: dict) -> None:
+        panel = self._lookup_ready_panel(kwargs)
+        if panel is None:
+            return
+        child_tool_call_id = kwargs.get("tool_call_id")
+        if not child_tool_call_id:
+            return
+        self._close_open_reasoning_region(panel)
+        child = self._nested_child_panels_by_tool_call_id.pop(child_tool_call_id, None)
+        if child is None:
+            return
+        summary = _build_subagent_v4_summary(
+            kwargs, duration_key="duration", is_error_from_status=False,
+        )
+        # set_result_summary_v4 dispatches to ChildPanel.set_result_summary
+        # which itself calls _parent_subagent._notify_child_complete
+        # (_child.py:107-112). Do NOT call _notify_child_complete here —
+        # would double-count.
+        child.set_result_summary_v4(summary)
+
+    def _on_subagent_reasoning_open(self, kwargs: dict) -> None:
+        panel = self._lookup_ready_panel(kwargs)
+        if panel is None:
+            return
+        region = getattr(panel, "_reasoning_region", None)
+        if region is not None and region.is_mounted:
+            return  # already open; idempotent
+        from hermes_cli.tui.sub_agent_reasoning import SubAgentReasoningRegion
+        region = SubAgentReasoningRegion()
+        panel._reasoning_region = region
+        # Mount at the top of the body so reasoning visually precedes nested calls.
+        first = panel._body.children[0] if panel._body.children else None
+        if first is not None:
+            panel._body.mount(region, before=first)
+        else:
+            panel._body.mount(region)
+
+    def _on_subagent_reasoning_delta(self, kwargs: dict, preview: "str | None") -> None:
+        panel = self._lookup_ready_panel(kwargs)
+        if panel is None:
+            return
+        region = getattr(panel, "_reasoning_region", None)
+        if region is None:
+            return  # delta without prior open — drop
+        region.append(preview or "")
+
+    def _on_subagent_reasoning_close(self, kwargs: dict) -> None:
+        panel = self._lookup_ready_panel(kwargs)
+        if panel is None:
+            return
+        region = getattr(panel, "_reasoning_region", None)
+        if region is None:
+            return
+        region.finalize()
+        # Region stays mounted — close marks end-of-span, not removal.
+
+    def _on_subagent_complete(self, kwargs: dict) -> None:
+        panel = self._lookup_ready_panel(kwargs)
+        if panel is None:
+            # Still clear the index even if panel went away
+            self._subagent_panels.pop(kwargs.get("subagent_id"), None)
+            return
+
+        self._close_open_reasoning_region(panel)
+
+        # SANR-4: mount response region for successful completions only.
+        summary_text = kwargs.get("summary") or ""
+        status = kwargs.get("status")
+        if summary_text and status == "completed":
+            from hermes_cli.tui.sub_agent_reasoning import SubAgentResponseRegion
+            panel._body.mount(SubAgentResponseRegion(summary_text))
+
+        # SANR-5: finalise the panel. set_result_summary_v4 flips
+        # subtree_done = True (sub_agent_panel.py:287).
+        rs = _build_subagent_v4_summary(
+            kwargs, duration_key="duration_seconds", is_error_from_status=True,
+        )
+        panel.set_result_summary_v4(rs)
+        self._subagent_panels.pop(kwargs.get("subagent_id"), None)
 
     # ------------------------------------------------------------------
     # ToolBlock mounting

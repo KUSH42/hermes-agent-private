@@ -223,6 +223,8 @@ x-hermes:
     rule-settled-color: '#4a7aaa'
     rule-streaming-color: '#5f87d7'
     sub-agent-border: '#666666'
+    sub-agent-reasoning-text-color: '#888888'
+    sub-agent-response-text-color: '#d8d8d8'
     error-critical: '#ef4444'
     tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'

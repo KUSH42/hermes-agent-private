@@ -1158,6 +1158,17 @@ SubAgentBody.-accessible {
     padding-left: 2;
 }
 
+/* Spec C SANR-3/4: SubAgentPanel body content surfaces (concept v3.8). */
+SubAgentReasoningRegion { height: auto; }
+SubAgentReasoningRegion .--reasoning-text {
+    color: $sub-agent-reasoning-text-color;
+    text-style: italic;
+}
+SubAgentResponseRegion { height: auto; }
+SubAgentResponseRegion .--response-text {
+    color: $sub-agent-response-text-color;
+}
+
 /* Badges hidden until first child */
 SubAgentHeader .--badges { display: none; }
 SubAgentPanel.--has-children SubAgentHeader .--badges { display: block; }

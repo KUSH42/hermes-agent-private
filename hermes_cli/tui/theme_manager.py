@@ -430,6 +430,9 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     # SubAgentBody left border — distinct from pane-border (#333333); brighter
     # so sub-agent nesting is visible against dark bg.
     "sub-agent-border":          "#666666",
+    # Spec C SANR-3/4: SubAgentPanel body content surfaces (concept v3.8).
+    "sub-agent-reasoning-text-color": VarSpec(default="#888888", optional_in_skin=True, description="SubAgent body reasoning row text colour (italic dim).", category="status"),
+    "sub-agent-response-text-color":  VarSpec(default="#d8d8d8", optional_in_skin=True, description="SubAgent body response row text colour.", category="status"),
     # SKN2-2: FPS HUD foreground colors (from hermes.tcss ~L158-160)
     "fps-hud-fg":     VarSpec(default="#d8d8d8", optional_in_skin=True, description="FPS HUD primary foreground color", category="hud"),
     "fps-hud-fg-dim": VarSpec(default="#888888", optional_in_skin=True, description="FPS HUD dim foreground color", category="hud"),
