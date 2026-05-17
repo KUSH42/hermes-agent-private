@@ -356,8 +356,9 @@ def test_a7_badge_absent_below_crit():
 
 def test_a7_config_override_warn():
     svc, app = _make_watchers_for_compact()
-    app.config = {"display": {"compact_warn_threshold": 0.70}}
-    _warn = float(app.config.get("display", {}).get("compact_warn_threshold", 0.85))
+    app.cli = type("_CLI", (), {"_cfg": {"display": {"compact_warn_threshold": 0.70}}})()
+    _cfg = getattr(app.cli, "_cfg", None) or {}
+    _warn = float(_cfg.get("display", {}).get("compact_warn_threshold", 0.85))
     val = 0.72
     if val >= _warn and not svc._compact_warn_flashed:
         svc._compact_warn_flashed = True

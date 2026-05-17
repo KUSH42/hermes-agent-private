@@ -217,10 +217,8 @@ class IOService(AppService):
                     dropped = app._output_queue.get_nowait()
                     app._output_queue.put_nowait(None)
                     # SVC4-4: count this drop — same accounting as normal-full path.
-                    try:
-                        app._queue_probe.record_drop()
-                    except AttributeError:  # il-ex-1-swallow: queue probe optional
-                        pass
+                    from hermes_cli.tui.perf import _queue_probe
+                    _queue_probe.record_drop()
                     app._io_dropped_chunks_this_turn += 1
                     _log.warning(
                         "IOService._send_flush: dropped 1 chunk (size=%d) to make room for sentinel",

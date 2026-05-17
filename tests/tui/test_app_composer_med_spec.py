@@ -61,18 +61,7 @@ class TestALow1AppHooksServiceRetired:
             from hermes_cli.tui.services import AppHooksService  # type: ignore[attr-defined]  # noqa: F401
 
 
-class TestALow2WorkspaceServiceForwarder:
-    def test_workspace_service_status_docstring(self) -> None:
-        """A-LOW-2: WorkspaceService docstring leads with forwarder status."""
-        from hermes_cli.tui.services.workspace import WorkspaceService
-
-        doc = WorkspaceService.__doc__ or ""
-        assert "Forwarder only" in doc, (
-            'WorkspaceService.__doc__ does not contain "Forwarder only"'
-        )
-        assert "HermesApp" in doc, (
-            'WorkspaceService.__doc__ does not mention "HermesApp" (state lives there)'
-        )
+# A-LOW-2 / TDB-A A-4: WorkspaceService deleted entirely; see test_tdb_a_fixes.py.
 
 
 class TestALow3CopyFailureWarning:

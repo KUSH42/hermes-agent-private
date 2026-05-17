@@ -351,12 +351,11 @@ class WatchersService(AppService):
             self.app.query_one("#input-rule", TitledRule).progress = value
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
-        _warn = float(
-            getattr(self.app, "config", {}).get("display", {}).get("compact_warn_threshold", 0.85)
-        )
-        _crit = float(
-            getattr(self.app, "config", {}).get("display", {}).get("compact_badge_threshold", 0.95)
-        )
+        _cli = getattr(self.app, "cli", None)
+        _cfg = getattr(_cli, "_cfg", None) or {}
+        _display = _cfg.get("display", {}) if isinstance(_cfg, dict) else {}
+        _warn = float(_display.get("compact_warn_threshold", 0.85))
+        _crit = float(_display.get("compact_badge_threshold", 0.95))
         if value >= _warn and not self._compact_warn_flashed:
             self._compact_warn_flashed = True
             try:

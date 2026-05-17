@@ -72,7 +72,6 @@ TEARDOWN_ORDER: tuple[str, ...] = (
     "_svc_lifecycle",
     "_svc_bash",
     "_svc_keys",
-    "_svc_workspace",
     "feedback",   # LAST — others may flash during shutdown
 )
 

@@ -662,9 +662,6 @@ class HermesApp(App):
         self.register_service("_svc_motion",     MotionService(self))
         self.motion        = self._svc_motion
         self.register_service("_svc_clipboard",  TextualClipboardService(self))
-        # A-5: WorkspaceService skeleton — delegates to app-level methods for now
-        from hermes_cli.tui.services.workspace import WorkspaceService
-        self.register_service("_svc_workspace",  WorkspaceService(self))
 
         # MOD-R1: modal focus-arbiter stack — must be initialised in __init__,
         # never as a class attribute (class-level list would be shared across instances).
@@ -1137,7 +1134,7 @@ class HermesApp(App):
             self.compact = True
         # R2 pane layout — recalculate mode on every resize
         if getattr(self, "_pane_manager", None) and self._pane_manager.enabled:
-            changed = self._pane_manager.on_resize(w, h)
+            changed = self._pane_manager.update_for_size(w, h)
             if changed:
                 self._pane_manager._apply_layout(self)
 

@@ -31,9 +31,6 @@ class BrowseService(AppService):
         # Service-owned browse state
         self._browse_anchors: list[BrowseAnchor] = []
         self._browse_cursor: int = 0
-        # Backward-compat for older tests/callers. Keep the class-level symbol
-        # absent, but provide an instance alias that delegates to the new path.
-        self.mount_minimap_default = self._mount_minimap_default_compat
 
     @property
     def browse_anchors(self) -> "list[BrowseAnchor]":
