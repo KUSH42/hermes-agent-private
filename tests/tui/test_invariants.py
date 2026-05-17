@@ -7585,3 +7585,178 @@ def test_bindings_resolve() -> None:
         "  Tag with # il-binding-exempt: <reason> to suppress a specific entry.\n\n"
         + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-H GATE — IL-8 justification specificity
+# ---------------------------------------------------------------------------
+# Per-file baseline: maximum allowed terse-justification violations (< 6 words
+# of explanation after the vocab token).  New files not listed here must have 0
+# violations.  Reduce a file's count as comments are improved over time.
+# ---------------------------------------------------------------------------
+
+_IL8_SPECIFICITY_VOCAB_RE = re.compile(
+    r"\b(expected|safe|best-effort|best effort|decorative|non-critical|optional|"
+    r"correct|contract|silently|suppressed|fall back|fallback|skip|unavailable|"
+    r"not yet mounted|pre-mount|mounted|failure|partially|surfaced|attached|detached|"
+    r"absent|malformed|idempotent|removed|swallow|not valid|lang stays|use default|"
+    r"focus_probe|persistence|transient_dom|replay_race|intentional_fire_and_forget)\b",
+    re.IGNORECASE,
+)
+
+_IL8_SPECIFICITY_BASELINE: dict[str, int] = {
+    "hermes_cli/tui/_osc_writer.py": 1,
+    "hermes_cli/tui/_timer_handle.py": 2,
+    "hermes_cli/tui/_tte_cache.py": 4,
+    "hermes_cli/tui/app.py": 33,
+    "hermes_cli/tui/app_utils.py": 1,
+    "hermes_cli/tui/body_renderers/__init__.py": 1,
+    "hermes_cli/tui/body_renderers/browser_navigate.py": 1,
+    "hermes_cli/tui/body_renderers/browser_snapshot.py": 1,
+    "hermes_cli/tui/body_renderers/fallback.py": 1,
+    "hermes_cli/tui/body_renderers/log.py": 2,
+    "hermes_cli/tui/body_renderers/streaming.py": 2,
+    "hermes_cli/tui/build_skin_vars.py": 5,
+    "hermes_cli/tui/character_pacer.py": 2,
+    "hermes_cli/tui/color_utils.py": 1,
+    "hermes_cli/tui/completion_list.py": 1,
+    "hermes_cli/tui/content_classifier.py": 1,
+    "hermes_cli/tui/context_menu.py": 5,
+    "hermes_cli/tui/drawbraille_overlay.py": 10,
+    "hermes_cli/tui/emoji_registry.py": 1,
+    "hermes_cli/tui/headless_session.py": 1,
+    "hermes_cli/tui/input/_autocomplete.py": 2,
+    "hermes_cli/tui/input/_history.py": 16,
+    "hermes_cli/tui/input/_path_completion.py": 3,
+    "hermes_cli/tui/input/widget.py": 10,
+    "hermes_cli/tui/io_boundary.py": 10,
+    "hermes_cli/tui/kitty_graphics.py": 2,
+    "hermes_cli/tui/managed_timer_mixin.py": 1,
+    "hermes_cli/tui/media_player.py": 5,
+    "hermes_cli/tui/overlays/_legacy.py": 2,
+    "hermes_cli/tui/overlays/_modal_mixin.py": 1,
+    "hermes_cli/tui/overlays/config.py": 8,
+    "hermes_cli/tui/overlays/interrupt.py": 10,
+    "hermes_cli/tui/overlays/reference.py": 5,
+    "hermes_cli/tui/overlays/skill_picker.py": 1,
+    "hermes_cli/tui/pane_manager.py": 2,
+    "hermes_cli/tui/partial_json.py": 1,
+    "hermes_cli/tui/plan_types.py": 1,
+    "hermes_cli/tui/preview_panel.py": 3,
+    "hermes_cli/tui/response_flow.py": 6,
+    "hermes_cli/tui/sdf_morph.py": 3,
+    "hermes_cli/tui/services/_slash_parse.py": 1,
+    "hermes_cli/tui/services/bash_service.py": 3,
+    "hermes_cli/tui/services/browse.py": 9,
+    "hermes_cli/tui/services/commands.py": 11,
+    "hermes_cli/tui/services/context_menu.py": 13,
+    "hermes_cli/tui/services/feedback.py": 2,
+    "hermes_cli/tui/services/io.py": 5,
+    "hermes_cli/tui/services/motion.py": 2,
+    "hermes_cli/tui/services/session_state.py": 1,
+    "hermes_cli/tui/services/sessions.py": 12,
+    "hermes_cli/tui/services/theme.py": 5,
+    "hermes_cli/tui/services/tools.py": 6,
+    "hermes_cli/tui/services/watchers.py": 4,
+    "hermes_cli/tui/session_manager.py": 19,
+    "hermes_cli/tui/theme_manager.py": 5,
+    "hermes_cli/tui/tool_blocks/_header.py": 5,
+    "hermes_cli/tui/tool_blocks/_shared.py": 2,
+    "hermes_cli/tui/tool_blocks/_streaming.py": 6,
+    "hermes_cli/tui/tool_group.py": 20,
+    "hermes_cli/tui/tool_panel/_actions.py": 24,
+    "hermes_cli/tui/tool_panel/_completion.py": 5,
+    "hermes_cli/tui/tool_panel/_core.py": 5,
+    "hermes_cli/tui/tool_panel/_footer.py": 1,
+    "hermes_cli/tui/tool_result_parse.py": 2,
+    "hermes_cli/tui/tools_overlay.py": 16,
+    "hermes_cli/tui/tte_runner.py": 3,
+    "hermes_cli/tui/types/__init__.py": 4,
+    "hermes_cli/tui/widgets/_stream_effect.py": 3,
+    "hermes_cli/tui/widgets/anim_config_panel.py": 14,
+    "hermes_cli/tui/widgets/code_blocks.py": 14,
+    "hermes_cli/tui/widgets/image_bar.py": 1,
+    "hermes_cli/tui/widgets/inline_media.py": 4,
+    "hermes_cli/tui/widgets/media.py": 1,
+    "hermes_cli/tui/widgets/message_panel.py": 9,
+    "hermes_cli/tui/widgets/nameplate.py": 2,
+    "hermes_cli/tui/widgets/output_panel.py": 4,
+    "hermes_cli/tui/widgets/overlays.py": 6,
+    "hermes_cli/tui/widgets/prose.py": 3,
+    "hermes_cli/tui/widgets/renderers.py": 12,
+    "hermes_cli/tui/widgets/status_bar.py": 7,
+    "hermes_cli/tui/widgets/thinking.py": 9,
+    "hermes_cli/tui/widgets/utils.py": 10,
+    "hermes_cli/tui/workspace_tracker.py": 1,
+}
+
+
+def _il8_specificity_words_after_token(comment_line: str) -> int:
+    """Count explanation words after the first vocab token in a justification comment."""
+    stripped = re.sub(r"^[^#]*#\s*", "", comment_line)
+    stripped = re.sub(r"^il-\w+-\w+:\s*", "", stripped, flags=re.IGNORECASE)
+    m = _IL8_SPECIFICITY_VOCAB_RE.search(stripped)
+    if not m:
+        return 999  # no vocab token — shouldn't pass justification check
+    after = stripped[m.end():]
+    after = re.sub(r"^[\s\-—:;,]+", "", after)
+    return len(after.split())
+
+
+def _il8_specificity_violations(path: pathlib.Path) -> int:
+    """Return count of terse-justification violations (< 6 words) in *path*."""
+    try:
+        src = path.read_text(encoding="utf-8")
+        tree = ast.parse(src)
+    except (OSError, SyntaxError):
+        return 0
+    src_lines = src.splitlines()
+    count = 0
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        if _il8_handler_is_reraise(node):
+            continue
+        if _il8_handler_logs(node):
+            continue
+        if _il8_handler_narrow_type_only(node):
+            continue
+        if not _il8_handler_has_justification(src_lines, node):
+            continue
+        # Passes via justification comment — check specificity
+        start = node.lineno
+        end = node.end_lineno or start
+        comment_lines: list[str] = []
+        if start - 2 >= 0 and _IL8_JUSTIFICATION_RE.search(src_lines[start - 2]):
+            comment_lines.append(src_lines[start - 2])
+        for ln_idx in range(start - 1, end):
+            if 0 <= ln_idx < len(src_lines) and _IL8_JUSTIFICATION_RE.search(src_lines[ln_idx]):
+                comment_lines.append(src_lines[ln_idx])
+        if not comment_lines:
+            continue
+        max_words = max(_il8_specificity_words_after_token(c) for c in comment_lines)
+        if max_words < 6:
+            count += 1
+    return count
+
+
+def test_il8_justification_specificity() -> None:
+    """DA-H GATE: justification comments must have >= 6 explanation words.
+
+    Violations above the per-file baseline are a hard failure.  Reduce baseline
+    counts as comments are improved; never increase them.
+    """
+    regressions: list[str] = []
+    for py_file in sorted(_TUI_ROOT.rglob("*.py")):
+        rel = py_file.relative_to(_REPO_ROOT).as_posix()
+        actual = _il8_specificity_violations(py_file)
+        allowed = _IL8_SPECIFICITY_BASELINE.get(rel, 0)
+        if actual > allowed:
+            regressions.append(
+                f"{rel}: {actual} terse justifications (baseline={allowed}); "
+                f"add >= 6 words of explanation to new swallow comments"
+            )
+    assert not regressions, (
+        "DA-H: IL-8 justification-specificity regressions (new terse comments):\n"
+        + "\n".join(regressions)
+    )

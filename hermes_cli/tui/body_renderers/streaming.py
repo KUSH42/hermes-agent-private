@@ -360,7 +360,7 @@ class FileRenderer(BodyRenderer):
             from rich.syntax import Syntax
             syntax = Syntax(text, lang, theme=theme, background_color="default", line_numbers=False)
         except Exception:  # il-ex-1-exempt: rich.Syntax init failed — fall back to plain text
-            _log.debug("body_renderers.streaming:359: swallowed", exc_info=True)
+            _log.debug("rich.Syntax init failed — falling back to plain text", exc_info=True)
             syntax = Text(text)
 
         from rich.console import Group

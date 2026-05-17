@@ -345,8 +345,7 @@ class FeedbackService:
         _widget = getattr(adapter, "widget", None)
         try:
             _wref: "weakref.ref | None" = weakref.ref(_widget) if _widget is not None else None
-        except TypeError:
-            # Not weakly referenceable (e.g. builtins); treat as non-widget channel.
+        except TypeError:  # il-ex-1-exempt: safe to skip — widget is not weakly referenceable (builtins, mocks); _wref stays None and channel is treated as non-widget
             _wref = None
         if name in self._channels:
             _previous = type(self._channels[name].adapter).__name__

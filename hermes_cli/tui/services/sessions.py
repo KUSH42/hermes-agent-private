@@ -215,18 +215,18 @@ class SessionsService(AppService):
         try:
             if self.app._session_mgr:
                 self.app._session_mgr.index.update_active(session_id)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-            pass
+        except (RuntimeError, AttributeError, OSError):  # il-ex-1-exempt: best-effort pre-execvp index flush; failure logged and discarded
+            _log.debug("switch_to_session: index.update_active failed", exc_info=True)
         if self.app._notify_listener:
             try:
                 self.app._notify_listener.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                pass
+            except (RuntimeError, AttributeError, OSError):  # il-ex-1-exempt: best-effort pre-execvp listener teardown; failure logged so daemon thread death is traceable
+                _log.debug("switch_to_session: notify_listener.stop failed", exc_info=True)
         if self.app._sessions_poll_timer:
             try:
                 self.app._sessions_poll_timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                pass
+            except (RuntimeError, AttributeError, OSError):  # il-ex-1-exempt: best-effort pre-execvp timer teardown; failure logged
+                _log.debug("switch_to_session: sessions_poll_timer.stop failed", exc_info=True)
 
         import os as _os
         # RX4: fire session_switch hooks so callers can release blocking queues

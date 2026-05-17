@@ -92,13 +92,18 @@ class BrowseService(AppService):
         app = self.app
         try:
             output = app.query_one(OutputPanel)
+        except NoMatches:  # il-ex-1-exempt: OutputPanel not mounted — minimap cannot be inserted
+            _log.debug("_mount_minimap: OutputPanel not found", exc_info=True)
+            app._browse_minimap = False  # reset any stale True from a prior unmounted minimap
+            return False
+        try:
             await output.mount(_BM())
-            app._browse_minimap = True
-            return True
-        except (NoMatches, AttributeError, RuntimeError):
-            _log.debug("_mount_minimap: failed", exc_info=True)
+        except (AttributeError, RuntimeError):  # il-ex-1-exempt: Textual mount failure — minimap not inserted
+            _log.debug("_mount_minimap: mount() failed", exc_info=True)
             app._browse_minimap = False
             return False
+        app._browse_minimap = True
+        return True
 
     def _mount_minimap_default_compat(self) -> None:
         """Pre-MMP-M6 compatibility shim for tests that still call this name."""
