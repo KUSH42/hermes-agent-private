@@ -389,6 +389,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self._merge_strategy = "squash"
         self._ns_base = "current"
 
+        # OVL-1: capture caller BEFORE any visibility mutation so app.focused still
+        # reflects the pre-overlay state. add_class/display=True can trigger
+        # Textual's focus-arbitration pass, making the overlay the focused widget.
+        self._capture_focus_caller()
+
         # Visibility + border urgency.
         self.add_class("--visible")
         self.display = True
@@ -411,11 +416,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
 
         self.current_kind = payload.kind
 
-        # CMO4-11 / MOD-R3: capture the currently-focused widget, push onto the
-        # modal stack BEFORE rendering. Render must observe modal state so any
+        # CMO4-11 / MOD-R3: push onto the modal stack BEFORE rendering so any
         # focus arbitration triggered during _render_current sees this overlay
         # as the active modal.
-        self._capture_focus_caller()
         try:
             self.app.push_modal(self)  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore

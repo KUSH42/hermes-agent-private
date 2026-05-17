@@ -271,14 +271,6 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         self._width_fallback_timer = self._register_timer(  # HYG4-5: lifecycle-tracked
             self.set_timer(2.0, self._force_width_ready_fallback)
         )
-        # W-11: mount the scroll-state badge before the live-output duo so the
-        # [LiveLineWidget, ThinkingWidget] suffix invariant is preserved.
-        badge = OutputPanelScrollBadge()
-        anchor = self._live_anchor()
-        if anchor is not None:
-            self.mount(badge, before=anchor)
-        else:
-            self.mount(badge)
 
     def on_unmount(self) -> None:
         OUTPUT_PANEL_WIDTH_READY.clear()
@@ -349,7 +341,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         from .startup_banner import StartupBannerWidget
         from .renderers import LiveLineWidget
         from .thinking import ThinkingWidget
+        # OUT-1: badge in compose so mount-order contract is stable and testable.
+        # W-11 requires badge before LiveLineWidget/ThinkingWidget suffix.
         yield StartupBannerWidget(id="startup-banner")
+        yield OutputPanelScrollBadge(id="output-scroll-badge")
         yield LiveLineWidget(id="live-line")
         yield ThinkingWidget(id="thinking")
 

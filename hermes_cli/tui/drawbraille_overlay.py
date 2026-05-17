@@ -24,6 +24,7 @@ from textual.widget import Widget
 from textual.widgets import Input, Static
 
 from hermes_cli.tui.animation import AnimationClock, _ClockSubscription
+from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 from hermes_cli.tui.perf import measure
 # il-arc-3-exempt: pre-existing cross-subpkg import of anim_engines private names; scheduled for cleanup
 from hermes_cli.tui.anim_engines import (
@@ -420,7 +421,7 @@ def _nearest_anchor(ox: int, oy: int, w: int, h: int, tw: int, th: int) -> str:
 
 # ── DrawbrailleOverlay ───────────────────────────────────────────────────────────
 
-class DrawbrailleOverlay(Static):
+class DrawbrailleOverlay(ManagedTimerMixin, Static):
     """Braille-canvas animation overlay shown during agent activity.
 
     Shown/hidden by ``show()`` / ``hide()`` called from
@@ -576,7 +577,6 @@ class DrawbrailleOverlay(Static):
             life_seed=cfg.life_seed,
         )
 
-    # il-super-chain-1-exempt: Static base has no lifecycle ops; animation cleanup done here
     def on_unmount(self) -> None:
         self._stop_anim()
         if self._auto_hide_handle is not None:
@@ -585,6 +585,7 @@ class DrawbrailleOverlay(Static):
         sdf_morph._noise_grid.cache_clear()   # PRF-3: evict pinned numpy arrays
         from hermes_cli.tui.services.theme import unregister_skin_consumer
         unregister_skin_consumer(self._refresh_resolved_colors_for_skin_swap)
+        super().on_unmount()  # ManagedTimerMixin._stop_all_managed
 
     def on_reduced_motion_changed(self, event: object) -> None:
         """SKN5-1: stop/start animation when reduced-motion state changes mid-session."""
@@ -755,9 +756,9 @@ class DrawbrailleOverlay(Static):
         if cfg.auto_hide_delay > 0:
             if self._auto_hide_handle is not None:
                 self._auto_hide_handle.stop()
-            self._auto_hide_handle = self.set_timer(  # il-timer-exempt: stored in handle; stopped before re-arming in show()
+            self._auto_hide_handle = self._register_timer(self.set_timer(
                 cfg.auto_hide_delay, self._auto_hide
-            )
+            ))
 
     def hide(self, cfg: DrawbrailleOverlayCfg) -> None:
         """Hide overlay, optionally with fade-out."""
@@ -940,7 +941,7 @@ class DrawbrailleOverlay(Static):
             self._anim_handle = clock.subscribe(divisor, self._tick)
         else:
             try:
-                self._anim_handle = self.set_interval(1 / max(1, self.fps), self._tick)  # il-timer-exempt: fallback; _stop_anim stops handle
+                self._anim_handle = self._register_timer(self.set_interval(1 / max(1, self.fps), self._tick))
             except Exception:  # il-ex-1-exempt: widget not yet mounted — interval start deferred
                 pass
 

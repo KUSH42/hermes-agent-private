@@ -263,14 +263,18 @@ class InlineProseLog(CopyableRichLog):
         )
         after = len(self.lines)
         delta = after - before
-        # If write was deferred (pre-mount), delta == 0; fallback to 1 later via .get(idx, 1)
         if delta > 0:
+            # Actual write happened: record and increment. O(1) append.
             self._logical_visual_rows[idx] = delta
-        # Incremental O(1) append to prefix-sum array — do NOT call
-        # _rebuild_visual_row_offsets() here, that would make streaming O(N²).
-        n_rows = delta if delta > 0 else self._logical_visual_rows.get(idx, 1)
-        self._visual_row_offsets.append(self._visual_row_offsets[-1] + n_rows)
-        self._logical_count += 1
+            self._visual_row_offsets.append(self._visual_row_offsets[-1] + delta)
+            self._logical_count += 1
+        elif _deferred:
+            # _deferred=True but still no width (extremely rare fallback path).
+            n_rows = self._logical_visual_rows.get(idx, 1)
+            self._visual_row_offsets.append(self._visual_row_offsets[-1] + n_rows)
+            self._logical_count += 1
+        # else: enqueue path (delta==0, _deferred=False) — queued for call_after_refresh;
+        # the _deferred=True replay will increment exactly once.
         return result  # type: ignore[return-value]
 
     # ------------------------------------------------------------------ #
@@ -349,6 +353,7 @@ class InlineProseLog(CopyableRichLog):
             self._logical_count = 0
             self._inline_emit_seen.clear()
             self._visual_row_offsets = [0]
+            self._render_mode_cache = None  # OUT-5: stale cell_px must not survive reflow
             super()._do_reflow()
         finally:
             self._reflowing = False
@@ -363,6 +368,17 @@ class InlineProseLog(CopyableRichLog):
     def _replay_inline_op(self, op: "_WriteOp") -> None:
         """Replay a single "inline" op by delegating to write_inline."""
         self.write_inline(op.content)
+
+    def clear(self) -> "InlineProseLog":  # OUT-8: reset InlineProseLog-owned state
+        super().clear()  # resets RichLog base + _source_ops + _rendered_max_width
+        self._inline_lines.clear()
+        self._inline_paint.clear()
+        self._logical_visual_rows.clear()
+        self._inline_emit_seen.clear()
+        self._visual_row_offsets = [0]
+        self._logical_count = 0
+        self._render_mode_cache = None
+        return self
 
     # ------------------------------------------------------------------ #
     # get_selection — prefer _plain_lines for inline lines

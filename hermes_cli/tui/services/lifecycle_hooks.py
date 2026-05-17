@@ -54,6 +54,29 @@ class _Registration:
     _owner_id: int | None = field(compare=False)
 
 
+# CORE-14/23: explicit teardown order — iterate directly; feedback MUST be last
+# because other services may call feedback.flash() during their own teardown.
+# Keys match the exact names passed to app.register_service().
+TEARDOWN_ORDER: tuple[str, ...] = (
+    "_svc_watchers",
+    "_svc_browse",
+    "_svc_tools",
+    "_svc_context",
+    "_svc_io",
+    "_svc_theme",
+    "_svc_motion",
+    "_svc_spinner",
+    "_svc_clipboard",
+    "_svc_sessions",
+    "_svc_commands",
+    "_svc_lifecycle",
+    "_svc_bash",
+    "_svc_keys",
+    "_svc_workspace",
+    "feedback",   # LAST — others may flash during shutdown
+)
+
+
 class AgentLifecycleHooks:
     """Registry of transition→callback mappings for agent lifecycle events."""  # il-glyph-exempt: pre-DSR literal
 

@@ -34,6 +34,16 @@ class BrowseService(AppService):
         # absent, but provide an instance alias that delegates to the new path.
         self.mount_minimap_default = self._mount_minimap_default_compat
 
+    @property
+    def browse_anchors(self) -> "list[BrowseAnchor]":
+        """ANIM-2: public read-only view; avoids leaking private naming across modules."""
+        return self._browse_anchors
+
+    @property
+    def browse_cursor(self) -> int:
+        """ANIM-2: public read-only view; avoids leaking private naming across modules."""
+        return self._browse_cursor
+
     def reset_for_session_resume(self) -> None:
         """D3: clear anchor list and cursor so stale indices do not point to removed widgets."""
         self._browse_anchors = []

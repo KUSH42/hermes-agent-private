@@ -153,6 +153,10 @@ class PathSearchProvider(Widget):
                 rel_dir = dirpath[len(root_str) + 1:] if dirpath != root_str else ""
                 for name in filenames:
                     total_files += 1
+                    # CMP-16: per-N-entry cancel check so wide dirs (e.g. node_modules)
+                    # don't block cancellation for the entire directory scan.
+                    if total_files % 100 == 0 and worker.is_cancelled:
+                        return
                     # Cheap prefilter BEFORE allocation — PathCandidate alloc is
                     # the dominant cost once the FS cache is warm.
                     if q_lower and q_lower not in name.lower() and q_lower not in rel_dir.lower():

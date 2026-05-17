@@ -982,11 +982,8 @@ class HermesApp(App):
         # Restore FPS HUD state from config (runtime toggle overrides this)
         if _fps_hud_enabled():
             self.fps_hud_visible = True
-        # Focus the input bar so the user can type immediately
-        try:
-            self.query_one("#input-area").focus()
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
+        # CORE-21: defer focus so #input-area is guaranteed mounted on first refresh
+        self.call_after_refresh(self._focus_input)
         if not self._clipboard_available and not self._xclip_cmd:
             try:
                 self.query_one("#status-clipboard-warning").add_class("--active")
@@ -1235,8 +1232,16 @@ class HermesApp(App):
             self._pending_exec = None
             try:
                 _exec()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+            except Exception:
+                _log.exception("pending exec failed during unmount")
+                # on_unmount path — FeedbackService may be torn down; cannot flash
+
+    def _focus_input(self) -> None:
+        """CORE-21: deferred focus after first refresh — #input-area guaranteed mounted."""
+        try:
+            self.query_one("#input-area").focus()
+        except NoMatches:
+            _log.warning("input-area not mounted at first refresh")
 
     # --- Startup worker ---
 
@@ -1304,11 +1309,21 @@ class HermesApp(App):
         setattr(self, name, instance)
 
     def shutdown_services(self) -> None:
-        """Iterate the service registry and call shutdown() or teardown() on each entry.
+        """Iterate the service registry in TEARDOWN_ORDER and call shutdown()/teardown().
 
-        ILSERVICE-1: enumerates from registry; no hardcoded service names.
+        CORE-14/23: explicit order ensures feedback is last so other services can
+        flash during their own teardown without hitting a torn-down FeedbackService.
         """
-        for name, svc in list(self._service_registry.items()):
+        from hermes_cli.tui.services.lifecycle_hooks import TEARDOWN_ORDER
+        # Build ordered list: TEARDOWN_ORDER first, then any remaining (unordered)
+        ordered = list(TEARDOWN_ORDER)
+        remaining = [n for n in self._service_registry if n not in set(TEARDOWN_ORDER)]
+        for name in ordered + remaining:
+            svc = self._service_registry.pop(name, None)
+            if svc is None:
+                if name in TEARDOWN_ORDER and name not in ("_svc_lifecycle",):
+                    logger.warning("TEARDOWN_ORDER references unknown service %r", name)
+                continue
             try:
                 if hasattr(svc, "shutdown"):
                     svc.shutdown()
@@ -1316,7 +1331,6 @@ class HermesApp(App):
                     svc.teardown()
             except Exception:
                 logger.warning("service shutdown failed", extra={"name": name}, exc_info=True)
-            self._service_registry.pop(name, None)
 
     # SVC5-5: serialised OSC 52 writer — delegates to osc52.write via canonical writer
 
@@ -1483,8 +1497,13 @@ class HermesApp(App):
         Called from the agent thread via ``call_from_thread`` before
         ``agent_running`` is set to True (which creates the new MessagePanel).
         """
+        # CORE-3: split query and render exceptions so neither silently drops the message
         try:
             panel = self.query_one(OutputPanel)
+        except NoMatches:
+            _log.warning("echo_user_message: output panel not mounted; echo dropped")
+            return
+        try:
             # D4: remove empty-state hint (if present from /clear) before mounting user message
             for hint in panel.query(".--empty-state-hint"):
                 try:
@@ -1505,8 +1524,9 @@ class HermesApp(App):
             # Re-engage auto-scroll for the upcoming assistant response.
             panel._user_scrolled_up = False
             self.call_after_refresh(panel.scroll_end, animate=False)
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
+        except Exception:
+            _log.exception("echo_user_message render failed")
+            self.feedback.flash("Message rendered to log only; see hermes.log")
 
     def _resolve_user_emoji(self, text: str, panel: "UserMessagePanel") -> None:
         """Mount custom emoji images for :name: tokens found in the user's message.

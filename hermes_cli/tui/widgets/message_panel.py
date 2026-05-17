@@ -334,9 +334,8 @@ class MessagePanel(Widget):
         # Trigger a metrics refresh so header shows tok/s immediately
         try:
             self.app._refresh_live_response_metrics()
-        except Exception:  # il-ex-1-exempt: swallow
-            # prose render failed; message panel shows empty content
-            pass
+        except Exception:
+            _log.exception("metric refresh failed in show_response_rule")
 
     def set_response_metrics(
         self,

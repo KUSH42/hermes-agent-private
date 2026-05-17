@@ -206,6 +206,9 @@ class _PathCompletionMixin:
         self._current_search_cwd = cwd  # pin cwd for batch-arrival re-rank
         if token != self._path_search_token:
             return  # stale; user has moved on
+        if getattr(self, "_locked", False):
+            # CMP-8/11: debounce fired after LOCKED entry — suppress; mode is locked.
+            return
         if self._current_trigger.context not in (
             CompletionContext.PATH_REF,
             CompletionContext.PLAIN_PATH_REF,
@@ -226,6 +229,9 @@ class _PathCompletionMixin:
             insert_prefix=request.insert_prefix,
         )
         self._current_batch_key = request.batch_key
+        # CMP-7: clear the list now (at debounce fire time), not on each keystroke,
+        # so mid-navigation selection highlight is preserved until results arrive.
+        self._push_to_list([])
         provider.search(
             request.batch_key,
             request.root,
@@ -242,7 +248,8 @@ class _PathCompletionMixin:
         cwd = self._working_directory()
         self._set_overlay_mode(slash_only=False)
         self._set_searching(True)           # shimmer FIRST
-        self._push_to_list([])              # clear list under shimmer
+        # CMP-7: do NOT clear the list here — defer the clear to _fire_path_search
+        # so mid-navigation selections are preserved across keystrokes until results arrive.
         # COMP-AUDIT-M9: defer assist=OVERLAY transition until first batch arrives.
         # Setting it now would route Up to _move_highlight on an empty list for ~170ms.
         # _path_overlay_pending=True signals on_path_search_provider_batch to promote.
