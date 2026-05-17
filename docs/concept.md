@@ -522,7 +522,7 @@ Not all `(PHASE, KIND, DENSITY)` cells are legal. KIND resolves once at COMPLETI
 | DONE | any resolved KIND | all four | Stable terminal. |
 | ERR | any resolved KIND **or** `?` | all four (ER three-row contract overrides body clamp) | Classifier may not have run if PHASE jumped to ERR before COMPLETING; KIND can stay `?`. ER cell rule applies regardless. |
 | CANCEL | `?` if cancelled before COMPLETING; resolved KIND if after | all four | Late cancel after a successful classify keeps the resolved KIND. |
-| REMOVED | (frozen at last value) | (frozen at last value) | Post-preemption archive. No further axis events. Subscribers must treat as read-only. |
+| REMOVED | (frozen at last value) | (frozen at last value) | Post-preemption archive. No further axis events. Subscribers must treat as read-only. **No settled timer is armed for REMOVED** — the block is archived without animation. `_arm_settled_timer` must guard with `is_mounted` and must not arm for REMOVED transitions. |
 
 Illegal cells (representative):
 
@@ -926,6 +926,8 @@ A label that violates the contract is a review block, not a style nit. The cumul
 
 User input that overrides a resolver is recorded on `ToolCallViewState`, not on the widget that received the keypress. `user_kind_override` (KO-1..5), `_user_collapse_override` (DR-2), and `retry_count: int` are all view-state fields; the resolver reads them as inputs. This invariant means a user override survives re-mount, view-state replay, and parent-clamp recomputation. Widgets are stateless windows onto the view-state.
 
+**User DENSITY overrides during STREAMING.** The layout resolver evaluates `user_kind_override` and `_user_collapse_override` *before* applying the STREAMING-forces-DEFAULT branch. A `D`-set override takes effect immediately, even during an active stream — the STREAMING branch forces DEFAULT only when no explicit user override is active. The legal-cell table (above) intentionally lists all four DENSITY tiers as reachable during STREAMING for exactly this reason.
+
 ### SubAgent body content
 
 The AGENT-category KIND `delegate_task` is special: it owns a panel whose body mounts a sub-tree of activity from a child agent running in an isolated process/conversation. That sub-tree carries three independent content surfaces inside the `SubAgentPanel` body, each on its own row in the body's vertical stack:
@@ -1055,6 +1057,13 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 ---
 
 ## Changelog
+
+### v3.8.1 — 2026-05-17 — Bug-fix clarifications from TDB audit
+
+Two implementation-correctness clarifications; no new clauses, no version bump.
+
+- **REMOVED settled-timer contract** (REMOVED row in legal-cell table): REMOVED blocks must not arm a settled timer — the block is archived immediately without animation. `_arm_settled_timer` must guard with `is_mounted` and skip the REMOVED transition. Closes spec TDB-E (H-TB-3).
+- **User DENSITY overrides during STREAMING** (user-override-invariant section): The layout resolver evaluates `user_kind_override` / `_user_collapse_override` *before* the STREAMING-forces-DEFAULT branch. A `D`-set override takes effect during an active stream; STREAMING forces DEFAULT only when no explicit override is active. Aligns with the legal-cell table (all four tiers reachable during STREAMING). Closes spec TDB-F (F-6).
 
 ### v3.8 — 2026-05-17 — SubAgent body content surfaces
 
