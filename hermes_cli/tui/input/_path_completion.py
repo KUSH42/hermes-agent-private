@@ -254,6 +254,9 @@ class _PathCompletionMixin:
         )
 
     def _show_path_completions(self, fragment: str) -> None:
+        # CMP-8/9/10/11: never start path completion while stream is active.
+        if getattr(self, "_locked", False):
+            return
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
