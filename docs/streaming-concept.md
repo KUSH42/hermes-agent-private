@@ -108,7 +108,7 @@ For any two emits of the same logical paragraph through the pipeline, exactly on
 _ring_norm(plain) = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))
 ```
 
-defined at `response_flow.py:262`. Every `_dup_body_ring` read or write site must use `_ring_norm` — the helper exists precisely to prevent the mismatched-norm drift that previously let FM-3-class dups leak. The `_commit_to_log` ISPD-1 prev-line check (`response_flow.py:1036-1037`) uses the same composition inline. One remaining asymmetry: `_commit_to_log_inline` ISPD-1 prev-line check at `response_flow.py:1129-1130` still uses `_normalise_trailing_emoji` alone — that is a known follow-up; image-bearing rewrite paths have additional safety constraints (STR2-2) that complicate straightforward unification.
+defined at `response_flow.py:275`. Every `_dup_body_ring` read or write site must use `_ring_norm` — the helper exists precisely to prevent the mismatched-norm drift that previously let FM-3-class dups leak. All three ISPD-1 prev-line checks (`_do_commit`, `_commit_to_log`, `_commit_to_log_inline`) now call `_ring_norm` directly; the prior inline-path asymmetry (using `_normalise_trailing_emoji` alone) is closed. STR2-2 image-rewrite-skip remains a separate concern: the inline path still guards in-place rewrites against destroying ImageSpan entries on the previous line.
 
 If `_ring_norm(A) == _ring_norm(B)` and both `A` and `B` are KIND ∈ {PROSE, INLINE}, the second emit is rejected.
 
@@ -173,7 +173,7 @@ Every dup class observed in the wild maps to one of these. New classes added her
 
 **Visual signature.** Short paragraphs (< 40 chars) appear twice adjacent or near-adjacent.
 
-**Resolution.** **Partial.** EOPD-2 shipped `_is_dedup_candidate(plain)` (`response_flow.py:278`) and the new `_SHORT_LINE_DUP_ALLOWLIST` (`response_flow.py:271`); `commit_paragraph` (the chokepoint) uses them exclusively. However the SCP-2 / CSDP-2 / heading-dedup paths (`response_flow.py:1236, 1258, 1263, 1286, 1290, 2484, 2500`) still gate on `_DUP_BODY_MIN_LEN >= 40` — so short paragraphs that take the non-chokepoint dedup route still bypass the ring. Full closure tracked as a follow-up.
+**Resolution.** **Full.** EOPD-2 shipped `_is_dedup_candidate(plain)` (`response_flow.py:301`) and the new `_SHORT_LINE_DUP_ALLOWLIST` (`response_flow.py:294`); both `commit_paragraph` (the chokepoint) and the SCP-2 / CSDP-2 / heading-dedup paths now route through `_is_dedup_candidate` exclusively (`response_flow.py:1294, 1316, 1321, 1344, 1348, 2554, 2570`). The `_DUP_BODY_MIN_LEN` constant has no remaining production callsites; it is retained only for legacy test imports. Short substantive paragraphs now participate in the ring regardless of length.
 
 ### FM-3 — Trailing-glyph rewrite leak
 
@@ -258,3 +258,4 @@ A new clause request during freeze redirects to a successor spec.
 
 - **0.1 (2026-05-17)** — initial draft. Frames pipeline + KIND/SHAPE axes + four invariants + failure-mode catalogue (five confirmed, one suspected). Anchors EOPD spec. APPROVED 2026-05-17 after four review passes (5H/7M/6L → 2H/2M/2L → 1H/2M/0L → 0H, with pass-4 MEDs verified false against current code).
 - **0.1a (2026-05-17, same-day post-impl sync)** — drift sync after EOPD landed: I-1 allowlist expanded from 1 to actual 7 entries with per-row justifications; I-2 norm clause rewritten around the shipped `_ring_norm` helper (one remaining inline-ISPD-1 asymmetry flagged); FM-2 Resolution downgraded to "Partial" because SCP-2/CSDP-2/heading-dedup paths still gate on `_DUP_BODY_MIN_LEN`; dead `_DUP_BODY_RING_SIZE` constant deleted. No clause additions; no version bump.
+- **0.1b (2026-05-17, follow-up close)** — inline ISPD-1 prev-line check unified to `_ring_norm` (drift item 1 closed); the two equivalent `_strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(...))` compositions in `_do_commit` and `_commit_to_log` simplified to `_ring_norm` for consistency. SCP-2 / CSDP-2 / heading-dedup paths (7 sites) migrated off `len(plain) >= _DUP_BODY_MIN_LEN` onto `_is_dedup_candidate(plain)`; FM-2 Resolution upgraded to "Full". `_DUP_BODY_MIN_LEN` constant kept for legacy test imports only. No clause additions; no version bump.
