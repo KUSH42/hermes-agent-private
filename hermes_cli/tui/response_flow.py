@@ -870,6 +870,7 @@ class ResponseFlowEngine:
         # and Text is imported under TYPE_CHECKING.
         # SCP-2: cumulative-prefix defensive guard (belt + braces behind SCP-1 normalizer)
         self._guard_last_plain: Optional[str] = None  # None = not yet armed this turn
+        self._scp2_passthrough_norm: Optional[str] = None  # set by SCP-2 when it pre-adds; cleared by commit_paragraph
         self._guard_tracking: bool = False               # True once a prefix extension observed
         # CSDP-2: bounded ring for cross-section exact-match dedup (tracking-False re-emissions)
         self._dup_body_ring: deque[str] = deque(maxlen=_COMMIT_RING_SIZE)
@@ -985,7 +986,17 @@ class ResponseFlowEngine:
                 self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
                 self._last_prose_idx = len(self._log_plains) - 1  # invariant: equals guard value; explicit contract doc
                 return True
-        if kind == "prose" and _is_dedup_candidate(plain) and _norm in self._dup_body_ring:
+        # Guard: SCP-2 (_guard_cumulative_prefix) pre-populates the ring on every
+        # pass-through call so bypass paths are also covered. When SCP-2 routed THIS
+        # commit, it sets _scp2_passthrough_norm so we skip the redundant ring check
+        # (otherwise SCP-2's own entry would self-reject the commit it just approved).
+        _scp2_seeded_norm = getattr(self, "_scp2_passthrough_norm", None)
+        _scp2_seeded = _scp2_seeded_norm is not None and _scp2_seeded_norm == _norm
+        self._scp2_passthrough_norm = None
+        if (kind == "prose"
+                and _is_dedup_candidate(plain)
+                and _norm in self._dup_body_ring
+                and not _scp2_seeded):
             return False
         if write_fn is not None:
             result = write_fn(rich_text, plain)
@@ -1247,8 +1258,10 @@ class ResponseFlowEngine:
         if last is None:
             self._guard_last_plain = plain
             if _is_dedup_candidate(plain):
+                _scp2_norm = _ring_norm(plain)
                 # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
-                self._dup_body_ring.append(_ring_norm(plain))  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
+                self._dup_body_ring.append(_scp2_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
+                self._scp2_passthrough_norm = _scp2_norm
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
@@ -1276,6 +1289,7 @@ class ResponseFlowEngine:
             if _is_dedup_candidate(plain):
                 # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
                 self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
+                self._scp2_passthrough_norm = _norm
             return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
                           # pass through unconditionally. This is intentional: suppressing exact
                           # repeats when not tracking would cause false-positive drops on lines
@@ -1303,6 +1317,7 @@ class ResponseFlowEngine:
         if _is_dedup_candidate(plain):
             # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
             self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
+            self._scp2_passthrough_norm = _norm
         return plain
 
     def _write_prose(self, rich_text: "Text", plain: str) -> None:

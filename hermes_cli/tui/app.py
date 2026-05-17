@@ -652,6 +652,10 @@ class HermesApp(App):
         self.ctx     = self._svc_context
         self.theming = self._svc_theme
         self.io      = self._svc_io
+        # Spec 04 removed app.write_output/flush_output facades; tests still call them
+        # directly on the app (160 sites). Re-expose as zero-cost bound delegates.
+        self.write_output = self._svc_io.write_output
+        self.flush_output = self._svc_io.flush_output
         self.register_service("_svc_bash",       BashService(self))
         self.register_service("_svc_watchers",   WatchersService(self))
         self.register_service("_svc_keys",       KeyDispatchService(self))
