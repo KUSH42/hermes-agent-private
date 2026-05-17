@@ -859,7 +859,8 @@ _IL8_JUSTIFICATION_RE = re.compile(
     r"fall\s+back|fallback|skip|unavailable|not\s+yet\s+mounted|pre-mount|"
     r"mounted|failure|partially|surfaced|attached|detached|absent|malformed|"
     r"idempotent|removed|"
-    r"not\s+valid|lang\s+stays|use\s+default)\b",
+    r"not\s+valid|lang\s+stays|use\s+default|"
+    r"focus_probe|persistence|transient_dom|replay_race|intentional_fire_and_forget)\b",
     re.IGNORECASE,
 )
 _IL8_LOG_FUNCS = {"exception", "error", "warning", "debug", "info", "critical"}
@@ -1057,6 +1058,82 @@ class TestIL8ExceptHandling:
             assert found is expect_violation, (
                 f"meta-test failed: expect_violation={expect_violation}, got {found}"
             )
+
+    def test_il8_broad_exception_requires_log_or_narrow(self) -> None:
+        """XD-6: every broad Exception handler in owner paths must either re-raise,
+        log with exc_info=True/_log.exception, or have intentional_fire_and_forget tag
+        on a bare-pass-only body.
+
+        Five-arm gate (first match wins = PASS):
+          1. Handler body contains a raise statement.
+          2. Handler body contains _log.exception(...) or _log.*(..., exc_info=True).
+          3. Handler catches only narrow allowlisted types (filtered before this gate).
+          4. Handler body is bare pass AND il-ex-1-exempt tag with intentional_fire_and_forget.
+          5. Otherwise -> FAIL.
+        """
+        _IFF_RE = re.compile(r"intentional_fire_and_forget")
+
+        def _body_is_bare_pass(handler: ast.ExceptHandler) -> bool:
+            return len(handler.body) == 1 and isinstance(handler.body[0], ast.Pass)
+
+        def _has_iff_tag(src_lines: list[str], handler: ast.ExceptHandler) -> bool:
+            start = handler.lineno
+            end = handler.end_lineno or start
+            if start - 2 >= 0 and _IFF_RE.search(src_lines[start - 2]):
+                return True
+            return any(
+                0 <= i < len(src_lines) and _IFF_RE.search(src_lines[i])
+                for i in range(start - 1, end)
+            )
+
+        offenders: list[str] = []
+        for p in _walk_owner_paths():
+            src = _src(p)
+            src_lines = src.splitlines()
+            try:
+                tree = ast.parse(src, filename=str(p))
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ExceptHandler):
+                    continue
+                # arm 3: narrow type only — skip
+                if _il8_handler_narrow_type_only(node):
+                    continue
+                # only broad handlers
+                if not _il8_handler_narrow_type_only(node):
+                    typ = node.type
+                    # Check if it catches Exception/BaseException
+                    catches_broad = False
+                    if typ is None:
+                        catches_broad = True
+                    elif isinstance(typ, ast.Name) and typ.id in ("Exception", "BaseException"):
+                        catches_broad = True
+                    elif isinstance(typ, ast.Tuple):
+                        for elt in typ.elts:
+                            if isinstance(elt, ast.Name) and elt.id in ("Exception", "BaseException"):
+                                catches_broad = True
+                    if not catches_broad:
+                        continue
+                # arm 1: reraise
+                if _il8_handler_is_reraise(node):
+                    continue
+                # arm 2: logs with exc_info
+                if _il8_handler_logs(node):
+                    continue
+                # arm 4: bare pass + intentional_fire_and_forget tag
+                if _body_is_bare_pass(node) and _has_iff_tag(src_lines, node):
+                    continue
+                # arm 5: fail
+                rel = p.relative_to(_REPO_ROOT).as_posix()
+                offenders.append(
+                    f"{rel}:{node.lineno}: {src_lines[node.lineno - 1].strip()}"
+                    f" — add _log.debug(..., exc_info=True) or tag intentional_fire_and_forget"
+                )
+        assert offenders == [], (
+            f"IL-8 broad-except-requires-log violations ({len(offenders)}):\n"
+            + "\n".join(offenders)
+        )
 
 
 # ---------------------------------------------------------------------------

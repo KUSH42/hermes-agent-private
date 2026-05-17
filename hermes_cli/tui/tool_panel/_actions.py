@@ -206,7 +206,7 @@ class _ToolPanelActionsMixin:
             try:
                 self.app.ctx.open_path_action(header, header._full_path, opener, False)  # type: ignore[attr-defined]
                 self._flash_header("opening…")
-            except Exception:  # il-ex-1-exempt: open failure is safe; path may not be valid
+            except Exception:  # il-ex-1-exempt: open failure is safe; path may not be valid; intentional_fire_and_forget
                 pass
             return
         paths = self._result_paths_for_action()
@@ -261,7 +261,7 @@ class _ToolPanelActionsMixin:
                 tone=tone,
                 priority=NORMAL,
             )
-        except Exception:  # il-ex-1-exempt: feedback service may not be attached; flash is optional
+        except Exception:  # il-ex-1-exempt: feedback service may not be attached; flash is optional; intentional_fire_and_forget
             pass
 
     def action_copy_body(self) -> None:
@@ -316,12 +316,13 @@ class _ToolPanelActionsMixin:
             if existing:
                 try:
                     inp._save_to_history(existing)
-                except Exception:  # il-ex-1-exempt: history save failure is safe to skip
+                except Exception:  # il-ex-1-exempt: history save failure is safe to skip; intentional_fire_and_forget
                     pass
             inp.value = payload
             inp.focus()
             self._flash_header("edit cmd")
         except Exception:  # il-ex-1-exempt: best-effort editor open; failure surfaced via flash header
+            _log.debug("tool_panel._actions:324: swallowed", exc_info=True)
             self._flash_header("edit unavailable")
 
     def action_copy_err(self) -> None:
@@ -383,11 +384,12 @@ class _ToolPanelActionsMixin:
                 from hermes_cli.tui.services.tools import set_axis
                 set_axis(_view, "state", _view.state)  # no-op to validate view still live
                 _view.retry_count += 1
-            except Exception:  # il-ex-1-exempt: retry_count increment is best-effort
+            except Exception:  # il-ex-1-exempt: retry_count increment is best-effort; intentional_fire_and_forget
                 pass
         try:
             self.app._svc_commands.initiate_retry()  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: retry failure surfaced via flash header
+            _log.debug("tool_panel._actions:390: swallowed", exc_info=True)
             self._flash_header("retry failed")
 
     def action_copy_invocation(self) -> None:
@@ -399,6 +401,7 @@ class _ToolPanelActionsMixin:
             is_shell = spec.category == ToolCategory.SHELL
             cat_name = spec.category.value
         except Exception:  # il-ex-1-exempt: tool spec unavailable; fallback to "tool" is correct
+            _log.debug("tool_panel._actions:401: swallowed", exc_info=True)
             is_shell = False
             cat_name = "tool"
         label = self._tool_name or "tool"  # type: ignore[attr-defined]
@@ -439,7 +442,7 @@ class _ToolPanelActionsMixin:
                 from hermes_cli.tui.widgets import CopyableRichLog
                 rl = block._body.query_one(CopyableRichLog)
                 all_rich = getattr(rl, "_all_rich", None)
-            except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; all_rich stays None
+            except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; all_rich stays None; intentional_fire_and_forget
                 pass
         if not all_rich:
             self.action_copy_body()
@@ -469,7 +472,7 @@ class _ToolPanelActionsMixin:
                 from hermes_cli.tui.widgets import CopyableRichLog
                 rl = block._body.query_one(CopyableRichLog)
                 all_rich = getattr(rl, "_all_rich", None)
-            except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; all_rich stays None
+            except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; all_rich stays None; intentional_fire_and_forget
                 pass
         if not all_rich:
             return
@@ -480,6 +483,7 @@ class _ToolPanelActionsMixin:
         try:
             bg_hex = self.app.get_css_variables().get("base", "#1e1e2e")  # type: ignore[attr-defined]  # noqa: hex
         except Exception:  # il-ex-1-exempt: CSS variables unavailable; fallback to default background is correct
+            _log.debug("tool_panel._actions:482: swallowed", exc_info=True)
             bg_hex = "#1e1e2e"  # noqa: hex
         html = html.replace('<pre style="', f'<pre style="background:{bg_hex}; ', 1)
         tmp_path = f"/tmp/hermes_copy_{int(_time.time())}.html"
@@ -492,6 +496,7 @@ class _ToolPanelActionsMixin:
                 f.write(html)
             self._flash_header(f"copied HTML{_size_suffix}  (saved {tmp_path})")
         except Exception:  # il-ex-1-exempt: temp file write failure; fallback message surfaced via flash
+            _log.debug("tool_panel._actions:494: swallowed", exc_info=True)
             self._flash_header(f"copied HTML{_size_suffix}")
 
     def action_copy_urls(self) -> None:
@@ -540,7 +545,7 @@ class _ToolPanelActionsMixin:
                 self._footer_pane._remediation_row.update("")  # type: ignore[attr-defined]
                 self._footer_pane._remediation_row.remove_class("footer-remediation--error")  # type: ignore[attr-defined]
                 self._footer_pane.remove_class("has-remediation")  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: footer pane may not be mounted; dismiss is best-effort
+        except Exception:  # il-ex-1-exempt: footer pane may not be mounted; dismiss is best-effort; intentional_fire_and_forget
             pass
 
     def action_show_context_menu(self) -> None:
@@ -549,7 +554,7 @@ class _ToolPanelActionsMixin:
             return
         try:
             header._show_context_menu_at_center()
-        except Exception:  # il-ex-1-exempt: context menu may not be attached; failure is safe
+        except Exception:  # il-ex-1-exempt: context menu may not be attached; failure is safe; intentional_fire_and_forget
             pass
 
     def action_scroll_body_down(self) -> None:
@@ -559,7 +564,7 @@ class _ToolPanelActionsMixin:
             from hermes_cli.tui.widgets import CopyableRichLog
             log = self._block._body.query_one(CopyableRichLog)  # type: ignore[attr-defined]
             log.scroll_down(animate=False)
-        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional
+        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional; intentional_fire_and_forget
             pass
 
     def action_scroll_body_up(self) -> None:
@@ -569,7 +574,7 @@ class _ToolPanelActionsMixin:
             from hermes_cli.tui.widgets import CopyableRichLog
             log = self._block._body.query_one(CopyableRichLog)  # type: ignore[attr-defined]
             log.scroll_up(animate=False)
-        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional
+        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional; intentional_fire_and_forget
             pass
 
     def action_scroll_body_page_down(self) -> None:
@@ -581,7 +586,7 @@ class _ToolPanelActionsMixin:
             page = max(5, (self.size.height or 20) // 2)  # type: ignore[attr-defined]
             for _ in range(page):
                 log.scroll_down(animate=False)
-        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional
+        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional; intentional_fire_and_forget
             pass
 
     def action_scroll_body_page_up(self) -> None:
@@ -593,7 +598,7 @@ class _ToolPanelActionsMixin:
             page = max(5, (self.size.height or 20) // 2)  # type: ignore[attr-defined]
             for _ in range(page):
                 log.scroll_up(animate=False)
-        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional
+        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional; intentional_fire_and_forget
             pass
 
     def action_scroll_body_top(self) -> None:
@@ -603,7 +608,7 @@ class _ToolPanelActionsMixin:
             from hermes_cli.tui.widgets import CopyableRichLog
             log = self._block._body.query_one(CopyableRichLog)  # type: ignore[attr-defined]
             log.scroll_home(animate=False)
-        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional
+        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional; intentional_fire_and_forget
             pass
 
     def action_scroll_body_bottom(self) -> None:
@@ -613,7 +618,7 @@ class _ToolPanelActionsMixin:
             from hermes_cli.tui.widgets import CopyableRichLog
             log = self._block._body.query_one(CopyableRichLog)  # type: ignore[attr-defined]
             log.scroll_end(animate=False)
-        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional
+        except Exception:  # il-ex-1-exempt: CopyableRichLog may not be mounted; scroll is optional; intentional_fire_and_forget
             pass
 
     def action_show_help(self) -> None:
@@ -628,7 +633,7 @@ class _ToolPanelActionsMixin:
                 overlay.remove_class("--visible")
             else:
                 overlay.add_class("--visible")
-        except (NoMatches, Exception):  # il-ex-1-exempt: overlay may not be mounted; toggle is optional
+        except (NoMatches, Exception):  # il-ex-1-exempt: overlay may not be mounted; toggle is optional; intentional_fire_and_forget
             pass
 
     def on_focus(self) -> None:
@@ -654,6 +659,7 @@ class _ToolPanelActionsMixin:
         try:
             return self.content_region.width  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: content_region unavailable before layout; fallback to 80 is correct
+            _log.debug("tool_panel._actions:656: swallowed", exc_info=True)
             return 80
 
     def _is_error(self) -> bool:
@@ -751,7 +757,7 @@ class _ToolPanelActionsMixin:
                 block = self._block  # type: ignore[attr-defined]
                 if block is not None and getattr(block._header, "_path_clickable", False):
                     self.post_message(self.__class__.PathFocused(self))  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: PathFocused message may fail if not yet mounted; optional affordance
+            except Exception:  # il-ex-1-exempt: PathFocused message may fail if not yet mounted; optional affordance; intentional_fire_and_forget
                 pass
         else:
             self._hint_row.update("")  # type: ignore[attr-defined]
@@ -773,6 +779,7 @@ class _ToolPanelActionsMixin:
                 getattr(b, "name", "") for b in fp._action_row.query(".--action-chip")
             } - {""}
         except Exception:  # il-ex-1-exempt: best-effort DOM query during layout; partial DOM expected at startup
+            _log.debug("tool_panel._actions:775: swallowed", exc_info=True)
             return set()
 
     def _collect_hints(
@@ -883,7 +890,7 @@ class _ToolPanelActionsMixin:
             bar = getattr(block, "_omission_bar_bottom", None)
             if isinstance(bar, _OB) and getattr(block, "_omission_bar_bottom_mounted", False):
                 return bar
-        except Exception:  # il-ex-1-exempt: OmissionBar import or block access may fail; fallback to None is correct
+        except Exception:  # il-ex-1-exempt: OmissionBar import or block access may fail; fallback to None is correct; intentional_fire_and_forget
             pass
         return None
 
@@ -934,6 +941,7 @@ class _ToolPanelActionsMixin:
                 pyperclip.copy(text)
                 self.app.notify("Copied output", timeout=1.5)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: copy failure surfaced via notify
+                _log.debug("tool_panel._actions:936: swallowed", exc_info=True)
                 self.app.notify("Copy failed — use mouse select", timeout=3)  # type: ignore[attr-defined]
 
     def action_copy_input(self) -> None:
@@ -944,6 +952,7 @@ class _ToolPanelActionsMixin:
                 pyperclip.copy(text)
                 self.app.notify("Copied input", timeout=1.5)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: copy failure surfaced via notify
+                _log.debug("tool_panel._actions:946: swallowed", exc_info=True)
                 self.app.notify("Copy failed", timeout=3)  # type: ignore[attr-defined]
 
     def action_rerun(self) -> None:
@@ -954,6 +963,7 @@ class _ToolPanelActionsMixin:
             if header is not None:
                 header.flash_success()
         except Exception:  # il-ex-1-exempt: rerun failure surfaced via notify
+            _log.debug("tool_panel._actions:956: swallowed", exc_info=True)
             self.app.notify("Rerun not available", timeout=2)  # type: ignore[attr-defined]
 
     def action_omission_expand(self) -> None:
@@ -962,7 +972,7 @@ class _ToolPanelActionsMixin:
             bar = next(iter(self.query(OmissionBar)), None)  # type: ignore[attr-defined]
             if bar is not None:
                 bar._do_expand_one()
-        except Exception:  # il-ex-1-exempt: OmissionBar not yet mounted or expand failure; action is optional
+        except Exception:  # il-ex-1-exempt: OmissionBar not yet mounted or expand failure; action is optional; intentional_fire_and_forget
             pass
 
     def action_omission_collapse(self) -> None:
@@ -971,7 +981,7 @@ class _ToolPanelActionsMixin:
             bar = next(iter(self.query(OmissionBar)), None)  # type: ignore[attr-defined]
             if bar is not None:
                 bar._do_collapse_one()
-        except Exception:  # il-ex-1-exempt: OmissionBar not yet mounted or collapse failure; action is optional
+        except Exception:  # il-ex-1-exempt: OmissionBar not yet mounted or collapse failure; action is optional; intentional_fire_and_forget
             pass
 
     def force_renderer(self, kind: "ResultKind") -> None:
@@ -1037,7 +1047,7 @@ class _ToolPanelActionsMixin:
                     priority=NORMAL,
                     key=HINT_KEY_DENSITY_CHANGE,
                 )
-            except Exception:  # il-ex-1-exempt: feedback flash on no-op is best-effort
+            except Exception:  # il-ex-1-exempt: feedback flash on no-op is best-effort; intentional_fire_and_forget
                 pass
             return  # no legal step available
         body_pane = getattr(self, "_body_pane", None)  # type: ignore[attr-defined]
@@ -1070,12 +1080,13 @@ class _ToolPanelActionsMixin:
             if existing:
                 try:
                     inp._save_to_history(existing)
-                except Exception:  # il-ex-1-exempt: history save failure is safe to skip
+                except Exception:  # il-ex-1-exempt: history save failure is safe to skip; intentional_fire_and_forget
                     pass
             inp.value = payload
             inp.focus()
             self._flash_header("edit args")
         except Exception:  # il-ex-1-exempt: best-effort; failure surfaced via flash header
+            _log.debug("tool_panel._actions:1078: swallowed", exc_info=True)
             self._flash_header("edit unavailable")
 
     def on_tool_header_clicked(self, event: "object") -> None:
@@ -1128,7 +1139,7 @@ class _ToolPanelKindMixin:
                     priority=NORMAL,
                     key=HINT_KEY_KIND_NOOP,
                 )
-            except Exception:  # il-ex-1-exempt: kind no-op flash is best-effort
+            except Exception:  # il-ex-1-exempt: kind no-op flash is best-effort; intentional_fire_and_forget
                 pass
             return
 

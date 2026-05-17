@@ -21,6 +21,7 @@ def _get_collapse_threshold(app) -> int:
         cfg = app.config if app else {}
         return int((cfg.get("tui") or {}).get("json", {}).get("collapse_threshold", _DEFAULT_COLLAPSE_THRESHOLD))
     except Exception:  # il-ex-1-exempt: config key absent or non-integer — use default threshold
+        _log.debug("body_renderers.json:23: swallowed", exc_info=True)
         return _DEFAULT_COLLAPSE_THRESHOLD
 
 
@@ -141,6 +142,7 @@ class JsonRenderer(BodyRenderer):
             keys = list(obj.keys())[:4] if isinstance(obj, dict) else []
             return ", ".join(keys) if keys else "…"
         except Exception:  # il-ex-1-exempt: noqa: bare-except
+            _log.debug("body_renderers.json:143: swallowed", exc_info=True)
             return "…"
 
     def summary_line(self, *, density=None, cls_result=None) -> str:

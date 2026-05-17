@@ -264,6 +264,7 @@ class ToolBlock(Widget):
             c = SkinColors.from_app(self.app)
             return c.success, c.error
         except Exception:  # il-ex-1-exempt: SkinColors/app attr unavailable; fall back to hardcoded fg constants
+            _log.debug("tool_blocks._block:266: swallowed", exc_info=True)
             return _DIFF_ADD_FG_FALLBACK, _DIFF_DEL_FG_FALLBACK
 
     def _render_body(self) -> None:
@@ -284,7 +285,7 @@ class ToolBlock(Widget):
                         try:
                             css = self.app.get_css_variables()
                             theme = css.get("preview-syntax-theme") or css.get("syntax-theme") or theme
-                        except Exception:  # il-ex-1-exempt: get_css_variables unavailable before mount; theme defaults to "monokai"
+                        except Exception:  # il-ex-1-exempt: get_css_variables unavailable before mount; theme defaults to "monokai"; intentional_fire_and_forget
                             pass
                         rl.write(Syntax(
                             "\n".join(self._plain_lines),

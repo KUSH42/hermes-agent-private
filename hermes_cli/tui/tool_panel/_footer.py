@@ -267,7 +267,7 @@ class BodyPane(Widget):
         self._err_body_locked = False
         try:
             self.query("*").remove()  # drop the stderr widget
-        except Exception:  # il-ex-1-exempt: widget already absent; safe no-op
+        except Exception:  # il-ex-1-exempt: widget already absent; safe no-op; intentional_fire_and_forget
             pass
         self._renderer = None     # force rebuild
 
@@ -662,17 +662,17 @@ class FooterPane(Widget):
         try:
             for btn in list(self._artifact_row.query(".--artifact-chip")):
                 btn.remove()
-        except Exception:  # il-ex-1-exempt: artifact button may have been removed by a concurrent refresh; teardown safe
+        except Exception:  # il-ex-1-exempt: artifact button may have been removed by a concurrent refresh; teardown safe; intentional_fire_and_forget
             pass
         try:
             for btn in list(self._artifact_row.query(".--artifact-overflow")):
                 btn.remove()
-        except Exception:  # il-ex-1-exempt: artifact button may have been removed by a concurrent refresh; teardown safe
+        except Exception:  # il-ex-1-exempt: artifact button may have been removed by a concurrent refresh; teardown safe; intentional_fire_and_forget
             pass
         try:
             for btn in list(self._artifact_row.query(".--artifact-collapse")):
                 btn.remove()
-        except Exception:  # il-ex-1-exempt: artifact button may have been removed by a concurrent refresh; teardown safe
+        except Exception:  # il-ex-1-exempt: artifact button may have been removed by a concurrent refresh; teardown safe; intentional_fire_and_forget
             pass
 
         if not summary.artifacts:

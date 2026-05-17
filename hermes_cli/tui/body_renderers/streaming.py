@@ -114,7 +114,7 @@ class ShellRenderer(BodyRenderer):
                 swap = app.config.get("tui", {}).get("render", {}).get("swap_on_complete", True)
                 if not swap:
                     return None
-            except Exception:  # il-ex-1-exempt: config unavailable — proceed with swap (default=True behaviour)
+            except Exception:  # il-ex-1-exempt: config unavailable — proceed with swap (default=True behaviour); intentional_fire_and_forget
                 pass
 
         colors = SkinColors.from_app(app)
@@ -125,7 +125,7 @@ class ShellRenderer(BodyRenderer):
             try:
                 _json.loads(text)
                 lang = "json"
-            except Exception:  # il-ex-1-exempt: not valid JSON — lang stays None, no swap
+            except Exception:  # il-ex-1-exempt: not valid JSON — lang stays None, no swap; intentional_fire_and_forget
                 pass
         if lang is None and text.startswith("---"):
             lang = "yaml"
@@ -140,6 +140,7 @@ class ShellRenderer(BodyRenderer):
         try:
             syntax = Syntax(text, lang, line_numbers=False, theme=theme, background_color="default")
         except Exception:  # il-ex-1-exempt: rich.Syntax init failed — fall back to plain text
+            _log.debug("body_renderers.streaming:142: swallowed", exc_info=True)
             syntax = _Text(text)
 
         from rich.console import Group
@@ -233,6 +234,7 @@ class StreamingCodeRenderer(BodyRenderer):
                     background_color=bg if bg and bg != "default" else None,
                 )
             except Exception:  # il-ex-1-exempt: rich.Syntax init failed — return plain text fallback
+                _log.debug("body_renderers.streaming:235: swallowed", exc_info=True)
                 return Text(body_code)
 
     def highlight_line(self, line: str, theme: str = "ansi_dark") -> str:
@@ -247,6 +249,7 @@ class StreamingCodeRenderer(BodyRenderer):
                 from pygments.formatters import TerminalTrueColorFormatter
                 return _hl(line, PythonLexer(), TerminalTrueColorFormatter(style=theme)).rstrip("\n")
             except Exception:  # il-ex-1-exempt: noqa: bare-except
+                _log.debug("body_renderers.streaming:249: swallowed", exc_info=True)
                 return line
 
 
@@ -342,7 +345,7 @@ class FileRenderer(BodyRenderer):
                 swap = app.config.get("tui", {}).get("render", {}).get("swap_on_complete", True)
                 if not swap:
                     return None
-            except Exception:  # il-ex-1-exempt: config unavailable — proceed with swap (default=True behaviour)
+            except Exception:  # il-ex-1-exempt: config unavailable — proceed with swap (default=True behaviour); intentional_fire_and_forget
                 pass
 
         from hermes_cli.tui.body_renderers import SkinColors, build_rule
@@ -357,6 +360,7 @@ class FileRenderer(BodyRenderer):
             from rich.syntax import Syntax
             syntax = Syntax(text, lang, theme=theme, background_color="default", line_numbers=False)
         except Exception:  # il-ex-1-exempt: rich.Syntax init failed — fall back to plain text
+            _log.debug("body_renderers.streaming:359: swallowed", exc_info=True)
             syntax = Text(text)
 
         from rich.console import Group
@@ -575,7 +579,7 @@ class StreamingSearchRenderer(BodyRenderer):
                 web_items = parsed.get("data", {}).get("web", [])
                 if isinstance(web_items, list) and web_items:
                     return _render_web_search_results(web_items, colors=self.colors)
-            except Exception:  # il-ex-1-exempt: JSON parse failed — fall back to plain-text listing
+            except Exception:  # il-ex-1-exempt: JSON parse failed — fall back to plain-text listing; intentional_fire_and_forget
                 pass
         result = Text()
         for line in all_plain:
@@ -648,7 +652,7 @@ class WebRenderer(BodyRenderer):
                 pretty = json.dumps(parsed, indent=2)
                 from rich.syntax import Syntax
                 return Syntax(pretty, "json", theme="ansi_dark", background_color="default")
-            except Exception:  # il-ex-1-exempt: noqa: bare-except
+            except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
                 pass
         return None  # leave as-streamed
 

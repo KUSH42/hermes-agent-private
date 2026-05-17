@@ -329,7 +329,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
                     f"tool-header::{_panel_key}",
                     ToolHeaderAdapter(header),
                 )
-            except Exception:  # il-ex-1-exempt: FeedbackService not yet registered; header channel optional
+            except Exception:  # il-ex-1-exempt: FeedbackService not yet registered; header channel optional; intentional_fire_and_forget
                 pass
 
         self.collapsed = False
@@ -354,7 +354,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             from hermes_cli.tui.widgets.output_panel import OutputPanel
             op = self.app.query_one(OutputPanel)
             op._increment_anchored_pending_count()
-        except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update
+        except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update; intentional_fire_and_forget
             pass
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
@@ -362,7 +362,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         try:
             _panel_key = self.id if self.id is not None else str(id(self))
             self.app.feedback.deregister_channel(f"tool-header::{_panel_key}")
-        except Exception:  # il-ex-1-exempt: FeedbackService unavailable on unmount; deregistration best-effort, safe
+        except Exception:  # il-ex-1-exempt: FeedbackService unavailable on unmount; deregistration best-effort, safe; intentional_fire_and_forget
             pass
         # TBC-3: evict slow-renderer tag for this block to prevent stale entries
         # from accumulating across block reuse cycles.
@@ -372,7 +372,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
                 tid = getattr(vs, "tool_call_id", None)
                 if tid and tid in self._slow_renderer_classes_by_block:
                     del self._slow_renderer_classes_by_block[tid]
-        except Exception:  # il-ex-1-exempt: best-effort eviction; safe to swallow
+        except Exception:  # il-ex-1-exempt: best-effort eviction; safe to swallow; intentional_fire_and_forget
             pass
         # TB4-2: deregister axis watcher.
         if getattr(self, "_axis_watcher_registered", False):
@@ -381,7 +381,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
                 if vs is not None:
                     from hermes_cli.tui.services.tools import remove_axis_watcher
                     remove_axis_watcher(vs, self._on_view_axis_change)
-            except Exception:  # il-ex-1-exempt: best-effort on unmount
+            except Exception:  # il-ex-1-exempt: best-effort on unmount; intentional_fire_and_forget
                 pass
 
     def _attach_axis_watcher(self, vs: "Any") -> None:
@@ -392,7 +392,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             from hermes_cli.tui.services.tools import add_axis_watcher
             add_axis_watcher(vs, self._on_view_axis_change)
             self._axis_watcher_registered = True
-        except Exception:  # il-ex-1-exempt: best-effort; axis watcher is an enhancement
+        except Exception:  # il-ex-1-exempt: best-effort; axis watcher is an enhancement; intentional_fire_and_forget
             pass
 
     def _on_view_axis_change(self, view: "Any", axis: str, old: "Any", new: "Any") -> None:
@@ -478,6 +478,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             # safe per the _state_lock contract in ToolsService.__init__.
             vs = svc.live_by_id(tool_call_id)
         except Exception:  # il-ex-1-exempt: _svc_tools not yet attached; view-state lookup returns None safely
+            _log.debug("tool_panel._core:480: swallowed", exc_info=True)
             return None
         # TBM-5: when view-state is found for the first time, drain any
         # _apply_layout decisions that arrived before it was wired so the
@@ -537,6 +538,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             app = self.app
             thread_id = getattr(app, "_thread_id", None)
         except Exception:  # il-ex-1-exempt: app not yet available pre-mount; thread_id check skipped
+            _log.debug("tool_panel._core:539: swallowed", exc_info=True)
             app = None
             thread_id = None
         if thread_id is not None and threading.get_ident() != thread_id:
@@ -574,7 +576,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
                 and _vs_for_err.state == _TCS.ERROR
             )
             self.set_class(_is_err_phase, "tool-panel--phase-err")
-        except Exception:  # il-ex-1-exempt: ERR class is decorative rhythm aid; safe to skip
+        except Exception:  # il-ex-1-exempt: ERR class is decorative rhythm aid; safe to skip; intentional_fire_and_forget
             pass
 
         # LL-1: flash on auto tier change.

@@ -234,7 +234,7 @@ class LifecycleService(AppService):
             if msg is not None:
                 msg._last_file_tool_block = None
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
+            _log.debug("lc_clear_streaming_blocks: failed", exc_info=True)
 
     def lc_desktop_notify(self, **_: object) -> None:
         self.app._maybe_notify()
@@ -250,7 +250,7 @@ class LifecycleService(AppService):
                 else:
                     widget.placeholder = getattr(widget, "_idle_placeholder", "")
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
+            _log.debug("lc_restore_input_placeholder: failed", exc_info=True)
 
     def lc_chevron_done_pulse(self, **_: object) -> None:
         app = self.app
@@ -261,7 +261,7 @@ class LifecycleService(AppService):
                 app._svc_spinner.set_chevron_phase("--phase-done")
                 app._track_timer(0.4, lambda: app._svc_spinner.set_chevron_phase(""), name="lifecycle.chevron_clear")
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
+            _log.debug("lc_chevron_done_pulse: failed", exc_info=True)
 
     def lc_auto_title(self, **_: object) -> None:
         app = self.app
@@ -281,7 +281,7 @@ class LifecycleService(AppService):
             try:
                 _timer.stop()
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+                _log.debug("lc_schedule_error_autoclear: timer stop failed", exc_info=True)
             app._status_error_timer = None
         if error:
             app._status_error_timer = app._track_timer(
@@ -296,7 +296,7 @@ class LifecycleService(AppService):
             try:
                 _timer.stop()
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                pass
+                _log.debug("lc_cancel_error_timer: timer stop failed", exc_info=True)
             app._status_error_timer = None
 
     def lc_dismiss_info_overlays(self, **_: object) -> None:

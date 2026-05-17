@@ -412,9 +412,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self.suggestion = suggestion
                 try:
                     self.app.status_ghost_suggestion = bool(self.suggestion.strip())
-                except Exception:  # il-ex-1-exempt: swallow
+                except Exception:  # il-ex-1-exempt: pre-mount race; logged
                     # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
-                    _log.debug("_resolve_assist: could not propagate ghost state to app")
+                    _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
             return
         # --- Tear down current state ---
         if current is AssistKind.OVERLAY:
@@ -428,23 +428,23 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self.suggestion = ""
             try:
                 self.app.status_ghost_suggestion = False
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: pre-mount race; logged
                 # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
-                _log.debug("_resolve_assist: could not propagate ghost state to app")
+                _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
         elif target is AssistKind.GHOST:
             self.suggestion = suggestion
             try:
                 self.app.status_ghost_suggestion = bool(self.suggestion.strip())
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: pre-mount race; logged
                 # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
-                _log.debug("_resolve_assist: could not propagate ghost state to app")
+                _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
         elif target is AssistKind.OVERLAY:
             self.suggestion = ""
             try:
                 self.app.status_ghost_suggestion = False
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: pre-mount race; logged
                 # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
-                _log.debug("_resolve_assist: could not propagate ghost state to app")
+                _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
             # CMO3-10: a slash/skill overlay supersedes any pending path promotion.
             if getattr(self, "_path_overlay_pending", False):
                 self._path_overlay_pending = False  # type: ignore[attr-defined]
@@ -456,9 +456,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self.suggestion = ""
             try:
                 self.app.status_ghost_suggestion = False
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: pre-mount race; logged
                 # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
-                _log.debug("_resolve_assist: could not propagate ghost state to app")
+                _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
             opened = self.app._open_skill_picker(
                 seed_filter=self._current_trigger.fragment,
                 trigger_source=SKILL_PICKER_TRIGGER_PREFIX,
@@ -787,7 +787,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._paste_guard.stamp()  # CMO3-3: invalidate any in-flight middle-click result
         try:
             resolution = resolve_dropped_paths(event.text, multi_line=True)
-        except Exception:  # il-ex-1-exempt: drag parse failed — treat paste as plain text
+        except Exception:  # il-ex-1-exempt: drag parse failed — fallback to plain text paste
             resolution = None
         if resolution is not None and resolution.paths:
             self.post_message(

@@ -54,7 +54,7 @@ class _ToolPanelCompletionMixin:
         if fn is not None:
             try:
                 return str(fn())
-            except Exception:  # il-ex-1-exempt: noqa: bare-except
+            except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
                 pass
         for attr in ("_all_plain", "_content_lines", "_plain_lines"):
             lines = getattr(self._block, attr, None)  # type: ignore[attr-defined]
@@ -128,7 +128,7 @@ class _ToolPanelCompletionMixin:
                 priority=_fb_mod.LOW,
                 key="tool-discovery",
             )
-        except Exception:  # il-ex-1-exempt: noqa: bare-except
+        except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
             pass
 
     # ------------------------------------------------------------------
@@ -352,7 +352,7 @@ class _ToolPanelCompletionMixin:
     ) -> None:
         try:
             self.remove_class("--streaming")  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: remove_class may fail on partially initialized widget; swap continues
+        except Exception:  # il-ex-1-exempt: remove_class may fail on partially initialized widget; swap continues; intentional_fire_and_forget
             pass
         try:
             from hermes_cli.tui.tool_payload import ResultKind
@@ -424,7 +424,7 @@ class _ToolPanelCompletionMixin:
             if stderr_raw:
                 return
             self.add_class("--minified")  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: noqa: bare-except
+        except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
             pass
 
     # ------------------------------------------------------------------
@@ -455,7 +455,7 @@ class _ToolPanelCompletionMixin:
             output = self.app.query_one("#output-panel")  # type: ignore[attr-defined]
             if getattr(output, "_user_scrolled_up", False):
                 user_scrolled_up = True
-        except Exception:  # il-ex-1-exempt: noqa: bare-except
+        except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
             pass
 
         has_focus = self.has_focus or bool(list(self.query("*:focus")))  # type: ignore[attr-defined]
@@ -661,7 +661,7 @@ class _ToolPanelCompletionMixin:
             if self._footer_pane is not None:  # type: ignore[attr-defined]
                 try:
                     self._footer_pane._rebuild_chips()  # type: ignore[attr-defined]
-                except Exception:  # il-ex-1-exempt: footer detached/unavailable during swap; safe to skip
+                except Exception:  # il-ex-1-exempt: footer detached/unavailable during swap; safe to skip; intentional_fire_and_forget
                     pass
         except Exception:
             _log.debug("on_block_swapped: handler failed", exc_info=True)

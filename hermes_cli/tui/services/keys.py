@@ -162,8 +162,8 @@ class KeyDispatchService(AppService):
                     self.app.action_dismiss_all_error_banners()
                     event.prevent_default()
                     return
-            except Exception:  # il-ex-1-exempt: swallow
-                pass
+            except Exception:  # il-ex-1-exempt: focus_probe
+                _log.debug("dispatch_key: focus probe failed", exc_info=True)
 
         # --- w: toggle workspace overlay (only when input not focused) ---
         if key == "w":
@@ -407,8 +407,8 @@ class KeyDispatchService(AppService):
                     ov.position = new_pos
                     self.app._svc_commands.persist_anim_config({"position": new_pos})
                     self.app._flash_hint(f"Overlay → {new_pos}", 1.5)  # il-glyph-exempt: pre-DSR literal
-            except Exception:  # il-ex-1-exempt: swallow
-                pass
+            except Exception:  # il-ex-1-exempt: persistence
+                _log.debug("dispatch_key: overlay position persist failed", exc_info=True)
             event.stop()
             return
 
@@ -650,7 +650,8 @@ class KeyDispatchService(AppService):
             try:
                 from hermes_cli.tui.input.widget import HermesInput as _HI
                 inp = self.app.query_one(_HI)
-            except Exception:  # il-ex-1-exempt: best-effort DOM lookup; inp=None degrades gracefully during startup race
+            except Exception:  # il-ex-1-exempt: transient_dom; inp=None degrades gracefully during startup race
+                _log.debug("dispatch_input_submitted: slash-cmd input query failed", exc_info=True)
                 inp = None
             is_valid, err_msg = _is_known_slash_command(text, inp) if inp is not None else (True, None)
             if not is_valid:

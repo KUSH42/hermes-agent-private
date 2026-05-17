@@ -180,7 +180,7 @@ class _TimerCancelToken:
         self._stopped = True
         try:
             self._timer.stop()
-        except Exception:  # il-ex-1-exempt: timer may already be expired/stopped — teardown swallow is correct
+        except Exception:  # il-ex-1-exempt: timer may already be expired/stopped — teardown swallow is correct; intentional_fire_and_forget
             pass
 
 
@@ -623,7 +623,7 @@ class FeedbackService:
         for banner in list(app._guardrail_banners.values()):
             try:
                 banner.remove()
-            except Exception:  # il-ex-1-exempt: banner may already be absent
+            except Exception:  # il-ex-1-exempt: banner may already be absent; intentional_fire_and_forget
                 pass
         app._guardrail_banners.clear()
         app._emitted_guardrail_keys.clear()

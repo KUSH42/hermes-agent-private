@@ -371,6 +371,7 @@ class DiffRenderer(BodyRenderer):
 
             cfg = read_raw_config()
         except Exception:  # il-ex-1-exempt: config file absent or malformed — use default auto-collapse=True
+            _log.debug("body_renderers.diff:373: swallowed", exc_info=True)
             cfg = {}
         self._cfg_auto_collapse = bool(
             cfg.get("tui", {}).get("diff", {}).get("auto_collapse", True)

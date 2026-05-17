@@ -191,6 +191,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             self._diff_del_color = css.get("deletion-marker-fg", _DIFF_DEL_FALLBACK)
             self._running_icon_color = css.get("status-running-color", _RUNNING_FALLBACK)
         except Exception:  # il-ex-1-exempt: get_css_variables unavailable before mount; use hardcoded fallback colors
+            _log.debug("tool_blocks._header:193: swallowed", exc_info=True)
             self._diff_add_color = _DIFF_ADD_FALLBACK
             self._diff_del_color = _DIFF_DEL_FALLBACK
             self._running_icon_color = _RUNNING_FALLBACK
@@ -203,11 +204,13 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             from agent.display import get_tool_icon
             self._tool_icon = get_tool_icon(self._tool_name)
         except Exception:  # il-ex-1-exempt: agent.display not present in all deployments; fall through to category fallback
+            _log.debug("tool_blocks._header:205: swallowed", exc_info=True)
             try:
                 from hermes_cli.tui.tool_category import spec_for, _CATEGORY_DEFAULTS
                 spec = spec_for(self._tool_name)
                 self._tool_icon = _CATEGORY_DEFAULTS[spec.category].ascii_fallback or "?"
             except Exception:  # il-ex-1-exempt: noqa: bare-except
+                _log.debug("tool_blocks._header:210: swallowed", exc_info=True)
                 self._tool_icon = "?"
 
     def attach_stream_axis_watcher(self, view: "Any") -> None:
@@ -269,6 +272,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         except Exception:  # il-ex-1-exempt: noqa: bare-except
             # NoActiveAppError is at private textual._context.NoActiveAppError;
             # catch base Exception rather than depend on a private import.
+            _log.debug("tool_blocks._header:269: swallowed", exc_info=True)
             c = SkinColors.default()
         self._skin_colors_cache = c
         return c
@@ -281,12 +285,14 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             cs = self.app.console.color_system
             return cs is None or cs == "standard"
         except Exception:  # il-ex-1-exempt: console.color_system unavailable; default to non-accessible mode
+            _log.debug("tool_blocks._header:283: swallowed", exc_info=True)
             return False
 
     def _render_v4(self) -> "Text | None":
         try:
             from hermes_cli.tui.tool_category import spec_for, ToolCategory
         except Exception:  # il-ex-1-exempt: tool_category unavailable; skip header render entirely
+            _log.debug("tool_blocks._header:289: swallowed", exc_info=True)
             return None
         spec = spec_for(self._tool_name or "", args=self._header_args or None)
         if not spec.render_header:
@@ -363,7 +369,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 from agent.display import get_tool_icon_mode
                 err_icon, _, _ = _error_kind_display(self._error_kind, "", get_tool_icon_mode())
                 icon_str = err_icon or icon_str
-            except Exception:  # il-ex-1-exempt: noqa: bare-except
+            except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
                 pass
         icon_cell_w = _safe_cell_width(icon_str) if icon_str else 0
         if icon_str:
@@ -380,7 +386,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                     _tier_var = f"tool-tier-{_tier}-accent"
                     _css = self.app.get_css_variables()
                     ok_color = _css.get(_tier_var) or ok_color
-                except Exception:  # il-ex-1-exempt: tool lookup or app.get_css_variables failed; use fallback
+                except Exception:  # il-ex-1-exempt: tool lookup or app.get_css_variables failed; use fallback; intentional_fire_and_forget
                     pass
                 icon_style = f"bold {ok_color}"
             else:
@@ -406,6 +412,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                     _ek_hex = self.app.get_css_variables().get(_ek_var, self._colors().error)
                     tail_segments.append(("hero", Text(f"  {_ek_icon} {self._primary_hero}", style=f"bold {_ek_hex}")))
                 except Exception:  # il-ex-1-exempt: error-kind icon lookup failed; fall back to plain hero text
+                    _log.debug("tool_blocks._header:408: swallowed", exc_info=True)
                     tail_segments.append(("hero", Text(f"  {self._primary_hero}", style=f"bold {self._colors().error}")))
             elif self._tool_icon_error:
                 tail_segments.append(("hero", _split_glyph_hero(self._primary_hero, f"bold {self._colors().error}")))
@@ -430,8 +437,8 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 _block = getattr(self._panel, "_block", None) if self._panel else None
                 if _block is not None and _block.has_partial_visible_lines():
                     diff_seg.append(" (partial)", style="dim")
-            except Exception as exc:  # il-ex-1-exempt: swallow
-                _log.debug("partial-visible probe failed: %s", exc)
+            except Exception:  # il-ex-1-exempt: swallow
+                _log.debug("partial-visible probe failed", exc_info=True)
             if diff_seg.cell_len > 0:
                 tail_segments.append(("diff", diff_seg))
         # A1: line count rendered here (ToolHeaderBar deleted)
@@ -642,7 +649,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 tone="success",
                 priority=NORMAL,
             )
-        except Exception:  # il-ex-1-exempt: FeedbackService unavailable (e.g. test harness); flash is decorative, safe to skip
+        except Exception:  # il-ex-1-exempt: FeedbackService unavailable (e.g. test harness); flash is decorative, safe to skip; intentional_fire_and_forget
             pass
 
     def flash_success(self) -> None:
@@ -656,7 +663,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 tone="success",
                 priority=NORMAL,
             )
-        except Exception:  # il-ex-1-exempt: FeedbackService unavailable; success flash is decorative, safe to skip
+        except Exception:  # il-ex-1-exempt: FeedbackService unavailable; success flash is decorative, safe to skip; intentional_fire_and_forget
             pass
 
     def flash_error(self) -> None:
@@ -670,7 +677,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 tone="err-enter",
                 priority=ERROR,
             )
-        except Exception:  # il-ex-1-exempt: FeedbackService unavailable; error flash is decorative, safe to skip
+        except Exception:  # il-ex-1-exempt: FeedbackService unavailable; error flash is decorative, safe to skip; intentional_fire_and_forget
             pass
 
     def _compute_tooltip_text(self) -> str:
@@ -715,7 +722,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             try:
                 self.app.ctx.open_path_action(self, self._full_path, opener, False)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: _open_path_action failed (OS open error); click silently ignored per UX spec
+            except Exception:  # il-ex-1-exempt: _open_path_action failed (OS open error); click silently ignored per UX spec; intentional_fire_and_forget
                 pass
             return
         if getattr(event, "chain", 1) == 2 and not self._path_clickable:
@@ -723,7 +730,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 parent = self.parent
                 summary = getattr(parent, "_result_summary", None) or self._label
                 self.app.theming.copy_text_with_hint(str(summary))  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: _copy_text_with_hint unavailable; double-click copy is best-effort
+            except Exception:  # il-ex-1-exempt: _copy_text_with_hint unavailable; double-click copy is best-effort; intentional_fire_and_forget
                 pass
             event.prevent_default()
             event.stop()
@@ -758,9 +765,9 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 menu = self.app.query_one(ContextMenu)
                 import asyncio
                 asyncio.ensure_future(menu.show(items, cx, cy))
-            except Exception:  # il-ex-1-exempt: ContextMenu not yet mounted; show-at-center is a best-effort affordance
+            except Exception:  # il-ex-1-exempt: ContextMenu not yet mounted; show-at-center is a best-effort affordance; intentional_fire_and_forget
                 pass
-        except Exception:  # il-ex-1-exempt: content_region unavailable pre-layout; context menu silently suppressed
+        except Exception:  # il-ex-1-exempt: content_region unavailable pre-layout; context menu silently suppressed; intentional_fire_and_forget
             pass
 
     def _build_context_menu_items(self) -> list:
@@ -774,7 +781,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             from hermes_cli.tui.tool_category import spec_for, ToolCategory
             _spec = spec_for(self._tool_name or "")
             is_shell = _spec.category == ToolCategory.SHELL
-        except Exception:  # il-ex-1-exempt: tool_category unavailable; is_shell defaults to False, menu still renders
+        except Exception:  # il-ex-1-exempt: tool_category unavailable; is_shell defaults to False, menu still renders; intentional_fire_and_forget
             pass
         if self._path_clickable and self._full_path:
             _path = self._full_path
@@ -821,7 +828,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             from hermes_cli.tui.tool_category import spec_for, ToolCategory
             _spec = spec_for(self._tool_name or "")
             is_shell = _spec.category == ToolCategory.SHELL
-        except Exception:  # il-ex-1-exempt: tool_category unavailable; is_shell defaults to False, menu still renders
+        except Exception:  # il-ex-1-exempt: tool_category unavailable; is_shell defaults to False, menu still renders; intentional_fire_and_forget
             pass
 
         if self._path_clickable and self._full_path:
@@ -865,7 +872,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             menu = self.app.query_one(ContextMenu)
             import asyncio
             asyncio.ensure_future(menu.show(items, event.screen_x, event.screen_y))
-        except Exception:  # il-ex-1-exempt: ContextMenu not yet mounted; context menu silently suppressed
+        except Exception:  # il-ex-1-exempt: ContextMenu not yet mounted; context menu silently suppressed; intentional_fire_and_forget
             pass
 
 
@@ -921,6 +928,7 @@ class ToolBodyContainer(Widget):
         try:
             w = self.query_one(".--args-row", Static)
         except (NoMatches, Exception):  # il-ex-1-exempt: noqa: bare-except
+            _log.debug("tool_blocks._header:923: swallowed", exc_info=True)
             if getattr(self, "_args_row_mounted", False):
                 # Stale flag — widget was removed; reset and re-mount
                 self._args_row_mounted = False
@@ -947,6 +955,7 @@ class ToolBodyContainer(Widget):
         try:
             return self.query_one(".--microcopy", Static)
         except Exception:  # il-ex-1-exempt: microcopy widget may not be mounted; None return is the documented contract
+            _log.debug("tool_blocks._header:949: swallowed", exc_info=True)
             return None
 
     def update_secondary_args(self, text: str) -> None:
@@ -987,6 +996,7 @@ class ToolBodyContainer(Widget):
         try:
             _app = self.app
         except Exception:  # il-ex-1-exempt: app reference unavailable (e.g. unit test without mount); skip SkinColors lookup
+            _log.debug("tool_blocks._header:989: swallowed", exc_info=True)
             _app = None
         err = SkinColors.from_app(_app).error
         out = Text()

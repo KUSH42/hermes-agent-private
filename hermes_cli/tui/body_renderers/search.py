@@ -401,6 +401,7 @@ class VirtualSearchList(Widget, can_focus=True):
         try:
             sticky = self.query_one(_StickyGroupHeader)
         except Exception:  # il-ex-1-exempt: swallow
+            _log.debug("body_renderers.search:403: swallowed", exc_info=True)
             return  # not yet mounted; safe to swallow
         if not self._line_kinds:
             sticky.display = False
@@ -432,7 +433,7 @@ class VirtualSearchList(Widget, can_focus=True):
         text = f"{hint} {sep} {pos}/{total} lines {sep} {self._hit_count} hits"
         try:
             self.query_one(_SearchFooter).update(text)
-        except Exception:  # il-ex-1-exempt: noqa: bare-except
+        except Exception:  # il-ex-1-exempt: noqa: bare-except; intentional_fire_and_forget
             pass  # not yet mounted; on_mount guarantees children exist when called there
 
 

@@ -319,7 +319,7 @@ def _secondary_args_text(category: "Any", tool_input: "dict | None") -> str:
                 return "args: " + ", ".join(f"{k}: {v}" for k, v in pairs)
             return ""
 
-    except Exception:  # il-ex-1-exempt: defensive catch for entire label render; "" is always a safe fallback
+    except Exception:  # il-ex-1-exempt: defensive catch for entire label render; "" is always a safe fallback; intentional_fire_and_forget
         pass
     return ""
 
@@ -432,7 +432,7 @@ def header_label_v4(
                 label_str = label_str[:max(1, available - 1)] + "…"
             t.append(f" {label_str}")
             return t
-    except Exception:  # il-ex-1-exempt: ToolCategory import unavailable; skip category-specific args formatting
+    except Exception:  # il-ex-1-exempt: ToolCategory import unavailable; skip category-specific args formatting; intentional_fire_and_forget
         pass
 
     if primary == "path":
@@ -458,6 +458,7 @@ def header_label_v4(
             from hermes_cli.tui.tool_category import ToolCategory as _TC
             _is_shell = cat == _TC.SHELL
         except Exception:  # il-ex-1-exempt: ToolCategory.SHELL check failed (import unavailable); skip $ prefix
+            _log.debug("tool_blocks._shared:460: swallowed", exc_info=True)
             _is_shell = False
         if accent_color and _is_shell:
             t.append(" $", style=f"bold {accent_color}")
@@ -757,7 +758,7 @@ class OmissionBar(TooltipMixin, Widget):
                 if "--at-default" in btn.classes:
                     event.stop()
                     return
-            except Exception:  # il-ex-1-exempt: .--ob-cap button not yet mounted; skip --at-default guard and proceed
+            except Exception:  # il-ex-1-exempt: .--ob-cap button not yet mounted; skip --at-default guard and proceed; intentional_fire_and_forget
                 pass
             pb.rerender_window(0, _VISIBLE_CAP)
         elif "--ob-up" in classes:

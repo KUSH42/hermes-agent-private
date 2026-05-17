@@ -389,7 +389,7 @@ class ToolRenderingService(AppService):
         try:
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
             self.app.query_one(_DO).signal("reasoning")
-        except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional
+        except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional; intentional_fire_and_forget
             pass
 
     def append_reasoning(self, delta: str) -> None:
@@ -407,7 +407,7 @@ class ToolRenderingService(AppService):
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
                 self.app.query_one(_DO).signal("thinking")
-            except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional
+            except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional; intentional_fire_and_forget
                 pass
 
     # ------------------------------------------------------------------
@@ -742,6 +742,7 @@ class ToolRenderingService(AppService):
                 self.app.query_one(f"#{base_panel_id}")
                 panel_id: "str | None" = None
             except Exception:  # il-ex-1-exempt: NoMatches expected when panel not yet mounted; fallback to base_panel_id
+                logger.debug("services.tools:744: swallowed", exc_info=True)
                 panel_id = base_panel_id
             _turn_count = getattr(self.app, "_current_turn_tool_count", 0) + 1
             self.app._current_turn_tool_count = _turn_count
@@ -758,6 +759,7 @@ class ToolRenderingService(AppService):
                 cat_enum = classify_tool(tool_name or "")
                 cat = cat_enum.value
             except Exception:  # il-ex-1-exempt: classify_tool unavailable; fallback to "unknown" is correct
+                logger.debug("services.tools:760: swallowed", exc_info=True)
                 cat_enum = None
                 cat = "unknown"
 
@@ -800,7 +802,7 @@ class ToolRenderingService(AppService):
                         ancestor_panel._body.mount(
                             _Static("… further nesting suppressed (depth limit reached)", classes="--depth-warning")
                         )
-                    except Exception:  # il-ex-1-exempt: best-effort depth warning; ancestor panel may not be mounted
+                    except Exception:  # il-ex-1-exempt: best-effort depth warning; ancestor panel may not be mounted; intentional_fire_and_forget
                         pass
 
             block = msg.open_streaming_tool_block(
@@ -817,7 +819,7 @@ class ToolRenderingService(AppService):
                 panel = getattr(block, "_tool_panel", None)
                 if panel is not None:
                     panel.add_class("--streaming")
-            except Exception:  # il-ex-1-exempt: best-effort class addition; panel may not be attached
+            except Exception:  # il-ex-1-exempt: best-effort class addition; panel may not be attached; intentional_fire_and_forget
                 pass
             # A1: increment open tool count and set TOOL_EXEC phase
             self._open_tool_count += 1
@@ -826,7 +828,7 @@ class ToolRenderingService(AppService):
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
                 self.app.query_one(_DO).signal("tool")
-            except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional
+            except Exception:  # il-ex-1-exempt: overlay absent during startup; signal is optional; intentional_fire_and_forget
                 pass
             self.app._svc_commands.update_anim_hint()
             msg.refresh(layout=True)
@@ -893,7 +895,7 @@ class ToolRenderingService(AppService):
                     rec.dur_ms = int(float(ds[:-2]))
                 elif ds.endswith("s"):
                     rec.dur_ms = int(float(ds[:-1]) * 1000)
-            except Exception:  # il-ex-1-exempt: malformed duration string; dur_ms stays at current value
+            except Exception:  # il-ex-1-exempt: malformed duration string; dur_ms stays at current value; intentional_fire_and_forget
                 pass
             rec.is_error = is_error
         panel = self._get_output_panel()
@@ -903,7 +905,7 @@ class ToolRenderingService(AppService):
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             ov = self.app.query_one(DrawbrailleOverlay)
             ov.signal("error" if is_error else "thinking")
-        except Exception:  # il-ex-1-exempt: overlay absent; signal is optional
+        except Exception:  # il-ex-1-exempt: overlay absent; signal is optional; intentional_fire_and_forget
             pass
 
     def close_streaming_tool_block_with_diff(
@@ -947,7 +949,7 @@ class ToolRenderingService(AppService):
                     rec.dur_ms = int(float(ds[:-2]))
                 elif ds.endswith("s"):
                     rec.dur_ms = int(float(ds[:-1]) * 1000)
-            except Exception:  # il-ex-1-exempt: malformed duration string; dur_ms stays at current value
+            except Exception:  # il-ex-1-exempt: malformed duration string; dur_ms stays at current value; intentional_fire_and_forget
                 pass
             rec.is_error = is_error
         panel = self._get_output_panel()
@@ -957,7 +959,7 @@ class ToolRenderingService(AppService):
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             ov = self.app.query_one(DrawbrailleOverlay)
             ov.signal("error" if is_error else "thinking")
-        except Exception:  # il-ex-1-exempt: overlay absent; signal is optional
+        except Exception:  # il-ex-1-exempt: overlay absent; signal is optional; intentional_fire_and_forget
             pass
 
     def remove_streaming_tool_block(self, tool_call_id: str) -> None:
@@ -974,7 +976,7 @@ class ToolRenderingService(AppService):
                 tool_panel.remove()
             else:
                 block.remove()
-        except Exception:  # il-ex-1-exempt: block may already be removed; removal failure is safe to skip
+        except Exception:  # il-ex-1-exempt: block may already be removed; removal failure is safe to skip; intentional_fire_and_forget
             pass
 
     # ------------------------------------------------------------------
@@ -993,11 +995,13 @@ class ToolRenderingService(AppService):
                 raw = _json.dumps(args, ensure_ascii=False)
                 preview = raw[:60] + ("…" if len(raw) > 60 else "")
             except Exception:  # il-ex-1-exempt: args serialization failure; preview stays empty
+                logger.debug("services.tools:995: swallowed", exc_info=True)
                 preview = ""
             try:
                 from hermes_cli.tui.tool_category import classify_tool
                 cat = classify_tool(tool_name).value
             except Exception:  # il-ex-1-exempt: classify_tool unavailable; fallback to "unknown" is correct
+                logger.debug("services.tools:1000: swallowed", exc_info=True)
                 cat = "unknown"
             new_entries.append(PlannedCall(
                 tool_call_id=tool_call_id,
@@ -1106,6 +1110,7 @@ class ToolRenderingService(AppService):
             from hermes_cli.tui.tool_category import classify_tool
             return classify_tool(tool_name).value
         except Exception:  # il-ex-1-exempt: classify_tool unavailable at startup; fallback to "unknown" is correct
+            logger.debug("services.tools:1108: swallowed", exc_info=True)
             return "unknown"
 
     def _compute_parent_depth(self, tool_call_id: str) -> "tuple[str | None, int]":
@@ -1124,7 +1129,7 @@ class ToolRenderingService(AppService):
         if view.panel is not None:
             try:
                 view.panel.set_tool_args(args_copy)
-            except Exception:  # il-ex-1-exempt: best-effort panel update; panel may not be fully mounted
+            except Exception:  # il-ex-1-exempt: best-effort panel update; panel may not be fully mounted; intentional_fire_and_forget
                 pass
 
     def _pop_pending_gen_for(
@@ -1241,7 +1246,7 @@ class ToolRenderingService(AppService):
                         duration=0.35,
                         tone="err-enter",
                     )
-            except Exception:  # il-ex-1-exempt: preemption flash is decorative; safe to skip
+            except Exception:  # il-ex-1-exempt: preemption flash is decorative; safe to skip; intentional_fire_and_forget
                 pass
             self._terminalize_tool_view(
                 tool_call_id,
@@ -1273,9 +1278,9 @@ class ToolRenderingService(AppService):
                         tone="preempted",
                         priority=WARN,
                     )
-                except Exception:  # il-ex-1-exempt: hint-bar fallback is best-effort; swallow is correct
+                except Exception:  # il-ex-1-exempt: hint-bar fallback is best-effort; swallow is correct; intentional_fire_and_forget
                     pass
-            except Exception:  # il-ex-1-exempt: feedback service unavailable; flash is optional
+            except Exception:  # il-ex-1-exempt: feedback service unavailable; flash is optional; intentional_fire_and_forget
                 pass
 
         label = get_display_name(tool_name)
@@ -1392,7 +1397,7 @@ class ToolRenderingService(AppService):
             if started_at is not None:
                 try:
                     dur_ms = max(0, int((_time.monotonic() - float(started_at)) * 1000))
-                except Exception:  # il-ex-1-exempt: malformed start timestamp; dur_ms=0 fallback is correct
+                except Exception:  # il-ex-1-exempt: malformed start timestamp; dur_ms=0 fallback is correct; intentional_fire_and_forget
                     pass
         dur_str = duration or f"{dur_ms}ms"
 
@@ -1502,6 +1507,6 @@ class ToolRenderingService(AppService):
             for block in pending:
                 try:
                     block.remove()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore; intentional_fire_and_forget
                     pass
             pending.clear()
