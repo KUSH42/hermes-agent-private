@@ -248,7 +248,14 @@ class InlineProseLog(CopyableRichLog):
         *,
         _deferred: bool = False,
     ) -> "InlineProseLog":
-        """Track visual row count for each logical line, then delegate."""
+        """Track visual row count for each logical line, then delegate.
+
+        H16: idx is captured before the super() call.  When the super() defers
+        the write (returning early with delta==0, _deferred=False) the parent
+        schedules self.write(c, _deferred=True) which re-enters here.  At that
+        point _logical_count may have advanced; the _deferred=True branch detects
+        this and triggers a full reflow rather than appending a stale offset.
+        """
         idx = self._logical_count
         before = len(self.lines)
         result = super().write(
@@ -269,12 +276,19 @@ class InlineProseLog(CopyableRichLog):
             self._visual_row_offsets.append(self._visual_row_offsets[-1] + delta)
             self._logical_count += 1
         elif _deferred:
-            # _deferred=True but still no width (extremely rare fallback path).
-            n_rows = self._logical_visual_rows.get(idx, 1)
-            self._visual_row_offsets.append(self._visual_row_offsets[-1] + n_rows)
-            self._logical_count += 1
-        # else: enqueue path (delta==0, _deferred=False) — queued for call_after_refresh;
-        # the _deferred=True replay will increment exactly once.
+            # _deferred=True: either the actual write succeeded (handled above)
+            # or we're in the extreme fallback path (still no width after retry).
+            # H16: if _logical_count has advanced past idx, the offsets array is
+            # already inconsistent — rebuild from scratch rather than append a
+            # stale entry.
+            if idx < self._logical_count:
+                self._rebuild_visual_row_offsets()
+            else:
+                n_rows = self._logical_visual_rows.get(idx, 1)
+                self._visual_row_offsets.append(self._visual_row_offsets[-1] + n_rows)
+                self._logical_count += 1
+        # else: enqueue path (delta==0, _deferred=False) — super() queued a
+        # call_after_refresh(_deferred=True) replay; we do nothing here.
         return result  # type: ignore[return-value]
 
     # ------------------------------------------------------------------ #

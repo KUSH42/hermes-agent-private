@@ -130,9 +130,6 @@ class AssistantNameplate(Widget):
         self._active_style: Style = _NP_ACTIVE_COLOR  # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         self._idle_color_hex: str = "#888888"     # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         self._active_phase: float = 0.0
-        # C-2/C-5: theme-derived colors (updated in on_mount; fallbacks match constants)
-        self._active_style: Style = _NP_ACTIVE_COLOR  # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
-        self._idle_color_hex: str = "#888888"     # il-tok-1-exempt: pre-mount fallback; overridden by _derive_skin_colors on_mount
         # morph state
         self._morph_src = ""
         self._morph_dst = ""

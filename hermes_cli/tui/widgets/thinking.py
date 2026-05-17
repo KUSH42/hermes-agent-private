@@ -423,60 +423,62 @@ _AnimSurface { height: 1fr; width: 1fr; }
 _LabelLine   { height: 1;   width: 1fr; }
 """
 
-    # ── Instance state ─────────────────────────────────────────────────────────
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        # ── Instance state ────────────────────────────────────────────────────
 
-    _timer: object | None = None
-    _substate: str | None = None          # STARTED / WORKING / LONG_WAIT / ABOUT_TO_STREAM
-    _activate_time: float | None = None
-    _current_mode: ThinkingMode | None = None
-    _ceiling_mode: ThinkingMode | None = None
-    _reserve_fallback_timer: object | None = None  # A14: 2s safety clear for --reserved
-    _effects_lock: "threading.Lock | None" = None  # H10: single lock reused across _LabelLine redraws
+        self._timer: object | None = None
+        self._substate: str | None = None          # STARTED / WORKING / LONG_WAIT / ABOUT_TO_STREAM
+        self._activate_time: float | None = None
+        self._current_mode: ThinkingMode | None = None
+        self._ceiling_mode: ThinkingMode | None = None
+        self._reserve_fallback_timer: object | None = None  # A14: 2s safety clear for --reserved
+        self._effects_lock: threading.Lock | None = None  # H10: single lock reused across _LabelLine redraws
 
-    # Config cache (loaded once at first activate)
-    _cfg_loaded: bool = False
-    _cfg_mode: str = "default"
-    _cfg_engine: str | list[str] = _DEFAULT_ENGINE_POOL
-    _cfg_effect: str | list[str] = _DEFAULT_EFFECT_POOL
-    _cfg_tick_hz: float = 12.0
-    _cfg_long_wait_after_s: float = 8.0
-    _cfg_deep_after_s: float = 120.0
-    _cfg_show_elapsed: bool = True
-    _cfg_allow_intense: bool = False  # D-5: gate for intense engines
-    _cfg_long_wait_engine: str | list[str] = _DEFAULT_ENGINE_POOL
-    _cfg_long_wait_effect: str | list[str] = _DEFAULT_EFFECT_POOL
-    _cfg_progressive_reveal: bool = True
-    _actual_tick_interval: float = 1.0 / 12.0
+        # Config cache (loaded once at first activate)
+        self._cfg_loaded: bool = False
+        self._cfg_mode: str = "default"
+        self._cfg_engine: str | list[str] = _DEFAULT_ENGINE_POOL
+        self._cfg_effect: str | list[str] = _DEFAULT_EFFECT_POOL
+        self._cfg_tick_hz: float = 12.0
+        self._cfg_long_wait_after_s: float = 8.0
+        self._cfg_deep_after_s: float = 120.0
+        self._cfg_show_elapsed: bool = True
+        self._cfg_allow_intense: bool = False  # D-5: gate for intense engines
+        self._cfg_long_wait_engine: str | list[str] = _DEFAULT_ENGINE_POOL
+        self._cfg_long_wait_effect: str | list[str] = _DEFAULT_EFFECT_POOL
+        self._cfg_progressive_reveal: bool = True
+        self._actual_tick_interval: float = 1.0 / 12.0
 
-    # Children (created in compose)
-    _anim_surface: _AnimSurface | None = None
-    _resolved_engine: str = _DEFAULT_ENGINE
-    _label_line: _LabelLine | None = None
-    _resolved_effect: str = _DEFAULT_EFFECT  # D-2: stored so _tick can swap on STARTED→WORKING
-    _short_engine_pool: tuple[str, ...] = (_DEFAULT_ENGINE,)
-    _short_effect_pool: tuple[str, ...] = (_DEFAULT_EFFECT,)
-    _long_wait_engine_pool: tuple[str, ...] = ("wave_function",)
-    _long_wait_effect_pool: tuple[str, ...] = ("shimmer",)
-    _resolved_long_wait_engine: str | None = None
-    _resolved_long_wait_effect: str | None = None
+        # Children (created in activate())
+        self._anim_surface: _AnimSurface | None = None
+        self._resolved_engine: str = _DEFAULT_ENGINE
+        self._label_line: _LabelLine | None = None
+        self._resolved_effect: str = _DEFAULT_EFFECT  # D-2: stored so _tick can swap on STARTED→WORKING
+        self._short_engine_pool: tuple[str, ...] = (_DEFAULT_ENGINE,)
+        self._short_effect_pool: tuple[str, ...] = (_DEFAULT_EFFECT,)
+        self._long_wait_engine_pool: tuple[str, ...] = ("wave_function",)
+        self._long_wait_effect_pool: tuple[str, ...] = ("shimmer",)
+        self._resolved_long_wait_engine: str | None = None
+        self._resolved_long_wait_effect: str | None = None
 
-    # Color cache
-    _accent_hex: str = _DEFAULT_ACCENT_HEX
-    _text_hex: str = _DEFAULT_TEXT_HEX
-    _app_bg_hex: str = _DEFAULT_APP_BG_HEX
-    _spinner_dim_hex: str = _DEFAULT_SPINNER_DIM_HEX
-    _spinner_peak_hex: str = _DEFAULT_SPINNER_PEAK_HEX
-    _spinner_dim_rgb: tuple[int, int, int] = _hex_to_rgb(_DEFAULT_SPINNER_DIM_HEX)
-    _spinner_peak_rgb: tuple[int, int, int] = _hex_to_rgb(_DEFAULT_SPINNER_PEAK_HEX)
-    _chroma_a_hex: str = "#7b68ee"  # il-hex-1-exempt: CSS var fallback default / instance-init default
-    _chroma_b_hex: str = "#00bcd4"  # il-hex-1-exempt: CSS var fallback default / instance-init default
-    _chroma_hue_speed: float = 0.15
+        # Color cache
+        self._accent_hex: str = _DEFAULT_ACCENT_HEX
+        self._text_hex: str = _DEFAULT_TEXT_HEX
+        self._app_bg_hex: str = _DEFAULT_APP_BG_HEX
+        self._spinner_dim_hex: str = _DEFAULT_SPINNER_DIM_HEX
+        self._spinner_peak_hex: str = _DEFAULT_SPINNER_PEAK_HEX
+        self._spinner_dim_rgb: tuple[int, int, int] = _hex_to_rgb(_DEFAULT_SPINNER_DIM_HEX)
+        self._spinner_peak_rgb: tuple[int, int, int] = _hex_to_rgb(_DEFAULT_SPINNER_PEAK_HEX)
+        self._chroma_a_hex: str = "#7b68ee"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+        self._chroma_b_hex: str = "#00bcd4"  # il-hex-1-exempt: CSS var fallback default / instance-init default
+        self._chroma_hue_speed: float = 0.15
 
-    # Label text
-    _base_label: str = "Thinking…"
+        # Label text
+        self._base_label: str = "Thinking…"
 
-    # SS-2: stall tracking — updated by on_token_delta()
-    _last_token_time: float | None = None
+        # SS-2: stall tracking — updated by on_token_delta()
+        self._last_token_time: float | None = None
 
     def compose(self):
         # Children are created in activate() because we don't know mode yet.
@@ -1002,7 +1004,7 @@ _LabelLine   { height: 1;   width: 1fr; }
                         {"stream_effect": self._resolved_effect},
                         lock=self._label_line._lock,
                     )
-                except Exception:
+                except (RuntimeError, AttributeError):
                     logger.debug("ThinkingWidget: effect swap failed", exc_info=True)
             # TW-PR: expand height if ceiling is DEFAULT or DEEP
             if (
@@ -1036,7 +1038,7 @@ _LabelLine   { height: 1;   width: 1fr; }
                         {"stream_effect": lw_effect},
                         lock=self._label_line._lock,
                     )
-                except Exception:
+                except (RuntimeError, AttributeError):
                     logger.warning("ThinkingWidget: long_wait effect swap failed", exc_info=True)
 
         # TW-PR: expand to DEEP once deep_after_s elapsed

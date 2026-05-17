@@ -5,7 +5,9 @@ Contains: MessagePanel, ThinkingWidget, _EchoBullet, UserMessagePanel, Reasoning
 
 from __future__ import annotations
 
+import itertools
 import logging
+import threading
 import time as _time
 from typing import TYPE_CHECKING, Any
 
@@ -74,12 +76,12 @@ class ReasoningPanel(Widget):
     _content_type: str = "reasoning"
 
     def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        _boost_layout_caches(self)
         from hermes_cli.tui.widgets.prose import InlineProseLog
         self._reasoning_log = InlineProseLog(markup=False, highlight=False, wrap=True, id="reasoning-log")
         self._live_line = Static("", id="reasoning-live")
         self._collapsed_stub = Static("", id="reasoning-collapsed")
-        super().__init__(**kwargs)
-        _boost_layout_caches(self)
         self._live_buf = ""
         self._plain_lines: list[str] = []
         self._is_closed: bool = False
@@ -286,12 +288,21 @@ class MessagePanel(Widget):
     }
     """
 
-    _msg_counter: int = 0
+    # H18: thread-safe instance ID generator; each next() call is atomic under the lock.
+    _msg_id_counter: itertools.count = itertools.count(1)
+    _msg_id_lock: threading.Lock = threading.Lock()
+
+    @classmethod
+    def _msg_counter_next(cls) -> int:
+        """Return next unique message ID, safe for concurrent construction."""
+        with cls._msg_id_lock:
+            return next(cls._msg_id_counter)
 
     def __init__(self, user_text: str = "", show_header: bool = True, **kwargs: Any) -> None:
         import datetime as _dt
-        MessagePanel._msg_counter += 1
-        self._msg_id = MessagePanel._msg_counter
+        super().__init__(**kwargs)
+        _boost_layout_caches(self, box_model_maxsize=256, arrangement_maxsize=32)
+        self._msg_id = MessagePanel._msg_counter_next()
         self._show_header = show_header
         self._created_at = _dt.datetime.now()
         self._response_rule = TitledRule(
@@ -316,8 +327,6 @@ class MessagePanel(Widget):
         self._child_buffer: dict[str, list] = {}
         self._flush_scheduled: set[str] = set()
         self._raw_text: str = ""
-        super().__init__(**kwargs)
-        _boost_layout_caches(self, box_model_maxsize=256, arrangement_maxsize=32)
 
     def _finish_fade(self) -> None:
         """Stub kept for API compatibility — fade handled by CSS transition on --entering class."""

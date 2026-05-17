@@ -7077,3 +7077,257 @@ def test_tool_state_exhaustive() -> None:
         "DA-C: ToolCallState members missing from state-table files:\n"
         + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-G: Widget init hygiene — super-before-children
+# ---------------------------------------------------------------------------
+
+_WIDGET_BASES = frozenset({
+    "Widget", "Static", "Vertical", "Horizontal", "ScrollableContainer",
+    "VerticalScroll", "HorizontalScroll", "Container", "App",
+    "ModalScreen", "Screen",
+})
+
+# Known Widget-constructing calls that must not appear before super().__init__
+_WIDGET_CALL_NAMES = frozenset({
+    "TitledRule", "CopyableBlock", "CopyableRichLog", "Static", "Widget",
+    "Horizontal", "Vertical", "VerticalScroll", "reactive",
+})
+
+# Exempt classes whose __init__ ordering is known-correct or pre-existing
+_SUPER_FIRST_EXEMPT = frozenset({
+    # Add exemptions here as: "ClassName"
+})
+
+
+def _is_super_init_call(node: "ast.stmt") -> bool:
+    """Return True if the statement is super().__init__(...) or super().__init__()."""
+    if not isinstance(node, ast.Expr):
+        return False
+    call = node.value
+    if not isinstance(call, ast.Call):
+        return False
+    func = call.func
+    # super().__init__(...)
+    if (
+        isinstance(func, ast.Attribute)
+        and func.attr == "__init__"
+        and isinstance(func.value, ast.Call)
+        and isinstance(func.value.func, ast.Name)
+        and func.value.func.id == "super"
+    ):
+        return True
+    return False
+
+
+def _first_super_init_pos(body: "list[ast.stmt]") -> int:
+    """Return index of first super().__init__() call in a function body, or -1."""
+    for i, stmt in enumerate(body):
+        if _is_super_init_call(stmt):
+            return i
+    return -1
+
+
+def _self_widget_assign_positions(body: "list[ast.stmt]") -> "list[tuple[int, str]]":
+    """Return (index, name) pairs for self.X = <Widget-constructing call> in the body.
+
+    Only checks top-level statements (not nested blocks).
+    """
+    results = []
+    for i, stmt in enumerate(body):
+        if not isinstance(stmt, ast.Assign | ast.AnnAssign):
+            continue
+        # Get the value being assigned
+        if isinstance(stmt, ast.Assign):
+            value = stmt.value
+        else:
+            value = stmt.value
+        if value is None:
+            continue
+        if not isinstance(value, ast.Call):
+            continue
+        # Get the constructor name
+        func = value.func
+        if isinstance(func, ast.Name):
+            call_name = func.id
+        elif isinstance(func, ast.Attribute):
+            call_name = func.attr
+        else:
+            continue
+        if call_name not in _WIDGET_CALL_NAMES:
+            continue
+        # Get target name for reporting
+        if isinstance(stmt, ast.Assign):
+            for t in stmt.targets:
+                if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id == "self":
+                    results.append((i, t.attr))
+        elif isinstance(stmt, ast.AnnAssign):
+            t = stmt.target
+            if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id == "self":
+                results.append((i, t.attr))
+    return results
+
+
+def test_super_init_first() -> None:
+    """DA-G AC#1: super().__init__() must precede Widget-constructing assignments
+    in every Widget subclass __init__. Whitelist: scalar primitive assignments.
+    """
+    widgets_dir = _REPO_ROOT / "hermes_cli" / "tui" / "widgets"
+    violations: list[str] = []
+
+    for fpath in sorted(widgets_dir.rglob("*.py")):
+        src = fpath.read_text(encoding="utf-8")
+        try:
+            tree = ast.parse(src)
+        except SyntaxError as exc:
+            violations.append(f"{fpath.name}: SyntaxError: {exc}")
+            continue
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            if node.name in _SUPER_FIRST_EXEMPT:
+                continue
+            # Only examine Widget subclasses (by convention name or base)
+            base_names = []
+            for base in node.bases:
+                if isinstance(base, ast.Name):
+                    base_names.append(base.id)
+                elif isinstance(base, ast.Attribute):
+                    base_names.append(base.attr)
+            if not any(b in _WIDGET_BASES for b in base_names):
+                continue
+
+            # Find __init__ in this class body (not inherited)
+            for item in node.body:
+                if not isinstance(item, ast.FunctionDef):
+                    continue
+                if item.name != "__init__":
+                    continue
+                super_pos = _first_super_init_pos(item.body)
+                if super_pos == -1:
+                    continue  # no super().__init__() — separate concern
+                widget_assigns = _self_widget_assign_positions(item.body)
+                for assign_pos, attr_name in widget_assigns:
+                    if assign_pos < super_pos:
+                        violations.append(
+                            f"{fpath.relative_to(_REPO_ROOT)}:{item.lineno}: "
+                            f"{node.name}.__init__: self.{attr_name} assigned "
+                            f"before super().__init__() (pos {assign_pos} < {super_pos})"
+                        )
+
+    assert not violations, (
+        "DA-G: Widget __init__ assigns child widget before super().__init__():\n"
+        + "\n".join(violations)
+    )
+
+
+# ---------------------------------------------------------------------------
+# DA-G: Widget class-attribute mutable ban
+# ---------------------------------------------------------------------------
+
+# Mutable literal/constructor patterns to flag at class-body scope
+_MUTABLE_CALL_NAMES = frozenset({"list", "dict", "set"})
+
+
+def _is_mutable_class_attr(node: "ast.stmt") -> "tuple[bool, str]":
+    """Return (True, description) if the statement is a mutable class-body assignment.
+
+    Flags: list(), dict(), set(), [], {}.
+    Does NOT flag frozenset(), tuple(), or typed Class() instantiations.
+    """
+    if isinstance(node, (ast.Assign, ast.AnnAssign)):
+        value = node.value if isinstance(node, ast.AnnAssign) else (
+            node.value if len(node.targets) == 1 else None
+        )
+        if value is None:
+            return False, ""
+        # list(), dict(), set()
+        if isinstance(value, ast.Call):
+            func = value.func
+            if isinstance(func, ast.Name) and func.id in _MUTABLE_CALL_NAMES:
+                return True, f"call {func.id}()"
+        # [] literal
+        if isinstance(value, ast.List):
+            return True, "list literal []"
+        # {} dict literal (not set literal — set uses {expr, ...})
+        if isinstance(value, ast.Dict):
+            return True, "dict literal {}"
+        # {expr} set literal
+        if isinstance(value, ast.Set):
+            return True, "set literal {expr}"
+    return False, ""
+
+
+
+# Textual framework class-body declarations that are intentionally class-scope
+# (BINDINGS, COMPONENT_CLASSES, COLUMNS, etc. are Textual API contracts, not instance state).
+_MUTABLE_CLASS_ATTR_EXEMPT_NAMES = frozenset({
+    "BINDINGS", "COMPONENT_CLASSES", "COLUMNS", "DEFAULT_CSS", "CSS",
+    "BORDER_TITLE", "BORDER_SUBTITLE", "TABS",
+    # Per-class catalogue / config tables that are logically class-level
+    "_BEAT_CATALOGUE", "LEGEND_ENTRIES",
+})
+
+
+def test_widget_class_attr_mutable_ban() -> None:
+    """DA-G AC#2: Widget subclass class bodies must not declare mutable defaults
+    (list/dict/set literals or constructors). Migrate to __init__.
+
+    Exempted: Textual framework class-body names (BINDINGS, COMPONENT_CLASSES, …)
+    listed in _MUTABLE_CLASS_ATTR_EXEMPT_NAMES.
+    """
+    widgets_dir = _REPO_ROOT / "hermes_cli" / "tui" / "widgets"
+    violations: list[str] = []
+
+    for fpath in sorted(widgets_dir.rglob("*.py")):
+        src = fpath.read_text(encoding="utf-8")
+        try:
+            tree = ast.parse(src)
+        except SyntaxError as exc:
+            violations.append(f"{fpath.name}: SyntaxError: {exc}")
+            continue
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            # Only Widget subclasses
+            base_names = []
+            for base in node.bases:
+                if isinstance(base, ast.Name):
+                    base_names.append(base.id)
+                elif isinstance(base, ast.Attribute):
+                    base_names.append(base.attr)
+            if not any(b in _WIDGET_BASES for b in base_names):
+                continue
+
+            # Only top-level class body statements (not nested in methods)
+            for stmt in node.body:
+                # Skip method/function definitions and nested classes
+                if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    continue
+                flagged, reason = _is_mutable_class_attr(stmt)
+                if not flagged:
+                    continue
+                # Get attr name for reporting and exemption check
+                name = "?"
+                if isinstance(stmt, ast.Assign) and stmt.targets:
+                    t = stmt.targets[0]
+                    if isinstance(t, ast.Name):
+                        name = t.id
+                elif isinstance(stmt, ast.AnnAssign):
+                    t = stmt.target
+                    if isinstance(t, ast.Name):
+                        name = t.id
+                if name in _MUTABLE_CLASS_ATTR_EXEMPT_NAMES:
+                    continue
+                violations.append(
+                    f"{fpath.relative_to(_REPO_ROOT)}:{stmt.lineno}: "
+                    f"{node.name}.{name} — mutable class-body default ({reason})"
+                )
+
+    assert not violations, (
+        "DA-G: Mutable class-body defaults in Widget subclasses (migrate to __init__):\n"
+        + "\n".join(violations)
+    )

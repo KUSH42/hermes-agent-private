@@ -560,7 +560,6 @@ class PlanPanel(Vertical):
     }
     """
 
-    _collapsed: reactive[bool] = reactive(True)
     _active_hide_timer: Any = None
 
     def compose(self) -> ComposeResult:
@@ -675,7 +674,6 @@ class PlanPanel(Vertical):
     def _on_collapse_changed(self, collapsed: bool) -> None:
         if not self.is_mounted:
             return  # watch() callbacks survive on_unmount; guard DOM mutations
-        self._collapsed = collapsed
         if collapsed:
             self.add_class("--collapsed")
         else:
@@ -732,7 +730,7 @@ class PlanPanel(Vertical):
             tokens_out_h = 0
         try:
             header = self.query_one(_PlanPanelHeader)
-            header.update_header(self._collapsed, running, pending, done, errors, cost_usd,
+            header.update_header(getattr(self.app, "plan_panel_collapsed", True), running, pending, done, errors, cost_usd,
                                  next_tool_name=next_tool_name,
                                  tokens_in=tokens_in_h, tokens_out=tokens_out_h)
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -766,7 +764,7 @@ class PlanPanel(Vertical):
         budget_non_zero = cost_usd > 0 or tokens_in > 0 or tokens_out > 0
         show = (
             not has_active
-            and not self._collapsed
+            and not getattr(self.app, "plan_panel_collapsed", True)
             and budget_non_zero
         )
         try:

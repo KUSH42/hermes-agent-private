@@ -86,6 +86,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         _boost_layout_caches(self, box_model_maxsize=256, arrangement_maxsize=32)
         # W-11: _user_scrolled_up is now a property backed by scroll_state;
         # keep these two extra fields for anchored-badge tracking.
+        self._updating_scroll_state: bool = False
         self._last_scroll_origin: str | None = None
         self._anchored_pending_count: int = 0
         self._turn_raw_output: str = ""
@@ -109,10 +110,17 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
         JUMPED → PINNED is not allowed via a bool write; that transition
         must only happen via watch_scroll_y confirming the live edge.
+        M13: re-entrancy guard prevents watch_scroll_state from cycling back.
         """
+        if self._updating_scroll_state:
+            return  # M13: re-entrancy guard
         if not v and self.scroll_state == ScrollState.JUMPED:
             return  # JUMPED→PINNED only via watch_scroll_y reaching live edge
-        self.scroll_state = ScrollState.ANCHORED if v else ScrollState.PINNED
+        self._updating_scroll_state = True
+        try:
+            self.scroll_state = ScrollState.ANCHORED if v else ScrollState.PINNED
+        finally:
+            self._updating_scroll_state = False
 
     # D6 actions ----------------------------------------------------
     def action_pause_scroll(self) -> None:

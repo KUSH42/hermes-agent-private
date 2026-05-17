@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 _log = logging.getLogger(__name__)
 
 from textual.app import ComposeResult
-from textual.containers import Horizontal
+from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import Static
 
 from hermes_cli.tui.widgets.renderers import CopyableRichLog
@@ -40,7 +40,10 @@ class BashOutputBlock(Static):
         width: auto;
         color: $text-muted;
     }
-    BashOutputBlock > #bash-body {
+    BashOutputBlock > VerticalScroll > #bash-body {
+        height: auto;
+    }
+    BashOutputBlock > VerticalScroll {
         height: auto;
         max-height: 30;
     }
@@ -68,7 +71,8 @@ class BashOutputBlock(Static):
         with Horizontal(id="bash-header"):
             yield Static(self._cmd_label(), id="bash-cmd")
             yield Static("running…", id="bash-status")
-        yield CopyableRichLog(id="bash-body", wrap=True, markup=False)
+        with VerticalScroll():
+            yield CopyableRichLog(id="bash-body", wrap=True, markup=False)
 
     # il-super-chain-1-exempt: Static base has no lifecycle ops; child queries done here
     def on_mount(self) -> None:

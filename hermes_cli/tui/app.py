@@ -1226,6 +1226,13 @@ class HermesApp(App):
                 )
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             pass
+        # L4: reset module-level threading.Event sentinels so successive app
+        # constructions in tests start with fresh event state.
+        try:
+            from hermes_cli.tui.widgets._events import reset_all_events
+            reset_all_events()
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            pass
         # Session switch: fire deferred exec (set by _svc_sessions.switch_to_session)
         _exec = getattr(self, "_pending_exec", None)
         if _exec is not None:
