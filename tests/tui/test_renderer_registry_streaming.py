@@ -846,3 +846,169 @@ class TestJEU1MCPFinalize:
         sentinel = Text("sentinel value")
         result = select_body_renderable("not json at all", colors, sentinel)
         assert result is sentinel, "seam must return fallback_text by identity for non-JSON"
+
+
+# ---------------------------------------------------------------------------
+# TDB-D: Streaming Pipeline Invariant Violations
+# ---------------------------------------------------------------------------
+
+def _make_tdb_engine():
+    """ResponseFlowEngine with stubs — reuses helper from test_response_flow_no_duplication."""
+    from tests.tui.test_response_flow_no_duplication import _make_engine_with_stubs
+    eng, prose_log, scheduler = _make_engine_with_stubs()
+    return eng, prose_log, scheduler
+
+
+class TestTDBDStreamingInvariants:
+    """Tests for D-1..D-7 fixes (spec TDB-D)."""
+
+    # D-7: flush() resets _last_prose_idx and _injecting_section_blank
+    def test_flush_resets_last_prose_idx(self):
+        """D-7: flush() must reset _last_prose_idx=None and _injecting_section_blank=False."""
+        from rich.text import Text
+        eng, _, _ = _make_tdb_engine()
+        # Drive engine to set _last_prose_idx and _injecting_section_blank
+        eng._commit_to_log(Text("some prose line"), "some prose line")
+        assert eng._last_prose_idx is not None, "precondition: _last_prose_idx set after commit"
+        eng._injecting_section_blank = True  # manually arm the flag
+        eng.flush()
+        assert eng._last_prose_idx is None, "D-7: flush() must reset _last_prose_idx"
+        assert eng._injecting_section_blank is False, "D-7: flush() must reset _injecting_section_blank"
+
+    # D-4: FIFO eviction order preserved
+    def test_ring_fifo_eviction(self):
+        """D-4: ring evicts oldest entry first (FIFO); maxlen enforced; rewrite preserves position."""
+        eng, _, _ = _make_tdb_engine()
+        maxlen = eng._dup_body_ring_maxlen
+        # Fill ring to capacity with unique long-body entries
+        entries = [f"x" * 30 + str(i) for i in range(maxlen)]
+        for e in entries:
+            eng._ring_add(e)
+        assert len(eng._dup_body_ring) == maxlen
+        # Add one more — should evict first entry
+        overflow = "z" * 30 + "overflow"
+        eng._ring_add(overflow)
+        assert len(eng._dup_body_ring) == maxlen, "ring must not exceed maxlen"
+        assert entries[0] not in eng._dup_body_ring, "FIFO: oldest entry must be evicted first"
+        assert overflow in eng._dup_body_ring, "new entry must be present after eviction"
+        # _ring_rewrite preserves position: replace entries[1] with a new key
+        old = entries[1]
+        new = "rewritten_entry_" + "y" * 20
+        eng._ring_rewrite(old, new)
+        keys = list(eng._dup_body_ring.keys())
+        old_pos = keys.index(new) if new in keys else -1
+        assert new in eng._dup_body_ring, "rewritten key must be present"
+        assert old not in eng._dup_body_ring, "old key must be gone after rewrite"
+        # Position preserved: new key is at same index as old key was
+        # (entries[1] was index 0 after eviction of entries[0])
+        assert old_pos == 0, f"rewrite must preserve FIFO position; got index {old_pos}"
+
+    # D-1: ring check before EOPD-3 ratchet
+    def test_ring_check_before_ratchet(self):
+        """D-1: paragraph in ring is rejected even when it would trigger the prefix-extension ratchet."""
+        from rich.text import Text
+        eng, _, _ = _make_tdb_engine()
+        # Commit base paragraph A
+        base = "The quick brown fox jumps over the lazy dog"
+        eng._commit_to_log(Text(base), base)
+        # Commit an unrelated line so base is no longer the tail
+        eng._commit_to_log(Text("unrelated line here for gap"), "unrelated line here for gap")
+        # Manually add a prefix-extension of base to the ring (simulating it arrived in prior turn)
+        prefix_ext = base + " and then some more text"
+        from hermes_cli.tui.response_flow import _ring_norm
+        eng._ring_add(_ring_norm(prefix_ext))
+        # Now set _last_prose_idx to point to base's position (simulate EOPD-3 ratchet would fire)
+        eng._last_prose_idx = 0
+        # Try to commit prefix_ext — ring check must block it (not ratchet-rewrite)
+        result = eng.commit_paragraph(Text(prefix_ext), prefix_ext, kind="prose")
+        assert result is False, "D-1: ring-present paragraph must be rejected before ratchet fires"
+
+    # D-2: ISPD-2 at chokepoint (_do_commit path)
+    def test_ispd2_at_chokepoint(self):
+        """D-2: _do_commit path deduplicates exact-equal adjacent entries."""
+        from rich.text import Text
+        eng, _, _ = _make_tdb_engine()
+        line = "This is a dedup candidate line with enough characters"
+        eng._commit_to_log(Text(line), line)
+        initial_count = len(eng._log_plains)
+        # Send same line again via _do_commit (bypassing wrappers)
+        eng._do_commit(Text(line), line)
+        assert len(eng._log_plains) == initial_count, (
+            "D-2: _do_commit must drop exact-equal adjacent entry (ISPD-2 at chokepoint)"
+        )
+
+    # D-3: EOPD-3 ratchet applies to inline kind
+    def test_eopd3_applies_to_inline(self):
+        """D-3: prefix-extension of an inline paragraph triggers ratchet (not append)."""
+        from rich.text import Text
+        eng, _, _ = _make_tdb_engine()
+        base = "Inline paragraph with emoji candidate text here"
+        rich_base = Text(base)
+        # Commit inline paragraph
+        eng.commit_paragraph(rich_base, base, kind="inline")
+        assert len(eng._log_plains) == 1, "precondition: one entry after initial inline commit"
+        # Commit prefix-extension of the same line as inline
+        ext = base + " extended suffix"
+        rich_ext = Text(ext)
+        result = eng.commit_paragraph(rich_ext, ext, kind="inline")
+        assert result is True, "D-3: ratchet must return True for inline prefix-extension"
+        assert len(eng._log_plains) == 1, (
+            "D-3: EOPD-3 ratchet on inline must rewrite existing entry, not append"
+        )
+
+    # D-6: _write_prose_inline_emojis ring check
+    def test_emoji_rewrite_ring_check(self):
+        """D-6: cross-turn emoji rewrite is blocked when the normalised plain is in the ring.
+
+        We mock image support and a minimal registry entry so the function reaches the
+        prefix-extension code path where D-6 inserts the ring check. Without a registry
+        entry that yields found_image=True, the function exits at the 'no images found'
+        guard (line 2027-2028) before reaching D-6.
+        """
+        from unittest.mock import MagicMock, patch
+        from pathlib import Path
+        from rich.text import Text
+        from hermes_cli.tui.response_flow import _ring_norm
+
+        eng, _, _ = _make_tdb_engine()
+
+        # Build a fake registry entry so that :fire: token triggers found_image=True.
+        fake_entry = MagicMock()
+        fake_entry.path = "/fake/fire.png"
+        fake_entry.cell_width = 2
+        fake_entry.cell_height = 1
+        fake_registry = {"fire": fake_entry}
+
+        # The emoji line must contain a :fire: token so the scanner finds an image span.
+        emoji_line = "Elections result is a :fire: big deal for the country"
+
+        # Commit the emoji line so it enters _log_plains and the ring.
+        eng._commit_to_log(Text(emoji_line), emoji_line)
+        # Commit a different line so the emoji line is no longer at the log tail.
+        eng._commit_to_log(Text("different paragraph to displace"), "different paragraph to displace")
+        # Verify the ring has the emoji line.
+        assert _ring_norm(emoji_line) in eng._dup_body_ring, "precondition: emoji_line must be in ring"
+        # Point _last_prose_idx at the emoji line's position (index 0).
+        eng._last_prose_idx = 0
+
+        # Enable image support.
+        eng._emoji_images_enabled = True
+        eng._emoji_registry = fake_registry
+        eng._prose_log.write_inline = MagicMock()
+
+        # Track calls to _apply_write_to_log.
+        original_apply = eng._apply_write_to_log
+        apply_calls = []
+        def tracking_apply(idx, text):
+            apply_calls.append((idx, text))
+            return original_apply(idx, text)
+        eng._apply_write_to_log = tracking_apply
+
+        with patch.object(type(eng), "_has_image_support", return_value=True):
+            rich_text = Text(emoji_line)
+            result = eng._write_prose_inline_emojis(rich_text, emoji_line)
+
+        assert result is True, "_write_prose_inline_emojis must return True (ring-blocked path)"
+        assert len(apply_calls) == 0, (
+            "D-6: _apply_write_to_log must NOT be called when plain is in ring (cross-turn dup)"
+        )
