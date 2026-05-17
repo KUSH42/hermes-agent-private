@@ -1293,3 +1293,99 @@ class TestGuardrailSignalOrthogonality:
             "ToolGuardrailWarning construction must not change ToolCallState"
         )
         assert w.tool_call_id == "tc-gw"
+
+
+# ---------------------------------------------------------------------------
+# TDB-F: PHASE correctness tests
+# ---------------------------------------------------------------------------
+
+class TestTDBF:
+    """TDB-F: Tool block PHASE correctness (F-1, F-2, F-3)."""
+
+    def test_append_in_wrong_phase_rejected(self):
+        """F-1: append_tool_output rejects lines in COMPLETING state."""
+        from unittest.mock import patch
+
+        svc = _make_service()
+        vs = _make_view("tc-f1")
+        vs.state = ToolCallState.COMPLETING
+        svc._tool_views_by_id["tc-f1"] = vs
+
+        with patch.object(svc, "append_streaming_line") as mock_append, \
+             patch("hermes_cli.tui.services.tools.logger") as mock_logger:
+            svc.append_tool_output("tc-f1", "some output line")
+
+        mock_append.assert_not_called()
+        mock_logger.warning.assert_called_once()
+
+    def test_append_in_pending_phase_rejected(self):
+        """F-1: append_tool_output rejects lines in PENDING state."""
+        from unittest.mock import patch
+
+        svc = _make_service()
+        vs = _make_view("tc-f1b")
+        vs.state = ToolCallState.PENDING
+        svc._tool_views_by_id["tc-f1b"] = vs
+
+        with patch.object(svc, "append_streaming_line") as mock_append, \
+             patch("hermes_cli.tui.services.tools.logger") as mock_logger:
+            svc.append_tool_output("tc-f1b", "line")
+
+        mock_append.assert_not_called()
+        mock_logger.warning.assert_called_once()
+
+    def test_append_in_generated_phase_rejected(self):
+        """F-1: append_tool_output rejects lines in GENERATED state."""
+        from unittest.mock import patch
+
+        svc = _make_service()
+        vs = _make_view("tc-f1c")
+        vs.state = ToolCallState.GENERATED
+        svc._tool_views_by_id["tc-f1c"] = vs
+
+        with patch.object(svc, "append_streaming_line") as mock_append, \
+             patch("hermes_cli.tui.services.tools.logger") as mock_logger:
+            svc.append_tool_output("tc-f1c", "line")
+
+        mock_append.assert_not_called()
+        mock_logger.warning.assert_called_once()
+
+    def test_plan_sync_unknown_phase_uses_exhaustive(self):
+        """F-2: on_view_state raises AssertionError on unknown state (regression lock)."""
+        from hermes_cli.tui.services.plan_sync import PlanSyncBroker
+        import enum
+
+        svc = _make_service()
+        broker = PlanSyncBroker(svc)
+
+        FakeState = enum.Enum("FakeState", {"UNKNOWN": "unknown_val"})
+        fake_new = FakeState.UNKNOWN
+
+        vs = _make_view("tc-f2")
+        vs.state = ToolCallState.STARTED
+        with pytest.raises(AssertionError):
+            broker.on_view_state(vs, ToolCallState.STARTED, fake_new)
+
+    def test_preemption_flash_double_failure_logged(self):
+        """F-3: outer flash channel raising Exception logs debug with exc_info=True."""
+        from unittest.mock import patch, MagicMock
+
+        svc = _make_service()
+
+        feedback_mock = MagicMock()
+        feedback_mock.flash.side_effect = Exception("boom")
+        svc.app.feedback = feedback_mock
+
+        existing = _make_view("tc-f3")
+        existing.state = ToolCallState.STARTED
+        existing.panel = None
+        svc._tool_views_by_id["tc-f3"] = existing
+
+        with patch.object(svc, "_terminalize_tool_view"), \
+             patch.object(svc, "open_streaming_tool_block"), \
+             patch("hermes_cli.tui.services.tools.logger") as mock_logger:
+            svc.start_tool_call("tc-f3", "bash", {})
+
+        debug_calls = mock_logger.debug.call_args_list
+        found = any(c.kwargs.get("exc_info") is True for c in debug_calls)
+        assert found, f"Expected logger.debug(exc_info=True) but got: {debug_calls}"

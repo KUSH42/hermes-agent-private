@@ -15,6 +15,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from hermes_cli.tui.services.tools import ToolCallState, ToolCallViewState
+from hermes_cli.tui.tool_blocks._exhaustive import assert_exhaustive
 from hermes_cli.tui.tool_group import (
     ToolGroupState,
     _recompute_group_state,
@@ -65,7 +66,7 @@ class PlanSyncBroker:
             case ToolCallState.REMOVED:
                 pass  # L-5: post-preemption archive; no further plan writes
             case _:
-                raise AssertionError(f"PlanSyncBroker.on_view_state: unhandled phase {new!r}")
+                assert_exhaustive(new)  # type: ignore[arg-type]
 
     # ---- group rollup facade (concept §ToolGroup / PlanSyncBroker) ----
 

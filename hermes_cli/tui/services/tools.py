@@ -95,6 +95,13 @@ _TERMINAL_STATES = frozenset({
     ToolCallState.REMOVED,
 })
 
+# F-1: phases in which output lines are accepted (STARTED transitions to STREAMING on
+# first line; STREAMING accepts subsequent lines). Any other phase rejects the line.
+_STREAMING_PERMITTED_PHASES = frozenset({
+    ToolCallState.STARTED,
+    ToolCallState.STREAMING,
+})
+
 # TLW-1: strip guardrail marker lines from body display (channel rule).
 _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s*$")
 
@@ -1121,6 +1128,14 @@ class ToolRenderingService(AppService):
         view = self._tool_views_by_id.get(tool_call_id)
         if view is not None and view.state in _TERMINAL_STATES:
             return
+        # F-1: reject lines arriving in non-streaming phases (GENERATED, PENDING, COMPLETING).
+        # Concept PHASE: STREAMING may only be entered from STARTED.
+        if view is not None and view.state not in _STREAMING_PERMITTED_PHASES:
+            logger.warning(
+                "append_tool_output: line arrived in unexpected state %s for %s; dropping",
+                view.state, tool_call_id,
+            )
+            return
         if view is not None and view.state == ToolCallState.STARTED:
             self._set_view_state(view, ToolCallState.STREAMING)
         self.append_streaming_line(tool_call_id, line)
@@ -1298,10 +1313,10 @@ class ToolRenderingService(AppService):
                         tone="preempted",
                         priority=WARN,
                     )
-                except Exception:  # il-ex-1-exempt: hint-bar fallback is best-effort; swallow is correct; intentional_fire_and_forget
-                    pass
+                except Exception:  # il-ex-1-exempt: hint-bar fallback is best-effort; intentional_fire_and_forget
+                    logger.debug("preemption flash hint-bar fallback failed", exc_info=True)
             except Exception:  # il-ex-1-exempt: feedback service unavailable; flash is optional; intentional_fire_and_forget
-                pass
+                logger.debug("preemption flash (per-block channel) failed", exc_info=True)
 
         label = _compose_skill_label(tool_name, args) or get_display_name(tool_name)
         parent_id, depth = self._compute_parent_depth(tool_call_id)

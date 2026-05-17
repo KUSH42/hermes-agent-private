@@ -532,3 +532,31 @@ class TestGuardrailBannerLifecycle:
         b1.remove.assert_called_once()
         assert mock_app._guardrail_banners == {}
         assert mock_app._emitted_guardrail_keys == set()
+
+
+# ---------------------------------------------------------------------------
+# TDB-F F-5: error_category set for empty stderr
+# ---------------------------------------------------------------------------
+
+class TestPhaseCorrectnessRegressions:
+    def test_error_category_set_for_empty_stderr(self):
+        """F-5: error_category is set for error completions even when stderr is empty."""
+        from unittest.mock import patch, MagicMock
+
+        svc = _make_service()
+        view = _started_view("tc-f5")
+        view.state = ToolCallState.STARTED
+        svc._tool_views_by_id["tc-f5"] = view
+
+        summary = MagicMock()
+        summary.stderr_tail = ""
+        summary.exit_code = 1
+
+        with patch.object(svc, "close_streaming_tool_block"), \
+             patch.object(svc, "open_streaming_tool_block"), \
+             patch.object(svc, "_terminalize_tool_view"):
+            svc.complete_tool_call("tc-f5", "bash", {}, "", is_error=True, summary=summary)
+
+        assert view.error_category is not None, (
+            "error_category must be set for error completions even when stderr is empty"
+        )
