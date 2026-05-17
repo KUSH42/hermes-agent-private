@@ -1009,6 +1009,15 @@ class ResponseFlowEngine:
             # source-supplied blank already satisfies separator; consume flag without injecting
             self._section_rule_pending_blank = False
 
+        # ISPD-2: exact-equal adjacent prose dedup. Catches the pre-engine
+        # buffer-replay race (LiveLineWidget._pre_engine_lines) where a line
+        # is written direct AND re-processed through the engine, producing
+        # two identical entries. Blank lines are paragraph separators and
+        # are left to dedup logic in _do_commit.
+        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
+            _log.debug("ISPD-2: exact-equal adjacent prose dup; dropping %r", plain[:40])
+            return
+
         # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log_inline.
         # STR-17: run both normalisers before comparison so mixed Unicode+shortcode caught.
         if self._log_plains:
@@ -1044,6 +1053,11 @@ class ResponseFlowEngine:
         Runs ISPD-1 dedup check and _assert_log_invariant.
         MUST NOT call _commit_to_log (would lose ImageSpans).
         """
+        # ISPD-2: exact-equal adjacent prose dedup — mirrors _commit_to_log.
+        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
+            _log.debug("ISPD-2 (inline): exact-equal adjacent dup; dropping %r", plain[:40])
+            return
+
         # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log
         if self._log_plains:
             last = self._log_plains[-1]
