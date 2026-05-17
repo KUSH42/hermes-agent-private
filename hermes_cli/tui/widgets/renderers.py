@@ -35,7 +35,7 @@ from textual.widgets import RichLog, Static
 from hermes_cli.tui.tooltip import TooltipMixin
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 
-from hermes_cli.tui.animation import AnimationClock, PulseMixin, lerp_color, pulse_phase_offset
+from hermes_cli.tui.animation import AnimationClock, PulseMixin, ease_out_cubic, lerp_color
 from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS
 from hermes_cli.tui.messages import ReducedMotionChanged
 from .utils import (
@@ -1044,9 +1044,17 @@ class TitledRule(PulseMixin, Widget):
             dim_color = v.get("primary-darken-3", glyph_idle)
             if agent_running:
                 state_suffix = Text(" live ")
-                # L→R sweep: leftmost triangle peaks first (offset=0), matching ▶▶▶ direction
-                for phase_offset in (0.0, 1 / 3, 2 / 3):
-                    t = pulse_phase_offset(self._pulse_tick, phase_offset, period=30)
+                # Marquee sweep L→R with trailing fade: a bright head walks
+                # positions 0..N-1 (N>3 leaves a dark gap between sweeps); each
+                # triangle's brightness = 1 - dist_behind_head / trail_len.
+                N = 5
+                period_ticks = 30
+                trail_len = 2.0
+                head = (self._pulse_tick / period_ticks) * N
+                for i in (0, 1, 2):
+                    d = (head - i) % N  # forward distance from triangle to head (positions head has passed)
+                    t = max(0.0, 1.0 - d / trail_len)
+                    t = ease_out_cubic(t)
                     state_suffix.append("▶", style=lerp_color(dim_color, warn_color, t))  # il-glyph-exempt: pre-DSR literal
             elif cmd_running:
                 state_suffix = Text(" ⟳", style=warn_color)
