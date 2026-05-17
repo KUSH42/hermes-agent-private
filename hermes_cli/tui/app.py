@@ -508,7 +508,7 @@ class HermesApp(App):
         # Browse mode visual markers config (wired from cli.py)
         self._browse_markers_enabled: bool = True
         self._browse_reasoning_markers: bool = True
-        self._browse_minimap_default: bool = False
+        self._browse_minimap_default: bool = True
         self._browse_streaming_flash: bool = True
         self._browse_turn_boundary_always: bool = True
         self._browse_minimap: bool = False
