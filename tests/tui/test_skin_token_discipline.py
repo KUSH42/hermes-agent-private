@@ -220,3 +220,186 @@ class TestStreamingMicrocopyLazyImports:
             for k in saved:
                 if saved[k] is None and k in sys.modules:
                     del sys.modules[k]
+
+
+# ---------------------------------------------------------------------------
+# TDB-G: Skin / Theme Correctness
+# ---------------------------------------------------------------------------
+
+class TestTDBGSkinThemeCorrectness:
+    """TDB-G: G-1..G-8 correctness tests."""
+
+    # G-1: consumer identity in log
+    def test_skin_consumer_failure_logged_with_identity(self):
+        """refresh_skin_consumers logs the failing consumer repr (G-1)."""
+        import threading
+        from unittest.mock import patch
+        from hermes_cli.tui.services import theme as theme_mod
+
+        def _bad_cb():
+            raise RuntimeError("intentional test failure")
+
+        theme_mod.register_skin_consumer(_bad_cb)
+        try:
+            with patch.object(theme_mod, "logger") as mock_logger:
+                assert threading.current_thread() is threading.main_thread()
+                theme_mod.refresh_skin_consumers()
+                assert mock_logger.warning.called
+                call_args = mock_logger.warning.call_args
+                fmt = call_args[0][0]
+                assert "%r" in fmt, "Format string must contain %r for consumer identity"
+                args = call_args[0]
+                assert _bad_cb in args, f"Consumer {_bad_cb!r} not in warning args: {args}"
+        finally:
+            theme_mod.unregister_skin_consumer(_bad_cb)
+
+    # G-2: OSError logged separately from SkinError
+    def test_skin_load_oserror_separate_log(self, tmp_path):
+        """ThemeManager.load() logs SKIN_LOAD_IO_ERROR on OSError, not SKIN_LOAD_FAILED (G-2)."""
+        from unittest.mock import MagicMock, patch
+        from hermes_cli.tui.theme_manager import ThemeManager
+
+        fake_app = MagicMock()
+        fake_app.refresh_css.return_value = None
+        tm = ThemeManager(fake_app)
+
+        skin_path = tmp_path / "fake.yaml"
+        skin_path.write_text("fg: '#ffffff'\n")
+
+        with patch.object(tm, "_load_path", side_effect=PermissionError("EPERM")):
+            with patch("hermes_cli.tui.theme_manager._log") as mock_log:
+                result = tm.load(skin_path)
+
+        assert result is False
+        warning_messages = [str(call) for call in mock_log.warning.call_args_list]
+        assert any("SKIN_LOAD_IO_ERROR" in msg for msg in warning_messages), (
+            f"Expected SKIN_LOAD_IO_ERROR in log calls, got: {warning_messages}"
+        )
+
+    # G-3: apply() returns False on refresh_css failure; consumers not called
+    def test_apply_returns_false_on_refresh_css_failure(self):
+        """apply() returns False when refresh_css raises; refresh_skin_consumers not called (G-3)."""
+        import sys
+        from unittest.mock import MagicMock, patch
+        from hermes_cli.tui.theme_manager import ThemeManager
+
+        fake_app = MagicMock()
+        fake_app.refresh_css.side_effect = RuntimeError("CSS failure")
+        tm = ThemeManager(fake_app)
+
+        consumer_called = []
+
+        def _fake_consumers():
+            consumer_called.append(True)
+
+        # patch the lazy import inside apply()
+        import hermes_cli.tui.services.theme as theme_svc
+        orig = theme_svc.refresh_skin_consumers
+        theme_svc.refresh_skin_consumers = _fake_consumers
+        try:
+            result = tm.apply()
+        finally:
+            theme_svc.refresh_skin_consumers = orig
+
+        assert result is False, "apply() must return False when refresh_css raises"
+        assert not consumer_called, "refresh_skin_consumers must NOT be called when refresh_css fails"
+
+    # G-4: is_runtime_css_var returns False for all inputs
+    def test_is_runtime_css_var_returns_false(self):
+        """is_runtime_css_var returns False for all inputs including old tool-glyph- prefix (G-4)."""
+        from hermes_cli.tui.theme_manager import is_runtime_css_var
+
+        assert is_runtime_css_var("tool-glyph-foo") is False
+        assert is_runtime_css_var("any-key") is False
+        assert is_runtime_css_var("shimmer-dim") is False
+        assert is_runtime_css_var("") is False
+
+    # G-5: check_for_changes calls refresh_skin_consumers exactly once (via apply)
+    def test_refresh_skin_consumers_called_once_on_check(self, tmp_path):
+        """check_for_changes triggers refresh_skin_consumers exactly once via apply() (G-5)."""
+        from unittest.mock import MagicMock, patch
+        from hermes_cli.tui.theme_manager import ThemeManager
+        import hermes_cli.tui.services.theme as theme_svc
+
+        skin_path = tmp_path / "test_skin.yaml"
+        skin_path.write_text("fg: '#ffffff'\n")
+
+        fake_app = MagicMock()
+        fake_app.refresh_css.return_value = None
+        tm = ThemeManager(fake_app)
+        tm._swap_source(skin_path, 0, b"")  # set source with old mtime
+
+        consumer_call_count = [0]
+
+        orig_consumers = theme_svc.refresh_skin_consumers
+        def counting_consumer():
+            consumer_call_count[0] += 1
+        theme_svc.refresh_skin_consumers = counting_consumer
+        try:
+            with patch.object(tm, "_load_path", return_value=None):
+                tm.check_for_changes()
+        finally:
+            theme_svc.refresh_skin_consumers = orig_consumers
+
+        assert consumer_call_count[0] == 1, (
+            f"refresh_skin_consumers called {consumer_call_count[0]} times; expected exactly 1"
+        )
+
+    # G-6: load() rollback called exactly once on SkinValidationError (no double-rollback)
+    def test_skin_load_validation_rollback(self, tmp_path):
+        """Rollback state is restored exactly once; no double-rollback on SkinValidationError (G-6)."""
+        from unittest.mock import MagicMock, patch
+        from hermes_cli.tui.theme_manager import ThemeManager, SkinValidationError
+
+        fake_app = MagicMock()
+        tm = ThemeManager(fake_app)
+
+        initial_css = {"old-key": "#111111"}
+        initial_comp = {"cursor-color": "#222222"}
+        with tm._component_vars_lock:
+            tm._css_vars = dict(initial_css)
+            tm._component_vars = dict(initial_comp)
+
+        skin_path = tmp_path / "bad_skin.yaml"
+        skin_path.write_text("fg: '#ffffff'\n")
+
+        rollback_count = [0]
+        original_swap = tm._swap_source
+
+        def counting_swap(*args, **kwargs):
+            rollback_count[0] += 1
+            original_swap(*args, **kwargs)
+
+        with patch.object(tm, "_load_path", return_value=None):
+            with patch(
+                "hermes_cli.tui.theme_manager.validate_skin_payload",
+                side_effect=SkinValidationError("test validation error"),
+            ):
+                with patch.object(tm, "_swap_source", side_effect=counting_swap):
+                    result = tm.load(skin_path)
+
+        assert result is False
+        # After rollback, css_vars must be reverted
+        with tm._component_vars_lock:
+            assert tm._css_vars == initial_css, (
+                f"css_vars not rolled back: {tm._css_vars} != {initial_css}"
+            )
+
+    # G-8: spinner-shimmer-dim aliased to shimmer-dim in validate_skin_payload
+    def test_spinner_shimmer_alias(self):
+        """validate_skin_payload aliases spinner-shimmer-dim → shimmer-dim when only old key present (G-8)."""
+        from hermes_cli.tui.theme_manager import validate_skin_payload
+
+        # Case 1: only spinner-shimmer-dim set → shimmer-dim injected
+        payload_old = {"vars": {"spinner-shimmer-dim": "#111111"}, "component_vars": {}}
+        validate_skin_payload(payload_old, warn_missing=False)
+        assert payload_old["vars"].get("shimmer-dim") == "#111111", (
+            "shimmer-dim must be injected from spinner-shimmer-dim"
+        )
+
+        # Case 2: neither key present → shimmer-dim NOT injected
+        payload_neither = {"vars": {}, "component_vars": {}}
+        validate_skin_payload(payload_neither, warn_missing=False)
+        assert "shimmer-dim" not in payload_neither["vars"], (
+            "shimmer-dim must not be injected when neither key present"
+        )

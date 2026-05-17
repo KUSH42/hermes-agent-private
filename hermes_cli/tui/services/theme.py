@@ -82,12 +82,19 @@ def unregister_skin_consumer(cb: Callable[[], None]) -> None:
 def refresh_skin_consumers() -> None:
     """Walk _skin_consumers, swallow per-callback errors at WARNING.
 
-    Safe to call from the event-loop thread. Producers that own
-    caches keyed on resolved skin colour should register via
+    Must be called on the Textual event loop thread. Raises RuntimeError if
+    called from a background thread (G-5: prevents off-loop consumer callbacks).
+
+    Producers that own caches keyed on resolved skin colour should register via
     register_skin_consumer; this helper is the single replay point.
 
     SKN4-6: dereferences WeakMethod entries; skips GC'd widgets silently.
     """
+    import threading as _threading
+    if _threading.current_thread() is not _threading.main_thread():
+        raise RuntimeError(
+            "refresh_skin_consumers must run on the Textual event loop thread"
+        )
     with _skin_consumers_lock:
         snapshot = list(_skin_consumers)
     for entry in snapshot:
@@ -97,7 +104,7 @@ def refresh_skin_consumers() -> None:
         try:
             cb()
         except Exception:
-            logger.warning("skin consumer callback failed", exc_info=True)
+            logger.warning("skin consumer %r failed; skipping", cb, exc_info=True)
 
 
 class ThemeService(AppService):
@@ -169,7 +176,8 @@ class ThemeService(AppService):
         from hermes_cli.tui.widgets import StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
         app = self.app
-        app._theme_manager.apply()  # il-skin-1-exempt: consumers walked above (lines 133-142); this apply refreshes CSS only
+        if not app._theme_manager.apply():  # il-skin-1-exempt: consumers walked above (lines 133-142); this apply refreshes CSS only
+            logger.warning("[THEME] apply() failed in _do_refresh_runtime_skin_consumers; CSS not refreshed")
         # HB2-M2: use _clear_hint_cache() so FIFO eviction logic is consistent
         _clear_hint_cache()
         try:
@@ -351,7 +359,8 @@ class ThemeService(AppService):
             return False
         try:
             tm._apply_overrides(overrides)
-            tm.apply()
+            if not tm.apply():
+                _log.warning("[THEME] apply() failed in _apply_override_dict; CSS not refreshed")
             self._refresh_runtime_skin_consumers()
             return True
         except SkinValidationError as exc:  # il-ex-1-exempt: typed user-input failure; warning logged above

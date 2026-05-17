@@ -50,11 +50,11 @@ VALID_EFFECTS: list[str] = [
 def _get_accent_hex() -> str:
     try:
         from pathlib import Path
-        from hermes_cli.tui.skin_loader import load_skin
+        from hermes_cli.tui.skin_loader import load_skin_full
         from hermes_cli.config import read_raw_config
         skin_path = read_raw_config().get("display", {}).get("skin", None)
         if skin_path:
-            vars_ = load_skin(Path(skin_path))
+            vars_, _ = load_skin_full(Path(skin_path))
             return vars_.get("accent", "#FFD700")
     except Exception:
         pass

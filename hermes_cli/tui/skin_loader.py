@@ -135,47 +135,6 @@ def load_skin_full(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     return out, component_vars
 
 
-def load_skin(path: Path) -> dict[str, str]:
-    """Load a JSON or YAML skin file and return a Textual CSS variable dict.
-
-    Semantic keys fan out to all their Textual targets.  Raw ``vars`` take
-    precedence (they are applied in pass 1 and ``setdefault`` is used for
-    semantic expansion in pass 2).  Glass keys pass through unchanged.
-    """
-    data = _read_structured(path)
-    if not isinstance(data, dict):
-        raise SkinError(f"{path}: top level must be a mapping")
-
-    out: dict[str, str] = {}
-
-    # Pass 1 — raw vars win on conflict; user opt-out of semantic mapping.
-    raw = data.get("vars", {})
-    if not isinstance(raw, dict):
-        raise SkinError(f"{path}: 'vars' must be a mapping")
-    for k, v in raw.items():
-        sv = str(v)
-        _warn_if_not_hex(str(k), sv)  # SLO-1
-        out[str(k)] = sv
-
-    # Pass 2 — semantic keys fan out to all their Textual targets.
-    for semantic, value in data.items():
-        if semantic == "vars" or not isinstance(value, str):
-            continue
-        _warn_if_not_hex(semantic, value)  # SLO-1
-        for target in _SEMANTIC_MAP.get(semantic, ()):
-            out.setdefault(target, value)
-        if semantic in _GLASS_KEYS:
-            out.setdefault(semantic, value)
-
-    # SKN-7: deprecation alias
-    if "drawille-canvas-color" in out and "drawbraille-canvas-color" not in out:
-        _log.warning(
-            "skin_loader: 'drawille-canvas-color' is deprecated; use 'drawbraille-canvas-color'"
-        )
-        out["drawbraille-canvas-color"] = out.pop("drawille-canvas-color")
-
-    return out
-
 
 def _read_structured(path: Path) -> Any:
     text = path.read_text(encoding="utf-8")

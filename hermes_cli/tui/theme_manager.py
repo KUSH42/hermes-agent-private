@@ -130,10 +130,11 @@ def _default_of(x: "str | VarSpec") -> str:
 def is_runtime_css_var(name: str) -> bool:
     """Return True if name is a runtime-only CSS variable (excluded from CSS tokenizer).
 
-    SKN2-14: single source of truth for the tool-glyph- exclusion predicate,
-    used in both ThemeManager.css_variables and HermesApp.get_css_variables.
+    SKN2-14: currently no runtime-only keys exist; returns False for all inputs.
+    Reserved for future use if animation keys need excluding from the tokenizer.
+    G-4: tool-glyph-* filter removed — no producer in the codebase writes those keys.
     """
-    return name.startswith("tool-glyph-")
+    return False
 
 
 def _defaults_as_strs() -> dict[str, str]:
@@ -201,6 +202,11 @@ def validate_skin_payload(
     """
     if not isinstance(payload, dict):
         raise SkinValidationError(f"{source}: top level must be a mapping")
+
+    # TOK-11: alias deprecated spinner-shimmer-dim → shimmer-dim for old skins
+    _vars = payload.get("vars", {})
+    if isinstance(_vars, dict) and "spinner-shimmer-dim" in _vars and "shimmer-dim" not in _vars:
+        _vars["shimmer-dim"] = _vars["spinner-shimmer-dim"]
 
     cv = payload.get("component_vars", {})
     if not isinstance(cv, dict):
@@ -570,21 +576,18 @@ class ThemeManager:
                     overrides = read_skin_overrides()
                     # Validate merged (skin ⊕ overrides) — §8.4
                     # S-2: snapshot under lock before splat to avoid torn read
-                    try:
-                        with self._component_vars_lock:
-                            _base_comp = dict(self._component_vars)
-                        validate_skin_payload(
-                            {"component_vars": {**_base_comp,
-                                                **(overrides.get("component_vars") or {})},
-                             "vars": overrides.get("vars", {})},
-                            source="skin_overrides",
-                            warn_missing=False,
-                        )
-                    except SkinValidationError:
-                        raise
+                    with self._component_vars_lock:
+                        _base_comp = dict(self._component_vars)
+                    validate_skin_payload(
+                        {"component_vars": {**_base_comp,
+                                            **(overrides.get("component_vars") or {})},
+                         "vars": overrides.get("vars", {})},
+                        source="skin_overrides",
+                        warn_missing=False,
+                    )
                     self._apply_overrides(overrides)
                 except SkinValidationError:
-                    raise
+                    raise  # G-6: escape the outer except Exception swallow below
                 except Exception:
                     _log.debug(
                         "[THEME] skin_overrides apply failed — overrides discarded "
@@ -592,10 +595,19 @@ class ThemeManager:
                         sorted(overrides.keys()) if isinstance(overrides, dict) else "<not-dict>",
                         exc_info=True,
                     )
-                self.apply()  # SKN6-1: push loaded skin to app on every success path
+                if not self.apply():  # SKN6-1: push loaded skin to app on every success path
+                    _log.warning("[THEME] apply() failed after load; skin loaded but CSS not refreshed")
                 return True
-            except (SkinError, SkinValidationError, OSError) as exc:  # il-ex-1-exempt: swallow
-                log.warning(f"[THEME] SKIN_LOAD_FAILED: {p}: {exc}")
+            except (SkinError, SkinValidationError) as exc:  # il-ex-1-exempt: swallow
+                _log.warning("[THEME] SKIN_LOAD_FAILED: %s: %s", p, exc)
+                print(f"SKIN_LOAD_FAILED: {p}: {exc}", file=sys.stderr)
+                # SKN5-13: rollback to pre-load state (H-2: both locks)
+                with self._component_vars_lock:
+                    self._css_vars = _snap_css
+                    self._component_vars = _snap_comp
+                self._swap_source(_snap_source, _snap_mtime, _snap_digest)
+            except OSError as exc:  # il-ex-1-exempt: swallow
+                _log.warning("[THEME] SKIN_LOAD_IO_ERROR: %s: %s", p, exc, exc_info=True)
                 print(f"SKIN_LOAD_FAILED: {p}: {exc}", file=sys.stderr)
                 # SKN5-13: rollback to pre-load state (H-2: both locks)
                 with self._component_vars_lock:
@@ -752,11 +764,15 @@ class ThemeManager:
         else:
             self._swap_source(None)
 
-        self.apply()  # il-skin-1-exempt: caller (apply_named_skin/apply_skin) walks consumers after load_skin returns
+        if not self.apply():  # il-skin-1-exempt: caller (apply_named_skin/apply_skin) walks consumers after load_skin returns
+            _log.warning("[THEME] apply() failed in load_skin; skin loaded but CSS not refreshed")
         return True
 
-    def apply(self) -> None:
+    def apply(self) -> bool:
         """Push the loaded skin to the app via ``refresh_css()``.
+
+        Returns True if CSS was refreshed successfully, False otherwise.
+        On failure, skin consumers are NOT walked (they would see stale CSS state).
 
         SKN5-2: also walks all registered skin consumers so caches keyed on
         resolved skin colour are invalidated on every apply() call — covering
@@ -765,13 +781,15 @@ class ThemeManager:
         """
         try:
             self._app.refresh_css()
-        except Exception as exc:
-            _log.warning("[THEME] refresh_css failed", exc_info=True)
+        except Exception:
+            _log.error("[THEME] refresh_css failed; skin loaded but CSS not applied", exc_info=True)
+            return False
         try:
             from hermes_cli.tui.services.theme import refresh_skin_consumers
             refresh_skin_consumers()
         except Exception:
             _log.warning("[THEME] refresh_skin_consumers in apply() failed", exc_info=True)
+        return True
 
     def start_hot_reload(self, poll_interval_s: float = 1.0) -> None:
         """Start background skin watcher.
@@ -861,10 +879,9 @@ class ThemeManager:
             with self._source_lock:  # L-8/S-6: SKN2-16 stamp must be atomic
                 self._source_mtime_ns = stat.st_mtime_ns   # stored only on success
             log(f"[THEME] hot-reload triggered: {self._source_path}")
-            self.apply()
-            from hermes_cli.tui.services.theme import refresh_skin_consumers
-            refresh_skin_consumers()  # SKN4-1: walk all registered consumers
-            return True
+            if not self.apply():  # SKN4-1: refresh_skin_consumers walked transitively via apply()
+                _log.warning("[THEME] apply() failed after hot-reload; skin loaded but CSS not refreshed")
+            return True  # load succeeded even if CSS refresh was delayed
         except Exception:
             _log.warning("[THEME] hot-reload failed", exc_info=True)
             return False
@@ -927,7 +944,8 @@ class ThemeManager:
         log(f"[THEME] hot-reload triggered: {path}")
         # SKN5-16: apply() now calls refresh_skin_consumers() internally (SKN5-2);
         # the explicit call below is removed to avoid walking consumers twice.
-        self.apply()  # SKN4-1 covered transitively via apply() → refresh_skin_consumers()
+        if not self.apply():  # SKN4-1 covered transitively via apply() → refresh_skin_consumers()
+            _log.warning("[THEME] apply() failed in _apply_hot_reload_payload; skin loaded but CSS not refreshed")
 
     # ------------------------------------------------------------------
     # CSS variable output (consumed by HermesApp.get_css_variables)
