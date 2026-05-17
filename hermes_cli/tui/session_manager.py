@@ -102,7 +102,8 @@ class SessionIndex:
                     0.2, self._flush_index, name="session_index.flush"
                 )
             else:
-                app.call_from_thread(self._schedule_flush)  # type: ignore[union-attr]
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                _scft(app, self._schedule_flush)
 
     def _schedule_flush(self) -> None:
         """CORE-18: schedule the debounce timer — must be called from the event-loop thread."""

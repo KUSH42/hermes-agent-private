@@ -651,8 +651,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                 engine.process_line(committed)
             if rl._deferred_renders:
                 self.call_after_refresh(msg.refresh, layout=True)
-        # il-ex-1-exempt: detached during commit; safe to skip
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: detached during commit; safe to skip
             _log.debug("LiveLineWidget._commit_lines: detached during commit; safe to skip")
         self._buf = lines[-1]
 
