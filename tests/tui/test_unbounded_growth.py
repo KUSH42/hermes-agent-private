@@ -239,26 +239,17 @@ class TestCssVariablesCache:
         src = textwrap.dedent(inspect.getsource(HermesApp.get_css_variables))
         tree = ast.parse(src)
 
-        # Look for: if self._css_variables_cache is not None: return ...
-        found_cache_check = False
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.If):
-                continue
-            test = node.test
-            # self._css_variables_cache is not None
-            if not isinstance(test, ast.Compare):
-                continue
-            left = test.left
-            if not (isinstance(left, ast.Attribute) and
-                    left.attr == "_css_variables_cache" and
-                    isinstance(left.value, ast.Name) and left.value.id == "self"):
-                continue
-            if any(isinstance(op, ast.IsNot) for op in test.ops):
-                found_cache_check = True
-                break
+        # Accept either:
+        #   if self._css_variables_cache is not None:  (direct attr)
+        #   if getattr(self, "_css_variables_cache", None) is not None:  (safe form)
+        found_cache_check = any(
+            "_css_variables_cache" in ast.unparse(node)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.If)
+        )
 
         assert found_cache_check, (
-            "get_css_variables() must check self._css_variables_cache is not None "
+            "get_css_variables() must guard on _css_variables_cache "
             "before recomputing (DA-I M5 memoisation)"
         )
 

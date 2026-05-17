@@ -2409,7 +2409,7 @@ class HermesApp(App):
         DA-I M5: result is memoised; cache is invalidated in
         ThemeService._refresh_runtime_skin_consumers() on every skin change.
         """
-        if self._css_variables_cache is not None:
+        if getattr(self, "_css_variables_cache", None) is not None:
             return self._css_variables_cache
         base = super().get_css_variables()
         tm = getattr(self, "_theme_manager", None)
