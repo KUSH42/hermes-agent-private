@@ -17,6 +17,7 @@ from hermes_cli.tool_icons import get_display_name
 from hermes_cli.tui.tool_panel.density import DensityTier
 from hermes_cli.tui.env import is_truthy_env as _is_truthy_env
 from .base import AppService
+from hermes_cli.tui.services.error_taxonomy import classify_error as _classify_error
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -1427,6 +1428,8 @@ class ToolRenderingService(AppService):
                 view.payload = raw_tail
             # If raw_tail is empty, view.stderr_tail stays () and view.payload stays "".
             # pick_err_body_widget will return EmptyOutputWidget() — correct per concept fallback.
+            _category = _classify_error(raw_tail or None, getattr(summary, "exit_code", None))
+            set_axis(view, "error_category", _category)
 
         self._terminalize_tool_view(
             tool_call_id,

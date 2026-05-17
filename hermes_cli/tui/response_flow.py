@@ -1005,7 +1005,28 @@ class ResponseFlowEngine:
             # source-supplied blank already satisfies separator; consume flag without injecting
             self._section_rule_pending_blank = False
 
-        self._do_commit(rich_text, plain)
+        # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log_inline.
+        # STR-17: run both normalisers before comparison so mixed Unicode+shortcode caught.
+        if self._log_plains:
+            last = self._log_plains[-1]
+            incoming = plain
+            norm_last = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(last))
+            norm_incoming = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(incoming))
+            if (norm_last != last or norm_incoming != incoming) and norm_last == norm_incoming:
+                if len(incoming) > len(last):
+                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                _log.debug(
+                    "ISPD-1: trailing-emoji-tolerant dup; len_last=%d len_new=%d",
+                    len(last), len(incoming),
+                )
+                return
+
+        # STR5-2: single chokepoint for write + ring populate + check.
+        self._commit_with_ring(rich_text, plain, kind="prose")
+        self._assert_log_invariant("_commit_to_log")
+        # SECT-2: arm the flag when the just-committed line is a section rule.
+        if _SECTION_RULE_RE.match(plain.rstrip()):
+            self._section_rule_pending_blank = True
 
     def _commit_to_log_inline(
         self,

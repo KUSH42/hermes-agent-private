@@ -829,26 +829,6 @@ def _il7_axis_call_lines(path: pathlib.Path, start: int, end: int) -> dict[str, 
     return out
 
 
-class TestIL7SetAxisOrdering:
-    """IL-7 — historical hint-before-state ordering invariant.
-
-    Spec 38 A1 fully removed the streaming_kind_hint axis from production; this
-    invariant no longer has anything to enforce.
-    """
-
-    def test_hint_clear_before_state_write_in_set_view_state(self) -> None:
-        import pytest
-        pytest.skip("Spec 38 A1: streaming_kind_hint axis fully removed; IL7 ordering invariant no longer applicable")
-
-    def test_plan_sync_axis_ordering(self) -> None:
-        import pytest
-        pytest.skip("Spec 38 A1: streaming_kind_hint axis fully removed; nothing to order against state")
-
-    def test_meta_inverse_ordering_caught(self) -> None:
-        import pytest
-        pytest.skip("Spec 38 A1: streaming_kind_hint axis fully removed; meta-check obsolete")
-
-
 # ---------------------------------------------------------------------------
 # IL-8 — Tighten empty-except ban
 # ---------------------------------------------------------------------------

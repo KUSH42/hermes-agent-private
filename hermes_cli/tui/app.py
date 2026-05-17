@@ -1027,7 +1027,7 @@ class HermesApp(App):
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         # Initialize workspace tracker in background thread (subprocess call)
-        self.run_worker(lambda: self._svc_watchers.start_workspace_tracker(), thread=True)
+        self.run_worker(lambda: self._svc_watchers.start_workspace_tracker(), thread=True)  # il-w1: best-effort startup init; errors logged inside start_workspace_tracker
         # Apply --no-turn-boundary class if config disables turn boundary rule
         if not self._browse_turn_boundary_always:
             self.add_class("--no-turn-boundary")
@@ -1346,11 +1346,17 @@ class HermesApp(App):
 
     @work(thread=True, group="git-poll")
     def _run_git_poll(self) -> None:
-        self._svc_watchers._run_git_poll_body()
+        try:
+            self._svc_watchers._run_git_poll_body()
+        except Exception:
+            logger.exception("_run_git_poll: git poll body crashed")
 
     @work(thread=True, group="complexity")
     def _analyze_complexity(self, path: str) -> None:
-        self._svc_watchers._analyze_complexity_body(path)
+        try:
+            self._svc_watchers._analyze_complexity_body(path)
+        except Exception:
+            logger.exception("_analyze_complexity: complexity analysis crashed")
 
     def on_workspace_updated(self, event: WorkspaceUpdated) -> None:
         import time as _t
