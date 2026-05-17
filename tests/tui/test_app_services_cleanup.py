@@ -125,21 +125,25 @@ class TestA5_WorkspaceService:
         missing = expected - set(dir(WorkspaceService))
         assert not missing, f"WorkspaceService missing methods: {missing}"
 
-    def test_app_workspace_methods_delegate(self) -> None:
-        """WorkspaceService forwarders must call through to app-level implementations."""
+    def test_app_workspace_methods_raise_not_implemented(self) -> None:
+        """WorkspaceService forwarders must raise NotImplementedError (WS-2b: deprecated shim).
+
+        After the WS-1/WS-2 migration the shim methods no longer forward to app —
+        they raise loudly so accidental callers are caught immediately.
+        """
         from hermes_cli.tui.services.workspace import WorkspaceService
 
         app = MagicMock()
         svc = WorkspaceService(app)
 
-        svc.init_tracker()
-        app._init_workspace_tracker.assert_called_once()
+        with pytest.raises(NotImplementedError):
+            svc.init_tracker()
 
-        svc.sync_polling_state()
-        app._sync_workspace_polling_state.assert_called_once()
+        with pytest.raises(NotImplementedError):
+            svc.sync_polling_state()
 
-        svc.refresh_overlay()
-        app._refresh_workspace_overlay.assert_called_once()
+        with pytest.raises(NotImplementedError):
+            svc.refresh_overlay()
 
 
 # ---------------------------------------------------------------------------

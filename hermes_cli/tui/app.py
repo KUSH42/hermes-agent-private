@@ -579,12 +579,9 @@ class HermesApp(App):
         self._path_open_hint_shown: bool = False
         # Workspace overlay state
         self._last_git_snapshot: GitSnapshot | None = None
-        self._git_poll_h: object | None = None  # textual.timer.Timer
         self._workspace_hint_shown: bool = False
-        self._workspace_tracker = None
-        self._git_poller = None
-        self._git_poll_in_flight: bool = False
-        self._git_poll_retrigger: bool = False
+        # Note: _workspace_tracker, _git_poller, _git_poll_h, _git_poll_in_flight,
+        # _git_poll_retrigger have moved to WatchersService (WS-3, 2026-05-17).
         # Resize debounce — coalesces rapid resize events before app-level work
         self._pending_resize: "object | None" = None
         self._resize_timer: "object | None" = None  # textual Timer
@@ -1030,7 +1027,7 @@ class HermesApp(App):
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
         # Initialize workspace tracker in background thread (subprocess call)
-        self._init_workspace_tracker()
+        self.run_worker(lambda: self._svc_watchers.start_workspace_tracker(), thread=True)
         # Apply --no-turn-boundary class if config disables turn boundary rule
         if not self._browse_turn_boundary_always:
             self.add_class("--no-turn-boundary")
@@ -1181,7 +1178,7 @@ class HermesApp(App):
         # shutdown_services() iterates _service_registry — no hardcoded names.
         self.shutdown_services()
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
-                      "_sessions_poll_timer", "_git_poll_h", "_resize_timer",
+                      "_sessions_poll_timer", "_resize_timer",
                       "_metrics_h", "_status_error_timer"):
             _h = getattr(self, _attr, None)
             if _h is not None:
@@ -1275,46 +1272,12 @@ class HermesApp(App):
 
     # --- Workspace tracker ---
 
-    # APP-M1: this and the @work bodies below remain on HermesApp because they
-    # mutate app-level attributes (_workspace_tracker, _git_poller, _session_mgr)
-    # that the consumers read directly. Migration to services/watchers.py is a
-    # separate refactor — it needs an injection path so workers can publish via
-    # the service rather than via call_from_thread + attribute assignment.
-    @work(thread=True)
-    def _init_workspace_tracker(self) -> None:
-        """Resolve repo root in a worker thread, then set tracker on event loop."""
-        try:
-            import os as _os
-            import subprocess as _sp
-            try:
-                root = _sp.check_output(
-                    ["git", "rev-parse", "--show-toplevel"],
-                    stderr=_sp.DEVNULL,
-                    timeout=5,
-                ).decode().strip()
-                is_git_repo = True
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                root = _os.getcwd()
-                is_git_repo = False
-            tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
-            poller = GitPoller(root, is_git_repo=is_git_repo)
-            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-            _scft(self, self._set_workspace_tracker, tracker, poller)
-        except Exception:
-            _log.warning(
-                "_init_workspace_tracker: tracker construction failed; falling back to non-git mode",
-                exc_info=True,
-            )
-            try:
-                import os as _os
-                from pathlib import Path as _Path
-                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft2
-                root = _os.getcwd()
-                fallback = WorkspaceTracker(root, is_git_repo=False)
-                _scft2(self, self._set_workspace_tracker, fallback, GitPoller(root, is_git_repo=False))
-                _scft2(self, self._flash_hint, "workspace tracker disabled (non-git mode)", 3.0)
-            except Exception:
-                _log.exception("_init_workspace_tracker: fallback construction also failed")
+    # APP-M1: _init_workspace_tracker has been migrated to WatchersService.start_workspace_tracker()
+    # (WS-1, 2026-05-17). The remaining @work stubs (_run_git_poll, _analyze_complexity) stay here
+    # because Textual's @work decorator requires a DOMNode (App is a DOMNode; WatchersService is not).
+    # The service owns the worker thread body and field state; the app stubs provide the @work
+    # scheduling and group semantics. The write-back path uses app._set_workspace_tracker called
+    # via safe_call_from_thread from the service worker.
 
     def _inc_active_media(self) -> None:
         """Increment _active_media_count (SVC3-17). Must only be called from the event loop."""
@@ -1367,106 +1330,27 @@ class HermesApp(App):
         return _osc52_mod.write(text, app=self)
 
     def _track_timer(self, delay: float, callback: object, *, name: "str | None" = None) -> object:
-        """Schedule a timer AND register it for unmount sweep (SVC3-3).
+        """Schedule a tracked timer. MUST be called from the event-loop thread.
 
         Canonical entry point for any timer owned by app-level state or by a
         service that does not have its own teardown discipline. Returns the
         Timer handle for callers that need to cancel it early.
         """
-        assert threading.current_thread() is threading.main_thread(), (
-            "_track_timer must be called from the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("_track_timer must be called from the event loop thread")
         return _TimerHandle.one_shot(self, delay, callback, name=name or "tracked")
 
     def _set_workspace_tracker(self, tracker: WorkspaceTracker, poller: GitPoller) -> None:
-        self._workspace_tracker = tracker
-        self._git_poller = poller
-        if not poller.is_git_repo:
-            # il-service-exempt: GitSnapshot is a plain state dataclass, not a lifecycle-managed service
-            self._last_git_snapshot = GitSnapshot(
-                branch="",
-                dirty_count=0,
-                entries=[],
-                staged_count=0,
-                untracked_count=0,
-                modified_count=0,
-                deleted_count=0,
-                renamed_count=0,
-                conflicted_count=0,
-                is_git_repo=False,
-            )
-
-    def _trigger_git_poll(self) -> None:
-        poller = getattr(self, "_git_poller", None)
-        if poller is None or not getattr(poller, "is_git_repo", False):
-            return
-        if self._git_poll_in_flight:
-            self._git_poll_retrigger = True
-            return
-        self._git_poll_in_flight = True
-        self._run_git_poll()
+        """Event-loop write-back called by WatchersService.start_workspace_tracker via safe_call_from_thread."""
+        self._svc_watchers._set_workspace_tracker(tracker, poller)
 
     @work(thread=True, group="git-poll")
     def _run_git_poll(self) -> None:
-        try:
-            import time as _t
-            poller = getattr(self, "_git_poller", None)
-            if poller is None:
-                return
-            _t0 = _t.perf_counter()
-            snapshot = poller.poll()
-            elapsed_ms = (_t.perf_counter() - _t0) * 1000.0
-            self.post_message(WorkspaceUpdated(snapshot, poll_elapsed_ms=elapsed_ms))
-        except Exception:
-            logger.exception("git poll worker crashed")
-        finally:
-            self._git_poll_in_flight = False
-
-    def _workspace_polling_desired(self) -> bool:
-        poller = getattr(self, "_git_poller", None)
-        if poller is None or not getattr(poller, "is_git_repo", False):
-            return False
-        overlay_visible = False
-        try:
-            overlay_visible = self.query_one(WorkspaceOverlay).has_class("--visible")
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
-        return overlay_visible or bool(self.agent_running)
-
-    def _sync_workspace_polling_state(self) -> None:
-        desired = self._workspace_polling_desired()
-        if desired:
-            if self._git_poll_h is None:
-                self._git_poll_h = self.set_interval(5.0, self._trigger_git_poll)  # il-timer-exempt: app-level; stopped in _sync_workspace_polling_state when disabled
-        else:
-            if self._git_poll_h is not None:
-                self._git_poll_h.stop()
-                self._git_poll_h = None
+        self._svc_watchers._run_git_poll_body()
 
     @work(thread=True, group="complexity")
     def _analyze_complexity(self, path: str) -> None:
-        try:
-            tracker = getattr(self, "_workspace_tracker", None)
-            if tracker is None:
-                return
-            warning = analyze_complexity(path)
-            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-            _scft(self, tracker.set_complexity, path, warning)
-            _scft(self, self._refresh_workspace_overlay)
-        except Exception:
-            logger.exception("complexity analysis worker crashed")
-
-    def _refresh_workspace_overlay(self) -> None:
-        """Refresh WorkspaceOverlay content if visible. Must run on event loop."""
-        tracker = getattr(self, "_workspace_tracker", None)
-        if tracker is None:
-            return
-        try:
-            ov = self.query_one(WorkspaceOverlay)
-            if ov.has_class("--visible"):
-                ov.refresh_data(tracker, self._last_git_snapshot)
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
+        self._svc_watchers._analyze_complexity_body(path)
 
     def on_workspace_updated(self, event: WorkspaceUpdated) -> None:
         import time as _t
@@ -1474,7 +1358,7 @@ class HermesApp(App):
         # APP-L1: flag is already cleared by _run_git_poll's finally before this
         # event is dispatched. No second reset needed.
         self._last_git_snapshot = event.snapshot
-        tracker = getattr(self, "_workspace_tracker", None)
+        tracker = getattr(self._svc_watchers, "_workspace_tracker", None)
         if tracker is None:
             return
         if event.poll_elapsed_ms is not None and self._workspace_poll_perf_alarm is not None:
@@ -1499,11 +1383,11 @@ class HermesApp(App):
         if not self._workspace_hint_shown and tracker.entries():
             self._workspace_hint_shown = True
             self._flash_hint("w  workspace changes", 3.0)
-        if self._git_poll_retrigger and self._workspace_polling_desired():
-            self._git_poll_retrigger = False
-            self._trigger_git_poll()
+        if self._svc_watchers._git_poll_retrigger and self._svc_watchers._workspace_polling_desired():
+            self._svc_watchers._git_poll_retrigger = False
+            self._svc_watchers._trigger_git_poll()
         else:
-            self._git_poll_retrigger = False
+            self._svc_watchers._git_poll_retrigger = False
 
     # ---------------------------------------------------------------------------
     # MCP registry handlers (v4 P1 — sub-spec B §5.3)
@@ -1533,25 +1417,7 @@ class HermesApp(App):
         pass  # deliberate no-op; MCPServerRegistry entry stays for in-flight renders
 
     def action_toggle_workspace(self) -> None:
-        try:
-            ov = self.query_one(WorkspaceOverlay)
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            return
-        if ov.has_class("--visible"):
-            ov.action_dismiss()
-        else:
-            # Don't cover focus-trapping overlays like AnimConfigPanel —
-            # stacking workspace on top strands the underlying modal and
-            # pulls focus into unreachable territory.
-            if self._focus_blocking_overlay_visible():
-                return
-            self._dismiss_all_info_overlays()
-            tracker = getattr(self, "_workspace_tracker", None)
-            if tracker is not None:
-                ov.refresh_data(tracker, self._last_git_snapshot)
-            ov.show_overlay()
-            self._sync_workspace_polling_state()
-            self._trigger_git_poll()
+        self._svc_watchers.toggle_workspace()
 
     def action_dismiss_all_error_banners(self) -> None:
         """E5: query all .error-banner widgets in the screen and remove each."""

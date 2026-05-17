@@ -1,11 +1,10 @@
 """WorkspaceService — thin service wrapper for workspace tracker logic (A-5).
 
-Full extraction from app.py is deferred (see spec A-5 note). This class
-provides a typed home for workspace operations so callers can import and
-reference WorkspaceService without touching app.py internals directly.
-
-The actual workspace state (_workspace_tracker, _git_poller, _git_poll_h, etc.)
-remains on HermesApp for now; this service delegates to app attributes.
+DEPRECATED SHIM: All state and logic has been extracted to WatchersService
+(via the WS-1/WS-2 migration spec, 2026-05-16). This class remains registered
+as _svc_workspace for backward compatibility but its forwarding methods are
+inoperative after the migration — the app-level methods they delegate to no
+longer exist. Remove this class once confirmed no external callers remain.
 """
 from __future__ import annotations
 
@@ -22,47 +21,33 @@ _log = logging.getLogger(__name__)
 
 
 class WorkspaceService(AppService):
-    """Service facade for workspace tracker operations.
+    """Deprecated forwarder shim — use app._svc_watchers for all workspace operations.
 
-    **STATUS:** Forwarder only — state lives on `HermesApp` (`_workspace_tracker`,
-    `_git_poller`, `_git_poll_h`). Full extraction tracked as
-    `project_workspace_service_extraction.md` follow-up spec. Do not
-    add state to this class until the extraction lands.
-
-    A-5 (minimal skeleton): delegates all operations to app-level attributes.
-    Full extraction — moving _init_workspace_tracker, _run_git_poll,
-    _analyze_complexity, on_workspace_updated, etc. into this class — is
-    deferred to a follow-up spec because the @work(thread=True) decorators,
-    cross-thread state, and perf alarm initialisation are tightly coupled to
-    app.py lifecycle. Moving them without a full test harness risks silent bugs.
+    **STATUS:** DEPRECATED SHIM. State and logic migrated to WatchersService
+    (WS-1/WS-2, 2026-05-16). All methods raise NotImplementedError to fail
+    loudly if accidentally called.
     """
 
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
 
-    # --- forwarding surface (delegates to app-level implementations) ---
+    # --- deprecated forwarders (raise loudly if called) ---
 
     def init_tracker(self) -> None:
-        """Initialise workspace tracker in background thread. Forwards to app."""
-        self.app._init_workspace_tracker()
+        raise NotImplementedError("WorkspaceService is a deprecated shim; use app._svc_watchers")
 
     def run_git_poll(self) -> None:
-        """Trigger a git status poll. Forwards to app."""
-        self.app._run_git_poll()
+        raise NotImplementedError("WorkspaceService is a deprecated shim; use app._svc_watchers")
 
     def analyze_complexity(self, path: str) -> None:
-        """Kick off complexity analysis for *path*. Forwards to app."""
-        self.app._analyze_complexity(path)
+        raise NotImplementedError("WorkspaceService is a deprecated shim; use app._svc_watchers")
 
     @property
     def polling_desired(self) -> bool:
-        """Whether git polling should be active. Forwards to app."""
-        return self.app._workspace_polling_desired()
+        raise NotImplementedError("WorkspaceService is a deprecated shim; use app._svc_watchers")
 
     def sync_polling_state(self) -> None:
-        """Enable or disable the polling interval timer. Forwards to app."""
-        self.app._sync_workspace_polling_state()
+        raise NotImplementedError("WorkspaceService is a deprecated shim; use app._svc_watchers")
 
     def refresh_overlay(self) -> None:
-        """Refresh WorkspaceOverlay content if visible. Forwards to app."""
-        self.app._refresh_workspace_overlay()
+        raise NotImplementedError("WorkspaceService is a deprecated shim; use app._svc_watchers")
