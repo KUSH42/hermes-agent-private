@@ -209,8 +209,8 @@ async def test_ctrl_c_copies_when_text_selected():
     app, cli = _app_with_agent()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        # Mock _get_selected_text to simulate selected output text
-        app._get_selected_text = lambda: "selected output"
+        # Mock theming.get_selected_text to simulate selected output text
+        app.theming.get_selected_text = lambda: "selected output"
         await pilot.press("ctrl+c")
         await pilot.pause()
         # Agent should NOT be interrupted (ctrl+c only copies)

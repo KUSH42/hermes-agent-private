@@ -686,10 +686,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     return
             except Exception:  # il-ex-1-exempt: dismiss_top_modal absent in tests — proceed to next escape handler, intentional_fire_and_forget
                 pass
-            try:
-                self.app.on_key(event)
-            except Exception:  # il-ex-1-exempt: app.on_key unavailable — escape not forwarded to app, intentional_fire_and_forget
-                pass
+            # Let Textual bubble the unhandled escape up to App.on_key naturally;
+            # prevent_default() does NOT halt propagation, so forwarding manually
+            # would cause double-dispatch (App.on_key fires once via Textual too).
             return
 
         # CMP-11: backspace at col 1 in bash mode exits shell mode

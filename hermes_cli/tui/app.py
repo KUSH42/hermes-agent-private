@@ -1442,6 +1442,9 @@ class HermesApp(App):
     def action_toggle_workspace(self) -> None:
         self._svc_watchers.toggle_workspace()
 
+    def _sync_workspace_polling_state(self) -> None:
+        self._svc_watchers._sync_workspace_polling_state()
+
     def action_dismiss_all_error_banners(self) -> None:
         """E5: query all .error-banner widgets in the screen and remove each."""
         try:
