@@ -108,7 +108,13 @@ class _HistoryMixin:
                 self._history = deduped[-_MAX_HISTORY:]
                 if not deduped:
                     self._ghost_legend_shown = False  # type: ignore[attr-defined]
-        except OSError:  # il-ex-1-exempt: swallow
+        except OSError:
+            _log.warning("failed to load history from %s; starting fresh", _HISTORY_FILE, exc_info=True)
+            try:
+                import os as _os
+                _os.rename(_HISTORY_FILE, str(_HISTORY_FILE) + ".bak")
+            except OSError:  # il-ex-1-exempt: best-effort .bak rename; history still resets cleanly, intentional_fire_and_forget
+                pass
             self._history = []
 
     def _save_to_history(self, text: str) -> None:
@@ -162,8 +168,9 @@ class _HistoryMixin:
                     _self._history.pop()  # type: ignore[attr-defined]
                     if _removed_idx_cap is not None:
                         _self._history.insert(_removed_idx_cap, _text_cap)  # type: ignore[attr-defined]
-                except (IndexError, ValueError):  # il-ex-1-exempt: swallow
-                    pass
+                except (IndexError, ValueError):
+                    _log.warning("history rollback failed; resetting in-memory history to avoid corruption", exc_info=True)
+                    _self._history = []  # type: ignore[attr-defined]
                 from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
                 _scft(_self.app, _self._on_history_write_error, exc)  # type: ignore[attr-defined]
 
@@ -174,8 +181,12 @@ class _HistoryMixin:
                 group="history-save",
                 exclusive=True,
             )
-        except Exception:  # il-ex-1-exempt: app not attached in tests — fall back to synchronous write
-            _write_fn()
+        except Exception:
+            _log.warning(
+                "history write worker scheduling failed; history not persisted this cycle",
+                exc_info=True,
+            )
+            # Do NOT fall back to synchronous write — DA-F criterion 3 forbids event-loop disk I/O.
 
     def _on_history_write_error(self, exc: Exception) -> None:
         """Called when history file write fails. Shows a toast (once per session)."""
@@ -324,7 +335,7 @@ class _HistoryMixin:
         try:
             zero_based = match_positions.index(idx)
             ordinal = total - zero_based  # newest (highest idx) = 1
-        except ValueError:
+        except ValueError:  # il-ex-1-exempt: intentional_fire_and_forget — idx not in match_positions; ordinal stays zero and feedback flash skipped
             ordinal = 0
         try:
             from hermes_cli.tui.services import feedback as _fb

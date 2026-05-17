@@ -137,11 +137,13 @@ class _PathCompletionMixin:
             return
         clist.highlighted = max(0, min(len(clist.items) - 1, clist.highlighted + delta))
 
-    # --- Path resolution ---
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        # DA-F criterion 7: per-instance cache; prevents false hits across stubs in tests.
+        self._cached_wd: "Path | None" = None
+        self._cached_wd_key: str = ""  # (cursor_position, fragment_prefix) key
 
-    # DA-F criterion 7: per-search-invocation cache; invalidated by cursor move or fragment change.
-    _cached_wd: "Path | None" = None
-    _cached_wd_key: str = ""  # (cursor_position, fragment_prefix) key
+    # --- Path resolution ---
 
     def _working_directory(self) -> Path:
         """Return working directory, cached per search invocation (DA-F criterion 7)."""

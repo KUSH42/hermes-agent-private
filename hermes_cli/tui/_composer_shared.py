@@ -32,16 +32,18 @@ class _DraftStashMixin:
             else:
                 self._draft_before_inject = None
         except Exception:
-            _log.debug("_stash_draft_before_inject: HermesInput not found", exc_info=True)
+            _log.warning("_stash_draft_before_inject failed; draft not stashed", exc_info=True)
             self._draft_before_inject = None
 
     def _restore_draft_after_dismiss(self) -> None:
         """CMO5-2: restore draft after submit; clears _draft_before_inject."""
-        if self._draft_before_inject is not None:
-            try:
+        draft = self._draft_before_inject
+        try:
+            if draft is not None:
                 from hermes_cli.tui.input.widget import HermesInput
                 inp = self.app.query_one(HermesInput)  # type: ignore[attr-defined]
-                inp.load_text(self._draft_before_inject)
-            except Exception:
-                _log.debug("_restore_draft_after_dismiss: HermesInput not found", exc_info=True)
-            self._draft_before_inject = None
+                inp.load_text(draft)
+            self._draft_before_inject = None  # only clear on success path
+        except Exception:
+            _log.warning("_restore_draft_after_dismiss failed; stash preserved for retry", exc_info=True)
+            # Do NOT clear _draft_before_inject — preserve for potential retry

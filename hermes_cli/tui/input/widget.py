@@ -536,10 +536,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 trigger_source=SKILL_PICKER_TRIGGER_PREFIX,
             )
             if not opened:
-                # COMP-AUDIT-M8: defensively dismiss any partially-mounted picker before
-                # rolling back to NONE, in case _open_skill_picker mounted but returned False.
-                self._dismiss_skill_picker()
-                # CMO4-7: use helper to avoid duplicating NONE teardown logic.
+                # CMO4-7: _resolve_assist_to_none handles PICKER tear-down (incl. _dismiss_skill_picker).
+                # Do NOT call _dismiss_skill_picker() here — it would cause a double-dismiss.
                 self._resolve_assist_to_none()
                 # CO-4: clear _path_overlay_pending so a stale in-flight path batch cannot
                 # re-promote assist to OVERLAY after the PICKER rollback.
@@ -691,8 +689,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                         self.load_text("")
                         self.post_message(self.FilesDropped([drop_match.path]))
                         return
-                except Exception as exc:  # drop parse failed — fall through to submit
-                    _log.debug("file drop detection failed: %s", exc, exc_info=True)
+                except Exception:  # drop parse failed — fall through to submit
+                    _log.warning("detect_file_drop_text failed; treating as plain submit", exc_info=True)
+                    # No flash — background detect; user intent was submit
             # B-2: Enter accepts highlighted completion when overlay is visible
             if self._completion_overlay_active_for_navigation():
                 try:
@@ -705,8 +704,15 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                         if hasattr(item, "command"):
                             highlighted_is_typed = item.command.strip() == raw.strip()
                     if clist.highlighted >= 0 and not highlighted_is_typed:
-                        self.action_accept_autocomplete()
-                        return
+                        try:
+                            self.action_accept_autocomplete()
+                            return
+                        except Exception:
+                            _log.warning(
+                                "action_accept_autocomplete failed; falling through to submit",
+                                exc_info=True,
+                            )
+                            # Fall through to action_submit() below
                 except Exception:  # il-ex-1-exempt: VirtualCompletionList absent — fallback to submit, intentional_fire_and_forget
                     pass
             self.action_submit()
@@ -857,7 +863,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._paste_in_flight = False  # DA-F C4: terminal paste cancels any in-flight middle-click
         try:
             resolution = resolve_dropped_paths(event.text, multi_line=True)
-        except Exception:  # il-ex-1-exempt: drag parse failed — fallback to plain text paste
+        except Exception:  # il-ex-1-exempt: drag parse failed — fallback to plain text paste; logged above
+            _log.warning("resolve_dropped_paths failed; treating as plain text paste", exc_info=True)
             resolution = None
         if resolution is not None and resolution.paths:
             self.post_message(
