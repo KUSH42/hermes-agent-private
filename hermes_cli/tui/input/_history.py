@@ -26,8 +26,8 @@ def _show_ghost_legend(widget: object) -> None:
         return
     try:
         from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
-        widget._ghost_legend_shown = True  # type: ignore[attr-defined]
         widget.screen.query_one(InputLegendBar).show_legend("ghost")  # type: ignore[attr-defined]
+        widget._ghost_legend_shown = True  # type: ignore[attr-defined]
     except Exception:  # il-ex-1-exempt: InputLegendBar absent — ghost legend not shown, intentional_fire_and_forget
         pass
 

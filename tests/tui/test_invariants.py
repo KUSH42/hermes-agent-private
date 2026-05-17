@@ -7499,3 +7499,89 @@ def test_no_unbounded_session_state() -> None:
         "the key to _GROWTH_EXEMPT_ATTRS in test_invariants.py.\n\n"
         + "\n".join(all_warnings)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-J GATE-1: BINDINGS action-method closure
+# ---------------------------------------------------------------------------
+
+def test_bindings_resolve() -> None:
+    """DA-J GATE-1: every Binding("key", "action_name") declared in any Widget
+    subclass under hermes_cli/tui/ must resolve to action_<action_name> on that
+    class or one of its MRO bases.
+
+    Exempt a specific binding with:
+        # il-binding-exempt: <reason>
+    on the line of the Binding() call or the immediately preceding line.
+    """
+    import importlib
+
+    violations: list[str] = []
+
+    for py_file in sorted(_TUI_ROOT.rglob("*.py")):
+        if "__pycache__" in str(py_file):
+            continue
+        source = py_file.read_text(encoding="utf-8")
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            continue
+
+        lines = source.splitlines()
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            for stmt in node.body:
+                if not (
+                    isinstance(stmt, ast.Assign)
+                    and len(stmt.targets) == 1
+                    and isinstance(stmt.targets[0], ast.Name)
+                    and stmt.targets[0].id == "BINDINGS"
+                    and isinstance(stmt.value, ast.List)
+                ):
+                    continue
+                for elt in stmt.value.elts:
+                    if not isinstance(elt, ast.Call):
+                        continue
+                    func = elt.func
+                    is_binding = (isinstance(func, ast.Name) and func.id == "Binding") or (
+                        isinstance(func, ast.Attribute) and func.attr == "Binding"
+                    )
+                    if not is_binding:
+                        continue
+                    if len(elt.args) < 2:
+                        continue
+                    arg1 = elt.args[1]
+                    if not isinstance(arg1, ast.Constant) or not isinstance(arg1.value, str):
+                        continue
+                    action_name = arg1.value
+
+                    # Exemption: comment on the binding line or the preceding line
+                    line_idx = elt.lineno - 1  # 0-indexed
+                    check_lines = "\n".join(lines[max(0, line_idx - 1) : line_idx + 1])
+                    if "il-binding-exempt" in check_lines:
+                        continue
+
+                    rel = py_file.relative_to(_REPO_ROOT)
+                    module_path = ".".join(rel.with_suffix("").parts)
+                    try:
+                        mod = importlib.import_module(module_path)
+                    except Exception:
+                        continue
+                    cls = getattr(mod, node.name, None)
+                    if cls is None:
+                        continue
+
+                    method_name = f"action_{action_name}"
+                    if not hasattr(cls, method_name):
+                        violations.append(
+                            f"{rel}:{elt.lineno} {node.name}.BINDINGS: "
+                            f"action '{action_name}' → no method '{method_name}' in MRO"
+                        )
+
+    assert not violations, (
+        "DA-J GATE-1: BINDINGS action names without a matching action_<name> method:\n"
+        "  Tag with # il-binding-exempt: <reason> to suppress a specific entry.\n\n"
+        + "\n".join(violations)
+    )

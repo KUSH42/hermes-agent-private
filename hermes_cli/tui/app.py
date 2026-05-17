@@ -460,14 +460,6 @@ class HermesApp(App):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        # Some pure unit tests monkey-patch AssistantNameplate.app on the class
-        # without restoring it. A real app must use Textual's inherited app
-        # descriptor, not a stale test mock.
-        try:
-            if "app" in AssistantNameplate.__dict__:
-                delattr(AssistantNameplate, "app")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            pass
         self.cli = cli
         self._startup_fn = startup_fn
         self._clipboard_available: bool = clipboard_available
