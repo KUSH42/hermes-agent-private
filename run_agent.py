@@ -495,14 +495,15 @@ _TOOL_ERROR_KIND_PATTERNS: tuple = (
 )
 
 
-def _classify_error_kind(result_text: "str | None") -> "str | None":
-    """Heuristic classifier mapping a tool error string → error_kind taxonomy.
+def _classify_error_kind(result_text: "str | None") -> "ErrorCategory | None":
+    """Heuristic classifier mapping a tool error string → ErrorCategory.
 
     Concept v3.7 § "Error recovery contract" defines the small taxonomy
     consumed by tool block headers (`SubAgentPanel.error_glyph`, etc.).
     Tools with structured error_kind in their result schema do not depend
     on this heuristic.
     """
+    from hermes_cli.tui.services.error_taxonomy import ErrorCategory
     if not result_text:
         return None
     if not isinstance(result_text, str):
@@ -512,7 +513,7 @@ def _classify_error_kind(result_text: "str | None") -> "str | None":
             return None
     for kind, pattern in _TOOL_ERROR_KIND_PATTERNS:
         if pattern.search(result_text):
-            return kind
+            return ErrorCategory[kind]
     return None
 
 

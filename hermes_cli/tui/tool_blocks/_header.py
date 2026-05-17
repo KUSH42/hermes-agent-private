@@ -88,17 +88,19 @@ def _remap_spans(seg: Text, strip_n: int) -> list:
 
 
 
-# C1: remediation hints for collapsed+error headers; keys are ErrorCategory .value strings
-_REMEDIATION_BY_CATEGORY: dict[str, str] = {
-    "EACCES":  "→ Approve & retry",  # il-glyph-exempt: pre-DSR literal
-    "TIMEOUT":     "→ Retry",  # il-glyph-exempt: pre-DSR literal
-    "EINVAL":      "→ Edit args",  # il-glyph-exempt: pre-DSR literal
-    "usage":       "→ Edit args",  # il-glyph-exempt: pre-DSR literal
-    "ENOENT":      "→ Edit path",  # il-glyph-exempt: pre-DSR literal
-    "ENOTDIR":     "→ Edit path",  # il-glyph-exempt: pre-DSR literal
-    "ENETUNREACH": "→ Retry",  # il-glyph-exempt: pre-DSR literal
-    "signal":      "→ Resume",  # il-glyph-exempt: pre-DSR literal
-    # "error" (UNKNOWN), "runtime" — no hint
+from hermes_cli.tui.services.error_taxonomy import ErrorCategory as _EC
+
+# C1: remediation hints for collapsed+error headers; keyed on ErrorCategory instances
+_REMEDIATION_BY_CATEGORY: "dict[_EC, str]" = {
+    _EC.EACCES:      "Re-permission · retry",  # il-glyph-exempt: pre-DSR literal
+    _EC.TIMEOUT:     "→ Retry",  # il-glyph-exempt: pre-DSR literal
+    _EC.EINVAL:      "→ Edit args",  # il-glyph-exempt: pre-DSR literal
+    _EC.USAGE:       "→ Edit args",  # il-glyph-exempt: pre-DSR literal
+    _EC.ENOENT:      "→ Edit path",  # il-glyph-exempt: pre-DSR literal
+    _EC.ENOTDIR:     "→ Edit path",  # il-glyph-exempt: pre-DSR literal
+    _EC.ENETUNREACH: "→ Retry",  # il-glyph-exempt: pre-DSR literal
+    _EC.SIGNAL:      "→ Resume",  # il-glyph-exempt: pre-DSR literal
+    # RUNTIME, UNKNOWN — no hint
 }
 
 
@@ -247,10 +249,11 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             self._remediation_hint = None
             return
         category = getattr(view, "error_category", None)
-        # ErrorCategory is a StrEnum — .value normalization is defensive clarity;
-        # StrEnum instances compare equal to their string values without it.
-        if hasattr(category, "value"):
-            category = category.value
+        # error_category is ErrorCategory | None; look up directly on the enum-keyed dict.
+        # Defensive: if it arrives as a raw string, normalise via _to_ec.
+        if category is not None and not isinstance(category, _EC):
+            from hermes_cli.tui.tool_result_parse import _to_ec
+            category = _to_ec(category)
         self._remediation_hint = _REMEDIATION_BY_CATEGORY.get(category)
 
     def watch_collapsed(self, value: bool) -> None:

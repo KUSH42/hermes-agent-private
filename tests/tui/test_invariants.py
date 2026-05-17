@@ -6532,3 +6532,40 @@ class TestSK8HexGate:
         fake_file.write_text('x = "#deadbe"  # no exemption tag\n', encoding="utf-8")
         violations = _scan_bare_hex_violations(fake_root)
         assert violations, "negative gate: expected at least one violation but found none"
+
+
+# ---------------------------------------------------------------------------
+# DA-B: Error taxonomy closure — no string-constant keys in taxonomy dicts
+# ---------------------------------------------------------------------------
+
+
+def test_error_taxonomy_closure():
+    """AC#5: no _ERROR_*/REMEDIATION_*/RECOVERY_* dict may use string-constant keys."""
+    import ast
+    import pathlib
+
+    owner_files = [
+        "hermes_cli/tui/tool_result_parse.py",
+        "hermes_cli/tui/tool_blocks/_header.py",
+    ]
+    violations = []
+    for rel in owner_files:
+        path = pathlib.Path(rel)
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Assign):
+                continue
+            for target in node.targets:
+                name = target.id if isinstance(target, ast.Name) else None
+                if not name:
+                    continue
+                if not any(name.startswith(p) for p in ("_ERROR_", "_REMEDIATION_", "_RECOVERY_")):
+                    continue
+                if not isinstance(node.value, ast.Dict):
+                    continue
+                for key in node.value.keys:
+                    if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                        violations.append(
+                            f"{rel}:{node.lineno}: {name} has string key {key.value!r}"
+                        )
+    assert not violations, "String-constant keys in taxonomy dicts:\n" + "\n".join(violations)

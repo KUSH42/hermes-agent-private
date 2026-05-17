@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Literal
 _log = logging.getLogger(__name__)
 
 from hermes_cli.tui.constants import GLYPH_ERR
+from hermes_cli.tui.services.error_taxonomy import ErrorCategory as _EC
 from hermes_cli.tui.tool_category import ToolCategory as _TC, parse_mcp_name as _parse_mcp_name
 
 if TYPE_CHECKING:
@@ -94,7 +95,7 @@ class ResultSummaryV4:
     actions: tuple[Action, ...]
     artifacts: tuple[Artifact, ...]
     is_error: bool
-    error_kind: str | None = None
+    error_kind: "_EC | None" = None
     artifacts_truncated: bool = False  # B3: True when artifacts > _ARTIFACT_DISPLAY_CAP
 
     def __post_init__(self) -> None:
@@ -204,7 +205,7 @@ class ToolComplete:
     raw_result: object  # str | dict
     exit_code: int | None = None
     is_error: bool = False
-    error_kind: str | None = None
+    error_kind: "_EC | None" = None
     duration_ms: float | None = None
 
 
@@ -368,32 +369,32 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 # M5: Central remediation registry
 # ---------------------------------------------------------------------------
 
-RemediationKey = tuple["_TC", str]  # (category, error_kind)
+RemediationKey = tuple["_TC", "_EC"]  # (tool_category, error_category)
 
-_REMEDIATIONS: dict[RemediationKey, str] = {
-    (_TC.SHELL, "timeout"): "increase timeout_sec parameter",
-    (_TC.SHELL, "signal"):  "process was killed — check memory or resource limits",
-    (_TC.SHELL, "auth"):    "check file permissions or run with sudo",
-    (_TC.CODE,  "timeout"): "increase execution timeout in config",
-    (_TC.CODE,  "signal"):  "script was killed — check for infinite loops or memory use",
-    (_TC.MCP,   "timeout"): "increase timeout or check server load",
-    (_TC.MCP,   "parse"):   "check server output — invalid JSON response",
-    (_TC.MCP,   "signal"):  "server may have crashed — check logs",
-    (_TC.WEB,   "auth"):    "check API credentials or auth header",
-    (_TC.WEB,   "timeout"): "increase request timeout or retry",
-    (_TC.WEB,   "network"): "check connectivity; DNS or proxy may be down",
+_REMEDIATIONS: "dict[RemediationKey, str]" = {
+    (_TC.SHELL, _EC.TIMEOUT):     "increase timeout_sec parameter",
+    (_TC.SHELL, _EC.SIGNAL):      "process was killed — check memory or resource limits",
+    (_TC.SHELL, _EC.EACCES):      "check file permissions or run with sudo",
+    (_TC.CODE,  _EC.TIMEOUT):     "increase execution timeout in config",
+    (_TC.CODE,  _EC.SIGNAL):      "script was killed — check for infinite loops or memory use",
+    (_TC.MCP,   _EC.TIMEOUT):     "increase timeout or check server load",
+    (_TC.MCP,   _EC.EINVAL):      "check server output — invalid JSON response",
+    (_TC.MCP,   _EC.SIGNAL):      "server may have crashed — check logs",
+    (_TC.WEB,   _EC.EACCES):      "check API credentials or auth header",
+    (_TC.WEB,   _EC.TIMEOUT):     "increase request timeout or retry",
+    (_TC.WEB,   _EC.ENETUNREACH): "check connectivity; DNS or proxy may be down",
 }
 
 
-def register_remediation(category: "_TC", error_kind: str, hint: str) -> None:
+def register_remediation(category: "_TC", error_kind: "str | _EC", hint: str) -> None:
     """Register a remediation hint. MCP servers / plugins may call this."""
-    _REMEDIATIONS[(category, error_kind)] = hint
+    _REMEDIATIONS[(category, _to_ec(error_kind) or _EC.UNKNOWN)] = hint
 
 
-def lookup_remediation(category: "_TC", error_kind: str | None) -> str | None:
+def lookup_remediation(category: "_TC", error_kind: "str | _EC | None") -> str | None:
     if error_kind is None:
         return None
-    return _REMEDIATIONS.get((category, error_kind))
+    return _REMEDIATIONS.get((category, _to_ec(error_kind)))
 
 
 # ---------------------------------------------------------------------------
@@ -418,9 +419,9 @@ def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if is_error and error_kind is None:
         raw_lower = raw.lower()
         if exit_code == 124 or "timed out" in raw_lower or "timeout expired" in raw_lower:
-            error_kind = "timeout"
+            error_kind = _EC.TIMEOUT
         elif exit_code in (137, 143) or any(s in raw_lower for s in ("killed", "sigkill", "sigterm")):
-            error_kind = "signal"
+            error_kind = _EC.SIGNAL
 
     # C2: determine remediation hint
     remediation: str | None = None
@@ -430,7 +431,7 @@ def shell_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         else:
             remediation = lookup_remediation(_TC.SHELL, error_kind)
 
-    if error_kind == "timeout":
+    if error_kind == _EC.TIMEOUT:
         chips = (Chip("timeout", "exit", "error", remediation=remediation),)
         return ResultSummaryV4(
             primary=f"{GLYPH_ERR} timeout", exit_code=exit_code,
@@ -504,9 +505,9 @@ def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     if is_error and error_kind is None:
         raw_lower = raw.lower()
         if exit_code == 124 or "timed out" in raw_lower or "timeout expired" in raw_lower:
-            error_kind = "timeout"
+            error_kind = _EC.TIMEOUT
         elif exit_code in (137, 143) or any(s in raw_lower for s in ("killed", "sigkill", "sigterm")):
-            error_kind = "signal"
+            error_kind = _EC.SIGNAL
 
     # C2: determine remediation hint
     code_remediation: str | None = None
@@ -516,9 +517,9 @@ def code_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         else:
             code_remediation = lookup_remediation(_TC.CODE, error_kind)
 
-    if error_kind == "timeout" or is_error:
+    if error_kind == _EC.TIMEOUT or is_error:
         code_str = str(exit_code) if exit_code is not None else "?"
-        primary = f"{GLYPH_ERR} timeout" if error_kind == "timeout" else f"{GLYPH_ERR} exit {code_str}"
+        primary = f"{GLYPH_ERR} timeout" if error_kind == _EC.TIMEOUT else f"{GLYPH_ERR} exit {code_str}"
         return ResultSummaryV4(
             primary=primary, exit_code=exit_code,
             chips=(Chip(primary[2:], "exit", "error", remediation=code_remediation),),
@@ -820,7 +821,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     artifacts = (Artifact(label=host or url[:40], path_or_url=url, kind="url"),) if url else ()
 
-    if error_kind == "timeout":
+    if error_kind == _EC.TIMEOUT:
         return ResultSummaryV4(
             primary=f"{GLYPH_ERR} timeout",
             exit_code=None, chips=(Chip("timeout", "status", "error"),),
@@ -833,7 +834,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             artifacts=artifacts, is_error=True, error_kind=error_kind,
         )
 
-    if error_kind == "auth":
+    if error_kind == _EC.EACCES:
         code, _, _ = _parse_http_response(raw)
         code_str = f" · {code}" if code else ""
         return ResultSummaryV4(
@@ -956,7 +957,7 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 
     source_chip = Chip(f"mcp:{server}", "mcp-source", "accent", remediation=server)
 
-    if error_kind == "disconnect":
+    if error_kind == _EC.ENETUNREACH:
         return ResultSummaryV4(
             primary=f"{GLYPH_ERR} mcp · disconnected · {server}",
             exit_code=None,
@@ -973,7 +974,7 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             artifacts=(), is_error=True, error_kind=error_kind,
         )
 
-    if error_kind == "auth":
+    if error_kind == _EC.EACCES:
         return ResultSummaryV4(
             primary=f"{GLYPH_ERR} mcp · auth · {server}",
             exit_code=None,
@@ -990,8 +991,8 @@ def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             artifacts=(), is_error=True, error_kind=error_kind,
         )
 
-    if error_kind == "timeout" or is_error:
-        err_label = f"mcp · {error_kind}" if error_kind else "mcp · error"
+    if error_kind == _EC.TIMEOUT or is_error:
+        err_label = f"mcp · {error_kind.value if error_kind else 'error'}"
         remediation = lookup_remediation(_TC.MCP, error_kind)
         return ResultSummaryV4(
             primary=f"{GLYPH_ERR} {err_label} · {server}",
@@ -1133,40 +1134,70 @@ def generic_result_v4(ctx: ParseContext) -> ResultSummaryV4:
 # v4 error display helpers (A1/E1)
 # ---------------------------------------------------------------------------
 
-_ERROR_DISPLAY: dict[str, tuple[str, str, str, str]] = {
-    # kind:       (nerdfont,  emoji,  ascii,   css_var)
-    "timeout":  ("\U000f0513", "⏳",   "[T]",  "error-timeout"),
-    "exit":     ("\U000f0159", "💢",   "[X]",  "error-critical"),
-    "signal":   ("\U000f140b", "⚡",   "[K]",  "error-critical"),
-    "auth":     ("\U000f033e", "🔑",   "[A]",  "error-auth"),
-    "network":  ("\U000f092e", "📡",   "[W]",  "error-network"),
-    "parse":    ("\U000f02fd", "❓",   "[?]",  "error-network"),
+_ERROR_DISPLAY: "dict[_EC | None, tuple[str, str, str, str]]" = {
+    # category:              (nerdfont,       emoji,  ascii,   css_var)
+    _EC.TIMEOUT:     ("\U000f0513", "⏳",   "[T]",  "error-timeout"),
+    _EC.SIGNAL:      ("\U000f140b", "⚡",   "[K]",  "error-critical"),
+    _EC.EACCES:      ("\U000f033e", "🔑",   "[A]",  "error-auth"),
+    _EC.ENETUNREACH: ("\U000f092e", "📡",   "[W]",  "error-network"),
+    _EC.ENOENT:      ("\U000f02fd", "❓",   "[N]",  "error-network"),
+    _EC.ENOTDIR:     ("\U000f02fd", "❓",   "[D]",  "error-network"),
+    _EC.EINVAL:      ("\U000f02fd", "❓",   "[I]",  "error-network"),
+    _EC.USAGE:       ("\U000f0159", "💢",   "[U]",  "error-critical"),
+    _EC.RUNTIME:     ("\U000f0159", "💢",   "[X]",  "error-critical"),
+    _EC.UNKNOWN:     ("\U000f0159", "💢",   "[?]",  "error-critical"),
+    None:            ("\U000f0159", "💢",   "[X]",  "error-critical"),
 }
 _MODE_IDX: dict[str, int] = {"nerdfont": 0, "emoji": 1, "ascii": 2}
 
 
+_LEGACY_KIND_MAP: "dict[str, _EC]" = {
+    "timeout":    _EC.TIMEOUT,
+    "signal":     _EC.SIGNAL,
+    "auth":       _EC.EACCES,
+    "disconnect": _EC.ENETUNREACH,
+    "network":    _EC.ENETUNREACH,
+    "parse":      _EC.EINVAL,
+    "exit":       _EC.RUNTIME,
+}
 
-def _error_kind_display(kind: str, detail: str, icon_mode: str) -> tuple[str, str, str]:
+
+def _to_ec(kind: "str | _EC | None") -> "_EC | None":
+    """Normalize a raw string error_kind to ErrorCategory for dict lookups."""
+    if kind is None or isinstance(kind, _EC):
+        return kind
+    if kind in _LEGACY_KIND_MAP:
+        return _LEGACY_KIND_MAP[kind]
+    # try as enum name (uppercase)
+    try:
+        return _EC[kind.upper()]
+    except (KeyError, AttributeError):
+        return _EC.UNKNOWN
+
+
+def _error_kind_display(kind: "str | _EC | None", detail: str, icon_mode: str) -> tuple[str, str, str]:
     """Return (icon, label, css_var_name) for an error kind.
 
     label = detail passthrough (already-formatted string like "exit 1").
     css_var_name: key for app.get_css_variables() — no $ prefix.
     """
-    entry = _ERROR_DISPLAY.get(kind, _ERROR_DISPLAY["network"])
+    cat = _to_ec(kind)
+    entry = _ERROR_DISPLAY.get(cat, _ERROR_DISPLAY[_EC.UNKNOWN])
     icon = entry[_MODE_IDX.get(icon_mode, 2)]
     return (icon, detail, entry[3])
 
 
-def error_glyph(kind: str, icon_mode: str | None = None) -> str:
+def error_glyph(kind: "str | _EC | None", icon_mode: str | None = None) -> str:
     """Return the icon-only column from _ERROR_DISPLAY for `kind`.  # il-glyph-exempt: pre-DSR literal
 
     icon_mode=None → resolve via agent.display.get_tool_icon_mode().
-    Unknown kind → 'network' fallback (matches _error_kind_display).
+    Unknown kind → UNKNOWN fallback.
     """
     if icon_mode is None:
         from agent.display import get_tool_icon_mode
         icon_mode = get_tool_icon_mode()
-    entry = _ERROR_DISPLAY.get(kind, _ERROR_DISPLAY["network"])
+    cat = _to_ec(kind)
+    entry = _ERROR_DISPLAY.get(cat, _ERROR_DISPLAY[_EC.UNKNOWN])
     return entry[_MODE_IDX.get(icon_mode, 2)]
 
 
@@ -1193,6 +1224,17 @@ def _get_v4_parsers() -> dict:
     return _V4_PARSERS
 
 
+def unknown_result(ctx: ParseContext) -> ResultSummaryV4:
+    """Sentinel renderer for unrecognised tool spec categories (dev builds)."""
+    cat_str = getattr(ctx.spec, "category", None)
+    _log.warning("tool_result_parse: unknown tool category %r; using sentinel renderer", cat_str)
+    return ResultSummaryV4(
+        primary=f"[unknown category: {cat_str}]",
+        exit_code=None, chips=(), stderr_tail="",
+        actions=(), artifacts=(), is_error=False,
+    )
+
+
 def parse(ctx: ParseContext) -> ResultSummaryV4:
     """Dispatch to the correct v4 parser based on spec.category."""
     # TB3-17: strip truncation hint from raw_result before any per-category parser sees it.
@@ -1202,8 +1244,11 @@ def parse(ctx: ParseContext) -> ResultSummaryV4:
     try:
         cat = ctx.spec.category.value
     except Exception:
-        _log.debug("tool_result_parse.parse: spec.category.value failed", exc_info=True)
-        cat = "unknown"
+        _log.warning("tool_result_parse.parse: spec.category.value failed", exc_info=True)
+        return unknown_result(ctx)
     parsers = _get_v4_parsers()
-    parser_fn = parsers.get(cat, generic_result_v4)
+    parser_fn = parsers.get(cat)
+    if parser_fn is None:
+        _log.warning("tool_result_parse.parse: no parser for category %r", cat)
+        return unknown_result(ctx)
     return parser_fn(ctx)
