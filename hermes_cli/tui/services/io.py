@@ -207,7 +207,7 @@ class IOService(AppService):
                     app._output_queue.put_nowait(None)
                     sent = True
                     break
-                except asyncio.QueueFull:  # il-ex-1-exempt: retry below
+                except asyncio.QueueFull:  # il-ex-1-exempt: fallback — retry on next iteration below
                     await asyncio.sleep(0.005)
             if not sent:
                 # Drop one queued chunk from the head to make room for the sentinel —
@@ -278,8 +278,8 @@ class IOService(AppService):
         )
         try:
             return bool(future.result(timeout=timeout))
-        except concurrent.futures.TimeoutError:  # il-ex-1-exempt: logged above; returns False to caller
-            _log.warning("play_effects_blocking: timed out waiting for effects future")
+        except concurrent.futures.TimeoutError:
+            _log.warning("play_effects_blocking: timed out waiting for effects future", exc_info=True)
             future.cancel()
             return False
         except Exception:

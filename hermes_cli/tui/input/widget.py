@@ -331,7 +331,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 if len(self.error_state) > 40:
                     try:
                         self.app._flash_hint(self.error_state, level="error", duration=5.0)
-                    except Exception:  # il-ex-1-exempt: flash_hint unavailable in test harness
+                    except Exception:  # il-ex-1-exempt: flash_hint unavailable in test harness, intentional_fire_and_forget
                         pass
                 self.placeholder = f"⚠ {snippet}  ·  Esc to clear"  # il-glyph-exempt: pre-DSR literal
                 return
@@ -341,7 +341,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self.placeholder = "Type a message  ·  ? for help"
             else:
                 self.placeholder = self._idle_placeholder
-        except Exception:  # il-ex-1-exempt: pre-mount DOM/app access; placeholder update skipped
+        except Exception:  # il-ex-1-exempt: pre-mount DOM/app access; placeholder update skipped, intentional_fire_and_forget
             pass
 
     def watch_error_state(self, value: str | None) -> None:
@@ -377,7 +377,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if getattr(self, "_path_debounce_timer", None) is not None:
                 try:
                     self._path_debounce_timer.stop()  # type: ignore[attr-defined]
-                except Exception:  # il-ex-1-exempt: timer already fired; stop is best-effort
+                except Exception:  # il-ex-1-exempt: timer already fired; stop is best-effort, intentional_fire_and_forget
                     pass
                 self._path_debounce_timer = None  # type: ignore[attr-defined]
             if self.assist is AssistKind.OVERLAY:
@@ -432,7 +432,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 # current suggestion context.
                 try:
                     self._sync_legend_to_mode(self._mode)
-                except Exception:  # il-ex-1-exempt: pre-mount race; legend sync not critical
+                except Exception:  # il-ex-1-exempt: pre-mount race; legend sync not critical, intentional_fire_and_forget
                     pass
             return
         # --- Tear down current state ---
@@ -653,7 +653,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     if clist.highlighted >= 0 and not highlighted_is_typed:
                         self.action_accept_autocomplete()
                         return
-                except Exception:  # il-ex-1-exempt: VirtualCompletionList absent — fallback to submit
+                except Exception:  # il-ex-1-exempt: VirtualCompletionList absent — fallback to submit, intentional_fire_and_forget
                     pass
             self.action_submit()
             return
@@ -685,11 +685,11 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             try:
                 if self.app.dismiss_top_modal():
                     return
-            except Exception:  # il-ex-1-exempt: dismiss_top_modal absent in tests — proceed to next escape handler
+            except Exception:  # il-ex-1-exempt: dismiss_top_modal absent in tests — proceed to next escape handler, intentional_fire_and_forget
                 pass
             try:
                 self.app.on_key(event)
-            except Exception:  # il-ex-1-exempt: app.on_key unavailable — escape not forwarded to app
+            except Exception:  # il-ex-1-exempt: app.on_key unavailable — escape not forwarded to app, intentional_fire_and_forget
                 pass
             return
 
@@ -745,7 +745,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self._sync_height_to_content()
             try:
                 self.app._flash_hint(f"Input height: {self._input_height_override}", 1.5)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: app._flash_hint unavailable — height hint not shown
+            except Exception:  # il-ex-1-exempt: app._flash_hint unavailable — height hint not shown, intentional_fire_and_forget
                 pass
             return
 
@@ -756,7 +756,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self._sync_height_to_content()
             try:
                 self.app._flash_hint(f"Input height: {self._input_height_override}", 1.5)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: app._flash_hint unavailable — height hint not shown
+            except Exception:  # il-ex-1-exempt: app._flash_hint unavailable — height hint not shown, intentional_fire_and_forget
                 pass
             return
 
@@ -796,7 +796,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     event.stop()
                     event.prevent_default()
                     return
-            except Exception:  # il-ex-1-exempt: UsageOverlay absent — "c" processed normally by TextArea
+            except Exception:  # il-ex-1-exempt: UsageOverlay absent — "c" processed normally by TextArea, intentional_fire_and_forget
                 pass
 
         await super()._on_key(event)
@@ -1018,7 +1018,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if picker_active:
             try:
                 self.query_one("#input-chevron", Label).update(RichText("$ "))
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 # NoMatches or unmounted: chevron not yet rendered — best-effort update, safe to skip.
                 pass
         else:
@@ -1067,7 +1067,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             color_hex = self.app.get_css_variables().get(var_name, "")
             style = Style(color=color_hex) if color_hex else Style()
             self.query_one("#input-chevron", Label).update(RichText(glyph, style=style))
-        except Exception:  # il-ex-1-exempt: CSS variables unavailable — chevron rendered without custom colour
+        except Exception:  # il-ex-1-exempt: CSS variables unavailable — chevron rendered without custom colour, intentional_fire_and_forget
             pass
 
     def _sync_legend_to_mode(self, mode: InputMode) -> None:
@@ -1125,7 +1125,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         color = "#A8D46E"  # fallback matches default $chevron-shell
         try:
             color = self.app.get_css_variables().get("chevron-shell", color)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # app not yet mounted; fallback color is fine
         theme.syntax_styles["bash-prefix"] = RichStyle(color=color, bold=True)
 

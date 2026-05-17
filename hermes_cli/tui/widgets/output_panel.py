@@ -134,7 +134,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         if self._reserve_clear_timer is not None:
             try:
                 self._reserve_clear_timer.stop()  # type: ignore[union-attr]
-            except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore
+            except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore, intentional_fire_and_forget
                 pass
             self._reserve_clear_timer = None
         try:
@@ -460,7 +460,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         for child in to_remove:
             try:
                 child.remove()
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 pass  # widget may already be mid-removal from a previous call
 
     def flush_live(self) -> None:
@@ -477,7 +477,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             if self._reserve_clear_timer is not None:
                 try:
                     self._reserve_clear_timer.stop()  # type: ignore[union-attr]
-                except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore
+                except Exception:  # il-ex-1-exempt: timer already expired; safe to ignore, intentional_fire_and_forget
                     pass
                 self._reserve_clear_timer = None
             # STR-6: reserve-clear timer is lifecycle-tracked so it stops on unmount

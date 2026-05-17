@@ -28,7 +28,7 @@ def _show_ghost_legend(widget: object) -> None:
         from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
         widget._ghost_legend_shown = True  # type: ignore[attr-defined]
         widget.screen.query_one(InputLegendBar).show_legend("ghost")  # type: ignore[attr-defined]
-    except Exception:  # il-ex-1-exempt: InputLegendBar absent — ghost legend not shown
+    except Exception:  # il-ex-1-exempt: InputLegendBar absent — ghost legend not shown, intentional_fire_and_forget
         pass
 
 
@@ -50,11 +50,11 @@ def _hide_ghost_legend(widget: object) -> None:
                     if callable(sync):
                         sync(mode)
                     return
-                except Exception:  # il-ex-1-exempt: sync failed — fall through to hide
+                except Exception:  # il-ex-1-exempt: sync failure — fallback to hidden state, intentional_fire_and_forget
                     pass
             return
         legend.hide_legend()
-    except Exception:  # il-ex-1-exempt: InputLegendBar absent — ghost legend not hidden
+    except Exception:  # il-ex-1-exempt: InputLegendBar absent — ghost legend not hidden, intentional_fire_and_forget
         pass
 
 
@@ -173,7 +173,7 @@ class _HistoryMixin:
                 duration=6.0,
                 priority=WARN,
             )
-        except Exception:  # il-ex-1-exempt: feedback service absent — warning shown only in log
+        except Exception:  # il-ex-1-exempt: feedback service absent — warning shown only in log, intentional_fire_and_forget
             pass
 
     def set_slash_commands(self, commands: list[str]) -> None:
@@ -236,7 +236,7 @@ class _HistoryMixin:
                     priority=_fb.NORMAL,
                     key=_fb.HINT_KEY_REV_SEARCH,
                 )
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 pass  # feedback service absent during startup or test teardown — hint not shown
             # Recompute mode so watch__mode handles legend/chevron
             try:
@@ -259,7 +259,7 @@ class _HistoryMixin:
                     # _rev_search_find) for flat-offset conversion. Do not "normalise" this
                     # to cursor_pos = len(...) without revising CMPDRIFT-6 scope.
                     self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
-                except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
+                except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
                     pass
                 finally:
                     self._history_loading = False  # type: ignore[attr-defined]
@@ -286,7 +286,7 @@ class _HistoryMixin:
             try:
                 self.load_text(saved)  # type: ignore[attr-defined]
                 self.cursor_pos = len(saved)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
+            except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
                 pass
             finally:
                 self._history_loading = False  # type: ignore[attr-defined]
@@ -306,7 +306,7 @@ class _HistoryMixin:
                 try:
                     self.load_text(saved)  # type: ignore[attr-defined]
                     self.cursor_pos = len(saved)  # type: ignore[attr-defined]
-                except Exception:  # il-ex-1-exempt: TextArea API unavailable — draft restore skipped
+                except Exception:  # il-ex-1-exempt: TextArea API unavailable — draft restore skipped, intentional_fire_and_forget
                     pass
                 finally:
                     self._history_loading = False  # type: ignore[attr-defined]
@@ -314,7 +314,7 @@ class _HistoryMixin:
         try:
             from hermes_cli.tui.services import feedback as _fb
             self.app.feedback.cancel("hint-bar", key=_fb.HINT_KEY_REV_SEARCH)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # feedback service absent during startup or test teardown — cancel skipped
         # Restore idle placeholder
         try:
@@ -322,7 +322,7 @@ class _HistoryMixin:
         except Exception:  # il-ex-1-exempt: swallow
             try:
                 self.placeholder = self._idle_placeholder  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 pass
         # Recompute mode so watch__mode handles legend/chevron
         try:
@@ -358,11 +358,11 @@ class _HistoryMixin:
                     try:
                         self.load_text(self._history[idx])  # type: ignore[attr-defined]
                         self.cursor_pos = len(self._history[idx])  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
+                    except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
                         pass
                     try:
                         self._refresh_placeholder()  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable
+                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable, intentional_fire_and_forget
                         pass
                     return self._history[idx]
                 idx -= 1
@@ -373,11 +373,11 @@ class _HistoryMixin:
                     try:
                         self.load_text(self._history[idx])  # type: ignore[attr-defined]
                         self.cursor_pos = len(self._history[idx])  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed
+                    except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
                         pass
                     try:
                         self._refresh_placeholder()  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable
+                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable, intentional_fire_and_forget
                         pass
                     return self._history[idx]
                 idx += 1

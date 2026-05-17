@@ -344,7 +344,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 )
             try:
                 self.remove_class("--modal")  # il-m1: legacy fallback path; pop_modal below is the chokepoint
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
             try:
                 self.app.pop_modal(self)  # type: ignore[attr-defined]
@@ -411,7 +411,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                     self.border_subtitle = f"+{depth} queued"
                 else:
                     self.border_subtitle = payload.subtitle or ""
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
         self.current_kind = payload.kind
@@ -436,7 +436,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 _log.debug("InterruptOverlay._activate: _teardown_current after render failure also raised", exc_info=True)
             try:
                 self.app.pop_modal(self)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: pop_modal best-effort on failure path
+            except Exception:  # il-ex-1-exempt: pop_modal best-effort on failure path, intentional_fire_and_forget
                 pass
             return
 
@@ -449,7 +449,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
             try:
                 self.focus()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
         # Start countdown timer if applicable (CLARIFY only — APPROVAL/SUDO/SECRET never auto-dismiss).
@@ -493,7 +493,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             for child in list(body.children):
                 try:
                     child.remove()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
@@ -540,7 +540,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if t is not None:
             try:
                 t.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
         self._countdown_timer = None
 
@@ -549,7 +549,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if t is not None:
             try:
                 t.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
         self._dismiss_timer = None
 
@@ -648,7 +648,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         for child in list(body.children):
             try:
                 child.remove()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
         kind = payload.kind
         renderer = {
@@ -988,7 +988,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                     btn.add_class("--selected-base")
                 else:
                     btn.remove_class("--selected-base")
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
     def _refresh_strategy_row(self) -> None:
@@ -1008,7 +1008,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                     btn.add_class("--selected-strategy")
                 else:
                     btn.remove_class("--selected-strategy")
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
     def _clear_destructive_confirm(self) -> None:
@@ -1016,7 +1016,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if self._confirm_destructive_timer is not None:
             try:
                 self._confirm_destructive_timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
         self._confirm_destructive_timer = None
         # Restore countdown strip (will re-render on next tick)
@@ -1030,7 +1030,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             if queued.on_resolve is not None:
                 try:
                     queued.on_resolve("")  # "" = timeout_value (safest: deny for approval)
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
         self.dismiss_current("__cancel__")  # resolve the active one too
 
@@ -1057,7 +1057,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 close_on_success=close_on_success,
                 overlay=self,
             )
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
             pass
 
     # ── Choice navigation (used by _app_key_handler) ────────────────────────
@@ -1077,7 +1077,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if linked is not None:
             try:
                 linked.selected = new_sel
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
         sel_id = {
             InterruptKind.CLARIFY: "clarify-choices",
@@ -1104,7 +1104,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 if self._confirm_destructive_timer is not None:
                     try:
                         self._confirm_destructive_timer.stop()
-                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                         pass
                 self._confirm_destructive_timer = self.set_timer(  # il-timer-exempt: stored in handle; stopped before re-arming
                     1.5, self._clear_destructive_confirm
@@ -1114,7 +1114,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                     self.query_one("#interrupt-countdown", Static).update(
                         f"[bold yellow]⚠ Press Enter again to confirm '{chosen.id}'[/bold yellow]"  # il-glyph-exempt: pre-DSR literal
                     )
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
                 return
         self._clear_destructive_confirm()

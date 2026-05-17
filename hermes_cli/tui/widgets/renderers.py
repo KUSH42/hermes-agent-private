@@ -187,7 +187,7 @@ class CopyableRichLog(RichLog, can_focus=False):
                 try:
                     sel_style = self.screen.get_component_rich_style("screen--selection")
                     strip = _apply_span_style(strip, start_x, end_x, sel_style)
-                except Exception:  # il-ex-1-exempt: swallow
+                except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                     # skin color lookup failed; use hardcoded fallback
                     pass
 
@@ -320,7 +320,7 @@ class CopyableRichLog(RichLog, can_focus=False):
                     _Console(file=buf, force_terminal=True, width=10000, highlight=False).print(styled, end="")
                     ansi_str = buf.getvalue().rstrip("\n")
                     return self.write(Text.from_ansi(inject_osc8(ansi_str, _enabled=True)), **kwargs)
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 pass  # OSC8 hyperlink injection failed; fall through to plain write below
             return self.write(styled, **kwargs)
         finally:
@@ -482,7 +482,7 @@ CopyableBlock {
             text = self.log.copy_content()
             try:
                 self.app.theming.copy_text_with_hint(text)
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 # widget absent during render update; skip gracefully
                 pass
             event.prevent_default()
@@ -998,7 +998,7 @@ class TitledRule(PulseMixin, Widget):
             from hermes_cli.tui.widgets.output_panel import OutputPanel
             op = self.app.query_one(OutputPanel)
             w = min(w, op.scrollable_content_region.width)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             # banner color lookup failed; skip colour update
             pass
         return max(1, w)
@@ -1139,7 +1139,7 @@ class PlainRule(Widget):
             from hermes_cli.tui.widgets.output_panel import OutputPanel
             op = self.app.query_one(OutputPanel)
             w = min(w, op.scrollable_content_region.width)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             # best-effort render hook; widget may be absent
             pass
         if self._max_width:
@@ -1152,7 +1152,7 @@ class PlainRule(Widget):
             fade_start = v.get("rule-dim-color", fade_start)
             # Same fallback chain as TitledRule: rule-bg-color → app-bg → default
             fade_end = v.get("rule-bg-color") or v.get("app-bg", fade_end)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             # best-effort render hook; widget may be absent
             pass
         return _fade_rule(w, fade_start, fade_end)

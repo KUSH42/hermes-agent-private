@@ -408,7 +408,7 @@ def run_effect(effect_name: str, text: str, skin=None, params: dict[str, object]
     if params is not None:
         try:
             _tc_fr = int(params.get("_frame_rate", 0))
-        except (TypeError, ValueError):  # il-ex-1-swallow: bad param value; default to 0
+        except (TypeError, ValueError):  # il-ex-1-swallow: expected — bad param value; default to 0
             _tc_fr = 0
 
     # Skin-aware gradient — applied to effects that support final_gradient_stops

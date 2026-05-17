@@ -141,7 +141,7 @@ class _AutocompleteMixin:
                 if _prev_timer is not None:
                     try:
                         _prev_timer.stop()
-                    except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore
+                    except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore, intentional_fire_and_forget
                         pass
                 try:
                     self._dym_timer = self.set_timer(0.5, self._maybe_show_dym_hint)  # type: ignore[attr-defined]  # il-timer-exempt: one-shot DYM debounce; prior timer stopped on rebind; auto-clears in _maybe_show_dym_hint
@@ -213,7 +213,7 @@ class _AutocompleteMixin:
         if timer is not None:
             try:
                 timer.stop()
-            except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore
+            except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore, intentional_fire_and_forget
                 pass
             self._dym_timer = None  # type: ignore[attr-defined]
 

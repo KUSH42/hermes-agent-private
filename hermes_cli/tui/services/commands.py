@@ -55,7 +55,7 @@ class CommandsService(AppService):
         for _t in self._revert_timers:
             try:
                 _t.stop()
-            except Exception:  # il-ex-1-exempt: best-effort timer cancel
+            except Exception:  # il-ex-1-exempt: best-effort timer cancel, intentional_fire_and_forget
                 pass
         self._revert_timers = []
 
@@ -542,7 +542,7 @@ class CommandsService(AppService):
                     # CORE-32: remove completed handle so list doesn't grow unbounded
                     try:
                         self._revert_timers.remove(_sdf_handle[0])
-                    except ValueError:
+                    except ValueError:  # il-ex-1-exempt: item absent — idempotent removal, safe to skip
                         pass
                     ov.animation = _overlay_config().animation
                     app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
@@ -782,7 +782,7 @@ class CommandsService(AppService):
                 # CORE-32: remove completed handle so list doesn't grow unbounded
                 try:
                     self._revert_timers.remove(_eng_handle[0])
-                except ValueError:
+                except ValueError:  # il-ex-1-exempt: item absent — idempotent removal, safe to skip
                     pass
                 app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 

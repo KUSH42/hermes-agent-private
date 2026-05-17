@@ -552,7 +552,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         self._renderer = DrawbrailleRenderer()
         try:
             self._renderer.resolve_colors(self.color, self.color_b, self.multi_color, self.app)
-        except Exception:  # il-ex-1-exempt: colour resolution failed before first paint — will retry on watch_color
+        except Exception:  # il-ex-1-exempt: colour resolution failure before first paint — will retry on watch_color, intentional_fire_and_forget
             pass
         register_skin_consumer(self._refresh_resolved_colors_for_skin_swap)
         w = self.size.width or 50
@@ -933,7 +933,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         clock = None
         try:
             clock = getattr(self.app, "_anim_clock", None)
-        except Exception:  # il-ex-1-exempt: app not yet attached — clock lookup skipped, fallback to set_interval
+        except Exception:  # il-ex-1-exempt: app not yet attached — clock lookup skipped, fallback to set_interval, intentional_fire_and_forget
             pass
         if clock is not None:
             from hermes_cli.tui.animation import AnimationClock
@@ -942,7 +942,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         else:
             try:
                 self._anim_handle = self._register_timer(self.set_interval(1 / max(1, self.fps), self._tick))
-            except Exception:  # il-ex-1-exempt: widget not yet mounted — interval start deferred
+            except Exception:  # il-ex-1-exempt: widget not yet mounted — interval start deferred, intentional_fire_and_forget
                 pass
 
     def _stop_anim(self) -> None:
@@ -1196,7 +1196,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
                         panel.styles.padding_right = rail_width
                     else:
                         panel.styles.padding_left = rail_width
-                except Exception:  # il-ex-1-exempt: OutputPanel absent — rail padding not applied
+                except Exception:  # il-ex-1-exempt: OutputPanel absent — rail padding not applied, intentional_fire_and_forget
                     pass
             return
 
@@ -1267,7 +1267,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
                 w, h, tw, th,
             )
             self.styles.offset = (ox, oy)
-        except Exception:  # il-ex-1-exempt: size/app not available during drag — skip offset update
+        except Exception:  # il-ex-1-exempt: size/app not available during drag — skip offset update, intentional_fire_and_forget
             pass
         event.stop()
 

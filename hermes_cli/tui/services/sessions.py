@@ -96,7 +96,7 @@ class SessionsService(AppService):
                         sock_path, self.handle_session_event, app=self.app
                     )
                     self.app._notify_listener.start()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
         self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)  # il-timer-exempt: handle stored in _sessions_poll_timer  # il-timer-2-exempt: set_interval for recurring poll — managed by caller via _sessions_poll_timer
 
@@ -113,7 +113,7 @@ class SessionsService(AppService):
         if self.app._notify_listener is not None:
             try:
                 self.app._notify_listener.stop()
-            except Exception:  # il-ex-1-exempt: best-effort teardown
+            except Exception:  # il-ex-1-exempt: best-effort teardown, intentional_fire_and_forget
                 pass
             self.app._notify_listener = None
 
@@ -162,7 +162,7 @@ class SessionsService(AppService):
                 self.app.session_count = len(records)  # S1-D
                 self.refresh_session_bar()
                 self.app._svc_watchers.sync_compact_visibility()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
             pass
 
     def refresh_session_records_from_index(self) -> None:
@@ -215,17 +215,17 @@ class SessionsService(AppService):
         try:
             if self.app._session_mgr:
                 self.app._session_mgr.index.update_active(session_id)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
             pass
         if self.app._notify_listener:
             try:
                 self.app._notify_listener.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
         if self.app._sessions_poll_timer:
             try:
                 self.app._sessions_poll_timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
         import os as _os
@@ -314,7 +314,7 @@ class SessionsService(AppService):
                         ["git", "worktree", "remove", "--force", str(worktree_path)],
                         capture_output=True, timeout=5,
                     )
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
                 return
             try:
@@ -347,7 +347,7 @@ class SessionsService(AppService):
                 if self.app._session_mgr:
                     self.app._session_mgr.kill_session(rec)
                 self.app._session_mgr.index.remove_session(session_id)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
             safe_call_from_thread(self.app, self.refresh_session_records_from_index)
         except Exception:
@@ -495,7 +495,7 @@ class SessionsService(AppService):
             if new_rec:
                 try:
                     self.app._session_mgr.index.add_session(new_rec)
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
             safe_call_from_thread(self.app, self.refresh_session_records_from_index)
         except Exception:
@@ -515,7 +515,7 @@ class SessionsService(AppService):
                         ["git", "worktree", "remove", "--force", worktree_path],
                         capture_output=True, timeout=10,
                     )
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
             try:
                 if self.app._session_mgr:
@@ -539,7 +539,7 @@ class SessionsService(AppService):
                 if db is not None:
                     try:
                         session_meta = db.get_session(session_id) or {}
-                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                         pass
                 title = session_meta.get("title") or ""
                 msgs = getattr(cli, "conversation_history", []) or []
@@ -588,13 +588,13 @@ class SessionsService(AppService):
                 if q is not None:
                     try:
                         q.put_nowait(sentinel)
-                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                         pass
         if getattr(app, "agent_running", False):
             try:
                 if hasattr(app.cli, "agent") and app.cli.agent:
                     app.cli.agent.interrupt()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
     def lc_session_resume_reset(self, session_id: str = "", turn_count: int = 0, **_: object) -> None:
@@ -604,10 +604,10 @@ class SessionsService(AppService):
         if _timer is not None:
             try:
                 _timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
             app._status_error_timer = None
         try:
             app.status_error = ""
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
             pass
