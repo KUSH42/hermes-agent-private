@@ -98,6 +98,7 @@ class ReasoningPanel(Widget):
             self._reasoning_engine = engine
 
     def on_unmount(self) -> None:
+        super().on_unmount()
         engine = self._reasoning_engine
         if engine is not None:
             teardown = getattr(engine, "teardown", None)

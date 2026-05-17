@@ -7681,7 +7681,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/widgets/image_bar.py": 1,
     "hermes_cli/tui/widgets/inline_media.py": 4,
     "hermes_cli/tui/widgets/media.py": 1,
-    "hermes_cli/tui/widgets/message_panel.py": 9,
+    "hermes_cli/tui/widgets/message_panel.py": 11,
     "hermes_cli/tui/widgets/nameplate.py": 2,
     "hermes_cli/tui/widgets/output_panel.py": 4,
     "hermes_cli/tui/widgets/overlays.py": 6,

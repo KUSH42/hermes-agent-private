@@ -29,7 +29,7 @@ def parse_slash_command(raw: str) -> tuple[str, list[str]]:
         return ("", [])
     try:
         parts = shlex.split(body)
-    except ValueError:
+    except ValueError:  # il-ex-1-exempt: ValueError expected for unclosed quotes in user input; whitespace fallback is correct
         # Unclosed quote etc. — fall back to whitespace split
         _log.warning("parse_slash_command: shlex.split failed on %r; falling back to split", body)
         parts = body.split()

@@ -98,7 +98,7 @@ _GLYPH_META_SEP = "·"
 def _glyph(g: str) -> str:
     """Accessibility-aware glyph fallback (mirrors _grammar.glyph for meta/stall glyphs)."""
     from hermes_cli.tui.constants import accessibility_mode
-    _ASCII: dict[str, str] = {"·": "-", "⚠": "!", "✗": "x"}
+    _ASCII: dict[str, str] = {"·": "-", "⚠": "!", "✗": "x"}  # il-glyph-exempt: accessibility fallback table; literals are the keys being replaced
     return _ASCII.get(g, g) if accessibility_mode() and g in _ASCII else g
 
 _SEP = _glyph(_GLYPH_META_SEP)

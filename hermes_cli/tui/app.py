@@ -1970,8 +1970,6 @@ class HermesApp(App):
     def complete_tool_call(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.complete_tool_call(*args, **kwargs)
 
-    def mount_tool_block(self, *args: Any, **kwargs: Any):
-        return self._svc_tools.mount_tool_block(*args, **kwargs)
 
     def append_tool_output(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.append_tool_output(*args, **kwargs)

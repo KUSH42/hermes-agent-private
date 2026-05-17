@@ -1171,7 +1171,7 @@ def _to_ec(kind: "str | _EC | None") -> "_EC | None":
     # try as enum name (uppercase)
     try:
         return _EC[kind.upper()]
-    except (KeyError, AttributeError):
+    except (KeyError, AttributeError):  # il-ex-1-exempt: KeyError/AttributeError expected for unknown enum name; UNKNOWN sentinel is correct
         return _EC.UNKNOWN
 
 

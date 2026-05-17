@@ -15,6 +15,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from hermes_cli.tui.app import HermesApp
+from hermes_cli.tui.services.tools import ToolRenderingService
 from hermes_cli.tui.tool_blocks import ToolBlock
 from hermes_cli.tui.tool_result_parse import ResultSummaryV4
 
@@ -147,7 +148,7 @@ def test_complete_static_flash_error_path():
 
 def test_existing_callers_unchanged():
     """is_error param exists with default False; old positional form still works."""
-    sig = inspect.signature(HermesApp.mount_tool_block)
+    sig = inspect.signature(ToolRenderingService.mount_tool_block)
     assert "is_error" in sig.parameters
     assert sig.parameters["is_error"].default is False
 
