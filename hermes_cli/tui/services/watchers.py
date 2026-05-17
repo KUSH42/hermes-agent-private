@@ -141,6 +141,17 @@ class WatchersService(AppService):
                 self._git_poll_h.stop()
                 self._git_poll_h = None
 
+    def _clear_git_poll_in_flight(self) -> None:
+        """Event-loop: reset _git_poll_in_flight flag (TSF-5 marshal).
+
+        Must run on the event loop so it is sequenced with _trigger_git_poll's
+        read of the same flag at L116 — preventing double-fire on retrigger.
+        """
+        self._git_poll_in_flight = False
+        if self._git_poll_retrigger:
+            self._git_poll_retrigger = False
+            self._trigger_git_poll()
+
     def _run_git_poll_body(self) -> None:
         """Worker body for git polling. Called from HermesApp._run_git_poll @work stub."""
         from hermes_cli.tui.workspace_tracker import WorkspaceUpdated
@@ -156,7 +167,10 @@ class WatchersService(AppService):
         except Exception:
             _log.exception("git poll worker crashed")
         finally:
-            self._git_poll_in_flight = False
+            # TSF-5: marshal flag reset to event loop to prevent race with
+            # _trigger_git_poll reading _git_poll_in_flight at L116.
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft3
+            _scft3(self.app, self._clear_git_poll_in_flight)
 
     def _analyze_complexity_body(self, path: str) -> None:
         """Worker body for complexity analysis. Called from HermesApp._analyze_complexity @work stub."""

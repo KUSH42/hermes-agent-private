@@ -24,6 +24,7 @@ logger = _logging.getLogger(__name__)
 _log = logger  # canonical alias per project convention
 
 from .base import AppService
+from ._thread_utils import safe_call_from_thread
 
 
 class IOService(AppService):
@@ -172,13 +173,13 @@ class IOService(AppService):
                     app._output_queue.put_nowait, text
                 )
             if app.status_output_dropped:
-                app.status_output_dropped = False
+                safe_call_from_thread(app, setattr, app, "status_output_dropped", False)
             qsize = app._output_queue.qsize()
             maxsize = app._output_queue.maxsize
             if not app.status_output_pressure and qsize >= maxsize * 3 // 4:
-                app.status_output_pressure = True
+                safe_call_from_thread(app, setattr, app, "status_output_pressure", True)
             elif app.status_output_pressure and qsize < maxsize // 2:
-                app.status_output_pressure = False
+                safe_call_from_thread(app, setattr, app, "status_output_pressure", False)
         except asyncio.QueueFull:  # il-ex-1-exempt: swallow
             from hermes_cli.tui.perf import _queue_probe
             _queue_probe.record_drop()
@@ -188,7 +189,7 @@ class IOService(AppService):
                     "chunks will be dropped until consumer catches up",
                     app._output_queue.maxsize,
                 )
-            app.status_output_dropped = True
+            safe_call_from_thread(app, setattr, app, "status_output_dropped", True)
             app._io_dropped_chunks_this_turn += 1
         except RuntimeError:  # il-ex-1-exempt: swallow
             pass

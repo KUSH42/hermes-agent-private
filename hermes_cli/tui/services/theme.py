@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import time as _time
 import logging
+import threading
 import weakref
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
@@ -38,6 +39,8 @@ SPINNER_FRAMES: dict[str, tuple[str, ...]] = {
 # register here so every interactive skin swap walks one list, not N call sites.
 # SKN4-6: bound methods stored as WeakMethod so widgets don't leak across re-mounts.
 _skin_consumers: list[weakref.WeakMethod | Callable[[], None]] = []
+# TSF-6: guards concurrent append/remove/iteration of _skin_consumers from any thread.
+_skin_consumers_lock: threading.RLock = threading.RLock()
 
 
 def register_skin_consumer(cb: Callable[[], None]) -> None:
@@ -58,20 +61,22 @@ def register_skin_consumer(cb: Callable[[], None]) -> None:
         ref: weakref.WeakMethod | Callable[[], None] = weakref.WeakMethod(cb)
     else:
         ref = cb
-    for existing in _skin_consumers:
-        resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
-        if resolved is cb:
-            return
-    _skin_consumers.append(ref)
+    with _skin_consumers_lock:
+        for existing in _skin_consumers:
+            resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
+            if resolved is cb:
+                return
+        _skin_consumers.append(ref)
 
 
 def unregister_skin_consumer(cb: Callable[[], None]) -> None:
     """Remove *cb* if present; no-op otherwise."""
-    for i, existing in enumerate(_skin_consumers):
-        resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
-        if resolved is cb:
-            del _skin_consumers[i]
-            return
+    with _skin_consumers_lock:
+        for i, existing in enumerate(_skin_consumers):
+            resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
+            if resolved is cb:
+                del _skin_consumers[i]
+                return
 
 
 def refresh_skin_consumers() -> None:
@@ -83,7 +88,9 @@ def refresh_skin_consumers() -> None:
 
     SKN4-6: dereferences WeakMethod entries; skips GC'd widgets silently.
     """
-    for entry in list(_skin_consumers):
+    with _skin_consumers_lock:
+        snapshot = list(_skin_consumers)
+    for entry in snapshot:
         cb = entry() if isinstance(entry, weakref.WeakMethod) else entry
         if cb is None:
             continue  # widget GC'd before unregister; drop on next compact

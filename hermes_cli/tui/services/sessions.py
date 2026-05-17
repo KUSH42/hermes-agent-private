@@ -317,10 +317,9 @@ class SessionsService(AppService):
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
                 return
-            try:
-                self.app._session_mgr.index.add_session(rec)
-            except Exception:
-                _log.warning("session state may have diverged: index.add_session failed", exc_info=True)
+            safe_call_from_thread(
+                self.app, self._index_add_session_on_loop, rec
+            )
             safe_call_from_thread(self.app, self.on_session_created, new_id, overlay)
         except Exception:
             _log.exception("create_new_session worker crashed")
@@ -331,6 +330,22 @@ class SessionsService(AppService):
         if dismiss:
             dismiss()
         self.refresh_session_records_from_index()
+
+    def _index_add_session_on_loop(self, rec: object) -> None:
+        """Event-loop: add session to index so reactive watcher dispatch is on the loop."""
+        try:
+            if self.app._session_mgr:
+                self.app._session_mgr.index.add_session(rec)
+        except Exception:
+            _log.warning("session state may have diverged: index.add_session failed", exc_info=True)
+
+    def _index_remove_session_on_loop(self, session_id: str) -> None:
+        """Event-loop: remove session from index so reactive watcher dispatch is on the loop."""
+        try:
+            if self.app._session_mgr:
+                self.app._session_mgr.index.remove_session(session_id)
+        except Exception:
+            _log.warning("session state may have diverged: index.remove_session failed", exc_info=True)
 
     @work(thread=True)
     def kill_session_prompt(self, session_id: str) -> None:
@@ -346,9 +361,9 @@ class SessionsService(AppService):
             try:
                 if self.app._session_mgr:
                     self.app._session_mgr.kill_session(rec)
-                self.app._session_mgr.index.remove_session(session_id)
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
+            safe_call_from_thread(self.app, self._index_remove_session_on_loop, session_id)
             safe_call_from_thread(self.app, self.refresh_session_records_from_index)
         except Exception:
             _log.exception("kill_session_prompt worker crashed")

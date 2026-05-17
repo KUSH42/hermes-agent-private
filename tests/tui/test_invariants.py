@@ -6569,3 +6569,92 @@ def test_error_taxonomy_closure():
                             f"{rel}:{node.lineno}: {name} has string key {key.value!r}"
                         )
     assert not violations, "String-constant keys in taxonomy dicts:\n" + "\n".join(violations)
+
+
+# ---------------------------------------------------------------------------
+# DA-A: Worker-thread marshalling — no direct reactive writes from @work(thread=True)
+# ---------------------------------------------------------------------------
+
+
+def test_worker_thread_marshalling():
+    """DA-A AC#3: @work(thread=True) bodies must not directly write app reactives.
+
+    Scans services/*.py for @work(thread=True)-decorated methods that contain
+    `self.app.<reactive_name> = ...` assignments without a safe_call_from_thread
+    wrapper.  Sites may opt out with an inline `# il-thread-1-exempt: <reason>`
+    comment using an approved keyword (event-loop only / safe to skip /
+    detached / unavailable).
+    """
+    import ast
+    import pathlib
+    import re
+    import textwrap
+
+    # Collect reactive field names from HermesApp class body.
+    app_src = pathlib.Path("hermes_cli/tui/app.py").read_text(encoding="utf-8")
+    reactive_names: set[str] = set(re.findall(r"(\w+)\s*[:=].*?reactive\(", app_src))
+
+    # Approved exemption keywords (mirrors IL-8 vocabulary discipline).
+    _EXEMPT_RE = re.compile(
+        r"il-thread-1-exempt:.*?(?:event-loop only|safe to skip|detached|unavailable)",
+        re.IGNORECASE,
+    )
+
+    service_files = sorted(pathlib.Path("hermes_cli/tui/services").glob("*.py"))
+    violations: list[str] = []
+
+    for fpath in service_files:
+        raw = fpath.read_text(encoding="utf-8")
+        lines = raw.splitlines()
+        tree = ast.parse(raw)
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            for item in node.body:
+                if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                # Determine if this method is @work(thread=True).
+                is_threaded = False
+                for dec in item.decorator_list:
+                    if not isinstance(dec, ast.Call):
+                        continue
+                    for kw in dec.keywords:
+                        if (
+                            kw.arg == "thread"
+                            and isinstance(kw.value, ast.Constant)
+                            and kw.value.value is True
+                        ):
+                            is_threaded = True
+                            break
+                if not is_threaded:
+                    continue
+
+                # Walk the body for direct reactive writes.
+                for child in ast.walk(item):
+                    if not isinstance(child, ast.Assign):
+                        continue
+                    for target in child.targets:
+                        if not (
+                            isinstance(target, ast.Attribute)
+                            and isinstance(target.value, ast.Attribute)
+                            and target.value.attr == "app"
+                            and target.attr in reactive_names
+                        ):
+                            continue
+                        # Check the source line for an exemption comment.
+                        lineno = child.lineno - 1  # 0-indexed
+                        line_text = lines[lineno] if 0 <= lineno < len(lines) else ""
+                        if _EXEMPT_RE.search(line_text):
+                            continue
+                        violations.append(
+                            f"{fpath}:{child.lineno}: direct reactive write to"
+                            f" app.{target.attr} in @work(thread=True) method"
+                            f" {node.name}.{item.name}"
+                        )
+
+    assert not violations, (
+        "Unmarshalled reactive writes in @work(thread=True) bodies"
+        " (use safe_call_from_thread or add # il-thread-1-exempt: <reason>):\n"
+        + "\n".join(violations)
+    )

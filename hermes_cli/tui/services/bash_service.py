@@ -154,11 +154,17 @@ class BashService(AppService):
             # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
             safe_call_from_thread(self.app, self._finalize, block, exit_code, elapsed, _extracted_cwd)
         finally:
-            self._running = False
+            # TSF-4: marshal _running reset to event loop so event-loop reentry guard
+            # reads the flag on the same thread that writes it; GIL alone is not enough.
+            safe_call_from_thread(self.app, self._clear_running)
 
     def teardown(self) -> None:
         """LIF3-6: kill any running process on service teardown."""
         self.kill()
+
+    def _clear_running(self) -> None:
+        """Event-loop: reset _running flag (TSF-4 marshal)."""
+        self._running = False
 
     def _finalize(
         self,
@@ -167,11 +173,7 @@ class BashService(AppService):
         elapsed: float,
         new_cwd: str | None = None,
     ) -> None:
-        """Called on event loop via call_from_thread. Clears state + marks block done.
-
-        Note: self._running is reset by the _exec_sync finally block (not here),
-        so the flag is always cleared even if call_from_thread fails.
-        """
+        """Called on event loop via call_from_thread. Clears state + marks block done."""
         if new_cwd:
             self._bash_cwd = new_cwd
             self.app.status_cwd = new_cwd  # reactive → triggers StatusBar refresh
