@@ -214,9 +214,12 @@ class SessionsService(AppService):
             return
         try:
             if self.app._session_mgr:
-                self.app._session_mgr.index.update_active(session_id)
-        except (RuntimeError, AttributeError, OSError):  # il-ex-1-exempt: best-effort pre-execvp index flush; failure logged and discarded
-            _log.debug("switch_to_session: index.update_active failed", exc_info=True)
+                idx = self.app._session_mgr.index
+                def _set_active(data: dict) -> None:
+                    data["active_session_id"] = session_id
+                idx._rmw(_set_active, sync=True)   # sync=True -> skip debounce, write inline
+        except (RuntimeError, AttributeError, OSError):
+            _log.debug("switch_to_session: index update_active failed", exc_info=True)
         if self.app._notify_listener:
             try:
                 self.app._notify_listener.stop()

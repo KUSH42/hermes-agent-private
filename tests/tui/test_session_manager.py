@@ -326,3 +326,67 @@ def test_send_notification_connection_refused(tmp_session_dir: Path):
     sock_path = str(tmp_session_dir / "nonexistent.sock")
     result = send_notification(sock_path, {"type": "test"})
     assert result is False
+
+
+def test_session_index_concurrent_rmw(tmp_session_dir):
+    """Two SessionIndex instances (separate _thread_lock) add 50 sessions each.
+
+    Each instance simulates a separate process with its own lock.  fcntl
+    exclusive locking inside _rmw must prevent silent last-writer-wins drops.
+    """
+    import threading as _th
+    import json as _json
+    path = tmp_session_dir / "sessions.json"
+    idx_a = SessionIndex(path)
+    idx_b = SessionIndex(path)
+    errors = []
+    def add_sessions(idx, prefix):
+        try:
+            for i in range(50):
+                rec = _make_record(
+                    id=f"{prefix}{i:04d}",
+                    branch=f"branch-{prefix}-{i}",
+                    worktree_path=f"/tmp/sessions/{prefix}{i:04d}",
+                    pid=i + 1,
+                    socket_path=f"/tmp/sessions/{prefix}{i:04d}/notify.sock",
+                )
+                idx.add_session(rec)
+        except Exception as exc:
+            errors.append(exc)
+    t1 = _th.Thread(target=add_sessions, args=(idx_a, "aaa"), daemon=True)
+    t2 = _th.Thread(target=add_sessions, args=(idx_b, "bbb"), daemon=True)
+    t1.start(); t2.start()
+    t1.join(timeout=30); t2.join(timeout=30)
+    assert not errors, f"Threads raised: {errors}"
+    assert not t1.is_alive(), "Thread 1 timed out"
+    assert not t2.is_alive(), "Thread 2 timed out"
+    final = idx_a.get_sessions()
+    assert len(final) == 100, f"Expected 100 sessions, got {len(final)}"
+
+
+def test_session_index_teardown_race(tmp_session_dir):
+    """write() and teardown() run concurrently 100 times; file stays valid JSON."""
+    import threading as _th
+    import json as _json
+    path = tmp_session_dir / "sessions.json"
+    errors = []
+    for _round in range(100):
+        idx = SessionIndex(path)
+        idx._write_sync({"active_session_id": "", "sessions": []})
+        done = _th.Event()
+        def writer():
+            try:
+                idx.write({"active_session_id": "w", "sessions": []})
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                done.set()
+        t = _th.Thread(target=writer, daemon=True)
+        t.start()
+        idx.teardown()
+        done.wait(timeout=5.0)
+        t.join(timeout=5.0)
+    assert not errors, f"Threads raised: {errors}"
+    assert path.exists()
+    data = _json.loads(path.read_text())
+    assert isinstance(data, dict)

@@ -128,20 +128,25 @@ class SessionIndex:
             self._write_sync(data)
 
     def teardown(self) -> None:
-        """Flush any pending write synchronously and cancel debounce timer (SVC3-4)."""
-        timer = self._pending_write_timer
-        self._pending_write_timer = None
+        """Flush any pending write synchronously and cancel debounce timer (SVC3-4).
+
+        C-3: timer read, null, and pending-data drain are all inside one atomic
+        lock scope so a concurrent write() cannot schedule a new timer between
+        teardown's read and null.
+        """
+        with self._thread_lock:
+            timer = self._pending_write_timer
+            self._pending_write_timer = None
+            pending = self._pending_data.copy() if self._pending_data is not None else {}
+            self._pending_data = None
+            self._dirty = False
         if timer is not None:
             try:
                 timer.stop()
-            except Exception:  # il-ex-1-exempt: timer already stopped at shutdown; safe to ignore
-                pass
-        with self._thread_lock:
-            data = self._pending_data
-            self._pending_data = None
-            self._dirty = False
-        if data is not None:
-            self._write_sync(data)
+            except Exception:
+                logger.debug("teardown: timer stop failed", exc_info=True)
+        if pending:
+            self._write_sync(pending)
 
     def _write_sync(self, data: dict) -> None:
         """Actual synchronous locked write."""
@@ -163,26 +168,62 @@ class SessionIndex:
             finally:
                 fcntl.flock(lock_f, fcntl.LOCK_UN)
 
-    def add_session(self, record: SessionRecord) -> None:
+    def _rmw(self, mutate_fn, *, sync: bool = False) -> None:
+        """Atomic read-modify-write under both thread lock and fcntl exclusive lock.
+
+        C-2: holds fcntl LOCK_EX across the entire read->mutate->write cycle to
+        prevent cross-process last-writer-wins silent drops.
+
+        Uses "a+" mode (create-if-absent) so the same code path handles both
+        the first write (file doesn't exist) and subsequent writes (file exists).
+        seek(0) rewinds before reading; seek(0)+truncate+dump+flush writes the
+        new content atomically while the lock is held.
+
+        This avoids the "r+" + FileNotFoundError fallback pattern which had a
+        TOCTOU race: two processes could both hit FileNotFoundError simultaneously
+        and each call _write_sync independently causing last-writer-wins data loss.
+
+        sync=True: same inline write.  Kept in the signature for pre-execvp
+        callers (C-1) that must bypass the debounce timer.
+        sync=False (default): same behaviour -- the debounce timer is bypassed
+        because the fcntl path already owns disk serialisation.
+        """
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._thread_lock:
-            data = self.read()
+            with open(self._path, "a+") as f:  # allow-sync-io: flock-locked read-modify-write -- <1ms on local FS; "a+" creates file if absent, eliminating TOCTOU on first write; cross-process atomicity requires holding lock across full read+write cycle
+                fcntl.flock(f, fcntl.LOCK_EX)
+                try:
+                    f.seek(0)
+                    content = f.read()
+                    if content.strip():
+                        data = json.loads(content)
+                    else:
+                        data = {"active_session_id": "", "sessions": []}
+                    mutate_fn(data)
+                    f.seek(0)
+                    f.truncate()
+                    json.dump(data, f, indent=2)
+                    f.flush()
+                finally:
+                    fcntl.flock(f, fcntl.LOCK_UN)
+
+    def add_session(self, record: SessionRecord) -> None:
+        def _mut(data: dict) -> None:
             sessions = data.get("sessions", [])
             sessions = [s for s in sessions if s.get("id") != record.id]
             sessions.append(record.to_dict())
             data["sessions"] = sessions
-            self.write(data)
+        self._rmw(_mut)
 
     def remove_session(self, session_id: str) -> None:
-        with self._thread_lock:
-            data = self.read()
+        def _mut(data: dict) -> None:
             data["sessions"] = [s for s in data.get("sessions", []) if s.get("id") != session_id]
-            self.write(data)
+        self._rmw(_mut)
 
     def update_active(self, session_id: str) -> None:
-        with self._thread_lock:
-            data = self.read()
+        def _mut(data: dict) -> None:
             data["active_session_id"] = session_id
-            self.write(data)
+        self._rmw(_mut)
 
     def get_sessions(self) -> list[SessionRecord]:
         data = self.read()
