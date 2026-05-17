@@ -239,6 +239,21 @@ class _ToolCallRecord:
     children: list = _field(default_factory=list)
 
 
+def _compose_skill_label(tool_name: str, args: dict | None) -> str | None:
+    """Return composed panel label for Skill tool calls, else None.
+
+    Uses get_display_name as the base so MCP labels keep the server:tool format.
+    """
+    from hermes_cli.tui.tool_category import is_skill_tool
+    if not is_skill_tool(tool_name):
+        return None
+    base = get_display_name(tool_name)
+    skill = (args or {}).get("skill") or (args or {}).get("name")
+    if skill:
+        return f"{base} · {skill}"
+    return base
+
+
 def _build_subagent_v4_summary(
     kwargs: dict,
     *,
@@ -679,7 +694,11 @@ class ToolRenderingService(AppService):
         if output is None:
             return None
         msg = output.current_message or output.new_message()
-        block = msg.open_streaming_tool_block(label=get_display_name(tool_name), tool_name=tool_name)
+        _lbl = _compose_skill_label(tool_name, None)
+        block = msg.open_streaming_tool_block(
+            label=_lbl if _lbl is not None else get_display_name(tool_name),
+            tool_name=tool_name,
+        )
         self.app._browse_total += 1
         if not output._user_scrolled_up:
             self.app.call_after_refresh(output.scroll_end, animate=False)
@@ -1164,7 +1183,7 @@ class ToolRenderingService(AppService):
             tool_call_id=None,
             gen_index=gen_index,
             tool_name=tool_name,
-            label=get_display_name(tool_name),
+            label=(_compose_skill_label(tool_name, None) or get_display_name(tool_name)),
             args={},
             state=ToolCallState.GENERATED,
             block=block,
@@ -1284,7 +1303,7 @@ class ToolRenderingService(AppService):
             except Exception:  # il-ex-1-exempt: feedback service unavailable; flash is optional; intentional_fire_and_forget
                 pass
 
-        label = get_display_name(tool_name)
+        label = _compose_skill_label(tool_name, args) or get_display_name(tool_name)
         parent_id, depth = self._compute_parent_depth(tool_call_id)
         category = self._make_view_category(tool_name)
 

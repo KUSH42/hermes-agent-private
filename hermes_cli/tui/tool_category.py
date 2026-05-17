@@ -459,6 +459,21 @@ def register_mcp_server(
 # spec_for — lookup + derivation (v4 §3.1)
 # ---------------------------------------------------------------------------
 
+def is_skill_tool(name: str) -> bool:
+    """Return True if name is the built-in Skill or an MCP skill variant.
+
+    Matches:
+      - exact "Skill" (Claude Code built-in, case-sensitive)
+      - any mcp__<server>__<tok> where <tok> contains "skill" (case-insensitive)
+    """
+    if not name:
+        return False
+    if name == "Skill":
+        return True
+    tok = strip_mcp_prefix(name).lower()
+    return tok != name.lower() and "skill" in tok
+
+
 def spec_for(
     name: str,
     args: dict | None = None,
@@ -467,6 +482,9 @@ def spec_for(
     """Return the ToolSpec for a tool name, with full fallback chain (v4 §3.1)."""
     if not name:
         return ToolSpec(name="_unknown_", category=ToolCategory.UNKNOWN, primary_arg=None, primary_result="none")
+    # Step 0: Skill tool and MCP skill variants → AGENT
+    if is_skill_tool(name):
+        return ToolSpec(name=name, category=ToolCategory.AGENT, primary_result="done")
     # 1. Explicit registry entry wins unconditionally
     entry = TOOL_REGISTRY.get(name)
     if entry is not None:
@@ -593,5 +611,6 @@ __all__ = [
     "parse_mcp_name",         # Spec 02: unified MCP name parser
     "strip_mcp_prefix",       # Spec 02: strip mcp__<server>__ prefix
     "is_mcp_name",            # Spec 02: predicate for MCP name shape
+    "is_skill_tool",          # SKL-2: predicate for Skill / MCP skill variant
     # Internal: _resolve_icon, _category_glyph, _classify_by_schema, _derive_mcp_spec
 ]

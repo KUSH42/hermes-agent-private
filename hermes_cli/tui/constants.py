@@ -81,6 +81,7 @@ ICON_WARNING     = "⚠"
 KIND_BROWSER_NAVIGATE  = "browser_navigate"
 KIND_BROWSER_SNAPSHOT  = "browser_snapshot"
 KIND_BROWSER_CONSOLE   = "browser_console"
+KIND_SKILL             = "skill"
 
 
 def _build_kind_icons() -> "MappingProxyType":

@@ -62,6 +62,7 @@ from hermes_cli.tui.body_renderers._grammar import (  # noqa: F401
 from hermes_cli.tui.body_renderers._frame import BodyFrame  # noqa: F401
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.body_renderers.skill import SkillRenderer
 from hermes_cli.tui.body_renderers.search import SearchRenderer
 from hermes_cli.tui.body_renderers.diff import DiffRenderer
 from hermes_cli.tui.body_renderers.json import JsonRenderer
@@ -104,6 +105,7 @@ if TYPE_CHECKING:
 # after exhausting the walk. Phase C never reaches it (accepted_phases excludes
 # COMPLETING/DONE).
 _STREAMING_TIER_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
+    SkillRenderer,             # tool_name-keyed; must precede AgentRenderer/MCPBodyRenderer
     ShellRenderer,
     StreamingCodeRenderer,
     FileRenderer,
@@ -116,6 +118,7 @@ _STREAMING_TIER_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
 
 # Phase-C renderers in specificity order (high → low).
 _PHASE_C_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
+    SkillRenderer,             # tool_name-keyed; must precede FallbackRenderer
     BrowserNavigateRenderer,   # must come before JsonRenderer
     BrowserSnapshotRenderer,   # must come before JsonRenderer
     DiffRenderer,
@@ -325,6 +328,7 @@ __all__ = [
     "BodyFrame",
     # ABC (new build API) renderers
     "BodyRenderer",
+    "SkillRenderer",
     "BrowserNavigateRenderer",
     "BrowserSnapshotRenderer",
     "BrowserConsoleRenderer",

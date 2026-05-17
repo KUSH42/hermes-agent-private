@@ -7803,3 +7803,27 @@ def test_rev_search_does_not_call_load_text() -> None:
         "RSG-2: load_text called in rev-search hot-path (breaks inline ghost):\n"
         + "\n".join(violations)
     )
+
+
+def test_skill_renderer_registered_in_both_tiers():
+    from hermes_cli.tui.body_renderers import (
+        _PHASE_C_RENDERERS, _STREAMING_TIER_RENDERERS,
+    )
+    from hermes_cli.tui.body_renderers.skill import SkillRenderer
+    assert SkillRenderer in _PHASE_C_RENDERERS, \
+        "SkillRenderer must be in _PHASE_C_RENDERERS to render post-stream Skill bodies"
+    assert SkillRenderer in _STREAMING_TIER_RENDERERS, \
+        "SkillRenderer must be in _STREAMING_TIER_RENDERERS so streaming dispatch picks it"
+
+
+def test_skill_renderer_precedes_fallback_and_agent():
+    from hermes_cli.tui.body_renderers import (
+        _PHASE_C_RENDERERS, _STREAMING_TIER_RENDERERS,
+        FallbackRenderer, AgentRenderer, MCPBodyRenderer,
+    )
+    from hermes_cli.tui.body_renderers.skill import SkillRenderer
+    pc = list(_PHASE_C_RENDERERS)
+    st = list(_STREAMING_TIER_RENDERERS)
+    assert pc.index(SkillRenderer) < pc.index(FallbackRenderer)
+    assert st.index(SkillRenderer) < st.index(AgentRenderer)
+    assert st.index(SkillRenderer) < st.index(MCPBodyRenderer)

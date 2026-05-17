@@ -1,0 +1,113 @@
+"""SkillRenderer — body for Skill tool invocations and MCP skill variants."""
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, ClassVar
+
+from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.tool_category import is_skill_tool as _is_skill_tool
+from hermes_cli.tui.tool_category import strip_mcp_prefix as _strip_mcp
+
+_log = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    from hermes_cli.tui.tool_payload import ClassificationResult, ToolPayload
+
+
+class SkillRenderer(BodyRenderer):
+    kind: ClassVar  # set at module level below
+    kind_icon: ClassVar[str] = "✦"  # il-glyph-exempt: pre-DSR literal
+    supports_streaming: ClassVar[bool] = True
+    truncation_bias: ClassVar[str] = "tail"
+
+    @classmethod
+    def accepts(cls, phase, density) -> bool:  # noqa: ARG003
+        return True  # serves all phases: STARTED, STREAMING, COMPLETING, DONE
+
+    @classmethod
+    def can_render(cls, cls_result, payload) -> bool:
+        # il-mcp-1-exempt: MCP name canonicalization is inside is_skill_tool (calls strip_mcp_prefix)
+        return _is_skill_tool(getattr(payload, "tool_name", None) or "")
+
+    def build(self):
+        from rich.console import Group
+        from rich.text import Text
+        from rich.style import Style
+
+        c = self.colors
+        skill_name = self._skill_name()
+        args_blurb = self._args_blurb()
+        raw = getattr(self.payload, "output_raw", "") or ""
+
+        header_lines: list = []
+        title = Text()
+        title.append(self.kind_icon + " ", style=Style(color=c.accent, bold=True))
+        title.append(skill_name, style=Style(color=c.accent, bold=True))
+        header_lines.append(title)
+        if args_blurb:
+            args_text = Text()
+            args_text.append("  ")  # 2-space indent under glyph
+            args_text.append(args_blurb, style=Style(color=c.muted))
+            header_lines.append(args_text)
+
+        body_renderable = self._body_renderable(raw)
+        return Group(*header_lines, Text(""), body_renderable)
+
+    def _skill_name(self) -> str:
+        # Skill name from tool args: `skill` kwarg is canonical for built-in Skill;
+        # for mcp__<server>__<tok> fall back to the stripped token.
+        args = getattr(self.payload, "args", None) or {}
+        name = (
+            args.get("skill")
+            or args.get("name")
+            or _strip_mcp(getattr(self.payload, "tool_name", "") or "")
+            or "skill"
+        )
+        return str(name)
+
+    def _args_blurb(self) -> str:
+        args = getattr(self.payload, "args", None) or {}
+        blurb = args.get("args") or args.get("input") or ""
+        if not blurb:
+            return ""
+        s = str(blurb).strip().replace("\n", " ")
+        return s[:120] + ("…" if len(s) > 120 else "")
+
+    def _body_renderable(self, raw: str):
+        from rich.text import Text
+        if not raw.strip():
+            from hermes_cli.tui.body_renderers._grammar import GLYPH_NO_DATA
+            return Text(GLYPH_NO_DATA, style="dim")
+        if self._looks_like_markdown(raw):
+            try:
+                from rich.markdown import Markdown
+                return Markdown(raw, code_theme="ansi_dark")
+            except Exception:  # il-ex-1-exempt: Markdown render failure falls back to text; safe to skip
+                _log.debug("SkillRenderer: Markdown render failed; falling back to text", exc_info=True)
+        return Text(raw)
+
+    @staticmethod
+    def _looks_like_markdown(s: str) -> bool:
+        # Cheap heuristic — Skill outputs are predominantly SKILL.md style.
+        head = s.lstrip()[:200]
+        return (
+            head.startswith("#")
+            or head.startswith("- ")
+            or head.startswith("* ")
+            or "```" in head
+        )
+
+    def summary_line(self, *, density=None, cls_result=None) -> str:
+        name = self._skill_name()
+        raw = getattr(self.payload, "output_raw", "") or ""
+        if not raw:
+            return name
+        return f"{name} · {len(raw)}B"
+
+
+def _set_kind() -> None:
+    from hermes_cli.tui.constants import KIND_SKILL
+    SkillRenderer.kind = KIND_SKILL
+
+
+_set_kind()
