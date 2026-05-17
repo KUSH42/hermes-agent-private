@@ -75,11 +75,17 @@ def test_strip_cwd_hex_token_max_32_chars():
     assert cwd == "/long/path"
 
 
-def test_strip_cwd_different_open_close_tokens_are_accepted():
-    """Open and close tokens can have different hex suffixes."""
+def test_strip_cwd_different_open_close_tokens_not_matched():
+    """STR-CWD-DOTALL-OVERMATCH: mismatched open/close tokens must NOT match.
+
+    The backreference \\1 in _CWD_RE ensures only identical hex-token pairs
+    are stripped.  Different tokens come from different shell invocations and
+    stripping across them would swallow intervening output.
+    """
     text = "__HERMES_CWD_aaaaaaaa__/some/dir__HERMES_CWD_bbbbbbbb__"
-    _, cwd = strip_cwd(text)
-    assert cwd == "/some/dir"
+    cleaned, cwd = strip_cwd(text)
+    assert cwd is None
+    assert cleaned == text  # token pair not stripped
 
 
 # ---------------------------------------------------------------------------
