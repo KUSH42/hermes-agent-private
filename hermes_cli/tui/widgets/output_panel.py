@@ -333,8 +333,12 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         if self.scroll_state == ScrollState.PINNED:
             self._anchored_pending_count = 0
             badge.remove_class("--visible")
-        else:
+        elif self.scroll_state == ScrollState.ANCHORED and self._anchored_pending_count > 0:
             badge.add_class("--visible")
+        elif self.scroll_state == ScrollState.JUMPED:
+            badge.add_class("--visible")
+        else:
+            badge.remove_class("--visible")
         badge.refresh()
 
     def watch_scroll_state(self, new: ScrollState) -> None:
@@ -740,9 +744,8 @@ class OutputPanelScrollBadge(Static):
             panel = self.app.query_one(OutputPanel)
         except NoMatches:  # il-ex-1-exempt: swallow
             return ""
-        if panel.scroll_state == ScrollState.ANCHORED:
-            n = panel._anchored_pending_count
-            return f"↓ {n} new" if n > 0 else "↓ scrolled"
+        if panel.scroll_state == ScrollState.ANCHORED and panel._anchored_pending_count > 0:
+            return f"↓ {panel._anchored_pending_count} new"
         if panel.scroll_state == ScrollState.JUMPED:
             return "↑ jump · End to latest"
         return ""

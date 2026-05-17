@@ -828,6 +828,7 @@ class TitledRule(PulseMixin, Widget):
     DEFAULT_CSS = """
     TitledRule {
         height: 1;
+        padding: 0 2 0 0;
     }
     """
 

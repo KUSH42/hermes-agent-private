@@ -2,7 +2,8 @@
 
 import re
 
-from agent.rich_output import apply_block_line
+from agent.rich_output import apply_block_line, apply_inline_markdown
+from hermes_cli.tui.response_flow import _detect_list_cont_indent, _apply_cont_indent_ansi
 
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -80,3 +81,47 @@ class TestPlaceholderContrast:
         bg_hex = cv["app-bg"]
         ratio = _wcag_ratio(fg_hex, bg_hex)
         assert ratio >= 4.5, f"contrast {ratio:.2f}:1 below AA 4.5:1 (fg={fg_hex} bg={bg_hex})"
+
+
+def _col(line: str) -> int:
+    """Leading-space count of a line after ANSI stripping."""
+    stripped = _ANSI_RE.sub("", line)
+    return len(stripped) - len(stripped.lstrip())
+
+
+class TestQuotedTitleIndent:
+    """RND-2: smart-quoted numbered-list titles must not drift continuation indent."""
+
+    def test_continuation_indent_plain_vs_quoted_title_identical(self):
+        plain_indent = _detect_list_cont_indent("1. plain title\n")
+        quoted_indent = _detect_list_cont_indent('2. “Trump is ‘bored’”\n')
+        assert plain_indent == quoted_indent, (
+            f"indent drift: plain={plain_indent!r} quoted={quoted_indent!r}"
+        )
+
+    def test_apply_cont_indent_does_not_grow_with_quote_in_title(self):
+        indent = _detect_list_cont_indent("1. plain\n")
+        assert indent  # non-empty
+        plain_line = apply_inline_markdown("1. plain title with extra words to force wrap")
+        quoted_line = apply_inline_markdown('2. “Trump is ‘bored’” with extra words to force wrap')
+        wrapped_plain = _apply_cont_indent_ansi(plain_line, indent, width=20)
+        wrapped_quoted = _apply_cont_indent_ansi(quoted_line, indent, width=20)
+        lines_plain = wrapped_plain.split("\n")
+        lines_quoted = wrapped_quoted.split("\n")
+        if len(lines_plain) > 1 and len(lines_quoted) > 1:
+            assert _col(lines_plain[1]) == _col(lines_quoted[1]), (
+                f"indent drift on wrapped continuation: plain col={_col(lines_plain[1])} "
+                f"quoted col={_col(lines_quoted[1])}"
+            )
+
+    def test_screenshot_repro_item2_bullets_align_with_other_items(self):
+        items = [
+            "1. plain title words",
+            '2. “Trump is ‘bored’” something',
+            "3. another plain title here",
+            "4. ( something ) more words",
+        ]
+        indents = [_detect_list_cont_indent(item + "\n") for item in items]
+        assert indents[0] == indents[1] == indents[2] == indents[3], (
+            f"indent mismatch across items: {indents}"
+        )
