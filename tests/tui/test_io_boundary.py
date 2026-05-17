@@ -1016,3 +1016,23 @@ async def test_tint02_integration_valid_url_no_error():
             await pilot.pause(delay=0.2)
 
     assert len(error_calls) == 0
+
+
+# ---------------------------------------------------------------------------
+# B-4: reset_module_state_for_testing — pid set isolation
+# ---------------------------------------------------------------------------
+
+def test_pid_set_isolation():
+    """B-4: reset_module_state_for_testing() clears _live_child_pids."""
+    from hermes_cli.tui.io_boundary import reset_module_state_for_testing, _live_child_pids
+
+    # Ensure clean state first
+    reset_module_state_for_testing()
+
+    # Inject a fake pid
+    _live_child_pids.add(99999)
+    assert 99999 in _live_child_pids
+
+    # Reset clears the set
+    reset_module_state_for_testing()
+    assert len(_live_child_pids) == 0, "B-4: reset_module_state_for_testing must clear _live_child_pids"

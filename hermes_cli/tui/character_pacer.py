@@ -29,6 +29,7 @@ class CharacterPacer:
         cps: int,
         on_reveal: Callable[[str], None],
         app: object | None = None,
+        owner_widget: object | None = None,
         clock: Callable[[], float] | None = None,
     ) -> None:
         if isinstance(cps, (int, float)):
@@ -43,6 +44,11 @@ class CharacterPacer:
         except TypeError:  # il-ex-1-swallow: non-weak-referenceable (MagicMock); fallback to strong ref
             # Not all objects support weak references (e.g. MagicMock in tests)
             self._app = app
+        try:
+            self._owner_widget_ref = weakref.ref(owner_widget) if owner_widget is not None else None
+        except TypeError:
+            # Not all objects support weak references (e.g. MagicMock in tests)
+            self._owner_widget_ref = (lambda: owner_widget) if owner_widget is not None else None
         self._clock = clock if clock is not None else time.monotonic
         self._buf: collections.deque[str] = collections.deque()
         self._timer = None
@@ -133,6 +139,11 @@ class CharacterPacer:
 
     def _tick(self) -> None:
         """Timer callback — emit chars due at the configured cps rate."""
+        if self._owner_widget_ref is not None:
+            w = self._owner_widget_ref()
+            if w is None or not getattr(w, "is_mounted", True):
+                self.stop()
+                return
         if not self._buf:
             self._stop_timer()
             # SKN2-8: idle tick clears accumulated failure count so a quiet period after a

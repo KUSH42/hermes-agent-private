@@ -54,6 +54,17 @@ from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _safe
 _live_child_pids: set[int] = set()
 _pids_lock = threading.Lock()
 
+
+def reset_module_state_for_testing() -> None:
+    """Clear the module-level pid set between test instances.
+
+    Call from a test fixture teardown to prevent pid cross-contamination.
+    Must not be called in production code.
+    """
+    with _pids_lock:
+        _live_child_pids.clear()
+
+
 if TYPE_CHECKING:
     from textual.app import App
     from textual.widget import Widget

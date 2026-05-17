@@ -211,3 +211,100 @@ def test_pulse_stop_without_start_is_safe():
     w = _make_pulse_widget()
     w._pulse_stop()  # must not raise
     assert w._pulse_t == 0.0
+
+
+# ---------------------------------------------------------------------------
+# CharacterPacer — owner_widget unmount guard (B-3)
+# ---------------------------------------------------------------------------
+
+def test_character_pacer_stops_on_owner_unmount():
+    """B-3: _tick must not call on_reveal when owner.is_mounted is False."""
+    from hermes_cli.tui.character_pacer import CharacterPacer
+    from unittest.mock import MagicMock
+
+    mock_reveal = MagicMock()
+    mock_app = MagicMock()
+    mock_owner = MagicMock()
+    mock_owner.is_mounted = False
+
+    # Use a fixed clock so the timer fires immediately
+    t = [0.0]
+    def fixed_clock():
+        t[0] += 1.0
+        return t[0]
+
+    pacer = CharacterPacer(
+        cps=60,
+        on_reveal=mock_reveal,
+        app=mock_app,
+        owner_widget=mock_owner,
+        clock=fixed_clock,
+    )
+
+    # Feed some chars so the buffer is non-empty
+    pacer._buf.append("a")
+    pacer._buf.append("b")
+
+    # Call _tick directly (no real Textual app needed)
+    pacer._tick()
+
+    mock_reveal.assert_not_called()
+    assert pacer._timer is None, "B-3: stop() must clear _timer when owner is unmounted"
+
+
+def test_character_pacer_tick_proceeds_when_owner_mounted():
+    """B-3: _tick must proceed normally when owner.is_mounted is True."""
+    from hermes_cli.tui.character_pacer import CharacterPacer
+    from unittest.mock import MagicMock
+
+    revealed: list[str] = []
+    mock_app = MagicMock()
+    mock_owner = MagicMock()
+    mock_owner.is_mounted = True
+
+    t = [0.0]
+    def fixed_clock():
+        # Advance far past the emission deadline
+        t[0] += 10.0
+        return t[0]
+
+    pacer = CharacterPacer(
+        cps=60,
+        on_reveal=lambda s: revealed.append(s),
+        app=mock_app,
+        owner_widget=mock_owner,
+        clock=fixed_clock,
+    )
+    pacer._next_emit_at = 0.0
+    pacer._buf.append("x")
+
+    pacer._tick()
+
+    assert revealed, "B-3: on_reveal must be called when owner is mounted"
+
+
+def test_character_pacer_no_owner_widget_proceeds_normally():
+    """B-3: when owner_widget is None, _tick guard is skipped and pacing works."""
+    from hermes_cli.tui.character_pacer import CharacterPacer
+    from unittest.mock import MagicMock
+
+    revealed: list[str] = []
+    mock_app = MagicMock()
+
+    t = [0.0]
+    def fixed_clock():
+        t[0] += 10.0
+        return t[0]
+
+    pacer = CharacterPacer(
+        cps=60,
+        on_reveal=lambda s: revealed.append(s),
+        app=mock_app,
+        clock=fixed_clock,
+    )
+    pacer._next_emit_at = 0.0
+    pacer._buf.append("y")
+
+    pacer._tick()
+
+    assert revealed, "B-3: on_reveal must be called when no owner_widget is set"
