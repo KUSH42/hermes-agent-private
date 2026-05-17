@@ -6793,3 +6793,66 @@ def test_grapheme_aware_slicing() -> None:
         "Grapheme-aware slicing not found at expected call sites (DA-F AC#9):\n"
         + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-C: ToolCallState exhaustiveness gate
+# ---------------------------------------------------------------------------
+
+
+def test_tool_state_exhaustive() -> None:
+    """DA-C criterion 8: every ToolCallState member must appear in the three
+    state-table files (_streaming.py, tool_group.py, layout_resolver.py).
+
+    Strategy: import the enum, then AST-walk each file for ToolCallState.<member>
+    attribute references inside if/elif conditions or match cases.
+    """
+    import sys
+
+    # Ensure worktree is on path
+    _root = pathlib.Path(__file__).parents[2]
+    if str(_root) not in sys.path:
+        sys.path.insert(0, str(_root))
+
+    from hermes_cli.tui.services.tools import ToolCallState
+
+    all_members = {m.name for m in ToolCallState}
+
+    _files = [
+        _root / "hermes_cli" / "tui" / "tool_blocks" / "_streaming.py",
+        _root / "hermes_cli" / "tui" / "tool_group.py",
+        _root / "hermes_cli" / "tui" / "tool_panel" / "layout_resolver.py",
+    ]
+
+    violations: list[str] = []
+
+    for fpath in _files:
+        src = fpath.read_text(encoding="utf-8")
+        # Collect all "ToolCallState.<MEMBER>" references in the file
+        found: set[str] = set()
+        try:
+            tree = ast.parse(src)
+        except SyntaxError as exc:
+            violations.append(f"{fpath.name}: SyntaxError: {exc}")
+            continue
+
+        for node in ast.walk(tree):
+            # Match attribute access: ToolCallState.SOMETHING
+            if (
+                isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "ToolCallState"
+                and node.attr in all_members
+            ):
+                found.add(node.attr)
+
+        missing = all_members - found
+        if missing:
+            violations.append(
+                f"{fpath.name}: missing ToolCallState members: {sorted(missing)}"
+            )
+
+    assert not violations, (
+        "DA-C: ToolCallState members missing from state-table files:\n"
+        + "\n".join(violations)
+    )

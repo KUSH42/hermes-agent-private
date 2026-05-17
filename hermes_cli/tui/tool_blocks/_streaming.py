@@ -52,6 +52,7 @@ from ._shared import (
     format_truncation,
 )
 from ._block import ToolBlock, COLLAPSE_THRESHOLD
+from ._exhaustive import assert_exhaustive
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 
 _FLUSH_MAX_RETRIES = 32
@@ -187,7 +188,16 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     DEFAULT_CSS = "StreamingToolBlock { height: auto; }"
 
     class StallLevelChanged(Message):
-        """Posted when _stall_level transitions to SOFT or higher."""
+        """Posted on every _stall_level transition (DA-C: NONE↔SOFT↔LIKELY↔DEAD).
+
+        Carries prev_level and new_level so consumers do not need to compare
+        against a cached value.
+        """
+
+        def __init__(self, prev_level: "StallLevel", new_level: "StallLevel") -> None:
+            super().__init__()
+            self.prev_level = prev_level
+            self.new_level = new_level
 
     def __init__(self, label: str, tool_name: str | None = None, tool_input: "dict | None" = None,
                  is_first_in_turn: bool = False, tool_call_id: str | None = None,
@@ -724,8 +734,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # 2. Store on instance so _maybe_mount_skeleton can read it.
         prev_level = self._stall_level
         self._stall_level = stall_level
-        if stall_level >= StallLevel.SOFT and prev_level < StallLevel.SOFT:
-            self.post_message(self.StallLevelChanged())
+        if prev_level != stall_level:
+            # DA-C: fire on every level change, not just NONE→SOFT edge.
+            self.post_message(self.StallLevelChanged(prev_level=prev_level, new_level=stall_level))
 
         # 2b. One-shot freeze at DEAD: write microcopy once then return early.
         if stall_level == StallLevel.DEAD:
@@ -1000,9 +1011,30 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                     logger.warning("failed to add adopted class", exc_info=True)
                 self._remove_adopted_timer = self.set_timer(0.6, self._remove_adopted)  # il-timer-exempt: stored in handle; _remove_adopted has is_mounted guard
 
+        elif new_state == ToolCallState.PENDING:
+            # DA-C: PENDING is pre-materialisation; no settled timer, keep skeleton.
+            pass
+
+        elif new_state == ToolCallState.REMOVED:
+            # DA-C: REMOVED is terminal (services/tools.py _TERMINAL_STATES); arm
+            # settled timer and clear _was_generated so adoption flash does not fire.
+            self._was_generated = False
+            self._arm_settled_timer()
+
         elif new_state in (ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED):
             self._was_generated = False
             self._arm_settled_timer()  # FS-3: begin 600ms quiescence countdown
+
+        elif new_state == ToolCallState.STREAMING:
+            # Active streaming; no state change needed here.
+            pass
+
+        elif new_state == ToolCallState.COMPLETING:
+            # COMPLETING is a transitional phase; no settled timer yet.
+            pass
+
+        else:
+            assert_exhaustive(new_state)  # type: ignore[arg-type]
 
     def _remove_adopted(self) -> None:
         if not self.is_mounted:  # guard: timer may fire in unmount window
@@ -1189,8 +1221,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 user_kind_override=None,
             )
             # renderer_cls.kind is ResultKind (body_renderers/base.py:19), not RendererKind.
-            # Convert by .value match; RendererKind has only DIFF/CODE/PLAIN, so any other
-            # ResultKind (TEXT, JSON, TABLE, LOG, EMPTY, …) folds to PLAIN.
+            # DA-C: Convert by .value match. RendererKind has DIFF/CODE/PLAIN/JSON/TABLE/LOG
+            # (TB3-13 expansion), so TABLE/JSON/LOG now map correctly; only TEXT/SEARCH/EMPTY
+            # (no RendererKind peer) fold to PLAIN via the fallback return.
             result_value = renderer_cls.kind.value
             for rk in RendererKind:
                 if rk.value == result_value:

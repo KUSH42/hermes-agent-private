@@ -107,12 +107,13 @@ class TestDR1Resolver:
         inp = _make_inputs(phase=ToolCallState.GENERATED, body_line_count=200, threshold=5)
         assert r.resolve(inp) == DensityTier.DEFAULT
 
-    def test_cancelled_phase_forces_default(self):
+    def test_cancelled_phase_forces_compact(self):
+        # DA-C: CANCELLED is terminal → COMPACT density; HERO ineligible (concept §dense-cancelled).
         from hermes_cli.tui.tool_panel.density import DensityResolver, DensityTier
         from hermes_cli.tui.services.tools import ToolCallState
         r = DensityResolver()
         inp = _make_inputs(phase=ToolCallState.CANCELLED, body_line_count=200, threshold=5)
-        assert r.resolve(inp) == DensityTier.DEFAULT
+        assert r.resolve(inp) == DensityTier.COMPACT
 
     def test_error_forces_default_even_with_user_compact_override(self):
         from hermes_cli.tui.tool_panel.density import DensityResolver, DensityTier

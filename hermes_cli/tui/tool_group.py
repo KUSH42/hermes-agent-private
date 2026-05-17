@@ -41,6 +41,7 @@ from textual.widget import Widget
 from hermes_cli.tui.constants import GLYPH_ERR, GLYPH_WARN
 from hermes_cli.tui.resize_utils import THRESHOLD_TOOL_NARROW, crosses_threshold
 from hermes_cli.tui.services.tools import ToolCallState
+from hermes_cli.tui.tool_blocks._exhaustive import assert_exhaustive
 
 if TYPE_CHECKING:
     pass
@@ -177,11 +178,24 @@ def _recompute_group_state(
     if ToolCallState.ERROR in states:
         return ToolGroupState.ERR
 
-    terminal = {ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED}
+    # DA-C: REMOVED is terminal (concept §834); include alongside DONE/ERROR/CANCELLED.
+    terminal = {
+        ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED,
+        ToolCallState.REMOVED,
+    }
     if not states <= terminal:
+        # DA-C: PENDING counts as running per concept §834.
         if any(s in (ToolCallState.STARTED, ToolCallState.STREAMING,
-                     ToolCallState.COMPLETING) for s in states):
+                     ToolCallState.COMPLETING, ToolCallState.PENDING) for s in states):
             return ToolGroupState.RUNNING
+        # GENERATED is pre-started; treat as pending/not-yet-running.
+        for s in states:
+            if s not in terminal and s not in (
+                ToolCallState.STARTED, ToolCallState.STREAMING,
+                ToolCallState.COMPLETING, ToolCallState.PENDING,
+                ToolCallState.GENERATED,
+            ):
+                assert_exhaustive(s)  # type: ignore[arg-type]
         return ToolGroupState.PENDING
 
     if ToolCallState.CANCELLED in states:
@@ -608,8 +622,12 @@ class ToolGroup(Widget):
             return
 
         children = [c for c in self._body.children if isinstance(c, _TP)]
-        if len(children) > 20:
-            _log.debug("toolgroup: skip recompute, %d children > 20 bound", len(children))
+        if len(children) > 100:
+            # DA-C: raised from 20 → 100 (concept budget).  Below the cap use
+            # _recompute_lite for a fast header-label-only update so the user
+            # sees movement without a full DOM walk.
+            _log.debug("toolgroup: skip full recompute, %d children > 100 bound", len(children))
+            self._recompute_lite(children)
             return
 
         diff_add = 0
@@ -701,6 +719,26 @@ class ToolGroup(Widget):
             self._apply_overflow_cap()
         except Exception:  # il-ex-1-exempt: overflow cap is cosmetic; failure is safe to ignore
             _log.debug("_apply_overflow_cap failed in recompute_aggregate", exc_info=True)
+
+    def _recompute_lite(self, children: "list") -> None:
+        """DA-C: header-label-only update for groups exceeding the full-recompute cap.
+
+        Runs when child count >100 so the user still sees a running/done label
+        without the cost of a full DOM walk and diff accumulation.
+        """
+        if self._header is None:
+            return
+        new_state = _recompute_group_state(children, current_state=self._group_state)
+        if new_state != self._group_state:
+            self._group_state = new_state
+        # Only update the group_state field; leave all other header fields unchanged.
+        merged = dict(self._last_header_kwargs)
+        merged["group_state"] = self._group_state.value
+        self._last_header_kwargs = merged
+        try:
+            self._header.update(**merged)
+        except Exception:  # il-ex-1-exempt: header update is best-effort in lite path
+            _log.debug("_recompute_lite header update failed", exc_info=True)
 
     def _apply_overflow_cap(self) -> None:
         """M-8: apply per-tier child count cap; mount overflow chip if needed.

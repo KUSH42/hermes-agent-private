@@ -81,7 +81,10 @@ class _StubBlock:
         pass
 
     class StallLevelChanged:
-        pass
+        # DA-C: updated to accept prev_level/new_level fields
+        def __init__(self, prev_level=None, new_level=None):
+            self.prev_level = prev_level
+            self.new_level = new_level
 
 
 # ---------------------------------------------------------------------------

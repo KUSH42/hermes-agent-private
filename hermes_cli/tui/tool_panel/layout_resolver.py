@@ -492,9 +492,23 @@ class ToolBlockLayoutResolver:
                 base = DensityTier.COMPACT
             else:
                 base = DensityTier.DEFAULT
-        else:
-            # Unknown/future phase: safe default.
+        elif inp.phase == ToolCallState.CANCELLED:
+            # DA-C: CANCELLED is terminal; HERO ineligible; concept §dense-cancelled.
+            base = DensityTier.COMPACT
+        elif inp.phase in (
+            ToolCallState.GENERATED,
+            ToolCallState.PENDING,
+            ToolCallState.REMOVED,
+            ToolCallState.ERROR,
+        ):
+            # Pre-start / error / removed phases: safe default density.
             base = DensityTier.DEFAULT
+        else:
+            # DA-C: assert_exhaustive fires if a new ToolCallState member is added
+            # without updating this table.  Lazy import avoids circular dep via
+            # tool_blocks/__init__ → _header → tool_panel.density → layout_resolver.
+            from hermes_cli.tui.tool_blocks._exhaustive import assert_exhaustive
+            assert_exhaustive(inp.phase)  # type: ignore[arg-type]
 
         # Hard pressure: force COMPACT on unfocused, non-error blocks.
         if pressure_forces_compact and base.rank < DensityTier.COMPACT.rank:
