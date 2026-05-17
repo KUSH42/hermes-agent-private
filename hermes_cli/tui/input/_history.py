@@ -233,18 +233,32 @@ class _HistoryMixin:
 
     def action_rev_search(self) -> None:
         """Reverse-search history (Ctrl+R)."""
+        if getattr(self, "disabled", False):  # RSG-8: ignore while locked
+            return
         current = getattr(self, "text", "")  # type: ignore[attr-defined]
         if not self._rev_mode:
+            # RSG-2: check for multi-line query BEFORE setting _rev_mode
+            if "\n" in current:
+                try:
+                    from hermes_cli.tui.services import feedback as _fb
+                    self.app.feedback.flash(  # type: ignore[attr-defined]
+                        "hint-bar",
+                        "rev-search: single-line query only",
+                        duration=3000,
+                        priority=_fb.NORMAL,
+                        key=_fb.HINT_KEY_REV_SEARCH_STATUS,
+                    )
+                except Exception:  # il-ex-1-exempt: feedback absent during startup/test teardown, intentional_fire_and_forget
+                    pass
+                return
             self._draft_stash = None  # CO-2: clear stale stash on rev-search entry (concept §15 v1.5)
-            self._rev_mode = True
             self._rev_saved_value = current
             self._rev_query = current
+            self._rev_mode = True
             self._rev_idx = len(self._history)
             self._rev_match_idx = len(self._history)
             self._rev_total_matches = 0  # CMP-9: initialise counter; updated by _rev_search_find
-            # Clear any ghost text and show persistent rev-search hint
             self.add_class("--rev-search")  # type: ignore[attr-defined]
-            _apply_assist(self, AssistKind.NONE)
             self._refresh_placeholder()  # type: ignore[attr-defined]
             try:
                 from hermes_cli.tui.services import feedback as _fb
@@ -261,29 +275,68 @@ class _HistoryMixin:
             try:
                 self._mode = self._compute_mode()  # type: ignore[attr-defined]
             except AttributeError as exc:
-                # AttributeError: partial mount/test harness without mode sources initialised.
                 _log.debug("rev-search mode sync skipped: %s", exc, exc_info=True)
-        query = self._rev_query or current
-        idx = self._rev_idx - 1
-        while idx >= 0:
-            if query in self._history[idx]:
-                self._rev_idx = idx
-                self._rev_match_idx = idx  # I1: sync so ↑↓ continues from here
-                self._history_loading = True  # type: ignore[attr-defined]
-                try:
-                    self.load_text(self._history[idx])  # type: ignore[attr-defined]
-                    # Note: action_rev_search uses 2-tuple move_cursor by design — it is
-                    # the rev-search entry point, not a navigation step. CMPDRIFT-6 audits
-                    # only the navigation paths (_history_load, _exit_rev_mode,
-                    # _rev_search_find) for flat-offset conversion. Do not "normalise" this
-                    # to cursor_pos = len(...) without revising CMPDRIFT-6 scope.
-                    self.move_cursor((0, len(self._history[idx])))  # type: ignore[attr-defined]
-                except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
-                    pass
-                finally:
-                    self._history_loading = False  # type: ignore[attr-defined]
-                return
-            idx -= 1
+            self._rev_search_find(direction=-1)  # RSG-2: find first match, set ghost
+            return
+        # Already in rev-mode: Ctrl+R again = cycle older (same as ↑)
+        self._rev_search_find(direction=-1)
+
+    def _rev_apply_match(self) -> None:
+        """RSG-2: apply the current _rev_match_idx as prefix/suffix ghost on HermesInput."""
+        hist: list[str] = self._history
+        idx = getattr(self, "_rev_match_idx", -1)
+        query: str = self._rev_query
+
+        if not (0 <= idx < len(hist)):
+            # No match: clear ghost and flash no-match status
+            self.suggestion_prefix = ""  # type: ignore[attr-defined]
+            _apply_assist(self, AssistKind.NONE)
+            try:
+                from hermes_cli.tui.services import feedback as _fb
+                self.app.feedback.flash(  # type: ignore[attr-defined]
+                    "hint-bar",
+                    "rev-search: no match",
+                    duration=9999,
+                    priority=_fb.NORMAL,
+                    key=_fb.HINT_KEY_REV_SEARCH_STATUS,
+                )
+            except Exception:  # il-ex-1-exempt: feedback absent during startup/test teardown, intentional_fire_and_forget
+                pass
+            return
+
+        entry = hist[idx]
+        pos = entry.find(query) if query else 0
+        self.suggestion_prefix = entry[:pos] if pos > 0 else ""  # type: ignore[attr-defined]
+        suffix = entry[pos + len(query):]
+        # Use _resolve_assist instead of direct suggestion assignment to keep status_ghost_suggestion in sync
+        try:
+            self._resolve_assist(AssistKind.GHOST, suffix)  # type: ignore[attr-defined]
+        except Exception:  # il-ex-1-exempt: widget not mounted during tests, intentional_fire_and_forget
+            try:
+                self.suggestion = suffix  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: pre-mount fallback, intentional_fire_and_forget
+                pass
+
+        # RSG-5: compute ordinal (1-indexed, newest=1) and flash match count
+        match_positions = [i for i, e in enumerate(hist) if query in e] if query else list(range(len(hist)))
+        self._rev_match_positions: list[int] = match_positions
+        total = len(match_positions)
+        try:
+            zero_based = match_positions.index(idx)
+            ordinal = total - zero_based  # newest (highest idx) = 1
+        except ValueError:
+            ordinal = 0
+        try:
+            from hermes_cli.tui.services import feedback as _fb
+            self.app.feedback.flash(  # type: ignore[attr-defined]
+                "hint-bar",
+                f"rev-search: {ordinal}/{total} matches",
+                duration=9999,
+                priority=_fb.NORMAL,
+                key=_fb.HINT_KEY_REV_SEARCH_STATUS,
+            )
+        except Exception:  # il-ex-1-exempt: feedback absent during startup/test teardown, intentional_fire_and_forget
+            pass
 
     def _exit_rev_search(self) -> None:
         self._exit_rev_mode(accept=True)
@@ -293,6 +346,12 @@ class _HistoryMixin:
         saved = getattr(self, "_rev_saved_value", "")
         # Capture match_idx before clearing state (used in accept path below)
         match_idx = getattr(self, "_rev_match_idx", -1)
+        hist = getattr(self, "_history", [])
+        accepted_entry: str | None = None
+        if accept and 0 <= match_idx < len(hist):
+            accepted_entry = hist[match_idx]
+
+        # Clear rev state
         self._rev_mode = False
         self.remove_class("--rev-search")  # type: ignore[attr-defined]
         self._rev_query = ""
@@ -300,24 +359,33 @@ class _HistoryMixin:
         self._rev_match_idx = -1
         self._rev_total_matches = 0  # CMP-9: reset counter
         self._draft_stash = None  # type: ignore[attr-defined]
+
+        # RSG-4: clear ghost before materialising
+        self.suggestion_prefix = ""  # type: ignore[attr-defined]
+        _apply_assist(self, AssistKind.NONE)
+
         if not accept:
             self._history_loading = True  # type: ignore[attr-defined]
             try:
                 self.load_text(saved)  # type: ignore[attr-defined]
                 self.cursor_pos = len(saved)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
+            except Exception:  # il-ex-1-exempt: TextArea API unavailable — draft restore skipped, intentional_fire_and_forget
                 pass
             finally:
                 self._history_loading = False  # type: ignore[attr-defined]
             self._history_idx = -1  # type: ignore[attr-defined]
         else:
-            # Accept: sync _history_idx so subsequent up/down continues relative to
-            # the matched entry. CMP-2: if no match was ever found (match_idx out of
-            # range), restore the pre-search value to avoid silently discarding the
-            # user's draft.
-            hist = getattr(self, "_history", [])
-            if 0 <= match_idx < len(hist):
+            # RSG-4: materialise accepted entry or restore draft (CMP-2 path)
+            if accepted_entry is not None:
                 self._history_idx = match_idx  # type: ignore[attr-defined]
+                self._history_loading = True  # type: ignore[attr-defined]
+                try:
+                    self.load_text(accepted_entry)  # type: ignore[attr-defined]
+                    self.cursor_pos = len(accepted_entry)  # type: ignore[attr-defined]
+                except Exception:  # il-ex-1-exempt: TextArea API unavailable — acceptance skipped, intentional_fire_and_forget
+                    pass
+                finally:
+                    self._history_loading = False  # type: ignore[attr-defined]
             else:
                 # No match found — restore original draft (CMP-2)
                 self._history_idx = -1  # type: ignore[attr-defined]
@@ -329,10 +397,12 @@ class _HistoryMixin:
                     pass
                 finally:
                     self._history_loading = False  # type: ignore[attr-defined]
-        # Cancel the persistent rev-search hint (key-scoped: only cancels HINT_KEY_REV_SEARCH)
+
+        # Cancel both persistent rev-search hints (RSG-5)
         try:
             from hermes_cli.tui.services import feedback as _fb
             self.app.feedback.cancel("hint-bar", key=_fb.HINT_KEY_REV_SEARCH)  # type: ignore[attr-defined]
+            self.app.feedback.cancel("hint-bar", key=_fb.HINT_KEY_REV_SEARCH_STATUS)  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # feedback service absent during startup or test teardown — cancel skipped
         # Restore idle placeholder
@@ -347,7 +417,6 @@ class _HistoryMixin:
         try:
             self._mode = self._compute_mode()  # type: ignore[attr-defined]
         except AttributeError as exc:
-            # AttributeError: partial mount/test harness without mode sources initialised.
             _log.debug("rev-search exit mode sync skipped: %s", exc, exc_info=True)
 
     def _rev_search_count_matches(self, query: str) -> int:
@@ -357,49 +426,57 @@ class _HistoryMixin:
         return sum(1 for e in self._history if query in e)
 
     def _rev_search_find(self, query: str | None = None, direction: int = -1) -> str | None:
-        """Find history entry matching query, updating _rev_match_idx and widget value.
+        """Find history entry matching query, updating _rev_match_idx then calling _rev_apply_match.
 
+        RSG-2: no longer calls load_text; delegates to _rev_apply_match for ghost updates.
         direction=-1 searches backward (older), direction=1 searches forward (newer).
-        query defaults to self._rev_query if omitted.
-        CMP-9: updates _rev_total_matches for placeholder counter display.
         """
         if query is None:
             query = self._rev_query
         if not hasattr(self, "_rev_match_idx"):
             self._rev_match_idx: int = len(self._history)
-        # CMP-9: update total match count for placeholder display
         self._rev_total_matches = self._rev_search_count_matches(query) if query else 0  # type: ignore[attr-defined]
         idx = self._rev_match_idx + direction
+        found = False
         if direction < 0:
             while idx >= 0:
                 if query in self._history[idx]:
                     self._rev_match_idx = idx
-                    try:
-                        self.load_text(self._history[idx])  # type: ignore[attr-defined]
-                        self.cursor_pos = len(self._history[idx])  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
-                        pass
-                    try:
-                        self._refresh_placeholder()  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable, intentional_fire_and_forget
-                        pass
-                    return self._history[idx]
+                    found = True
+                    break
                 idx -= 1
         else:
             while idx < len(self._history):
                 if query in self._history[idx]:
                     self._rev_match_idx = idx
-                    try:
-                        self.load_text(self._history[idx])  # type: ignore[attr-defined]
-                        self.cursor_pos = len(self._history[idx])  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: TextArea API unavailable — rev-search match not displayed, intentional_fire_and_forget
-                        pass
-                    try:
-                        self._refresh_placeholder()  # type: ignore[attr-defined]
-                    except Exception:  # il-ex-1-exempt: placeholder refresh unavailable, intentional_fire_and_forget
-                        pass
-                    return self._history[idx]
+                    found = True
+                    break
                 idx += 1
+        if found:
+            self._rev_apply_match()
+            try:
+                self._refresh_placeholder()  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: placeholder refresh unavailable, intentional_fire_and_forget
+                pass
+            return self._history[self._rev_match_idx]
+        # Not found: distinguish "never had a match" (initial) from "cycling past boundary"
+        had_match = 0 <= self._rev_match_idx < len(self._history)
+        if had_match:
+            # Cycling boundary hit — preserve current ghost, flash "no more"
+            try:
+                from hermes_cli.tui.services import feedback as _fb
+                self.app.feedback.flash(  # type: ignore[attr-defined]
+                    "hint-bar",
+                    "rev-search: no more matches",
+                    duration=3000,
+                    priority=_fb.NORMAL,
+                    key=_fb.HINT_KEY_REV_SEARCH_STATUS,
+                )
+            except Exception:  # il-ex-1-exempt: feedback absent, intentional_fire_and_forget
+                pass
+        else:
+            # No match at all (initial entry or query edit with zero matches)
+            self._rev_apply_match()
         return None
 
     def _history_load(self, text: str) -> None:
@@ -449,6 +526,14 @@ class _HistoryMixin:
         if self.assist in (AssistKind.OVERLAY, AssistKind.PICKER):  # type: ignore[attr-defined]
             return
         if self._rev_mode:
+            # RSG-2: query has changed; re-run search from the top.
+            self._rev_query = self.text  # type: ignore[attr-defined]
+            if "\n" in self._rev_query:
+                # query became multi-line (paste); exit rev-mode preserving query
+                self._exit_rev_mode(accept=False)
+                return
+            self._rev_match_idx = len(self._history)
+            self._rev_search_find(direction=-1)
             return
         current = self.text  # type: ignore[attr-defined]
         row, col = self.cursor_location  # type: ignore[attr-defined]

@@ -46,7 +46,8 @@ CRITICAL: int = 40
 # IL-HB-1 lint gate enforces: cancel("hint-bar") without key= is a violation.
 # ---------------------------------------------------------------------------
 
-HINT_KEY_REV_SEARCH      = "rev-search"
+HINT_KEY_REV_SEARCH        = "rev-search"
+HINT_KEY_REV_SEARCH_STATUS = "rev-search-status"  # RSG-5: match count / no-match flash
 HINT_KEY_BASH_MODE       = "bash-mode"
 HINT_KEY_STATUS_ERROR    = "status-error"
 HINT_KEY_COMPACTION_WARN = "compaction-warn"

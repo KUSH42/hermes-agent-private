@@ -31,6 +31,10 @@ class _FakeHistoryWidget(_HistoryMixin):
         self._history_idx: int = -1
         self._history_loading: bool = False
         self._rev_mode: bool = False
+        self._rev_query: str = ""
+        self._rev_match_idx: int = -1
+        self._rev_total_matches: int = 0
+        self.suggestion_prefix: str = ""
         self.assist: AssistKind = AssistKind.NONE
         self.suggestion: str = ""
         # cursor always at end for single-line tests
@@ -39,6 +43,9 @@ class _FakeHistoryWidget(_HistoryMixin):
         self._text: str = ""
         # legend tracking
         self._ghost_legend_shown: bool = False
+        # app stub for feedback flash (swallowed in rev_apply_match)
+        from unittest.mock import MagicMock
+        self.app = MagicMock()
 
     @property
     def text(self) -> str:
@@ -169,15 +176,16 @@ class TestComp1WireSuggestion:
         assert w.assist is AssistKind.NONE
         assert w.suggestion == ""
 
-    def test_text_change_skips_ghost_in_rev_mode(self) -> None:
-        """Call-site guard: _rev_mode=True must prevent update_suggestion from being reached."""
+    def test_text_change_reruns_rev_search_in_rev_mode(self) -> None:
+        """RSG-2: update_suggestion in rev-mode re-runs search, not returns early."""
         w = _widget_with_text("git st", history=["git status --short"])
         w._rev_mode = True
-        # The call-site guard is in on_text_area_changed, not update_suggestion itself.
-        # Test that update_suggestion's internal _rev_mode guard fires and leaves assist NONE.
+        w._rev_query = "git st"
+        w._rev_match_idx = 1  # sentinel: no match yet
+        # RSG-2: update_suggestion re-fires search; match found → ghost set
         w.update_suggestion()
-        assert w.assist is AssistKind.NONE
-        assert w.suggestion == ""
+        assert w.assist is AssistKind.GHOST
+        assert w.suggestion == "atus --short"
 
     def test_text_change_skips_during_sanitize(self) -> None:
         """_sanitizing=True causes on_text_area_changed to return early — simulate by not

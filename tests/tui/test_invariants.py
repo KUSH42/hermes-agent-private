@@ -7760,3 +7760,46 @@ def test_il8_justification_specificity() -> None:
         "DA-H: IL-8 justification-specificity regressions (new terse comments):\n"
         + "\n".join(regressions)
     )
+
+
+# ---------------------------------------------------------------------------
+# RSG-1 invariant: rev-search must not call load_text in hot-path methods
+# ---------------------------------------------------------------------------
+
+def test_rev_search_does_not_call_load_text() -> None:
+    """RSG-2 GATE: action_rev_search, _rev_search_find, and _rev_apply_match
+    must not call self.load_text(). Prevents regression to pre-RSG-2 behaviour
+    where the buffer was replaced with the full matched entry during cycling.
+    """
+    import ast as _ast
+    _history_path = _REPO_ROOT / "hermes_cli" / "tui" / "input" / "_history.py"
+    src = _history_path.read_text()
+    tree = _ast.parse(src)
+
+    guarded_methods = {"action_rev_search", "_rev_search_find", "_rev_apply_match"}
+    violations: list[str] = []
+
+    for node in _ast.walk(tree):
+        if not isinstance(node, _ast.FunctionDef):
+            continue
+        if node.name not in guarded_methods:
+            continue
+        for child in _ast.walk(node):
+            if not isinstance(child, _ast.Call):
+                continue
+            func = child.func
+            # Match self.load_text(...)
+            if (
+                isinstance(func, _ast.Attribute)
+                and func.attr == "load_text"
+                and isinstance(func.value, _ast.Name)
+                and func.value.id == "self"
+            ):
+                violations.append(
+                    f"{node.name}() calls self.load_text() at line {child.lineno}"
+                )
+
+    assert not violations, (
+        "RSG-2: load_text called in rev-search hot-path (breaks inline ghost):\n"
+        + "\n".join(violations)
+    )
