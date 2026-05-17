@@ -182,11 +182,15 @@ def _substitute_unicode_shortcodes(
     plain: str,
     rich_text: "Text",
     registry: "object | None",
+    *,
+    skip_image_claimed: bool = False,
 ) -> "tuple[str, Text]":
-    """Replace :shortcode: tokens with Unicode glyphs, including image-claimed names.
+    """Replace :shortcode: tokens with Unicode glyphs.
 
-    All call sites are prose-path or non-image contexts (mutually exclusive with
-    _write_prose_inline_emojis), so the image path will never overwrite these glyphs.
+    When *skip_image_claimed* is True, names present in *registry* are left
+    untouched so the caller (e.g. _write_prose_inline_emojis) can still emit
+    them as image spans. Otherwise image-claimed names are also converted —
+    prose call sites are normally mutually exclusive with the image path.
     Unknown shortcodes pass through as literals so coverage gaps remain visible.
     Returns (new_plain, new_rich_text); fast-path returns same objects unchanged.
     """
@@ -201,8 +205,8 @@ def _substitute_unicode_shortcodes(
     plan: list[tuple[int, int, str]] = []
     for m in matches:
         name = m.group(1).lower()
-        # Do NOT skip image-claimed names: prose call sites are mutually exclusive
-        # with _write_prose_inline_emojis, so no image renderer will overwrite.
+        if skip_image_claimed and registry is not None and registry.get(name) is not None:
+            continue
         glyph = shortcode_to_unicode(name)
         if glyph is None:
             continue
@@ -1866,6 +1870,14 @@ class ResponseFlowEngine:
         if _nep3_prev_idx is not None and _nep3_stripped and _nep3_stripped != _nep3_prev_plain and plain.rstrip() == _nep3_stripped:
             _log.debug("dropping prose dedup: trailing-emoji boundary match plain=%r", plain)
             return True
+
+        # Pre-convert Unicode-only shortcodes (e.g. :alien:, :sick:) so they
+        # render as glyphs even when interleaved with image-registered emojis
+        # on the same line. Image-claimed names are left as :name: tokens so
+        # the ImageSpan loop below can still consume them.
+        plain, rich_text = _substitute_unicode_shortcodes(
+            plain, rich_text, registry, skip_image_claimed=True,
+        )
 
         spans: list[object] = []
         cursor = 0

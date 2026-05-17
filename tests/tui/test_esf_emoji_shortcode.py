@@ -122,6 +122,66 @@ class TestSCLB1MissingSiteSubstitution:
         assert out_plain2.count("🔥") == 1
         assert ":fire:" not in out_plain2
 
+    def test_sclb2_mixed_image_and_unicode_shortcodes_on_same_line(self):
+        """SCLB-2 regression: when a prose line has BOTH an image-registered
+        shortcode (e.g. :fire:) AND a unicode-only shortcode (e.g. :alien:),
+        _write_prose_inline_emojis must still substitute the unicode-only ones
+        rather than leaving them as literal :alien: in the TextSpan."""
+        from hermes_cli.tui.inline_prose import ImageSpan, TextSpan
+        from hermes_cli.tui.response_flow import ResponseFlowEngine
+
+        captured_spans: list[list] = []
+
+        class _ImgProseLog:
+            def write_inline(self, spans):
+                captured_spans.append(list(spans))
+
+            def write_with_source(self, rt, p):
+                pass
+
+        # Only :fire: is image-claimed; :alien: must fall through to unicode.
+        registry = _FakeRegistry(known={"fire"})
+        for entry_name in ("fire",):
+            entry = registry.get(entry_name)
+            entry.path = "/tmp/fire.png"
+            entry.cell_width = 2
+            entry.cell_height = 1
+
+        engine = ResponseFlowEngine.__new__(ResponseFlowEngine)
+        engine._emoji_registry = registry
+        engine._emoji_images_enabled = True
+        engine._prose_log = _ImgProseLog()
+        engine._tracked_prose_log = engine._prose_log
+        engine._log_texts = []
+        engine._log_plains = []
+        engine._logical_index = 0
+        engine._last_prose_idx = None
+        engine._pending_heading = None
+        engine._prose_callback = None
+        engine._section_rule_pending_blank = False
+        engine._has_image_support = lambda: True
+        engine._flush_pending_heading = lambda: None
+        engine._do_commit = lambda *a, **kw: None
+        engine._apply_write_to_log = lambda *a, **kw: None
+        engine._commit_to_log_inline = lambda spans, rt, p: captured_spans.append(list(spans))
+        engine._assert_log_invariant = lambda *a: None
+
+        plain = ":fire: meets :alien: in the wild"
+        rt = RichText(plain)
+        result = engine._write_prose_inline_emojis(rt, plain)
+        assert result is True, "image path must take ownership when :fire: matches"
+        assert captured_spans, "expected at least one captured spans batch"
+        spans = captured_spans[-1]
+        flat = "".join(
+            s.text.plain if isinstance(s, TextSpan) else f"<IMG:{s.alt_text}>"
+            for s in spans
+        )
+        # The image shortcode lives in an ImageSpan; the unicode-only one must
+        # be a glyph, not a literal :alien: in any TextSpan.
+        assert "👽" in flat, f"expected 👽 substitution, got {flat!r}"
+        assert ":alien:" not in flat, f":alien: leaked as literal: {flat!r}"
+        assert "<IMG:" in flat, "image shortcode must still emit an ImageSpan"
+
     def test_sclb1_null_registry_uses_unicode_table(self):
         """registry=None: _substitute_unicode_shortcodes doesn't crash; known names map to glyph."""
         from hermes_cli.tui.response_flow import _substitute_unicode_shortcodes
