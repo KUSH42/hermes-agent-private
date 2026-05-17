@@ -485,6 +485,37 @@ def _is_multimodal_tool_result(value: Any) -> bool:
     )
 
 
+# Ordered most-specific → most-general; first match wins.
+_TOOL_ERROR_KIND_PATTERNS: tuple = (
+    ("ENOENT",  re.compile(r"\b(no such file|enoent|file not found)\b", re.I)),
+    ("EACCES",  re.compile(r"\b(permission denied|eacces|not permitted)\b", re.I)),
+    ("ENOTDIR", re.compile(r"\b(not a directory|enotdir)\b", re.I)),
+    ("EINVAL",  re.compile(r"\b(invalid argument|einval|invalid input)\b", re.I)),
+    ("TIMEOUT", re.compile(r"\b(timed?\s*out|timeout|deadline exceeded)\b", re.I)),
+)
+
+
+def _classify_error_kind(result_text: "str | None") -> "str | None":
+    """Heuristic classifier mapping a tool error string → error_kind taxonomy.
+
+    Concept v3.7 § "Error recovery contract" defines the small taxonomy
+    consumed by tool block headers (`SubAgentPanel.error_glyph`, etc.).
+    Tools with structured error_kind in their result schema do not depend
+    on this heuristic.
+    """
+    if not result_text:
+        return None
+    if not isinstance(result_text, str):
+        try:
+            result_text = _multimodal_text_summary(result_text)
+        except Exception:  # il-ex-1-exempt: best-effort coercion; non-str returns None
+            return None
+    for kind, pattern in _TOOL_ERROR_KIND_PATTERNS:
+        if pattern.search(result_text):
+            return kind
+    return None
+
+
 def _multimodal_text_summary(value: Any) -> str:
     """Extract a plain text view of a multimodal tool result.
 
@@ -11136,7 +11167,7 @@ class AIAgent:
             if self.tool_progress_callback:
                 try:
                     preview = _build_tool_preview(name, args)
-                    self.tool_progress_callback("tool.started", name, preview, args)
+                    self.tool_progress_callback("tool.started", name, preview, args, tool_call_id=tc.id)
                 except Exception as cb_err:
                     logging.debug(f"Tool progress callback error: {cb_err}")
 
@@ -11363,6 +11394,8 @@ class AIAgent:
                         self.tool_progress_callback(
                             "tool.completed", function_name, None, None,
                             duration=tool_duration, is_error=is_error,
+                            tool_call_id=tc.id,
+                            error_kind=_classify_error_kind(function_result) if is_error else None,
                         )
                     except Exception as cb_err:
                         logging.debug(f"Tool progress callback error: {cb_err}")
@@ -11545,7 +11578,7 @@ class AIAgent:
             if not _execution_blocked and self.tool_progress_callback:
                 try:
                     preview = _build_tool_preview(function_name, function_args)
-                    self.tool_progress_callback("tool.started", function_name, preview, function_args)
+                    self.tool_progress_callback("tool.started", function_name, preview, function_args, tool_call_id=tool_call.id)
                 except Exception as cb_err:
                     logging.debug(f"Tool progress callback error: {cb_err}")
 
@@ -11813,6 +11846,8 @@ class AIAgent:
                     self.tool_progress_callback(
                         "tool.completed", function_name, None, None,
                         duration=tool_duration, is_error=_is_error_result,
+                        tool_call_id=tool_call.id,
+                        error_kind=_classify_error_kind(function_result) if _is_error_result else None,
                     )
                 except Exception as cb_err:
                     logging.debug(f"Tool progress callback error: {cb_err}")

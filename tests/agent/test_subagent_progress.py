@@ -147,7 +147,13 @@ class TestBuildChildProgressCallback:
         assert "tool_4" in summary_text
 
     def test_thinking_relayed_to_gateway(self):
-        """Thinking events are relayed as subagent.thinking events."""
+        """Thinking events are relayed as subagent.thinking events.
+
+        SAEV-3 (2026-05-17): legacy `subagent.thinking` is now dual-emitted
+        alongside a `subagent.reasoning_open` + `subagent.reasoning_delta`
+        envelope. The legacy event is preserved for gateway/external
+        consumers — this test pins that contract.
+        """
         parent = MagicMock()
         parent._delegate_spinner = None
         parent_cb = MagicMock()
@@ -156,9 +162,14 @@ class TestBuildChildProgressCallback:
         cb = _build_child_progress_callback(0, "test goal", parent)
         cb("_thinking", "some reasoning text")
 
-        parent_cb.assert_called_once()
-        assert parent_cb.call_args.args[0] == "subagent.thinking"
-        assert parent_cb.call_args.args[2] == "some reasoning text"
+        events = [c.args[0] for c in parent_cb.call_args_list]
+        assert "subagent.thinking" in events
+        thinking_call = next(c for c in parent_cb.call_args_list
+                             if c.args[0] == "subagent.thinking")
+        assert thinking_call.args[2] == "some reasoning text"
+        # Also confirm the new envelope is present (regression guard for SAEV-3).
+        assert "subagent.reasoning_open" in events
+        assert "subagent.reasoning_delta" in events
 
     def test_parallel_callbacks_independent(self):
         """Each child's callback batches tool names independently."""

@@ -716,6 +716,9 @@ def _build_child_progress_callback(
     _BATCH_SIZE = 5
     _batch: List[str] = []
     _tool_count = [0]  # per-subagent running counter (list for closure mutation)
+    # SAEV-3: reasoning-span open flag (list-of-one for closure mutation).
+    # True between subagent.reasoning_open and subagent.reasoning_close relays.
+    _reasoning_open = [False]
 
     def _identity_kwargs() -> Dict[str, Any]:
         kw: Dict[str, Any] = {
@@ -748,6 +751,17 @@ def _build_child_progress_callback(
         except Exception as e:
             logger.debug("Parent callback failed: %s", e)
 
+    def _close_reasoning_span_if_open() -> None:
+        """SAEV-3: relay reasoning_close + flip flag back to False.
+
+        Invoked at the top of every non-reasoning branch so a subsequent
+        TASK_THINKING re-opens cleanly. No try/except — `_relay` swallows
+        callback exceptions with logger.debug.
+        """
+        if _reasoning_open[0]:
+            _reasoning_open[0] = False
+            _relay("subagent.reasoning_close")
+
     def _callback(
         event_type, tool_name: str = None, preview: str = None, args=None, **kwargs
     ):
@@ -766,6 +780,7 @@ def _build_child_progress_callback(
             return
 
         if event_type == "subagent.complete":
+            _close_reasoning_span_if_open()
             _relay("subagent.complete", preview=preview, **kwargs)
             return
 
@@ -785,19 +800,34 @@ def _build_child_progress_callback(
 
         if event == DelegateEvent.TASK_THINKING:
             text = preview or tool_name or ""
+            # SAEV-3: dual-emit legacy `subagent.thinking` AND new
+            # reasoning_open/_delta envelope. `subagent.thinking` is kept
+            # to satisfy tests/agent/test_subagent_progress.py::160.
+            _relay("subagent.thinking", preview=text)
+            # Spinner behaviour preserved (per-delta, not gated on span)
+            # to avoid CLI UX regression.
             if spinner:
                 short = (text[:55] + "...") if len(text) > 55 else text
                 try:
                     spinner.print_above(f' {prefix}├─ 💭 "{short}"')
                 except Exception as e:
                     logger.debug("Spinner print_above failed: %s", e)
-            _relay("subagent.thinking", preview=text)
+            if not _reasoning_open[0]:
+                _reasoning_open[0] = True
+                _relay("subagent.reasoning_open")
+            _relay("subagent.reasoning_delta", preview=text)
             return
 
         if event == DelegateEvent.TASK_TOOL_COMPLETED:
+            # SAEV-1: relay completion upstream (was previously dropped).
+            # SAEV-3 helper closes any in-flight reasoning span before the
+            # terminal tool event.
+            _close_reasoning_span_if_open()
+            _relay("subagent.tool_complete", tool_name, preview, args, **kwargs)
             return
 
         if event == DelegateEvent.TASK_PROGRESS:
+            _close_reasoning_span_if_open()  # SAEV-3
             # Pre-batched progress summary relayed from a nested
             # orchestrator's grandchild (upstream emits as
             # parent_cb("subagent_progress", summary_string) where the
@@ -819,6 +849,7 @@ def _build_child_progress_callback(
             return
 
         # TASK_TOOL_STARTED — display and batch for parent relay
+        _close_reasoning_span_if_open()  # SAEV-3
         _tool_count[0] += 1
         if subagent_id is not None:
             with _active_subagents_lock:
