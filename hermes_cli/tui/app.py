@@ -1529,7 +1529,7 @@ class HermesApp(App):
             self.call_after_refresh(panel.scroll_end, animate=False)
         except Exception:
             _log.exception("echo_user_message render failed")
-            self.feedback.flash("Message rendered to log only; see hermes.log")
+            self.feedback.flash("hint-bar", "Message rendered to log only; see hermes.log")
 
     def _resolve_user_emoji(self, text: str, panel: "UserMessagePanel") -> None:
         """Mount custom emoji images for :name: tokens found in the user's message.
@@ -1951,6 +1951,35 @@ class HermesApp(App):
 
     def close_reasoning(self) -> None:
         self._svc_tools.close_reasoning()
+
+    # Tool-call forwarders — same restoration pattern as the reasoning forwarders
+    # above. cli.py calls these on the app instance (predates the
+    # ToolRenderingService split); missing forwarders raise AttributeError inside
+    # call_from_thread and silently drop tool/response/reasoning rendering for
+    # the whole turn.
+    def start_tool_call(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.start_tool_call(*args, **kwargs)
+
+    def complete_tool_call(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.complete_tool_call(*args, **kwargs)
+
+    def mount_tool_block(self, *args: Any, **kwargs: Any):
+        return self._svc_tools.mount_tool_block(*args, **kwargs)
+
+    def append_tool_output(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.append_tool_output(*args, **kwargs)
+
+    def open_tool_generation(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.open_tool_generation(*args, **kwargs)
+
+    def append_generation_args_delta(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.append_generation_args_delta(*args, **kwargs)
+
+    def remove_streaming_tool_block(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.remove_streaming_tool_block(*args, **kwargs)
+
+    def set_plan_batch(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.set_plan_batch(*args, **kwargs)
 
     def mark_response_stream_delta(self, text: str) -> None:
         """Record streamed response text for rolling live tok/s."""
