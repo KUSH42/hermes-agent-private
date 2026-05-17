@@ -209,6 +209,7 @@ class _NowSection(Vertical):
             self._timer_handle = None
 
     def on_unmount(self) -> None:
+        super().on_unmount()
         self._stop_timer()
 
     def _tick(self) -> None:
@@ -598,6 +599,7 @@ class PlanPanel(Vertical):
             _log.exception("_show_panel_unavailable failed")
 
     def on_unmount(self) -> None:
+        super().on_unmount()
         if self._active_hide_timer is not None:
             try:
                 self._active_hide_timer.stop()
