@@ -75,6 +75,7 @@ class BrowseMinimap(Widget):
                 _log.debug("BrowseMinimap.on_mount: could not watch output scroll_y", exc_info=True)
 
     def on_unmount(self) -> None:
+        super().on_unmount()
         # il-ex-1-exempt: expected during teardown; skin consumer may already be removed
         try:
             from hermes_cli.tui.services.theme import unregister_skin_consumer

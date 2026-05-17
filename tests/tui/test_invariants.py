@@ -2548,17 +2548,29 @@ def test_il_wrap_1_fallback_when_no_viewport():
 def _make_il_msg_log(width: int = 80):
     """Create an InlineProseLog stub for IL-MSG-1 invariant tests."""
     from textual.geometry import Region
+    from rich.console import Console
+    from unittest.mock import MagicMock
     from hermes_cli.tui.widgets.prose import InlineProseLog
 
     class _StubLog(InlineProseLog):
         _test_width: int = width
+        auto_scroll = False
 
         @property
         def scrollable_content_region(self):  # type: ignore[override]
             return Region(0, 0, self._test_width, 100)
 
+        @property
+        def app(self):  # type: ignore[override]
+            if not hasattr(self, "_mock_app"):
+                m = MagicMock()
+                m.console = Console(force_terminal=False, width=self._test_width, highlight=False)
+                self._mock_app = m
+            return self._mock_app
+
     widget = _StubLog(markup=False, highlight=False, wrap=True)
     widget._render_width = width
+    widget._size_known = True  # bypass Textual deferred-render path (no app loop in tests)
     return widget
 
 

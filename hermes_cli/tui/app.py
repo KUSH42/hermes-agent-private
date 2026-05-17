@@ -1240,7 +1240,7 @@ class HermesApp(App):
         """CORE-21: deferred focus after first refresh — #input-area guaranteed mounted."""
         try:
             self.query_one("#input-area").focus()
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: widget not yet mounted; warning is sufficient
             _log.warning("input-area not mounted at first refresh")
 
     # --- Startup worker ---
@@ -1500,7 +1500,7 @@ class HermesApp(App):
         # CORE-3: split query and render exceptions so neither silently drops the message
         try:
             panel = self.query_one(OutputPanel)
-        except NoMatches:
+        except NoMatches:  # il-ex-1-exempt: output panel not yet mounted; echo safely dropped
             _log.warning("echo_user_message: output panel not mounted; echo dropped")
             return
         try:
