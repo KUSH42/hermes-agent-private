@@ -31,7 +31,6 @@ import re
 
 import threading
 import time as _time
-from collections import deque
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal, Optional
@@ -873,7 +872,9 @@ class ResponseFlowEngine:
         self._scp2_passthrough_norm: Optional[str] = None  # set by SCP-2 when it pre-adds; cleared by commit_paragraph
         self._guard_tracking: bool = False               # True once a prefix extension observed
         # CSDP-2: bounded ring for cross-section exact-match dedup (tracking-False re-emissions)
-        self._dup_body_ring: deque[str] = deque(maxlen=_COMMIT_RING_SIZE)
+        # D-4 (I-2 FIFO): dict-ordered-set replaces deque; FIFO eviction via _ring_add/_ring_rewrite.
+        self._dup_body_ring: dict[str, None] = {}
+        self._dup_body_ring_maxlen: int = _COMMIT_RING_SIZE
         # SECT-2: trailing blank after section rule
         self._section_rule_pending_blank: bool = False
         self._injecting_section_blank: bool = False  # re-entry guard for injected blank
@@ -963,9 +964,28 @@ class ResponseFlowEngine:
         write_fn to abort counter advancement (used by write_inline dup guard).
         """
         _norm = _ring_norm(plain) if plain else plain
-        # EOPD-3: prefix-extension ratchet. If `plain` extends the most-recently committed
-        # prose line, rewrite that entry in place rather than appending a duplicate.
-        if kind == "prose" and self._log_plains:
+        # D-2 (I-1): ISPD-2 at single chokepoint — exact-equal adjacent dedup.
+        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
+            _log.debug("ISPD-2 (commit_paragraph): exact-equal adjacent prose dup; dropping %r", plain[:40])
+            return False
+        # Guard: SCP-2 (_guard_cumulative_prefix) pre-populates the ring on every
+        # pass-through call so bypass paths are also covered. When SCP-2 routed THIS
+        # commit, it sets _scp2_passthrough_norm so we skip the redundant ring check
+        # (otherwise SCP-2's own entry would self-reject the commit it just approved).
+        _scp2_seeded_norm = getattr(self, "_scp2_passthrough_norm", None)
+        _scp2_seeded = _scp2_seeded_norm is not None and _scp2_seeded_norm == _norm
+        self._scp2_passthrough_norm = None
+        # D-1 (I-2): ring check FIRST — must precede EOPD-3 ratchet so a paragraph
+        # that is both a prefix-extension AND in the ring is always rejected.
+        if (kind == "prose"
+                and _is_dedup_candidate(plain)
+                and _norm in self._dup_body_ring
+                and not _scp2_seeded):
+            return False
+        # D-3/EOPD-3: prefix-extension ratchet. If `plain` extends the most-recently
+        # committed prose/inline line, rewrite that entry in place rather than appending
+        # a duplicate. Extended from kind=="prose" to kind in ("prose","inline") per D-3.
+        if kind in ("prose", "inline") and self._log_plains:
             from hermes_cli.tui.inline_prose import ImageSpan  # noqa: PLC0415  # lazy: inline_prose doesn't import response_flow; no circular risk; cached after first call
             prev_plain = self._log_plains[-1]
             prev_has_image = any(
@@ -986,18 +1006,6 @@ class ResponseFlowEngine:
                 self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
                 self._last_prose_idx = len(self._log_plains) - 1  # invariant: equals guard value; explicit contract doc
                 return True
-        # Guard: SCP-2 (_guard_cumulative_prefix) pre-populates the ring on every
-        # pass-through call so bypass paths are also covered. When SCP-2 routed THIS
-        # commit, it sets _scp2_passthrough_norm so we skip the redundant ring check
-        # (otherwise SCP-2's own entry would self-reject the commit it just approved).
-        _scp2_seeded_norm = getattr(self, "_scp2_passthrough_norm", None)
-        _scp2_seeded = _scp2_seeded_norm is not None and _scp2_seeded_norm == _norm
-        self._scp2_passthrough_norm = None
-        if (kind == "prose"
-                and _is_dedup_candidate(plain)
-                and _norm in self._dup_body_ring
-                and not _scp2_seeded):
-            return False
         if write_fn is not None:
             result = write_fn(rich_text, plain)
             if result is False:
@@ -1008,15 +1016,36 @@ class ResponseFlowEngine:
         self._log_plains.append(plain)
         self._logical_index += 1
         if plain.strip():
-            if kind == "prose":
+            if kind in ("prose", "inline"):
+                # D-3: track last prose/inline idx for EOPD-3 ratchet (both kinds).
                 self._last_prose_idx = self._logical_index - 1
             if kind == "prose" and _is_dedup_candidate(plain):
-                self._dup_body_ring.append(_norm)
+                self._ring_add(_norm)
         return True
 
     # EOPD-1: backwards-compat alias; keeps existing call sites in _do_commit, tests, etc.
     # Must NOT be decorated (decorator changes identity; ILSTREAM-1 gate checks by name).
     _commit_with_ring = commit_paragraph
+
+    def _ring_add(self, norm: str) -> None:
+        """D-4: Add norm to ring, evicting oldest entry if at capacity (FIFO)."""
+        if norm in self._dup_body_ring:
+            del self._dup_body_ring[norm]  # re-insert at tail (LRU-style refresh)
+        elif len(self._dup_body_ring) >= self._dup_body_ring_maxlen:
+            # FIFO eviction: remove oldest (first key in insertion order)
+            del self._dup_body_ring[next(iter(self._dup_body_ring))]
+        self._dup_body_ring[norm] = None  # il-stream-2-exempt: _ring_add is the approved ring mutation helper
+
+    def _ring_rewrite(self, old_norm: str, new_norm: str) -> None:
+        """D-4: Replace old_norm in ring with new_norm, preserving FIFO position."""
+        if old_norm in self._dup_body_ring:
+            # Preserve insertion-order position by rebuilding with key substitution.
+            self._dup_body_ring = {
+                (new_norm if k == old_norm else k): None
+                for k in self._dup_body_ring
+            }
+        else:
+            self._ring_add(new_norm)
 
     def _reset_log_state(self) -> None:
         """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
@@ -1038,6 +1067,12 @@ class ResponseFlowEngine:
         bypass SECT-2 blank consumption call _do_commit directly; _commit_to_log
         is the canonical entry point for ordinary prose commits.
         """
+        # D-2 (I-1): ISPD-2 at chokepoint — exact-equal adjacent dedup before ISPD-1.
+        # Catches _do_commit callers (blank injection, emoji path) that bypass the wrappers.
+        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
+            _log.debug("ISPD-2 (_do_commit): exact-equal adjacent prose dup; dropping %r", plain[:40])
+            return
+
         # ISPD-1: trailing-emoji-tolerant dedup — fires only when at least one
         # side carries a trailing Unicode emoji grapheme or :shortcode: token.
         # STR-17: run both normalisers before comparison so mixed Unicode+shortcode
@@ -1086,14 +1121,7 @@ class ResponseFlowEngine:
             # source-supplied blank already satisfies separator; consume flag without injecting
             self._section_rule_pending_blank = False
 
-        # ISPD-2: exact-equal adjacent prose dedup. Catches the pre-engine
-        # buffer-replay race (LiveLineWidget._pre_engine_lines) where a line
-        # is written direct AND re-processed through the engine, producing
-        # two identical entries. Blank lines are paragraph separators and
-        # are left to dedup logic in _do_commit.
-        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
-            _log.debug("ISPD-2: exact-equal adjacent prose dup; dropping %r", plain[:40])
-            return
+        # D-2 (I-1): ISPD-2 now lives in commit_paragraph (the chokepoint). Removed here.
 
         # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log_inline.
         # STR-17: run both normalisers before comparison so mixed Unicode+shortcode caught.
@@ -1130,10 +1158,7 @@ class ResponseFlowEngine:
         Runs ISPD-1 dedup check and _assert_log_invariant.
         MUST NOT call _commit_to_log (would lose ImageSpans).
         """
-        # ISPD-2: exact-equal adjacent prose dedup — mirrors _commit_to_log.
-        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
-            _log.debug("ISPD-2 (inline): exact-equal adjacent dup; dropping %r", plain[:40])
-            return
+        # D-2 (I-1): ISPD-2 now lives in commit_paragraph (the chokepoint). Removed here.
 
         # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log.
         # STR-17: use _ring_norm so shortcode+emoji collapse identically across all
@@ -1190,18 +1215,18 @@ class ResponseFlowEngine:
             # future re-emissions of the OLD plain that no longer exists in the log.
             old_plain = self._log_plains[logical_index]
             new_plain = new_text.plain
+            # D-4 (STR4-3): use _ring_rewrite so old_norm's FIFO position is preserved.
+            # D-5 (I-3): assert removed; dict-ring enforces maxlen in _ring_add.
             if _is_dedup_candidate(old_plain):
                 old_norm = _ring_norm(old_plain)
-                try:
-                    self._dup_body_ring.remove(old_norm)  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
-                except ValueError:
-                    # Ring rotated past the old entry — already evicted; no action needed.
-                    pass  # il-ex-1-exempt: deque.remove on absent member is the rotation case
+                if _is_dedup_candidate(new_plain):
+                    self._ring_rewrite(old_norm, _ring_norm(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite
+                else:
+                    self._dup_body_ring.pop(old_norm, None)  # il-stream-1-exempt: STR4-3 ring refresh on rewrite
+            elif _is_dedup_candidate(new_plain):
+                self._ring_add(_ring_norm(new_plain))  # il-stream-2-exempt: STR4-3 ring refresh on rewrite
             self._log_texts[logical_index] = new_text
             self._log_plains[logical_index] = new_plain
-            if _is_dedup_candidate(new_plain):
-                # il-stream-2-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
-                self._dup_body_ring.append(_ring_norm(new_plain))  # il-stream-1-exempt: STR4-3 ring refresh on rewrite — not a fresh commit
             # STR5-6: if user has scrolled up, emit as new line instead of rewriting in place
             # to avoid scrolling them back to the tail on each emoji-suffix decoration update.
             _scroll_y = getattr(getattr(self._prose_log, "scroll_offset", None), "y", None)
@@ -1228,8 +1253,7 @@ class ResponseFlowEngine:
                 self._prose_log.clear()
                 for t, p in zip(self._log_texts, self._log_plains):
                     self._prose_log.write_with_source(t, p)
-            # STR5-13: debug assertion to catch ring overflow bugs
-            assert len(self._dup_body_ring) <= self._dup_body_ring.maxlen
+            # D-5 (I-3): overflow enforced by _ring_add; assert removed (stripped by -O).
             self._assert_log_invariant("_apply_write_to_log")
         else:
             if len(self._log_texts) == 0:
@@ -1260,7 +1284,7 @@ class ResponseFlowEngine:
             if _is_dedup_candidate(plain):
                 _scp2_norm = _ring_norm(plain)
                 # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
-                self._dup_body_ring.append(_scp2_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
+                self._ring_add(_scp2_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry (called before _commit_with_ring)
                 self._scp2_passthrough_norm = _scp2_norm
             return plain  # first commit this turn; pass through and arm baseline
 
@@ -1288,7 +1312,7 @@ class ResponseFlowEngine:
                                             # normalising would merge distinct trailing-emoji variants
             if _is_dedup_candidate(plain):
                 # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
-                self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
+                self._ring_add(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
                 self._scp2_passthrough_norm = _norm
             return plain  # not tracking → independent repeat (e.g. repeated "---" separator);
                           # pass through unconditionally. This is intentional: suppressing exact
@@ -1316,7 +1340,7 @@ class ResponseFlowEngine:
         self._guard_last_plain = plain
         if _is_dedup_candidate(plain):
             # il-stream-2-exempt: SCP-2 prose-path ring entry; _guard_cumulative_prefix is an approved bypass
-            self._dup_body_ring.append(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
+            self._ring_add(_norm)  # il-stream-1-exempt: SCP-2 prose-path ring entry
             self._scp2_passthrough_norm = _norm
         return plain
 
@@ -2037,6 +2061,10 @@ class ResponseFlowEngine:
                 isinstance(s, ImageSpan) for s in getattr(prev_text, "_spans", [])
             )
             if not prev_has_image:
+                # D-6 (I-1): ring check before rewrite blocks cross-turn duplicates.
+                _new_norm = _ring_norm(plain)
+                if _new_norm in self._dup_body_ring:
+                    return True  # ring-blocked: content already emitted in a prior turn
                 # Route through _apply_write_to_log so no duplicate log entry is created.
                 self._apply_write_to_log(prev_idx, rich_text)
             else:
@@ -2199,6 +2227,10 @@ class ResponseFlowEngine:
         self._guard_last_plain = None
         self._guard_tracking = False
         self._dup_body_ring.clear()
+        # D-7 (I-4): reset EOPD-3 ratchet index and blank-injection guard so
+        # a stale index from a prior turn cannot trigger a cross-turn rewrite.
+        self._last_prose_idx = None  # il-stream-1-exempt: flush() cross-turn reset — not a mid-stream mutation
+        self._injecting_section_blank = False
         # STR-7/STR-20: reset per-line parser state that is not cleared above
         self._section_rule_pending_blank = False
         self._prev_raw = ""
@@ -2517,10 +2549,10 @@ class ResponseFlowEngine:
             # ring-tracked, allowing standalone headings with the same text to emit later.
             if _is_dedup_candidate(plain):
                 # il-stream-2-exempt: heading+rule uses compound ring key; bypass is intentional
-                self._dup_body_ring.append(heading_key)  # il-stream-1-exempt: CSDP-2.A heading dedup, not a prose commit
+                self._ring_add(heading_key)  # il-stream-1-exempt: CSDP-2.A heading dedup, not a prose commit
                 combined_key = _ring_norm(plain + "\n---")
                 # il-stream-2-exempt: heading+rule uses compound ring key; bypass is intentional
-                self._dup_body_ring.append(combined_key)  # il-stream-1-exempt: CSDP-2.A heading+rule composite key
+                self._ring_add(combined_key)  # il-stream-1-exempt: CSDP-2.A heading+rule composite key
         else:
             self._dup_trace("hr", "---")
             self._commit_to_log(rule, "---")
