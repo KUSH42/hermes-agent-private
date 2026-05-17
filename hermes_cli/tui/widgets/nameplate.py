@@ -204,15 +204,17 @@ class AssistantNameplate(Widget):
         # A2: watch status_phase to pause/resume pulse
         try:
             self.watch(self.app, "status_phase", self._on_phase_change)
-        except Exception:  # il-ex-1-exempt: swallow
-            pass
-        # A3-1: register error hooks (independent of _effects_enabled)
+        except Exception:
+            _log.warning("nameplate: failed to register phase watcher; phase changes will not update nameplate", exc_info=True)
+        # A3-1: register error hooks (independent of _effects_enabled) — TDB-I I-6: split so one failure does not mask the other
         try:
-            self.app.hooks.register("on_error_set",   self._on_error_set,   owner=self, priority=100, name="nameplate_error_set")
+            self.app.hooks.register("on_error_set", self._on_error_set, owner=self, priority=100, name="nameplate_error_set")
+        except Exception:
+            _log.warning("nameplate: failed to register on_error_set hook", exc_info=True)
+        try:
             self.app.hooks.register("on_error_clear", self._on_error_clear, owner=self, priority=100, name="nameplate_error_clear")
-        except Exception:  # il-ex-1-exempt: swallow
-            # best-effort UI update; widget may not be mounted
-            pass
+        except Exception:
+            _log.warning("nameplate: failed to register on_error_clear hook", exc_info=True)
 
     def set_tier(self, tier: "str | None") -> None:
         """Update the active tier and recompute accent color. Triggers a repaint."""
@@ -232,9 +234,8 @@ class AssistantNameplate(Widget):
             _motion.unregister(_Ch.SHIMMER)
         try:
             self.app.hooks.unregister_owner(self)
-        except Exception:  # il-ex-1-exempt: swallow
-            # best-effort UI update; widget may not be mounted
-            pass
+        except Exception:
+            _log.warning("nameplate: hooks.unregister_owner failed; hooks may leak", exc_info=True)
         parent_fn = getattr(super(), "on_unmount", None)
         if callable(parent_fn):
             parent_fn()

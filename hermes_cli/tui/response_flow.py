@@ -889,6 +889,25 @@ class ResponseFlowEngine:
         self._fence_char = "`"   # reset to backtick default; avoids stale char on next fence
         self._fence_depth = 3    # reset to default; avoids stale depth on next fence
 
+    def teardown(self) -> None:
+        """TDB-E E-7: release strong references to DOM widgets and callbacks.
+
+        Idempotent. Sets _detached=True so any late-arriving process_line/flush/feed
+        becomes a no-op (existing guards at the entry of those methods)."""
+        self._detached = True
+        self._active_block = None
+        self._tracked_prose_log = None
+        self._mount_media_callback = None
+        self._prose_callback = None
+        self._emoji_registry = None
+        self._pending_heading = None
+        self._emitted_media_urls.clear()
+        self._log_texts.clear()
+        self._log_plains.clear()
+        self._cite_entries.clear()
+        self._cite_order.clear()
+        self._footnote_defs.clear()
+
     def __init__(self, *, panel: "MessagePanel") -> None:
         self._init_fields()
         self._panel = panel

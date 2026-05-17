@@ -590,7 +590,7 @@ class AttachmentBar(Widget):
             return
         key = self._dedupe_key(path)
         if key in self._chips_by_key:
-            if self._direction == "inbound":
+            if self._direction == "inbound" and hasattr(self, "_highlight_existing"):
                 self._highlight_existing(key)  # defined on InlineImageBar subclass
             return
         self._paths.append(path)
@@ -602,7 +602,8 @@ class AttachmentBar(Widget):
             self._chips_by_key[key] = chip
             self._chip_order.append(key)
             container.mount(chip)
-            self._sync_oldness_chip(container)  # defined on InlineImageBar subclass
+            if hasattr(self, "_sync_oldness_chip"):
+                self._sync_oldness_chip(container)  # defined on InlineImageBar subclass
         else:
             from hermes_cli.tui.widgets.status_bar import AttachmentChip as _AC
             chip = _AC(path=Path(path), index=self._next_index())

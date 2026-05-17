@@ -126,9 +126,9 @@ class _PlanEntry(Static, can_focus=True):
             self._jump()
             event.stop()
         elif event.key == "escape":
+            event.stop()  # WID2-13 + TDB-I I-12: unconditional — must not leak to modal layer
             try:
                 self.app.query_one("#input-area").focus()
-                event.stop()  # WID2-13: stop only on successful focus redirect
             except Exception:
                 _log.warning("_PlanEntry escape: could not focus #input-area", exc_info=True)
 

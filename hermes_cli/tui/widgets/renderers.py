@@ -482,9 +482,12 @@ CopyableBlock {
             text = self.log.copy_content()
             try:
                 self.app.theming.copy_text_with_hint(text)
-            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
-                # widget absent during render update; skip gracefully
-                pass
+            except Exception:
+                _log.warning("CopyableBlock: clipboard copy failed", exc_info=True)
+                try:
+                    self.app.theming.flash_hint("Copy failed — check clipboard access", duration=2.0)
+                except Exception:  # il-ex-1-exempt: theming unavailable during teardown; nothing left to surface
+                    pass
             event.prevent_default()
 
     def on_mouse_enter(self, _event: Any) -> None:

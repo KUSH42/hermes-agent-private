@@ -371,7 +371,7 @@ class MessagePanel(Widget):
         self._mount_nonprose_block(rp)
         return rp
 
-    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
+    # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount to chain (on_unmount below calls super)
     def on_mount(self) -> None:
         """Lazy engine init — panel.app is guaranteed available at mount time."""
         for block in self._thinking_blocks:
@@ -443,8 +443,22 @@ class MessagePanel(Widget):
             from textual.css.query import NoMatches
             op = self.app.query_one(OutputPanel)
             op._increment_anchored_pending_count()
-        except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update, intentional_fire_and_forget
-            pass
+        except NoMatches:
+            pass  # il-ex-1-exempt: OutputPanel not yet mounted; safe to skip
+        except Exception:
+            _log.warning("message_panel: badge increment failed", exc_info=True)
+
+    def on_unmount(self) -> None:
+        """TDB-E E-7: release ResponseFlowEngine strong refs before parent teardown."""
+        engine = getattr(self, "_response_engine", None)
+        if engine is not None:
+            try:
+                engine.teardown()
+            except Exception:
+                _log.debug("MessagePanel.on_unmount: engine teardown failed", exc_info=True)
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
 
     @property
     def response_log(self) -> CopyableRichLog:

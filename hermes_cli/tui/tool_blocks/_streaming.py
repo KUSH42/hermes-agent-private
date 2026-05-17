@@ -490,6 +490,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._is_unmounted = True  # PERF-4: block timer resurrection at both reassign sites
         if self._remove_adopted_timer is not None:
             self._remove_adopted_timer.stop()
+            self._remove_adopted_timer = None
         # FS-3: stop settled timer; not via ManagedTimerMixin (must survive complete())
         if self._settled_timer is not None:
             self._settled_timer.stop()
@@ -1016,10 +1017,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             pass
 
         elif new_state == ToolCallState.REMOVED:
-            # DA-C: REMOVED is terminal (services/tools.py _TERMINAL_STATES); arm
-            # settled timer and clear _was_generated so adoption flash does not fire.
+            # DA-C + TDB-E E-4: REMOVED is terminal AND the block is about to be archived;
+            # skip the settled timer entirely. _was_generated cleared so adoption flash does not fire.
             self._was_generated = False
-            self._arm_settled_timer()
+            return
 
         elif new_state in (ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED):
             self._was_generated = False
@@ -1058,6 +1059,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         Do NOT register via ManagedTimerMixin — complete() calls _stop_all_managed()
         which would cancel the settled timer before it fires.
         """
+        if not self.is_mounted:
+            return  # TDB-E E-4: do not arm timer on detached widget
         self._settled = False
         self._cancel_settled_timer()
         self._settled_timer = self.set_timer(0.6, self._on_settled_timer)  # il-timer-exempt: intentionally NOT registered — complete() calls _stop_all_managed which would cancel prematurely
@@ -1068,6 +1071,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             self._settled_timer = None
 
     def _on_settled_timer(self) -> None:
+        if not self.is_mounted:
+            return  # TDB-E E-4: widget may have been removed during 600ms delay
         self._settled = True
         self._settled_timer = None
         # FH-8: re-evaluate omission bars now that _settled flipped so any
