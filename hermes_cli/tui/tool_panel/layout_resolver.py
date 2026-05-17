@@ -444,14 +444,12 @@ class ToolBlockLayoutResolver:
             # ERR bypasses (already handled above). Cascade applies only to
             # off-screen, unfocused, non-error blocks.
             return DensityTier.TRACE, "auto"
-        elif inp.phase in (ToolCallState.STREAMING, ToolCallState.STARTED):
-            # Active streaming: show body as it arrives at DEFAULT regardless of
-            # focus or pressure. No HERO during streaming (no stable body).
-            base = DensityTier.DEFAULT
         elif inp.user_override and inp.user_override_tier == DensityTier.HERO:
             # User override beats the width gate but NOT the pressure gate when
             # pressure is hard (>=0.85). At soft pressure (>=0.6) the user wins;
             # the focused-only restriction is only an automatic-promote rule.
+            # User override IS honoured during streaming if explicitly set
+            # (concept doc: user beats width gate).
             if (
                 inp.kind not in _HERO_KINDS
                 or inp.body_line_count == 0
@@ -465,6 +463,11 @@ class ToolBlockLayoutResolver:
         elif inp.user_override and inp.user_override_tier is not None:
             base = inp.user_override_tier
             reason = "user"
+        elif inp.phase in (ToolCallState.STREAMING, ToolCallState.STARTED):
+            # Active streaming: show body as it arrives at DEFAULT regardless of
+            # focus or pressure. No HERO during streaming (no stable body) unless
+            # user explicitly overrode -- handled above.
+            base = DensityTier.DEFAULT
         elif inp.user_scrolled_up:
             # User has scrolled up: hold at DEFAULT so body remains visible.
             # Focused blocks are exempt from pressure-cascade but not from this
