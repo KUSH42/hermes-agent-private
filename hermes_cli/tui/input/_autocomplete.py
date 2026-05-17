@@ -13,7 +13,6 @@ from hermes_cli.tui.fuzzy import fuzzy_rank
 from hermes_cli.tui.path_search import PathCandidate, SlashCandidate
 
 from ._assist import AssistKind
-from ._constants import _SLASH_FULL_RE
 
 _log = logging.getLogger(__name__)
 
@@ -42,28 +41,9 @@ class _AutocompleteMixin:
                 self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
                 return
 
-            # In bash mode: @file completion is intentional (useful for !cat @path)
-            # Slash-command completion is suppressed (/ is a path separator in shell)
+            # DA-F criterion 1: route all detection through detect_context exclusively.
+            # Slash-command completion is suppressed in BASH mode (detect_context handles this).
             from hermes_cli.tui.input._mode import InputMode
-            if (
-                getattr(self, "_mode", None) is not InputMode.BASH  # type: ignore[attr-defined]
-                and
-                "\n" not in self.value  # type: ignore[attr-defined]
-                and self.value.startswith("/")  # type: ignore[attr-defined]
-                and _SLASH_FULL_RE.match(self.value)  # type: ignore[attr-defined]
-            ):
-                fragment = self.value[1:]  # type: ignore[attr-defined]
-                new_trigger = CompletionTrigger(
-                    CompletionContext.SLASH_COMMAND, fragment, 1,
-                )
-                # Guard: prevents watch_items → refresh → watch_value re-entry loop.
-                if new_trigger == self._current_trigger:
-                    return
-                self._current_trigger = new_trigger
-                self._raw_candidates = []
-                self._show_slash_completions(fragment)
-                return
-
             _bash_mode = getattr(self, "_mode", None) is InputMode.BASH  # type: ignore[attr-defined]
             trigger = detect_context(self.value, self.cursor_position, bash_mode=_bash_mode)  # type: ignore[attr-defined]
             # Guard: prevents re-entry loop on unchanged trigger.

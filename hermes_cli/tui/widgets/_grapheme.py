@@ -68,3 +68,75 @@ def suffix_grapheme_count(s: str) -> int:
             else:
                 break
     return count
+
+
+def grapheme_len(s: str) -> int:
+    """Return the number of user-perceived grapheme clusters in *s*.
+
+    Equivalent to ``suffix_grapheme_count(s)`` but named for use as a
+    drop-in for ``len()`` on display strings.
+    """
+    return suffix_grapheme_count(s)
+
+
+def grapheme_slice(s: str, start: int = 0, end: int | None = None) -> str:
+    """Return a substring of *s* by grapheme-cluster indices.
+
+    Analogous to ``s[start:end]`` but counts in grapheme clusters.
+    ``end=None`` means "to the end of the string".
+    """
+    cps = list(s)
+    n = len(cps)
+    cluster_starts: list[int] = []
+    i = 0
+    while i < n:
+        c = cps[i]
+        cp = ord(c)
+        if (cp == 0x200D or 0xFE00 <= cp <= 0xFE0F or 0x1F3FB <= cp <= 0x1F3FF):
+            i += 1
+            continue
+        cluster_starts.append(i)
+        i += 1
+        while i < n:
+            nc = cps[i]
+            ncp = ord(nc)
+            ncat = unicodedata.category(nc)
+            if (
+                ncp == 0x200D
+                or 0xFE00 <= ncp <= 0xFE0F
+                or 0x1F3FB <= ncp <= 0x1F3FF
+                or ncat == "Mn"
+            ):
+                i += 1
+                if ncp == 0x200D and i < n:
+                    nxt = cps[i]
+                    if unicodedata.category(nxt) in {
+                        "Lo", "So", "Sm", "Mn", "Me", "Nd", "No", "Sk", "Sc",
+                        "Ps", "Pe", "Pi", "Pf", "Po",
+                    }:
+                        i += 1
+                    else:
+                        break
+            else:
+                break
+
+    num_clusters = len(cluster_starts)
+    end_idx = num_clusters if end is None else min(end, num_clusters)
+    start_idx = max(0, start)
+
+    if start_idx >= end_idx:
+        return ""
+
+    cp_start = cluster_starts[start_idx]
+    cp_end = cluster_starts[end_idx] if end_idx < num_clusters else n
+    return "".join(cps[cp_start:cp_end])
+
+
+def grapheme_truncate(s: str, n: int, suffix: str = "") -> str:
+    """Truncate *s* to at most *n* grapheme clusters, appending *suffix* if truncated.
+
+    If ``grapheme_len(s) <= n`` the original string is returned unchanged (no suffix).
+    """
+    if grapheme_len(s) <= n:
+        return s
+    return grapheme_slice(s, 0, n) + suffix

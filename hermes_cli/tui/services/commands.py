@@ -72,9 +72,10 @@ class CommandsService(AppService):
         # so paths and other case-sensitive payloads are not mangled.
         _raw = text.strip()
         if _raw.startswith("/"):
-            parts = _raw.split(None, 1)
-            head = _normalize_slash_key(parts[0])
-            stripped = head if len(parts) == 1 else f"{head} {parts[1]}"
+            from hermes_cli.tui.services._slash_parse import parse_slash_command as _psc
+            _cmd, _args = _psc(_raw)
+            head = _normalize_slash_key(f"/{_cmd}") if _cmd else _raw
+            stripped = head if not _args else f"{head} {' '.join(_args)}"
         else:
             stripped = _raw
         if stripped == "/undo":
@@ -818,7 +819,8 @@ class CommandsService(AppService):
         first_line = first_line.lstrip("# ").strip()
         if not first_line:
             return
-        title = (first_line[:48] + "…") if len(first_line) > 48 else first_line
+        from hermes_cli.tui.widgets._grapheme import grapheme_truncate
+        title = grapheme_truncate(first_line, 48, "…")
 
         _db, _sid, _title = db, session_id, title
 

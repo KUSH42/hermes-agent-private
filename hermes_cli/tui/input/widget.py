@@ -190,8 +190,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
         self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
-        from ._token_guard import _OverlayTokenGuard
-        self._paste_guard = _OverlayTokenGuard()  # CMO3-3: stale paste callback gating
+        self._paste_in_flight: bool = False  # DA-F C4: replace _OverlayTokenGuard with simple lock
 
         from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
         self._current_trigger: CompletionTrigger = CompletionTrigger(
@@ -247,21 +246,21 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if cmd is None:
             _log.debug("middle-click paste: no primary selection tool found (xclip/wl-paste)")
             return
-        self._paste_guard.invalidate()  # CMO3-3: invalidate any concurrent terminal paste stamp
-        my_token = self._paste_guard.stamp()
+        if self._paste_in_flight:  # DA-F C4: drop second click while subprocess is pending
+            return
+        self._paste_in_flight = True
         safe_run(
             self,
             cmd,
             timeout=1,
-            on_success=lambda out, err, rc: self._handle_paste_result(out, my_token),
+            on_success=lambda out, err, rc: self._handle_paste_result(out),
         )
 
-    def _handle_paste_result(self, out: str, captured_token: int) -> None:
+    def _handle_paste_result(self, out: str) -> None:
         """Handle the output of the primary selection paste command."""
+        self._paste_in_flight = False  # DA-F C4: release lock regardless of outcome
         if not self.is_mounted or self.disabled:
             return
-        if not self._paste_guard.is_current(captured_token):
-            return  # CMO3-3: stale paste from prior middle-click
         self.insert_text(out)  # insert_text() calls _sanitize_input_text() internally
 
     def _clear_assist_for_drop(self) -> None:
@@ -553,7 +552,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         """Flat cursor offset compatible with old single-line API."""
         row, col = self.cursor_location
         lines = self.text.split("\n")
-        return sum(len(lines[i]) + 1 for i in range(row)) + col
+        from hermes_cli.tui.widgets._grapheme import grapheme_len
+        return sum(grapheme_len(lines[i]) + 1 for i in range(row)) + col
 
     @cursor_pos.setter
     def cursor_pos(self, pos: int) -> None:
@@ -669,8 +669,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return
 
         if key == "escape":
-            event.stop()
-            event.prevent_default()
+            event.prevent_default()  # DA-F C6: stop() is redundant when prevent_default() halts propagation
             if self.error_state is not None:
                 self.error_state = None
                 return
@@ -785,16 +784,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
         # Forward "c" to app.on_key when UsageOverlay is visible, so the
         # app-level copy handler can intercept it before TextArea inserts the char.
-        # Call event.stop() to prevent the natural DOM bubble (which would call
-        # app.on_key a second time via Textual's event propagation).
         if key == "c":
             try:
                 from hermes_cli.tui.overlays import UsageOverlay as _UO
                 _uov = self.app.query_one(_UO)
                 if _uov.has_class("--visible"):
                     self.app.on_key(event)
-                    event.stop()
-                    event.prevent_default()
+                    event.prevent_default()  # DA-F C6: stop() redundant alongside prevent_default()
                     return
             except Exception:  # il-ex-1-exempt: UsageOverlay absent — "c" processed normally by TextArea, intentional_fire_and_forget
                 pass
@@ -803,7 +799,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     async def _on_paste(self, event: events.Paste) -> None:
         """Intercept terminal drag-and-drop before TextArea inserts raw path text."""
-        self._paste_guard.stamp()  # CMO3-3: invalidate any in-flight middle-click result
+        self._paste_in_flight = False  # DA-F C4: terminal paste cancels any in-flight middle-click
         try:
             resolution = resolve_dropped_paths(event.text, multi_line=True)
         except Exception:  # il-ex-1-exempt: drag parse failed — fallback to plain text paste
@@ -812,8 +808,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self.post_message(
                 self.FilesDropped(resolution.paths, resolution.remainder_text)
             )
-            event._no_default_action = True
-            event.stop()
+            event._no_default_action = True  # DA-F C6: _no_default_action sufficient; stop() redundant
             return
         event._no_default_action = True
         if len(event.text) > 80:
@@ -888,8 +883,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         # during a bash-mode toggle keystroke).
         # Toggle bash-passthrough mode indicator
         # CMP-11: require !<word-char> to avoid treating "!important" as shell mode
-        import re as _re
-        _is_bash = bool(_re.match(r"!\w", self.text))
+        from hermes_cli.tui.input._constants import _BASH_PREFIX_RE
+        _is_bash = bool(_BASH_PREFIX_RE.match(self.value[:self.cursor_position]))  # DA-F C1: cursor-local match via canonical constant
         if _is_bash != self.has_class("--bash-mode"):
             self.set_class(_is_bash, "--bash-mode")
             self._sync_bash_mode_ui(_is_bash)

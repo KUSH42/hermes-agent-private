@@ -115,6 +115,7 @@ class _HistoryMixin:
         """Append an entry to the history file and in-memory list.
 
         Deduplicates globally — removes any prior identical entry then promotes to end.
+        File I/O is dispatched to a worker thread (DA-F criterion 3) to avoid event-loop stalls.
         """
         if not text.strip():
             return
@@ -128,35 +129,53 @@ class _HistoryMixin:
         self._history_idx = -1  # CMO4-8: reset before append so any interleaved reader sees consistent state
         self._history.append(text)
         payload = _serialize_history_entries(self._history)
-        tmp_path: str | None = None
-        try:
-            _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)  # CO-3: inside try so mkdir OSError triggers rollback
-            with tempfile.NamedTemporaryFile(
-                "w",
-                encoding="utf-8",
-                dir=_HISTORY_FILE.parent,
-                delete=False,
-            ) as fh:
-                tmp_path = fh.name
-                fh.write(payload)
-            os.replace(tmp_path, _HISTORY_FILE)
-            self._write_fail_warned = False  # type: ignore[attr-defined]
-        except OSError as exc:
-            _log.debug("history write failed: %s", exc, exc_info=True)
-            if tmp_path is not None:
-                try:
-                    os.unlink(tmp_path)
-                except OSError:  # il-ex-1-exempt: swallow
-                    pass
-            # COMP-AUDIT-M11: roll back the in-memory mutation so the stale entry
-            # doesn't accumulate across repeated failed saves.
+        # DA-F criterion 3: dispatch file write off the event loop; coalesced by exclusive=True.
+        # Capture rollback state before the closure so any I/O failure can undo in-memory mutation.
+        _removed_idx_cap = _removed_idx
+        _text_cap = text
+        _self = self
+
+        def _write_fn() -> None:
+            tmp_path: str | None = None
             try:
-                self._history.pop()
-                if _removed_idx is not None:
-                    self._history.insert(_removed_idx, text)
-            except (IndexError, ValueError):  # il-ex-1-exempt: swallow
-                pass
-            self._on_history_write_error(exc)
+                _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(
+                    "w",
+                    encoding="utf-8",
+                    dir=_HISTORY_FILE.parent,
+                    delete=False,
+                ) as fh:
+                    tmp_path = fh.name
+                    fh.write(payload)
+                os.replace(tmp_path, _HISTORY_FILE)
+                _self._write_fail_warned = False  # type: ignore[attr-defined]
+            except OSError as exc:
+                _log.debug("history write failed: %s", exc, exc_info=True)
+                if tmp_path is not None:
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:  # il-ex-1-exempt: best-effort tmp cleanup
+                        pass
+                # COMP-AUDIT-M11: roll back the in-memory mutation so the stale entry
+                # doesn't accumulate across repeated failed saves.
+                try:
+                    _self._history.pop()  # type: ignore[attr-defined]
+                    if _removed_idx_cap is not None:
+                        _self._history.insert(_removed_idx_cap, _text_cap)  # type: ignore[attr-defined]
+                except (IndexError, ValueError):  # il-ex-1-exempt: swallow
+                    pass
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                _scft(_self.app, _self._on_history_write_error, exc)  # type: ignore[attr-defined]
+
+        try:
+            self.app.run_worker(  # type: ignore[attr-defined]
+                _write_fn,
+                thread=True,
+                group="history-save",
+                exclusive=True,
+            )
+        except Exception:  # il-ex-1-exempt: app not attached in tests — fall back to synchronous write
+            _write_fn()
 
     def _on_history_write_error(self, exc: Exception) -> None:
         """Called when history file write fails. Shows a toast (once per session)."""
@@ -434,7 +453,8 @@ class _HistoryMixin:
         current = self.text  # type: ignore[attr-defined]
         row, col = self.cursor_location  # type: ignore[attr-defined]
 
-        if len(current) < 2:
+        from hermes_cli.tui.widgets._grapheme import grapheme_len
+        if grapheme_len(current) < 2:
             _apply_assist(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return

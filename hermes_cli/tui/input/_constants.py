@@ -13,6 +13,9 @@ _MAX_HISTORY = 5000
 # Slash-command value regex — matches entire input "/cmd" with word+hyphen chars.
 _SLASH_FULL_RE = re.compile(r"^/([\w-]*)$")
 
+# Bash-mode prefix regex — matches "!<word-char>" at start (avoids "!important" false positive).
+_BASH_PREFIX_RE = re.compile(r"!\w")
+
 
 # COMP-AUDIT-L1: ZWJ (U+200D) and ZWNJ (U+200C) are Cf (format) characters that
 # compose multi-codepoint emoji sequences (e.g. 👨‍💻). Stripping them breaks pasted

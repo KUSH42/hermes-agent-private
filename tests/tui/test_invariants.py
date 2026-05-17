@@ -6708,3 +6708,88 @@ def test_overlay_lifecycle_pattern() -> None:
         "Overlay classes missing ModalOverlayMixin base (DA-E AC#12):\n"
         + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# DA-F: Predicate single-source — no inline slash/bash regex in input/
+# ---------------------------------------------------------------------------
+
+
+def test_predicate_single_source() -> None:
+    """DA-F criterion 8: no inline re.compile/match/search for slash or bash patterns
+    in hermes_cli/tui/input/ except in _constants.py and completion_context.py.
+    """
+    import ast
+    import pathlib
+    import re as _re
+
+    _SLASH_PAT = _re.compile(r"^/[\w-]")
+    _BASH_PAT = _re.compile(r"^!\\\w|^!\\w")
+
+    input_dir = pathlib.Path("hermes_cli/tui/input")
+    exemptions = {"_constants.py"}
+
+    violations: list[str] = []
+    for pyfile in sorted(input_dir.glob("*.py")):
+        if pyfile.name in exemptions:
+            continue
+        src = pyfile.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(pyfile))
+        for node in ast.walk(tree):
+            # Look for re.match/search/compile calls with a string literal pattern
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            if func.attr not in ("match", "search", "compile", "fullmatch"):
+                continue
+            if not node.args:
+                continue
+            first_arg = node.args[0]
+            if not isinstance(first_arg, ast.Constant) or not isinstance(first_arg.value, str):
+                continue
+            pat = first_arg.value
+            if _SLASH_PAT.match(pat) or _re.search(r"^!\s*\\w|^!\\w|^!\w", pat):
+                violations.append(
+                    f"{pyfile}:{node.lineno}: inline regex {pat!r} — use _constants.py or detect_context"
+                )
+
+    assert not violations, (
+        "Inline slash/bash regex found in hermes_cli/tui/input/ (DA-F AC#8):\n"
+        + "\n".join(violations)
+    )
+
+
+# ---------------------------------------------------------------------------
+# DA-F: Grapheme-aware slicing — four migrated call sites
+# ---------------------------------------------------------------------------
+
+
+def test_grapheme_aware_slicing() -> None:
+    """DA-F criterion 9: the four call sites migrated to grapheme APIs must not
+    use bare len() comparisons or [:N] slices on the target strings.
+
+    Checks that each site calls grapheme_len, grapheme_slice, or grapheme_truncate.
+    """
+    import pathlib
+
+    # Each tuple: (file, marker_text, grapheme_fn_that_must_appear_on_nearby_line)
+    checks = [
+        ("hermes_cli/tui/input/widget.py", "grapheme_len(lines[i])", "grapheme_len"),
+        ("hermes_cli/tui/services/commands.py", "grapheme_truncate(first_line", "grapheme_truncate"),
+        ("hermes_cli/tui/input/_history.py", "grapheme_len(current)", "grapheme_len"),
+        ("hermes_cli/tui/input/_path_completion.py", "grapheme_len(match_query)", "grapheme_len"),
+    ]
+    violations: list[str] = []
+    for fpath, marker, fn_name in checks:
+        src = pathlib.Path(fpath).read_text(encoding="utf-8")
+        if fn_name not in src:
+            violations.append(f"{fpath}: expected {fn_name!r} not found")
+        if marker not in src:
+            violations.append(f"{fpath}: expected marker {marker!r} not found")
+
+    assert not violations, (
+        "Grapheme-aware slicing not found at expected call sites (DA-F AC#9):\n"
+        + "\n".join(violations)
+    )

@@ -139,17 +139,30 @@ class _PathCompletionMixin:
 
     # --- Path resolution ---
 
+    # DA-F criterion 7: per-search-invocation cache; invalidated by cursor move or fragment change.
+    _cached_wd: "Path | None" = None
+    _cached_wd_key: str = ""  # (cursor_position, fragment_prefix) key
+
     def _working_directory(self) -> Path:
+        """Return working directory, cached per search invocation (DA-F criterion 7)."""
+        trig = self._current_trigger
+        cursor = getattr(self, "cursor_position", 0)
+        fragment = getattr(trig, "fragment", "") if trig else ""
+        cache_key = f"{cursor}:{fragment}"
+        if self._cached_wd is not None and self._cached_wd_key == cache_key:
+            return self._cached_wd
         app = getattr(self, "app", None)
         getter = getattr(app, "get_working_directory", None)
         if callable(getter):
-            return getter()
-        # Spec 04 moved get_working_directory off HermesApp onto _svc_io.
-        svc_io = getattr(app, "_svc_io", None)
-        getter = getattr(svc_io, "get_working_directory", None)
-        if callable(getter):
-            return getter()
-        return Path.cwd()
+            result = getter()
+        else:
+            # Spec 04 moved get_working_directory off HermesApp onto _svc_io.
+            svc_io = getattr(app, "_svc_io", None)
+            getter = getattr(svc_io, "get_working_directory", None)
+            result = getter() if callable(getter) else Path.cwd()
+        self._cached_wd = result
+        self._cached_wd_key = cache_key
+        return result
 
     def _resolve_path_search_request(self, cwd: Path | None = None) -> _PathSearchRequest:
         trig = self._current_trigger
@@ -198,7 +211,8 @@ class _PathCompletionMixin:
         if leaf:
             query_parts.append(leaf)
         match_query = "/".join(part for part in query_parts if part)
-        insert_prefix = raw[:-len(match_query)] if match_query else raw
+        from hermes_cli.tui.widgets._grapheme import grapheme_len, grapheme_slice
+        insert_prefix = grapheme_slice(raw, 0, grapheme_len(raw) - grapheme_len(match_query)) if match_query else raw
         return _PathSearchRequest(raw, match_query, base, insert_prefix)
 
     def _fire_path_search(self, fragment: str, token: int, cwd: Path) -> None:
