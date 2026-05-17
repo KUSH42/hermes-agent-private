@@ -597,7 +597,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         try:
             msg = "⚡  YOLO mode enabled" if enable else "  YOLO mode disabled"
             self.app._flash_hint(msg, 2.0)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from _flash_hint is decorative — YOLO mode already persisted and applied before this call
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
 
@@ -626,7 +626,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         if tm is not None and hasattr(tm, "list_skins"):
             try:
                 names = list(tm.list_skins())
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: Exception from list_skins fallback to current skin name; skin list still displayed with one entry
                 names = []
         if not names:
             names = [self._current_skin or "hermes"]
@@ -732,7 +732,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
     def _preview_syntax_theme(self, theme: str) -> None:
         try:
             tm = getattr(self.app, "_theme_manager", None)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: AttributeError from getattr on app fallback to tm=None; preview skipped, syntax fixture still renders with last-known theme
             tm = None
         if tm is not None and hasattr(tm, "_css_vars"):
             try:
@@ -844,7 +844,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         try:
             from hermes_cli.models import normalize_provider
             provider_changed = normalize_provider(browsed) != normalize_provider(config_provider)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: ImportError from normalize_provider fallback to raw string equality; model selection still applied via cmd_args below
             provider_changed = browsed != config_provider
         cmd_args = f"{value} --provider {browsed} --global" if provider_changed else f"{value} --global"
         try:
@@ -859,7 +859,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         label = f"{browsed}:{value}" if provider_changed else value
         try:
             self.app._flash_hint(f"  Model → {label}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from _flash_hint is decorative — model selection already applied via inp.action_submit above
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
 
@@ -872,7 +872,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             _log.warning("Failed to persist verbose setting %r", value, exc_info=True)
         try:
             self.app._flash_hint(f"  Tool progress → {value}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from _flash_hint is decorative — verbose setting already persisted to config before this call
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
 
@@ -905,7 +905,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             pass
         try:
             self.app._flash_hint(f"  Skin → {name}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from _flash_hint is decorative — skin selection already persisted and applied before this call
             pass  # flash hint is best-effort UI decoration; action already applied
 
     def _confirm_syntax(self, value: str) -> None:
@@ -930,7 +930,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             pass  # syntax tab may not be visible; label update is best-effort display
         try:
             self.app._flash_hint(f"  Syntax → {value}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from _flash_hint is decorative — syntax theme already persisted and applied before this call
             pass  # flash hint is best-effort UI decoration; action already applied
 
     def _apply_reasoning_level(self, level: str) -> None:

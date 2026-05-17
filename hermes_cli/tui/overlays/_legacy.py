@@ -274,14 +274,14 @@ class SessionOverlay(ModalOverlayMixin, Widget):
                 color_tokens_warning = sc.warning
             if _is_hex(sc.muted):
                 color_tokens_muted = sc.muted
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from SkinColors.from_app falls back to default color_tokens_warning/muted literals already set above
             pass
         try:
             _cv = self.app.get_css_variables()
             raw_disabled = (_cv.get("text-disabled") or "").strip()
             if _is_hex(raw_disabled):
                 color_tokens_disabled = raw_disabled
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; Exception from get_css_variables falls back to default color_tokens_disabled literal already set above
             pass
 
         rows: list["_SessionRow"] = []

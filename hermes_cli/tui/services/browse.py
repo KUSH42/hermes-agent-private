@@ -251,7 +251,7 @@ class BrowseService(AppService):
                         if hdr_label is not None:
                             try:
                                 hdr_text = str(hdr_label.renderable)
-                            except (AttributeError, TypeError):  # il-ex-1-exempt: swallow
+                            except (AttributeError, TypeError):  # il-ex-1-exempt: swallow AttributeError/TypeError from str(hdr_label.renderable); hdr_text stays empty string, anchor label falls back to plain "Agent"
                                 # hdr_text string conversion failed; empty label is a safe display fallback
                                 pass
                         anchors.append(BrowseAnchor(
@@ -262,7 +262,7 @@ class BrowseService(AppService):
                         ))
                         if widget.collapse_state == _CS.COLLAPSED:
                             continue
-                except (ImportError, AttributeError):  # il-ex-1-exempt: swallow
+                except (ImportError, AttributeError):  # il-ex-1-exempt: swallow ImportError/AttributeError from SubAgentPanel import; widget absent from build or unmounted, anchor skipped safely
                     pass  # SubAgentPanel not available in this build or widget unmounted; skip anchor safely
                 try:
                     from hermes_cli.tui.widgets import InlineMediaWidget as _IMW
@@ -363,7 +363,7 @@ class BrowseService(AppService):
                     "--anchor-pip-media",
                     "--anchor-pip-subagent",
                 )
-            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
+            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from remove_class on widget unmounted mid-pip-clear; skip safely, next apply_browse_pips re-applies
                 # Widget unmounted between is_mounted check and mutation; skip safely
                 pass
         for r in app._browse_badge_widgets:
@@ -372,7 +372,7 @@ class BrowseService(AppService):
                 continue  # DA-I M2: widget already GC'd; skip safely
             try:
                 w._browse_badge = ""
-            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
+            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from _browse_badge write on unmounted widget; skip safely, badge list cleared on next line
                 # Widget unmounted between is_mounted check and mutation; skip safely
                 pass
         app._browse_badge_widgets = []
@@ -394,7 +394,7 @@ class BrowseService(AppService):
             try:
                 if not w.is_mounted:
                     continue
-            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
+            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from is_mounted probe on pip anchor; skip safely, anchor excluded from this render pass
                 # Widget unmounted between is_mounted check and mutation; skip safely
                 continue
             in_reasoning = _is_in_reasoning(w)
@@ -417,7 +417,7 @@ class BrowseService(AppService):
                 continue
             try:
                 w.add_class("--has-pip", pip_cls)
-            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
+            except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from add_class on pip widget unmounted mid-apply; skip safely, pip absent this frame
                 # Widget unmounted between is_mounted check and mutation; skip safely
                 continue
             if anchor.anchor_type == BrowseAnchorType.CODE_BLOCK and len(app._browse_badge_widgets) < 200:
@@ -427,7 +427,7 @@ class BrowseService(AppService):
                 try:
                     w._browse_badge = badge
                     app._browse_badge_widgets.append(weakref.ref(w))  # DA-I M2
-                except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
+                except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from _browse_badge write on unmounted code-block widget; badge skipped, pip already applied
                     # Widget unmounted between is_mounted check and mutation; skip safely
                     pass
             elif pip_cls == "--anchor-pip-diff" and len(app._browse_badge_widgets) < 200:
@@ -435,7 +435,7 @@ class BrowseService(AppService):
                     w._browse_badge = "± diff"  # il-glyph-exempt: pre-DSR literal
                     app._browse_badge_widgets.append(weakref.ref(w))  # DA-I M2
                     w.refresh()
-                except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow
+                except (AttributeError, NoMatches):  # il-ex-1-exempt: swallow AttributeError/NoMatches from diff badge write on unmounted widget; badge skipped, pip class already applied
                     # Widget unmounted between is_mounted check and mutation; skip safely
                     pass
 
@@ -505,6 +505,6 @@ class BrowseService(AppService):
         try:
             idx = navigable.index(focused)
             next_idx = (idx + direction) % len(navigable)
-        except ValueError:  # il-ex-1-exempt: swallow
+        except ValueError:  # il-ex-1-exempt: swallow ValueError from navigable.index when focused widget not in list; falls back to first or last panel index
             next_idx = 0 if direction > 0 else len(navigable) - 1
         navigable[next_idx].focus()

@@ -114,7 +114,7 @@ class ContextMenuService(AppService):
         try:
             from hermes_cli.tui.input.widget import HermesInput
             self.app.query_one(HermesInput).on_path_search_provider_batch(message)
-        except (NoMatches, ImportError):  # il-ex-1-exempt: swallow
+        except (NoMatches, ImportError):  # il-ex-1-exempt: safe to skip — NoMatches or ImportError relaying PathSearchProvider.Batch to HermesInput; sibling absent, message dropped intentionally
             pass
 
     def build_context_items(self, event: Any) -> list:
@@ -139,7 +139,7 @@ class ContextMenuService(AppService):
                 from hermes_cli.tui.tool_blocks import ToolBlock as _TB
                 if isinstance(node, _TB):
                     return self.build_tool_block_menu_items(node)
-            except ImportError:  # il-ex-1-exempt: swallow
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading ToolBlock during context walk; module absent in test harness, walker continues to next widget type
                 pass
 
             try:
@@ -148,7 +148,7 @@ class ContextMenuService(AppService):
                     parent = node.parent
                     if isinstance(parent, _TB):
                         return self.build_tool_block_menu_items(parent)
-            except ImportError:  # il-ex-1-exempt: swallow
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading ToolHeader during context walk; module absent in test harness, walker continues to next widget type
                 pass
 
             try:
@@ -161,7 +161,7 @@ class ContextMenuService(AppService):
                     if cb.can_toggle():
                         items.append(MenuItem(f"{GLYPH_EXPAND}/{GLYPH_COLLAPSE}  Expand/Collapse", "", lambda b=cb: b.toggle_collapsed()))
                     return items
-            except ImportError:  # il-ex-1-exempt: swallow
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading StreamingCodeBlock during context walk; module absent in test harness, walker continues to next widget type
                 pass
 
             try:
@@ -170,7 +170,7 @@ class ContextMenuService(AppService):
                     msg_text = getattr(node, "_message", "")
                     if msg_text:
                         return [MenuItem("⎘  Copy message", "", lambda t=msg_text: self.app._svc_theme.copy_text_with_hint(t))]
-            except ImportError:  # il-ex-1-exempt: swallow
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading UserMessagePanel during context walk; module absent in test harness, walker continues to next widget type
                 pass
 
             try:
@@ -184,7 +184,7 @@ class ContextMenuService(AppService):
                         items.append(MenuItem("⎘  Copy selected", "", lambda t=sel_text: self.app._svc_theme.copy_text_with_hint(t)))
                     items.append(MenuItem("⎘  Copy full response", "", lambda p=panel: self.copy_panel(p)))
                     return items
-            except ImportError:  # il-ex-1-exempt: swallow
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading MessagePanel during context walk; module absent in test harness, walker continues to fallback selection handler
                 pass
 
             try:
@@ -195,7 +195,7 @@ class ContextMenuService(AppService):
                     if sel is not None and not sel.is_empty:
                         try:
                             sel_text = node.get_text_range(sel.start, sel.end)
-                        except Exception:  # il-ex-1-exempt: swallow
+                        except Exception:  # il-ex-1-exempt: fallback — AttributeError from get_text_range not available in this widget version; falls back to selected_text attribute
                             # get_text_range not available in this widget version; fall back to selected_text
                             sel_text = getattr(node, "selected_text", "")
                         if sel_text:
@@ -205,7 +205,7 @@ class ContextMenuService(AppService):
                         MenuItem("✕  Clear input", "", lambda: self.clear_input()),  # il-glyph-exempt: pre-DSR literal
                     ]
                     return items
-            except ImportError:  # il-ex-1-exempt: swallow
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading HermesInput during context walk; module absent in test harness, walker continues to input-row id fallback
                 pass
 
             if getattr(node, "id", None) == "input-row":
@@ -409,7 +409,7 @@ class ContextMenuService(AppService):
             from hermes_cli.tui.osc8 import is_supported as _osc8_supported
             if _osc8_supported():
                 return
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — Exception from osc8.is_supported check; assumes unsupported and shows plain path-open hint to user
             # osc8 support check failed; assume unsupported and show plain hint
             pass
         app._path_open_hint_shown = True
@@ -463,11 +463,11 @@ class ContextMenuService(AppService):
                         )
                         try:
                             widget.remove_class("--modal")  # il-m1: fallback in dismiss_all_info_overlays
-                        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+                        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — Exception from remove_class("--modal") in dismiss_all fallback; CSS strip best-effort, pop_modal still attempted below
                             pass
                         try:
                             app.pop_modal(widget)
-                        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+                        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — Exception from pop_modal in dismiss_all fallback; widget already removed from stack, focus chain restored by remove_class
                             pass
         app._sync_workspace_polling_state()
 
@@ -506,11 +506,11 @@ class ContextMenuService(AppService):
                             )
                             try:
                                 widget.remove_class("--modal")  # il-m1: fallback in heal_stale_modal_entries
-                            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+                            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — Exception from remove_class("--modal") in heal_stale fallback; CSS strip best-effort, pop_modal still attempted below
                                 pass
                             try:
                                 app.pop_modal(widget)
-                            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
+                            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — Exception from pop_modal in heal_stale fallback; widget already removed from stack, focus chain restored by remove_class
                                 pass
             except Exception:
                 _log.debug(

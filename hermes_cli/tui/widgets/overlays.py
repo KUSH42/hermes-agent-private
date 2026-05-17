@@ -436,7 +436,7 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         """Choose wide/narrow layout based on terminal width (P1-D)."""
         try:
             w = self.app.size.width
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: AttributeError/RuntimeError when app detached pre-mount — fallback width 80 used, layout still renders correctly
             w = 80
         sections = _KM_SECTIONS_WIDE if w >= 80 else _KM_SECTIONS_NARROW
         content = _km_render_sections(sections, width=w)
@@ -575,7 +575,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             cfg = self.app.cli._cfg or {}
             max_r = cfg.get("display", {}).get("history_search_max_results", 50)
             self._max_results = int(max_r)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: fallback to _max_results=50 already set in __init__; AttributeError/TypeError reading app.cli._cfg is expected pre-auth, no regression
             pass  # config parse failed; use default max_results limit
         self._build_index()
         self._selected_idx = 0
@@ -806,7 +806,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         try:
             inp = self.query_one("#history-search-input", Input)
             inp.value = query
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: NoMatches/AttributeError when search query widget absent pre-mount — previous query not restored, filter not applied this tick
             # search query widget absent; filter not applied
             pass
 
@@ -824,11 +824,11 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         try:
             mode_bar = self.query_one(_ModeBar)
             mode_bar.set_mode(self._mode)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: NoMatches when mode bar widget absent — visual indicator skipped, mode toggle still applied to _mode field
             pass  # mode bar widget absent; visual indicator not updated
         try:
             query = self.query_one("#history-search-input", Input).value
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: NoMatches when search input absent pre-mount — query defaults to empty string, results re-rendered with no filter
             # search input absent; query defaults to empty string
             query = ""
         if self._mode == "all" and hasattr(self, "_search_cross_session"):
@@ -847,7 +847,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             hint_bar = self.app.query_one(HintBar)
             title = result.session_title or result.session_id
             hint_bar.hint = f"Switch to session: {title}"
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: NoMatches/AttributeError when HintBar absent during cross-session jump — hint update skipped, navigation still proceeds normally
             # widget absent during reset; skip gracefully
             pass
 

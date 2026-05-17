@@ -71,7 +71,7 @@ class SessionIndex:
             return {"active_session_id": "", "sessions": []}
         try:
             return json.loads(self._path.read_text())
-        except (json.JSONDecodeError, OSError):  # il-ex-1-exempt: swallow
+        except (json.JSONDecodeError, OSError):  # il-ex-1-exempt: fallback to empty dict — JSONDecodeError/OSError on opportunistic read; corrupt or missing file, caller gets safe default
             return {"active_session_id": "", "sessions": []}
 
     def write(self, data: dict) -> None:
@@ -162,7 +162,7 @@ class SessionIndex:
                 except Exception:
                     try:
                         os.unlink(tmp_path)
-                    except OSError:  # il-ex-1-exempt: best-effort cleanup on failed write; non-fatal
+                    except OSError:  # il-ex-1-exempt: best-effort cleanup of tmp file on failed write; OSError on unlink is non-fatal, original exception re-raised above
                         pass
                     raise
             finally:
@@ -231,7 +231,7 @@ class SessionIndex:
         for s in data.get("sessions", []):
             try:
                 result.append(SessionRecord.from_dict(s))
-            except (KeyError, TypeError):  # il-ex-1-exempt: swallow
+            except (KeyError, TypeError):  # il-ex-1-exempt: KeyError/TypeError on malformed session dict — corrupt entry skipped, remaining records still returned
                 continue
         return result
 
@@ -281,16 +281,16 @@ class SessionManager:
             while time.monotonic() < deadline:
                 try:
                     os.kill(record.pid, 0)
-                except ProcessLookupError:  # il-ex-1-exempt: swallow
+                except ProcessLookupError:  # il-ex-1-exempt: expected ProcessLookupError on kill(pid,0) probe; process already exited, poll loop breaks, idempotent teardown
                     break
                 time.sleep(sleep_t)
                 sleep_t = min(sleep_t * 2, 0.1)
             else:
                 try:
                     os.kill(record.pid, signal.SIGKILL)
-                except ProcessLookupError:  # il-ex-1-exempt: swallow
+                except ProcessLookupError:  # il-ex-1-exempt: expected ProcessLookupError on SIGKILL escalation; process exited between SIGTERM and deadline, idempotent
                     pass
-        except ProcessLookupError:  # il-ex-1-exempt: swallow
+        except ProcessLookupError:  # il-ex-1-exempt: expected ProcessLookupError on initial SIGTERM; process already dead, kill skipped, idempotent teardown path
             pass
 
     def write_state(self, session_dir: Path, record: SessionRecord) -> None:
@@ -303,7 +303,7 @@ class SessionManager:
         try:
             layout_path.parent.mkdir(parents=True, exist_ok=True)
             layout_path.write_text(json.dumps(layout, indent=2))
-        except OSError:  # il-ex-1-exempt: swallow
+        except OSError:  # il-ex-1-exempt: OSError on layout blob write — read-only FS or session dir missing; layout not persisted, falls back to default on next start
             pass
 
     def load_layout_blob(self, session_id: str) -> dict:
@@ -313,7 +313,7 @@ class SessionManager:
             return {}
         try:
             return json.loads(layout_path.read_text())
-        except (json.JSONDecodeError, OSError):  # il-ex-1-exempt: swallow
+        except (json.JSONDecodeError, OSError):  # il-ex-1-exempt: JSONDecodeError/OSError on layout blob read — corrupt file; caller receives empty dict, default layout used
             return {}
 
     def read_state(self, session_id: str) -> Optional[SessionRecord]:
@@ -322,7 +322,7 @@ class SessionManager:
             return None
         try:
             return SessionRecord.from_dict(json.loads(state_path.read_text()))
-        except (json.JSONDecodeError, KeyError, OSError):  # il-ex-1-exempt: swallow
+        except (json.JSONDecodeError, KeyError, OSError):  # il-ex-1-exempt: JSONDecodeError/KeyError/OSError on state.json parse — corrupt or incomplete write; caller receives None, session treated as orphan
             return None
 
     def poll_state_until_pid(self, session_id: str, timeout: float = 3.0) -> Optional[SessionRecord]:
@@ -386,7 +386,7 @@ class _NotifyListener:
         self._stop_event.clear()
         try:
             Path(self._socket_path).unlink(missing_ok=True)
-        except OSError:  # il-ex-1-exempt: swallow
+        except OSError:  # il-ex-1-exempt: safe to skip OSError on pre-bind unlink; stale socket absent, fresh bind proceeds after this block
             pass
         self._thread = threading.Thread(target=self._run, daemon=True, name="notify-listener")
         self._thread.start()
@@ -397,7 +397,7 @@ class _NotifyListener:
             if self._sock:
                 try:
                     self._sock.close()
-                except OSError:  # il-ex-1-exempt: swallow
+                except OSError:  # il-ex-1-exempt: safe to skip OSError on sock.close() in stop(); descriptor already closed, teardown continues idempotent
                     pass
         # SVC5-6: join _run thread before shutting down executor so in-flight
         # _handle callbacks are not interrupted mid-execution.
@@ -430,9 +430,9 @@ class _NotifyListener:
             while not self._stop_event.is_set():
                 try:
                     conn, _ = srv.accept()
-                except socket.timeout:  # il-ex-1-exempt: swallow
+                except socket.timeout:  # il-ex-1-exempt: expected socket.timeout on accept(); 1 s poll interval, loop continues until stop_event is set
                     continue
-                except OSError:  # il-ex-1-exempt: swallow
+                except OSError:  # il-ex-1-exempt: expected OSError on accept() after stop() closes socket; accept loop exits cleanly, idempotent
                     break
                 self._executor.submit(self._handle, conn)
         finally:
@@ -440,7 +440,7 @@ class _NotifyListener:
                 self._sock = None
             try:
                 Path(self._socket_path).unlink(missing_ok=True)
-            except OSError:  # il-ex-1-exempt: best-effort cleanup; missing file is expected
+            except OSError:  # il-ex-1-exempt: best-effort cleanup of socket file in finally; missing file is expected after successful stop(), idempotent
                 pass
 
     def _handle(self, conn: socket.socket) -> None:
@@ -457,7 +457,7 @@ class _NotifyListener:
                     continue
                 try:
                     self._on_event(json.loads(line))
-                except json.JSONDecodeError:  # il-ex-1-exempt: swallow
+                except json.JSONDecodeError:  # il-ex-1-exempt: JSONDecodeError on newline-delimited event parse — malformed line skipped; remaining lines still processed
                     pass
                 except RuntimeError:  # il-ex-1-swallow: expected shutdown race, logged
                     # Expected during shutdown (call_from_thread with no active loop).
@@ -469,12 +469,12 @@ class _NotifyListener:
                         "_NotifyListener._handle: on_event dispatch raised",
                         exc_info=True,
                     )
-        except OSError:  # il-ex-1-exempt: swallow
+        except OSError:  # il-ex-1-exempt: expected OSError on conn.recv(); client disconnected mid-read, connection handler exits safely, remaining listeners unaffected
             pass
         finally:
             try:
                 conn.close()
-            except OSError:  # il-ex-1-exempt: swallow
+            except OSError:  # il-ex-1-exempt: safe to skip OSError on conn.close(); descriptor already closed, finaliser completes idempotent
                 pass
 
 
@@ -487,5 +487,5 @@ def send_notification(socket_path: str, event: dict) -> bool:
         sock.sendall((json.dumps(event) + "\n").encode())
         sock.close()
         return True
-    except OSError:  # il-ex-1-exempt: swallow
+    except OSError:  # il-ex-1-exempt: expected OSError on socket connect/send; listener not running or socket gone, caller receives False, notify silently skipped
         return False

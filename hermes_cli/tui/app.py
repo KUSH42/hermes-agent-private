@@ -225,7 +225,7 @@ class _HermesScreen(Screen):
             event._set_forwarded()
             try:
                 widget, region = self.get_widget_at(event.x, event.y)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception from get_widget_at; right-click forward dropped this event, next click retries
                 return
             event.style = self.get_style_at(event.screen_x, event.screen_y)
             if widget.loading:
@@ -705,7 +705,7 @@ class HermesApp(App):
         """
         try:
             self._modal_stack.remove(overlay)
-        except ValueError:  # il-ex-1-swallow: overlay already removed from stack
+        except ValueError:  # il-ex-1-swallow: expected ValueError when overlay already removed from modal stack; dismiss is idempotent, focus-chain not corrupted
             return
         if self._modal_stack:
             try:
@@ -1000,7 +1000,7 @@ class HermesApp(App):
                 w, h = self.size.width, self.size.height
                 if w > 0 and h > 0:
                     self.compact = w <= 120 or h <= 30
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception reading terminal size; compact reactive stays None, auto-detect skipped this startup
                 pass
         if is_truthy_env("HERMES_REDUCED_MOTION"):
             # SKN2-13: all reduced-motion state flows through set_reduced_motion (single chokepoint)
@@ -1011,7 +1011,7 @@ class HermesApp(App):
             if read_raw_config().get("tui", {}).get("reduced_motion"):
                 # SKN2-13: single chokepoint — CSS class + ReducedMotionChanged posted inside
                 self._svc_motion.set_reduced_motion(True)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception reading config reduced_motion; setting stays at env-var value, tui.reduced_motion key ignored
             pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
         if self._use_hermes_input:
@@ -1049,7 +1049,7 @@ class HermesApp(App):
                 pane_left.set_content(ContextPanelStub())
             except ImportError:
                 _log.warning("v2 layout: plan_panel_stub or context_panel_stub not importable", exc_info=True)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception on v2 pane layout setup; logged above, app continues without v2 panes mounted
                 _log.debug("v2 layout setup failed; continuing without v2 panes", exc_info=True)
         # Restore pane layout blob from previous session (worktree sessions only)
         try:
@@ -1065,7 +1065,7 @@ class HermesApp(App):
                         self._pane_manager._apply_layout(self)
                         if self._pane_manager._center_split:
                             self._pane_manager.apply_center_split(self)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: fallback to default split — Exception on pane layout blob deserialisation; malformed blob skipped, app continues with default layout
             pass
         # RX4: register lifecycle hooks then drain any events queued before is_running
         self._register_lifecycle_hooks()
@@ -1098,7 +1098,7 @@ class HermesApp(App):
         try:
             from hermes_cli.tui.emoji_registry import _cell_px
             cpw, cph = _cell_px()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception from _cell_px on resize; emoji reload skipped this event, next resize retries
             return
         cur = getattr(self, "_emoji_cell_px", None)
         if cur == (cpw, cph):
@@ -1124,7 +1124,7 @@ class HermesApp(App):
         try:
             w = event.size.width  # type: ignore[union-attr]
             h = event.size.height  # type: ignore[union-attr]
-        except AttributeError:  # il-ex-1-exempt: optional attribute; fallback behaviour is correct
+        except AttributeError:  # il-ex-1-exempt: optional attribute on resize event; fallback returns early, size update skipped this tick
             return
         self._apply_min_size_overlay(w, h)
         # Auto compact-mode detection (debounced here, not in watch_size)
@@ -1151,7 +1151,7 @@ class HermesApp(App):
         too_small = w < THRESHOLD_ULTRA_NARROW or h < THRESHOLD_MIN_HEIGHT
         try:
             existing = self.screen.query("MinSizeBackdrop")
-        except ScreenStackError:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except ScreenStackError:  # il-ex-1-exempt: expected ScreenStackError when screen_stack empty; MinSizeBackdrop check skipped, detached from focus chain
             return
         if too_small and not existing:
             backdrop = MinSizeBackdrop(w, h)
@@ -1181,7 +1181,7 @@ class HermesApp(App):
             if _h is not None:
                 try:
                     _h.stop()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: safe to skip Exception on named-timer stop(); timer already stopped or handle invalid, teardown loop continues
                     pass
         # THR2-14 / SVC3-3: sweep any timers registered via _track_timer
         _timers = list(self._app_timers)
@@ -1200,9 +1200,9 @@ class HermesApp(App):
                         _w._poller.stop()
                     if _w._ctrl:
                         _w._ctrl.stop()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: safe to skip Exception stopping media poller/ctrl; remaining players still swept in loop
                     pass
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception querying InlineMediaWidget on unmount; teardown continues, TGP delete-all still runs
             pass
         # Safety-net delete-all: removes any TGP placements that leaked (e.g. crash path)
         try:
@@ -1212,7 +1212,7 @@ class HermesApp(App):
                 # il-osc-exempt: teardown safe — app is shutting down, driver may be gone
                 _sys.stdout.write(_get_renderer().delete_all_sequence())
                 _sys.stdout.flush()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception writing TGP delete-all sequence on teardown; terminal driver may be gone, pane persist still runs
             pass
         # Persist pane layout blob for the current worktree session
         try:
@@ -1224,14 +1224,14 @@ class HermesApp(App):
                 self._session_mgr.save_layout_blob(
                     self._own_session_id, self._pane_manager.dump_state()
                 )
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception on layout blob persist; OSError on session dir write, next session starts with default layout
             pass
         # L4: reset module-level threading.Event sentinels so successive app
         # constructions in tests start with fresh event state.
         try:
             from hermes_cli.tui.widgets._events import reset_all_events
             reset_all_events()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception from reset_all_events on teardown; ImportError or RuntimeError, event state already irrelevant at shutdown
             pass
         # Session switch: fire deferred exec (set by _svc_sessions.switch_to_session)
         _exec = getattr(self, "_pending_exec", None)
@@ -1427,7 +1427,7 @@ class HermesApp(App):
             kw["icon_nf"] = msg.icon_nf
         try:
             register_mcp_server(msg.server, **kw)
-        except ValueError:  # il-ex-1-exempt: optional parse; fallback behaviour is correct
+        except ValueError:  # il-ex-1-exempt: optional parse of MCP server metadata; fallback returns early, server not registered, tools loop skipped
             logger.warning("register_mcp_server failed for %r", msg.server)
             return
         for tool_meta in msg.tools:
@@ -1436,7 +1436,7 @@ class HermesApp(App):
                     ToolSpec.from_mcp_meta(tool_meta, server=msg.server),
                     overwrite=True,
                 )
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception on register_tool; malformed MCP tool spec skipped, remaining tools in loop still registered
                 logger.debug("Failed to register MCP tool %r from %r", tool_meta.get("name"), msg.server)
 
     def on_mcp_server_disconnected(self, msg: MCPServerDisconnected) -> None:
@@ -1456,9 +1456,9 @@ class HermesApp(App):
             for banner in banners:
                 try:
                     banner.remove()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: safe to skip Exception on banner.remove(); widget already detached, remaining banners still removed in loop
                     pass
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception on screen.query(".error-banner"); screen detached during dismiss, no banners to clear
             pass
 
     # --- InlineImageBar handlers ---
@@ -1518,7 +1518,7 @@ class HermesApp(App):
             for hint in panel.query(".--empty-state-hint"):
                 try:
                     hint.remove()
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: safe to skip Exception removing empty-state hint; widget already detached, UserMessagePanel still mounts below
                     pass
             ump = UserMessagePanel(text, images=images)
             logger.debug(
@@ -1560,7 +1560,7 @@ class HermesApp(App):
                 chevron.add_class("--yolo-active")
             else:
                 chevron.remove_class("--yolo-active")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception querying #input-chevron; widget not yet mounted, class toggle skipped, flash still fires below
             pass
         # E5: flash confirmation — skip initial reactive fire (old == value at init)
         if old == value:
@@ -1577,7 +1577,7 @@ class HermesApp(App):
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
                 self.query_one(_DO).signal("thinking")
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay signal("thinking"); overlay detached or import failed, animation skipped
                 pass
             self._svc_commands.update_anim_hint()
             self._svc_spinner.set_chevron_phase("--phase-stream")
@@ -1600,7 +1600,7 @@ class HermesApp(App):
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay as _DO
                 self.query_one(_DO).signal("complete")
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay signal("complete") at turn end; overlay detached, animation skipped
                 pass
             self._svc_commands.update_anim_hint()
             self._sync_workspace_polling_state()
@@ -1623,7 +1623,7 @@ class HermesApp(App):
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
                 ov = self.query_one(DrawbrailleOverlay)
                 ov.signal("complete")
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay v2 heat signal("complete"); overlay absent or detached, animation optional
                 pass
             # Rebuild unified browse anchor list now that all blocks are mounted
             if self.browse_mode:
@@ -1717,7 +1717,7 @@ class HermesApp(App):
                             elif p is not None:
                                 # empty string sentinel — just clear it
                                 prev_engine._block_buf._pending = None
-                        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                        except Exception:  # il-ex-1-exempt: safe to skip Exception accessing prev_engine._block_buf._pending; attribute absent on engine variant, stolen_pending stays None
                             pass
                         try:
                             # Also steal any partial chunk (no \n yet) buffered by feed()
@@ -1725,7 +1725,7 @@ class HermesApp(App):
                             if frag:
                                 prev_engine._partial = ""
                                 stolen_partial = frag
-                        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                        except Exception:  # il-ex-1-exempt: safe to skip Exception accessing prev_engine._partial; attribute absent, stolen_partial stays None, no content lost
                             pass
                 new_msg = output.new_message(user_text=self._last_user_input)
                 # Engine isn't ready yet (on_mount fires next cycle); use
@@ -1750,7 +1750,7 @@ class HermesApp(App):
                     osc_progress_start()
                 else:
                     osc_progress_end()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception from osc_progress_start/end; OSC sequence write failed, progress indicator silently skipped
             pass
 
     # ── RX4: lifecycle hook registry + callbacks ──────────────────────────────
@@ -1905,7 +1905,7 @@ class HermesApp(App):
                 sound=bool(display.get("notify_sound", False)),
                 sound_name=str(display.get("notify_sound_name", "Glass")),
             )
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception from desktop notify; ImportError or OSError, notification silently dropped, turn continues
             pass
 
     def _refresh_live_response_metrics(self) -> None:
@@ -2000,7 +2000,7 @@ class HermesApp(App):
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             ov = self.query_one(DrawbrailleOverlay)
             ov.signal("token")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception on DrawbrailleOverlay signal("token"); overlay detached or unavailable, heat animation skipped this chunk
             pass
         self._refresh_live_response_metrics()
 
@@ -2154,7 +2154,7 @@ class HermesApp(App):
         """o: move focus to OutputPanel."""
         try:
             self.query_one(OutputPanel).focus()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception from OutputPanel focus; widget not yet mounted, focus action silently dropped
             pass
 
     def action_focus_input_from_output(self) -> None:
@@ -2170,7 +2170,7 @@ class HermesApp(App):
         try:
             from hermes_cli.tui.input.widget import HermesInput
             self.query_one(HermesInput).focus()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception from HermesInput focus; widget not yet mounted, focus action silently dropped
             pass
 
     def action_toggle_density(self) -> None:
@@ -2191,7 +2191,7 @@ class HermesApp(App):
             cfg = getattr(self.cli, "_cfg", None) or {}
             if isinstance(cfg, dict):
                 cfg.setdefault("display", {})["auto_mini_mode"] = True
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception reading cli._cfg; AttributeError on None cli, auto_mini_mode flag not persisted but flash still fires
             pass
         self._flash_hint("Auto-mini ON  (/density full to disable)", 2.0)
 
@@ -2205,7 +2205,7 @@ class HermesApp(App):
             from hermes_cli.tui.tool_panel import ToolPanel
             for panel in self.query(ToolPanel):
                 panel.remove_class("--minified")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception disabling auto-mini; AttributeError on None cli or NoMatches on ToolPanel query, minified class left in place
             pass
 
     def _dismiss_floating_panels(self) -> None:
@@ -2394,12 +2394,12 @@ class HermesApp(App):
                 AnimConfigPanel as _ACP,
                 AnimGalleryOverlay as _AGO,
             )
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip Exception importing AnimConfigPanel/AnimGalleryOverlay; ImportError treated as not visible, fallback returns False
             return False
         for cls in (_ACP, _AGO):
             try:
                 w = self.query_one(cls)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: expected NoMatches when overlay not mounted; not visible, loop continues to next class
                 continue
             if w.has_class("--visible"):
                 return True

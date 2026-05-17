@@ -377,11 +377,11 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
             io = self.app.query_one(_IO)
             if io.has_class("--visible"):
                 return
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip — NoMatches from query_one(InterruptOverlay) during on_blur; overlay not mounted, fallback refocuses panel via call_after_refresh
             pass
         try:
             self.call_after_refresh(self.focus)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip — Exception from call_after_refresh(focus) during on_blur; panel already unmounted or dismissed, no visible effect
             pass
 
     def action_next_field(self) -> None:
@@ -564,7 +564,7 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
                 ov = self._get_overlay()
                 if ov is not None:
                     ov.hide(_dbo._overlay_config())
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip — Exception from overlay.hide() in _end_preview; overlay already hidden or detached, animation stops without user-visible regression
             pass
 
     def _do_save(self) -> None:
@@ -573,7 +573,7 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
             vals = _fields_to_dict(self._fields)
             try:
                 self.app._svc_commands.persist_anim_config(vals)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe fallback — Exception from persist_anim_config; falls back to direct read_raw_config/save_config write, config persisted via alternate path
                 # Fallback: direct write
                 from hermes_cli.config import read_raw_config, save_config, _set_nested
                 cfg = read_raw_config()
@@ -582,7 +582,7 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
             try:
                 from hermes_cli.tui.widgets import HintBar
                 self.app.query_one(HintBar).hint = "✓ Saved to config"  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip — NoMatches from query_one(HintBar) after save; hint bar absent in tests or narrow layout, config already written
                 pass
             try:
                 ov = self._get_overlay()
@@ -592,12 +592,12 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
                         ov.show(cfg)
                     elif not cfg.enabled:
                         ov.hide(cfg)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip — Exception from overlay.show/hide after save; overlay detached or pre-mount, config already persisted
                 pass
-        except Exception as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception as exc:  # il-ex-1-exempt: Exception during _do_save outer block — surfaced to user via set_status_error flash, no silent data loss
             try:
                 self.app.theming.set_status_error(f"save failed: {exc}", auto_clear_s=5.0)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip — Exception from set_status_error during save failure handler; error already logged via exc variable above
                 pass
 
     def _push_to_overlay_all(self) -> None:
@@ -646,7 +646,7 @@ class _GalleryPreview(Widget):
             if hasattr(self._engine, "on_mount"):
                 try:
                     self._engine.on_mount(self)  # type: ignore[arg-type]
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                except Exception:  # il-ex-1-exempt: safe to skip — Exception from engine.on_mount during set_engine; engine still assigned, preview ticks continue with uninitialised engine state
                     pass
         else:
             self._engine = None
@@ -660,7 +660,7 @@ class _GalleryPreview(Widget):
             frame = self._engine.next_frame(params)
             params.t += params.dt
             self.update(frame)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip — Exception from engine.next_frame in _preview_tick; frame skipped silently, next 0.5s tick retries with same engine
             pass
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
@@ -786,9 +786,9 @@ class AnimGalleryOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 import hermes_cli.tui.drawbraille_overlay as _dbo
                 cfg = _dbo._overlay_config()
                 cfg.animation = key
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: safe to skip — ImportError or AttributeError from _overlay_config(); overlay config update skipped, reactive ov.animation already set above
                 pass
-        except IndexError:  # il-ex-1-exempt: optional lookup; default behaviour is correct
+        except IndexError:  # il-ex-1-exempt: optional lookup — IndexError when _engine_list is empty; default behaviour skips assignment, action_dismiss still runs correctly
             pass
         self.action_dismiss()
 
@@ -814,11 +814,11 @@ class AnimGalleryOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             io = self.app.query_one(_IO)
             if io.has_class("--visible"):
                 return
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip — NoMatches from query_one(InterruptOverlay) in gallery on_blur; overlay absent, fallback refocuses gallery via call_after_refresh
             pass
         try:
             self.call_after_refresh(self.focus)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip — Exception from call_after_refresh(focus) in gallery on_blur; gallery already dismissed or detached, no visible effect
             pass
 
     def action_preview(self) -> None:

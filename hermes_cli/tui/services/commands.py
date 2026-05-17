@@ -55,7 +55,7 @@ class CommandsService(AppService):
         for _t in self._revert_timers:
             try:
                 _t.stop()
-            except Exception:  # il-ex-1-exempt: best-effort timer cancel, intentional_fire_and_forget
+            except Exception:  # il-ex-1-exempt: best-effort Exception from timer stop; timer already expired or cancelled, teardown continues safely
                 pass
         self._revert_timers = []
 
@@ -237,7 +237,7 @@ class CommandsService(AppService):
             try:
                 from hermes_cli.commands import resolve_command as _resolve_command
                 in_registry = _resolve_command(cmd_name) is not None
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow Exception from resolve_command import; in_registry falls back to False, user sees "Unknown command" flash hint
                 in_registry = False
             if not in_registry:
                 app._flash_hint("Unknown command — try /help for all commands", 2.0, level=_WARN)
@@ -379,7 +379,7 @@ class CommandsService(AppService):
             existing = cfg.setdefault("display", {}).setdefault("drawbraille_overlay", {})
             existing.update(cfg_dict)
             save_config(cfg)
-        except Exception as exc:  # il-ex-1-exempt: swallow
+        except Exception as exc:  # il-ex-1-exempt: swallow Exception from config file I/O; warning logged, animation continues with previous persisted settings
             import logging as _logging
             _logging.getLogger(__name__).warning("Failed to persist anim config: %s", exc)
 
@@ -543,7 +543,7 @@ class CommandsService(AppService):
                     # CORE-32: remove completed handle so list doesn't grow unbounded
                     try:
                         self._revert_timers.remove(_sdf_handle[0])
-                    except ValueError:  # il-ex-1-exempt: item absent — idempotent removal, safe to skip
+                    except ValueError:  # il-ex-1-exempt: ValueError — timer handle absent from list; idempotent removal, safe to skip without any action
                         pass
                     ov.animation = _overlay_config().animation
                     app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
@@ -603,7 +603,7 @@ class CommandsService(AppService):
         if sub == "speed":
             try:
                 fps = max(5, min(60, int(args[1])))
-            except (IndexError, ValueError):  # il-ex-1-exempt: swallow
+            except (IndexError, ValueError):  # il-ex-1-exempt: swallow IndexError/ValueError from missing or non-integer speed arg; usage hint flashed, returns early
                 app._flash_hint("Usage: /anim speed <5-60>", 2.0)
                 return
             self.persist_anim_config({"fps": fps})
@@ -716,7 +716,7 @@ class CommandsService(AppService):
             else:
                 try:
                     hue_speed = max(0.0, min(5.0, float(val_str or "0.3")))
-                except ValueError:  # il-ex-1-exempt: swallow
+                except ValueError:  # il-ex-1-exempt: swallow ValueError from non-float hue arg; usage hint flashed, command returns early
                     app._flash_hint("Usage: /anim hue <0-5 | off>", 2.0)
                     return
             self.persist_anim_config({"hue_shift_speed": hue_speed})
@@ -771,7 +771,7 @@ class CommandsService(AppService):
             try:
                 preview_dur = float(args[1]) if len(args) > 1 else 4.0
                 preview_dur = max(1.0, min(120.0, preview_dur))
-            except ValueError:  # il-ex-1-exempt: swallow
+            except ValueError:  # il-ex-1-exempt: swallow ValueError from non-float preview duration arg; falls back to default 4.0 seconds preview
                 preview_dur = 4.0
 
             _eng_handle: list[Any] = [None]  # CORE-32: capture handle for self-removal
@@ -783,7 +783,7 @@ class CommandsService(AppService):
                 # CORE-32: remove completed handle so list doesn't grow unbounded
                 try:
                     self._revert_timers.remove(_eng_handle[0])
-                except ValueError:  # il-ex-1-exempt: item absent — idempotent removal, safe to skip
+                except ValueError:  # il-ex-1-exempt: ValueError — engine timer handle absent from list; idempotent removal, safe to skip without any action
                     pass
                 app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
@@ -858,7 +858,7 @@ class CommandsService(AppService):
             try:
                 cfg = _overlay_config()
                 cfg.enabled = True
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow Exception from _overlay_config; falls back to default DrawbrailleOverlayCfg(enabled=True) and calls overlay.show
                 cfg = DrawbrailleOverlayCfg(enabled=True)
             overlay.show(cfg)
 
@@ -901,7 +901,7 @@ class CommandsService(AppService):
             await asyncio.sleep(0.4)
             try:
                 await asyncio.to_thread(app.cli.agent.undo)
-            except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow
+            except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow AttributeError/NotImplementedError from agent.undo; flash hint informs user, opacity restored, returns early
                 app._flash_hint("Undo not supported by agent", 2.0, level=_WARN)
                 panel.styles.opacity = 1.0
                 return
@@ -968,5 +968,5 @@ class CommandsService(AppService):
         try:
             await asyncio.to_thread(app.cli.agent.rollback, n)
             app._flash_hint("↩  Rollback done", 2.0)
-        except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow
+        except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow AttributeError/NotImplementedError from agent.rollback; flash hint informs user, sequence exits cleanly
             app._flash_hint("Rollback not supported by agent", 2.0, level=_WARN)

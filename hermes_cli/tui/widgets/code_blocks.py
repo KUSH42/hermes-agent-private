@@ -84,7 +84,7 @@ class CodeBlockFooter(Widget):
                 f"code-footer::{self.id}",
                 CodeFooterAdapter(self),
             )
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: Exception during FeedbackService.register_channel on_mount — fallback: copy flash still works via direct label swap
             # feedback channel registration failed; copy flash still works via fallback
             pass
 
@@ -93,7 +93,7 @@ class CodeBlockFooter(Widget):
         # RX1 Phase B: deregister code-footer channel
         try:
             self.app.feedback.deregister_channel(f"code-footer::{self.id}")
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: safe to skip — FeedbackService.deregister_channel on_unmount failed; channel already removed or service detached, no user-visible regression
             # Syntax init failed (bad theme); plain text is safe fallback
             pass
 
@@ -123,7 +123,7 @@ class CodeBlockFooter(Widget):
                 duration=duration,
                 key="copy",
             )
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: Exception from FeedbackService.flash — channel detached during dismiss; fallback: label stays at original copy text
             # CSS variable lookup failed; use default theme
             pass
 
@@ -138,7 +138,7 @@ class CodeBlockFooter(Widget):
         if target_id == "code-copy-action":
             try:
                 self.app.ctx.copy_code_block(parent)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: Exception from ctx.copy_code_block — widget absent pre-mount; fallback: copy skipped silently, user can retry
                 # widget absent pre-mount; refresh skipped
                 pass
             event.prevent_default()
@@ -148,7 +148,7 @@ class CodeBlockFooter(Widget):
                 if parent.can_toggle():
                     parent.toggle_collapsed()
                     event.prevent_default()
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: Exception from toggle_collapsed — parent detached during click; block stays expanded, next click retries
                 # render_markup failed; display continues with stale content
                 pass
 
@@ -305,10 +305,10 @@ class StreamingCodeBlock(Widget):
             from pygments.formatters import TerminalTrueColorFormatter  # type: ignore[import-untyped]
             try:
                 lexer = get_lexer_by_name(lang, stripall=False) if lang else TextLexer()
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: ClassNotFound from get_lexer_by_name — unknown lang token; fallback to TextLexer renders line as plain text
                 lexer = TextLexer()  # unknown language name → plain text
             return highlight(line, lexer, TerminalTrueColorFormatter(style=self._pygments_theme)).rstrip("\n")
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: Exception from Pygments highlight — ImportError or theme failure; fallback returns raw line as plain text
             return line  # safe fallback — plain text
 
     # ------------------------------------------------------------------
@@ -339,7 +339,7 @@ class StreamingCodeBlock(Widget):
         # Browse streaming→ready flash
         try:
             _mounted = self.is_mounted
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: Exception from is_mounted during complete — widget detached mid-fence; fallback treats as unmounted, browse flash skipped
             # is_mounted check failed; treat as unmounted
             _mounted = False
         if (
@@ -355,7 +355,7 @@ class StreamingCodeBlock(Widget):
                 _log.debug("StreamingCodeBlock: failed to schedule class-removal timer; removing class immediately", exc_info=True)
                 try:
                     self.remove_class("--browse-newly-anchored")
-                except Exception:  # il-ex-1-exempt: widget detached during fallback; safe to skip
+                except Exception:  # il-ex-1-exempt: safe to skip — Exception from remove_class during fallback timer teardown; widget already detached, CSS class removal has no visible effect
                     pass
 
     def _try_render_mermaid_async(self) -> None:
@@ -370,7 +370,7 @@ class StreamingCodeBlock(Widget):
         code = "\n".join(self._display_code_lines())
         try:
             mounted = bool(self.is_mounted)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: Exception from is_mounted before mermaid render — widget detached post-complete; fallback treats as unmounted, mermaid render skipped
             # is_mounted check failed; treat as unmounted
             mounted = False
         if not mounted:
@@ -391,12 +391,12 @@ class StreamingCodeBlock(Widget):
         def _cleanup_tmps(m: "object", p: "object") -> None:
             try:
                 m.unlink(missing_ok=True)  # type: ignore[union-attr]
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: safe to skip — OSError from Path.unlink on mmd temp file; file already removed by OS, idempotent cleanup with no render effect
                 # content update failed; widget may be detached
                 pass
             try:
                 p.unlink(missing_ok=True)  # type: ignore[union-attr]
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: safe to skip — OSError from Path.unlink on png temp file; file already removed by OS, idempotent cleanup with no render effect
                 # content update failed; widget may be detached
                 pass
 
@@ -429,7 +429,7 @@ class StreamingCodeBlock(Widget):
             max_rows = getattr(getattr(self, "app", None), "_math_max_rows", 24)
             img_widget = InlineImage(image=path, max_rows=max_rows)
             self.parent.mount(img_widget, after=self)
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: Exception mounting InlineImage after mermaid render — parent detached; fallback to _render_syntax shows syntax-highlighted source
             # CSS variables unavailable; syntax highlight uses cached vars
             self._render_syntax(self._complete_skin_vars or None)
 
@@ -550,7 +550,7 @@ class StreamingCodeBlock(Widget):
                 code = "\n".join(self._display_code_lines())
                 try:
                     self.app.theming.copy_text_with_hint(code)
-                except Exception:  # il-ex-1-exempt: swallow
+                except Exception:  # il-ex-1-exempt: Exception from copy_text_with_hint on double-click — widget not mounted or clipboard unavailable; best-effort copy skipped silently
                     # copy action best-effort; widget may not be mounted
                     pass
                 event.prevent_default()

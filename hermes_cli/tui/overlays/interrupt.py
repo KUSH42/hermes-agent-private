@@ -277,7 +277,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 _log.debug("InterruptOverlay.present: pre-push for replace failed", exc_info=True)
             try:
                 self.call_after_refresh(self._activate, payload)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: Exception from call_after_refresh fallback to synchronous _activate(payload); overlay activation still completes
                 self._activate(payload)
             return
         if replace or preempt:
@@ -294,7 +294,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 _log.debug("InterruptOverlay.present: pre-push for preempt failed", exc_info=True)
             try:
                 self.call_after_refresh(self._activate, payload)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: Exception from call_after_refresh fallback to synchronous _activate(payload); overlay activation still completes
                 self._activate(payload)
             return
         # C-3: cap queue depth to _MAX_QUEUE_DEPTH, drop oldest if over limit
@@ -324,7 +324,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             # otherwise remounting same-id children raises DuplicateIds.
             try:
                 self.call_after_refresh(self._activate, nxt)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: Exception from call_after_refresh fallback to synchronous _activate(nxt); queued payload activation still completes
                 self._activate(nxt)
 
     def action_dismiss(self) -> None:  # BINDINGS
@@ -347,7 +347,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             # CMO3-8: surface unexpected dismiss routes for diagnosis.
             try:
                 on_stack = self in self.app._modal_stack  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: app not mounted in tests
+            except Exception:  # il-ex-1-exempt: AttributeError when app not yet mounted in tests; on_stack=False is correct fallback, debug log still emitted below
                 on_stack = False
             if not on_stack:
                 _log.debug(
@@ -379,7 +379,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             nxt = self._queue.pop(0)
             try:
                 self.call_after_refresh(self._activate, nxt)
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: Exception from call_after_refresh fallback to synchronous _activate(nxt); queued payload activation still completes
                 self._activate(nxt)
 
     # ── Activation / teardown ───────────────────────────────────────────────
@@ -449,7 +449,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 _log.debug("InterruptOverlay._activate: _teardown_current after render failure also raised", exc_info=True)
             try:
                 self.app.pop_modal(self)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: pop_modal best-effort on failure path, intentional_fire_and_forget
+            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; pop_modal best-effort on render-failure path — overlay already being torn down, stack integrity handled by _teardown_current above
                 pass
             return
 
@@ -476,7 +476,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 self._countdown_timer = self.set_interval(  # il-timer-exempt: stored in handle; stopped in _clear_countdown/_deactivate
                     1.0, self._tick_countdown
                 )
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+            except Exception:  # il-ex-1-exempt: Exception from set_interval sets _countdown_timer=None; expected when timer setup races teardown; countdown display skipped, overlay still functional
                 self._countdown_timer = None
             self._refresh_countdown_display()
         else:
@@ -747,7 +747,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             renderable = DiffRenderer(tp, cls_r).build()
             if renderable is not None:
                 diff_log.write(renderable)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: DiffRenderer.build failure; fallback to plain-text line-by-line write into diff_log — diff still visible to user
             # Fallback to plain text.
             for line in (payload.diff_text or "").splitlines():
                 diff_log.write(line)
@@ -987,7 +987,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self.add_class("--flash-replace")
         try:
             self.set_timer(0.3, lambda: self.remove_class("--flash-replace"))  # il-timer-exempt: one-shot lambda; remove_class is idempotent
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception:  # il-ex-1-exempt: safe to skip; set_timer raised, --flash-replace removed immediately so border does not stay highlighted
             self.remove_class("--flash-replace")
 
     def _refresh_base_row(self) -> None:
@@ -1058,7 +1058,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             return
         try:
             self.app._svc_sessions.create_new_session(branch, self._ns_base, self)  # type: ignore[attr-defined]
-        except Exception as exc:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+        except Exception as exc:  # il-ex-1-exempt: Exception from create_new_session surfaced to user via _set_error; overlay stays open for retry
             self._set_error(str(exc))
 
     def _run_merge(
