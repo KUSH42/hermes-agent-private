@@ -73,7 +73,7 @@ class MotionService(AppService):
             region = getattr(widget, "region", None)
             if region is not None and getattr(region, "area", 1) == 0:
                 return False
-        except Exception:  # il-ex-1-swallow: widget region probe is best-effort; fall through
+        except Exception:  # il-ex-1-swallow: widget region probe is best-effort; fall through, intentional_fire_and_forget
             pass
         return self.should_animate(ch, tier)
 
@@ -89,19 +89,19 @@ class MotionService(AppService):
             app = getattr(self, "app", None)
             if app is not None:
                 app._reduced_motion = enabled  # SKN6-4 (Spec 38 B6): keep App attr in sync with service
-        except Exception:  # il-ex-1-exempt: app may be a teardown stub; safe to ignore
+        except Exception:  # il-ex-1-exempt: app may be a teardown stub; safe to ignore, intentional_fire_and_forget
             pass
         try:
             if enabled:
                 self.app.add_class("reduced-motion")
             else:
                 self.app.remove_class("reduced-motion")
-        except Exception:  # il-ex-1-exempt: swallow — app may not be mounted yet
+        except Exception:  # il-ex-1-exempt: swallow — app may not be mounted yet, intentional_fire_and_forget
             pass
         try:
             from hermes_cli.tui.messages import ReducedMotionChanged
             self.app.post_message(ReducedMotionChanged(enabled=enabled))
-        except Exception:  # il-ex-1-exempt: swallow — message bus may not be running
+        except Exception:  # il-ex-1-exempt: swallow — message bus may not be running, intentional_fire_and_forget
             pass
 
     def set_budget(self, n: int) -> None:

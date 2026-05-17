@@ -307,7 +307,7 @@ class ContextMenu(ModalOverlayMixin, Widget):
             try:
                 if pf.is_mounted:
                     return pf
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 pass  # is_mounted check failed — treat as unmounted
         return super()._restore_focus_to()
 

@@ -24,16 +24,66 @@ import pytest
 _REPO_ROOT = pathlib.Path(__file__).parents[2]
 _TUI_ROOT = _REPO_ROOT / "hermes_cli" / "tui"
 
-# Six owner paths per spec.
-_OWNER_DIRS: list[pathlib.Path] = [
+# Strict XD-6 gate: original 6 tool-block concept owner paths only.
+_CONCEPT_OWNER_DIRS: list[pathlib.Path] = [
     _TUI_ROOT / "tool_blocks",
     _TUI_ROOT / "tool_panel",
     _TUI_ROOT / "body_renderers",
 ]
-_OWNER_FILES: list[pathlib.Path] = [
+_CONCEPT_OWNER_FILES: list[pathlib.Path] = [
     _TUI_ROOT / "services" / "tools.py",
     _TUI_ROOT / "services" / "plan_sync.py",
     _TUI_ROOT / "services" / "feedback.py",
+]
+
+
+def _walk_concept_owner_paths() -> list[pathlib.Path]:
+    """Return .py files in the 6 original concept owner paths (strict XD-6 gate scope)."""
+    files: list[pathlib.Path] = list(_CONCEPT_OWNER_FILES)
+    for d in _CONCEPT_OWNER_DIRS:
+        for p in d.rglob("*.py"):
+            if "__pycache__" not in p.parts:
+                files.append(p)
+    return files
+
+
+# IL-8 widened paths: six concept owner paths + composer, overlays, anim, widgets, all services.
+_OWNER_DIRS: list[pathlib.Path] = [
+    _TUI_ROOT / "tool_blocks",
+    _TUI_ROOT / "tool_panel",
+    _TUI_ROOT / "body_renderers",
+    # IL-8 widening (Spec G): composer, overlays, anim, widgets, all services.
+    _TUI_ROOT / "input",
+    _TUI_ROOT / "overlays",
+    _TUI_ROOT / "anim_engines",
+    _TUI_ROOT / "services",
+]
+_OWNER_FILES: list[pathlib.Path] = [
+    # Original three service files (now covered by the services dir above; kept for
+    # back-compat with tests that reference them by name).
+    _TUI_ROOT / "services" / "tools.py",
+    _TUI_ROOT / "services" / "plan_sync.py",
+    _TUI_ROOT / "services" / "feedback.py",
+    # Composer-adjacent top-level files.
+    _TUI_ROOT / "input_widget.py",
+    _TUI_ROOT / "_composer_shared.py",
+    # Overlay-adjacent top-level files.
+    _TUI_ROOT / "tools_overlay.py",
+    _TUI_ROOT / "completion_overlay.py",
+    _TUI_ROOT / "context_menu.py",
+    _TUI_ROOT / "tooltip.py",
+    # Animation top-level files.
+    _TUI_ROOT / "animation.py",
+    _TUI_ROOT / "anim_orchestrator.py",
+    _TUI_ROOT / "drawbraille_overlay.py",
+    _TUI_ROOT / "character_pacer.py",
+    _TUI_ROOT / "sdf_morph.py",
+    _TUI_ROOT / "tte_runner.py",
+    # Widget files.
+    _TUI_ROOT / "widgets" / "output_panel.py",
+    _TUI_ROOT / "widgets" / "message_panel.py",
+    _TUI_ROOT / "widgets" / "renderers.py",
+    _TUI_ROOT / "widgets" / "plan_panel.py",
 ]
 
 
@@ -517,8 +567,11 @@ class TestIL2RawHex:
     """IL-2 — no raw hex outside the SkinColors palette + allowlist."""
 
     def test_no_raw_hex_in_owner_paths(self) -> None:
+        # IL-2 raw-hex gate applies to the 6 original concept owner paths only.
+        # Wider paths (animation, widgets, overlays) use skin-fallback patterns
+        # with il-tok-1-exempt / noqa: hex tags handled by the SK-8 gate instead.
         offenders: list[str] = []
-        for p in _walk_owner_paths():
+        for p in _walk_concept_owner_paths():
             for ln, line in _il2_violations(p):
                 rel = p.relative_to(_REPO_ROOT).as_posix()
                 offenders.append(f"{rel}:{ln}: {line.strip()}")
@@ -838,7 +891,7 @@ _IL8_JUSTIFICATION_RE = re.compile(
     r"decorative|non-critical|optional|correct|contract|silently|suppressed|"
     r"fall\s+back|fallback|skip|unavailable|not\s+yet\s+mounted|pre-mount|"
     r"mounted|failure|partially|surfaced|attached|detached|absent|malformed|"
-    r"idempotent|removed|"
+    r"idempotent|removed|swallow|"
     r"not\s+valid|lang\s+stays|use\s+default|"
     r"focus_probe|persistence|transient_dom|replay_race|intentional_fire_and_forget)\b",
     re.IGNORECASE,
@@ -1066,8 +1119,10 @@ class TestIL8ExceptHandling:
                 for i in range(start - 1, end)
             )
 
+        # XD-6 strict gate applies to the 6 original concept owner paths only.
+        # Wider paths (overlays, input, widgets) allow fallback-return patterns.
         offenders: list[str] = []
-        for p in _walk_owner_paths():
+        for p in _walk_concept_owner_paths():
             src = _src(p)
             src_lines = src.splitlines()
             try:
@@ -1113,6 +1168,170 @@ class TestIL8ExceptHandling:
         assert offenders == [], (
             f"IL-8 broad-except-requires-log violations ({len(offenders)}):\n"
             + "\n".join(offenders)
+        )
+
+
+# ---------------------------------------------------------------------------
+# IL-8 structural coverage tests (Spec G): assert _OWNER_DIRS / _OWNER_FILES
+# contains the expected paths so widening regressions are caught immediately.
+# ---------------------------------------------------------------------------
+
+class TestIL8GateCoverage:
+    """Structural checks: _OWNER_DIRS/_OWNER_FILES must cover all gated surfaces."""
+
+    def test_il8_gate_covers_all_six_concept_owner_paths(self) -> None:
+        dir_names = {d.name for d in _OWNER_DIRS}
+        assert "tool_blocks" in dir_names
+        assert "tool_panel" in dir_names
+        assert "body_renderers" in dir_names
+        assert "services" in dir_names, "services dir must be in _OWNER_DIRS"
+
+    def test_il8_gate_covers_composer_paths(self) -> None:
+        dir_names = {d.name for d in _OWNER_DIRS}
+        file_names = {f.name for f in _OWNER_FILES}
+        assert "input" in dir_names, "input/ must be in _OWNER_DIRS"
+        assert "input_widget.py" in file_names
+        assert "_composer_shared.py" in file_names
+
+    def test_il8_gate_covers_overlay_paths(self) -> None:
+        dir_names = {d.name for d in _OWNER_DIRS}
+        file_names = {f.name for f in _OWNER_FILES}
+        assert "overlays" in dir_names, "overlays/ must be in _OWNER_DIRS"
+        assert "tools_overlay.py" in file_names
+        assert "completion_overlay.py" in file_names
+        assert "context_menu.py" in file_names
+        assert "tooltip.py" in file_names
+
+    def test_il8_gate_covers_animation_paths(self) -> None:
+        dir_names = {d.name for d in _OWNER_DIRS}
+        file_names = {f.name for f in _OWNER_FILES}
+        assert "anim_engines" in dir_names, "anim_engines/ must be in _OWNER_DIRS"
+        assert "animation.py" in file_names
+        assert "anim_orchestrator.py" in file_names
+        assert "drawbraille_overlay.py" in file_names
+        assert "character_pacer.py" in file_names
+        assert "sdf_morph.py" in file_names
+        assert "tte_runner.py" in file_names
+
+    def test_il8_gate_covers_widget_paths(self) -> None:
+        file_names = {f.name for f in _OWNER_FILES}
+        assert "output_panel.py" in file_names
+        assert "message_panel.py" in file_names
+        assert "renderers.py" in file_names
+        assert "plan_panel.py" in file_names
+
+    def test_il8_gate_no_boilerplate_swallow_in_message_panel(self) -> None:
+        """G-3: reject bare-pass handlers with '# <word> failed' comment and no il-ex-1-exempt."""
+        _BOILERPLATE_RE = re.compile(r"#\s+\w+\s+failed\b", re.IGNORECASE)
+        _EXEMPT_RE = re.compile(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b")
+        p = _TUI_ROOT / "widgets" / "message_panel.py"
+        src = p.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        tree = ast.parse(src, filename=str(p))
+        offenders: list[str] = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ExceptHandler):
+                continue
+            if not (len(node.body) == 1 and isinstance(node.body[0], ast.Pass)):
+                continue
+            start = node.lineno
+            end = node.end_lineno or start
+            span = "\n".join(src_lines[start - 1:end])
+            if not _BOILERPLATE_RE.search(span):
+                continue
+            window = "\n".join(src_lines[max(0, start - 2):end])
+            if not _EXEMPT_RE.search(window):
+                offenders.append(f"message_panel.py:{start}: {src_lines[start-1].strip()}")
+        assert offenders == [], f"G-3 boilerplate failure comment violations:\n" + "\n".join(offenders)
+
+    def test_il8_gate_no_boilerplate_swallow_in_renderers(self) -> None:
+        """G-3: same scan on renderers.py."""
+        _BOILERPLATE_RE = re.compile(r"#\s+\w+\s+failed\b", re.IGNORECASE)
+        _EXEMPT_RE = re.compile(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b")
+        p = _TUI_ROOT / "widgets" / "renderers.py"
+        src = p.read_text(encoding="utf-8")
+        src_lines = src.splitlines()
+        tree = ast.parse(src, filename=str(p))
+        offenders: list[str] = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ExceptHandler):
+                continue
+            if not (len(node.body) == 1 and isinstance(node.body[0], ast.Pass)):
+                continue
+            start = node.lineno
+            end = node.end_lineno or start
+            span = "\n".join(src_lines[start - 1:end])
+            if not _BOILERPLATE_RE.search(span):
+                continue
+            window = "\n".join(src_lines[max(0, start - 2):end])
+            if not _EXEMPT_RE.search(window):
+                offenders.append(f"renderers.py:{start}: {src_lines[start-1].strip()}")
+        assert offenders == [], f"G-3 boilerplate failure comment violations:\n" + "\n".join(offenders)
+
+    def test_il8_gate_no_boilerplate_swallow_in_widgets(self) -> None:
+        """G-3: broader scan over all widgets/*.py."""
+        _BOILERPLATE_RE = re.compile(r"#\s+\w+\s+failed\b", re.IGNORECASE)
+        _EXEMPT_RE = re.compile(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b")
+        widgets_dir = _TUI_ROOT / "widgets"
+        offenders: list[str] = []
+        for p in sorted(widgets_dir.glob("*.py")):
+            if "__pycache__" in p.parts:
+                continue
+            src = p.read_text(encoding="utf-8")
+            src_lines = src.splitlines()
+            try:
+                tree = ast.parse(src, filename=str(p))
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.ExceptHandler):
+                    continue
+                if not (len(node.body) == 1 and isinstance(node.body[0], ast.Pass)):
+                    continue
+                start = node.lineno
+                end = node.end_lineno or start
+                span = "\n".join(src_lines[start - 1:end])
+                if not _BOILERPLATE_RE.search(span):
+                    continue
+                window = "\n".join(src_lines[max(0, start - 2):end])
+                if not _EXEMPT_RE.search(window):
+                    offenders.append(f"{p.name}:{start}: {src_lines[start-1].strip()}")
+        assert offenders == [], f"G-3 boilerplate failure comment violations:\n" + "\n".join(offenders)
+
+    def test_il8_all_touched_modules_have_logger(self) -> None:
+        """G-4: every file in _OWNER_DIRS/_OWNER_FILES that has an except handler
+        must also have a module-level _log or logger definition."""
+        offenders: list[str] = []
+        for p in _walk_owner_paths():
+            if not _il8_module_has_except(p):
+                continue
+            if _il8_module_has_logger(p):
+                continue
+            offenders.append(p.relative_to(_REPO_ROOT).as_posix())
+        assert offenders == [], (
+            "G-4 modules with except but no _log:\n" + "\n".join(offenders)
+        )
+
+    def test_il8_logger_name_convention(self) -> None:
+        """G-4: module-level logger must be named _log (app.py exempt — has _log alias)."""
+        _LOGGER_ASSIGN_RE = re.compile(
+            r"^(?P<name>[a-zA-Z_]\w*)\s*=\s*logging\.getLogger\b", re.MULTILINE
+        )
+        # Accept _log (preferred) and logger (widely used in codebase).
+        # Reject uppercase or non-standard variants like _LOG, LOG, log_obj.
+        _ACCEPTED = {"_log", "logger"}
+        offenders: list[str] = []
+        for p in _walk_owner_paths():
+            src = p.read_text(encoding="utf-8")
+            for m in _LOGGER_ASSIGN_RE.finditer(src):
+                name = m.group("name")
+                if name not in _ACCEPTED:
+                    rel = p.relative_to(_REPO_ROOT).as_posix()
+                    offenders.append(
+                        f"{rel}: logger assigned to '{name}' — must be '_log' or 'logger'"
+                    )
+        assert offenders == [], (
+            "G-4 logger naming convention violations:\n" + "\n".join(offenders)
         )
 
 

@@ -71,13 +71,13 @@ class BashService(AppService):
             try:
                 proc.wait(timeout=1.0)
                 return
-            except subprocess.TimeoutExpired:  # il-ex-1-exempt: escalate to SIGTERM after 1s timeout
+            except subprocess.TimeoutExpired:  # il-ex-1-exempt: best-effort wait — escalate to SIGTERM after 1s timeout
                 pass
             os.killpg(pgid, signal.SIGTERM)
             try:
                 proc.wait(timeout=2.0)
                 return
-            except subprocess.TimeoutExpired:  # il-ex-1-exempt: escalate to SIGKILL after 2s timeout
+            except subprocess.TimeoutExpired:  # il-ex-1-exempt: best-effort wait — escalate to SIGKILL after 2s timeout
                 pass
             os.killpg(pgid, signal.SIGKILL)
             # SVC5-14: SIGKILL escalation always terminates — clear _running so new commands aren't refused

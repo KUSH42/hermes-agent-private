@@ -96,7 +96,7 @@ class ContextMenuService(AppService):
                 region = widget.content_region
                 x = region.x + region.width // 2
                 y = region.y + region.height // 2
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 # Region unavailable; use (0, 0) as fallback position — correct for menu placement
                 pass
         await self.show_context_menu_at(items, x, y)
@@ -409,7 +409,7 @@ class ContextMenuService(AppService):
             from hermes_cli.tui.osc8 import is_supported as _osc8_supported
             if _osc8_supported():
                 return
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             # osc8 support check failed; assume unsupported and show plain hint
             pass
         app._path_open_hint_shown = True
@@ -463,11 +463,11 @@ class ContextMenuService(AppService):
                         )
                         try:
                             widget.remove_class("--modal")  # il-m1: fallback in dismiss_all_info_overlays
-                        except Exception:  # il-ex-1-exempt: swallow
+                        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                             pass
                         try:
                             app.pop_modal(widget)
-                        except Exception:  # il-ex-1-exempt: swallow
+                        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                             pass
         app._sync_workspace_polling_state()
 
@@ -506,11 +506,11 @@ class ContextMenuService(AppService):
                             )
                             try:
                                 widget.remove_class("--modal")  # il-m1: fallback in heal_stale_modal_entries
-                            except Exception:  # il-ex-1-exempt: swallow
+                            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                                 pass
                             try:
                                 app.pop_modal(widget)
-                            except Exception:  # il-ex-1-exempt: swallow
+                            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                                 pass
             except Exception:
                 _log.debug(

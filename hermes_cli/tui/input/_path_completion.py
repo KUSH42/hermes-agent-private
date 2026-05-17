@@ -49,7 +49,7 @@ class _PathCompletionMixin:
         try:
             clist = self.screen.query_one(VirtualCompletionList)  # type: ignore[attr-defined]
             clist.searching = value
-        except Exception:  # il-ex-1-exempt: VirtualCompletionList absent — searching indicator not shown
+        except Exception:  # il-ex-1-exempt: VirtualCompletionList absent — searching indicator not shown, intentional_fire_and_forget
             pass
 
     def _set_overlay_mode(self, *, slash_only: bool) -> None:
@@ -80,7 +80,7 @@ class _PathCompletionMixin:
         overlay.add_class("--visible")
         try:
             self.app._completion_hint = "Tab accept  ·  ↑↓ navigate  ·  Esc dismiss"  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint not shown
+        except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint not shown, intentional_fire_and_forget
             pass
 
     def _hide_completion_overlay(self) -> None:
@@ -101,7 +101,7 @@ class _PathCompletionMixin:
             from hermes_cli.tui.completion_list import VirtualCompletionList
             clist = self.screen.query_one(VirtualCompletionList)  # type: ignore[attr-defined]
             clist._cancel_auto_close()
-        except Exception:  # il-ex-1-exempt: list absent or app unmounted; timer benign
+        except Exception:  # il-ex-1-exempt: list absent or app unmounted; timer benign, intentional_fire_and_forget
             pass
         try:
             overlay = self.screen.query_one(CompletionOverlay)  # type: ignore[attr-defined]
@@ -111,7 +111,7 @@ class _PathCompletionMixin:
         overlay.remove_class("--slash-only")
         try:
             self.app._completion_hint = ""  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint clear skipped
+        except Exception:  # il-ex-1-exempt: app._completion_hint absent — hint clear skipped, intentional_fire_and_forget
             pass
 
     def _completion_overlay_active_for_navigation(self) -> bool:

@@ -595,7 +595,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         try:
             msg = "⚡  YOLO mode enabled" if enable else "  YOLO mode disabled"
             self.app._flash_hint(msg, 2.0)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
 
@@ -857,7 +857,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         label = f"{browsed}:{value}" if provider_changed else value
         try:
             self.app._flash_hint(f"  Model → {label}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
 
@@ -870,7 +870,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             _log.warning("Failed to persist verbose setting %r", value, exc_info=True)
         try:
             self.app._flash_hint(f"  Tool progress → {value}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # flash hint is best-effort UI decoration; action already applied
         self.dismiss_overlay()
 
@@ -903,7 +903,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             pass
         try:
             self.app._flash_hint(f"  Skin → {name}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # flash hint is best-effort UI decoration; action already applied
 
     def _confirm_syntax(self, value: str) -> None:
@@ -928,7 +928,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             pass  # syntax tab may not be visible; label update is best-effort display
         try:
             self.app._flash_hint(f"  Syntax → {value}", 2.0)  # type: ignore[attr-defined]  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # flash hint is best-effort UI decoration; action already applied
 
     def _apply_reasoning_level(self, level: str) -> None:

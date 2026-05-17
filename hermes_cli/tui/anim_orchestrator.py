@@ -27,7 +27,7 @@ from hermes_cli.tui.perf import measure
 if TYPE_CHECKING:
     from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay, DrawbrailleOverlayCfg
 
-_LOG = logging.getLogger(__name__)
+_log = logging.getLogger(__name__)
 
 # il-a1: immutable tuple, not a mutable buffer
 _BRAILLE_BIT_POSITIONS: tuple[tuple[int, int, int], ...] = tuple(
@@ -93,7 +93,7 @@ class AnimOrchestrator:
             try:
                 inst.on_mount(self._overlay)
             except Exception:  # il-ex-1-exempt: engine on_mount failure is non-fatal; logged above
-                _LOG.warning("engine on_mount failed for %r", key, exc_info=True)
+                _log.warning("engine on_mount failed for %r", key, exc_info=True)
         return inst
 
     # ── Engine selection ───────────────────────────────────────────────────
@@ -162,7 +162,7 @@ class AnimOrchestrator:
             baker = getattr(self._sdf_engine, "_baker", None)
             if baker is not None and hasattr(baker, "failed") and baker.failed.is_set():
                 if not self._sdf_permanently_failed:
-                    _LOG.warning("SDF baker failed — falling back to warmup engine")
+                    _log.warning("SDF baker failed — falling back to warmup engine")
                     self._sdf_permanently_failed = True
                 self._sdf_engine = None
                 self._sdf_warmup_instance = None

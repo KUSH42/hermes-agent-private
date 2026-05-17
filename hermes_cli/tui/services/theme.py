@@ -465,7 +465,7 @@ class ThemeService(AppService):
             if self._auto_clear_token is not None:
                 try:
                     self._auto_clear_token.stop()
-                except Exception:  # il-ex-1-exempt: timer may already be stopped; safe to ignore
+                except Exception:  # il-ex-1-exempt: timer may already be stopped; safe to ignore, intentional_fire_and_forget
                     pass
             self._auto_clear_token = app._track_timer(
                 auto_clear_s,

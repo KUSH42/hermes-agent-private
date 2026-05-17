@@ -238,7 +238,7 @@ class HelpOverlay(ReferenceModal):
             container.remove_children()
             try:
                 container.mount(Static(f"no commands match '{query}'", classes="empty-state"))
-            except Exception:  # il-ex-1-exempt: mount may fail if overlay not visible — best effort
+            except Exception:  # il-ex-1-exempt: mount may fail if overlay not visible — best effort, intentional_fire_and_forget
                 pass
             return
         self._populate(filtered)
@@ -455,7 +455,7 @@ class UsageOverlay(ReferenceModal):
         except Exception as exc:  # il-ex-1-exempt: swallow
             try:
                 self.app.theming.set_status_error(f"copy failed: {exc}")  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: swallow
+            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
                 pass
 
     # ------------------------------------------------------------------

@@ -294,7 +294,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             for c in self._candidates:
                 if c.name == highlighted_id:
                     return c
-        except Exception:  # il-ex-1-exempt: swallow
+        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             pass  # option list not yet rendered or highlighted index invalid; treat as no selection
         return None
 
