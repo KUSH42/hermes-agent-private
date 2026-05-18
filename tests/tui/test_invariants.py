@@ -8425,3 +8425,27 @@ def test_arg_restate_map_consumed_by_both_paths() -> None:
         "_format_arg_summary in _completion.py must call _arg_summary_skip_keys "
         "(clipboard copy path; originally wired by AUD6-ARG M-ARG-1)"
     )
+
+
+def test_renderer_swap_clears_streaming_when_target_non_streaming() -> None:
+    """AUD7-JSON invariant: _swap_renderer must call clear_streaming_lines() before
+    build_widget() when the target renderer has supports_streaming=False.
+    Prevents raw result JSON from persisting alongside Phase-C renders.
+    """
+    import inspect
+    from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
+    src = inspect.getsource(_ToolPanelCompletionMixin._swap_renderer)
+    assert "clear_streaming_lines" in src, (
+        "_swap_renderer must call clear_streaming_lines() "
+        "for non-streaming renderers (AUD7-JSON H-JSON-2)"
+    )
+    assert "supports_streaming" in src, (
+        "_swap_renderer must check renderer.supports_streaming to gate the clear "
+        "(AUD7-JSON H-JSON-2)"
+    )
+    clear_idx = src.find("clear_streaming_lines")
+    build_idx = src.find("build_widget()")
+    assert clear_idx < build_idx, (
+        "clear_streaming_lines() must appear before build_widget() call "
+        "in _swap_renderer source (AUD7-JSON H-JSON-2)"
+    )

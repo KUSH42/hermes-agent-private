@@ -285,6 +285,13 @@ class _ToolPanelCompletionMixin:
             _log.debug("_swap_renderer deferred (body_pane not yet mounted)")
             return
         renderer = new_renderer_cls(payload, cls_result, app=self.app)  # type: ignore[attr-defined]
+        # AUD7-JSON: clear streaming-tier raw content before building the Phase-C widget
+        # when the incoming renderer cannot meaningfully stream (supports_streaming=False).
+        # This prevents raw result JSON from persisting alongside or above the clean render.
+        if not getattr(new_renderer_cls, "supports_streaming", True):
+            body_pane = self._body_pane  # type: ignore[attr-defined]
+            if body_pane is not None and hasattr(body_pane, "clear_streaming_lines"):
+                body_pane.clear_streaming_lines()
         # Capture the live renderer BEFORE any swap attempt so that double-failure
         # can truly revert to the original (STR-1 fix: was captured after first assignment).
         saved_renderer = self._body_pane._renderer  # type: ignore[attr-defined]

@@ -1,8 +1,8 @@
 # Tool Block Concept: Three Axes, One Pipeline
 
 **Status:** Active (freeze lifted 2026-05-11)
-**Version:** 3.8
-**Last updated:** 2026-05-17
+**Version:** 3.9
+**Last updated:** 2026-05-18
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -206,6 +206,25 @@ The user must always know whether work is happening, finished, or broken — wit
 1. **User scrolls up inside the block** (`PgUp` / `Up` while focused). Sticky releases; new chunks append off-screen. A `↓ N more rows` chip appears on the bottom border as a non-modal indicator.
 2. **User scrolls down to within 1 row of the tail.** Sticky reattaches silently; chip dismisses.
 3. **PHASE leaves STREAMING.** Sticky releases unconditionally (final renderer takes over). Scroll position preserved across the renderer swap.
+
+#### Renderer swap clear-on-no-stream (v3.9, AUD7-JSON)
+
+When `_maybe_swap_renderer` selects a Phase-C renderer with `supports_streaming=False`
+and the streaming tier previously mounted a different renderer (typically `PlainBodyRenderer`),
+the swap MUST clear streaming-tier-mounted body children before building the Phase-C widget.
+This is implemented via `BodyPane.clear_streaming_lines()` which removes all `CopyableRichLog`
+instances from the BodyPane subtree.
+
+**Why clear before build:** The Phase-C widget must be the sole body content. Streaming-tier
+raw JSON (e.g. `{"success": true, ...}`) left in a `CopyableRichLog` would persist
+alongside or above the clean Phase-C render, confusing the user.
+
+**If `build_widget` raises:** The swap still clears streaming-tier children (the clear runs
+before `build_widget`), and the fallback `FallbackRenderer` output is mounted. Raw JSON must
+never reach the user even on renderer failure.
+
+**Renderers currently requiring this guarantee:** `SkillRenderer`, `BrowserNavigateRenderer`,
+`BrowserSnapshotRenderer` (all declare `supports_streaming=False`).
 
 Sticky is per-block widget-local state, not a view-state field — same shape as scroll position. It resets on focus loss and on COMPLETING. The chip uses the motion channel for its first-detach outline (one frame) but otherwise renders as glyph-only; pulsing it would conflate with PHASE liveness.
 

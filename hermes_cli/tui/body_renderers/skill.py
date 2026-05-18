@@ -20,7 +20,7 @@ class SkillRenderer(BodyRenderer):
     kind: ClassVar[str] = "skill"  # type: ignore[assignment]  # ResultKind has no SKILL member
     _kind_axis_keyed: ClassVar[bool] = False  # tool_name-keyed renderer; KIND comparison must use _kind_axis_keyed
     kind_icon: ClassVar[str] = "✦"  # il-glyph-exempt: pre-DSR literal
-    supports_streaming: ClassVar[bool] = True
+    supports_streaming: ClassVar[bool] = False  # AUD7-JSON H-JSON-1: no render_stream_line override; streaming tier falls back via NotImplementedError
     truncation_bias: ClassVar[str] = "tail"
 
     @classmethod

@@ -467,6 +467,23 @@ class BodyPane(Widget):
             return
         self.mount(widget)
 
+    def clear_streaming_lines(self) -> None:
+        """AUD7-JSON: remove CopyableRichLog widgets from self and all descendants.
+
+        Called by _swap_renderer before mounting a Phase-C widget when the
+        target renderer has supports_streaming=False, ensuring streaming-tier
+        raw JSON never persists alongside the clean Phase-C render.
+        """
+        try:
+            from hermes_cli.tui.widgets import CopyableRichLog
+            for rl in list(self.query(CopyableRichLog)):
+                try:
+                    rl.remove()
+                except Exception:  # il-ex-1-exempt: widget may already be detached; safe to skip
+                    pass
+        except Exception:
+            _log.debug("clear_streaming_lines: query failed", exc_info=True)
+
 
 class FooterPane(Widget):
     """Exit-code chip, stat badges, stderr tail, retry hint."""
