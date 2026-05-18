@@ -193,6 +193,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._last_slash_hint_time: float = 0.0
         self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
         self._paste_in_flight: bool = False  # DA-F C4: replace _OverlayTokenGuard with simple lock
+        self._paste_source: str | None = None  # M-IC-2: None | "middleclick" | "clipboard" — discriminates lock owner
 
         from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
         self._current_trigger: CompletionTrigger = CompletionTrigger(
@@ -303,6 +304,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self._paste_in_flight:  # DA-F C4: drop second click while subprocess is pending
             return
         self._paste_in_flight = True
+        self._paste_source = "middleclick"  # M-IC-2: tag lock owner
         safe_run(
             self,
             cmd,
@@ -314,7 +316,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     def _handle_paste_result(self, out: str) -> None:
         """Handle the output of the primary selection paste command."""
+        # M-IC-2: if _paste_source was flipped away from "middleclick" (e.g. Ctrl+V or terminal
+        # paste overrode mid-flight), discard this subprocess result so we don't commit a stale paste.
+        was_cancelled = self._paste_source != "middleclick"
         self._paste_in_flight = False  # DA-F C4: release lock regardless of outcome
+        self._paste_source = None
+        if was_cancelled:
+            _log.debug("middle-click paste result discarded: cancelled by overriding paste")
+            return
         if not self.is_mounted or self.disabled:
             return
         self.insert_text(out)  # insert_text() calls _sanitize_input_text() internally
@@ -866,6 +875,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     async def _on_paste(self, event: events.Paste) -> None:
         """Intercept terminal drag-and-drop before TextArea inserts raw path text."""
+        # M-IC-2: flip source FIRST so any in-flight middle-click callback no-ops when it fires.
+        self._paste_source = "clipboard"
         self._paste_in_flight = False  # DA-F C4: terminal paste cancels any in-flight middle-click
         try:
             resolution = resolve_dropped_paths(event.text, multi_line=True)

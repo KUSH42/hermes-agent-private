@@ -116,6 +116,10 @@ class _AutocompleteMixin:
                 self._last_slash_hint_time = now  # type: ignore[attr-defined]
                 # CMP-7: stash (hint, duration) and fire after 0.5s debounce
                 self._dym_hint_pending = (hint, duration)  # type: ignore[attr-defined]
+                # M-IC-5: bump generation so stale callbacks from earlier set_timer calls
+                # no-op when they fire after the user kept typing.
+                self._dym_generation = getattr(self, "_dym_generation", 0) + 1  # type: ignore[attr-defined]
+                _gen = self._dym_generation
                 # Cancel any previous pending timer
                 _prev_timer = getattr(self, "_dym_timer", None)
                 if _prev_timer is not None:
@@ -123,12 +127,19 @@ class _AutocompleteMixin:
                         _prev_timer.stop()
                     except Exception:  # il-ex-1-exempt: timer already expired — safe to ignore, intentional_fire_and_forget
                         pass
+
+                def _show_hint(gen: int = _gen) -> None:
+                    # M-IC-5: discard if a newer timer was scheduled after us
+                    if getattr(self, "_dym_generation", 0) != gen:
+                        return
+                    self._maybe_show_dym_hint()  # type: ignore[attr-defined]
+
                 try:
-                    self._dym_timer = self.set_timer(0.5, self._maybe_show_dym_hint)  # type: ignore[attr-defined]  # il-timer-exempt: one-shot DYM debounce; prior timer stopped on rebind; auto-clears in _maybe_show_dym_hint
+                    self._dym_timer = self.set_timer(0.5, _show_hint)  # type: ignore[attr-defined]  # il-timer-exempt: one-shot DYM debounce; prior timer stopped on rebind; generation guard discards stale fires
                 except Exception as exc:
                     # set_timer unavailable in test harness; fire immediately as fallback
                     _log.debug("dym debounce set_timer unavailable, firing immediately: %s", exc, exc_info=True)
-                    self._maybe_show_dym_hint()  # type: ignore[attr-defined]
+                    _show_hint()
             self._resolve_assist(AssistKind.NONE)  # type: ignore[attr-defined]
             return
         self._set_overlay_mode(slash_only=True)  # type: ignore[attr-defined]

@@ -477,6 +477,8 @@ class ContextMenuService(AppService):
         Called after agent stop so HermesInput can receive focus even when a
         prior overlay was dismissed via remove_class (not dismiss_overlay) and
         left a stale entry in _modal_stack.
+
+        Regression tests: tests/tui/test_aud_i_input_overlay.py::TestModalClassCleanup.
         """
         from hermes_cli.tui.overlays import (
             CommandsOverlay, ConfigOverlay, HelpOverlay, SessionOverlay,

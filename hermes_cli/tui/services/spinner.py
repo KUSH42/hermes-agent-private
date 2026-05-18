@@ -65,6 +65,16 @@ class SpinnerService(AppService):
             if inp is None or not inp.is_mounted:
                 inp = app.query_one("#input-area")
                 app._cached_input_area = inp
+            else:
+                # M-AS-3: detect widget replacement at the same DOM id (Textual unmount
+                # is asynchronous; is_mounted alone can stay True briefly on stale refs).
+                try:
+                    live = app.query_one("#input-area")
+                    if live is not inp:
+                        app._cached_input_area = inp = live  # stale ref to replaced widget
+                except NoMatches:  # il-ex-1-exempt: input-area momentarily absent during teardown
+                    app._cached_input_area = None
+                    return
             overlay = app._cached_spinner_overlay
             if overlay is None or not overlay.is_mounted:
                 overlay = app.query_one("#spinner-overlay", Static)
