@@ -2168,15 +2168,16 @@ class TestIL10ERRStickyAggregation:
         assert result is ToolGroupState.ERR
 
     def test_il10_terminal_absorbing_done(self):
-        # Build a STREAMING child stub via types.SimpleNamespace.
-        # Call _recompute_group_state([streaming_child], current_state=ToolGroupState.DONE).
-        # Assert result is ToolGroupState.DONE (terminal absorbing; STREAMING does not re-open).
+        # M-TB-1 (AUD-G): only ERR is sticky. DONE re-derives if a child is
+        # retried (STREAMING again), so the group surfaces RUNNING.
+        # The IL-10 invariant remains: ERR is absorbing (test above);
+        # DONE/CANCELLED are no longer absorbing.
         from hermes_cli.tui.tool_group import ToolGroupState, _recompute_group_state
         from hermes_cli.tui.services.tools import ToolCallState
         import types
         streaming_child = types.SimpleNamespace(_view_state=types.SimpleNamespace(state=ToolCallState.STREAMING))
         result = _recompute_group_state([streaming_child], current_state=ToolGroupState.DONE)
-        assert result is ToolGroupState.DONE
+        assert result is ToolGroupState.RUNNING
 
 
 # ---------------------------------------------------------------------------
