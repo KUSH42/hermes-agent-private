@@ -15,6 +15,8 @@ from functools import lru_cache
 # ---------------------------------------------------------------------------
 _EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
 
+_INLINE_MD_STRIP_RE = re.compile(r"\*{1,3}|_{1,3}|`+|~~")
+
 _EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"  # il-glyph-exempt: pre-DSR literal
 _EMOJI_MOD = r"[‍️]"
 _TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
@@ -38,5 +40,12 @@ def _ring_norm(plain: str) -> str:
     ``foo`` / ``foo 🐸`` / ``foo :tada:`` collapse to the same key. Every ring
     lookup or append must use this; mismatched norms across sites would
     silently mis-hit the ring (concept FM-3 leak class).
+
+    M-MD-1: inline-markdown markers are stripped first so bold/italic variants
+    (``**SCOTUS** wins``) match their unstyled counterparts (``SCOTUS wins``)
+    regardless of which code path emitted them.
     """
+    # Strip inline-markdown markers first so bold/italic variants match
+    # their unstyled counterparts in the dedup ring.
+    plain = _INLINE_MD_STRIP_RE.sub("", plain)
     return _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))

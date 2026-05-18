@@ -1002,7 +1002,7 @@ def _rebuild_md_cache() -> None:
     _MD_VAL_CACHE = val_cache
 
 
-def apply_inline_markdown(line: str, reset_suffix: str = "", ref_map: "dict[str, str] | None" = None) -> str:
+def apply_inline_markdown(line: str, reset_suffix: str = "", ref_map: "dict[str, str] | None" = None, partial_line: bool = False) -> str:
     """Apply ANSI styling to inline markdown spans in a single text line.
 
     Handles ``**bold**``, ``__bold__``, ``*italic*``, ``_italic_``,
@@ -1038,7 +1038,7 @@ def apply_inline_markdown(line: str, reset_suffix: str = "", ref_map: "dict[str,
     # style as reset_suffix so inner resets restore the outer style.
     def _wrap(style: str) -> "re.Callable[[re.Match], str]":  # type: ignore[type-arg]
         def _sub(m: re.Match) -> str:  # type: ignore[type-arg]
-            inner = apply_inline_markdown(m.group(1), reset_suffix=style, ref_map=ref_map)
+            inner = apply_inline_markdown(m.group(1), reset_suffix=style, ref_map=ref_map, partial_line=partial_line)
             return f"{style}{inner}{rst}"
         return _sub
 
@@ -1066,7 +1066,7 @@ def apply_inline_markdown(line: str, reset_suffix: str = "", ref_map: "dict[str,
         def _sub(m: re.Match) -> str:  # type: ignore[type-arg]
             inner = m.group(1)
             if "\x1b" not in inner:
-                inner = apply_inline_markdown(inner, reset_suffix=ansi + reset_suffix, ref_map=ref_map)
+                inner = apply_inline_markdown(inner, reset_suffix=ansi + reset_suffix, ref_map=ref_map, partial_line=partial_line)
             return f"{ansi}{inner}{rst}"
         return _sub
 
@@ -1130,7 +1130,8 @@ def apply_inline_markdown(line: str, reset_suffix: str = "", ref_map: "dict[str,
         tail = m.group(0)[len(url):]
         return f"{_md_ansi('link')}{url}{_MD_RST_ANSI}{reset_suffix}{tail}"
 
-    line = _MD_BARE_URL_RE.sub(_bare_url, line)
+    if not partial_line:
+        line = _MD_BARE_URL_RE.sub(_bare_url, line)
 
     # Step 6c: HTML inline tags (simple — content taken as-is)
     _h = reset_suffix  # shorthand
