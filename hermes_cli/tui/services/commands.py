@@ -203,7 +203,12 @@ class CommandsService(AppService):
         if stripped == "/clear":
             if not app._clear_animation_in_progress:
                 app._clear_animation_in_progress = True
-                app.run_worker(app._svc_commands.handle_clear_tui(), thread=False, group="clear")
+                try:
+                    app.run_worker(app._svc_commands.handle_clear_tui(), thread=False, group="clear")
+                except Exception:
+                    _log.warning("handle_clear_command: failed to schedule worker; resetting guard", exc_info=True)
+                    app._clear_animation_in_progress = False
+                    return True
             return True
 
         cmd_parts = stripped.split()

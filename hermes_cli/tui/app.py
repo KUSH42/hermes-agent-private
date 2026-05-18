@@ -1239,9 +1239,10 @@ class HermesApp(App):
             self._pending_exec = None
             try:
                 _exec()
-            except Exception:
-                _log.exception("pending exec failed during unmount")
-                # on_unmount path — FeedbackService may be torn down; cannot flash
+            except OSError:
+                import sys as _sys
+                _log.exception("execvp failed during unmount; terminating")
+                _sys.exit(1)
 
     def _focus_input(self) -> None:
         """CORE-21: deferred focus after first refresh — #input-area guaranteed mounted."""
@@ -1618,6 +1619,10 @@ class HermesApp(App):
                 output.evict_old_turns()
             except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
+            # H-AS-5: send abort sentinel so the consumer resets _first_chunk_in_turn.
+            # Without this, an aborted turn (no normal None sentinel) leaves the flag
+            # False, causing the next turn's on_streaming_start to never fire.
+            self._svc_io._handle_turn_abort()
             # v2 heat injection: signal turn complete
             try:
                 from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay

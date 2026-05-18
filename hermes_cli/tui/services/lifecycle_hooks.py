@@ -192,6 +192,8 @@ class AgentLifecycleHooks:
 # ARC2-6: LifecycleService — merges AppHooksService + AgentLifecycleHooks ownership
 # ---------------------------------------------------------------------------
 
+from textual.css.query import NoMatches
+
 from .base import AppService
 
 
@@ -255,8 +257,10 @@ class LifecycleService(AppService):
             msg = app.query_one(OutputPanel).current_message
             if msg is not None:
                 msg._last_file_tool_block = None
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            _log.debug("lc_clear_streaming_blocks: failed", exc_info=True)
+        except NoMatches:
+            pass  # il-ex-1-exempt: OutputPanel not mounted; safe to skip
+        except Exception:
+            _log.warning("lc_clear_streaming_blocks: unexpected exception", exc_info=True)
 
     def lc_desktop_notify(self, **_: object) -> None:
         self.app._maybe_notify()
@@ -271,8 +275,10 @@ class LifecycleService(AppService):
                     widget.placeholder = f"Error: {err_snippet}…  (Esc to clear)"
                 else:
                     widget.placeholder = getattr(widget, "_idle_placeholder", "")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            _log.debug("lc_restore_input_placeholder: failed", exc_info=True)
+        except NoMatches:
+            pass  # il-ex-1-exempt: input-area not mounted; safe to skip
+        except Exception:
+            _log.warning("lc_restore_input_placeholder: unexpected exception", exc_info=True)
 
     def lc_chevron_done_pulse(self, **_: object) -> None:
         app = self.app
@@ -282,8 +288,10 @@ class LifecycleService(AppService):
             if not chevron.has_class("--phase-error"):
                 app._svc_spinner.set_chevron_phase("--phase-done")
                 app._track_timer(0.4, lambda: app._svc_spinner.set_chevron_phase(""), name="lifecycle.chevron_clear")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            _log.debug("lc_chevron_done_pulse: failed", exc_info=True)
+        except (NoMatches, AttributeError):
+            pass  # il-ex-1-exempt: chevron or spinner service not yet mounted during turn-end; pulse is non-critical and safe to skip
+        except Exception:
+            _log.warning("lc_chevron_done_pulse: unexpected exception", exc_info=True)
 
     def lc_auto_title(self, **_: object) -> None:
         app = self.app
