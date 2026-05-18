@@ -263,6 +263,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # STALL-ESC-1: tiered stall state
         self._stall_level: StallLevel = StallLevel.NONE
         self._stall_frozen: bool = False
+        # APV-C-2: approval-pending flag; suppresses stall escalation while overlay is open.
+        self._awaiting_approval: bool = False
         # AUD8-SKL H-SKL-2: set by _swap_renderer to guard late-arriving chunks
         # after Phase-C renderer has been mounted.
         self._renderer_swapped: bool = False
@@ -780,7 +782,11 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             if (not self._completed and not self._abandoned and self._last_line_time > 0.0)
             else 0.0
         )
-        stall_level = _stall_level_for(elapsed_since_line)
+        # APV-C-2: suppress stall escalation while awaiting user approval input.
+        if self._awaiting_approval:
+            stall_level = StallLevel.NONE
+        else:
+            stall_level = _stall_level_for(elapsed_since_line)
 
         # 2. Store on instance so _maybe_mount_skeleton can read it.
         prev_level = self._stall_level
@@ -1037,6 +1043,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     # ------------------------------------------------------------------
     # LL-5: adoption state — GENERATED → STARTED flash + CSS class
     # ------------------------------------------------------------------
+
+    def set_awaiting_approval(self, value: bool) -> None:
+        """APV-C-2: Set approval-pending flag. Suppresses stall escalation when True."""
+        self._awaiting_approval = value
 
     def set_block_state(self, new_state: "Any") -> None:
         """Notify the block of a state transition for lifecycle legibility.

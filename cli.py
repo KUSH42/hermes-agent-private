@@ -14,6 +14,7 @@ Usage:
 """
 
 import collections
+import contextvars
 import logging
 import os
 import shutil
@@ -1522,6 +1523,12 @@ def _normalize_ansi_c1(text: str) -> str:
 # Module-level reference to the Textual app; set in run(), cleared in finally.
 # Replaces all hasattr(self, "_app") and self._app guards.
 _hermes_app: "HermesApp | None" = None
+
+# APV-C-1: ContextVar carries the active tool_call_id into _write_approval_callback
+# so the TUI can tag the waiting block with approval-pending state.
+_current_tool_id_var: contextvars.ContextVar["str | None"] = contextvars.ContextVar(
+    "_current_tool_id_var", default=None
+)
 
 
 def _compute_write_diff(path: str, new_content: str) -> str:
@@ -12601,6 +12608,12 @@ class HermesCLI:
             try:
                 tui.call_from_thread(setattr, tui, "approval_state", state)
                 _wcblog.warning("write_approval SET-OK approval_state=%r", type(getattr(tui, "approval_state", None)).__name__)
+                # APV-C-1: tag the waiting tool block with approval-pending state.
+                _tool_id = _current_tool_id_var.get(None)
+                try:
+                    tui.call_from_thread(tui.mark_tool_awaiting_approval, _tool_id, True)
+                except Exception:
+                    _wcblog.debug("write_approval: mark_tool_awaiting_approval(True) failed", exc_info=True)
             except Exception:
                 _wcblog.warning(
                     "write_approval: failed to display approval prompt for %s — defaulting to DENY",
@@ -12626,6 +12639,11 @@ class HermesCLI:
                         tui.call_from_thread(setattr, tui, "approval_state", None)
                     except Exception:
                         pass
+                    # APV-C-1: clear approval-pending state on overlay dismiss.
+                    try:
+                        tui.call_from_thread(tui.mark_tool_awaiting_approval, _current_tool_id_var.get(None), False)
+                    except Exception:
+                        _wcblog.debug("write_approval: mark_tool_awaiting_approval(False) on result failed", exc_info=True)
                     if result == "session":
                         self._write_session_allowlist.add(norm)
                         return "allow"  # apv-b: user-chose-session
@@ -12644,6 +12662,11 @@ class HermesCLI:
 
             try:
                 tui.call_from_thread(setattr, tui, "approval_state", None)
+            except Exception:
+                pass
+            # APV-C-1: clear approval-pending state on timeout.
+            try:
+                tui.call_from_thread(tui.mark_tool_awaiting_approval, _current_tool_id_var.get(None), False)
             except Exception:
                 pass
             return "deny"  # timeout → deny

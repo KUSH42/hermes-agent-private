@@ -2056,6 +2056,10 @@ class HermesApp(App):
     def remove_streaming_tool_block(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.remove_streaming_tool_block(*args, **kwargs)
 
+    def mark_tool_awaiting_approval(self, tool_id: "str | None", value: bool) -> None:
+        """APV-C-1: Propagate approval-pending state to the named tool block."""
+        self._svc_tools.mark_awaiting_user_input(tool_id, value)
+
     def set_plan_batch(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.set_plan_batch(*args, **kwargs)
 

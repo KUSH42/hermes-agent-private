@@ -182,6 +182,8 @@ class ToolCallViewState:
     retry_count: int = 0
     # H-TB-1: link to the prior view archived on per-tool retry (None for first attempt)
     retry_of: "ToolCallViewState | None" = _field(default=None, repr=False, compare=False)
+    # APV-C-1: True while the TUI approval overlay is waiting for user input.
+    awaiting_user_input: bool = False
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -212,6 +214,16 @@ class ToolCallViewState:
         if self.state == ToolCallState.CANCELLED:
             return False
         return self.exit_code not in (None, 0)
+
+    def progress_summary(self) -> "tuple[int, int] | None":
+        """APV-C-4: Return (completed, total) progress or None.
+
+        Returns None while awaiting user input (approval overlay is blocking).
+        Conservative default — future callers may wire this to result data.
+        """
+        if self.awaiting_user_input:
+            return None
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -1562,6 +1574,13 @@ class ToolRenderingService(AppService):
             self.mark_plan_done(tool_call_id, is_error=is_error, dur_ms=0)
             return
 
+        # APV-C-5: clear approval-pending state on result arrival.
+        if getattr(view, "awaiting_user_input", False):
+            view.awaiting_user_input = False
+            block = view.block
+            if block is not None and hasattr(block, "set_awaiting_approval"):
+                block.set_awaiting_approval(False)
+
         # Compute duration from block start time
         block = self.app._active_streaming_blocks.get(tool_call_id)
         dur_ms = 0
@@ -1726,6 +1745,26 @@ class ToolRenderingService(AppService):
         if new_view is not None:
             new_view.retry_of = prior
             new_view.retry_count = prior.retry_count + 1
+
+    # --- APV-C-1: approval-pending state ---
+
+    def mark_awaiting_user_input(self, tool_id: "str | None", value: bool) -> None:
+        """Set awaiting_user_input on the live view for tool_id, and propagate to block.
+
+        APV-C-1: called from the TUI thread via call_from_thread when the write-approval
+        overlay opens (value=True) or closes (value=False).
+        No-op when tool_id is None or no live view is found.
+        """
+        if tool_id is None:
+            return
+        view = self._tool_views_by_id.get(tool_id)
+        if view is None:
+            logger.debug("mark_awaiting_user_input: no live view for %s", tool_id)
+            return
+        view.awaiting_user_input = value
+        block = view.block
+        if block is not None and hasattr(block, "set_awaiting_approval"):
+            block.set_awaiting_approval(value)
 
     # --- lifecycle hooks ---
 
