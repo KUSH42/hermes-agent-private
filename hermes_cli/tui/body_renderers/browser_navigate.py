@@ -104,7 +104,7 @@ class BrowserNavigateRenderer(BodyRenderer):
         result = Text()
         result.append(f" {status} ", style=Style(color=status_hex, bold=True))
         result.append("  ")
-        result.append(url, style="link")
+        result.append(url, style=Style(color=status_hex, link=url))
 
         if title or size_human:
             title_line = Text()
@@ -122,7 +122,7 @@ class BrowserNavigateRenderer(BodyRenderer):
 
         return result
 
-    def _build_action(self, data: dict, success: bool, tool_name: str):
+    def _build_action(self, data: dict, success: bool, tok: str):
         from rich.text import Text
         from rich.style import Style
         c = self.colors
@@ -132,15 +132,15 @@ class BrowserNavigateRenderer(BodyRenderer):
             "browser_scroll": "Scrolled",
             "browser_press":  "Pressed",
         }
-        verb = verb_map.get(tool_name, tool_name)  # tool_name is already stripped (bare tok)
-        action = tool_name.replace("browser_", "")  # infinitive form for error messages (e.g. "click", "type")
+        verb = verb_map.get(tok, tok)  # tok is already stripped (bare token, not MCP-prefixed)
+        action = tok.replace("browser_", "")  # infinitive form for error messages (e.g. "click", "type")
         # TBV-1: prefer human-readable element label over opaque ref ID
         element = data.get("element")
         ref = data.get("ref")
         if element:
             label = element
             suffix = f" (ref={ref})" if ref else ""
-        elif tool_name == "browser_scroll":
+        elif tok == "browser_scroll":
             # Scroll has no natural element target; show direction if available.
             # Result dict uses key "scrolled" (str direction or bool True).
             direction = data.get("scrolled")
@@ -155,7 +155,7 @@ class BrowserNavigateRenderer(BodyRenderer):
         line = Text()
         line.append(f"{icon} {verb}", style=Style(color=color_hex, bold=True))
         if label or suffix:
-            line.append("  ")
+            line.append(" ")
             line.append_text(target_text)
         if not success:
             error_detail = data.get("error") or ""

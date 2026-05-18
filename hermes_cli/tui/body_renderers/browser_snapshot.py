@@ -8,8 +8,10 @@ from typing import TYPE_CHECKING, ClassVar
 
 from rich.console import Group
 from rich.rule import Rule
+from rich.style import Style
 from rich.text import Text
 
+from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.constants import GLYPH_ERR
 from hermes_cli.tui.tool_category import strip_mcp_prefix
@@ -57,7 +59,7 @@ def _walk_tree(node: dict, out: list, depth: int) -> None:
             line.append(f" {name}")
 
     if href:
-        line.append(f"  → {href}", style="dim link")  # il-glyph-exempt: pre-DSR literal
+        line.append(f"  → {href}", style=Style(dim=True, link=href))  # il-glyph-exempt: pre-DSR literal
 
     out.append(line)
 
@@ -137,6 +139,7 @@ class BrowserSnapshotRenderer(BodyRenderer):
             # malformed/non-JSON tool output: best-effort fall back to raw text
             return Text(raw)
 
+        data = filter_result_dict(data)
         success = bool(data.get("success", True))
         url = data.get("url") or ""
         title = data.get("title") or data.get("page_title") or ""
@@ -146,14 +149,13 @@ class BrowserSnapshotRenderer(BodyRenderer):
         if url or title:
             hdr = Text()
             if url:
-                hdr.append(f"🌐 {url}", style="link")  # il-glyph-exempt: literal URL marker emoji
+                hdr.append(f"🌐 {url}", style=Style(link=url))  # il-glyph-exempt: literal URL marker emoji
             if title:
                 hdr.append(f"  —  {title}" if url else title, style="bold")
             group.append(hdr)
             group.append(Rule(style="dim"))
 
         if not success:
-            from rich.style import Style
             err = data.get("error") or "(snapshot failed)"
             group.append(Text(f"{GLYPH_ERR} {err}", style=Style(color=self.colors.error)))
             return Group(*group)
