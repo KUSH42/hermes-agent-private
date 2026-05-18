@@ -487,11 +487,14 @@ class ToolGroup(Widget):
     _content_type: str = "tool-group"
     can_focus = True
 
-    # PG-3: message posted by StreamingToolBlock per appended line
+    # PG-3: message posted by StreamingToolBlock per batch of appended lines.
+    # L-ST-3: batched at 0.1s intervals rather than per-line to reduce message volume.
+    # err_count carries lines that matched _STREAMING_ERR_RE (check moved to block side).
     class StreamingLineAppended(Message):
-        def __init__(self, line: str) -> None:
+        def __init__(self, count: int = 1, err_count: int = 0) -> None:
             super().__init__()
-            self.line = line
+            self.count = count
+            self.err_count = err_count
 
     # PG-3: message posted by DiffRenderer with incremental diff stats
     class DiffStatUpdate(Message):
@@ -852,16 +855,20 @@ class ToolGroup(Widget):
     def on_tool_group_streaming_line_appended(
         self, event: "ToolGroup.StreamingLineAppended"
     ) -> None:
-        """PG-3: update streaming error count per line."""
+        """PG-3: update streaming error count from batched message.
+
+        L-ST-3: error lines matched _STREAMING_ERR_RE on the block side before
+        batching; err_count carries the accumulated count for this batch.
+        """
         event.stop()
-        if _STREAMING_ERR_RE.search(event.line):  # TB3-20: search not match (handles prefixed lines)
+        if event.err_count > 0:
             block = event.control
             current = getattr(block, "_line_err_count", 0)
             try:
-                block._line_err_count = current + 1
+                block._line_err_count = current + event.err_count
             except AttributeError:  # il-ex-1-exempt: read-only on some block types; best-effort
                 pass
-            self._streaming_err_count += 1
+            self._streaming_err_count += event.err_count
             self._refresh_header_counts()
 
     def on_tool_group_diff_stat_update(

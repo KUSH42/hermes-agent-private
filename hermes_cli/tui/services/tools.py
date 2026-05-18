@@ -36,6 +36,10 @@ _CLASSIFIER_EXECUTOR: concurrent.futures.ThreadPoolExecutor = (
     )
 )
 _pool_starvation_count: int = 0
+# M-ST-11: gauge for in-flight classifier tasks; non-zero means the pool is saturated.
+# Use `_pool_inflight_count` to detect saturation (cancel is entry-only; in-flight
+# classifiers run to completion regardless of cancel_event).
+_pool_inflight_count: int = 0
 
 
 def _classify_with_cancel(payload: object, cancel_event: threading.Event) -> "ClassificationResult":
@@ -54,22 +58,31 @@ def _classify_with_cancel(payload: object, cancel_event: threading.Event) -> "Cl
 
 
 def _classify_with_timeout(payload: "Any") -> "Any":
-    """Submit classify_content to bounded executor; fall back to TEXT on timeout."""
-    global _pool_starvation_count
+    """Submit classify_content to bounded executor; fall back to TEXT on timeout.
+
+    M-ST-11: _pool_inflight_count tracks in-flight tasks. Cancel is entry-only;
+    in-flight classifiers run to completion. Use `_pool_inflight_count` to detect
+    pool saturation.
+    """
+    global _pool_starvation_count, _pool_inflight_count
     cancel_event = threading.Event()
-    fut = _CLASSIFIER_EXECUTOR.submit(_classify_with_cancel, payload, cancel_event)
+    _pool_inflight_count += 1
     try:
-        return fut.result(timeout=_CLASSIFIER_TIMEOUT_S)
-    except concurrent.futures.TimeoutError:  # il-ex-1-exempt: timeout is expected; fall back to TEXT
-        cancel_event.set()
-        _pool_starvation_count += 1
-        logger.warning(
-            "classifier exceeded 50ms budget; falling back to TEXT (starvation_count=%d)",
-            _pool_starvation_count,
-        )
-        from hermes_cli.tui.content_classifier import ClassificationResult
-        from hermes_cli.tui.tool_payload import ResultKind
-        return ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
+        fut = _CLASSIFIER_EXECUTOR.submit(_classify_with_cancel, payload, cancel_event)
+        try:
+            return fut.result(timeout=_CLASSIFIER_TIMEOUT_S)
+        except concurrent.futures.TimeoutError:  # il-ex-1-exempt: timeout is expected; fall back to TEXT
+            cancel_event.set()
+            _pool_starvation_count += 1
+            logger.warning(
+                "classifier exceeded 50ms budget; falling back to TEXT (starvation_count=%d)",
+                _pool_starvation_count,
+            )
+            from hermes_cli.tui.content_classifier import ClassificationResult
+            from hermes_cli.tui.tool_payload import ResultKind
+            return ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
+    finally:
+        _pool_inflight_count -= 1
 
 
 # ---------------------------------------------------------------------------
@@ -380,11 +393,21 @@ class ToolRenderingService(AppService):
     def _set_view_state(self, view: "ToolCallViewState", new: "ToolCallState") -> None:
         """Single choke-point for all view state changes.  Thread-safe via Lock.
 
+        Main-thread only. Workers must marshal via `safe_call_from_thread`.
+        All current callers (on_view_state via _plan_broker, start_tool_call,
+        append_tool_output) run on the event loop; this guard enforces that
+        contract explicitly.
+
         TBM-4: watchers must not call _set_view_state re-entrantly.
         """
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("_set_view_state requires main thread")
         depth = getattr(_set_view_state_local, "depth", 0)
         if depth >= 1:
-            logger.warning("_set_view_state: recursive entry detected; rejecting write to %s", new)
+            logger.error(
+                "_set_view_state: recursive entry for view=%s; current_state=%s; rejected_new=%s",
+                view.tool_call_id, view.state, new, exc_info=True,
+            )
             return
         _set_view_state_local.depth = depth + 1
         try:
@@ -484,6 +507,10 @@ class ToolRenderingService(AppService):
         is wrapped in try/except + ``logger.exception`` per CLAUDE.md
         fail-loud rule; one event handler failing must not crash the
         event-loop tick or block subsequent events.
+
+        Exceptions are swallowed after logging (see ``exc_info=True`` in
+        except block) because subagent events are advisory; a failure must
+        not abort the turn.
         """
         try:
             if event_type == "subagent.start":
@@ -1081,30 +1108,42 @@ class ToolRenderingService(AppService):
         """Transition a PENDING PlannedCall to RUNNING. Event-loop only."""
         from hermes_cli.tui.plan_types import PlanState
         items = list(getattr(self.app, "planned_calls", []))
+        found = False
         for i, call in enumerate(items):
             if call.tool_call_id == tool_call_id and call.state == PlanState.PENDING:
                 items[i] = call.as_running()
+                found = True
                 break
+        if not found:
+            logger.debug("mark_plan_running: tool_call_id %s not in plan rows", tool_call_id)
         self.app.planned_calls = items
 
     def mark_plan_done(self, tool_call_id: str, is_error: bool, dur_ms: int) -> None:
         """Transition a RUNNING or PENDING PlannedCall to DONE or ERROR. Event-loop only."""
         from hermes_cli.tui.plan_types import PlanState
         items = list(getattr(self.app, "planned_calls", []))
+        found = False
         for i, call in enumerate(items):
             if call.tool_call_id == tool_call_id and call.state in (PlanState.RUNNING, PlanState.PENDING):
                 items[i] = call.as_done(is_error=is_error)
+                found = True
                 break
+        if not found:
+            logger.debug("mark_plan_done: tool_call_id %s not in plan rows", tool_call_id)
         self.app.planned_calls = items
 
     def mark_plan_cancelled(self, tool_call_id: str) -> None:
         """Transition a PENDING or RUNNING PlannedCall to CANCELLED. Event-loop only."""
         from hermes_cli.tui.plan_types import PlanState
         items = list(getattr(self.app, "planned_calls", []))
+        found = False
         for i, call in enumerate(items):
             if call.tool_call_id == tool_call_id and call.state in (PlanState.PENDING, PlanState.RUNNING):
                 items[i] = call.as_cancelled()
+                found = True
                 break
+        if not found:
+            logger.debug("mark_plan_cancelled: tool_call_id %s not in plan rows", tool_call_id)
         self.app.planned_calls = items
 
     def current_turn_tool_calls(self) -> list[dict]:
@@ -1162,7 +1201,12 @@ class ToolRenderingService(AppService):
             logger.debug("guardrail line suppressed (#%d): %r", _guardrail_drop_count, line[:80])
             return
         view = self._tool_views_by_id.get(tool_call_id)
-        if view is not None and view.state in _TERMINAL_STATES:
+        # H-ST-2: orphan tool_call_id — no registered view; drop the line rather than
+        # falling through to append_streaming_line on an untracked block.
+        if view is None:
+            logger.debug("append_tool_output orphan: %s; dropping line", tool_call_id)
+            return
+        if view.state in _TERMINAL_STATES:
             return
         # F-1: reject lines arriving in non-streaming phases (GENERATED, PENDING, COMPLETING).
         # Concept PHASE: STREAMING may only be entered from STARTED.
@@ -1347,31 +1391,9 @@ class ToolRenderingService(AppService):
                 delete_view=False,
                 view=existing,
             )
-            # M-5: FC-2 race-loser flash — fires after REMOVED, before new view's STARTED.
-            # Per-block channel preferred; hint-bar fallback if channel not yet registered.
-            try:
-                from hermes_cli.tui.services.feedback import WARN
-                self.app.feedback.flash(
-                    f"tool-header::{tool_call_id}",
-                    "preempted",
-                    tone="preempted",
-                    priority=WARN,
-                )
-            except KeyError:
-                # KeyError: per-block channel not registered (race during early STARTED).
-                # FeedbackService.flash raises KeyError on unknown channel — see feedback.py:~403.
-                try:
-                    from hermes_cli.tui.services.feedback import WARN
-                    self.app.feedback.flash(
-                        "hint-bar",
-                        "preempted",
-                        tone="preempted",
-                        priority=WARN,
-                    )
-                except Exception:  # il-ex-1-exempt: hint-bar fallback is best-effort; intentional_fire_and_forget
-                    logger.debug("preemption flash hint-bar fallback failed", exc_info=True)
-            except Exception:  # il-ex-1-exempt: feedback service unavailable; flash is optional; intentional_fire_and_forget
-                logger.debug("preemption flash (per-block channel) failed", exc_info=True)
+            # M-ST-6: single flash ("↩ replaced") already communicates preemption to the
+            # user; the second "preempted" flash (WARN priority) immediately overwrites it
+            # before the user can read it. Removed the redundant second flash.
 
         label = _compose_skill_label(tool_name, args) or get_display_name(tool_name)
         parent_id, depth = self._compute_parent_depth(tool_call_id)
@@ -1541,6 +1563,7 @@ class ToolRenderingService(AppService):
         """Cancel a GENERATED (by gen_index) or live (by tool_call_id) view."""
         if gen_index is not None:
             self._tool_views_by_gen_index.pop(gen_index, None)
+            self._pending_gen_arg_deltas.pop(gen_index, None)  # M-ST-2: drain buffered deltas on cancel
         if tool_call_id is not None:
             view = self._tool_views_by_id.get(tool_call_id)
             if view is not None:
@@ -1596,6 +1619,9 @@ class ToolRenderingService(AppService):
     def wire_hooks(self, hooks: "AgentLifecycleHooks") -> None:
         """A-6: register this service's lifecycle hooks with the shared hooks registry."""
         hooks.register("on_turn_end_any", self.lc_drain_gen_queue, owner=self.app, priority=100, name="drain_gen_queue")
+        # M-ST-3: priority=110 so this runs after lc_drain_gen_queue (100) — drain sees
+        # the gen queue before per-turn state is wiped. Higher priority = runs later.
+        hooks.register("on_turn_end_any", self.lc_clear_turn_state, owner=self.app, priority=110, name="clear_turn_state")
 
     def lc_drain_gen_queue(self, **_: object) -> None:
         """Lifecycle hook: drain _pending_gen_queue on turn end."""
@@ -1607,3 +1633,21 @@ class ToolRenderingService(AppService):
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore; intentional_fire_and_forget
                     pass
             pending.clear()
+        # M-ST-2: also prune stale _pending_gen_arg_deltas for gen_indexes no longer live.
+        stale_keys = [k for k in self._pending_gen_arg_deltas if k not in self._tool_views_by_gen_index]
+        for k in stale_keys:
+            self._pending_gen_arg_deltas.pop(k, None)
+
+    def lc_clear_turn_state(self, **_: object) -> None:
+        """Lifecycle hook: clear per-turn state on turn end.
+
+        M-ST-3: _turn_tool_calls grows without bound across turns. _subagent_panels
+        and _nested_child_panels_by_tool_call_id are pruned to live tool_call_ids only.
+        """
+        self._turn_tool_calls.clear()
+        # Prune panels whose tool_call_id is no longer in _tool_views_by_id
+        live = set(self._tool_views_by_id)
+        self._subagent_panels = {k: v for k, v in self._subagent_panels.items() if k in live}
+        self._nested_child_panels_by_tool_call_id = {
+            k: v for k, v in self._nested_child_panels_by_tool_call_id.items() if k in live
+        }

@@ -183,7 +183,6 @@ _log = logger  # SVC3-1: alias so _log.<method> sites in this module don't NameE
 import os as _os_mod
 
 from hermes_cli.tui.app_utils import (
-    _CPYTHON_FAST_PATH,
     _HELIX_DELAY_S,
     _HELIX_FRAME_COUNT,
     _HELIX_MIN_CELLS,

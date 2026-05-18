@@ -242,6 +242,11 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._detected_cwd: str | None = None
         # PG-3: streaming error line count; reset to 0 in complete()
         self._line_err_count: int = 0
+        # L-ST-3: batch StreamingLineAppended to reduce message volume at high line rates.
+        # Counter accumulates lines/errors; flushed at 0.1s intervals.
+        self._line_msg_pending: int = 0
+        self._line_msg_err_pending: int = 0
+        self._line_msg_timer: "Timer | None" = None
         # LL-5: adoption flash — True on GENERATED entry, False on terminal states.
         self._was_generated: bool = False
         self._remove_adopted_timer: "Timer | None" = None
@@ -275,6 +280,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._header._duration_seconds = 0.0
         self._render_timer = self._register_timer(self.set_interval(1 / 60, self._flush_pending))
         self._duration_timer = self._register_timer(self.set_interval(1 / 20, self._tick_duration))
+        # L-ST-3: batch StreamingLineAppended posts at 0.1s intervals.
+        self._line_msg_timer = self._register_timer(self.set_interval(0.1, self._flush_line_messages))
         try:
             display_cfg = self.app.cfg.get("display", {})  # type: ignore[attr-defined]
             self._visible_cap: int = int(display_cfg.get("tool_visible_cap", _VISIBLE_CAP))
@@ -396,9 +403,29 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             elif self._render_timer is not None:
                 self._render_timer.stop()
                 self._render_timer = None
-        # PG-3: notify ToolGroup ancestor for live error-count tracking
-        from hermes_cli.tui.tool_group import ToolGroup as _TG
-        self.post_message(_TG.StreamingLineAppended(plain))
+        # PG-3: notify ToolGroup ancestor for live error-count tracking.
+        # L-ST-3: check error regex here (block side) so batched message carries count.
+        # Accumulate in counters; _flush_line_messages timer posts in 0.1s batches.
+        from hermes_cli.tui.tool_group import _STREAMING_ERR_RE as _ERR_RE  # noqa: PLC0415  # lazy: avoid top-level circular import
+        if _ERR_RE.search(plain):  # TB3-20: search not match
+            self._line_msg_err_pending += 1
+        self._line_msg_pending += 1
+
+    def _flush_line_messages(self) -> None:
+        """L-ST-3: post a single batched StreamingLineAppended if any lines are pending.
+
+        Called by the 0.1s timer; reduces message volume for high-rate tools
+        (shell, file) that previously posted one message per line.
+        """
+        if self._line_msg_pending <= 0:
+            return
+        from hermes_cli.tui.tool_group import ToolGroup as _TG  # noqa: PLC0415
+        self.post_message(_TG.StreamingLineAppended(
+            count=self._line_msg_pending,
+            err_count=self._line_msg_err_pending,
+        ))
+        self._line_msg_pending = 0
+        self._line_msg_err_pending = 0
 
     # ------------------------------------------------------------------
     # SK-1: pre-first-chunk skeleton row
@@ -504,7 +531,13 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             logger.debug("clear_kind_override on unmount failed", exc_info=True)
         super().on_unmount()  # ManagedTimerMixin.on_unmount → _stop_all_managed
 
-    def complete(self, duration: str, is_error: bool = False, is_replaced: bool = False) -> None:
+    def complete(self, duration: str = "", is_error: bool = False, is_replaced: bool = False) -> None:
+        """Complete streaming, finalise header, clear microcopy.
+
+        duration: caller-provided display string; non-empty value takes
+        precedence over monotonic elapsed. Pass empty string to auto-compute
+        from _stream_started_at.
+        """
         # TB5-13: is_replaced=True means this block is being discarded by mount_static.
         # Run cleanup (timers, state) but skip flash and media path.
         if self._completed:
@@ -532,8 +565,13 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         if started is not None:
             elapsed_ms = (time.monotonic() - started) * 1000.0
             self._header._elapsed_ms = elapsed_ms
-            self._header._duration = _format_duration_v4(elapsed_ms)
-            self._header._duration_seconds = elapsed_ms / 1000
+            if duration:
+                # M-ST-10: caller-provided duration takes precedence over monotonic elapsed.
+                self._header._duration = duration
+                self._header._duration_seconds = elapsed_ms / 1000  # keep seconds accurate
+            else:
+                self._header._duration = _format_duration_v4(elapsed_ms)
+                self._header._duration_seconds = elapsed_ms / 1000
         else:
             self._header._duration = duration
             self._header._duration_seconds = 0.0  # no start time recorded
@@ -834,6 +872,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 logger.debug(
                     "body log not mounted; retry %d/%d", self._flush_retry, _FLUSH_MAX_RETRIES
                 )
+                # Textual timer fires on the event loop (single-thread) — re-prepend is safe;
+                # no concurrent reader can observe the partial state.
                 self._pending = batch + self._pending
                 return
 

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from textual.css.query import NoMatches
 
-from hermes_cli.tui.app_utils import _CPYTHON_FAST_PATH, _run_effect_sync
+from hermes_cli.tui.app_utils import _run_effect_sync
 from hermes_cli.tui.perf import measure
 
 if TYPE_CHECKING:
@@ -184,16 +184,11 @@ class IOService(AppService):
         if app._event_loop is None:
             return
         try:
-            if _CPYTHON_FAST_PATH:
-                app._output_queue.put_nowait(text)
-            else:
-                # `put_nowait` is sync; `call_soon_threadsafe` is correct for thread →
-                # loop scheduling here. If `_output_queue` ever becomes an async-producer
-                # (e.g. `await put(...)`), switch to
-                # `asyncio.run_coroutine_threadsafe(...)` instead.
-                app._event_loop.call_soon_threadsafe(
-                    app._output_queue.put_nowait, text
-                )
+            # M-ST-14: always use call_soon_threadsafe; put_nowait from a non-event-loop
+            # thread won't wake the selector. _CPYTHON_FAST_PATH dead branch removed.
+            app._event_loop.call_soon_threadsafe(
+                app._output_queue.put_nowait, text
+            )
             if app._io_dropped_event.is_set():
                 safe_call_from_thread(app, setattr, app, "status_output_dropped", False)
             qsize = app._output_queue.qsize()
@@ -268,8 +263,12 @@ class IOService(AppService):
         app = self.app
         if app._event_loop is None:
             return
+        # H-ST-3: marshal via call_soon_threadsafe — _handle_turn_abort is called from a
+        # worker thread (agent_running watcher); put_nowait is not thread-safe on asyncio.Queue.
         try:
-            app._output_queue.put_nowait(_TURN_ABORT_SENTINEL)
+            app._event_loop.call_soon_threadsafe(
+                app._output_queue.put_nowait, _TURN_ABORT_SENTINEL
+            )
         except asyncio.QueueFull:  # il-ex-1-swallow: queue full means consumer is backed up; sentinel drop is safe — next turn resets naturally
             _log.warning("IOService._handle_turn_abort: queue full, abort sentinel dropped")
 

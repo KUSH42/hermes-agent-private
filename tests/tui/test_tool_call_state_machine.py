@@ -1359,8 +1359,13 @@ class TestTDBF:
         with pytest.raises(AssertionError):
             broker.on_view_state(vs, ToolCallState.STARTED, fake_new)
 
-    def test_preemption_flash_double_failure_logged(self):
-        """F-3: outer flash channel raising Exception logs debug with exc_info=True."""
+    def test_preemption_flash_single_failure_swallowed(self):
+        """F-3: '↩ replaced' flash raising Exception is silently swallowed (decorative).
+
+        M-ST-6: the redundant second 'preempted' flash was removed; only one flash fires
+        on preemption. The first flash is gated on panel is not None; when flash raises,
+        the Exception is swallowed (il-ex-1-exempt: preemption flash is decorative).
+        """
         from unittest.mock import patch, MagicMock
 
         svc = _make_service()
@@ -1371,14 +1376,10 @@ class TestTDBF:
 
         existing = _make_view("tc-f3")
         existing.state = ToolCallState.STARTED
-        existing.panel = None
+        existing.panel = MagicMock()  # non-None so flash fires
         svc._tool_views_by_id["tc-f3"] = existing
 
         with patch.object(svc, "_terminalize_tool_view"), \
-             patch.object(svc, "open_streaming_tool_block"), \
-             patch("hermes_cli.tui.services.tools.logger") as mock_logger:
+             patch.object(svc, "open_streaming_tool_block"):
+            # Must not raise — flash failure is swallowed
             svc.start_tool_call("tc-f3", "bash", {})
-
-        debug_calls = mock_logger.debug.call_args_list
-        found = any(c.kwargs.get("exc_info") is True for c in debug_calls)
-        assert found, f"Expected logger.debug(exc_info=True) but got: {debug_calls}"

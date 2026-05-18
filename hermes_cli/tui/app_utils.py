@@ -7,15 +7,6 @@ import os as _os_mod
 from hermes_cli.tui.env import is_truthy_env
 
 
-# ── Output queue threading ────────────────────────────────────────────────────
-
-# Always use call_soon_threadsafe for cross-thread queue access.
-# asyncio.Queue is not thread-safe: put_nowait from a non-event-loop thread
-# won't wake the selector, so the consumer only discovers items on the next
-# timer tick rather than immediately.
-_CPYTHON_FAST_PATH = False
-
-
 # ── Helix spinner constants ───────────────────────────────────────────────────
 
 _HELIX_DELAY_S = 3.0
