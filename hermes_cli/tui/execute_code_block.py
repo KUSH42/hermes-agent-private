@@ -11,7 +11,6 @@ Extends StreamingToolBlock with:
 from __future__ import annotations
 
 import logging
-import time
 from typing import Any
 
 _log = logging.getLogger(__name__)

@@ -38,12 +38,12 @@ class EmptyStateRenderer(BodyRenderer):
         msg = _get_empty_message(category)
 
         exit_code = getattr(self.payload, "exit_code", None)
-        started_at = getattr(self.payload, "started_at", 0.0) or 0.0
-        finished_at = getattr(self.payload, "finished_at", None)
+        _raw_started = getattr(self.payload, "started_at", None)
+        _raw_finished = getattr(self.payload, "finished_at", None)
 
         elapsed: float | None = None
-        if finished_at is not None and started_at is not None:
-            elapsed = finished_at - started_at
+        if _raw_started not in (None, 0.0) and _raw_finished is not None:
+            elapsed = _raw_finished - _raw_started
 
         suffix_parts = []
         if elapsed is not None:

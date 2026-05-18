@@ -44,7 +44,7 @@ class LogRenderer(BodyRenderer):
     kind: ClassVar  # set at module level below
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar = "tail"
-    kind_icon: ClassVar[str] = "📋"
+    kind_icon: ClassVar[str] = "📋"  # il-glyph-exempt: pre-DSR literal
     _timestamp_mode: str = "full"
 
     @classmethod
@@ -77,12 +77,16 @@ class LogRenderer(BodyRenderer):
         result = Text()
         n_info = n_warn = n_err = 0
 
+        # Cache match results once to avoid running _TS_RE twice per line.
+        # Matches on raw (unstripped) lines, consistent with the original main-pass logic.
+        raw_lines = raw.splitlines()
+        ts_matches = [_TS_RE.match(ln) for ln in raw_lines]
+
         # First pass: find the first parseable timestamp for relative mode
         first_ts_dt: float | None = None
         if ts_mode == "relative":
             import datetime
-            for raw_line in raw.splitlines():
-                m = _TS_RE.match(raw_line.strip())
+            for m in ts_matches:
                 if m:
                     try:
                         ts_str = m.group(1)
@@ -96,7 +100,7 @@ class LogRenderer(BodyRenderer):
                         pass
 
         prev_had_signal = False
-        for line in raw.splitlines():
+        for line, ts_m in zip(raw_lines, ts_matches):
             line_t = Text()
             rest = line
 
@@ -109,8 +113,7 @@ class LogRenderer(BodyRenderer):
                 result.append_text(line_t)
                 continue
 
-            # Timestamp prefix
-            ts_m = _TS_RE.match(rest)
+            # Timestamp prefix — ts_m is pre-computed from ts_matches (cached above)
             if ts_m:
                 ts_full = ts_m.group(1)
                 if ts_mode == "full":

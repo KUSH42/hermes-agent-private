@@ -337,7 +337,9 @@ _HunkHeader:focus ._summary {
             self.post_message(self.DiffHunkExpanded(self._hunk_idx))
 
     def action_copy_hunk(self) -> None:
-        self.app._svc_theme.copy_text_with_hint(self._raw_hunk)
+        _svc_theme = getattr(self.app, "_svc_theme", None)
+        if _svc_theme:
+            _svc_theme.copy_text_with_hint(self._raw_hunk)
 
     def on_click(self, _event) -> None:
         self.action_toggle_expand()

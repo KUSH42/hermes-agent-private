@@ -108,6 +108,7 @@ class TableRenderer(BodyRenderer):
         if not _looks_like_table(lines, delim):
             self._row_count = 0
             self._col_count = 0
+            # Classifier assigned TABLE kind but payload does not look like tabular data; degrade gracefully.
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             return FallbackRenderer(self.payload, self.cls_result, app=self._app).build()
 
