@@ -178,6 +178,12 @@ def _register_animation_skin_consumers() -> None:
     register_skin_consumer(_clear_rich_to_hex_cached)   # SKN2-9
 
 
+def _reset_animation_consumers_registered() -> None:
+    """Test-only: reset the dedup flag so a fresh ThemeService re-registers consumers."""
+    global _animation_consumers_registered
+    _animation_consumers_registered = False
+
+
 # Registration deferred to first ThemeService construction; see services/theme.py:__init__.
 
 
@@ -350,6 +356,7 @@ class AnimationClock:
         self._next_id: int = 0
         self._subscriber_failures: dict[int, int] = {}
         self._handles: dict[int, "_ClockSubscription"] = {}
+        self._disposed: bool = False  # M-AN-7: flag for graceful teardown
 
     def subscribe(
         self,
@@ -363,6 +370,8 @@ class AnimationClock:
         THR2-11: MUST be called from the event-loop thread — _subscribers is not
         thread-safe. Use app.call_from_thread(clock.subscribe, ...) from workers.
         """
+        if self._disposed:
+            return _ClockSubscription(self, -1)  # M-AN-7: detached handle
         assert _is_event_loop_thread(), (
             "AnimationClock.subscribe called from non-event-loop thread; "
             "use safe_call_from_thread or app.call_from_thread"
@@ -389,6 +398,8 @@ class AnimationClock:
 
     def unsubscribe(self, sub_id: int) -> None:
         """THR2-11: MUST be called from the event-loop thread."""
+        if self._disposed:
+            return  # M-AN-7: no-op when disposed
         assert _is_event_loop_thread(), (
             "AnimationClock.unsubscribe called from non-event-loop thread; "
             "use safe_call_from_thread or app.call_from_thread"
@@ -400,6 +411,8 @@ class AnimationClock:
 
     def tick(self) -> None:
         """15Hz interval callback — must be plain def, registered via set_interval(1/15, ...)."""
+        if self._disposed:
+            return  # M-AN-7: no-op when disposed
         import time as _t
         _t0 = _t.perf_counter()
         self._tick += 1

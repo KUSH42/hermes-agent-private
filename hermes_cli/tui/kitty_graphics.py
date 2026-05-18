@@ -529,9 +529,8 @@ class KittyRenderer:
                 if iid not in self._active_ids:
                     self._active_ids.add(iid)
                     return iid
-            # Fall through: all 256 probed IDs were live; reuse the last one anyway.
-            self._active_ids.add(iid)
-            return iid
+            # M-AN-3: pool exhausted — let caller fall back to halfblock rendering.
+            raise RuntimeError("KittyRenderer: image id pool exhausted (256 consecutive IDs in use)")
 
 
 # ---------------------------------------------------------------------------

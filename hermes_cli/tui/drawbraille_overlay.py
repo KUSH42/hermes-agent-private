@@ -608,7 +608,6 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
                 self._start_anim()
 
     def on_resize(self, event: Resize) -> None:
-        sdf_morph._noise_grid.cache_clear()   # PRF-3: evict stale (w,h) entries on resize
         if self._anim_params is None:
             return
         new_w = event.size.width * 2
@@ -622,6 +621,8 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
     # ── watchers ───────────────────────────────────────────────────────────
 
     def watch_color(self, value: str) -> None:
+        if getattr(self, "_suppress_color_resolve", False):
+            return  # M-AN-1: skip during batch
         try:
             self._ensure_renderer()
             self._renderer.resolve_colors(value, self.color_b, self.multi_color, self.app)
@@ -629,6 +630,8 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
             _log.debug("watch_color: resolve failed for %r", value, exc_info=True)
 
     def watch_color_b(self, value: str) -> None:
+        if getattr(self, "_suppress_color_resolve", False):
+            return  # M-AN-1: skip during batch
         try:
             self._ensure_renderer()
             self._renderer.resolve_colors(self.color, value, self.multi_color, self.app)
@@ -636,6 +639,8 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
             _log.debug("watch_color_b: resolve failed for %r", value, exc_info=True)
 
     def watch_multi_color(self, value: list) -> None:
+        if getattr(self, "_suppress_color_resolve", False):
+            return  # M-AN-1: skip during batch
         try:
             self._ensure_renderer()
             self._renderer.resolve_colors(self.color, self.color_b, value, self.app)

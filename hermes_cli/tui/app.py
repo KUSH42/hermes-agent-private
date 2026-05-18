@@ -160,7 +160,7 @@ from hermes_cli.tui.tool_category import (
     register_tool,
 )
 from hermes_cli.tui.constants import GLYPH_CHEVRON, ICON_COPY
-from hermes_cli.tui.animation import AnimationClock, shimmer_text
+from hermes_cli.tui.animation import AnimationClock, _set_event_loop_thread, shimmer_text
 from hermes_cli.tui.perf import (
     EventLoopLatencyProbe,
     FrameRateProbe,
@@ -1001,6 +1001,7 @@ class HermesApp(App):
         self._consume_output()  # starts the @work consumer
         # il-service-exempt: AnimationClock is a shared tick utility, not a teardown-managed service
         self._anim_clock = AnimationClock()
+        _set_event_loop_thread()  # H-AN-1: arm subscribe/unsubscribe thread-safety assertion in production
         self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)  # il-timer-exempt: app-level; stored in handle, stopped in on_unmount
         # APP-L2: these four set_interval timers (spinner/fps/duration/metrics)
         # run at independent cadences and do not pause when the terminal loses
@@ -1222,6 +1223,9 @@ class HermesApp(App):
                     _h.stop()
                 except Exception:  # il-ex-1-exempt: safe to skip Exception on named-timer stop(); timer already stopped or handle invalid, teardown loop continues
                     pass
+        # M-AN-7: mark animation clock disposed after stopping its timer
+        if getattr(self, "_anim_clock", None) is not None:
+            self._anim_clock._disposed = True
         # THR2-14 / SVC3-3: sweep any timers registered via _track_timer
         _timers = list(self._app_timers)
         self._app_timers.clear()

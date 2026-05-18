@@ -91,7 +91,6 @@ class SDFBaker:
     """Bakes character glyphs to normalized SDF arrays. Thread-safe via Event."""
 
     _CACHE_MAX: int = 256  # SKN3-12: cap distinct glyph cache; 256 glyphs ≈ 4 MiB
-    _bake_lock = threading.Lock()
 
     def __init__(self, resolution: int = 128, font_size: int = 96,
                  timeout_s: float = 5.0) -> None:
@@ -102,6 +101,7 @@ class SDFBaker:
         self.ready = threading.Event()
         self.failed = threading.Event()
         self._start_time: float = 0.0
+        self._bake_lock = threading.Lock()  # H-AN-3: instance-level; no cross-instance serialization
 
     def bake(self, chars: str) -> None:
         """Blocking. Call from worker thread only."""
