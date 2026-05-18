@@ -115,6 +115,12 @@ class TooltipMixin:
             except Exception:  # il-ex-1-exempt: DuplicateIds or other mount failure; widget reference already stored
                 _log.debug("TooltipMixin._show_tooltip: screen.mount failed", exc_info=True)
                 self._tooltip_widget = None
+                return  # M-OV-6: don't fall through to stale-ref state after mount failure
+            # M-OV-6: verify widget is actually in the DOM after mount (race: Textual may
+            # unmount it immediately); clear stale reference so _dismiss_tooltip doesn't raise.
+            if not t.is_mounted:
+                _log.debug("TooltipMixin._show_tooltip: tooltip detached immediately after mount")
+                self._tooltip_widget = None
         except Exception:
             _log.debug("TooltipMixin._show_tooltip: tooltip mount failed", exc_info=True)
 

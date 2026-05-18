@@ -365,11 +365,14 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
             if inp.disabled:
                 self.app._flash_hint("composer locked — skill not run")
                 return
-            self._stash_draft_before_dispatch(inp)  # CMO4-1: externalised stash
-            inp.focus()
-            inp.value = f"${candidate.name}"
-            inp.action_submit()  # clears PICKER via _resolve_assist(NONE) internally
-            self._restore_draft_after_dispatch(inp)  # CMO4-1: restore draft post-submit
+            # M-OV-4: restore draft in finally so it always runs, even if action_submit raises.
+            try:
+                self._stash_draft_before_dispatch(inp)  # CMO4-1: externalised stash
+                inp.focus()
+                inp.value = f"${candidate.name}"
+                inp.action_submit()  # clears PICKER via _resolve_assist(NONE) internally
+            finally:
+                self._restore_draft_after_dispatch(inp)  # CMO4-1: restore draft post-submit
         except Exception:
             _log.debug("SkillPickerOverlay._dispatch_selected failed", exc_info=True)
 

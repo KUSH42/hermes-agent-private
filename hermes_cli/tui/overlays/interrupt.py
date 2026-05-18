@@ -273,6 +273,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             # WID2-5: re-push synchronously so stack is never empty between teardown and activate
             try:
                 self.app.push_modal(self)  # type: ignore[attr-defined]
+                self._modal_registered = True  # H-OV-1A: flag tracks pre-push so _activate doesn't double-push
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 _log.debug("InterruptOverlay.present: pre-push for replace failed", exc_info=True)
             try:
@@ -290,6 +291,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             # WID2-5: re-push synchronously so stack is never empty between teardown and activate
             try:
                 self.app.push_modal(self)  # type: ignore[attr-defined]
+                self._modal_registered = True  # H-OV-1A: flag tracks pre-push so _activate doesn't double-push
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 _log.debug("InterruptOverlay.present: pre-push for preempt failed", exc_info=True)
             try:
@@ -343,25 +345,23 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         if getattr(self, "_current_payload", None) is not None:
             self.dismiss_current("__cancel__")
         else:
-            # No active payload — just ensure we're hidden and off the stack.
-            # CMO3-8: surface unexpected dismiss routes for diagnosis.
-            try:
-                on_stack = self in self.app._modal_stack  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: AttributeError when app not yet mounted in tests; on_stack=False is correct fallback, debug log still emitted below
-                on_stack = False
-            if not on_stack:
-                _log.debug(
-                    "InterruptOverlay.dismiss_overlay: no payload and not on stack — "
-                    "unexpected route"
-                )
+            # No active payload — pop only if we actually registered the slot.
+            # H-OV-2: _modal_registered is authoritative; don't rely on _modal_stack introspection.
             try:
                 self.remove_class("--modal")  # il-m1: legacy fallback path; pop_modal below is the chokepoint
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
-            try:
-                self.app.pop_modal(self)  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                _log.debug("InterruptOverlay.dismiss_overlay: pop_modal failed", exc_info=True)
+            if self._modal_registered:
+                try:
+                    self.app.pop_modal(self)  # type: ignore[attr-defined]
+                    self._modal_registered = False
+                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                    _log.debug("InterruptOverlay.dismiss_overlay: pop_modal failed", exc_info=True)
+            else:
+                _log.debug(
+                    "InterruptOverlay.dismiss_overlay: no payload and not registered — "
+                    "unexpected route"
+                )
 
     def hide_if_kind(self, kind: "InterruptKind") -> None:
         """Tear down without resolving (used when external state becomes None).
@@ -431,11 +431,13 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # CMO4-11 / MOD-R3: push onto the modal stack BEFORE rendering so any
         # focus arbitration triggered during _render_current sees this overlay
         # as the active modal.
-        try:
-            self.app.push_modal(self)  # type: ignore[attr-defined]
-            self._modal_registered = True  # DA-E H6: guard so _teardown_current pops exactly once
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
+        # H-OV-1B: skip push if pre-push (replace/preempt path) already registered the slot.
+        if not self._modal_registered:
+            try:
+                self.app.push_modal(self)  # type: ignore[attr-defined]
+                self._modal_registered = True  # DA-E H6: guard so _teardown_current pops exactly once
+            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
+                _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
 
         # CMO5-10: wrap _render_current so a render exception leaves overlay in a
         # clean state (not visible-but-broken). On failure: teardown + pop modal.
@@ -457,13 +459,18 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # another overlay (AnimConfigPanel, workspace, etc.) previously held
         # focus. InterruptOverlay sits on the dedicated `interrupt` CSS layer
         # above `overlay`, so it visually paints on top too.
+        # M-OV-3: guard deferred focus — if overlay is torn down before the refresh
+        # fires (rapid present+dismiss), self.focus() must not run on an unmounted widget.
+        def _safe_focus() -> None:
+            if self.is_mounted and self.display:
+                try:
+                    self.focus()
+                except Exception:  # il-ex-1-exempt: non-critical deferred focus call; safe to ignore when overlay already unmounted
+                    _log.debug("InterruptOverlay._activate: deferred focus failed", exc_info=True)
         try:
-            self.call_after_refresh(self.focus)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            try:
-                self.focus()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                pass
+            self.call_after_refresh(_safe_focus)
+        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore; _safe_focus guards is_mounted before calling focus
+            _safe_focus()
 
         # Start countdown timer if applicable (CLARIFY only — APPROVAL/SUDO/SECRET never auto-dismiss).
         self._stop_countdown_timer()

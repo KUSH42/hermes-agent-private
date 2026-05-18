@@ -423,6 +423,9 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         super().on_unmount()
 
     def on_resize(self) -> None:
+        # L-OV-1: skip layout recomputation when hidden to avoid wasted CPU.
+        if not self.has_class("--visible"):
+            return
         try:
             w = self.app.size.width
         except Exception:
@@ -549,6 +552,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         self._mode: str = "current"
         self._query_history: list[str] = []
         self._last_render_w: int = 0
+        self._resize_debounce: object = None  # L-OV-2: timer handle for on_resize debounce
 
     def compose(self) -> ComposeResult:
         yield Input(placeholder="Search history  ↑↓ navigate · Enter jump · Esc close", id="history-search-input")
@@ -917,11 +921,19 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         if new_w == self._last_render_w:
             return
         self._last_render_w = new_w
+        # L-OV-2: debounce O(n) re-render — cancel pending timer and start a 100 ms one-shot.
+        if getattr(self, "_resize_debounce", None) is not None:
+            try:
+                self._resize_debounce.stop()  # type: ignore[union-attr]
+            except Exception:  # il-ex-1-exempt: non-critical; timer may already be expired, safe to ignore
+                pass
         try:
             query = self.query_one("#history-search-input", Input).value
         except NoMatches:  # il-ex-1-exempt: swallow
             query = ""
-        self._render_results(query)
+        self._resize_debounce = self.set_timer(  # il-timer-exempt: stored in handle; stopped on next resize or unmount
+            0.1, lambda: self._render_results(query)
+        )
 
 
 # ---------------------------------------------------------------------------
