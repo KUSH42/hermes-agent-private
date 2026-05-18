@@ -73,7 +73,7 @@ class CommandsService(AppService):
         _raw = text.strip()
         if _raw.startswith("/"):
             from hermes_cli.tui.services._slash_parse import parse_slash_command as _psc
-            _cmd, _args = _psc(_raw)
+            _cmd, _args = _psc(_raw, flash_fn=app._flash_hint)
             head = _normalize_slash_key(f"/{_cmd}") if _cmd else _raw
             stripped = head if not _args else f"{head} {' '.join(_args)}"
         else:

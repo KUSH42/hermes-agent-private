@@ -308,6 +308,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             cmd,
             timeout=1,
             on_success=lambda out, err, rc: self._handle_paste_result(out),
+            on_error=lambda exc, stderr: self._handle_paste_result(""),
+            on_timeout=lambda elapsed: self._handle_paste_result(""),
         )
 
     def _handle_paste_result(self, out: str) -> None:
@@ -455,9 +457,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         try:
             from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
             picker = self.app.query_one(SkillPickerOverlay)
-        except NoMatches:  # il-ex-1-exempt: swallow
-            return
-        picker.dismiss()
+            picker.dismiss_overlay()  # H-IC-4: SkillPickerOverlay has dismiss_overlay() not dismiss()
+        except NoMatches:  # il-ex-1-exempt: picker not mounted; safe to skip
+            pass
 
     def _resolve_assist_to_none(self) -> None:
         """CMO4-7: shared teardown helper for PICKER rollback path.
@@ -503,6 +505,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             except Exception:  # il-ex-1-exempt: pre-mount race; logged
                 # Expected before mount (NoActiveAppError) or non-HermesApp pilots.
                 _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
+            # H-IC-2: clear pending flag so a debounced batch arriving after dismiss cannot
+            # re-promote assist back to OVERLAY (mirrors what the OVERLAY branch already does).
+            self._path_overlay_pending = False
+            self._path_search_token += 1  # invalidates any in-flight batch at the batch_key guard
         elif target is AssistKind.GHOST:
             self.suggestion = suggestion
             try:
