@@ -198,33 +198,35 @@ class IOService(AppService):
         app = self.app
         if app._event_loop is None:
             return
+
+        def _put_or_drop() -> None:
+            """Runs on the event loop thread. put_nowait + drop accounting."""
+            try:
+                app._output_queue.put_nowait(text)
+                if app._io_dropped_event.is_set():
+                    app.status_output_dropped = False
+                qsize = app._output_queue.qsize()
+                maxsize = app._output_queue.maxsize
+                if not app._io_pressure_event.is_set() and qsize >= maxsize * 3 // 4:
+                    app.status_output_pressure = True
+                elif app._io_pressure_event.is_set() and qsize < maxsize // 2:
+                    app.status_output_pressure = False
+            except asyncio.QueueFull:  # il-ex-1-exempt: queue overflow — intentional swallow; accounted in subsequent block
+                from hermes_cli.tui.perf import _queue_probe
+                _queue_probe.record_drop()
+                if not app.status_output_dropped:
+                    logger.warning(
+                        "IOService.write_output: output queue full (maxsize=%d); "
+                        "chunks will be dropped until consumer catches up",
+                        app._output_queue.maxsize,
+                    )
+                app.status_output_dropped = True
+                with app._io_dropped_lock:
+                    app._io_dropped_chunks_this_turn += 1
+
         try:
-            # M-ST-14: always use call_soon_threadsafe; put_nowait from a non-event-loop
-            # thread won't wake the selector. _CPYTHON_FAST_PATH dead branch removed.
-            app._event_loop.call_soon_threadsafe(
-                app._output_queue.put_nowait, text
-            )
-            if app._io_dropped_event.is_set():
-                safe_call_from_thread(app, setattr, app, "status_output_dropped", False)
-            qsize = app._output_queue.qsize()
-            maxsize = app._output_queue.maxsize
-            if not app._io_pressure_event.is_set() and qsize >= maxsize * 3 // 4:
-                safe_call_from_thread(app, setattr, app, "status_output_pressure", True)
-            elif app._io_pressure_event.is_set() and qsize < maxsize // 2:
-                safe_call_from_thread(app, setattr, app, "status_output_pressure", False)
-        except asyncio.QueueFull:  # il-ex-1-exempt: swallow
-            from hermes_cli.tui.perf import _queue_probe
-            _queue_probe.record_drop()
-            if not app.status_output_dropped:
-                logger.warning(
-                    "IOService.write_output: output queue full (maxsize=%d); "
-                    "chunks will be dropped until consumer catches up",
-                    app._output_queue.maxsize,
-                )
-            safe_call_from_thread(app, setattr, app, "status_output_dropped", True)
-            with app._io_dropped_lock:
-                app._io_dropped_chunks_this_turn += 1
-        except RuntimeError:  # il-ex-1-exempt: swallow
+            app._event_loop.call_soon_threadsafe(_put_or_drop)
+        except RuntimeError:  # il-ex-1-exempt: loop closed during shutdown — intentional swallow; event loop already exiting
             pass
 
     def flush_output(self) -> None:

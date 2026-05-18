@@ -160,7 +160,13 @@ class HeadlessSession:
         try:
             self._cli.run()
         finally:
-            self._on_complete()
+            try:
+                self._on_complete()
+            finally:
+                try:
+                    self._writer.close()
+                except Exception:  # il-ex-1-exempt: best-effort writer close on shutdown; OS error logged
+                    logger.warning("HeadlessSession.run: writer.close failed", exc_info=True)
 
     def _register_pid(self) -> None:
         state = {
@@ -191,18 +197,36 @@ class HeadlessSession:
             return ""
 
     def _on_complete(self) -> None:
-        from hermes_cli.tui.session_manager import SessionIndex
+        from hermes_cli.tui.session_manager import SessionIndex, send_notification
         try:
             idx = SessionIndex(self._session_dir.parent / "sessions.json")
             active_id = idx.get_active_id()
-            if active_id and active_id != self._session_id:
-                from hermes_cli.tui.session_manager import send_notification
+        except (OSError, json.JSONDecodeError):
+            logger.warning(
+                "HeadlessSession._on_complete: failed to read session index",
+                exc_info=True,
+            )
+            return
+        except Exception:  # il-ex-1-exempt: unexpected index read failure — log loudly
+            logger.exception(
+                "HeadlessSession._on_complete: unexpected error reading session index"
+            )
+            return
+        if active_id and active_id != self._session_id:
+            try:
                 send_notification(
                     str(self._session_dir.parent / active_id / "notify.sock"),
-                    {"type": "agent_complete", "session_id": self._session_id, "message": "agent finished"},
+                    {
+                        "type": "agent_complete",
+                        "session_id": self._session_id,
+                        "message": "agent finished",
+                    },
                 )
-        except Exception:
-            logger.warning("HeadlessSession._on_complete: notification send failed", exc_info=True)
+            except OSError:
+                logger.warning(
+                    "HeadlessSession._on_complete: notification send failed",
+                    exc_info=True,
+                )
 
     def write_output(self, text: str, role: str = "assistant") -> None:
         self._writer.write(text, role)

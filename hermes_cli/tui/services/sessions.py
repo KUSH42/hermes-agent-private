@@ -108,6 +108,17 @@ class SessionsService(AppService):
 
     def teardown(self) -> None:
         """Stop notify listener on app exit. Called by AppService teardown loop."""
+        # L-AL-4 (AUD4): stop poll timer first so poll callbacks don't fire
+        # against a torn-down listener/session manager.
+        poll_timer = getattr(self.app, "_sessions_poll_timer", None)
+        if poll_timer is not None:
+            try:
+                poll_timer.stop()
+            except Exception:  # il-ex-1-exempt: best-effort teardown; timer may already be stopped
+                _log.debug(
+                    "SessionsService.teardown: poll timer stop failed", exc_info=True
+                )
+            self.app._sessions_poll_timer = None
         # SVC5-4: flush pending debounced SessionIndex writes before shutdown
         try:
             if self.app._session_mgr is not None:
@@ -275,6 +286,20 @@ class SessionsService(AppService):
         # before execvp replaces the process.
         self.app.hooks.fire("on_session_switch", target_id=session_id)
         # Store exec callback on app; on_unmount fires it after Textual cleans up.
+                # M-AL-3 (AUD4): drain pending index writes synchronously before execvp.
+        # _flush_index's worker thread is terminated by execvp; an in-flight
+        # write leaves sessions.json corrupt. teardown() is idempotent and
+        # already calls _write_sync inline on the calling thread.
+        try:
+            if self.app._session_mgr is not None:
+                idx2 = getattr(self.app._session_mgr, "index", None)
+                if idx2 is not None and hasattr(idx2, "teardown"):
+                    idx2.teardown()
+        except (OSError, RuntimeError):
+            _log.warning(
+                "switch_to_session: index drain failed; proceeding with execvp",
+                exc_info=True,
+            )
         self.app._pending_exec = lambda: _os.execvp(
             _argv0, [_argv0, "--worktree-session-id", session_id]
         )

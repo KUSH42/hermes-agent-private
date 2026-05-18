@@ -50,6 +50,7 @@ class SessionBar(Widget):
         super().__init__(**kwargs)
         self._active_id: str = ""
         self._max_sessions: int = 8
+        self._rebuild_gen: int = 0
 
     def compose(self) -> ComposeResult:
         yield Horizontal(id="session-bar-inner")
@@ -101,8 +102,19 @@ class SessionBar(Widget):
         for child in list(inner.children):
             child.remove()
         if widgets:
+            self._rebuild_gen += 1
+            my_gen = self._rebuild_gen
             _w = widgets
-            inner.call_after_refresh(lambda: inner.mount(*_w))
+
+            def _mount_if_current() -> None:
+                if self._rebuild_gen != my_gen:
+                    return  # superseded by a newer rebuild — no-op
+                # Defensive: clear any children left by an interleaving fast path.
+                for c in list(inner.children):
+                    c.remove()
+                inner.mount(*_w)
+
+            inner.call_after_refresh(_mount_if_current)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         btn_id = event.button.id or ""
@@ -269,6 +281,8 @@ from hermes_cli.tui.overlays._aliases import (  # noqa: F401,E402
 )
 
 
+_NOTIFY_QUEUE_CAP: int = 50  # H-AL-3: bound _SessionNotification._queue
+
 class _SessionNotification(Horizontal):
     """Transient notification widget for cross-session events.
 
@@ -304,6 +318,14 @@ class _SessionNotification(Horizontal):
 
     def push(self, event: dict) -> None:
         self._queue.append(event)
+        if len(self._queue) > _NOTIFY_QUEUE_CAP:
+            # Drop oldest events; user sees the freshest. Log first overflow so it's traceable.
+            excess = len(self._queue) - _NOTIFY_QUEUE_CAP
+            del self._queue[:excess]
+            _log.warning(
+                "_SessionNotification: dropped %d oldest queued event(s) (cap=%d)",
+                excess, _NOTIFY_QUEUE_CAP,
+            )
         if not self.has_class("--visible"):
             self._show_next()
 
@@ -346,6 +368,14 @@ class _SessionNotification(Horizontal):
             sid = getattr(self, "_current_session_id", "")
             if sid:
                 self.remove_class("--visible")
+                if self._timer is not None:
+                    try:
+                        self._timer.stop()
+                    except Exception:  # il-ex-1-exempt: best-effort timer stop on switch; widget may be unmounted
+                        _log.debug(
+                            "_SessionNotification.on_button_pressed: timer stop failed",
+                            exc_info=True,
+                        )
                 self._timer = None
                 try:
                     self.app._svc_sessions.switch_to_session(sid)

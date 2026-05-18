@@ -1204,6 +1204,9 @@ class HermesApp(App):
         """Stop background helpers tied to app lifetime."""
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
+        self._lifecycle_hooks_wired = False
+        from hermes_cli.tui.app_utils import shutdown_lag_logger
+        shutdown_lag_logger()
         self._pending_resize = None
         from hermes_cli.tui.io_boundary import cancel_all
         cancel_all(self)
@@ -1382,6 +1385,10 @@ class HermesApp(App):
                     svc.teardown()
             except Exception:
                 logger.warning("service shutdown failed", extra={"name": name}, exc_info=True)
+            try:
+                delattr(self, name)
+            except AttributeError:  # il-ex-1-exempt: attribute already removed by service teardown; safe to skip
+                pass
 
     # SVC5-5: serialised OSC 52 writer — delegates to osc52.write via canonical writer
 
@@ -1424,6 +1431,8 @@ class HermesApp(App):
             logger.exception("_analyze_complexity: complexity analysis crashed")
 
     def on_workspace_updated(self, event: WorkspaceUpdated) -> None:
+        if self._unmounting:
+            return
         import time as _t
 
         # APP-L1: flag is already cleared by _run_git_poll's finally before this
