@@ -43,6 +43,30 @@ _skin_consumers: list[weakref.WeakMethod | Callable[[], None]] = []
 _skin_consumers_lock: threading.RLock = threading.RLock()
 
 
+def _is_dead(entry: "weakref.WeakMethod | Callable[[], None]") -> bool:
+    """True only if *entry* is a WeakMethod whose referent has been GC'd."""
+    return isinstance(entry, weakref.WeakMethod) and entry() is None
+
+
+def _consumer_matches(
+    entry: "weakref.WeakMethod | Callable[[], None]",
+    cb: "Callable[[], None]",
+) -> bool:
+    """True when *entry* is alive AND its resolved callable equals *cb*.
+
+    Uses equality (not identity) — bound methods compare equal when
+    ``(method.__func__, method.__self__)`` match, even across separate
+    attribute accesses that produce distinct bound-method objects.
+    Dead WeakMethod entries always return False (they cannot match *cb*).
+    """
+    if isinstance(entry, weakref.WeakMethod):
+        resolved = entry()
+        if resolved is None:
+            return False  # dead — do NOT treat as a match for cb
+        return resolved == cb
+    return entry == cb
+
+
 def register_skin_consumer(cb: Callable[[], None]) -> None:
     """Register *cb* to be called on every `apply_skin` / `apply_named_skin`.
 
@@ -51,32 +75,38 @@ def register_skin_consumer(cb: Callable[[], None]) -> None:
     do not abort the refresh walk.
 
     SKN4-6: bound methods are stored as weakref.WeakMethod; module-level
-    callables are stored strongly.  Dedup compares resolved callables.
+    callables are stored strongly.  Dedup uses equality so bound-method
+    duplicates are detected across separate attribute accesses.
     """
     # SKN4-6: use WeakMethod only for Python bound methods (inspect.ismethod or
     # callable with __func__); builtin methods (set.clear, lru_cache.cache_clear)
     # are not weakly referenceable via WeakMethod — store them strongly.
     import inspect
-    if inspect.ismethod(cb):
-        ref: weakref.WeakMethod | Callable[[], None] = weakref.WeakMethod(cb)
-    else:
-        ref = cb
+    ref: weakref.WeakMethod | Callable[[], None] = (
+        weakref.WeakMethod(cb) if inspect.ismethod(cb) else cb
+    )
     with _skin_consumers_lock:
-        for existing in _skin_consumers:
-            resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
-            if resolved is cb:
+        # Dedup: compare by equality — bound methods equal when (func, self) match
+        for entry in _skin_consumers:
+            if _consumer_matches(entry, cb):
                 return
         _skin_consumers.append(ref)
 
 
 def unregister_skin_consumer(cb: Callable[[], None]) -> None:
-    """Remove *cb* if present; no-op otherwise."""
+    """Remove *cb* if present; no-op and debug-logged otherwise.
+
+    H-STA-1: uses equality (not identity) to match bound methods, and prunes
+    dead WeakMethod entries as a side effect.
+    """
     with _skin_consumers_lock:
-        for i, existing in enumerate(_skin_consumers):
-            resolved = existing() if isinstance(existing, weakref.WeakMethod) else existing
-            if resolved is cb:
-                del _skin_consumers[i]
-                return
+        before = len(_skin_consumers)
+        _skin_consumers[:] = [
+            entry for entry in _skin_consumers
+            if not _is_dead(entry) and not _consumer_matches(entry, cb)
+        ]
+        if len(_skin_consumers) == before:
+            _log.debug("unregister_skin_consumer: no entry matched for %r", cb)
 
 
 def refresh_skin_consumers() -> None:
@@ -88,7 +118,8 @@ def refresh_skin_consumers() -> None:
     Producers that own caches keyed on resolved skin colour should register via
     register_skin_consumer; this helper is the single replay point.
 
-    SKN4-6: dereferences WeakMethod entries; skips GC'd widgets silently.
+    SKN4-6 / M-STA-2: dereferences WeakMethod entries; prunes dead entries
+    in-place before dispatching so the registry stays bounded.
     """
     import threading as _threading
     if _threading.current_thread() is not _threading.main_thread():
@@ -96,11 +127,14 @@ def refresh_skin_consumers() -> None:
             "refresh_skin_consumers must run on the Textual event loop thread"
         )
     with _skin_consumers_lock:
-        snapshot = list(_skin_consumers)
+        # M-STA-2: prune dead WeakMethod entries while snapshotting
+        live = [e for e in _skin_consumers if not _is_dead(e)]
+        _skin_consumers[:] = live
+        snapshot = list(live)
     for entry in snapshot:
         cb = entry() if isinstance(entry, weakref.WeakMethod) else entry
         if cb is None:
-            continue  # DA-I AC#6: WeakMethod dereferenced to None — widget GC'd; skip silently (no stale accumulation)
+            continue  # DA-I AC#6: race — entry became dead after snapshot; skip silently (safe to skip)
         try:
             cb()
         except Exception:
