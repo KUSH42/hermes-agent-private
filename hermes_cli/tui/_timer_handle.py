@@ -39,6 +39,8 @@ class TimerHandle:
         # SVC5-13: explicit RuntimeError instead of bare assert for thread-discipline
         if threading.current_thread() is not threading.main_thread():
             raise RuntimeError("TimerHandle.one_shot must be called from the event loop thread")
+        if getattr(app, "_unmounting", False):
+            raise RuntimeError("TimerHandle.one_shot called after app._unmounting=True")
         holder: list[TimerHandle] = []
 
         def _wrapped() -> None:
@@ -61,6 +63,8 @@ class TimerHandle:
         # SVC5-13: explicit RuntimeError instead of bare assert for thread-discipline
         if threading.current_thread() is not threading.main_thread():
             raise RuntimeError("TimerHandle.interval must be called from the event loop thread")
+        if getattr(app, "_unmounting", False):
+            raise RuntimeError("TimerHandle.interval called after app._unmounting=True")
         timer = app.set_interval(interval, callback, name=name)  # il-timer-exempt: this IS the managed-timer abstraction
         handle = cls(app, timer, one_shot=False)
         app._app_timers.append(timer)

@@ -67,10 +67,10 @@ class CharacterPacer:
             if not self._warned_no_app:
                 _log.warning("CharacterPacer: no app provided — pacing disabled")
                 self._warned_no_app = True
-            self._on_reveal(chars)
+            self._safe_reveal(chars)
             return
         if self._cps == 0:
-            self._on_reveal(chars)
+            self._safe_reveal(chars)
             return
         was_empty = not self._buf
         for ch in chars:
@@ -86,12 +86,7 @@ class CharacterPacer:
         if self._buf:
             data = "".join(self._buf)
             self._buf.clear()
-            try:
-                self._on_reveal(data)
-            except Exception:
-                _log.exception("CharacterPacer.flush: on_reveal raised")
-            else:
-                self._reveal_failure_count = 0
+            self._safe_reveal(data)
 
     def stop(self) -> None:
         """Stop timer without draining (used on widget unmount)."""
@@ -117,6 +112,18 @@ class CharacterPacer:
         # Reset the warning flag on either edge so the next None re-warns.
         if (prev is None) != (self._app is None):
             self._warned_no_app = False
+
+    def _safe_reveal(self, chars: str) -> None:
+        """Safely invoke _on_reveal with failure counting and eventual stop."""
+        try:
+            self._on_reveal(chars)
+        except Exception:
+            _log.exception("CharacterPacer: on_reveal raised")
+            self._reveal_failure_count += 1
+            if self._reveal_failure_count >= 3:
+                self.stop()
+        else:
+            self._reveal_failure_count = 0
 
     def _stop_timer(self) -> None:
         if self._timer is not None:
@@ -186,16 +193,7 @@ class CharacterPacer:
                 break
 
         if batch:
-            try:
-                self._on_reveal("".join(batch))
-                self._reveal_failure_count = 0  # success: reset cumulative count
-            except Exception:
-                self._reveal_failure_count += 1
-                _log.exception("CharacterPacer._tick: on_reveal raised (failure %d)", self._reveal_failure_count)
-                if self._reveal_failure_count >= 3:
-                    _log.error("CharacterPacer: stopping after 3 consecutive on_reveal failures")
-                    self._buf.clear()
-                    self.stop()
+            self._safe_reveal("".join(batch))
             self._next_emit_at += len(batch) * interval
 
         if not self._buf:

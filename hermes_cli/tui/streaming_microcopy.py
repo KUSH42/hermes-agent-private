@@ -49,6 +49,8 @@ def _human_size(b: int) -> str:
 _kb = _human_size  # legacy alias
 
 
+_thinking_shimmer_warned: bool = False
+
 def _thinking_shimmer(
     shimmer_phase: float,
     elapsed_s: float = 0.0,
@@ -61,8 +63,22 @@ def _thinking_shimmer(
     accent = colors.accent if colors is not None else SkinColors._fallback().accent
     dim    = colors.muted  if colors is not None else SkinColors._fallback().muted
     # PRF2-6: decode hex once before the loop; lerp_color_rgb avoids per-character parse
-    rgb_dim = _rgb_cached(dim)
-    rgb_accent = _rgb_cached(accent)
+    try:
+        rgb_dim = _rgb_cached(dim)
+        rgb_accent = _rgb_cached(accent)
+    except (ValueError, TypeError) as exc:
+        global _thinking_shimmer_warned
+        if not _thinking_shimmer_warned:
+            _log.warning(
+                "_thinking_shimmer: rgb parse failed for dim=%r accent=%r; using static fallback",
+                dim, accent, exc_info=True,
+            )
+            _thinking_shimmer_warned = True
+        result = Text(f"{GLYPH_CHEVRON} ", style="dim")
+        result.append("Thinking…", style=f"bold {accent}")
+        elapsed_str = f"  {int(elapsed_s)}s" if elapsed_s >= 1.0 else ""
+        result.append(elapsed_str, style="dim")
+        return result
     label = "Thinking…"
     phase = shimmer_phase % 2.0
     t = phase if phase <= 1.0 else 2.0 - phase
@@ -81,11 +97,10 @@ def _thinking_shimmer(
 
 
 _GUTTER = f"{GLYPH_CHEVRON} "
-_GUTTER_STYLE = "dim"
+_GUTTER_STYLE = "dim"  # il-tok-1-exempt: rich semantic style, not a colour token
 _VALUE_STYLE = ""
-_SEP_STYLE = "dim"
-_ELAPSED_STYLE = "dim"
-_STALL_STYLE = "bold yellow"
+_SEP_STYLE = "dim"  # il-tok-1-exempt: rich semantic style, not a colour token
+_ELAPSED_STYLE = "dim"  # il-tok-1-exempt: rich semantic style, not a colour token
 _ERROR_STYLE = "bold #E06C75"   # il-tok-1-exempt: DEAD-level fallback constant; matches _ERROR_FG_FALLBACK in _grammar.py
 # DA-D: GLYPH_META_SEP (·) and GLYPH_WARNING/GLYPH_ERROR inlined to avoid body_renderers top-import.
 # GLYPH_ERR/GLYPH_WARN imported from constants.py (already imported); GLYPH_META_SEP is "·".
@@ -98,6 +113,13 @@ def _glyph(g: str) -> str:
     from hermes_cli.tui.constants import accessibility_mode
     _ASCII: dict[str, str] = {"·": "-", "⚠": "!", "✗": "x"}  # il-glyph-exempt: accessibility fallback table; literals are the keys being replaced
     return _ASCII.get(g, g) if accessibility_mode() and g in _ASCII else g
+
+
+def _stall_style(colors=None) -> str:
+    """Route STALL warning level through SkinColors.warning (L-ST4-3)."""
+    from hermes_cli.tui.body_renderers import SkinColors
+    warning = (colors or SkinColors._fallback()).warning
+    return f"bold {warning}"
 
 _SEP = _glyph(_GLYPH_META_SEP)
 
@@ -127,7 +149,7 @@ def _stall_text(stall_level: "StallLevel", colors: "SkinColors | None" = None) -
     if colors is not None:
         style = f"bold {getattr(colors, entry[2])}"
     else:
-        style = _ERROR_STYLE if stall_level == StallLevel.DEAD else _STALL_STYLE
+        style = _ERROR_STYLE if stall_level == StallLevel.DEAD else _stall_style(colors)
     t = Text()
     t.append(f" {glyph_str} {entry[1]}", style=style)
     return t
@@ -302,12 +324,13 @@ def microcopy_line(
             segments = [("thinking…", _VALUE_STYLE)]
             segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
             return _microcopy_text(segs_w, elap_w, stall_w)
-        # M-ST-13/STR6-3: probe shimmer width BEFORE full computation to avoid
-        # computing a result we immediately discard on narrow terminals.
+        # L-ST4-8: probe shimmer width using cell_len math (not shimmer construction)
+        # to avoid double construction in narrow case.
         if width is not None:
             from rich.cells import cell_len
-            shimmer_probe = _thinking_shimmer(shimmer_phase, 0.0, colors=colors)
-            if cell_len(shimmer_probe.plain) > width:
+            elapsed_chars = len(f"  {int(state.elapsed_s)}s") if state.elapsed_s >= 1.0 else 0
+            shimmer_width = cell_len(f"{GLYPH_CHEVRON} Thinking…") + elapsed_chars
+            if shimmer_width > width:
                 segments = [("thinking…", _VALUE_STYLE)]
                 segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
                 return _microcopy_text(segs_w, elap_w, stall_w)

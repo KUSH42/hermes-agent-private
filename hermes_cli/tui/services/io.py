@@ -179,7 +179,16 @@ class IOService(AppService):
             except (SystemExit, KeyboardInterrupt, asyncio.CancelledError):
                 raise
             except Exception:
-                logger.exception("consume_output: chunk dispatch failed; continuing")
+                logger.exception("consume_output: chunk dispatch failed; attempting engine recovery")
+                try:
+                    msg = panel.current_message
+                    if msg is not None:
+                        engine = getattr(msg, "_response_engine", None)
+                        if engine is not None:
+                            engine.flush()
+                except Exception:
+                    # Recovery best-effort; next turn starts fresh via flush sentinel
+                    logger.exception("consume_output: engine.flush during recovery also failed")
                 continue
 
     # --- Thread-safe output writing ---
@@ -189,33 +198,35 @@ class IOService(AppService):
         app = self.app
         if app._event_loop is None:
             return
+
+        def _put_or_drop() -> None:
+            """Runs on the event loop thread. put_nowait + drop accounting."""
+            try:
+                app._output_queue.put_nowait(text)
+                if app._io_dropped_event.is_set():
+                    app.status_output_dropped = False
+                qsize = app._output_queue.qsize()
+                maxsize = app._output_queue.maxsize
+                if not app._io_pressure_event.is_set() and qsize >= maxsize * 3 // 4:
+                    app.status_output_pressure = True
+                elif app._io_pressure_event.is_set() and qsize < maxsize // 2:
+                    app.status_output_pressure = False
+            except asyncio.QueueFull:  # il-ex-1-exempt: queue overflow — intentional swallow; accounted in subsequent block
+                from hermes_cli.tui.perf import _queue_probe
+                _queue_probe.record_drop()
+                if not app.status_output_dropped:
+                    logger.warning(
+                        "IOService.write_output: output queue full (maxsize=%d); "
+                        "chunks will be dropped until consumer catches up",
+                        app._output_queue.maxsize,
+                    )
+                app.status_output_dropped = True
+                with app._io_dropped_lock:
+                    app._io_dropped_chunks_this_turn += 1
+
         try:
-            # M-ST-14: always use call_soon_threadsafe; put_nowait from a non-event-loop
-            # thread won't wake the selector. _CPYTHON_FAST_PATH dead branch removed.
-            app._event_loop.call_soon_threadsafe(
-                app._output_queue.put_nowait, text
-            )
-            if app._io_dropped_event.is_set():
-                safe_call_from_thread(app, setattr, app, "status_output_dropped", False)
-            qsize = app._output_queue.qsize()
-            maxsize = app._output_queue.maxsize
-            if not app._io_pressure_event.is_set() and qsize >= maxsize * 3 // 4:
-                safe_call_from_thread(app, setattr, app, "status_output_pressure", True)
-            elif app._io_pressure_event.is_set() and qsize < maxsize // 2:
-                safe_call_from_thread(app, setattr, app, "status_output_pressure", False)
-        except asyncio.QueueFull:  # il-ex-1-exempt: swallow
-            from hermes_cli.tui.perf import _queue_probe
-            _queue_probe.record_drop()
-            if not app.status_output_dropped:
-                logger.warning(
-                    "IOService.write_output: output queue full (maxsize=%d); "
-                    "chunks will be dropped until consumer catches up",
-                    app._output_queue.maxsize,
-                )
-            safe_call_from_thread(app, setattr, app, "status_output_dropped", True)
-            with app._io_dropped_lock:
-                app._io_dropped_chunks_this_turn += 1
-        except RuntimeError:  # il-ex-1-exempt: swallow
+            app._event_loop.call_soon_threadsafe(_put_or_drop)
+        except RuntimeError:  # il-ex-1-exempt: loop closed during shutdown — intentional swallow; event loop already exiting
             pass
 
     def flush_output(self) -> None:
@@ -275,8 +286,10 @@ class IOService(AppService):
             app._event_loop.call_soon_threadsafe(
                 app._output_queue.put_nowait, _TURN_ABORT_SENTINEL
             )
-        except asyncio.QueueFull:  # il-ex-1-swallow: queue full means consumer is backed up; sentinel drop is safe — next turn resets naturally
+        except asyncio.QueueFull:  # il-ex-1-exempt: swallow
             _log.warning("IOService._handle_turn_abort: queue full, abort sentinel dropped")
+        except RuntimeError:  # il-ex-1-exempt: closed event loop during teardown; no consumer to reset
+            _log.debug("IOService._handle_turn_abort: event loop closed; abort sentinel dropped")
 
     # --- TTE effects (suspend-based, not TTEWidget) ---
 

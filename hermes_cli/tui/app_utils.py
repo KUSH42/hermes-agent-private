@@ -39,6 +39,21 @@ def _log_lag(msg: str) -> None:
         pass
 
 
+def shutdown_lag_logger() -> None:
+    """Close and detach the lag log file handler. Idempotent."""
+    global _LAG_HANDLER
+    with _LAG_HANDLER_LOCK:
+        if _LAG_HANDLER is not None:
+            try:
+                _lag_logger.removeHandler(_LAG_HANDLER)
+                _LAG_HANDLER.close()
+            except Exception:  # il-ex-1-exempt: best-effort close — intentional swallow during shutdown; errors logged to handler debug
+                logging.getLogger(__name__).debug(
+                    "shutdown_lag_logger: close failed", exc_info=True
+                )
+            _LAG_HANDLER = None
+
+
 # ── Animation guards ─────────────────────────────────────────────────────────
 
 def _animations_enabled_check() -> bool:

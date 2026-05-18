@@ -157,17 +157,25 @@ class PaneManager:
         center_w = term_w - left_w - right_w
 
         if center_w < self.MIN_CENTER_W:
-            # Try shrinking sides proportionally
             deficit = self.MIN_CENTER_W - center_w
-            # Distribute deficit proportionally between left and right
             total_side = left_w + right_w
             if total_side <= 2 * self.MIN_SIDE_W:
-                # Can't shrink further — fall through to SINGLE
                 return 0, term_w, 0
             left_share = deficit * left_w // total_side
             right_share = deficit - left_share
-            left_w = max(self.MIN_SIDE_W, left_w - left_share)
-            right_w = max(self.MIN_SIDE_W, right_w - right_share)
+            new_left = max(self.MIN_SIDE_W, left_w - left_share)
+            new_right = max(self.MIN_SIDE_W, right_w - right_share)
+            left_absorbed = left_w - new_left
+            right_absorbed = right_w - new_right
+            absorbed = left_absorbed + right_absorbed
+            if absorbed < deficit:
+                # One side floored — push the leftover deficit onto the other side.
+                leftover = deficit - absorbed
+                if left_absorbed >= left_share:  # left absorbed at least its share; spare must go right
+                    new_right = max(self.MIN_SIDE_W, new_right - leftover)
+                else:
+                    new_left = max(self.MIN_SIDE_W, new_left - leftover)
+            left_w, right_w = new_left, new_right
             center_w = term_w - left_w - right_w
             if center_w < self.MIN_CENTER_W:
                 return 0, term_w, 0

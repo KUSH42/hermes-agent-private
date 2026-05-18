@@ -631,9 +631,10 @@ class _DimRichLogProxy:
         self._plain_list.append(plain)
 
     def write(self, renderable, **kw) -> None:
-        # Forwards without dim wrap and without _plain_list update.
-        # Callers that need copy-source MUST use write_with_source instead.
-        self._log.write(renderable, **kw)
+        raise NotImplementedError(
+            "_DimRichLogProxy.write removed — callers must use write_with_source "
+            "(I-1 chokepoint discipline). See AUD4-ST M-ST4-9."
+        )
 
     def write_inline(self, spans) -> None:
         """Forward to the wrapped log with TextSpan content wrapped in dim italic.
@@ -963,14 +964,7 @@ class ResponseFlowEngine:
                     f"I-3 skew at {site}: logical_index={self._logical_index} "
                     f"len_texts={len(self._log_texts)}"
                 )
-        if self._DUP_TRACE_ENABLED:
-            if len(self._log_texts) != self._logical_index:
-                _log.warning(
-                    "log_index_violation site=%s logical_index=%d len_texts=%d",
-                    site,
-                    self._logical_index,
-                    len(self._log_texts),
-                )
+
 
     def commit_paragraph(
         self,
@@ -1104,7 +1098,7 @@ class ResponseFlowEngine:
 
     # EOPD-1: backwards-compat alias; keeps existing call sites in tests etc.
     # Must NOT be decorated (decorator changes identity; ILSTREAM-1 gate checks by name).
-    # L-ST-4: DEPRECATED — backwards-compat alias; use commit_paragraph
+    # L-ST4-1: alias kept for test imports only; production code calls commit_paragraph.
     _commit_with_ring = commit_paragraph
 
     def _ring_add(self, norm: str) -> None:
@@ -1135,6 +1129,8 @@ class ResponseFlowEngine:
         self._last_prose_idx = None
         self._guard_last_plain = None
         self._guard_tracking = False
+        # L-ST4-6: single ring-reset site. flush() does NOT clear the ring; the next
+        # engine attach triggers _reset_log_state which is the canonical reset.
         self._dup_body_ring.clear()
         self._section_rule_pending_blank = False
         self._injecting_section_blank = False
@@ -1156,7 +1152,7 @@ class ResponseFlowEngine:
         # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint).
 
         # STR5-2: single chokepoint for write + ring populate + check.
-        self._commit_with_ring(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
+        self.commit_paragraph(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1188,7 +1184,7 @@ class ResponseFlowEngine:
         # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint). Removed here.
 
         # STR5-2: single chokepoint for write + ring populate + check.
-        self._commit_with_ring(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
+        self.commit_paragraph(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1210,7 +1206,7 @@ class ResponseFlowEngine:
         # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint). Removed here.
         # STR5-2: single chokepoint for write + ring populate + check.
         # write_fn lambda closes over spans so write_inline's signature is unchanged.
-        self._commit_with_ring(  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
+        self.commit_paragraph(  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
             rich_text, plain, kind="inline",
             write_fn=lambda _rt, _p: self._prose_log.write_inline(spans),
         )
@@ -1270,11 +1266,8 @@ class ResponseFlowEngine:
                 tail_start = max(0, len(self._log_texts) - 32)
                 # H-SR-2: if any inline-image line exists in the tail window,
                 # use single-entry in-place patch to avoid destroying ImageSpans.
-                has_inline_in_tail = any(
-                    i in getattr(self._prose_log, "_inline_lines", {})
-                    for i in range(tail_start, self._logical_index)
-                )
-                if has_inline_in_tail:
+                has_inline_anywhere = bool(getattr(self._prose_log, "_inline_lines", {}))
+                if has_inline_anywhere:
                     if hasattr(self._prose_log, "_rewrite_text_at"):
                         self._prose_log._rewrite_text_at(logical_index, new_text, new_plain)
                     else:
@@ -2297,7 +2290,6 @@ class ResponseFlowEngine:
         self._last_prose_plain = None  # reset per-turn; avoids cross-turn DOUBLE-EMIT false-positives
         self._guard_last_plain = None
         self._guard_tracking = False
-        self._dup_body_ring.clear()
         # D-7 (I-4): reset EOPD-3 ratchet index and blank-injection guard so
         # a stale index from a prior turn cannot trigger a cross-turn rewrite.
         self._last_prose_idx = None  # il-stream-1-exempt: flush() cross-turn reset — not a mid-stream mutation
