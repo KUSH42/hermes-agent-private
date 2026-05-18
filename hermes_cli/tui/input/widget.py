@@ -194,7 +194,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
         self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
-        self._paste_in_flight: bool = False  # DA-F C4: replace _OverlayTokenGuard with simple lock
+        self._paste_in_flight: bool = False  # DA-F C4: replaced _OverlayTokenGuard; see _token_guard.py deletion in H-IN-1
         self._paste_source: str | None = None  # M-IC-2: None | "middleclick" | "clipboard" — discriminates lock owner
 
         from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
@@ -335,12 +335,6 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         resolver = getattr(self, "_resolve_assist", None)
         if callable(resolver):
             resolver(AssistKind.NONE)
-
-    def _cancel_dym_timer(self) -> None:
-        """CMP-7: cancel pending did-you-mean hint timer."""
-        if self._dym_timer is not None:
-            self._dym_timer.stop()
-            self._dym_timer = None
 
     def on_unmount(self) -> None:
         self._cancel_dym_timer()
@@ -558,12 +552,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 # CMO4-7: _resolve_assist_to_none handles PICKER tear-down (incl. _dismiss_skill_picker).
                 # Do NOT call _dismiss_skill_picker() here — it would cause a double-dismiss.
                 self._resolve_assist_to_none()
-                # CO-4: clear _path_overlay_pending so a stale in-flight path batch cannot
-                # re-promote assist to OVERLAY after the PICKER rollback.
-                if getattr(self, "_path_overlay_pending", False):
-                    self._path_overlay_pending = False
-                    if hasattr(self, "_path_search_token"):
-                        self._path_search_token += 1
+                # CO-4 / M-IN-6: _resolve_assist(NONE) inside _resolve_assist_to_none() resets
+                # _path_overlay_pending and bumps _path_search_token atomically.
+                # The redundant if-block was removed to prevent double-bumping _path_search_token.
                 # CMO4-2: defer update_suggestion so outer _resolve_assist completes first;
                 # prevents synchronous re-entry that causes NONE→GHOST→NONE watcher flicker.
                 try:
@@ -680,6 +671,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     async def _on_key(self, event: events.Key) -> None:
         """Override to handle special keys before TextArea's default handling."""
+        if self.disabled and event.is_printable:
+            event.prevent_default()
+            return
+
         if event.is_printable:
             from hermes_cli.tui.widgets import STARTUP_TTE_SKIP
 
@@ -691,10 +686,6 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 if cli is not None:
                     cli._first_input_seen.set()
 
-        if self.disabled and event.is_printable:
-            event.prevent_default()
-            return
-
         key = event.key
 
         if key == "enter":
@@ -705,8 +696,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     drop_match = detect_file_drop_text(raw)
                     if drop_match is not None:
                         self._clear_assist_for_drop()  # CMO3-5: clear ghost before drop
-                        self.load_text("")
-                        self.post_message(self.FilesDropped([drop_match.path]))
+                        self._handling_file_drop = True
+                        try:
+                            self.load_text("")
+                            self.post_message(self.FilesDropped([drop_match.path]))
+                        finally:
+                            self._handling_file_drop = False
                         return
                 except Exception:  # drop parse failed — fall through to submit
                     _log.warning("detect_file_drop_text failed; treating as plain submit", exc_info=True)
@@ -869,8 +864,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 from hermes_cli.tui.overlays import UsageOverlay as _UO
                 _uov = self.app.query_one(_UO)
                 if _uov.has_class("--visible"):
-                    self.app.on_key(event)
-                    event.prevent_default()  # DA-F C6: stop() redundant alongside prevent_default()
+                    event.prevent_default()  # stop TextArea insertion; event bubbles to app.on_key naturally
                     return
             except Exception:  # il-ex-1-exempt: UsageOverlay absent — "c" processed normally by TextArea, intentional_fire_and_forget
                 pass
@@ -950,7 +944,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             try:
                 cursor = self.cursor_location
                 self.load_text(sanitized)
-                self.move_cursor(cursor, select=False)
+                row, col = cursor
+                lines = sanitized.split("\n")
+                if row >= len(lines):
+                    row = max(0, len(lines) - 1)
+                    col = len(lines[row]) if lines else 0
+                else:
+                    col = min(col, len(lines[row]))
+                self.move_cursor((row, col), select=False)
             finally:
                 self._sanitizing = False
             return
@@ -1084,10 +1085,16 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self._sync_picker_chevron(new == AssistKind.PICKER)
             self._sync_picker_legend(new == AssistKind.PICKER)
         self._refresh_placeholder()
-        try:
-            self._mode = self._compute_mode()
-        except AttributeError as exc:
-            _log.debug("assist watch mode sync skipped: %s", exc, exc_info=True)
+        # L-IN-3: _compute_mode() returns NORMAL for all PICKER states; skip re-assignment
+        # when both old and new are PICKER or NONE (no MODE-axis change).
+        if not (
+            (old in (AssistKind.PICKER, AssistKind.NONE))
+            and (new in (AssistKind.PICKER, AssistKind.NONE))
+        ):
+            try:
+                self._mode = self._compute_mode()
+            except AttributeError as exc:
+                _log.debug("assist watch mode sync skipped: %s", exc, exc_info=True)
 
     def _sync_picker_chevron(self, picker_active: bool) -> None:
         """Show picker glyph '$' when PICKER is active; restore mode chevron when not."""
@@ -1257,7 +1264,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         except Exception:  # il-ex-1-exempt: WatchersService not mounted
             super().action_undo()
             return
-        state = ws.pop_drop_undo_state()  # CMO3-6: atomic snapshot+clear
+        try:
+            state = ws.pop_drop_undo_state()  # CMO3-6: atomic snapshot+clear
+        except Exception:  # il-ex-1-exempt: service teardown race; fall through to TextArea undo
+            _log.warning("action_undo: pop_drop_undo_state failed", exc_info=True)
+            super().action_undo()
+            return
         if state is not None:
             prior_text, prior_attached = state
             self.load_text(prior_text)

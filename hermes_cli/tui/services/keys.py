@@ -163,7 +163,7 @@ class KeyDispatchService(AppService):
                     self.app.action_dismiss_all_error_banners()
                     event.prevent_default()
                     return
-            except Exception:  # il-ex-1-exempt: focus_probe
+            except (NoMatches, RuntimeError):  # il-ex-1-exempt: focus_probe; NoMatches=widget absent, RuntimeError=pre-mount has_focus
                 _log.debug("dispatch_key: focus probe failed", exc_info=True)
 
         # --- w: toggle workspace overlay (only when input not focused) ---

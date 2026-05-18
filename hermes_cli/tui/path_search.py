@@ -209,7 +209,7 @@ class PathSearchProvider(Widget):
                     files: list[str] = []
                     for entry in it:
                         try:
-                            if entry.is_dir(follow_symlinks=False):
+                            if entry.is_dir(follow_symlinks=False):  # follow_symlinks=False: symlinks yield as files, no traversal escape (M-IN-2)
                                 if entry.name not in ignore:
                                     dirs.append(entry.name)
                             else:

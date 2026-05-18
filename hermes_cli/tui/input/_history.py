@@ -132,6 +132,7 @@ class _HistoryMixin:
             self._history.remove(text)
         except ValueError:  # il-ex-1-exempt: ValueError expected when text absent; index+remove pair is intentionally idempotent
             pass
+        _prev_history_idx = self._history_idx
         self._history_idx = -1  # CMO4-8: reset cursor to "no current index" before appending the new entry; single-thread invariant for the subsequent navigation reads
         self._history.append(text)
         payload = _serialize_history_entries(self._history)
@@ -162,17 +163,24 @@ class _HistoryMixin:
                         os.unlink(tmp_path)
                     except OSError:  # il-ex-1-exempt: best-effort tmp cleanup
                         pass
-                # COMP-AUDIT-M11: roll back the in-memory mutation so the stale entry
-                # doesn't accumulate across repeated failed saves.
-                try:
-                    _self._history.pop()  # type: ignore[attr-defined]
-                    if _removed_idx_cap is not None:
-                        _self._history.insert(_removed_idx_cap, _text_cap)  # type: ignore[attr-defined]
-                except (IndexError, ValueError):
-                    _log.warning("history rollback failed; resetting in-memory history to avoid corruption", exc_info=True)
-                    _self._history = []  # type: ignore[attr-defined]
                 from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-                _scft(_self.app, _self._on_history_write_error, exc)  # type: ignore[attr-defined]
+                _exc_cap = exc  # capture before except-scope ends (Python deletes 'exc' on exit)
+
+                def _rollback() -> None:  # il-w1: marshalled to main thread via _scft below
+                    # COMP-AUDIT-M11: roll back the in-memory mutation so the stale entry
+                    # doesn't accumulate across repeated failed saves.
+                    # M-IN-8: list mutation and _history_idx restore run on main thread (not worker).
+                    try:
+                        _self._history.pop()  # type: ignore[attr-defined]
+                        if _removed_idx_cap is not None:
+                            _self._history.insert(_removed_idx_cap, _text_cap)  # type: ignore[attr-defined]
+                        _self._history_idx = _prev_history_idx  # type: ignore[attr-defined]
+                    except (IndexError, ValueError):
+                        _log.warning("history rollback failed; resetting in-memory history to avoid corruption", exc_info=True)
+                        _self._history = []  # type: ignore[attr-defined]
+                    _self._on_history_write_error(_exc_cap)  # type: ignore[attr-defined]  # already on main thread
+
+                _scft(_self.app, _rollback)  # type: ignore[attr-defined]
 
         try:
             self.app.run_worker(  # type: ignore[attr-defined]
@@ -189,9 +197,10 @@ class _HistoryMixin:
             # H-IC-3: mirror the _write_fn OSError rollback — undo the append (and restore
             # any dedup-removed entry) so ghost suggestions don't accumulate in-memory.
             try:
-                self._history.pop()  # undo the append at line 136
+                self._history.pop()  # undo the append
                 if _removed_idx is not None:
                     self._history.insert(_removed_idx, text)  # reinsert dedup-removed entry
+                self._history_idx = _prev_history_idx  # H-IN-3: restore idx on scheduling failure
             except (IndexError, ValueError):
                 _log.warning(
                     "history rollback failed; resetting in-memory history", exc_info=True
@@ -545,9 +554,11 @@ class _HistoryMixin:
 
     def update_suggestion(self) -> None:
         """Set ghost text from history. Called by TextArea after every edit."""
-        if self.assist in (AssistKind.OVERLAY, AssistKind.PICKER):  # type: ignore[attr-defined]
+        if getattr(self, "disabled", False):
             return
         if self._rev_mode:
+            # H-IN-5: rev_mode takes priority over OVERLAY — rev-mode query update must not be
+            # silently dropped when a path-completion batch briefly sets assist=OVERLAY.
             # RSG-2: query has changed; re-run search from the top.
             # RSR-1: reset counters before reactive write so watch__rev_query sees clean state
             self._rev_match_idx = len(self._history)
@@ -558,6 +569,8 @@ class _HistoryMixin:
                 self._exit_rev_mode(accept=False)
                 return
             self._rev_search_find(direction=-1)
+            return
+        if self.assist in (AssistKind.OVERLAY, AssistKind.PICKER):  # type: ignore[attr-defined]
             return
         current = self.text  # type: ignore[attr-defined]
         row, col = self.cursor_location  # type: ignore[attr-defined]
