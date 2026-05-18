@@ -91,9 +91,10 @@ class BashOutputBlock(Static):
         if self.has_class("--running"):
             try:
                 self.app._svc_bash.kill()
-            except Exception:  # il-ex-1-exempt: swallow
-                # best-effort process teardown; ignore if already dead
+            except (AttributeError, ProcessLookupError, OSError):  # il-ex-1-exempt: best-effort process teardown; service may be torn down or process already exited
                 pass
+            except Exception:
+                _log.debug("bash_output_block.on_unmount: unexpected kill() failure", exc_info=True)
 
     def push_line(self, line: str) -> None:
         """Append one output line. Call via app.call_from_thread."""

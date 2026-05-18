@@ -48,7 +48,7 @@ class InputLegendBar(Static):
             v = self.app.get_css_variables() or {}
             return v.get("accent-interactive", v.get("primary", "#5f87d7"))  # il-hex-1-exempt: CSS var fallback default
         except Exception:
-            _log.debug("InputLegendBar: get_css_variables failed", exc_info=True)
+            _log.warning("input_legend_bar._key_color: CSS var lookup failed; using fallback", exc_info=True)
             return "#5f87d7"  # il-hex-1-exempt: CSS var fallback default
 
     def _cmd_token_color(self) -> str:
@@ -56,7 +56,7 @@ class InputLegendBar(Static):
             v = self.app.get_css_variables() or {}
             return v.get("slash-cmd-color", v.get("accent-interactive", v.get("primary", "#5f87d7")))  # il-hex-1-exempt: CSS var fallback default
         except Exception:
-            _log.debug("InputLegendBar: cmd_token_color failed", exc_info=True)
+            _log.warning("input_legend_bar._cmd_token_color: CSS var lookup failed; using fallback", exc_info=True)
             return "#5f87d7"  # il-hex-1-exempt: CSS var fallback default
 
     def _build_normal_mode_markup(self) -> str:
@@ -122,7 +122,7 @@ class InputLegendBar(Static):
         try:
             self.update(Text.from_markup(markup))
         except Exception:
-            _log.debug("InputLegendBar markup parse failed for %r", markup, exc_info=True)
+            _log.warning("input_legend_bar.show_legend: markup parse failed for %r; using raw string", markup, exc_info=True)
             self.update(markup)
         for key in self.LEGEND_ENTRIES.keys():
             self.remove_class(f"--legend-{key.replace('_', '-')}")

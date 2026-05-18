@@ -40,7 +40,7 @@ class WatchersService(AppService):
         if self._git_poll_h is not None:
             try:
                 self._git_poll_h.stop()
-            except Exception:  # il-ex-1-exempt: non-critical teardown; failure is safe to ignore, intentional_fire_and_forget
+            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — git poll timer.stop() during teardown; replaced below
                 pass
             self._git_poll_h = None
 
@@ -314,19 +314,19 @@ class WatchersService(AppService):
         try:
             chev = self.app.query_one("#input-chevron", Static)
             chev.update("❯" if value else "❯ ")  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — chevron update on compact toggle; next render redraws
             pass
 
         # A1: ToolHeaderBar deleted — sync --compact on ToolPanel directly
         try:
             for tp in self.app.query(ToolPanel):
                 tp.set_class(value, "--compact")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — ToolPanel class sync; next watcher fire repairs
             pass
 
         try:
             self.sync_compact_visibility()
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — compact visibility sync; next watcher fire repairs
             pass
 
     def sync_compact_visibility(self) -> None:
@@ -365,7 +365,7 @@ class WatchersService(AppService):
                     duration=8.0,
                     priority=5,
                 )
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — compact-warn flash; next progress tick retries
                 pass
         elif value < _warn:
             self._compact_warn_flashed = False
@@ -378,7 +378,7 @@ class WatchersService(AppService):
                     duration=8.0,
                     priority=8,
                 )
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — compact-crit flash; next progress tick retries
                 pass
 
     # ------------------------------------------------------------------
@@ -564,7 +564,7 @@ class WatchersService(AppService):
                 # Agent still running: return focus to screen (App.focus() doesn't exist
                 # in Textual 8.x; screen.focus() is the correct call).
                 self.app.call_after_refresh(self.app.screen.focus)
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — post-interrupt focus restore; next user action restores focus
             pass
 
     def on_clarify_state(self, value: "ChoiceOverlayState | None") -> None:
@@ -588,7 +588,7 @@ class WatchersService(AppService):
         try:
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             self.app.query_one(DrawbrailleOverlay).signal("waiting" if value is not None else "thinking")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — drawbraille overlay signal; visual hint only, no state effect
             pass
         ov = self._get_interrupt_overlay()
         if ov is not None:
@@ -675,7 +675,7 @@ class WatchersService(AppService):
             from hermes_cli.tui.input.widget import HermesInput
             inp = self.app.query_one("#input-area", HermesInput)
             inp.error_state = value if value else None
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — input error_state propagation; next status_error change retries
             pass
         # A3-2: route error message to HintBar for prominent left-side display
         try:
@@ -688,7 +688,7 @@ class WatchersService(AppService):
                 )
             else:
                 self.app.feedback.cancel("hint-bar")
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — hint-bar flash on error; next error change retries
             pass
 
     def auto_clear_status_error(self, expected: str) -> None:
@@ -720,13 +720,13 @@ class WatchersService(AppService):
                 inp.disabled = True
                 try:
                     inp._set_input_locked(True)
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+                except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — input lock-on during undo overlay; disabled flag is primary signal
                     pass
             elif not self.app.agent_running and not self.app.command_running:
                 inp.disabled = False
                 try:
                     inp._set_input_locked(False)
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+                except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — input lock-off after undo dismissal; disabled flag is primary signal
                     pass
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass

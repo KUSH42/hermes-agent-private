@@ -115,11 +115,19 @@ def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
                 else:
                     resolved_hex = raw
             elif raw:
-                _log.debug(
-                    "_resolve_color: raw value %r does not match strict hex; falling back",
-                    raw,
-                )
-                resolved_hex = _rich_to_hex(raw)
+                if len(raw) == 4 and raw.startswith("#"):
+                    _log.warning(
+                        "_resolve_color: 3-digit hex shorthand %r is rejected by SKN3-5 "
+                        "validation; expand to 6-digit (#aabbcc) at the DESIGN.md source",  # il-hex-1-exempt: example placeholder in diagnostic message
+                        raw,
+                    )
+                    resolved_hex = _DRAWBRAILLE_FALLBACK
+                else:
+                    _log.debug(
+                        "_resolve_color: raw value %r does not match strict hex; falling back",
+                        raw,
+                    )
+                    resolved_hex = _rich_to_hex(raw)
             else:
                 resolved_hex = _DRAWBRAILLE_FALLBACK
         except Exception:  # il-ex-1-exempt: app.get_css_variables() unavailable (e.g. test env) — use default

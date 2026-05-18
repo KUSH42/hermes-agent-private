@@ -155,7 +155,9 @@ def _register_animation_skin_consumers() -> None:
     from hermes_cli.tui.color_utils import _clear_rich_to_hex_cached
     # Named module-level wrappers: stable identity for dedup guard; late-binding
     # so patch.object on cache_clear is respected by tests (SKN2 test compat).
-    register_skin_consumer(_clear_rgb_cached)
+    # M-STA-8: _clear_rgb_cached deregistered — _rgb_cached is keyed on hex
+    # strings (skin-invariant); wiping it on skin swap forces unnecessary
+    # cold re-parses on every animation frame.
     register_skin_consumer(_clear_sine_table_cached)
     register_skin_consumer(_warned_sine_periods.clear)   # SKN3-9
     register_skin_consumer(_clear_rich_to_hex_cached)   # SKN2-9
@@ -279,7 +281,10 @@ def lerp_color_oklab(a: str, b: str, t: float) -> str:
     Returns:
         Interpolated hex color string.
     """
-    t = max(0.0, min(1.0, t))
+    if t <= 0.0:
+        return a
+    if t >= 1.0:
+        return b
     la = _srgb_to_oklab(*_hex_to_rgb_float(a))
     lb = _srgb_to_oklab(*_hex_to_rgb_float(b))
     mid_L = la[0] + (lb[0] - la[0]) * t

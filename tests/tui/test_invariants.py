@@ -7615,18 +7615,17 @@ _IL8_SPECIFICITY_VOCAB_RE = re.compile(
 )
 
 _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
-    "hermes_cli/tui/_osc_writer.py": 1,
-    "hermes_cli/tui/_timer_handle.py": 2,
+    # M-HY-2: regenerated 2026-05-18 from current actuals; strict-equality gate
+    # `test_il8_baseline_is_tight` enforces actual == baseline (no zero entries).
+    "hermes_cli/tui/_timer_handle.py": 1,
     "hermes_cli/tui/_tte_cache.py": 4,
     "hermes_cli/tui/app_utils.py": 1,
-    "hermes_cli/tui/body_renderers/__init__.py": 1,
     "hermes_cli/tui/body_renderers/browser_navigate.py": 1,
     "hermes_cli/tui/body_renderers/browser_snapshot.py": 1,
     "hermes_cli/tui/body_renderers/fallback.py": 1,
     "hermes_cli/tui/body_renderers/log.py": 2,
     "hermes_cli/tui/body_renderers/streaming.py": 2,
     "hermes_cli/tui/build_skin_vars.py": 5,
-    "hermes_cli/tui/character_pacer.py": 2,
     "hermes_cli/tui/color_utils.py": 1,
     "hermes_cli/tui/completion_list.py": 1,
     "hermes_cli/tui/content_classifier.py": 1,
@@ -7637,7 +7636,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/input/_autocomplete.py": 2,
     "hermes_cli/tui/input/_history.py": 16,
     "hermes_cli/tui/input/_path_completion.py": 3,
-    "hermes_cli/tui/input/widget.py": 10,
+    "hermes_cli/tui/input/widget.py": 9,
     "hermes_cli/tui/io_boundary.py": 10,
     "hermes_cli/tui/kitty_graphics.py": 2,
     "hermes_cli/tui/managed_timer_mixin.py": 1,
@@ -7649,17 +7648,16 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/partial_json.py": 1,
     "hermes_cli/tui/plan_types.py": 1,
     "hermes_cli/tui/preview_panel.py": 3,
-    "hermes_cli/tui/response_flow.py": 6,
-    "hermes_cli/tui/sdf_morph.py": 3,
-    "hermes_cli/tui/services/_slash_parse.py": 1,
+    "hermes_cli/tui/response_flow.py": 5,
+    "hermes_cli/tui/sdf_morph.py": 2,
     "hermes_cli/tui/services/bash_service.py": 3,
     "hermes_cli/tui/services/feedback.py": 2,
-    "hermes_cli/tui/services/io.py": 5,
-    "hermes_cli/tui/services/motion.py": 2,
+    "hermes_cli/tui/services/io.py": 4,
+    "hermes_cli/tui/services/motion.py": 1,
     "hermes_cli/tui/services/session_state.py": 1,
     "hermes_cli/tui/services/sessions.py": 12,
-    "hermes_cli/tui/services/theme.py": 5,
-    "hermes_cli/tui/services/tools.py": 6,
+    "hermes_cli/tui/services/theme.py": 3,
+    "hermes_cli/tui/services/tools.py": 5,
     "hermes_cli/tui/services/watchers.py": 4,
     "hermes_cli/tui/theme_manager.py": 5,
     "hermes_cli/tui/tool_blocks/_header.py": 5,
@@ -7670,7 +7668,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/tool_panel/_completion.py": 5,
     "hermes_cli/tui/tool_panel/_core.py": 5,
     "hermes_cli/tui/tool_panel/_footer.py": 1,
-    "hermes_cli/tui/tool_result_parse.py": 2,
+    "hermes_cli/tui/tool_result_parse.py": 1,
     "hermes_cli/tui/tools_overlay.py": 16,
     "hermes_cli/tui/tte_runner.py": 3,
     "hermes_cli/tui/types/__init__.py": 4,
@@ -7678,13 +7676,13 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/widgets/image_bar.py": 1,
     "hermes_cli/tui/widgets/inline_media.py": 4,
     "hermes_cli/tui/widgets/media.py": 1,
-    "hermes_cli/tui/widgets/message_panel.py": 11,
-    "hermes_cli/tui/widgets/nameplate.py": 2,
-    "hermes_cli/tui/widgets/output_panel.py": 4,
-    "hermes_cli/tui/widgets/prose.py": 3,
-    "hermes_cli/tui/widgets/renderers.py": 12,
+    "hermes_cli/tui/widgets/message_panel.py": 10,
+    "hermes_cli/tui/widgets/nameplate.py": 1,
+    "hermes_cli/tui/widgets/output_panel.py": 3,
+    "hermes_cli/tui/widgets/prose.py": 2,
+    "hermes_cli/tui/widgets/renderers.py": 11,
     "hermes_cli/tui/widgets/status_bar.py": 7,
-    "hermes_cli/tui/widgets/thinking.py": 9,
+    "hermes_cli/tui/widgets/thinking.py": 8,
     "hermes_cli/tui/widgets/utils.py": 10,
     "hermes_cli/tui/workspace_tracker.py": 1,
 }
@@ -7758,6 +7756,34 @@ def test_il8_justification_specificity() -> None:
     assert not regressions, (
         "DA-H: IL-8 justification-specificity regressions (new terse comments):\n"
         + "\n".join(regressions)
+    )
+
+
+def test_il8_baseline_is_tight() -> None:
+    """M-HY-2 GATE: baseline must equal actual count for every entry.
+
+    Prevents the non-tightening ratchet where baseline > actual creates
+    permanent slack — a future regression that drops then climbs back is
+    silently allowed.  When a fix lowers actual, lower the baseline in the
+    same commit.
+    """
+    mismatches: list[str] = []
+    for rel, allowed in _IL8_SPECIFICITY_BASELINE.items():
+        actual = _il8_specificity_violations(_REPO_ROOT / rel)
+        if actual != allowed:
+            mismatches.append(f"{rel}: actual={actual} baseline={allowed}")
+    assert not mismatches, (
+        "M-HY-2: IL-8 specificity baseline drift (must equal actual):\n"
+        + "\n".join(mismatches)
+    )
+
+
+def test_il8_baseline_has_no_zero_entries() -> None:
+    """M-HY-2 GATE: zero-count baseline entries must be removed, not left as dead allowances."""
+    zeros = [rel for rel, n in _IL8_SPECIFICITY_BASELINE.items() if n == 0]
+    assert not zeros, (
+        "M-HY-2: remove zero-count baseline entries (dead allowance):\n"
+        + "\n".join(zeros)
     )
 
 
