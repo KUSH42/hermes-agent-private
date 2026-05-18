@@ -492,11 +492,20 @@ class TestSTR58StallFrozenResume:
 
 class TestSTR59EmojiRe:
     def test_digit_only_not_matched(self):
-        """_EMOJI_RE must not match :42: or :3: (digit-only shortcodes)."""
+        """_EMOJI_RE must not match pure-digit shortcodes (would catch
+        timestamp fragments like ``:34:`` in ``12:34:56``)."""
         from hermes_cli.tui.response_flow import _EMOJI_RE
         assert not _EMOJI_RE.search(":42:")
         assert not _EMOJI_RE.search(":3:")
-        assert not _EMOJI_RE.search(":123abc:")  # leading digit — no match
+        # Discord-ID-style names with a leading digit are valid as long as
+        # they contain at least one letter — see test below.
+
+    def test_digit_prefix_with_letter_matched(self):
+        """_EMOJI_RE must match Discord-ID-style names like :96300caught:
+        — leading digit OK as long as at least one letter is present."""
+        from hermes_cli.tui.response_flow import _EMOJI_RE
+        assert _EMOJI_RE.search(":96300caught:")
+        assert _EMOJI_RE.search(":123abc:")
 
     def test_valid_shortcodes_matched(self):
         """_EMOJI_RE must match :thumbs_up:, :smile:, :wave:."""

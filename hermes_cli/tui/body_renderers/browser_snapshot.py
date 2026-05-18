@@ -7,10 +7,10 @@ import re
 from typing import TYPE_CHECKING, ClassVar
 
 from rich.console import Group
-from rich.rule import Rule
 from rich.style import Style
 from rich.text import Text
 
+from hermes_cli.tui.body_renderers._grammar import build_rule
 from hermes_cli.tui.body_renderers._result_filter import filter_result_dict
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.constants import GLYPH_ERR
@@ -148,7 +148,11 @@ class BrowserSnapshotRenderer(BodyRenderer):
             if title:
                 hdr.append(f"  —  {title}" if url else title, style="bold")
             group.append(hdr)
-            group.append(Rule(style="dim"))
+            # Bare ``rich.rule.Rule`` defaults to console width and bypasses
+            # the pane-width clamp used by PlainRule / _make_rule, causing
+            # the separator to overflow the OutputPanel. ``build_rule`` emits
+            # a fixed ``──`` Text token that the log can word-wrap safely.
+            group.append(build_rule(colors=self.colors))
 
         if not success:
             err = data.get("error") or "(snapshot failed)"

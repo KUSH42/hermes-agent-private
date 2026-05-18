@@ -13,8 +13,16 @@ from functools import lru_cache
 # ---------------------------------------------------------------------------
 # Emoji patterns — canonical definitions; response_flow.py imports these.
 # ---------------------------------------------------------------------------
-_EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
+# Shortcode must contain at least one letter (lookahead) so pure-digit forms
+# like ``:42:`` inside timestamps stay non-matches, while Discord-ID-style
+# names with a leading digit (``:96300caught:``) are recognised. Without the
+# letter requirement, ``12:34:56`` would have ``:34:`` matched as a shortcode.
+_EMOJI_RE = re.compile(r":(?=[A-Za-z0-9_-]*[A-Za-z])([A-Za-z0-9_][A-Za-z0-9_-]*):")
 
+# Inline-image markup (``![alt](path)``) must be stripped from the ring key
+# because emoji shortcodes resolve to image markup with cache-keyed paths,
+# so the post-resolution form differs between emissions of the same line.
+_INLINE_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _INLINE_MD_STRIP_RE = re.compile(r"\*{1,3}|_{1,3}|`+|~~")
 
 _EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"  # il-glyph-exempt: pre-DSR literal
@@ -45,7 +53,12 @@ def _ring_norm(plain: str) -> str:
     (``**SCOTUS** wins``) match their unstyled counterparts (``SCOTUS wins``)
     regardless of which code path emitted them.
     """
-    # Strip inline-markdown markers first so bold/italic variants match
-    # their unstyled counterparts in the dedup ring.
+    # Strip inline-image markup (emoji-shortcode resolution produces
+    # ``![](path)`` with cache-keyed paths that differ between emissions of
+    # the same logical line — without this strip the ring misses and the
+    # second emission is committed as a duplicate.
+    plain = _INLINE_IMAGE_RE.sub("", plain)
+    # Strip inline-markdown markers so bold/italic variants match their
+    # unstyled counterparts in the dedup ring.
     plain = _INLINE_MD_STRIP_RE.sub("", plain)
     return _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))
