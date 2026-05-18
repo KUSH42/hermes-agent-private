@@ -846,11 +846,13 @@ class CommandsService(AppService):
             except Exception:
                 _log.debug("try_auto_title: db.set_title_if_unset failed", exc_info=True)
 
+        app._auto_title_done = True  # set BEFORE worker dispatch so hook re-fire short-circuits
         try:
-            app.run_worker(_save_title_fn, thread=True)
+            app.run_worker(_save_title_fn, thread=True, group="auto_title", exclusive=True)
         except Exception:
             _log.debug("try_auto_title: run_worker failed", exc_info=True)
-        app._auto_title_done = True
+            # If dispatch failed, re-arm the flag so a later hook fire can retry
+            app._auto_title_done = False
 
     def toggle_drawbraille_overlay(self) -> None:
         """Ctrl+Shift+A: dismiss overlay if visible, else show it."""

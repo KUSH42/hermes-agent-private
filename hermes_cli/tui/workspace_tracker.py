@@ -140,6 +140,7 @@ class WorkspaceTracker:
                 complexity_warning=cur.complexity_warning,
             )
         self._session_meta[path] = meta
+        self._session_meta.move_to_end(path)  # M-SV-10: LRU recency, not FIFO insertion
         if len(self._session_meta) > _MAX_SESSION_META:
             self._session_meta.popitem(last=False)
         if path in self._entries:
@@ -201,6 +202,7 @@ class WorkspaceTracker:
                 complexity_warning=warning,
             )
         self._session_meta[path] = meta
+        self._session_meta.move_to_end(path)  # M-SV-10: LRU recency, not FIFO insertion
         if len(self._session_meta) > _MAX_SESSION_META:
             self._session_meta.popitem(last=False)
         if path in self._entries:

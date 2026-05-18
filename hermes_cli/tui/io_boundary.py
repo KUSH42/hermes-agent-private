@@ -581,7 +581,19 @@ def cancel_all(app: "App") -> None:
     # SVC4-5: probe for stragglers and SIGKILL them.
     # SVC5-12: skip sleep when no PIDs were SIGTERM'd — no reap delay needed.
     if killed:
-        time.sleep(0.3)
+        # M-SV-9: poll for process death instead of fixed sleep
+        deadline = time.monotonic() + 0.3
+        while time.monotonic() < deadline:
+            alive = []
+            for pid in pids:
+                try:
+                    os.kill(pid, 0)
+                    alive.append(pid)
+                except ProcessLookupError:  # il-ex-1-exempt: process gone; not alive
+                    pass
+            if not alive:
+                break
+            time.sleep(0.01)
     survivors = []
     for pid in pids:
         try:

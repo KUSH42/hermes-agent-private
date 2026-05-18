@@ -33,6 +33,7 @@ class ClipboardService:
         # New probes run on _probe_executor below — _in_flight tracks the most
         # recent Future for the same is_alive-style check.
         self._in_flight: "_cf.Future | None" = None
+        self._closed: bool = False
         self._cancel_evt: threading.Event = threading.Event()
         self._probe_timer: threading.Timer | None = None
         # THR2-6: guard reassignment of _cancel_evt so cancel_in_flight and _spawn
@@ -64,6 +65,10 @@ class ClipboardService:
         Subclasses override _dispatch_text to marshal to the correct thread.
         DA-I M4: reuses self._executor (created in __init__) — no new OS thread per call.
         """
+        if self._closed:
+            _log.debug("ClipboardService.read_text: service closed; dropping call")
+            return
+        
         def _worker() -> None:
             text = ""
             try:
@@ -73,10 +78,15 @@ class ClipboardService:
                 _log.debug("ClipboardService.read_text: pyperclip.paste failed", exc_info=True)
             self._dispatch_text(callback, text)
 
-        self._executor.submit(_worker)
+        try:
+            self._executor.submit(_worker)
+        except RuntimeError:  # H-SV-3: executor shut down; dropping call
+            _log.debug("ClipboardService.read_text: executor shut down; dropping call", exc_info=True)
+            return
 
     def close(self) -> None:
         """Shut down the reusable executors. Safe to call multiple times."""
+        self._closed = True
         self._executor.shutdown(wait=False)
         # M-AS-5: shutdown probe executor alongside the read_text executor.
         self._probe_executor.shutdown(wait=False)
@@ -141,8 +151,18 @@ class ClipboardService:
                 result = False
             _maybe_dispatch(result)
 
+        # H-SV-3: check closed before submit
+        if self._closed:
+            _log.debug("ClipboardService._spawn: service closed; dropping call")
+            return
+        
         # M-AS-5: submit to bounded executor instead of raw daemon Thread.
-        self._in_flight = self._probe_executor.submit(_run)
+        try:
+            self._in_flight = self._probe_executor.submit(_run)
+        except RuntimeError:  # H-SV-3: executor shut down; dropping call
+            _log.debug("ClipboardService._spawn: executor shut down; dropping call", exc_info=True)
+            return
+        
         self._probe_timer = threading.Timer(timeout, lambda: _maybe_dispatch(False))
         self._probe_timer.daemon = True   # SVC4-9: don't block process exit
         self._probe_timer.start()

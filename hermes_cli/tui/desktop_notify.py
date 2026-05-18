@@ -61,6 +61,9 @@ def notify(
 
     Identical (title, body) pairs fired within ``_DEDUP_WINDOW_S`` seconds of
     the prior call are dropped silently.
+    
+    Event-loop-thread only. Raises RuntimeError if called from a background
+    thread; use safe_call_from_thread to marshal if needed.
 
     Args:
         title:      Notification title.
@@ -69,6 +72,12 @@ def notify(
         sound:      Play a sound alongside the notification.
         sound_name: macOS sound name (ignored on Linux).
     """
+    import threading as _threading
+    if _threading.current_thread() is not _threading.main_thread():
+        raise RuntimeError(
+            "desktop_notify.notify must be called from the event loop thread; "
+            "marshal via safe_call_from_thread if firing from a worker."
+        )
     now = _time.monotonic()
     key = (title, body)
     last = _last_fired.get(key)

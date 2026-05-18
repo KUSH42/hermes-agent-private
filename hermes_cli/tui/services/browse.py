@@ -102,16 +102,25 @@ class BrowseService(AppService):
         app._browse_minimap = True
         return True
 
-    def _mount_minimap_default_compat(self) -> None:
-        """Pre-MMP-M6 compatibility shim for tests that still call this name."""
+    async def _mount_minimap_default_compat(self) -> None:
+        """Pre-MMP-M6 compatibility shim for tests that still call this name.
+
+        DEPRECATED: prefer BrowseService._mount_minimap (async, gated on
+        app._browse_minimap). This shim exists only for legacy tests; it logs a
+        warning on each call so accidental production use is visible.
+        """
         from hermes_cli.tui.browse_minimap import BrowseMinimap as _BM
         from hermes_cli.tui.widgets import OutputPanel
 
+        _log.warning(
+            "BrowseService._mount_minimap_default_compat is deprecated; "
+            "use _mount_minimap instead"
+        )
         try:
             output = self.app.query_one(OutputPanel)
-            output.mount(_BM())
-        except Exception:
-            _log.debug("mount_minimap_default: failed", exc_info=True)
+            await output.mount(_BM())
+        except Exception:  # il-ex-1-exempt: shim is best-effort; failure is logged and safe to skip
+            _log.debug("mount_minimap_default_compat: failed", exc_info=True)
 
     async def action_toggle_minimap(self) -> None:
         """Toggle the BrowseMinimap widget inside OutputPanel.
@@ -498,8 +507,8 @@ class BrowseService(AppService):
         from hermes_cli.tui.tool_panel import ToolPanel as _TP
         try:
             navigable = [w for w in app.query(_TP) if w.is_attached]
-        except AttributeError:
-            _log.debug("focus_tool_panel: is_attached check failed", exc_info=True)
+        except (AttributeError, NoMatches):  # il-ex-1-exempt: DOM partly unmounted during teardown; navigation is a no-op
+            _log.debug("focus_tool_panel: query failed", exc_info=True)
             return
         if not navigable:
             return

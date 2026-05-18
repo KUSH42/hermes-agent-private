@@ -472,7 +472,7 @@ class ContextMenuService(AppService):
                             app.pop_modal(widget)
                         except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — Exception from pop_modal in dismiss_all fallback; widget already removed from stack, focus chain restored by remove_class
                             pass
-        app._sync_workspace_polling_state()
+        app._svc_watchers._sync_workspace_polling_state()
 
     def heal_stale_modal_entries(self) -> None:
         """Pop non-visible overlays that are stuck in the modal stack.

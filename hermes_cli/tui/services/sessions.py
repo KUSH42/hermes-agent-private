@@ -28,6 +28,7 @@ class SessionsService(AppService):
         super().__init__(app)
         # All session state lives on app for backward compat; service holds no extra state.
         self._last_index_mtime_ns: int = 0
+        self._sessions_enabled_cached: bool | None = None  # L-SV-6: cached at init_sessions
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -38,11 +39,13 @@ class SessionsService(AppService):
         """True when sessions.enabled is set in CLI config."""
         if self.app._sessions_enabled_override is not None:
             return self.app._sessions_enabled_override
-        try:
-            from hermes_cli.config import CLI_CONFIG
-            return bool(CLI_CONFIG.get("sessions", {}).get("enabled", False))
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-            return False
+        if self._sessions_enabled_cached is None:
+            try:
+                from hermes_cli.config import CLI_CONFIG
+                self._sessions_enabled_cached = bool(CLI_CONFIG.get("sessions", {}).get("enabled", False))
+            except Exception:  # il-ex-1-exempt: missing config is non-critical; default False
+                self._sessions_enabled_cached = False
+        return self._sessions_enabled_cached
 
     @_sessions_enabled.setter
     def _sessions_enabled(self, value: bool) -> None:
@@ -368,15 +371,17 @@ class SessionsService(AppService):
                     self.app, self._index_add_session_on_loop, rec
                 )
                 safe_call_from_thread(self.app, self.on_session_created, new_id, overlay)
-            except Exception:
+            except Exception as orig:
                 # M-AS-1: terminate proc on unhandled exception (poll raises,
                 # _index_add_session_on_loop raises, on_session_created raises)
                 # before re-raising to the outer worker handler.
                 try:
                     proc.terminate()
-                except OSError:  # il-ex-1-exempt: best-effort terminate after worker raise; proc may already be dead or PID reused; re-raise below preserves the original failure
+                except OSError:  # il-ex-1-exempt: best-effort terminate; proc may already be dead
                     pass
-                raise
+                except Exception:  # il-ex-1-exempt: M-SV-6 — log non-OSError terminate failure but do not mask the original worker error
+                    _log.warning("create_new_session: proc.terminate raised non-OSError", exc_info=True)
+                raise orig
         except Exception:
             _log.exception("create_new_session worker crashed")
 

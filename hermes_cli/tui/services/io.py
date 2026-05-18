@@ -410,7 +410,7 @@ class IOService(AppService):
         candidate = candidate or _os_mod.environ.get("TERMINAL_CWD") or _os_mod.getcwd()
         try:
             return Path(candidate).expanduser().resolve()
-        except Exception:
+        except (OSError, RuntimeError):  # OSError: permission/missing; RuntimeError: symlink loop
             logger.debug("get_working_directory: path resolve failed for candidate=%r", candidate, exc_info=True)
             return Path(_os_mod.getcwd()).resolve()
 

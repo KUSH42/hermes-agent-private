@@ -56,6 +56,8 @@ class BashService(AppService):
 
     def kill(self) -> None:
         """Send SIGINT → SIGTERM → SIGKILL to the process group of the running command."""  # il-glyph-exempt: pre-DSR literal
+        # H-SV-2: snapshot self._proc once and use the local ref throughout
+        # escalation so a concurrent worker-thread clear cannot null the handle.
         proc = self._proc
         if proc is None:
             return
@@ -157,7 +159,9 @@ class BashService(AppService):
                 _log.debug("BashService._exec_sync: unexpected error: %s", exc, exc_info=True)
                 safe_call_from_thread(self.app, block.push_lines, [f"[error] {exc}"])
             finally:
-                self._proc = None
+                # H-SV-2: marshal _proc clear so event-loop reads are consistent with
+                # worker writes (same constraint as _running per TSF-4).
+                safe_call_from_thread(self.app, self._clear_proc)
 
             elapsed = _time.monotonic() - start
             # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
@@ -170,6 +174,10 @@ class BashService(AppService):
     def teardown(self) -> None:
         """LIF3-6: kill any running process on service teardown."""
         self.kill()
+
+    def _clear_proc(self) -> None:
+        """Event-loop: reset _proc handle (worker-thread marshal)."""
+        self._proc = None
 
     def _clear_running(self) -> None:
         """Event-loop: reset _running flag (TSF-4 marshal)."""
@@ -186,4 +194,6 @@ class BashService(AppService):
         if new_cwd:
             self._bash_cwd = new_cwd
             self.app.status_cwd = new_cwd  # reactive → triggers StatusBar refresh
+            from hermes_cli.tui import osc8 as _osc8
+            _osc8._invalidate_cwd_cache()  # L-SV-3: keep OSC 8 hyperlinks anchored to the new cwd
         block.mark_done(exit_code, elapsed)

@@ -120,6 +120,11 @@ def refresh_skin_consumers() -> None:
 
     SKN4-6 / M-STA-2: dereferences WeakMethod entries; prunes dead entries
     in-place before dispatching so the registry stays bounded.
+    
+    Re-entrancy: callbacks MUST NOT assume that register_skin_consumer(other_cb)
+    called from inside their body will fire `other_cb` on this refresh cycle;
+    it will fire on the next call. Snapshot is taken under the lock and released
+    before dispatch.
     """
     import threading as _threading
     if _threading.current_thread() is not _threading.main_thread():
@@ -164,8 +169,6 @@ class ThemeService(AppService):
 
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
-        self._flash_timer = None
-        self._error_clear_timer = None
         # SVC5-2: tracked handle for set_status_error auto-clear timer
         self._auto_clear_token: "object | None" = None
         # SKN3-STRUCT: first-construction hook to register module-level caches.
@@ -174,17 +177,16 @@ class ThemeService(AppService):
         _animation._register_animation_skin_consumers()
 
     def teardown(self) -> None:
-        for attr in ("_flash_timer", "_auto_clear_token", "_error_clear_timer"):
-            tok = getattr(self, attr, None)
-            if tok is not None:
-                try:
-                    tok.stop()
-                except Exception:  # il-ex-1-exempt: expected failure — timer already expired or cancelled before teardown; safe to skip
-                    pass
-                setattr(self, attr, None)
+        tok = self._auto_clear_token
+        if tok is not None:
+            try:
+                tok.stop()
+            except Exception:  # il-ex-1-exempt: expected — auto-clear timer already expired or cancelled; safe to skip
+                _log.debug("ThemeService.teardown: auto_clear_token.stop failed", exc_info=True)
+            self._auto_clear_token = None
         try:
             self.app._theme_manager.stop_hot_reload()
-        except Exception:  # il-ex-1-exempt: expected failure — theme_manager absent in test stubs or already torn down; safe to skip
+        except Exception:  # il-ex-1-exempt: theme_manager absent in test stubs or already torn down; safe to skip
             pass
 
     # --- Theme / skin system ---

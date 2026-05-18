@@ -40,8 +40,8 @@ class WatchersService(AppService):
         if self._git_poll_h is not None:
             try:
                 self._git_poll_h.stop()
-            except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — git poll timer.stop() during teardown; replaced below
-                pass
+            except Exception:  # il-ex-1-exempt: best-effort timer stop during teardown; safe to skip
+                _log.debug("WatchersService.teardown: git_poll_h.stop failed", exc_info=True)
             self._git_poll_h = None
 
     # ------------------------------------------------------------------
