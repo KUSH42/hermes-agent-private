@@ -2,6 +2,8 @@
 
 M-SR-6: Single source of truth for _ring_norm so prose.py and response_flow.py
 both normalise with the same function without coupling via circular imports.
+H-ST-2: Single source of truth for emoji patterns and helpers — response_flow.py
+imports from here instead of maintaining parallel copies.
 """
 from __future__ import annotations
 
@@ -9,8 +11,7 @@ import re
 from functools import lru_cache
 
 # ---------------------------------------------------------------------------
-# Emoji patterns — copied verbatim from response_flow.py to avoid import.
-# If the pattern ever changes, update BOTH files.
+# Emoji patterns — canonical definitions; response_flow.py imports these.
 # ---------------------------------------------------------------------------
 _EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
 
@@ -24,6 +25,7 @@ def _normalise_trailing_emoji(s: str) -> str:
     return _TRAILING_EMOJI_RE.sub("", s).rstrip()
 
 
+@lru_cache(maxsize=512)
 def _strip_trailing_emoji_shortcodes(s: str) -> str:
     """Strip all :emoji_name: shortcodes and trailing whitespace from s."""
     return _EMOJI_RE.sub("", s).rstrip()

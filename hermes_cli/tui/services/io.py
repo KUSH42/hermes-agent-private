@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import enum
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -29,7 +30,12 @@ from ._thread_utils import safe_call_from_thread
 # H-AS-5: distinct from None (normal flush sentinel) so the consumer can reset
 # its closure-local _first_chunk_in_turn without triggering on_streaming_end
 # for a turn that never started streaming.
-_TURN_ABORT_SENTINEL: object = object()
+# L-ST-2: typed as enum.Enum member so static analysers can narrow queue type.
+class _Sentinel(enum.Enum):
+    TURN_ABORT = "_TURN_ABORT_SENTINEL"
+
+
+_TURN_ABORT_SENTINEL = _Sentinel.TURN_ABORT
 
 
 class IOService(AppService):
@@ -284,19 +290,25 @@ class IOService(AppService):
 
         Returns True if the effect played successfully, False if busy or failed.
         """
-        if self.app._suspend_busy:
+        # H-ST-4: check-and-set is not atomic; two coroutines can both see False before either
+        # writes True.  Use asyncio.Lock to serialise callers.  The non-blocking acquire pattern
+        # (locked() check + acquire()) keeps the fast-reject path allocation-free.
+        if self.app._suspend_busy or self.app._suspend_lock.locked():
             return False
-        try:
-            self.app._suspend_busy = True  # first line inside try — consistent with safe_edit_cmd
-            loop = asyncio.get_running_loop()
-            with self.app.suspend():
-                await loop.run_in_executor(None, _run_effect_sync, effect_name, text, params)
-            return True
-        except Exception:
-            logger.debug("play_effects_async: effect %r failed", effect_name, exc_info=True)
-            return False
-        finally:
-            self.app._suspend_busy = False
+        async with self.app._suspend_lock:
+            if self.app._suspend_busy:
+                return False
+            try:
+                self.app._suspend_busy = True
+                loop = asyncio.get_running_loop()
+                with self.app.suspend():
+                    await loop.run_in_executor(None, _run_effect_sync, effect_name, text, params)
+                return True
+            except Exception:
+                logger.debug("play_effects_async: effect %r failed", effect_name, exc_info=True)
+                return False
+            finally:
+                self.app._suspend_busy = False
 
     def play_effects_blocking(
         self,

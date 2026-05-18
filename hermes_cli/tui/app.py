@@ -624,6 +624,8 @@ class HermesApp(App):
 
         # RX2: suspend-busy guard — prevents concurrent App.suspend() calls
         self._suspend_busy: bool = False
+        # H-ST-4: asyncio lock serialises play_effects_async callers.
+        self._suspend_lock: "asyncio.Lock" = asyncio.Lock()
         # Interrupt source tag — set by interrupt handler before agent_running→False
         self._interrupt_source: str | None = None
 

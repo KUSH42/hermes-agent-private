@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import threading
 import warnings
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -97,6 +98,7 @@ class _CacheEntry:
 
 
 _sixel_warned: bool = False
+_sixel_warn_lock = threading.Lock()  # M-ST-2: double-checked locking for write-once flag
 
 
 # ---------------------------------------------------------------------------
@@ -262,11 +264,14 @@ class InlineImageCache:
                 return self._alt_strips(span), 0
 
         if mode.cap == GraphicsCap.SIXEL and not _sixel_warned:
-            _sixel_warned = True
-            warnings.warn(
-                "InlineImageCache: SIXEL cap → halfblock fallback for inline images",  # il-glyph-exempt: pre-DSR literal
-                stacklevel=3,
-            )
+            # M-ST-2: double-checked locking — write-once flag across worker threads.
+            with _sixel_warn_lock:
+                if not _sixel_warned:
+                    warnings.warn(
+                        "InlineImageCache: SIXEL cap → halfblock fallback for inline images",  # il-glyph-exempt: pre-DSR literal
+                        stacklevel=3,
+                    )
+                    _sixel_warned = True
 
         # HALFBLOCK: fallback for TGP-without-placeholders, SIXEL, and HALFBLOCK cap
         try:

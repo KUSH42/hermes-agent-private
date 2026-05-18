@@ -32,8 +32,6 @@ class StreamingState:
     lines_received: int
     bytes_received: int
     elapsed_s: float
-    total_lines: int | None = None
-    total_bytes: int | None = None
     last_status: str | None = None
     matches_so_far: int | None = None
     rate_bps: float | None = None  # B2: streaming rate in bytes/s

@@ -95,10 +95,11 @@ def write(text: str, *, app: object = None) -> CopyResult:
         seq = f"\x1bPtmux;{inner}\x1b\\"
 
     if app is not None:
-        _osc_writer.write_osc(seq.encode("ascii"), app=app)
+        # L-ST-8: propagate write_osc success/failure to CopyResult.success
+        wrote_ok = _osc_writer.write_osc(seq.encode("ascii"), app=app)
         return CopyResult(
-            success=True,
-            bytes_written=len(raw),
+            success=wrote_ok,
+            bytes_written=len(raw) if wrote_ok else 0,
             bytes_input=len(input_bytes),
             truncated=truncated,
         )

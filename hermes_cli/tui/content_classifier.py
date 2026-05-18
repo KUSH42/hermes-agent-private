@@ -5,9 +5,14 @@ import hashlib
 import json
 import logging
 import re
+import threading
 import time
 from collections import OrderedDict
 from functools import lru_cache
+
+# M-ST-9: thread-local used to propagate cancel_event into _classify_uncached without
+# changing the _cached_classify / classify_content signature (cache key stability).
+_classify_thread_local = threading.local()
 
 from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
 
@@ -47,21 +52,27 @@ def _is_table(lines: list[str]) -> bool:
 # PRF2-3 / STR3-4: manual LRU with MD5 hash key. Maxsize 16 × 64 KiB ≈ 1 MiB cap.
 _classify_cache: OrderedDict[tuple[str, str, str | None], ClassificationResult] = OrderedDict()
 _CLASSIFY_CACHE_MAXSIZE = 16
+# M-ST-7: lock guards LRU bookkeeping and counter increments; held only for O(1) dict ops
+# (not around _classify_uncached which can take up to 50ms).
+_classify_cache_lock = threading.Lock()
 
 
 def _cached_classify(output_raw: str, tool_name: str, arg_query: str | None) -> ClassificationResult:
     global _classify_cache_hits, _classify_cache_misses
     _hash = hashlib.md5(output_raw.encode(), usedforsecurity=False).hexdigest()
     _key = (_hash, tool_name, arg_query)
-    if _key in _classify_cache:
-        _classify_cache.move_to_end(_key)  # STR3-4: LRU promotion on hit
-        _classify_cache_hits += 1
-        return _classify_cache[_key]
-    _classify_cache_misses += 1
+    with _classify_cache_lock:
+        if _key in _classify_cache:
+            _classify_cache.move_to_end(_key)  # STR3-4: LRU promotion on hit
+            _classify_cache_hits += 1
+            return _classify_cache[_key]
+        _classify_cache_misses += 1
+    # _classify_uncached runs outside the lock — can take up to 50ms
     result = _classify_uncached(output_raw, tool_name, arg_query)
-    if len(_classify_cache) >= _CLASSIFY_CACHE_MAXSIZE:
-        _classify_cache.popitem(last=False)  # evict least-recently-used
-    _classify_cache[_key] = result
+    with _classify_cache_lock:
+        if len(_classify_cache) >= _CLASSIFY_CACHE_MAXSIZE:
+            _classify_cache.popitem(last=False)  # evict least-recently-used
+        _classify_cache[_key] = result
     return result
 
 
@@ -85,8 +96,9 @@ def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -
     if re.search(r"^(---|\+\+\+|@@)", text, re.MULTILINE):
         return ClassificationResult(ResultKind.DIFF, 0.9)
 
-    # Deadline check before heavy regex
-    if time.monotonic() > _deadline:
+    # Deadline check before heavy regex (M-ST-9: also check cancel_event)
+    _cancel_ev = getattr(_classify_thread_local, "cancel_event", None)
+    if time.monotonic() > _deadline or (_cancel_ev is not None and _cancel_ev.is_set()):
         _log.warning("classify_content: 50ms budget exceeded for %d-byte payload", len(text))
         return ClassificationResult(ResultKind.TEXT, 0.0)
 
@@ -98,8 +110,8 @@ def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -
             {"hit_count": hits, "query": arg_query}
         )
 
-    # Deadline check before JSON parse
-    if time.monotonic() > _deadline:
+    # Deadline check before JSON parse (M-ST-9: also check cancel_event)
+    if time.monotonic() > _deadline or (_cancel_ev is not None and _cancel_ev.is_set()):
         _log.warning("classify_content: 50ms budget exceeded for %d-byte payload", len(text))
         return ClassificationResult(ResultKind.TEXT, 0.0)
 
@@ -145,8 +157,8 @@ def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -
         except json.JSONDecodeError:  # il-ex-1-exempt: malformed JSON is expected from partial/streaming content; safe to skip
             pass
 
-    # Deadline check before table check
-    if time.monotonic() > _deadline:
+    # Deadline check before table check (M-ST-9: also check cancel_event)
+    if time.monotonic() > _deadline or (_cancel_ev is not None and _cancel_ev.is_set()):
         _log.warning("classify_content: 50ms budget exceeded for %d-byte payload", len(text))
         return ClassificationResult(ResultKind.TEXT, 0.0)
 

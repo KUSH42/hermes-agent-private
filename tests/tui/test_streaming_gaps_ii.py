@@ -321,10 +321,8 @@ class TestSTR213CommitToLogRing:
         routes through _record_committed_prose which DOES append. Membership is
         the load-bearing property — the ring guards downstream dup detection.)
         """
-        from hermes_cli.tui.response_flow import (
-            _DUP_BODY_MIN_LEN,
-            _normalise_trailing_emoji,
-        )
+        from tests.tui._streaming_test_fixtures import _DUP_BODY_MIN_LEN
+        from hermes_cli.tui.response_flow import _normalise_trailing_emoji
         from rich.text import Text
 
         engine = _make_engine()
@@ -336,7 +334,7 @@ class TestSTR213CommitToLogRing:
 
     def test_commit_to_log_no_ring_update_for_short_plain(self):
         """_commit_to_log must NOT update ring for short plain (sub-threshold guard)."""
-        from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
+        from tests.tui._streaming_test_fixtures import _DUP_BODY_MIN_LEN
         from rich.text import Text
 
         engine = _make_engine()
@@ -350,10 +348,8 @@ class TestSTR213CommitToLogRing:
         the ring. Original STR3-1 required only the inline path to append; STR4
         unifies the contract via _record_committed_prose.
         """
-        from hermes_cli.tui.response_flow import (
-            _DUP_BODY_MIN_LEN,
-            _normalise_trailing_emoji,
-        )
+        from tests.tui._streaming_test_fixtures import _DUP_BODY_MIN_LEN
+        from hermes_cli.tui.response_flow import _normalise_trailing_emoji
         from rich.text import Text
 
         engine = _make_engine()

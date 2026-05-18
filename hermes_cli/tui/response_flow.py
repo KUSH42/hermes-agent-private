@@ -167,15 +167,15 @@ _INLINE_MATH_RE = re.compile(
     r"(?<!\s)\$"          # close $, not preceded by whitespace
 )
 
-# Custom emoji substitution — matches :name: tokens known to the registry
-# STR5-9: require non-digit lead to avoid matching :42: or :3: in shell/cron output.
-_EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
-
-
-@lru_cache(maxsize=512)
-def _strip_trailing_emoji_shortcodes(s: str) -> str:
-    """Strip all :emoji_name: shortcodes and trailing whitespace from s."""
-    return _EMOJI_RE.sub("", s).rstrip()
+# H-ST-2: emoji helpers imported from _dedup_utils (single source of truth).
+from hermes_cli.tui._dedup_utils import (  # noqa: E402
+    _EMOJI_RE,
+    _EMOJI_BASE,
+    _EMOJI_MOD,
+    _TRAILING_EMOJI_RE,
+    _normalise_trailing_emoji,
+    _strip_trailing_emoji_shortcodes,
+)
 
 
 def _substitute_unicode_shortcodes(
@@ -227,16 +227,12 @@ def _substitute_unicode_shortcodes(
     return new_plain, new_rich
 
 
-# Lazy singleton — loaded on first use (avoids import cost at module load)
-_math_renderer: "MathRenderer | None" = None
+# L-ST-6: _math_renderer singleton removed; factory delegates to math_renderer module.
 
-
-def _get_math_renderer() -> "MathRenderer":
-    global _math_renderer
-    if _math_renderer is None:
-        from hermes_cli.tui.math_renderer import MathRenderer
-        _math_renderer = MathRenderer()
-    return _math_renderer
+def _get_math_renderer():
+    """Accessor shim; delegates to render_unicode_math/render_block_math."""
+    from hermes_cli.tui.math_renderer import _get_math_renderer as _mr
+    return _mr()
 
 # ---------------------------------------------------------------------------
 # §5.11.1 ANSI literal replacement
@@ -244,20 +240,7 @@ def _get_math_renderer() -> "MathRenderer":
 
 _LITERAL_ANSI_RE = re.compile(r"(?:\\x1b|\\033|\\u001b|\\e)\[[0-9;?]*[a-zA-Z]")
 
-# ISPD-1: trailing isolated-emoji-grapheme(s) normaliser.
-# STR2-3: narrowed from blanket ☀-➿ (U+2600..U+27BF) which incorrectly matched
-# arrows (← → ↑ ↓) and checkmarks (✓ ✗). New pattern uses an explicit allowlist
-# of decorative emoji codepoints, with ZWJ/FE0F anchored to a base rather than
-# floating as standalone graphemes.
-_EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"  # il-glyph-exempt: pre-DSR literal
-_EMOJI_MOD = r"[‍️]"
-_TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
-
-
-@lru_cache(maxsize=128)
-def _normalise_trailing_emoji(s: str) -> str:
-    return _TRAILING_EMOJI_RE.sub("", s).rstrip()
-
+# ISPD-1: _EMOJI_BASE, _EMOJI_MOD, _TRAILING_EMOJI_RE, _normalise_trailing_emoji imported above (H-ST-2).
 
 from hermes_cli.tui._dedup_utils import _ring_norm  # noqa: E402  # M-SR-6: single-source _ring_norm
 
@@ -268,8 +251,7 @@ _SECTION_TITLE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 \-—:'\"().]{3,}$")
 _STRAY_ROLE_GLYPH_RE = re.compile(rf"^({_EMOJI_BASE})\s(?=[A-Z0-9])")
 
 # CSDP-2: bounded ring for cross-section dup detection
-_DUP_BODY_MIN_LEN = 40  # FM-2 closure: no production callsites remain; retained only for legacy test imports
-                       # (test_streaming_v.py, test_streaming_gaps_ii.py, test_streaming_iv.py, etc.)
+# L-ST-1: _DUP_BODY_MIN_LEN removed from production code; import from tests/tui/_streaming_test_fixtures.py
 _COMMIT_RING_SIZE = 64  # EOPD-2: widened ring for commit_paragraph
 _SHORT_LINE_DUP_ALLOWLIST: "frozenset[str]" = frozenset({
     "---",  # also caught by _SECTION_RULE_RE below; kept as explicit fast-path
@@ -399,6 +381,12 @@ def _resolve_log_width(log_widget: "Any") -> int:
         return 80  # app not available pre-mount — use safe default
 
 
+@lru_cache(maxsize=4)
+def _make_rule_cached(w: int) -> "Text":
+    """Return a dim rule of width w.  Cached by width (M-ST-10)."""
+    return Text("─" * w, style="dim")
+
+
 def _make_rule(log_widget: "Any") -> "Text":
     """Return a dim rule sized to the log widget width, not the terminal width.
 
@@ -406,6 +394,9 @@ def _make_rule(log_widget: "Any") -> "Text":
     (0 2 = 4) + OutputPanel scrollbar (1). Observed overflow: `scrollable_
     content_region.width` can briefly report the pre-chrome width during
     reflow, letting the rule spill under the scrollbar / outside the viewport.
+
+    M-ST-10: delegates to _make_rule_cached(w) so repeated calls with the same
+    width return the same cached Text object.
     """
     w = _resolve_log_width(log_widget)
     if w <= 0:
@@ -418,7 +409,7 @@ def _make_rule(log_widget: "Any") -> "Text":
         w = min(w, app_cap)
     except Exception:  # il-ex-1-exempt: swallow
         pass  # app size unavailable; skip cap — rule may overflow by ≤6 cells
-    return Text("─" * w, style="dim")
+    return _make_rule_cached(w)
 
 
 def _detect_lang(code: str) -> str:
@@ -668,6 +659,7 @@ class _DimRichLogProxy:
                 wrapped.append(span)
         self._log.write_inline(wrapped)
         self._plain_list.append("".join(plain_parts))
+        return True  # H-ST-3: signal successful write to commit_paragraph
 
     def clear(self) -> None:
         """STR2-23: clear the backing log AND reset _plain_list so copy buffer stays consistent."""
@@ -793,11 +785,14 @@ class ResponseFlowEngine:
     """
 
     _MAX_EMOJI_MOUNTS: int = 50
+    # M-ST-5: set to True in test fixtures to promote I-3 skew from WARNING to AssertionError.
+    # Never set in production.
+    _STRICT_INVARIANT: bool = False
 
     # R-B1 follow-up: structured commit-site logging (I-1).
     # Flip True via HERMES_DUP_TRACE=1 env var or directly in tests.
     _DUP_TRACE_ENABLED: bool = False
-    _DUP_TRACE_SITES: tuple[str, ...] = _DUP_TRACE_SITES  # re-export module constant
+    # L-ST-5: _DUP_TRACE_SITES class re-export removed; import from module directly.
 
     def _init_fields(self) -> None:
         """Initialise all app-independent instance fields.
@@ -888,6 +883,11 @@ class ResponseFlowEngine:
         Idempotent. Sets _detached=True so any late-arriving process_line/flush/feed
         becomes a no-op (existing guards at the entry of those methods)."""
         self._detached = True
+        # M-ST-13: signal any in-flight math render worker to exit early.
+        stop_event = getattr(self, "_math_render_stop_event", None)
+        if stop_event is not None:
+            stop_event.set()
+        self._emoji_mounts = 0  # L-ST-3: reset so next turn starts with full emoji budget
         self._active_block = None
         self._tracked_prose_log = None
         self._mount_media_callback = None
@@ -958,6 +958,11 @@ class ResponseFlowEngine:
                 self._logical_index,
                 len(self._log_texts),
             )
+            if self._STRICT_INVARIANT:  # M-ST-5: raise in test mode to catch I-3 skew early
+                raise AssertionError(
+                    f"I-3 skew at {site}: logical_index={self._logical_index} "
+                    f"len_texts={len(self._log_texts)}"
+                )
         if self._DUP_TRACE_ENABLED:
             if len(self._log_texts) != self._logical_index:
                 _log.warning(
@@ -983,8 +988,9 @@ class ResponseFlowEngine:
         Return False if the ring rejects the line as a dup, or if write_fn signals dup.
         Return True on successful commit.
 
-        write_fn: if provided, called instead of write_with_source; return False from
-        write_fn to abort counter advancement (used by write_inline dup guard).
+        write_fn: if provided, called instead of write_with_source; must return True on
+        successful append; any falsy value (False, None) is treated as dedup/skip and
+        the index is not advanced.
 
         skip_ring: if True, skip both ring lookup and ring-add (used by rewrite paths
         like ISPD-1 and the scrolled-up rewrite_append branch — re-emitting the same
@@ -1020,8 +1026,14 @@ class ResponseFlowEngine:
             _norm_last = _ring_norm(_last)
             _norm_incoming = _ring_norm(plain)
             if ((_norm_last != _last or _norm_incoming != plain) and _norm_last == _norm_incoming):
-                if len(plain) > len(_last) and kind == "prose":
-                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                if len(plain) > len(_last):
+                    if kind == "prose":
+                        self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                    elif kind == "inline" and hasattr(self._prose_log, "_rewrite_text_at"):
+                        # M-ST-6: rewrite longer inline variant in-place (preserves ImageSpans).
+                        self._prose_log._rewrite_text_at(
+                            len(self._log_plains) - 1, rich_text, plain
+                        )
                 _log.debug(
                     "ISPD-1 (commit_paragraph): trailing-emoji dup; len_last=%d len_new=%d",
                     len(_last), len(plain),
@@ -1071,8 +1083,10 @@ class ResponseFlowEngine:
                 self._last_prose_idx = len(self._log_plains) - 1  # invariant: equals guard value; explicit contract doc
                 return True
         if write_fn is not None:
+            # H-ST-3: write_fn must return True on successful append; any falsy value
+            # (False, None) is treated as dedup/skip and the index is not advanced.
             result = write_fn(rich_text, plain)
-            if result is False:
+            if not result:
                 return False
         else:
             self._prose_log.write_with_source(rich_text, plain)
@@ -1088,8 +1102,9 @@ class ResponseFlowEngine:
                 self._ring_add(_norm)
         return True
 
-    # EOPD-1: backwards-compat alias; keeps existing call sites in _do_commit, tests, etc.
+    # EOPD-1: backwards-compat alias; keeps existing call sites in tests etc.
     # Must NOT be decorated (decorator changes identity; ILSTREAM-1 gate checks by name).
+    # L-ST-4: DEPRECATED — backwards-compat alias; use commit_paragraph
     _commit_with_ring = commit_paragraph
 
     def _ring_add(self, norm: str) -> None:
@@ -1141,7 +1156,7 @@ class ResponseFlowEngine:
         # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint).
 
         # STR5-2: single chokepoint for write + ring populate + check.
-        self._commit_with_ring(rich_text, plain, kind="prose")
+        self._commit_with_ring(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1173,7 +1188,7 @@ class ResponseFlowEngine:
         # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint). Removed here.
 
         # STR5-2: single chokepoint for write + ring populate + check.
-        self._commit_with_ring(rich_text, plain, kind="prose")
+        self._commit_with_ring(rich_text, plain, kind="prose")  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
         self._assert_log_invariant("_commit_to_log")
         # SECT-2: arm the flag when the just-committed line is a section rule.
         if _SECTION_RULE_RE.match(plain.rstrip()):
@@ -1195,7 +1210,7 @@ class ResponseFlowEngine:
         # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint). Removed here.
         # STR5-2: single chokepoint for write + ring populate + check.
         # write_fn lambda closes over spans so write_inline's signature is unchanged.
-        self._commit_with_ring(
+        self._commit_with_ring(  # il-stream-2-exempt: chokepoint call site required by ILSTREAM-2 gate
             rich_text, plain, kind="inline",
             write_fn=lambda _rt, _p: self._prose_log.write_inline(spans),
         )
@@ -1266,8 +1281,11 @@ class ResponseFlowEngine:
                         # Fallback for plain CopyableRichLog (no inline support)
                         self._prose_log.write_with_source(new_text, new_plain)
                 else:
+                    # H-ST-1: replay ALL entries (not just tail) to preserve I-3 invariant.
+                    # Tail-only replay left the rendered widget with fewer lines than
+                    # _log_texts, breaking parallel tracking on subsequent scroll/reflow.
                     self._prose_log.clear()
-                    for t, p in zip(self._log_texts[tail_start:], self._log_plains[tail_start:]):
+                    for t, p in zip(self._log_texts, self._log_plains):
                         self._prose_log.write_with_source(t, p)
             else:
                 # Full-rewrite path for deep rewrites (rare; none today).
@@ -1856,10 +1874,14 @@ class ResponseFlowEngine:
         but does NOT change _state — the math substitution is purely textual.
         """
         from agent.rich_output import apply_block_line, apply_inline_markdown
-        # Invariant: at this point _state == "NORMAL".
-        assert self._state == "NORMAL", (  # noqa: S101
-            f"_dispatch_prose called with _state={self._state!r}; expected NORMAL"
-        )
+        # M-ST-8: assert stripped by python -O; use explicit guard so stale state is
+        # detected in optimised builds too.
+        if self._state != "NORMAL":
+            _log.error(
+                "_dispatch_prose called with _state=%r; expected NORMAL — dropping line",
+                self._state,
+            )
+            return
         # CITE lines that slipped past _handle_citation_line (e.g. mid-buffer URL lines)
         # are rendered dim so they don't appear as bright unstyled text.
         if raw.strip().startswith("[CITE:"):
@@ -2154,17 +2176,22 @@ class ResponseFlowEngine:
                 )
                 return
             self._emoji_mounts += 1
+            engine_ref = self  # captured for on_unmount closure below
             try:
                 if entry.n_frames > 1 and use_images:
                     from hermes_cli.tui.emoji_registry import get_animated_emoji_widget_class
                     cls = get_animated_emoji_widget_class()
                     widget = cls(entry)
+                    # M-ST-11: wire decrement so cap releases when widget unmounts.
+                    widget.on_unmount = lambda: engine_ref.decrement_emoji_mount()
                     panel.mount(widget)
                 elif use_images:
                     from hermes_cli.tui.widgets import InlineImage
                     # Pass image as constructor arg so watch_image fires after
                     # mount when size is valid, not before.
                     img = InlineImage(image=entry.pil_image, max_rows=entry.cell_height)
+                    # M-ST-11: wire decrement so cap releases when widget unmounts.
+                    img.on_unmount = lambda: engine_ref.decrement_emoji_mount()
                     panel.mount(img)
                 # No text fallback — :name: token was stripped from the prose
                 # line in process_line before write_with_source was called.
@@ -2403,8 +2430,14 @@ class ResponseFlowEngine:
         max_rows = self._math_max_rows
         latex_copy = latex  # avoid closure over mutable
 
+        # M-ST-13: stop event allows teardown() to signal the worker to exit early.
+        stop_event = threading.Event()
+        self._math_render_stop_event = stop_event
+
         def _render_worker() -> None:
             try:
+                if self._detached or stop_event.is_set():
+                    return
                 _app2 = getattr(self._panel, "app", None)
                 if _app2 is None:
                     return  # panel disappeared mid-render; drop result
@@ -2412,11 +2445,14 @@ class ResponseFlowEngine:
                     path = _get_math_renderer().render_block(latex_copy, dpi=dpi)
                 except Exception:
                     _log.exception("math render_block failed; falling back to unicode")
-                    try:
-                        unicode_repr = _get_math_renderer().render_unicode(latex_copy)
-                        safe_call_from_thread(_app2, self._mount_math_unicode, unicode_repr)
-                    except Exception:
-                        _log.exception("math fallback render_unicode also failed; dropping block")
+                    if not (self._detached or stop_event.is_set()):
+                        try:
+                            unicode_repr = _get_math_renderer().render_unicode(latex_copy)
+                            safe_call_from_thread(_app2, self._mount_math_unicode, unicode_repr)
+                        except Exception:
+                            _log.exception("math fallback render_unicode also failed; dropping block")
+                    return
+                if self._detached or stop_event.is_set():
                     return
                 if path is None:
                     unicode_repr = _get_math_renderer().render_unicode(latex_copy)
@@ -2436,6 +2472,8 @@ class ResponseFlowEngine:
         Appends a NEW logical line (math block) — instrumented as primary commit,
         not routed through _apply_write_to_log (no prior committed_idx to update).
         """
+        if self._detached:  # M-ST-4: guard against late arrival after teardown
+            return
         # Event-loop only: mutates _commit_to_log / _logical_index / _log_texts / _log_plains.
         self._sync_prose_log()
         t = Text(f"  {unicode_repr}  ", style="italic")
@@ -2444,6 +2482,8 @@ class ResponseFlowEngine:
 
     def _mount_math_image(self, path: "Path", max_rows: int, latex: str = "") -> None:
         """App-thread: mount MathBlockWidget for a rendered PNG."""
+        if self._detached:  # M-ST-4: guard against late arrival after teardown
+            return
         try:
             from hermes_cli.tui.widgets import MathBlockWidget
             widget = MathBlockWidget(image_path=path, max_rows=max_rows, latex=latex)

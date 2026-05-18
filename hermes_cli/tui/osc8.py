@@ -34,6 +34,21 @@ _OSC8_CLOSE = "\033]8;;\033\\"
 
 
 @lru_cache(maxsize=1)
+def _get_cwd_cached() -> str:
+    """Return current working directory, cached until _invalidate_cwd_cache() is called.
+
+    M-ST-12: inject_osc8 is called per prose line; caching avoids O(N) getcwd syscalls
+    on long responses.  Invalidated on explicit /cd command.
+    """
+    return os.getcwd()
+
+
+def _invalidate_cwd_cache() -> None:
+    """Invalidate _get_cwd_cached so the next inject_osc8 call picks up the new cwd."""
+    _get_cwd_cached.cache_clear()
+
+
+@lru_cache(maxsize=1)
 def _osc8_supported() -> bool:
     """Return True if the terminal is likely to support OSC 8 hyperlinks.
 
@@ -100,9 +115,8 @@ def inject_osc8(text: str, *, _enabled: bool | None = None) -> str:
     if not enabled:
         return text
 
-    # STR-OSC8-PATH-RE-CWD: hoist os.getcwd() out of per-match closure — long
-    # search results trigger 1000s of getcwd syscalls otherwise.
-    _cwd = os.getcwd()
+    # M-ST-12: use cached cwd; invalidated explicitly on /cd via _invalidate_cwd_cache().
+    _cwd = _get_cwd_cached()
 
     def _path_replace(m: re.Match) -> str:
         path = m.group(0)
