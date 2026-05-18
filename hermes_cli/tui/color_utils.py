@@ -26,7 +26,19 @@ def _hex_to_rgb(h: str) -> tuple[int, int, int]:
 
 
 def contrast_ratio(fg: str, bg: str) -> float:
-    """WCAG relative luminance contrast ratio for two #rrggbb hex strings."""
+    """WCAG relative luminance contrast ratio for two #rrggbb hex strings.
+
+    Args:
+        fg: Foreground color as '#rrggbb'.
+        bg: Background color as '#rrggbb'.
+
+    Returns:
+        Contrast ratio in the range [1, 21].
+
+    Raises:
+        ValueError: If either hex string cannot be parsed by _hex_to_rgb
+            (e.g. wrong length or non-hex characters).
+    """
     def _lum(hex_color: str) -> float:
         r, g, b = _hex_to_rgb(hex_color)
         def _linearize(c: float) -> float:
@@ -130,8 +142,11 @@ def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
                     resolved_hex = _rich_to_hex(raw)
             else:
                 resolved_hex = _DRAWBRAILLE_FALLBACK
-        except Exception:  # il-ex-1-exempt: app.get_css_variables() unavailable (e.g. test env) — use default
+        except (AttributeError, KeyError):  # il-ex-1-exempt: get_css_variables() unavailable (test env / startup) — use default
             resolved_hex = _DRAWBRAILLE_FALLBACK
+        except Exception:
+            _log.debug("_resolve_color: unexpected error in css vars lookup", exc_info=True)
+            raise
     else:
         resolved_hex = _rich_to_hex(value)
 

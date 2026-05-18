@@ -89,8 +89,10 @@ def write(text: str, *, app: object = None) -> CopyResult:
     seq = f"\033]52;c;{b64}\a"
 
     # tmux requires DCS passthrough so the sequence reaches the outer terminal.
+    # Double embedded ESC bytes per tmux passthrough spec (matching osc_progress._tmux_wrap).
     if os.environ.get("TMUX"):
-        seq = f"\033Ptmux;\033{seq}\033\\"
+        inner = seq.replace("\x1b", "\x1b\x1b")
+        seq = f"\x1bPtmux;{inner}\x1b\\"
 
     if app is not None:
         _osc_writer.write_osc(seq.encode("ascii"), app=app)

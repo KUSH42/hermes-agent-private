@@ -11,7 +11,7 @@ import os
 import sys
 
 
-def write_osc(seq: bytes, *, app: object = None) -> None:
+def write_osc(seq: bytes | str, *, app: object = None) -> None:
     """Write an OSC sequence, preferring the Textual driver when available.
 
     Uses ``app._driver.write()`` (the thread-safe WriterThread path) rather
@@ -19,7 +19,8 @@ def write_osc(seq: bytes, *, app: object = None) -> None:
     ``os.write()`` when no driver is available (headless / pre-startup).
 
     Args:
-        seq:  The raw OSC byte sequence to emit.
+        seq:  The raw OSC byte sequence or str to emit. str values are
+              encoded as latin-1 when passed to os.write directly.
         app:  Textual App instance (optional). When provided, the driver's
               public ``write()`` method is used so writes are serialised through
               the WriterThread.

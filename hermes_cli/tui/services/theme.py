@@ -210,8 +210,6 @@ class ThemeService(AppService):
         from hermes_cli.tui.widgets import StatusBar, StreamingCodeBlock
         from hermes_cli.tui.tool_blocks import ToolBlock
         app = self.app
-        if not app._theme_manager.apply():  # il-skin-1-exempt: consumers walked above (lines 133-142); this apply refreshes CSS only
-            logger.warning("[THEME] apply() failed in _do_refresh_runtime_skin_consumers; CSS not refreshed")
         # HB2-M2: use _clear_hint_cache() so FIFO eviction logic is consistent
         _clear_hint_cache()
         try:
