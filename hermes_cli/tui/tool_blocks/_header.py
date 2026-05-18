@@ -38,8 +38,6 @@ _log = logging.getLogger(__name__)
 MIN_LABEL_CELLS = 12
 
 # MC-1: Status chip text — uppercase short forms per concept §Microcopy rule 5.
-_CHIP_STARTING   = "…STARTING"
-_CHIP_FINALIZING = "…FINALIZING"
 _CHIP_CANCELLED  = "CANCELLED"
 _CHIP_DONE       = "DONE"
 _CHIP_ERR        = "ERR"

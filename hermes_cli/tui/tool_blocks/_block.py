@@ -28,12 +28,12 @@ if TYPE_CHECKING:
 
 
 def _action_class(kind: str) -> str:
-    if kind.startswith("copy") and kind != "copy_err":
+    # L-TB2-10: copy_err is a copy action; colour it as copy, not error.
+    # Action chip colour reflects action kind, not action target.
+    if kind.startswith("copy"):
         return "copy"
     if kind in ("retry", "reconnect"):
         return "retry"
-    if kind == "copy_err":
-        return "error"
     return ""
 
 
@@ -235,13 +235,9 @@ class ToolBlock(Widget):
 
     def _render_diff_line(self, plain: str) -> "ConsoleRenderable | None":
         try:
-            from hermes_cli.tui.tool_category import ToolCategory
-            renderer_map = _get_streaming_renderer_map()
-            renderer_cls = renderer_map.get(ToolCategory.FILE)
-            if renderer_cls is None:
-                return None
-            renderer = renderer_cls(None, None)
-            return renderer.render_diff_line(plain)
+            # M-TB2-10: static ToolBlock uses Phase-C tier (DiffRenderer), not streaming.
+            from hermes_cli.tui.body_renderers.diff import DiffRenderer
+            return DiffRenderer.render_diff_line_static(plain)
         except Exception:
             _log.exception("diff-line render failed")
             return None

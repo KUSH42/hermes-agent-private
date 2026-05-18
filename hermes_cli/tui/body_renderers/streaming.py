@@ -366,6 +366,79 @@ class FileRenderer(BodyRenderer):
         from rich.console import Group
         return Group(notice, syntax)
 
+    @classmethod
+    def render_diff_line_static(cls, plain: str) -> "ConsoleRenderable | None":
+        """M-TB2-10: Stateless diff-line render for Phase-C ToolBlock.
+        
+        Delegates to the instance method without instantiation.
+        """
+        from hermes_cli.tui.body_renderers import SkinColors
+        colors = SkinColors._fallback()
+        
+        stripped = plain.strip()
+
+        # ---/+++ format: regex already strips a/ / b/ prefix
+        from rich.text import Text
+        m = _DIFF_HEADER_RE.match(stripped)
+        if m:
+            prefix, path_str = m.group(1), m.group(2).strip()
+            path_parts = path_str.rsplit("/", 1)
+            if len(path_parts) == 2 and path_parts[0]:
+                dir_part, fname = path_parts[0] + "/", path_parts[1]
+            else:
+                dir_part, fname = "", path_str
+            t = Text(prefix, style="dim")
+            if dir_part:
+                t.append(dir_part, style="dim underline")
+            t.append(fname, style="bold underline")
+            return t
+
+        # "old_path → new_path" rendered file header
+        m2 = _DIFF_ARROW_RE.match(stripped)
+        if m2:
+            new_path = m2.group(2).strip()
+            if new_path.startswith("b/"):
+                new_path = new_path[2:]
+            parts = new_path.rsplit("/", 1)
+            if len(parts) == 2 and parts[0]:
+                dir_part, fname = parts[0] + "/", parts[1]
+            else:
+                dir_part, fname = "", new_path
+            from rich.text import Text
+            prefix_str = m2.group(1) + " → " + (dir_part if dir_part else "")  # il-glyph-exempt: pre-DSR literal
+            t = Text(prefix_str, style="dim")
+            t.append(fname, style="bold underline")
+            return t
+
+        # Hunk header: @@ ... @@ — dim passthrough
+        if plain.startswith("@@"):
+            from rich.text import Text
+            return Text(plain, style="dim")
+
+        # diff content lines — 2-col gutter + background tint
+        from rich.text import Text
+        from rich.style import Style
+        if plain.startswith("+"):
+            content = plain[1:]
+            t = Text()
+            t.append("+ ", style=Style(color=colors.success))
+            t.append(content, style=Style(bgcolor=colors.diff_add_bg))
+            return t
+
+        if plain.startswith("-"):
+            content = plain[1:]
+            t = Text()
+            t.append("- ", style=Style(color=colors.error))
+            t.append(content, style=Style(bgcolor=colors.diff_del_bg))
+            return t
+
+        # Context line
+        content = plain[1:] if plain.startswith(" ") else plain
+        t = Text()
+        t.append("  ", style=Style(color=colors.muted))
+        t.append(content, style=Style(color=colors.muted))
+        return t
+
     def render_diff_line(self, plain: str, **kwargs: object) -> "ConsoleRenderable | None":
         """Return styled Rich Text for diff lines with skin-colored gutter.  # il-glyph-exempt: pre-DSR literal
 

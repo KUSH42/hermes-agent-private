@@ -524,7 +524,6 @@ class ToolBlockLayoutResolver:
             base = DensityTier.COMPACT
         elif inp.phase in (
             ToolCallState.GENERATED,
-            ToolCallState.PENDING,
             ToolCallState.REMOVED,
             ToolCallState.ERROR,
         ):

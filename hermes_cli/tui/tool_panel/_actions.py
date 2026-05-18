@@ -54,6 +54,16 @@ def _next_kind(current: "ResultKind | None") -> "ResultKind | None":
         idx = -1
     return cycle[(idx + 1) % len(cycle)]
 
+def _format_hint_render(key: str, label: str) -> str:
+    """Return `[key]label`, truncated so the whole string is ≤14 chars."""
+    full = f"[{key}]{label}"
+    if len(full) <= 14:
+        return full
+    # Truncate label to fit; preserve `[key]` prefix and at least 1 label char.
+    keep = max(1, 14 - len(key) - 2)
+    return f"[{key}]{label[:keep]}"
+
+
 
 # Debounce window to prevent rapid accidental double-press (150 ms).
 _KIND_CYCLE_DEBOUNCE_S: float = 0.150
@@ -695,7 +705,7 @@ class _ToolPanelActionsMixin:
         fitted = 0
         for i, (key, label) in enumerate(chips):
             sep = "  " if i > 0 else ""
-            chunk = f"{sep}{key} {label}"
+            chunk = f"{sep}" + _format_hint_render(key, label)
             chunk_cells = len(chunk)
             if cell_used + chunk_cells > budget and fitted > 0:
                 break
@@ -719,9 +729,19 @@ class _ToolPanelActionsMixin:
         for i, (key, label) in enumerate(primary[:2]):
             if i > 0:
                 t.append("  ", style="dim")
+            rendered = _format_hint_render(key, label)
+            t.append("[", style="dim")
             t.append(key, style="bold")
-            t.append(f" {label}", style="dim")
-        shown_contextual = contextual[:2] if not narrow else []
+            t.append("]", style="dim")
+            t.append(rendered[len(key) + 2:], style="dim")
+        # L-TB2-4: split contextual into recovery and other; keep recovery under narrow
+        _RECOVERY_KEYS = frozenset({"r", "a"})  # retry, edit-args — concept §Hint priority rule 1
+        recovery_ctx = [(k, l) for (k, l) in contextual if k in _RECOVERY_KEYS]
+        other_ctx = [(k, l) for (k, l) in contextual if k not in _RECOVERY_KEYS]
+        if narrow:
+            shown_contextual = recovery_ctx[:1]  # keep at most 1 recovery hint under narrow
+        else:
+            shown_contextual = (recovery_ctx + other_ctx)[:2]
         n_dropped = len(contextual) - len(shown_contextual)
         if shown_contextual:
             ctx_text, ctx_dropped = self._truncate_hints(shown_contextual, width - t.cell_len - 2)
@@ -785,19 +805,7 @@ class _ToolPanelActionsMixin:
             _log.debug("tool_panel._actions:775: swallowed", exc_info=True)
             return set()
 
-    @staticmethod
-    def _format_hint(key: str, label: str) -> "tuple[str, str]":
-        """Return (key, label) for the hint bar; the bar renders as [key]label ≤14 chars.
 
-        H-TB-4: bracket-key contract (concept §"Microcopy contract" line 917).
-        Rendering is handled by _render_hints; this helper is the canonical construction
-        point so callers always produce compliant pairs.
-        """
-        formatted = f"[{key}]{label}"
-        # Truncate label if pair would exceed 14 chars when rendered.
-        if len(formatted) > 14:
-            label = label[: 14 - len(key) - 2]
-        return (key, label)
 
     def _collect_hints(
         self,
@@ -826,7 +834,7 @@ class _ToolPanelActionsMixin:
             primary.append(("Enter", "follow"))
             primary.append(("f", "tail"))
         else:
-            enter_label = "expand" if getattr(self, "collapsed", False) else "collapse"
+            enter_label = "expand" if getattr(self, "collapsed", False) else "collap"
             primary.append(("Enter", enter_label))
             if self._is_error():
                 if "retry" in _allowed:
@@ -878,8 +886,8 @@ class _ToolPanelActionsMixin:
         # DC-4: density cycle hints for complete, expanded blocks
         # H-TB-4: labels shortened to fit 14-char bracket-key contract.
         if not _block_streaming and not getattr(self, "collapsed", False):
-            contextual.append(("D", "density↓"))
-            contextual.append(("shift+d", "density↑"))
+            contextual.append(("D", "density↓"))  # 11 chars with brackets
+            contextual.append(("shift+d", "dens↑"))  # 13 chars with brackets
 
         return primary, contextual
 

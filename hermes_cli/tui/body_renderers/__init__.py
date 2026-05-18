@@ -168,7 +168,16 @@ def _build_streaming_lookup() -> "dict":
                 category = cat
             try:
                 matched = cls.can_render(_STREAMING_EMPTY_CLS, _FakePayload())  # type: ignore[arg-type]
-            except Exception:  # il-ex-1-exempt: probe failure treated as no-match; swallow is correct
+            except AttributeError as exc:
+                # L-TB2-9: renderer probe needs more than `category` — surface as build error,
+                # do not silently demote to PlainBodyRenderer.
+                _log.warning(
+                    "_build_streaming_lookup: %s.can_render for %r raised AttributeError "
+                    "(probe payload only sets `category`): %s",
+                    cls.__name__, cat, exc,
+                )
+                matched = False
+            except Exception:  # il-ex-1-exempt: non-Attribute probe failure is genuine no-match; safe to skip
                 # best-effort probe: streaming renderers may raise on synthetic payload; treat as no-match
                 _log.debug(
                     "_build_streaming_lookup: can_render probe for %s/%r raised; treated as no-match",
@@ -272,6 +281,11 @@ def pick_renderer(
         # request would silently overwrite content.
         if cls_eff.kind not in (ResultKind.TEXT, ResultKind.EMPTY):
             for r in REGISTRY:
+                # M-TB2-3: tool_name-keyed renderers (SkillRenderer) bypass KIND comparison.
+                if not getattr(r, "_kind_axis_keyed", True):
+                    if r.can_render(cls_eff, payload):
+                        return r
+                    continue
                 # KO-2 skip-list: FallbackRenderer.can_render → True for any
                 # kind; ShellOutputRenderer matches any SHELL-category payload.
                 # Without this filter, override would be silently caught by one
@@ -343,6 +357,7 @@ __all__ = [
     "ShellOutputRenderer",
     "EmptyStateRenderer",
     "FallbackRenderer",
+    "BinaryRenderer",
     "REGISTRY",
     "pick_renderer",
     "RendererKind",

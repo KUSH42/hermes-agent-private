@@ -202,7 +202,10 @@ def _recompute_group_state(
                 assert_exhaustive(s)  # type: ignore[arg-type]
         return ToolGroupState.PENDING
 
-    if ToolCallState.CANCELLED in states:
+    # M-TB2-7: REMOVED is a preemption flavour; counts as CANCEL for group rollup
+    # (concept §"ToolGroup / PlanSyncBroker"). A group with {DONE, REMOVED} resolves
+    # to CANCELLED, not DONE.
+    if ToolCallState.CANCELLED in states or ToolCallState.REMOVED in states:
         return ToolGroupState.CANCELLED
     return ToolGroupState.DONE
 

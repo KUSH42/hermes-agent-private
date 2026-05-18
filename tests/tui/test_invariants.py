@@ -7844,19 +7844,18 @@ def test_skill_renderer_registered_in_both_tiers():
 def test_hint_microcopy_contract() -> None:
     """H-TB-4: every hint in _collect_hints must fit bracket-key contract, ≤14 chars."""
     import re
-    # Test the _format_hint helper directly.
-    from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
-    fmt = _ToolPanelActionsMixin._format_hint
+    # Test the _format_hint_render helper directly.
+    from hermes_cli.tui.tool_panel._actions import _format_hint_render
     # Known hint pairs from _collect_hints
     samples = [
         ("Enter", "follow"),
-        ("Enter", "collapse"),
+        ("Enter", "collap"),  # adjusted per H-TB2-2
         ("Enter", "expand"),
         ("f", "tail"),
         ("r", "retry"),
         ("c", "copy"),
         ("D", "density↓"),
-        ("shift+d", "density↑"),
+        ("shift+d", "dens↑"),  # adjusted per H-TB2-2
         ("e", "stderr"),
         ("o", "open"),
         ("u", "urls"),
@@ -7866,10 +7865,9 @@ def test_hint_microcopy_contract() -> None:
     ]
     bracket_re = re.compile(r"^\[.+\].+$")
     for key, label in samples:
-        k, lbl = fmt(key, label)
-        rendered = f"[{k}]{lbl}"
+        rendered = _format_hint_render(key, label)
         assert len(rendered) <= 14, (
-            f"Hint '[{k}]{lbl}' is {len(rendered)} chars (max 14)"
+            f"Hint '{rendered}' is {len(rendered)} chars (max 14)"
         )
         assert bracket_re.match(rendered), (
             f"Hint '{rendered}' does not match bracket-key form"
@@ -8125,3 +8123,97 @@ def test_teardown_order_covers_all_svc():
         "feedback must be the last entry in TEARDOWN_ORDER"
     assert len(TEARDOWN_ORDER) == len(set(TEARDOWN_ORDER)), \
         "TEARDOWN_ORDER has duplicate entries"
+
+
+# ---------------------------------------------------------------------------
+# H-TB2-1: No ToolCallState.PENDING references
+# ---------------------------------------------------------------------------
+
+def test_no_referenced_tool_call_state_pending():
+    """Verify no code references ToolCallState.PENDING (removed after AUD3-AL).
+    
+    Spec: /home/xush/.hermes/spec_aud4_tb_tool_blocks.md (H-TB2-1)
+    
+    This gate walks the six tool-block owner paths and checks for any
+    Attribute(value=Name('ToolCallState'), attr='PENDING') AST nodes.
+    """
+    import ast
+    from pathlib import Path
+    
+    owner_paths = [
+        "hermes_cli/tui/tool_blocks",
+        "hermes_cli/tui/tool_panel",
+        "hermes_cli/tui/body_renderers",
+        "hermes_cli/tui/services/tools.py",
+        "hermes_cli/tui/services/plan_sync.py",
+        "hermes_cli/tui/services/feedback.py",
+    ]
+    
+    violations = []
+    
+    def check_ast(tree, filename):
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Attribute) and
+                node.attr == "PENDING" and
+                isinstance(node.value, ast.Name) and
+                node.value.id == "ToolCallState"):
+                violations.append(f"{filename}: {ast.unparse(node)}")
+    
+    root = Path("hermes_cli/tui")
+    
+    for path_spec in owner_paths:
+        full_path = root / path_spec if not path_spec.startswith("hermes_cli") else Path(path_spec)
+        
+        if full_path.is_file():
+            try:
+                tree = ast.parse(full_path.read_text(encoding="utf-8"))
+                check_ast(tree, str(full_path))
+            except Exception:
+                pass
+        elif full_path.is_dir():
+            for py_file in full_path.rglob("*.py"):
+                try:
+                    tree = ast.parse(py_file.read_text(encoding="utf-8"))
+                    check_ast(tree, str(py_file))
+                except Exception:
+                    pass
+    
+    assert not violations, f"ToolCallState.PENDING references found:\n" + "\n".join(violations)
+
+
+# ---------------------------------------------------------------------------
+# M-TB2-4: No ellipsis-prefix status chips
+# ---------------------------------------------------------------------------
+
+def test_no_ellipsis_prefix_status_chips():
+    """Verify no ellipsis-prefix status chips in _header.py.
+    
+    Spec: /home/xush/.hermes/spec_aud4_tb_tool_blocks.md (M-TB2-4)
+    
+    This gate rejects any module-level string constant in tool_blocks/_header.py
+    whose value matches pattern "^[….]+[A-Z]+".
+    """
+    import ast
+    import re
+    from pathlib import Path
+    
+    violations = []
+    
+    header_file = Path("hermes_cli/tui/tool_blocks/_header.py")
+    tree = ast.parse(header_file.read_text(encoding="utf-8"))
+    
+    pattern = re.compile(r"^[….]+[A-Z]+")
+    
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Module):
+            for item in node.body:
+                if isinstance(item, ast.Assign):
+                    # Check if it's a module-level string constant
+                    if (isinstance(item.value, ast.Constant) and
+                        isinstance(item.value.value, str)):
+                        value = item.value.value
+                        if pattern.match(value):
+                            target_name = item.targets[0].id if isinstance(item.targets[0], ast.Name) else "?"
+                            violations.append(f"{target_name} = {repr(value)}")
+    
+    assert not violations, f"Ellipsis-prefix status chips found:\n" + "\n".join(violations)

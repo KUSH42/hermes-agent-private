@@ -21,10 +21,13 @@ if TYPE_CHECKING:
 
 
 def _is_binary(raw: str) -> bool:
-    """Return True if raw contains non-printable bytes (excluding common whitespace)."""
+    """Return True if raw contains non-printable bytes (excluding common whitespace
+    and ANSI escape sequences)."""
+    from hermes_cli.tui.ansi import strip_ansi
+    stripped = strip_ansi(raw)
     return any(
         ord(c) < 32 and c not in ("\t", "\n", "\r")
-        for c in raw
+        for c in stripped
     )
 
 

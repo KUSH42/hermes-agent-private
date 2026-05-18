@@ -435,11 +435,11 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
 
     def _maybe_mount_skeleton(self) -> None:
         from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
-        self._skeleton_timer = None
         if self._stall_level == StallLevel.DEAD:
             # Unreachable in production (skeleton fires at 100ms, DEAD only at 90s+).
             # Guard exists for tests that set HERMES_TOOL_SKELETON_DELAY_MS > 90000.
             return
+        self._skeleton_timer = None
         if (
             self._total_received > 0
             or self._completed
@@ -544,6 +544,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # TB5-13: is_replaced=True means this block is being discarded by mount_static.
         # Run cleanup (timers, state) but skip flash and media path.
         if self._completed:
+            _log.debug("complete() called twice on tool_call_id=%s; ignoring",
+                       getattr(self, "_tool_call_id", "?"))
             return
         self._completed = True
         self._follow_tail = False

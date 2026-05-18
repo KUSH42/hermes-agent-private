@@ -130,12 +130,12 @@ def _allowed_recovery(cat: "Any") -> "frozenset[str]":
                 _EC.ENOENT:      frozenset({"retry", "edit_args"}),
                 _EC.EACCES:      frozenset({"edit_args"}),
                 _EC.ENOTDIR:     frozenset({"edit_args", "retry"}),
-                _EC.EINVAL:      frozenset({"edit_args", "retry"}),
+                _EC.EINVAL:      frozenset({"edit_args"}),
                 _EC.TIMEOUT:     frozenset({"retry"}),
                 _EC.ENETUNREACH: frozenset({"retry"}),
-                _EC.SIGNAL:      frozenset({"retry", "edit_args"}),
+                _EC.SIGNAL:      frozenset({"retry"}),
                 _EC.USAGE:       frozenset({"edit_args"}),
-                _EC.RUNTIME:     frozenset({"retry", "edit_args"}),
+                _EC.RUNTIME:     frozenset({"retry"}),
                 _EC.UNKNOWN:     frozenset({"retry", "edit_args"}),
             }
         except Exception:

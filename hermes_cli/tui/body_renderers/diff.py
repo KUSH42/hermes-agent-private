@@ -385,6 +385,16 @@ class DiffRenderer(BodyRenderer):
 
         return cls_result.kind == ResultKind.DIFF
 
+    @classmethod
+    def render_diff_line_static(cls, plain: str) -> "ConsoleRenderable | None":
+        """M-TB2-10: Phase-C-tier diff-line render for static ToolBlock.
+
+        Mirrors the streaming-tier render_diff_line in FileRenderer but lives on the
+        Phase-C renderer to keep the static block on the correct tier.
+        """
+        from hermes_cli.tui.body_renderers.streaming import FileRenderer
+        return FileRenderer.render_diff_line_static(plain)
+
     @property
     def diff_lines(self) -> "list[str]":
         """Parsed diff lines, available after build(). Panel/owner iterates

@@ -317,7 +317,9 @@ def _compose_skill_label(tool_name: str, args: dict | None) -> str | None:
     skill = (args or {}).get(key)
     if skill:
         return f"{base} · {skill}"
-    logger.debug("_compose_skill_label: no skill kwarg in args for %s", tool_name)
+    if skill is None and is_skill_tool(tool_name):
+        logger.debug("_compose_skill_label: no skill kwarg in args for %s (probed %r); "
+                   "label will be base only", tool_name, key)
     return base
 
 
@@ -986,6 +988,16 @@ class ToolRenderingService(AppService):
                 block.append_line(_line)
         if prev_bytes == 0 and block._bytes_received > 0:
             self.app._dismiss_turn_warning_banner(byte_arrival=True)
+        # H-TB2-3: cache the untruncated joined payload for the classifier in _completion.py.
+        # Per-line _LINE_BYTE_CAP=2000 in _all_plain truncates single-blob results and
+        # breaks JSON/SEARCH/diff classification. Stash the raw join on the block so
+        # _update_kind_from_classifier can use it.
+        try:
+            _content_lines = getattr(block, "_content_lines", None)
+            if isinstance(_content_lines, list):
+                block._renderer_output_raw = "\n".join(_content_lines)
+        except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
+            _log.debug("close_streaming_tool_block: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)
@@ -1042,6 +1054,16 @@ class ToolRenderingService(AppService):
         block.inject_diff(diff_lines, header_stats)
         if prev_bytes == 0 and block._bytes_received > 0:
             self.app._dismiss_turn_warning_banner(byte_arrival=True)
+        # H-TB2-3: cache the untruncated joined payload for the classifier in _completion.py.
+        # Per-line _LINE_BYTE_CAP=2000 in _all_plain truncates single-blob results and
+        # breaks JSON/SEARCH/diff classification. Stash the raw join on the block so
+        # _update_kind_from_classifier can use it.
+        try:
+            _content_lines = getattr(block, "_content_lines", None)
+            if isinstance(_content_lines, list):
+                block._renderer_output_raw = "\n".join(_content_lines)
+        except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
+            _log.debug("close_streaming_tool_block_with_diff: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)
@@ -1236,6 +1258,8 @@ class ToolRenderingService(AppService):
             logger.debug("append_tool_output orphan: %s; dropping line", tool_call_id)
             return
         if view.state in _TERMINAL_STATES:
+            logger.debug("append_tool_output: late chunk on terminal view %s state=%s; dropped",
+                         tool_call_id, view.state)
             return
         # F-1: reject lines arriving in non-streaming phases (GENERATED, PENDING, COMPLETING).
         # Concept PHASE: STREAMING may only be entered from STARTED.
@@ -1291,7 +1315,11 @@ class ToolRenderingService(AppService):
                     except ValueError:  # il-ex-1-exempt: entry already drained by FIFO path; safe to skip
                         pass
                 return view
-            # exact-match miss — fall through to FIFO walk per concept v3.6.1
+            # L-TB2-2: exact-match by gen_index but tool_name mismatch — do NOT fall through
+            # to FIFO walk; that would consume queue entries belonging to other tool_names.
+            if view is not None and view.tool_name != tool_name:
+                return None
+            # No view at this gen_index — fall through to FIFO walk per concept v3.6.1
         # L-TB-3: O(1) amortised FIFO via name-keyed deque; drains stale entries.
         queue = getattr(self, "_pending_gen_by_name", {}).get(tool_name)
         if queue is not None:
@@ -1525,6 +1553,8 @@ class ToolRenderingService(AppService):
         """Transition a tool call to DONE/ERROR; close its block. Event-loop only."""
         view = self._tool_views_by_id.get(tool_call_id)
         if view is None:
+            _log.warning("complete_tool_call: no view for %s; recording dur=0 on plan",
+                         tool_call_id)
             self.mark_plan_done(tool_call_id, is_error=is_error, dur_ms=0)
             return
 
@@ -1591,11 +1621,8 @@ class ToolRenderingService(AppService):
         if tool_call_id is not None:
             view = self._tool_views_by_id.get(tool_call_id)
             if view is not None:
-                # M-TB-6: ensure kind is set before terminalization so renderer
-                # routing has a defined KIND axis value (EMPTY for unclassified).
-                if view.kind is None:
-                    from hermes_cli.tui.tool_payload import ResultKind
-                    set_axis(view, "kind", ResultKind.EMPTY)
+                # M-TB2-6: do NOT clobber view.kind on cancel; renderer routing falls back
+                # to payload.category (streaming-tier path), matching what the user just saw.
                 self._terminalize_tool_view(
                     tool_call_id,
                     terminal_state=ToolCallState.CANCELLED,
@@ -1663,6 +1690,15 @@ class ToolRenderingService(AppService):
         prior = self._tool_views_by_id.get(tool_call_id)
         if prior is None:
             logger.warning("retry_tool_call: no live view for %s", tool_call_id)
+            return
+        # M-TB2-5: guard against retrying an already-terminal view (idempotent on terminal)
+        if prior.state in _TERMINAL_STATES:
+            logger.debug("retry_tool_call: prior view %s already terminal (%s); ignoring",
+                         tool_call_id, prior.state)
+            return
+        if prior.tool_name is None:
+            logger.warning("retry_tool_call: prior view %s has no tool_name; cannot retry",
+                           tool_call_id)
             return
         original_args = dict(prior.args)
         original_name = prior.tool_name

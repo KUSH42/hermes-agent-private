@@ -15,7 +15,10 @@ if TYPE_CHECKING:
 
 
 class SkillRenderer(BodyRenderer):
-    kind: ClassVar  # set at module level below
+    # M-TB2-3: SkillRenderer is keyed on tool_name (is_skill_tool), not KIND axis.
+    # Its `kind` attribute is a bare string sentinel, not a ResultKind member.
+    kind: ClassVar[str] = "skill"  # type: ignore[assignment]  # ResultKind has no SKILL member
+    _kind_axis_keyed: ClassVar[bool] = False  # tool_name-keyed renderer; KIND comparison must use _kind_axis_keyed
     kind_icon: ClassVar[str] = "✦"  # il-glyph-exempt: pre-DSR literal
     supports_streaming: ClassVar[bool] = True
     truncation_bias: ClassVar[str] = "tail"
@@ -104,10 +107,3 @@ class SkillRenderer(BodyRenderer):
             return name
         return f"{name} · {len(raw)}B"
 
-
-def _set_kind() -> None:
-    from hermes_cli.tui.constants import KIND_SKILL
-    SkillRenderer.kind = KIND_SKILL
-
-
-_set_kind()
