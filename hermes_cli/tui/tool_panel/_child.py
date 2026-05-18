@@ -115,3 +115,14 @@ class ChildPanel(ToolPanel):
 
     def set_result_summary_v4(self, summary: Any) -> None:
         self.set_result_summary(summary)
+
+    def on_unmount(self) -> None:
+        try:
+            parent = self.parent
+            if hasattr(parent, "decrement_child_count"):
+                parent.decrement_child_count()
+        except Exception:  # il-ex-1-exempt: parent widget may be detached on unmount; decrement is best-effort and safe to skip without logging; intentional_fire_and_forget
+            pass
+        super_unmount = getattr(super(), "on_unmount", None)  # il-super-chain-1-exempt: ToolPanel._core marks leaf; use getattr to avoid AttributeError
+        if super_unmount is not None:
+            super_unmount()

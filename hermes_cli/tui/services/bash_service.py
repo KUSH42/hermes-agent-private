@@ -145,9 +145,12 @@ class BashService(AppService):
                     safe_call_from_thread(self.app, block.push_lines, _batch)
                 try:
                     self._proc.wait(timeout=10.0)
-                except subprocess.TimeoutExpired:  # il-ex-1-exempt: leaving zombie is best-effort; returncode already captured
-                    _log.warning("BashService._exec_sync: proc.wait timed out after 10s; leaving zombie")
+                except subprocess.TimeoutExpired:  # il-ex-1-exempt: TimeoutExpired is expected when process hangs; kill() is explicit escalation, safe to skip traceback
+                    self._proc.kill()
+                    _log.warning("BashService._exec_sync: proc.wait timed out after 10s; SIGKILL sent")
                 exit_code = self._proc.returncode
+                if exit_code is None:
+                    exit_code = -1
             except FileNotFoundError:  # il-ex-1-exempt: swallow
                 safe_call_from_thread(self.app, block.push_lines, ["[error] sh not found"])
             except Exception as exc:

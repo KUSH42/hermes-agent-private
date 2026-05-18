@@ -176,6 +176,13 @@ class BrowseService(AppService):
         app = self.app
         from hermes_cli.tui.tool_blocks import ToolHeader as _TH
         from hermes_cli.tui.widgets import OutputPanel, StreamingCodeBlock, UserMessagePanel
+        # L-SV-5: hoist InlineMediaWidget import out of the per-widget loop
+        try:
+            from hermes_cli.tui.widgets import InlineMediaWidget as _IMW
+            from hermes_cli.tui.media_player import _short_url as _su
+        except ImportError:  # il-ex-1-exempt: InlineMediaWidget absent in headless builds; _IMW=None guard below is the fallback, intentional_fire_and_forget
+            _IMW = None  # type: ignore[assignment]
+            _su = None
         try:
             output = app.query_one(OutputPanel)
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -264,18 +271,13 @@ class BrowseService(AppService):
                             continue
                 except (ImportError, AttributeError):  # il-ex-1-exempt: swallow ImportError/AttributeError from SubAgentPanel import; widget absent from build or unmounted, anchor skipped safely
                     pass  # SubAgentPanel not available in this build or widget unmounted; skip anchor safely
-                try:
-                    from hermes_cli.tui.widgets import InlineMediaWidget as _IMW
-                    from hermes_cli.tui.media_player import _short_url as _su
-                    if isinstance(widget, _IMW):
-                        anchors.append(BrowseAnchor(
-                            anchor_type=BrowseAnchorType.MEDIA,
-                            widget=widget,
-                            label=f"Media · {widget._kind} · {_su(widget._url)}",
-                            turn_id=turn_id,
-                        ))
-                except (ImportError, AttributeError):
-                    _log.debug("rebuild_browse_anchors: InlineMediaWidget import failed", exc_info=True)
+                if _IMW is not None and isinstance(widget, _IMW):
+                    anchors.append(BrowseAnchor(
+                        anchor_type=BrowseAnchorType.MEDIA,
+                        widget=widget,
+                        label=f"Media · {widget._kind} · {_su(widget._url)}",
+                        turn_id=turn_id,
+                    ))
         self._browse_anchors = anchors
         # MMP-M4: BrowseService is the single owner; no dual-write to app needed.
         if anchors:

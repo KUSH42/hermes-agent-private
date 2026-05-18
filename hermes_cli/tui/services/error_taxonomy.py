@@ -28,7 +28,7 @@ _STDERR_RULES: tuple[tuple[re.Pattern[str], ErrorCategory], ...] = (
     (re.compile(r"invalid argument",          re.I), ErrorCategory.EINVAL),
     (re.compile(r"unrecognized option",       re.I), ErrorCategory.EINVAL),
     (re.compile(r"connection refused",        re.I), ErrorCategory.ENETUNREACH),
-    (re.compile(r"timed out|timeout",         re.I), ErrorCategory.TIMEOUT),
+    (re.compile(r"\b(?:timed out|timeout)\b", re.I), ErrorCategory.TIMEOUT),
 )
 
 

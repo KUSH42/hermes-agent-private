@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import shutil
 import socket
@@ -141,12 +142,20 @@ class MpvController:
 
     def stop(self) -> None:
         self._ipc_send(["quit"])
-        if self._proc is not None:
+        try:
+            if self._proc is not None:
+                try:
+                    self._proc.kill()
+                except Exception:  # il-ex-1-exempt: process already exited — kill is a no-op
+                    pass
+                self._proc = None
+        finally:
             try:
-                self._proc.kill()
-            except Exception:  # il-ex-1-exempt: process already exited — kill is a no-op
+                os.unlink(self._ipc_path)
+            except FileNotFoundError:  # il-ex-1-exempt: mpv socket may not exist if process never started — safe to ignore the missing file without logging
                 pass
-            self._proc = None
+            except OSError:
+                logger.warning("mpv socket cleanup failed: %s", self._ipc_path, exc_info=True)
 
     def pause(self) -> None:
         self._ipc_send(["set_property", "pause", True])

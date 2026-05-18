@@ -228,6 +228,11 @@ class SubAgentPanel(Widget):
             self.add_class("--has-children")
         self.child_count += 1
 
+    def decrement_child_count(self) -> None:
+        """Called by a ChildPanel on unmount so child_count stays accurate."""
+        if self.child_count > 0:
+            self.child_count -= 1
+
     def _notify_child_complete(
         self,
         tool_call_id: str,
