@@ -1,7 +1,7 @@
 """HIGH-severity tool-block audit remediation tests.
 
-Covers: H-2 (COMPLETING phase), H-3 (stall threshold), H-1 (PlanSyncBroker
-group facade), L-5 (COMPLETING match arm).
+Covers: H-2 (COMPLETING phase), H-3 (stall threshold), L-5 (COMPLETING match arm).
+Note: H-1 (PlanSyncBroker group facade) tests removed — facade deleted in H-TB-4.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from hermes_cli.tui.services.tools import (
     _TERMINAL_STATES,
 )
 from hermes_cli.tui.services.plan_sync import PlanSyncBroker
-from hermes_cli.tui.tool_group import ToolGroupState, _recompute_group_state
+from hermes_cli.tui.tool_group import _recompute_group_state
 
 
 # ---------------------------------------------------------------------------
@@ -72,11 +72,6 @@ def _make_view(tool_call_id="tc1", state=ToolCallState.STREAMING):
         depth=0,
         start_s=time.monotonic(),
     )
-
-
-def _fake_child(state):
-    vs = types.SimpleNamespace(state=state, tool_call_id=None)
-    return types.SimpleNamespace(_view_state=vs)
 
 
 # ---------------------------------------------------------------------------
@@ -337,75 +332,3 @@ class TestH1PlanSyncBrokerSingleView:
         broker.on_view_state(view, ToolCallState.STREAMING, ToolCallState.CANCELLED)
         svc.mark_plan_cancelled.assert_called_once_with("x")
 
-
-# ---------------------------------------------------------------------------
-# H-1: PlanSyncBroker group rollup facade
-# ---------------------------------------------------------------------------
-
-class TestH1PlanSyncBrokerGroupFacade:
-
-    def _broker(self):
-        return PlanSyncBroker(MagicMock())
-
-    def test_bind_children_rejects_empty_list(self):
-        broker = self._broker()
-        with pytest.raises(ValueError, match="empty children list"):
-            broker.bind_children("p1", [])
-
-    def test_bind_children_rejects_empty_parent_id(self):
-        broker = self._broker()
-        with pytest.raises(ValueError, match="empty parent_tool_call_id"):
-            broker.bind_children("", [_fake_child(ToolCallState.STREAMING)])
-
-    def test_bind_children_rejects_nested_registration(self):
-        broker = self._broker()
-        child1 = _fake_child(ToolCallState.STREAMING)
-        child1._view_state.tool_call_id = "inner"
-        broker.bind_children("inner", [_fake_child(ToolCallState.DONE)])
-        outer_child = _fake_child(ToolCallState.STREAMING)
-        outer_child._view_state.tool_call_id = "inner"
-        with pytest.raises(ValueError, match="nested group rejected"):
-            broker.bind_children("outer", [outer_child])
-
-    def test_tick_returns_running_when_any_child_running(self):
-        broker = self._broker()
-        broker.bind_children("p1", [_fake_child(ToolCallState.STREAMING)])
-        result = broker.tick("p1")
-        assert result == ToolGroupState.RUNNING
-
-    def test_tick_returns_err_when_any_child_error(self):
-        broker = self._broker()
-        broker.bind_children("p1", [
-            _fake_child(ToolCallState.DONE),
-            _fake_child(ToolCallState.ERROR),
-        ])
-        result = broker.tick("p1")
-        assert result == ToolGroupState.ERR
-
-    def test_tick_err_sticky_after_children_mutate_to_clean(self):
-        broker = self._broker()
-        child_a = _fake_child(ToolCallState.ERROR)
-        child_b = _fake_child(ToolCallState.DONE)
-        broker.bind_children("p1", [child_a, child_b])
-        first = broker.tick("p1")
-        assert first == ToolGroupState.ERR
-        # Mutate children to all DONE
-        child_a._view_state.state = ToolCallState.DONE
-        second = broker.tick("p1")
-        # ERR-sticky: should still return ERR
-        assert second == ToolGroupState.ERR
-
-    def test_unbind_children_clears_cache_and_raises_on_next_tick(self):
-        broker = self._broker()
-        broker.bind_children("p1", [_fake_child(ToolCallState.DONE)])
-        broker.unbind_children("p1")
-        with pytest.raises(KeyError):
-            broker.tick("p1")
-
-    def test_docstring_l1_correction(self):
-        import inspect as _inspect
-        mod_src = _inspect.getsource(_inspect.getmodule(PlanSyncBroker))
-        # Old misleading wording must be gone
-        assert "Idempotency is enforced by each" not in mod_src
-        # New accurate wording must be present (module docstring carries the L-1 fix)
-        assert "ToolRenderingService.mark_plan_*" in mod_src

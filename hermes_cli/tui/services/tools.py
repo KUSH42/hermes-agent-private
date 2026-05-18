@@ -17,7 +17,7 @@ from hermes_cli.tool_icons import get_display_name
 from hermes_cli.tui.tool_panel.density import DensityTier
 from hermes_cli.tui.env import is_truthy_env as _is_truthy_env
 from .base import AppService
-from hermes_cli.tui.services.error_taxonomy import classify_error as _classify_error
+from hermes_cli.tui.services.error_taxonomy import classify_error as _classify_error, ErrorCategory
 
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
@@ -146,7 +146,7 @@ class ToolCallViewState:
     completing_started_at: "float | None" = None
     density_reason: "Literal['auto', 'user', 'error_override', 'initial'] | None" = None
     exit_code: "int | None" = None
-    error_category: "Any | None" = None
+    error_category: "ErrorCategory | None" = None
     stderr_tail: "tuple[str, ...]" = ()
     payload: str = ""
     failed_renderer_classes: "set" = _field(default_factory=set)
@@ -219,6 +219,23 @@ def set_axis(view: "ToolCallViewState", axis: "AxisName", value: Any) -> None:
             w(view, axis, old, value)
         except Exception:
             logger.exception("axis watcher failed (axis=%s); continuing", axis)
+
+
+def _copy_user_overrides(
+    src: "ToolCallViewState | None", dst: "ToolCallViewState"
+) -> None:
+    """Re-apply user overrides from a prior view (preemption or gen_view adoption).
+
+    M-TB-4: user_kind_override and user_collapse_override must survive retry/preemption.
+    """
+    if src is None:
+        return
+    prior_kind = getattr(src, "user_kind_override", None)
+    prior_collapse = getattr(src, "user_collapse_override", False)
+    if prior_kind is not None:
+        set_axis(dst, "user_kind_override", prior_kind)
+    if prior_collapse:  # bool, no None state — False means no override
+        dst.user_collapse_override = prior_collapse  # not in _AXIS_FIELDS
 
 
 def set_user_kind_override(
@@ -373,6 +390,16 @@ class ToolRenderingService(AppService):
                 set_axis(view, "state", new)
                 if self._plan_broker is not None:
                     self._plan_broker.on_view_state(view, old, new)
+            # Forward to block settled-state machinery (LL-5 adoption flash, _arm_settled_timer).
+            block = getattr(view, "block", None)
+            if block is not None and hasattr(block, "set_block_state"):
+                try:
+                    block.set_block_state(new)
+                except Exception:
+                    logger.warning(
+                        "set_block_state failed for view %s -> %s",
+                        view.tool_call_id, new, exc_info=True,
+                    )
         finally:
             _set_view_state_local.depth = depth
 
@@ -1274,9 +1301,8 @@ class ToolRenderingService(AppService):
             try:
                 panel = existing.panel
                 if panel is not None and hasattr(self.app, "feedback"):
-                    _panel_ch = f"tool-header::{getattr(panel, 'id', None)}"
                     self.app.feedback.flash(
-                        _panel_ch,
+                        f"tool-header::{tool_call_id}",
                         "↩ replaced",  # il-glyph-exempt: pre-DSR literal
                         duration=0.35,
                         tone="err-enter",
@@ -1392,6 +1418,9 @@ class ToolRenderingService(AppService):
                 depth=depth,
                 start_s=start_s,
             )
+
+        # M-TB-4: propagate user overrides from the preempted/prior view to the new view.
+        _copy_user_overrides(existing, view)
 
         # Wire args (copies into view.args, block._tool_input, panel.set_tool_args)
         self._wire_args(view, args)
