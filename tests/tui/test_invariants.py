@@ -7842,6 +7842,35 @@ _EOPD_CHOKEPOINT_ALLOWLIST: frozenset[tuple[str, str]] = frozenset({
 })
 
 
+def test_pulse_mixin_subclasses_call_super_on_unmount() -> None:
+    """M-STA-6: all PulseMixin subclasses that override on_unmount must call super().on_unmount()."""
+    import ast
+    import inspect
+    import textwrap
+    from hermes_cli.tui.animation import PulseMixin
+
+    violations: list[str] = []
+    for cls in PulseMixin.__subclasses__():
+        if "on_unmount" not in cls.__dict__:
+            continue
+        src = textwrap.dedent(inspect.getsource(cls.on_unmount))
+        tree = ast.parse(src)
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)]
+        has_super = any(
+            isinstance(c.func, ast.Attribute)
+            and c.func.attr == "on_unmount"
+            and isinstance(c.func.value, ast.Call)
+            and isinstance(c.func.value.func, ast.Name)
+            and c.func.value.func.id == "super"
+            for c in calls
+        )
+        if not has_super:
+            violations.append(cls.__qualname__)
+    assert not violations, (
+        f"PulseMixin subclasses missing super().on_unmount(): {violations}"
+    )
+
+
 def test_eopd_single_chokepoint() -> None:
     """EOPD-4: no function outside commit_paragraph may call write_inline/write_with_source directly."""
     violations: list[str] = []

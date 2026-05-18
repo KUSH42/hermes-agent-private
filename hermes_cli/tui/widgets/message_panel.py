@@ -804,6 +804,7 @@ class _EchoBullet(PulseMixin, Widget):
     def on_unmount(self) -> None:
         """Explicit cleanup — ensure pulse stops even if MRO or watcher is disrupted."""
         self._pulse_stop()
+        super().on_unmount()
 
     def _on_agent_running(self, running: bool) -> None:
         if self._turn_complete:

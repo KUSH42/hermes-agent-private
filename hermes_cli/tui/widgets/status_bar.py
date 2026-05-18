@@ -743,6 +743,7 @@ class StatusBar(PulseMixin, Widget):
     def on_unmount(self) -> None:
         self._pulse_stop()
         self._stop_stream_anim()
+        super().on_unmount()
 
     def _on_tok_s_change(self, tok_s: float = 0.0) -> None:
         """Animate _tok_s_displayed to new tok/s value over 200ms."""
