@@ -281,7 +281,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 self._flash_replace_border()  # M-OV2-10: flash AFTER re-show so the border class is visible
             try:
                 self.call_after_refresh(_activate_then_flash)
-            except Exception:
+            except Exception:  # il-ex-1-exempt: call_after_refresh unavailable before widget mount; fallback to direct call is safe
                 _activate_then_flash()
             return
         if replace or preempt:
@@ -315,7 +315,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             _log.warning("InterruptOverlay queue cap hit; dropped %s", dropped.kind)
             # L-OV2-4: surface the drop to the user
             try:
-                self.app._flash_hint(f"⚠ interrupt queue full; dropped {dropped.kind}", 3.0)
+                self.app._flash_hint(f"⚠ interrupt queue full; dropped {dropped.kind}", 3.0)  # il-glyph-exempt: pre-DSR literal
             except Exception:  # il-ex-1-exempt: best-effort; flash unavailable during teardown is OK
                 _log.debug("InterruptOverlay: _flash_hint unavailable", exc_info=True)
         self._queue.append(payload)

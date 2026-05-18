@@ -997,7 +997,7 @@ class ToolRenderingService(AppService):
             if isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
         except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
-            _log.debug("close_streaming_tool_block: _renderer_output_raw cache failed", exc_info=True)
+            logger.debug("close_streaming_tool_block: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)
@@ -1063,7 +1063,7 @@ class ToolRenderingService(AppService):
             if isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
         except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
-            _log.debug("close_streaming_tool_block_with_diff: _renderer_output_raw cache failed", exc_info=True)
+            logger.debug("close_streaming_tool_block_with_diff: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)
@@ -1553,7 +1553,7 @@ class ToolRenderingService(AppService):
         """Transition a tool call to DONE/ERROR; close its block. Event-loop only."""
         view = self._tool_views_by_id.get(tool_call_id)
         if view is None:
-            _log.warning("complete_tool_call: no view for %s; recording dur=0 on plan",
+            logger.warning("complete_tool_call: no view for %s; recording dur=0 on plan",
                          tool_call_id)
             self.mark_plan_done(tool_call_id, is_error=is_error, dur_ms=0)
             return

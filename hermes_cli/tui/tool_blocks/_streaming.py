@@ -544,7 +544,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # TB5-13: is_replaced=True means this block is being discarded by mount_static.
         # Run cleanup (timers, state) but skip flash and media path.
         if self._completed:
-            _log.debug("complete() called twice on tool_call_id=%s; ignoring",
+            logger.debug("complete() called twice on tool_call_id=%s; ignoring",
                        getattr(self, "_tool_call_id", "?"))
             return
         self._completed = True

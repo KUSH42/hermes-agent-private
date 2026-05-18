@@ -210,7 +210,7 @@ class _HistoryMixin:
                         if tmp_path is not None:
                             try:
                                 os.unlink(tmp_path)
-                            except OSError:  # il-ex-1-exempt: best-effort tmp cleanup; nothing to recover
+                            except OSError:  # il-ex-1-exempt: best-effort tmp file cleanup; nothing to recover if delete fails here
                                 pass
                         _log.debug("history write skipped: stale gen=%d (current=%d)",
                                    _gen_cap, _self._history_write_gen)  # type: ignore[attr-defined]
@@ -439,7 +439,7 @@ class _HistoryMixin:
                 _log.warning("rev_apply_match: idx=%d not in positions; falling back to linear scan", idx)
                 try:
                     zero_based = match_positions.index(idx)
-                except ValueError:  # il-ex-1-exempt: idx not in positions; ordinal=0
+                except ValueError:  # il-ex-1-exempt: idx not in match_positions list; ordinal fallback to zero is safe — feedback flash skipped
                     zero_based = -1
             ordinal = total - zero_based  # newest (highest idx) = 1
         except ValueError:  # il-ex-1-exempt: intentional_fire_and_forget — idx not in match_positions; ordinal stays zero and feedback flash skipped

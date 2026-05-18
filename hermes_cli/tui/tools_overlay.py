@@ -452,7 +452,7 @@ ToolsScreen > #prefix-legend.--hidden {
                 try:
                     await task
                 except asyncio.CancelledError:
-                    pass  # expected
+                    pass  # il-ex-1-exempt: CancelledError is expected when awaiting a cancelled task; safe to skip
                 except Exception:  # il-ex-1-exempt: teardown — log and continue
                     _log.exception("ToolsScreen.on_unmount: task await raised")
         if self._stale_timer is not None:

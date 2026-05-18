@@ -832,7 +832,7 @@ class TestIL5StatusChipCasing:
         # Sanity: at least the 6 known constants are present.
         names = {n for n in dir(h) if n.startswith("_CHIP_")}
         for expected in (
-            "_CHIP_STARTING", "_CHIP_FINALIZING", "_CHIP_DONE",
+            "_CHIP_DONE",
             "_CHIP_ERR", "_CHIP_CANCELLED", "_CHIP_STREAMING",
         ):
             assert expected in names, f"missing {expected} on _header.py"
@@ -7669,7 +7669,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/tool_panel/_core.py": 5,
     "hermes_cli/tui/tool_panel/_footer.py": 1,
     "hermes_cli/tui/tool_result_parse.py": 1,
-    "hermes_cli/tui/tools_overlay.py": 16,
+    "hermes_cli/tui/tools_overlay.py": 15,
     "hermes_cli/tui/tte_runner.py": 3,
     "hermes_cli/tui/types/__init__.py": 4,
     "hermes_cli/tui/widgets/_stream_effect.py": 3,

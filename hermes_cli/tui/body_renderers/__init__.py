@@ -173,8 +173,9 @@ def _build_streaming_lookup() -> "dict":
                 # do not silently demote to PlainBodyRenderer.
                 _log.warning(
                     "_build_streaming_lookup: %s.can_render for %r raised AttributeError "
-                    "(probe payload only sets `category`): %s",
-                    cls.__name__, cat, exc,
+                    "(probe payload only sets `category`)",
+                    cls.__name__, cat,
+                    exc_info=True,
                 )
                 matched = False
             except Exception:  # il-ex-1-exempt: non-Attribute probe failure is genuine no-match; safe to skip
@@ -245,7 +246,7 @@ def pick_renderer(
         # category not in the prebuilt map (or non-hashable synthetic categories).
         try:
             cls = _STREAMING_RENDERER_BY_CATEGORY.get(payload.category)
-        except TypeError:  # il-ex-1-exempt: unhashable category falls back to linear walk; swallow is correct
+        except TypeError:  # il-ex-1-exempt: unhashable category causes dict lookup failure; swallow is correct — cls=None triggers linear-walk path below
             _log.debug("pick_renderer: unhashable category %r; falling back to linear walk", payload.category, exc_info=True)
             cls = None
         if cls is not None and cls.accepts(phase, density):
