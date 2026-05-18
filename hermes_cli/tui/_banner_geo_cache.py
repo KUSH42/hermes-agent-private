@@ -5,7 +5,7 @@ Cache key: SHA-1[:12] of (format_ver, panel_width, skin_name,
 Stored as a compact 4-integer JSON file; no gzip (tiny payload).
 """
 from __future__ import annotations
-import hashlib, json, logging, os
+import hashlib, json, logging, os, threading
 from pathlib import Path
 
 _log = logging.getLogger(__name__)
@@ -116,7 +116,7 @@ def save_geo(key: str, geo: dict[str, int | None]) -> None:
         p.write_text(json.dumps({**payload, "_v": _GEO_CACHE_FORMAT_VER}))
     except Exception:
         _log.debug("banner geo cache save failed", exc_info=True)
-    gc_geo_cache()   # PRF-16: run GC after each save; short-circuits when under cap
+    threading.Thread(target=gc_geo_cache, daemon=True).start()   # PRF-16: run GC after each save; non-blocking; short-circuits when under cap
 
 
 def gc_geo_cache(cap: int = 20) -> None:

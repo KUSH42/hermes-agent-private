@@ -14,8 +14,11 @@ circular-import resolution). Safe as long as the re-export block stays at the bo
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+_log = logging.getLogger(__name__)
 
 from rich.text import Text
 from textual.app import ComposeResult
@@ -619,7 +622,7 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
 
 # ── _GalleryPreview ───────────────────────────────────────────────────────────
 
-class _GalleryPreview(Widget):
+class _GalleryPreview(Static):
     """Live engine preview widget for AnimGalleryOverlay and AnimConfigPanel."""
 
     DEFAULT_CSS = """
@@ -660,8 +663,8 @@ class _GalleryPreview(Widget):
             frame = self._engine.next_frame(params)
             params.t += params.dt
             self.update(frame)
-        except Exception:  # il-ex-1-exempt: safe to skip — Exception from engine.next_frame in _preview_tick; frame skipped silently, next 0.5s tick retries with same engine
-            pass
+        except Exception:  # il-ex-1-exempt: safe to skip — Exception from engine.next_frame in _preview_tick; frame skipped silently, next 0.5s tick retries
+            _log.debug("_GalleryPreview._preview_tick failed", exc_info=True)
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:

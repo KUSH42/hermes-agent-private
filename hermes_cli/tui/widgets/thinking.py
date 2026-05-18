@@ -16,6 +16,7 @@ import math
 import random
 import threading
 import time
+import weakref
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -163,6 +164,23 @@ _MODE_CSS: dict[str, str] = {
 _ALL_MODE_CLASSES = frozenset(_MODE_CSS.values())
 
 
+# ── _Shim ─────────────────────────────────────────────────────────────────────
+
+class _Shim:
+    """Minimal app-holder shim passed to engine.on_mount. Holds a weakref to
+    the widget so that stale shims after unmount don't retain the widget/app."""
+
+    def __init__(self, widget: "Widget") -> None:
+        self._widget_ref: weakref.ref = weakref.ref(widget)
+
+    @property
+    def app(self) -> "Any | None":
+        w = self._widget_ref()
+        if w is None:
+            return None
+        return w.app
+
+
 # ── _AnimSurface ──────────────────────────────────────────────────────────────
 
 class _AnimSurface(Widget):
@@ -224,10 +242,6 @@ _AnimSurface {
         try:
             self._engine = cls()
             if hasattr(self._engine, "on_mount"):
-                # Provide a minimal shim with .app
-                class _Shim:
-                    def __init__(self, widget: Widget) -> None:
-                        self.app = widget.app
                 self._engine.on_mount(_Shim(self))
         except Exception:
             logger.warning("ThinkingWidget: engine init failed for %r, falling back to dna", self._engine_key, exc_info=True)

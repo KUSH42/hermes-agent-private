@@ -113,7 +113,9 @@ class MpvController:
         self._resolved_url = resolved_url or url
         self._kind = kind
         self._cfg = cfg
-        self._ipc_path = f"/tmp/hermes-mpv-{uuid.uuid4().hex[:8]}.sock"
+        self._ipc_path = (
+            f"{tempfile.gettempdir()}/hermes-mpv-{os.getuid()}-{uuid.uuid4().hex[:8]}.sock"
+        )
         self._proc: subprocess.Popen | None = None  # type: ignore[type-arg]
         self._ipc_started = False
 

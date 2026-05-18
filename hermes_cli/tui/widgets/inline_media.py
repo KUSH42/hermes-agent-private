@@ -275,15 +275,15 @@ class InlineImage(Widget):
         self._tgp_transmitted = False
         self._tgp_placeholder_strips = []
         if img.width * img.height * 4 > LARGE_IMAGE_BYTES:
-            self._prepare_tgp_async(img)
+            self._prepare_tgp_async(img, self.size.width or 80, self.max_rows)
         else:
             self._apply_tgp_result(*self._encode_tgp_placeholder(img))
 
     @work(thread=True)
-    def _prepare_tgp_async(self, img: "Any") -> None:
+    def _prepare_tgp_async(self, img: "Any", max_cols: int, max_rows: int) -> None:
         """Encode large images off the event loop to avoid blocking the UI."""
         try:
-            result = self._encode_tgp_placeholder(img)
+            result = self._encode_tgp_placeholder(img, max_cols, max_rows)
         except Exception:
             _log.debug("InlineImage._prepare_tgp_async encode failed", exc_info=True)
             return
@@ -291,7 +291,7 @@ class InlineImage(Widget):
             from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid widgets→services circ
             safe_call_from_thread(self.app, self._apply_tgp_result, *result)
 
-    def _encode_tgp_placeholder(self, img: "Any") -> tuple[str, int, int, int]:
+    def _encode_tgp_placeholder(self, img: "Any", max_cols: int | None = None, max_rows: int | None = None) -> tuple[str, int, int, int]:
         from hermes_cli.tui.kitty_graphics import (
             _cell_px,
             _fit_image,
@@ -299,9 +299,12 @@ class InlineImage(Widget):
             transmit_only_sequence,
         )
         renderer = _get_renderer()
-        max_cols = self.size.width or 80
+        if max_cols is None:
+            max_cols = self.size.width or 80
+        if max_rows is None:
+            max_rows = self.max_rows
         cw, ch = _cell_px()
-        resized, cols, rows = _fit_image(img.convert("RGBA"), max_cols, self.max_rows, cw, ch)
+        resized, cols, rows = _fit_image(img.convert("RGBA"), max_cols, max_rows, cw, ch)
         image_id = renderer._alloc_id()
         seq = transmit_only_sequence(image_id, resized, cols, rows)
         return seq, image_id, cols, rows

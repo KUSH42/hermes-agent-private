@@ -199,9 +199,9 @@ class ModalOverlayMixin:
         redundant. See audit 2026-05-16 §L-3.
         """
         from textual.css.query import NoMatches
+        if not self.is_mounted:  # type: ignore[attr-defined]
+            return
         try:
             self.remove()  # type: ignore[attr-defined]
-        except (NoMatches, RuntimeError):
-            # Overlay already detached (idempotent dismiss) or modal stack
-            # mid-teardown; safe to skip the remove.
-            _log.debug("dismiss_overlay: remove on already-detached overlay", exc_info=True)
+        except NoMatches:
+            _log.debug("dismiss_overlay: already detached", exc_info=True)

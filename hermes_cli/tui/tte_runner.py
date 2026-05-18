@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import importlib
 import logging
+import threading
 import types as _types
 from typing import Any
 
 _log = logging.getLogger(__name__)
-_TTE_MISSING_LOGGED = False
+_TTE_MISSING_LOGGED: threading.Event = threading.Event()
 
 # ---------------------------------------------------------------------------
 # Module memo (PRF-12: avoid repeated importlib.import_module calls per run)
@@ -135,8 +136,6 @@ def resolve_effect(name: str) -> tuple[str, str] | None:
 
 def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object] | None = None):
     """Yield TTE animation frames as ANSI strings without stdout takeover."""
-    global _TTE_MISSING_LOGGED
-
     spec = resolve_effect(effect_name)
     if spec is None:
         return
@@ -145,13 +144,13 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
         mod = _get_tte_module(spec[0])
         cls = getattr(mod, spec[1])
     except (ImportError, AttributeError):  # il-ex-1-exempt: swallow
-        if not _TTE_MISSING_LOGGED:
+        if not _TTE_MISSING_LOGGED.is_set():
             _log.info(
                 "TTE animation requested (%s) but terminaltexteffects is not installed. "
                 "Install with: pip install \"hermes-agent[fun]\"",
                 effect_name,
             )
-            _TTE_MISSING_LOGGED = True
+            _TTE_MISSING_LOGGED.set()
         return
 
     effect = cls(text)
@@ -196,7 +195,10 @@ def iter_frames(effect_name: str, text: str, skin=None, params: dict[str, object
             # _frame_rate > 0 causes TTE to skip identical ticks, yielding only
             # visually distinct frames.  Required for effects like matrix whose
             # frame_rate=0 path emits 100k+ near-identical ticks.
-            tc.frame_rate = max(0, _tc_fr)
+            if _tc_fr <= 0:
+                _tc_fr = 15
+                _log.warning("tte_runner.iter_frames: frame_rate=0; flooring to 15 fps")
+            tc.frame_rate = _tc_fr
     except Exception:
         # Skin regression most likely; see feedback_skin_design_md_overrides_tcss.md
         _log.warning("tte_runner: skin/gradient apply failed", exc_info=True)
@@ -292,6 +294,7 @@ def _apply_effect_params(
         return False
     known_keys = set(getattr(cfg, "__dict__", {}).keys())
     known_keys.update(getattr(type(cfg), "__dict__", {}).keys())
+    known_keys.update(getattr(type(cfg), "__slots__", ()))
     has_colors_override = False
 
     for key, raw in params.items():

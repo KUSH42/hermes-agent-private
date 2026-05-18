@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import TYPE_CHECKING, Any
 
 from textual.widget import Widget
@@ -19,7 +20,6 @@ class Tooltip(Widget):
     DEFAULT_CSS = """
     Tooltip {
         layer: tooltip;
-        position: absolute;
         background: $tooltip-bg;
         border: tall $tooltip-border;
         padding: 0 1;
@@ -58,6 +58,7 @@ class TooltipMixin:
         # defence-in-depth for callers that bypass super().__init__().
         self._tooltip_timer: Any = None
         self._tooltip_widget: "Tooltip | None" = None
+        self._tooltip_inflight: bool = False
 
     def _ensure_tooltip_state(self) -> None:
         """Idempotent runtime-state init; defence-in-depth for subclasses that
@@ -66,6 +67,8 @@ class TooltipMixin:
             self._tooltip_timer: Any = None
         if "_tooltip_widget" not in self.__dict__:
             self._tooltip_widget: "Tooltip | None" = None
+        if "_tooltip_inflight" not in self.__dict__:
+            self._tooltip_inflight: bool = False
 
     def on_mouse_enter(self, _event: Any) -> None:
         self._ensure_tooltip_state()
@@ -95,17 +98,20 @@ class TooltipMixin:
         self._tooltip_timer = None
         if not self.is_mounted:  # type: ignore[attr-defined]
             return
-        if self._tooltip_widget is not None and self._tooltip_widget.is_mounted:
+        if self._tooltip_inflight:
             return
+        self._dismiss_tooltip()
+        self._tooltip_inflight = True
         try:
             # COMP-AUDIT-M5: compute offset and assign to widget BEFORE mounting so that
             # a raise during offset calculation does not leak a mounted widget into the DOM.
             region = self.content_region  # type: ignore[attr-defined]
             app_w = self.app.size.width  # type: ignore[attr-defined]
             app_h = self.app.size.height  # type: ignore[attr-defined]
-            est_w = len(self._tooltip_text) + 4  # +4 for border + padding
+            est_w = min(len(self._tooltip_text) + 4, max(1, int(app_w * 0.6)))
+            wrap_lines = math.ceil(len(self._tooltip_text) / max(1, est_w - 4)) + 2
             x = min(region.x, max(0, app_w - est_w - 1))
-            y = min(region.y + region.height, app_h - 2)
+            y = min(region.y + region.height, app_h - wrap_lines)
             t = Tooltip(self._tooltip_text)
             t.styles.offset = (x, y)
             # WID2-17: assign _tooltip_widget before mount to prevent straggler if mount raises
@@ -123,6 +129,8 @@ class TooltipMixin:
                 self._tooltip_widget = None
         except Exception:
             _log.debug("TooltipMixin._show_tooltip: tooltip mount failed", exc_info=True)
+        finally:
+            self._tooltip_inflight = False
 
     def _dismiss_tooltip(self) -> None:
         if self._tooltip_widget is not None:
