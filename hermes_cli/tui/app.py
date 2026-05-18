@@ -1172,8 +1172,8 @@ class HermesApp(App):
             return
         if too_small and not existing:
             backdrop = MinSizeBackdrop(w, h)
+            self.screen.mount(backdrop)   # M-OV-1: mount first so widget is in DOM before modal stack push
             self.push_modal(backdrop)
-            self.screen.mount(backdrop)
         elif too_small and existing:
             existing.first(MinSizeBackdrop).update_size(w, h)
         elif not too_small and existing:

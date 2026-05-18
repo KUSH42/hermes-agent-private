@@ -7629,7 +7629,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/color_utils.py": 1,
     "hermes_cli/tui/completion_list.py": 1,
     "hermes_cli/tui/content_classifier.py": 1,
-    "hermes_cli/tui/context_menu.py": 5,
+    "hermes_cli/tui/context_menu.py": 4,
     "hermes_cli/tui/drawbraille_overlay.py": 10,
     "hermes_cli/tui/emoji_registry.py": 1,
     "hermes_cli/tui/headless_session.py": 1,

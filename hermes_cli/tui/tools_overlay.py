@@ -365,6 +365,7 @@ ToolsScreen > #prefix-legend.--hidden {
         self._last_resize_w: int = 0
         self._snapshot_ts: float = time.monotonic()
         self._stale_timer: object | None = None
+        self._dismissing: bool = False  # L-OV-3: re-entry guard for action_dismiss_overlay
         self._refresh_timer: object | None = None
         self._spinner_frame: int = 0
         self._rebuild_in_flight: bool = False
@@ -663,26 +664,34 @@ ToolsScreen > #prefix-legend.--hidden {
                 break
 
     async def action_dismiss_overlay(self) -> None:
-        # DC-3: deferred write — persist first-use flag if a prefix was used this session.
-        if self._prefix_used and not self._disc_state.tools_filter_first_use:
-            self._disc_state.tools_filter_first_use = True
-            try:
-                from hermes_cli.tui.services.session_state import save_discoverability_state
-                save_discoverability_state(self._disc_state)
-            except Exception:
-                _log.debug("action_dismiss_overlay: could not save discoverability state", exc_info=True)
-        # M9: persist filter state for same-turn reopens
-        _tools_state.filter_text = getattr(self, "_filter_text", "")
-        _tools_state.active_categories = frozenset(getattr(self, "_active_categories", set()))
-        _tools_state.errors_only = getattr(self, "_errors_only", False)
-        _tools_state.sort_mode = getattr(self, "_sort_mode", 0)
-        _tools_state.turn_id = getattr(self, "_snap_turn_id", None)
+        # L-OV-3: re-entry guard — Esc key repeat can trigger two concurrent coroutines;
+        # second entry must return early before any state mutation or dismiss call.
+        if getattr(self, "_dismissing", False):
+            return
+        self._dismissing = True
         try:
-            fi = self.query_one("#filter-input", Input)
-            fi.display = False
-        except Exception:  # il-ex-1-exempt: filter-input widget absent — display state not changed, intentional_fire_and_forget
-            pass
-        self.dismiss_overlay()
+            # DC-3: deferred write — persist first-use flag if a prefix was used this session.
+            if self._prefix_used and not self._disc_state.tools_filter_first_use:
+                self._disc_state.tools_filter_first_use = True
+                try:
+                    from hermes_cli.tui.services.session_state import save_discoverability_state
+                    save_discoverability_state(self._disc_state)
+                except Exception:
+                    _log.debug("action_dismiss_overlay: could not save discoverability state", exc_info=True)
+            # M9: persist filter state for same-turn reopens
+            _tools_state.filter_text = getattr(self, "_filter_text", "")
+            _tools_state.active_categories = frozenset(getattr(self, "_active_categories", set()))
+            _tools_state.errors_only = getattr(self, "_errors_only", False)
+            _tools_state.sort_mode = getattr(self, "_sort_mode", 0)
+            _tools_state.turn_id = getattr(self, "_snap_turn_id", None)
+            try:
+                fi = self.query_one("#filter-input", Input)
+                fi.display = False
+            except Exception:  # il-ex-1-exempt: filter-input widget absent — display state not changed, intentional_fire_and_forget
+                pass
+            self.dismiss_overlay()
+        finally:
+            self._dismissing = False
 
     async def action_open_filter(self) -> None:
         fi = self.query_one("#filter-input", Input)

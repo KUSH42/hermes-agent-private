@@ -74,11 +74,8 @@ class _ContextItem(Static):
         self._item = item
 
     def on_click(self) -> None:
-        try:
-            menu = self.app.query_one(ContextMenu)
-            prev = menu._prev_focus
-        except (NoMatches, AttributeError):  # il-ex-1-exempt: swallow
-            prev = None
+        # L-OV-4: `prev` capture removed — focus restore is handled exclusively by
+        # ContextMenu.dismiss_overlay() via _restore_focus_to(); capturing prev here was dead code.
         try:
             self._item.action()
         except Exception:
@@ -266,7 +263,12 @@ class ContextMenu(ModalOverlayMixin, Widget):
             await child.remove()
 
         # Abort if a newer show() call started while we were awaiting.
+        # H-OV-3: loser coroutine must pop its own push to avoid orphan stack entry.
         if self._show_token != my_token:
+            try:
+                self.app.pop_modal(self)
+            except AttributeError:  # il-ex-1-exempt: swallow; app may not implement push_modal during test or headless mode
+                pass
             return
 
         self.styles.offset = (clamped_x, clamped_y)
@@ -288,7 +290,12 @@ class ContextMenu(ModalOverlayMixin, Widget):
         # Abort again after second await.
         # CMO4-6: consolidate on _show_token as the single flow-control gate;
         # the --modal class check below is removed — token is the canonical guard.
+        # H-OV-3: loser coroutine must pop its own push to avoid orphan stack entry.
         if self._show_token != my_token:
+            try:
+                self.app.pop_modal(self)
+            except AttributeError:  # il-ex-1-exempt: swallow; app may not implement push_modal during test or headless mode
+                pass
             return
 
         self._selected_index = -1  # reset selection on each new show
@@ -329,18 +336,22 @@ class ContextMenu(ModalOverlayMixin, Widget):
                 self._opener_browse_target.add_class("--browse-focused")
             except Exception:
                 logger.debug("ContextMenu: browse-target restore failed", exc_info=True)
+        # H-OV-4: restore focus BEFORE remove_class("--visible") so the focus call is
+        # not suppressed by Textual moving focus off ContextMenu synchronously on class removal.
+        # The stale guard `self.app.focused is self` is dropped — it was always False by
+        # this point and silently skipped every restore.
+        if target is not None:
+            try:
+                if target.is_mounted:
+                    target.focus()
+            except Exception:
+                logger.debug("ContextMenu.dismiss_overlay: focus restore failed", exc_info=True)
         self.remove_class("--visible")
         self.remove_class("--modal")  # il-m1: owned by ContextMenu.dismiss_overlay (permanent override)
         try:
             self.app.pop_modal(self)
         except AttributeError:  # il-ex-1-exempt: swallow
             pass  # app has no pop_modal — graceful degrade
-        if target is not None and self.app.focused is self:
-            try:
-                if target.is_mounted:
-                    target.focus()
-            except Exception:
-                logger.debug("ContextMenu.dismiss_overlay: focus restore failed", exc_info=True)
 
     def action_dismiss_overlay(self) -> None:
         """Action handler for the escape binding — delegates to dismiss_overlay."""
