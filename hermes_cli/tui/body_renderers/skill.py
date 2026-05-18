@@ -77,6 +77,7 @@ class SkillRenderer(BodyRenderer):
         return s[:120] + ("…" if len(s) > 120 else "")
 
     def _body_renderable(self, raw: str):
+        import json as _json
         from rich.text import Text
         if not raw.strip():
             from hermes_cli.tui.body_renderers._grammar import GLYPH_NO_DATA
@@ -87,6 +88,18 @@ class SkillRenderer(BodyRenderer):
                 return Markdown(raw, code_theme="ansi_dark")
             except Exception:  # il-ex-1-exempt: Markdown render failure falls back to text; safe to skip
                 _log.debug("SkillRenderer: Markdown render failed; falling back to text", exc_info=True)
+        # JSON path: pretty-print so long values break into multiple lines.
+        # Each indented line is a separate write() in RichLog (no_wrap=True),
+        # so indented JSON renders correctly without horizontal overflow.
+        stripped = raw.strip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            try:
+                parsed = _json.loads(stripped)
+                pretty = _json.dumps(parsed, indent=2, ensure_ascii=False)
+                from rich.syntax import Syntax
+                return Syntax(pretty, "json", theme="ansi_dark", word_wrap=True)
+            except (ValueError, _json.JSONDecodeError):  # il-ex-1-exempt: malformed JSON falls back to text; safe to skip
+                _log.debug("SkillRenderer: JSON parse failed; falling back to raw text", exc_info=True)
         return Text(raw)
 
     @staticmethod

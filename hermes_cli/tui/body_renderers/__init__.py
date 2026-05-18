@@ -303,7 +303,19 @@ def pick_renderer(
                     return r
         return FallbackRenderer
 
-    # Phase C branch — existing R-2A-2 logic, unchanged.
+    # Phase C branch.
+
+    # Pre-rule: tool-name-keyed renderers ALWAYS fire, regardless of kind.
+    # These renderers key on tool_name (can_render checks tool name, not KIND axis)
+    # and must supersede kind-axis classification for their specific tools.
+    # Unlike the override-path tool-name-keyed walk (lines 283-289), this walk
+    # also gates on accepts() — consistent with the kind-axis Rule 3 walk.
+    for r in REGISTRY:
+        if not getattr(r, "_kind_axis_keyed", True):
+            if not r.accepts(phase, density):
+                continue
+            if r.can_render(cls_result, payload):
+                return r
 
     # Rule 1: SHELL — TEXT always stays; non-TEXT with low confidence stays too
     if payload.category == ToolCategory.SHELL and cls_result.kind != ResultKind.EMPTY:
