@@ -540,6 +540,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._blink_visible: bool = True  # reset on every mount/remount
+        self._last_committed_blank: bool = False  # M-MD-2: blank-collapse state
         self._pre_engine_lines: list[str] = []
         self._pre_engine_warned: bool = False  # one-shot warning latch
         self._pre_engine_cap_warned: bool = False  # M-ST4-6: cap-drop one-shot latch
@@ -592,7 +593,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         if buf:
             from agent.rich_output import apply_block_line, apply_inline_markdown  # AUD7-MD H-MD-1
             block_styled = apply_block_line(buf)
-            styled = apply_inline_markdown(block_styled)
+            styled = apply_inline_markdown(block_styled, partial_line=True)
             t = Text.from_ansi(styled)
         else:
             t = Text("")
@@ -622,6 +623,11 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
             rl = msg.current_prose_log()
             msg.show_response_rule()
             for committed in lines[:-1]:
+                # M-MD-2: collapse consecutive blank lines to a single blank row.
+                is_blank = not committed.strip()
+                if is_blank and getattr(self, "_last_committed_blank", False):
+                    continue
+                self._last_committed_blank = is_blank
                 engine = getattr(msg, "_response_engine", None)
                 if engine is None:
                     # EOPD-1: no direct write — line is buffered for replay when engine attaches.
