@@ -158,6 +158,10 @@ class SpinnerService(AppService):
         if inp is not None and getattr(inp, "is_mounted", False) and hasattr(inp, "placeholder"):
             inp.placeholder = getattr(inp, "_idle_placeholder", "")
 
+    def reset_frame_index(self) -> None:
+        """Reset spinner frame index to 0 (single owner for app._spinner_idx)."""
+        self.app._spinner_idx = 0
+
     @staticmethod
     def cell_width(text: str) -> int:
         """Return visible cell width for terminal layout math."""

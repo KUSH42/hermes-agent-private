@@ -10,17 +10,8 @@ from __future__ import annotations
 
 import time as _time
 from dataclasses import dataclass
-from enum import auto
+from enum import StrEnum
 from typing import Optional
-
-try:
-    from enum import StrEnum
-except ImportError:  # il-ex-1-exempt: swallow
-    # Python < 3.11 fallback
-    from enum import Enum
-
-    class StrEnum(str, Enum):  # type: ignore[no-redef]
-        pass
 
 
 class PlanState(StrEnum):

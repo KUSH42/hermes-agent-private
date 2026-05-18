@@ -16,7 +16,9 @@ import hashlib
 import logging
 import subprocess
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
+from functools import lru_cache as _lru_cache
 from pathlib import Path
 
 from textual.message import Message
@@ -98,6 +100,9 @@ class WorkspaceUpdated(Message):
         self.poll_elapsed_ms = poll_elapsed_ms
 
 
+_MAX_SESSION_META: int = 512
+
+
 class WorkspaceTracker:
     """Git-scoped registry of visible working-tree rows plus Hermes metadata."""
 
@@ -105,7 +110,7 @@ class WorkspaceTracker:
         self._repo_root = repo_root.rstrip("/") if repo_root else ""
         self._is_git_repo = is_git_repo
         self._entries: dict[str, FileEntry] = {}
-        self._session_meta: dict[str, _SessionMeta] = {}
+        self._session_meta: OrderedDict[str, _SessionMeta] = OrderedDict()
 
     @property
     def is_git_repo(self) -> bool:
@@ -135,6 +140,8 @@ class WorkspaceTracker:
                 complexity_warning=cur.complexity_warning,
             )
         self._session_meta[path] = meta
+        if len(self._session_meta) > _MAX_SESSION_META:
+            self._session_meta.popitem(last=False)
         if path in self._entries:
             self._entries[path] = self._merge_entry(self._entries[path], meta)
 
@@ -194,6 +201,8 @@ class WorkspaceTracker:
                 complexity_warning=warning,
             )
         self._session_meta[path] = meta
+        if len(self._session_meta) > _MAX_SESSION_META:
+            self._session_meta.popitem(last=False)
         if path in self._entries:
             e = self._entries[path]
             self._entries[path] = FileEntry(
@@ -444,9 +453,6 @@ class GitPoller:
 # SVC3-14: convert FIFO dict to LRU cache for hotpath-friendly eviction.
 # Key: (path_str, mtime_ns). _analyze_complexity_memo kept as a compat alias
 # pointing at the cache's internal dict for callers that tested dict.clear().
-from functools import lru_cache as _lru_cache
-
-
 @_lru_cache(maxsize=2048)
 def _analyze_complexity_cached(path_str: str, mtime_ns: int) -> "str | None":
     """LRU-cached complexity analysis. Called by analyze_complexity."""

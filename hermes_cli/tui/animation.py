@@ -158,7 +158,14 @@ def _clear_sine_table_cached() -> None:
     _get_sine_table_cached.cache_clear()
 
 
+_animation_consumers_registered: bool = False
+
+
 def _register_animation_skin_consumers() -> None:
+    global _animation_consumers_registered
+    if _animation_consumers_registered:
+        return
+    _animation_consumers_registered = True
     from hermes_cli.tui.services.theme import register_skin_consumer
     from hermes_cli.tui.color_utils import _clear_rich_to_hex_cached
     # Named module-level wrappers: stable identity for dedup guard; late-binding

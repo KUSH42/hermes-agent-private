@@ -44,6 +44,11 @@ _last_fired: dict[tuple[str, str], float] = {}
 _MAX_TRACKED: int = 64
 
 
+def _reset_for_testing() -> None:
+    """Clear the dedup cache for test isolation. Do not call in production."""
+    _last_fired.clear()
+
+
 def notify(
     title: str,
     body: str,

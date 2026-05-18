@@ -906,6 +906,9 @@ class ThemeManager:
             except Exception:
                 _log.exception("[THEME] _watch_loop: unexpected error in _is_changed; continuing")
                 continue
+            # Double-read is safe: _apply_hot_reload_payload skips payloads whose
+            # path != current _source_path (epoch check at L935). Mid-file reads
+            # produce SkinError (caught at L912) since writers use atomic replace.
             try:
                 css_vars, component_vars = load_skin_full(path)
             except Exception:

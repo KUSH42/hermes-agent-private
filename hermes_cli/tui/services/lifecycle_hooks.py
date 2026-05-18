@@ -49,7 +49,7 @@ class RegistrationHandle:
 class _Registration:
     priority: int
     reg_order: int
-    name: str
+    name: str = field(compare=False)
     _cb_ref: Any = field(compare=False)  # weakref.WeakMethod or direct callable
     _owner_id: int | None = field(compare=False)
 

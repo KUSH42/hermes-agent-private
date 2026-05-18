@@ -7643,7 +7643,6 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/overlays/reference.py": 5,
     "hermes_cli/tui/overlays/skill_picker.py": 1,
     "hermes_cli/tui/partial_json.py": 1,
-    "hermes_cli/tui/plan_types.py": 1,
     "hermes_cli/tui/preview_panel.py": 3,
     "hermes_cli/tui/response_flow.py": 5,
     "hermes_cli/tui/sdf_morph.py": 2,

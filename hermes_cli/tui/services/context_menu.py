@@ -49,6 +49,7 @@ class ContextMenuService(AppService):
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
         self._paste_done: bool = True  # sentinel; set to False before each async paste
+        self._paste_gen: int = 0  # generation counter; incremented on each paste_into_input call
 
     async def handle_click(self, event: Any) -> None:
         """Core logic of on_click — routes left/right button events."""
@@ -358,9 +359,11 @@ class ContextMenuService(AppService):
         # Fall back to OS clipboard via ClipboardService (off-thread, no UI freeze).
         # _paste_done tracks whether the callback fired before the 50 ms flicker guard.
         self._paste_done = False
+        self._paste_gen += 1
+        gen = self._paste_gen
 
         def _show_checking() -> None:
-            if not self._paste_done:
+            if not self._paste_done and self._paste_gen == gen:
                 self.app._flash_hint("⏳ checking…", 1.0)
 
         self.app._track_timer(0.05, _show_checking, name="context_menu.checking_hint")
