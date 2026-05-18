@@ -8370,3 +8370,39 @@ def test_ruff_f841_f821_baseline():
             f"{_RUFF_DEADCODE_BASELINE}. Run `ruff check --select=F841,F821,F811 "
             f"hermes_cli/tui/` and fix the new violations.\n\n{result.stdout}"
         )
+
+
+def test_invariant_tool_name_keyed_renderers_swap_on_text_kind():
+    """pick_renderer must be called BEFORE the TEXT/EMPTY short-circuit in _maybe_swap_renderer.
+
+    The AUD5-TR pre-rule walk is dead code if the caller returns before consulting
+    the resolver. Re-introducing an early return that ignores _kind_axis_keyed=False
+    renderers must fail this gate.
+    """
+    import inspect
+    from hermes_cli.tui.tool_panel import _completion as _comp
+    from hermes_cli.tui.body_renderers import REGISTRY
+    from hermes_cli.tui.body_renderers.skill import SkillRenderer
+    from hermes_cli.tui.body_renderers.browser_navigate import BrowserNavigateRenderer
+    from hermes_cli.tui.body_renderers.browser_snapshot import BrowserSnapshotRenderer
+
+    src = inspect.getsource(_comp._ToolPanelCompletionMixin._maybe_swap_renderer)
+    pick_idx = src.find("pick_renderer(")
+    text_idx = src.find("ResultKind.TEXT")
+    assert pick_idx >= 0, "pick_renderer call missing from _maybe_swap_renderer"
+    if text_idx >= 0:
+        assert pick_idx < text_idx, (
+            "pick_renderer must be called BEFORE the TEXT short-circuit; "
+            "otherwise tool-name-keyed renderers (skill/browser_*) are silently "
+            "bypassed (regresses AUD5-TR / AUD6-RND H-RND-1)."
+        )
+    name_keyed = [r for r in REGISTRY if not getattr(r, "_kind_axis_keyed", True)]
+    assert len(name_keyed) >= 3, (
+        f"Expected ≥3 tool-name-keyed renderers (Skill, BrowserNavigate, BrowserSnapshot); "
+        f"found {[r.__name__ for r in name_keyed]}"
+    )
+    for expected in (SkillRenderer, BrowserNavigateRenderer, BrowserSnapshotRenderer):
+        assert expected._kind_axis_keyed is False, (
+            f"{expected.__name__} must have _kind_axis_keyed=False so pick_renderer's "
+            "pre-rule walk can select it regardless of classifier kind."
+        )
