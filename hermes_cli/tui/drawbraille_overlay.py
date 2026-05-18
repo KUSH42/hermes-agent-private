@@ -460,7 +460,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
     show_border:     reactive[bool] = reactive(False)
     vertical:        reactive[bool] = reactive(False)
     # Multi-color strand coloring — list of hex strings.
-    # reactive(list) uses factory form to avoid shared mutable default.
+    # reactive(list) uses callable-factory form — Textual calls list() per instance. Do not change to reactive([]) which would share one list across all instances.
     multi_color:     reactive[list] = reactive(list)
     hue_shift_speed: reactive[float] = reactive(0.3)
     # v2 reactive attrs
@@ -585,7 +585,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
     def on_unmount(self) -> None:
         self._stop_anim()
         if self._auto_hide_handle is not None:
-            self._auto_hide_handle.stop()
+            self._deregister_timer(self._auto_hide_handle)
             self._auto_hide_handle = None
         # DA-E M9: only wipe shared SDF cache when the last instance unmounts.
         DrawbrailleOverlay._instance_count = max(0, DrawbrailleOverlay._instance_count - 1)
@@ -763,7 +763,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         self._start_anim()
         if cfg.auto_hide_delay > 0:
             if self._auto_hide_handle is not None:
-                self._auto_hide_handle.stop()
+                self._deregister_timer(self._auto_hide_handle)
             self._auto_hide_handle = self._register_timer(self.set_timer(
                 cfg.auto_hide_delay, self._auto_hide
             ))
@@ -775,7 +775,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         if not self.has_class("-visible"):
             return  # already hidden — no-op
         if self._auto_hide_handle is not None:
-            self._auto_hide_handle.stop()
+            self._deregister_timer(self._auto_hide_handle)
             self._auto_hide_handle = None
         fade_frames = cfg.fade_out_frames if cfg is not None else 0
         if fade_frames > 0:

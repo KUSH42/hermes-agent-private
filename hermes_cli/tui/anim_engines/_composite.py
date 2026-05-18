@@ -19,6 +19,7 @@ class CompositeEngine:
                 "CompositeEngine: %d layers exceeds cap of %d; excess layers ignored",
                 len(layers), _COMPOSITE_LAYER_CAP,
             )
+        self._warned = False
         self.layers = layers
         self.blend_mode = blend_mode
 
@@ -26,11 +27,12 @@ class CompositeEngine:
         if not self.layers:
             return ""
         active_layers = self.layers[:_COMPOSITE_LAYER_CAP]
-        if len(self.layers) > _COMPOSITE_LAYER_CAP:
+        if len(self.layers) > _COMPOSITE_LAYER_CAP and not self._warned:
             _log.warning(
                 "CompositeEngine.next_frame: %d layers exceeds cap of %d; rendering first %d only",
                 len(self.layers), _COMPOSITE_LAYER_CAP, _COMPOSITE_LAYER_CAP,
             )
+            self._warned = True
         frames = [e.next_frame(params) for e in active_layers]
         result = frames[0]
         for f in frames[1:]:
@@ -45,7 +47,7 @@ class CrossfadeEngine:
         self.engine_a = engine_a
         self.engine_b = engine_b
         self.progress = 0.0
-        self.speed = speed
+        self.speed = max(1e-3, float(speed))
 
     # CRX-1: advance progress first, then compute heat from the updated value.
     # Without this, the last tick before progress clamps to 1.0 uses a heat

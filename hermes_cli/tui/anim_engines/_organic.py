@@ -136,6 +136,8 @@ class FlockSwarmEngine(_BaseEngine):
         self._h: int = 0
         self._speed_modifier: float = 1.0
         self._grid: dict[tuple[int, int], list[int]] = {}
+        self._trail: object | None = None
+        self._trail_decay: float = -1.0
 
     def _init(self, w: int, h: int, n: int) -> None:
         self._boids = [
@@ -147,6 +149,7 @@ class FlockSwarmEngine(_BaseEngine):
         self._w = w
         self._h = h
         self._init_done = True
+        self._trail = None  # reset trail on dimension change
 
     def on_signal(self, signal: str, value: float = 1.0) -> None:
         if signal == "thinking":
@@ -184,7 +187,11 @@ class FlockSwarmEngine(_BaseEngine):
         if not self._init_done or len(self._boids) != n or self._w != w or self._h != h:
             self._init(w, h, n)
 
-        canvas = _make_trail_canvas(0.7) if params.trail_decay <= 0 else _make_trail_canvas(params.trail_decay)
+        decay = 0.7 if params.trail_decay <= 0 else params.trail_decay
+        if self._trail is None or self._trail_decay != decay:
+            self._trail = _make_trail_canvas(decay)
+            self._trail_decay = decay
+        canvas = self._trail
 
         max_speed = (1.5 + params.heat * 3.0) * self._speed_modifier
         # Move attractor

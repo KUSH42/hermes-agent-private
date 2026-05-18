@@ -82,6 +82,8 @@ def geo_cache_key(
         "1" if logo_tte_active else "0",
         _hash_skin_vars(css_vars, component_vars),
     ])
+    # 12 hex chars = 48-bit prefix; collision risk accepted: birthday-paradox P ≈ N²/2⁴⁹
+    # — negligible for expected N (cache entries) < 50.
     return hashlib.sha1(blob.encode()).hexdigest()[:12]
 
 
