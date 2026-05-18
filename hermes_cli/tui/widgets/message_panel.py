@@ -50,7 +50,8 @@ class ReasoningPanel(Widget):
     the body between expanded and collapsed states.
     """
 
-    DEFAULT_CSS = """  # il-glyph-exempt: pre-DSR literal
+    # il-glyph-exempt: pre-DSR literal
+    DEFAULT_CSS = """
     ReasoningPanel {
         display: none;
         height: auto;

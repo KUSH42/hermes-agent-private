@@ -632,7 +632,8 @@ class ToolPanelHelpOverlay(ModalOverlayMixin, Widget):
         ]),
     ]
 
-    _HEADER_CHIPS = """\  # il-glyph-exempt: pre-DSR literal
+    # il-glyph-exempt: pre-DSR literal
+    _HEADER_CHIPS = """\
 [bold]Header chips[/bold]
 
 …STARTING    tool is initialising
