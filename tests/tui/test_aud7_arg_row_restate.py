@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from hermes_cli.tui.tool_blocks._arg_restate import (
+from hermes_cli.tui._arg_restate import (
     _BODY_RESTATES_ARG,
     _arg_summary_skip_keys,
 )
@@ -35,7 +35,7 @@ def _spec(name: str, primary_arg: str | None = None) -> object:
 
 class TestArgRestateRelocation:
     def test_arg_restate_module_relocation_imports_resolve(self) -> None:
-        mod = importlib.import_module("hermes_cli.tui.tool_blocks._arg_restate")
+        mod = importlib.import_module("hermes_cli.tui._arg_restate")
         assert hasattr(mod, "_BODY_RESTATES_ARG")
         assert hasattr(mod, "_arg_summary_skip_keys")
 

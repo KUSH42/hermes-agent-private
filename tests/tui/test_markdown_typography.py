@@ -125,3 +125,133 @@ class TestQuotedTitleIndent:
         assert indents[0] == indents[1] == indents[2] == indents[3], (
             f"indent mismatch across items: {indents}"
         )
+
+
+# ---------------------------------------------------------------------------
+# AUD7-MD helpers
+# ---------------------------------------------------------------------------
+
+def _make_live_widget(buf: str, animating: bool = False):
+    """Construct a LiveLineWidget with _buf set, bypassing on_mount."""
+    from hermes_cli.tui.widgets.renderers import LiveLineWidget
+    w = LiveLineWidget()
+    w._buf = buf
+    w._animating = animating
+    w._tw_cursor = False
+    w._tw_enabled = False
+    w._blink_timer = None
+    w._blink_visible = True
+    return w
+
+
+# ---------------------------------------------------------------------------
+# H-MD-1: bullets flat in LiveLineWidget.render()
+# ---------------------------------------------------------------------------
+
+class TestHmd1Bullets:
+    def test_live_line_widget_render_applies_block_styling(self) -> None:
+        w = _make_live_widget("- hello")
+        result = w.render()
+        assert "•" in str(result)
+
+    def test_live_line_widget_render_applies_inline_markdown(self) -> None:
+        from rich.text import Text
+        w = _make_live_widget("some **bold** text")
+        result = w.render()
+        assert isinstance(result, Text)
+        # Bold span must be present
+        assert any(getattr(s.style, "bold", False) for s in result._spans)
+
+    def test_live_line_widget_render_partial_dash_falls_through(self) -> None:
+        from rich.text import Text
+        w = _make_live_widget("- ite")
+        result = w.render()
+        assert isinstance(result, Text)
+
+    def test_live_line_widget_render_empty_buf_returns_empty_text(self) -> None:
+        from rich.text import Text
+        w = _make_live_widget("")
+        result = w.render()
+        assert isinstance(result, Text)
+        assert str(result) == ""
+
+    def test_dispatch_prose_bullet_emits_glyph(self) -> None:
+        # Committed path: apply_block_line already converts "- " to "• "
+        out = _strip_ansi(apply_block_line("- world"))
+        assert "•" in out
+        assert "- " not in out
+
+    def test_bullet_indent_visible(self) -> None:
+        out = _strip_ansi(apply_block_line("  - child"))
+        assert "◦" in out or "•" in out  # nested uses ◦
+        assert out.startswith("    ")  # 4-space indent for level-2
+
+    def test_streaming_bullet_matches_committed_bullet_output(self) -> None:
+        buf = "- hello"
+        streaming = str(_make_live_widget(buf).render())
+        committed = _strip_ansi(apply_block_line(buf))
+        assert "•" in streaming
+        assert "•" in committed
+
+    def test_regression_h_md_1_bullets_not_flat(self) -> None:
+        # Regression: "- " must NOT appear literally in streaming render output
+        w = _make_live_widget("- SOME ITEM")
+        result = str(w.render())
+        assert "- " not in result
+        assert "•" in result
+
+
+# ---------------------------------------------------------------------------
+# M-MD-2: headings (discovery confirmed: # markers are consumed and styled)
+# ---------------------------------------------------------------------------
+
+class TestMmd2Headings:
+    def test_heading_h1_emits_heading_style(self) -> None:
+        from rich.text import Text
+        w = _make_live_widget("# Hello")
+        result = w.render()
+        assert isinstance(result, Text)
+        assert "#" not in str(result)
+        assert len(result._spans) > 0  # styled
+
+    def test_heading_h2_emits_smaller_heading_style(self) -> None:
+        from rich.text import Text
+        h1 = _make_live_widget("# Title").render()
+        h2 = _make_live_widget("## Section").render()
+        # Both styled but differently
+        assert len(h1._spans) > 0
+        assert len(h2._spans) > 0
+        assert h1._spans[0].style != h2._spans[0].style
+
+    def test_caps_without_hash_renders_plain(self) -> None:
+        from rich.text import Text
+        w = _make_live_widget("BREAKFAST BULLETIN")
+        result = w.render()
+        assert isinstance(result, Text)
+        # No heading-level style: same text as input
+        assert "BREAKFAST BULLETIN" in str(result)
+
+    def test_regression_m_md_2_heading_marker_consumed(self) -> None:
+        w = _make_live_widget("# THE BREAKFAST BULLETIN")
+        result = w.render()
+        assert "#" not in str(result)
+        assert "THE BREAKFAST BULLETIN" in str(result)
+        assert len(result._spans) > 0
+
+
+# ---------------------------------------------------------------------------
+# L-MD-3: emoji-prefixed lines (auto-covered by H-MD-1 for dash-prefixed)
+# ---------------------------------------------------------------------------
+
+class TestLmd3EmojiPrefix:
+    def test_emoji_bullet_with_dash_renders_as_bullet(self) -> None:
+        w = _make_live_widget("- 🟢 ITEM")
+        result = w.render()
+        assert "•" in str(result)
+        assert "🟢" in str(result)
+
+    def test_emoji_without_dash_renders_as_plain_prose(self) -> None:
+        w = _make_live_widget("🟢 ITEM")
+        result = w.render()
+        assert "•" not in str(result)
+        assert "🟢" in str(result)

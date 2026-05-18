@@ -589,7 +589,13 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         buf, _n = _ORPHANED_CSI_RE.subn("", self._buf) if self._buf else ("", 0)
         if _n:
             _log.debug("stripped %d orphaned CSI sequences from chunk", _n)
-        t = Text.from_ansi(buf) if buf else Text("")
+        if buf:
+            from agent.rich_output import apply_block_line, apply_inline_markdown  # AUD7-MD H-MD-1
+            block_styled = apply_block_line(buf)
+            styled = apply_inline_markdown(block_styled)
+            t = Text.from_ansi(styled)
+        else:
+            t = Text("")
         # Typewriter cursor (existing path — typewriter on):
         if self._animating and getattr(self, "_tw_cursor", True):
             t.append("▌", style="blink")

@@ -187,7 +187,7 @@ class _ToolPanelCompletionMixin:
             header.refresh()
 
     def _format_arg_summary(self) -> str:
-        from hermes_cli.tui.tool_blocks._arg_restate import _arg_summary_skip_keys
+        from hermes_cli.tui._arg_restate import _arg_summary_skip_keys
         args = dict(self._tool_args or {})  # type: ignore[attr-defined]
         skip = _arg_summary_skip_keys(getattr(self, "_tool_name", None) or "")  # type: ignore[attr-defined]
         for k in skip:

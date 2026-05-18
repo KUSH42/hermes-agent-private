@@ -479,8 +479,8 @@ class BodyPane(Widget):
             for rl in list(self.query(CopyableRichLog)):
                 try:
                     rl.remove()
-                except Exception:  # il-ex-1-exempt: widget may already be detached; safe to skip
-                    pass
+                except Exception:
+                    _log.debug("clear_streaming_lines: rl.remove() failed; widget may already be detached", exc_info=True)
         except Exception:
             _log.debug("clear_streaming_lines: query failed", exc_info=True)
 

@@ -99,7 +99,7 @@ def _build_args_row_text(spec: "object", tool_input: "dict | None") -> "str | No
     """Format non-primary tool args as a dim 'key: value' row string."""
     if not tool_input:
         return None
-    from hermes_cli.tui.tool_blocks._arg_restate import _arg_summary_skip_keys
+    from hermes_cli.tui._arg_restate import _arg_summary_skip_keys
     primary_key = getattr(spec, "primary_arg", None)
     tool_name = getattr(spec, "name", None) or ""
     skip = _arg_summary_skip_keys(tool_name)
