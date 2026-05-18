@@ -592,7 +592,12 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
             _log.debug("stripped %d orphaned CSI sequences from chunk", _n)
         if buf:
             from agent.rich_output import apply_block_line, apply_inline_markdown  # AUD7-MD H-MD-1
-            block_styled = apply_block_line(buf)
+            # MDR-1: thread widget content width into apply_block_line so HRs match
+            # the scrollable region (not the OS pty width).
+            region_w = self.scrollable_content_region.width
+            if region_w <= 0 and self.size.width > 0:
+                region_w = self.size.width
+            block_styled = apply_block_line(buf, width=region_w or None)
             styled = apply_inline_markdown(block_styled, partial_line=True)
             t = Text.from_ansi(styled)
         else:

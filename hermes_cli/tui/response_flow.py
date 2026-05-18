@@ -1740,7 +1740,7 @@ class ResponseFlowEngine:
                 self._flush_code_fence_buffer()
                 self._flush_block_buf()
                 label = f"{inline_label[0]}:"
-                block_ansi = apply_block_line(label)
+                block_ansi = apply_block_line(label, width=self._get_prose_width())
                 inline_ansi = apply_inline_markdown(block_ansi)
                 plain = strip_ansi(inline_ansi)
                 rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
@@ -1901,7 +1901,7 @@ class ResponseFlowEngine:
                 self._list_cont_indent = ""
             elif self._list_cont_indent and not block_result[0:1].isspace():
                 self._list_cont_indent = ""
-        block_ansi = apply_block_line(block_result)
+        block_ansi = apply_block_line(block_result, width=self._get_prose_width())
         inline_ansi = apply_inline_markdown(block_ansi)
         # Pre-wrap after rendering so apply_block_line sees a single-line input.
         # Uses ANSI-aware width measurement and adapts to actual prose log width.
@@ -2589,7 +2589,7 @@ class ResponseFlowEngine:
         if _is_horizontal_rule(block_result):
             self._emit_rule()
             return
-        block_ansi = apply_block_line(block_result)
+        block_ansi = apply_block_line(block_result, width=self._get_prose_width())
         inline_ansi = apply_inline_markdown(block_ansi)
         self._sync_prose_log()
         plain = strip_ansi(inline_ansi)
@@ -2665,7 +2665,7 @@ class ResponseFlowEngine:
                         self._list_cont_indent = ""
                     elif self._list_cont_indent and not line[0:1].isspace():
                         self._list_cont_indent = ""
-                block_ansi = apply_block_line(line)
+                block_ansi = apply_block_line(line, width=self._get_prose_width())
                 inline_ansi = apply_inline_markdown(block_ansi)
                 if list_ci:
                     inline_ansi = _apply_cont_indent_ansi(inline_ansi, list_ci, self._get_prose_width())
