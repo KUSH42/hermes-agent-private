@@ -148,7 +148,7 @@ class TestSTR52CommitWithRing:
     def test_short_plain_not_in_ring(self):
         """Short plain (< _DUP_BODY_MIN_LEN) is not added to _dup_body_ring."""
         from rich.text import Text
-        from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
+        from tests.tui._streaming_test_fixtures import _DUP_BODY_MIN_LEN
         engine = _make_engine()
         plain = "hi"  # well below min len
         assert len(plain) < _DUP_BODY_MIN_LEN
@@ -160,7 +160,7 @@ class TestSTR52CommitWithRing:
     def test_long_duplicate_checked_by_ring(self):
         """A long duplicate that exceeds _DUP_BODY_MIN_LEN is checked and dropped."""
         from rich.text import Text
-        from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN
+        from tests.tui._streaming_test_fixtures import _DUP_BODY_MIN_LEN
         engine = _make_engine()
         plain = "X" * (_DUP_BODY_MIN_LEN + 10)
         rt = Text(plain)
@@ -598,7 +598,8 @@ class TestSTR513RingMaxlenAssert:
     def test_ring_never_exceeds_maxlen(self):
         """After many commits, _dup_body_ring.maxlen is never exceeded."""
         from rich.text import Text
-        from hermes_cli.tui.response_flow import _DUP_BODY_MIN_LEN, _DUP_BODY_RING_SIZE
+        from tests.tui._streaming_test_fixtures import _DUP_BODY_MIN_LEN
+        from hermes_cli.tui.response_flow import _COMMIT_RING_SIZE as _DUP_BODY_RING_SIZE
         engine = _make_engine()
         for i in range(_DUP_BODY_RING_SIZE + 20):
             plain = f"unique line {i} " + "X" * _DUP_BODY_MIN_LEN

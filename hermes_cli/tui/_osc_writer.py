@@ -11,12 +11,15 @@ import os
 import sys
 
 
-def write_osc(seq: bytes | str, *, app: object = None) -> None:
+def write_osc(seq: bytes | str, *, app: object = None) -> bool:
     """Write an OSC sequence, preferring the Textual driver when available.
 
     Uses ``app._driver.write()`` (the thread-safe WriterThread path) rather
     than ``os.write()`` or ``_driver._file.write()`` directly. Falls back to
     ``os.write()`` when no driver is available (headless / pre-startup).
+
+    Returns True if the sequence was written successfully, False if both paths failed.
+    L-ST-8: return value lets callers (osc52.write) propagate success/failure.
 
     Args:
         seq:  The raw OSC byte sequence or str to emit. str values are
@@ -31,11 +34,12 @@ def write_osc(seq: bytes | str, *, app: object = None) -> None:
             try:
                 str_seq = seq.decode("latin-1") if isinstance(seq, bytes) else seq
                 driver.write(str_seq)
-                return
+                return True
             except Exception:  # il-ex-1-exempt: falls back to os.write below
                 pass
     _seq_bytes = seq if isinstance(seq, bytes) else seq.encode("latin-1")
     try:
         os.write(sys.stdout.fileno(), _seq_bytes)
+        return True
     except OSError:  # il-ex-1-swallow: stdout closed / non-tty fallback is best-effort
-        pass
+        return False

@@ -40,21 +40,28 @@ _pool_starvation_count: int = 0
 # Use `_pool_inflight_count` to detect saturation (cancel is entry-only; in-flight
 # classifiers run to completion regardless of cancel_event).
 _pool_inflight_count: int = 0
+# M-ST-1: lock for _pool_inflight_count increment/decrement across worker threads.
+_pool_inflight_lock = threading.Lock()
 
 
 def _classify_with_cancel(payload: object, cancel_event: threading.Event) -> "ClassificationResult":
     """classify_content wrapper that polls cancel_event and returns TEXT early if set.
 
-    # Cancel is best-effort: in-flight classify_content cannot be interrupted.
-    # The cancel_event check fires only at entry; if the underlying classifier is
-    # already running, it will complete. Pool starvation is mitigated by bumping
-    # max_workers rather than by real preemption.
+    M-ST-9: cancel_event is propagated into _classify_uncached via thread-local so
+    mid-classify deadline checks can also honour it.  Cancel is still best-effort —
+    it fires at the three deadline-check points inside _classify_uncached.
     """
-    from hermes_cli.tui.content_classifier import classify_content, ClassificationResult
+    from hermes_cli.tui.content_classifier import (
+        classify_content, ClassificationResult, _classify_thread_local,
+    )
     from hermes_cli.tui.tool_payload import ResultKind
     if cancel_event.is_set():
         return ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
-    return classify_content(payload)
+    _classify_thread_local.cancel_event = cancel_event
+    try:
+        return classify_content(payload)
+    finally:
+        _classify_thread_local.cancel_event = None
 
 
 def _classify_with_timeout(payload: "Any") -> "Any":
@@ -66,7 +73,8 @@ def _classify_with_timeout(payload: "Any") -> "Any":
     """
     global _pool_starvation_count, _pool_inflight_count
     cancel_event = threading.Event()
-    _pool_inflight_count += 1
+    with _pool_inflight_lock:
+        _pool_inflight_count += 1
     try:
         fut = _CLASSIFIER_EXECUTOR.submit(_classify_with_cancel, payload, cancel_event)
         try:
@@ -82,7 +90,8 @@ def _classify_with_timeout(payload: "Any") -> "Any":
             from hermes_cli.tui.tool_payload import ResultKind
             return ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
     finally:
-        _pool_inflight_count -= 1
+        with _pool_inflight_lock:
+            _pool_inflight_count -= 1
 
 
 # ---------------------------------------------------------------------------

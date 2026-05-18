@@ -97,85 +97,105 @@ def _mathit_char(c: str) -> str:
     return c
 
 
-class MathRenderer:
-    """Render LaTeX math expressions to PNG or unicode approximation."""
+# L-ST-6: MathRenderer class replaced by module-level functions (was stateless singleton).
+# Backwards-compat shim kept for any external import that used MathRenderer() directly.
+
+def render_unicode_math(latex: str) -> str:
+    """Approximate a LaTeX expression as unicode. Always succeeds."""
+    s = latex.strip()
+    # 1. Font commands
+    s = _MATHBF_RE.sub(lambda m: "".join(_mathbf_char(c) for c in m.group(1)), s)
+    s = _MATHIT_RE.sub(lambda m: "".join(_mathit_char(c) for c in m.group(1)), s)
+    # 2. \frac{a}{b} → (a)/(b)
+    s = _FRAC_RE.sub(lambda m: f"({m.group(1)})/({m.group(2)})", s)
+    # 3. Superscripts: ^{expr} or ^x
+    def _apply_sup(chars: str) -> str:
+        if len(chars) == 1:
+            return chars.translate(_SUPERSCRIPT_MAP)
+        return "".join(c.translate(_SUPERSCRIPT_MAP) for c in chars)
+    s = _SUP_BRACE.sub(lambda m: _apply_sup(m.group(1)), s)
+    s = _SUP_SINGLE.sub(lambda m: _apply_sup(m.group(1)), s)
+    # 4. Subscripts: _{expr} or _x
+    def _apply_sub(chars: str) -> str:
+        if len(chars) == 1:
+            return chars.translate(_SUBSCRIPT_MAP)
+        return "".join(c.translate(_SUBSCRIPT_MAP) for c in chars)
+    s = _SUB_BRACE.sub(lambda m: _apply_sub(m.group(1)), s)
+    s = _SUB_SINGLE.sub(lambda m: _apply_sub(m.group(1)), s)
+    # 5. Symbol table (longest keys first to avoid partial matches)
+    for key in _SYMBOL_KEYS_DESC:
+        s = s.replace(key, _SYMBOL_TABLE[key])
+    # 6. Strip unresolved LaTeX markup
+    s = s.replace("{", "").replace("}", "").replace("\\", "")
+    return s
+
+
+def render_block_math(latex: str, dpi: int = 150) -> "Path | None":
+    """Render block math to a PNG file via matplotlib.mathtext.
+
+    Returns the path on success, None on any failure (matplotlib absent,
+    parse error, etc.). Caller must delete the file after use.
+    """
+    # STR-MATH-LATEX-EMPTY: short-circuit empty / whitespace-only before
+    # allocating a matplotlib figure.
+    if not latex or not latex.strip():
+        return None
+    try:
+        import matplotlib
+        import matplotlib.pyplot as plt
+        import tempfile
+        matplotlib.use("Agg")  # off-screen backend, must be set before pyplot
+
+        expr = latex.strip()
+        # mathtext requires $...$ wrapping
+        if not (expr.startswith("$") and expr.endswith("$")):
+            expr = f"${expr}$"
+
+        fig = plt.figure(figsize=(0.01, 0.01))
+        fig.text(0.5, 0.5, expr, fontsize=14, ha="center", va="center",
+                 color="white", fontfamily="serif")
+        fig.patch.set_alpha(0)
+
+        tmp = tempfile.NamedTemporaryFile(
+            suffix=".png", prefix="hermes_math_", delete=False
+        )
+        try:
+            fig.savefig(
+                tmp.name, dpi=dpi, bbox_inches="tight",
+                transparent=True, facecolor="none",
+            )
+            plt.close(fig)
+            if Path(tmp.name).stat().st_size > 0:
+                return Path(tmp.name)
+            Path(tmp.name).unlink(missing_ok=True)
+            return None
+        except Exception:
+            _log.debug("render_block_math: figure save failed", exc_info=True)
+            plt.close(fig)
+            Path(tmp.name).unlink(missing_ok=True)
+            return None
+    except Exception:
+        _log.debug("render_block_math: LaTeX render failed", exc_info=True)
+        return None
+
+
+class _MathRendererShim:
+    """Internal shim for callers that used MathRenderer() directly.
+
+    L-ST-6: MathRenderer deleted; this shim preserves the .render_unicode()/.render_block()
+    interface for _get_math_renderer() callers without exporting a public class.
+    """
 
     def render_unicode(self, latex: str) -> str:
-        """Approximate a LaTeX expression as unicode. Always succeeds."""
-        s = latex.strip()
-        # 1. Font commands
-        s = _MATHBF_RE.sub(lambda m: "".join(_mathbf_char(c) for c in m.group(1)), s)
-        s = _MATHIT_RE.sub(lambda m: "".join(_mathit_char(c) for c in m.group(1)), s)
-        # 2. \frac{a}{b} → (a)/(b)
-        s = _FRAC_RE.sub(lambda m: f"({m.group(1)})/({m.group(2)})", s)
-        # 3. Superscripts: ^{expr} or ^x
-        def _apply_sup(chars: str) -> str:
-            if len(chars) == 1:
-                return chars.translate(_SUPERSCRIPT_MAP)
-            return "".join(c.translate(_SUPERSCRIPT_MAP) for c in chars)
-        s = _SUP_BRACE.sub(lambda m: _apply_sup(m.group(1)), s)
-        s = _SUP_SINGLE.sub(lambda m: _apply_sup(m.group(1)), s)
-        # 4. Subscripts: _{expr} or _x
-        def _apply_sub(chars: str) -> str:
-            if len(chars) == 1:
-                return chars.translate(_SUBSCRIPT_MAP)
-            return "".join(c.translate(_SUBSCRIPT_MAP) for c in chars)
-        s = _SUB_BRACE.sub(lambda m: _apply_sub(m.group(1)), s)
-        s = _SUB_SINGLE.sub(lambda m: _apply_sub(m.group(1)), s)
-        # 5. Symbol table (longest keys first to avoid partial matches)
-        for key in _SYMBOL_KEYS_DESC:
-            s = s.replace(key, _SYMBOL_TABLE[key])
-        # 6. Strip unresolved LaTeX markup
-        s = s.replace("{", "").replace("}", "").replace("\\", "")
-        return s
+        return render_unicode_math(latex)
 
-    def render_block(self, latex: str, dpi: int = 150) -> Path | None:
-        """Render block math to a PNG file via matplotlib.mathtext.
+    def render_block(self, latex: str, dpi: int = 150) -> "Path | None":
+        return render_block_math(latex, dpi=dpi)
 
-        Returns the path on success, None on any failure (matplotlib absent,
-        parse error, etc.). Caller must delete the file after use.
-        """
-        # STR-MATH-LATEX-EMPTY: short-circuit empty / whitespace-only before
-        # allocating a matplotlib figure.
-        if not latex or not latex.strip():
-            return None
-        try:
-            import matplotlib
-            import matplotlib.pyplot as plt
-            import tempfile
-            matplotlib.use("Agg")  # off-screen backend, must be set before pyplot
 
-            expr = latex.strip()
-            # mathtext requires $...$ wrapping
-            if not (expr.startswith("$") and expr.endswith("$")):
-                expr = f"${expr}$"
-
-            fig = plt.figure(figsize=(0.01, 0.01))
-            fig.text(0.5, 0.5, expr, fontsize=14, ha="center", va="center",
-                     color="white", fontfamily="serif")
-            fig.patch.set_alpha(0)
-
-            tmp = tempfile.NamedTemporaryFile(
-                suffix=".png", prefix="hermes_math_", delete=False
-            )
-            try:
-                fig.savefig(
-                    tmp.name, dpi=dpi, bbox_inches="tight",
-                    transparent=True, facecolor="none",
-                )
-                plt.close(fig)
-                if Path(tmp.name).stat().st_size > 0:
-                    return Path(tmp.name)
-                Path(tmp.name).unlink(missing_ok=True)
-                return None
-            except Exception:
-                _log.debug("MathRenderer: figure save failed", exc_info=True)
-                plt.close(fig)
-                Path(tmp.name).unlink(missing_ok=True)
-                return None
-        except Exception:
-            _log.debug("MathRenderer: LaTeX render failed", exc_info=True)
-            return None
+def _get_math_renderer() -> "_MathRendererShim":
+    """Return a renderer shim. L-ST-6: factory kept for prose.py callers."""
+    return _MathRendererShim()
 
 
 def _build_mermaid_cmd(src: str) -> "tuple[list[str], Path, Path] | None":
