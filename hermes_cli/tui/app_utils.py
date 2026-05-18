@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os as _os_mod
+import threading
 
 from hermes_cli.tui.env import is_truthy_env
 
@@ -16,11 +17,8 @@ _HELIX_MIN_CELLS = 6
 
 # ── Diagnostics ──────────────────────────────────────────────────────────────
 
-# L-AL-2: module-level handler reused across calls; avoids opening a new fd per call.
-# Double-init race is benign: GIL makes the _LAG_HANDLER assignment atomic on CPython;
-# worst case two handlers are added on the very first concurrent call, producing one
-# duplicate line. Acceptable for a best-effort diagnostics logger.
 _LAG_HANDLER: "logging.FileHandler | None" = None
+_LAG_HANDLER_LOCK = threading.Lock()
 _lag_logger = logging.getLogger("hermes.lag")
 
 
@@ -28,13 +26,14 @@ def _log_lag(msg: str) -> None:
     """Append a timestamped lag diagnostic to $HERMES_HOME/logs/lag.log."""
     global _LAG_HANDLER
     try:
-        if _LAG_HANDLER is None:
-            from hermes_constants import get_hermes_home
-            log_dir = get_hermes_home() / "logs"
-            log_dir.mkdir(parents=True, exist_ok=True)
-            _LAG_HANDLER = logging.FileHandler(log_dir / "lag.log")  # allow-sync-io: one-time lazy init of lag logger file handle
-            _lag_logger.addHandler(_LAG_HANDLER)
-            _lag_logger.setLevel(logging.DEBUG)
+        with _LAG_HANDLER_LOCK:
+            if _LAG_HANDLER is None:
+                from hermes_constants import get_hermes_home
+                log_dir = get_hermes_home() / "logs"
+                log_dir.mkdir(parents=True, exist_ok=True)
+                _LAG_HANDLER = logging.FileHandler(log_dir / "lag.log")  # allow-sync-io: one-time lazy init of lag logger file handle
+                _lag_logger.addHandler(_LAG_HANDLER)
+                _lag_logger.setLevel(logging.DEBUG)
         _lag_logger.debug(msg)
     except OSError:  # il-ex-1-exempt: best-effort lag logger; OSError on log dir creation skipped
         pass

@@ -17,6 +17,8 @@ from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 
+_NOTIFY_BATCH_CAP: int = 100
+
 
 @dataclass
 class SessionRecord:
@@ -124,7 +126,16 @@ class SessionIndex:
             self._dirty = False
             self._pending_write_timer = None
         if data is not None:
-            self._write_sync(data)
+            app = self._app
+            if app is not None and not getattr(app, "_unmounting", False):
+                def _do_write(d=data):
+                    try:
+                        self._write_sync(d)
+                    except Exception:
+                        logger.exception("session_manager: _flush_index worker crashed")
+                app.run_worker(_do_write, thread=True, group="session-index-flush")
+            else:
+                self._write_sync(data)
 
     def teardown(self) -> None:
         """Flush any pending write synchronously and cancel debounce timer (SVC3-4).
@@ -361,7 +372,9 @@ class _NotifyListener:
             )
         self._socket_path = socket_path
         from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-        self._on_event: Callable[[dict], None] = lambda ev: _scft(app, on_event, ev)
+        self._dispatch_batch: Callable[[list], None] = (
+            lambda evs: _scft(app, lambda: [on_event(e) for e in evs])
+        )
         self._thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
         self._sock: Optional[socket.socket] = None
@@ -400,7 +413,7 @@ class _NotifyListener:
         # _handle callbacks are not interrupted mid-execution.
         if self._thread is not None:
             self._thread.join(timeout=1.0)  # 1s budget: avoids blocking teardown; thread is daemon so OS cleans up on exit
-        self._executor.shutdown(wait=False)
+        self._executor.shutdown(wait=True, cancel_futures=True)  # Python 3.9+
 
     def _run(self) -> None:
         # SVC4-3: bind first; assign _sock BEFORE listen() so stop() can close
@@ -448,24 +461,23 @@ class _NotifyListener:
                 if not chunk:
                     break
                 buf += chunk
+            events_batch: list[dict] = []
             for line in buf.split(b"\n"):
                 line = line.strip()
                 if not line:
                     continue
                 try:
-                    self._on_event(json.loads(line))
+                    events_batch.append(json.loads(line))
                 except json.JSONDecodeError:  # il-ex-1-exempt: JSONDecodeError on newline-delimited event parse — malformed line skipped; remaining lines still processed
                     pass
-                except RuntimeError:  # il-ex-1-swallow: expected shutdown race, logged
-                    # Expected during shutdown (call_from_thread with no active loop).
-                    logger.debug(
-                        "_NotifyListener._handle: on_event raised RuntimeError (shutdown race)"
-                    )
-                except Exception:
-                    logger.warning(
-                        "_NotifyListener._handle: on_event dispatch raised",
-                        exc_info=True,
-                    )
+            if len(events_batch) > _NOTIFY_BATCH_CAP:
+                logger.warning(
+                    "_NotifyListener: dropping %d excess events (cap=%d)",
+                    len(events_batch) - _NOTIFY_BATCH_CAP, _NOTIFY_BATCH_CAP,
+                )
+                events_batch = events_batch[:_NOTIFY_BATCH_CAP]
+            if events_batch:
+                self._dispatch_batch(events_batch)
         except OSError:  # il-ex-1-exempt: expected OSError on conn.recv(); client disconnected mid-read, connection handler exits safely, remaining listeners unaffected
             pass
         finally:
@@ -484,5 +496,8 @@ def send_notification(socket_path: str, event: dict) -> bool:
         sock.sendall((json.dumps(event) + "\n").encode())
         sock.close()
         return True
-    except OSError:  # il-ex-1-exempt: expected OSError on socket connect/send; listener not running or socket gone, caller receives False, notify silently skipped
+    except ConnectionRefusedError:  # il-ex-1-exempt: no listener running — expected; fallback to False without log noise
+        return False  # no listener — expected; no log noise
+    except OSError:
+        logger.debug("send_notification: OSError (listener busy or error)", exc_info=True)
         return False

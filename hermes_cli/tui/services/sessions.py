@@ -104,6 +104,7 @@ class SessionsService(AppService):
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
         self.app._sessions_poll_timer = self.app.set_interval(2.0, self.poll_session_index)  # il-timer-exempt: handle stored in _sessions_poll_timer  # il-timer-2-exempt: set_interval for recurring poll — managed by caller via _sessions_poll_timer
+        self.app._app_timers.append(self.app._sessions_poll_timer)  # ensure swept by _app_timers
 
     def teardown(self) -> None:
         """Stop notify listener on app exit. Called by AppService teardown loop."""
@@ -268,12 +269,14 @@ class SessionsService(AppService):
                 _log.debug("switch_to_session: sessions_poll_timer.stop failed", exc_info=True)
 
         import os as _os
+        _argv0 = _os.path.abspath(_sys.argv[0])
+        _log.debug("switch_to_session: exec will use argv0=%r", _argv0)
         # RX4: fire session_switch hooks so callers can release blocking queues
         # before execvp replaces the process.
         self.app.hooks.fire("on_session_switch", target_id=session_id)
         # Store exec callback on app; on_unmount fires it after Textual cleans up.
         self.app._pending_exec = lambda: _os.execvp(
-            _sys.argv[0], [_sys.argv[0], "--worktree-session-id", session_id]
+            _argv0, [_argv0, "--worktree-session-id", session_id]
         )
         self.app.exit()
 

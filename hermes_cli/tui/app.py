@@ -224,7 +224,7 @@ class _HermesScreen(Screen):
             event._set_forwarded()
             try:
                 widget, region = self.get_widget_at(event.x, event.y)
-            except Exception:  # il-ex-1-exempt: safe to skip Exception from get_widget_at; right-click forward dropped this event, next click retries
+            except (NoMatches, RuntimeError, AttributeError):  # il-ex-1-exempt: right-click DOM miss; next click retries
                 return
             event.style = self.get_style_at(event.screen_x, event.screen_y)
             if widget.loading:
@@ -589,6 +589,7 @@ class HermesApp(App):
         self._unmounting: bool = False
         # ILSERVICE-1: service registry — all services registered here; teardown iterates this
         self._service_registry: dict[str, Any] = {}
+        self._lifecycle_hooks_wired: bool = False
         # Panel-ready gate: cli.py waits on this Event before starting chat() so
         # streaming only begins after the new MessagePanel and its engine are
         # mounted.  Eliminates the multi-line-chunk race where lines arrive on the
@@ -760,6 +761,14 @@ class HermesApp(App):
                 "dismiss_top_modal: pop_modal fallback also failed for %r", top,
                 exc_info=True,
             )
+        # M-AL-10: if top already removed itself from the stack before raising,
+        # pop_modal returns early without clearing predecessor suppression.
+        # Ensure predecessor is un-suppressed regardless.
+        if self._modal_stack:
+            try:
+                self._modal_stack[-1].remove_class("--modal-suppressed")
+            except Exception:  # il-ex-1-exempt: best-effort suppression removal; widget may be unmounted
+                pass
         # CMO3-7: best-effort focus restoration after a botched dismiss.
         try:
             from hermes_cli.tui.input.widget import HermesInput
@@ -1134,7 +1143,8 @@ class HermesApp(App):
                 logger.exception("worker body crashed: _emoji_reload_worker")
                 return None
         # il-ex3: logger per existing module convention
-        self.run_worker(_emoji_reload_worker, thread=True)
+        self.run_worker(_emoji_reload_worker, thread=True,
+                        group="emoji-reload", exclusive=True)
 
     def _flush_resize(self) -> None:
         """Run app-level resize work after the debounce window expires."""
@@ -1194,6 +1204,7 @@ class HermesApp(App):
         """Stop background helpers tied to app lifetime."""
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
+        self._pending_resize = None
         from hermes_cli.tui.io_boundary import cancel_all
         cancel_all(self)
         self._theme_manager.stop_hot_reload()
@@ -1201,7 +1212,7 @@ class HermesApp(App):
         # shutdown_services() iterates _service_registry — no hardcoded names.
         self.shutdown_services()
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
-                      "_sessions_poll_timer", "_resize_timer",
+                      "_resize_timer",
                       "_metrics_h", "_status_error_timer"):
             _h = getattr(self, _attr, None)
             if _h is not None:
@@ -1345,6 +1356,8 @@ class HermesApp(App):
         """
         self._service_registry[name] = instance
         setattr(self, name, instance)
+        if self._lifecycle_hooks_wired and hasattr(instance, "wire_hooks"):
+            instance.wire_hooks(self.hooks)
 
     def shutdown_services(self) -> None:
         """Iterate the service registry in TEARDOWN_ORDER and call shutdown()/teardown().
@@ -1587,6 +1600,8 @@ class HermesApp(App):
 
     def watch_yolo_mode(self, old: bool, value: bool) -> None:
         """Update #input-chevron CSS class to reflect yolo state."""
+        if self._unmounting:
+            return
         try:
             chevron = self.query_one("#input-chevron", Static)
             if value:
@@ -1602,6 +1617,8 @@ class HermesApp(App):
         self._flash_hint(msg, 2.0)
 
     def watch_agent_running(self, value: bool) -> None:
+        if self._unmounting:
+            return
         # A1: coarse phase transition on turn start/end
         self.status_phase = _Phase.REASONING if value else _Phase.IDLE
         self._svc_spinner.drawbraille_show_hide(value)
@@ -1807,6 +1824,7 @@ class HermesApp(App):
         h.register("on_streaming_start", self._on_streaming_start, owner=self, priority=100, name="streaming_start")
         h.register("on_streaming_end", self._on_streaming_end, owner=self, priority=100, name="streaming_end")
         # M-AS-8: removed redundant on_turn_end_any safety registration.
+        self._lifecycle_hooks_wired = True
         # The _TURN_ABORT_SENTINEL path added in AUD-C (H-AS-5) guarantees
         # on_streaming_end fires reliably even on aborted turns.
 
@@ -1824,6 +1842,8 @@ class HermesApp(App):
         return len(stalled) >= _TWD_STALL_COUNT_THRESHOLD
 
     def watch_turn_tokens_out(self, value: int) -> None:
+        if self._unmounting:
+            return
         try:
             if (
                 not self._banner_dismissed_this_turn
@@ -2065,6 +2085,8 @@ class HermesApp(App):
 
     def watch_spinner_label(self, value: str) -> None:
         """Reset per-tool elapsed timer and extract active file path."""
+        if self._unmounting:
+            return
         self._tool_start_time = _time.monotonic() if value else 0.0
         if value and isinstance(value, str):
             # Labels are already prefix-stripped by _build_hint_text.
@@ -2139,6 +2161,11 @@ class HermesApp(App):
             self.query_one(CommandsOverlay).show_overlay()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
+
+    def action_show_toast(self, message: str, severity: str = "warning") -> None:
+        """Surface a user-visible toast via the hint bar. Called via call_from_thread."""
+        level = _FLASH_ERROR if severity == "error" else _FLASH_WARN
+        self._flash_hint(message, 3.0, level=level)
 
     def action_show_help(self) -> None:
         """Toggle the keyboard-shortcut reference overlay."""
@@ -2382,6 +2409,8 @@ class HermesApp(App):
     # --- from _app_spinner.py ---
 
     def watch_fps_hud_visible(self, value: bool) -> None:
+        if self._unmounting:
+            return
         self._svc_spinner.on_fps_hud_visible(value)
 
     def action_toggle_fps_hud(self) -> None:
@@ -2390,6 +2419,8 @@ class HermesApp(App):
     # --- from _app_browse.py ---
 
     def watch_browse_mode(self, value: bool) -> None:
+        if self._unmounting:
+            return
         self._svc_browse.on_browse_mode(value)
 
     async def action_toggle_minimap(self) -> None:
@@ -2399,6 +2430,8 @@ class HermesApp(App):
         self.browse_mode = not self.browse_mode
 
     def watch_browse_index(self, value: int) -> None:
+        if self._unmounting:
+            return
         self._svc_browse.on_browse_index(value)
 
     def action_jump_subagent_prev(self) -> None:
@@ -2532,12 +2565,16 @@ class HermesApp(App):
         self._svc_watchers.on_compact(value)
 
     def watch_status_output_dropped(self, val: bool) -> None:
+        if self._unmounting:
+            return
         if val:
             self._io_dropped_event.set()
         else:
             self._io_dropped_event.clear()
 
     def watch_status_output_pressure(self, val: bool) -> None:
+        if self._unmounting:
+            return
         if val:
             self._io_pressure_event.set()
         else:

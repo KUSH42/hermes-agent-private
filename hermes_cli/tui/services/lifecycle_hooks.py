@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 
-@dataclass
+@dataclass(frozen=True)
 class RegistrationHandle:
     """Opaque handle returned by register(); pass to unregister()."""
     _transition: str
@@ -219,7 +219,7 @@ class LifecycleService(AppService):
 
     # ── hook implementations (previously in AppHooksService) ───────────────
 
-    def lc_reset_turn_state(self) -> None:
+    def lc_reset_turn_state(self, **_: object) -> None:
         app = self.app
         app._svc_tools._turn_tool_calls = {}
         app._svc_tools._agent_stack = []
@@ -261,6 +261,7 @@ class LifecycleService(AppService):
         from hermes_cli.tui.widgets import OutputPanel
         app = self.app
         app._active_streaming_blocks.clear()
+        app._streaming_tool_count = 0
         try:
             msg = app.query_one(OutputPanel).current_message
             if msg is not None:
@@ -295,7 +296,12 @@ class LifecycleService(AppService):
             chevron = app.query_one("#input-chevron", _Static)
             if not chevron.has_class("--phase-error"):
                 app._svc_spinner.set_chevron_phase("--phase-done")
-                app._track_timer(0.4, lambda: app._svc_spinner.set_chevron_phase(""), name="lifecycle.chevron_clear")
+                app._track_timer(
+                    0.4,
+                    lambda: app._svc_spinner.set_chevron_phase("")
+                            if not app.agent_running else None,
+                    name="lifecycle.chevron_clear",
+                )
         except (NoMatches, AttributeError):
             pass  # il-ex-1-exempt: chevron or spinner service not yet mounted during turn-end; pulse is non-critical and safe to skip
         except Exception:
