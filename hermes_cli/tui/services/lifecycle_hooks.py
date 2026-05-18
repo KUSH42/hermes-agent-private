@@ -143,16 +143,19 @@ class AgentLifecycleHooks:
 
         # Snapshot current registrations to handle mutations during fire
         bucket = list(self._registrations.get(transition, []))
+        # M-AS-7: collect dead WeakMethods in one pass; prune once after the loop
+        # so we avoid O(N*K) list-comprehensions when many entries are dead.
+        # _Registration is unhashable (contains non-hashable _cb_ref), so we
+        # key the dead set by id() and filter by identity below.
+        dead: set[int] = set()
         for reg in bucket:
             cb_ref = reg._cb_ref
             # Resolve weak ref
             if isinstance(cb_ref, weakref.WeakMethod):
                 cb = cb_ref()
                 if cb is None:
-                    # Owner GC'd — prune
-                    self._registrations[transition] = [
-                        r for r in self._registrations[transition] if r is not reg
-                    ]
+                    # Owner GC'd — defer prune to a single pass below
+                    dead.add(id(reg))
                     continue
             else:
                 cb = cb_ref
@@ -170,6 +173,11 @@ class AgentLifecycleHooks:
                         _log.error(msg, *args, exc_info=True)
                 else:
                     _log.error(msg, *args, exc_info=True)
+        # M-AS-7: single prune pass for all dead WeakMethods discovered above
+        if dead:
+            self._registrations[transition] = [
+                r for r in self._registrations[transition] if id(r) not in dead
+            ]
 
     def drain_deferred(self) -> None:
         """Call from app.on_mount() to fire events queued before is_running."""

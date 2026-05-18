@@ -29,14 +29,22 @@ class ClipboardService:
     """
 
     def __init__(self) -> None:
-        self._in_flight: threading.Thread | None = None
+        # M-AS-5: kept for back-compat introspection (e.g. cancel_in_flight join).
+        # New probes run on _probe_executor below — _in_flight tracks the most
+        # recent Future for the same is_alive-style check.
+        self._in_flight: "_cf.Future | None" = None
         self._cancel_evt: threading.Event = threading.Event()
         self._probe_timer: threading.Timer | None = None
         # THR2-6: guard reassignment of _cancel_evt so cancel_in_flight and _spawn
         # cannot race between the old event check and the new event assignment
         self._cancel_lock: threading.Lock = threading.Lock()
         # DA-I M4: single reusable executor — avoids spawning an OS thread per paste.
+        # Used exclusively by read_text (per-call clipboard text reads).
         self._executor: _cf.ThreadPoolExecutor = _cf.ThreadPoolExecutor(max_workers=1)
+        # M-AS-5: dedicated bounded executor for probe/extract operations so
+        # raw daemon threads cannot accumulate under rapid paste. max_workers=1
+        # is sufficient because _spawn calls cancel_in_flight first.
+        self._probe_executor: _cf.ThreadPoolExecutor = _cf.ThreadPoolExecutor(max_workers=1)
 
     def probe(self, on_done: Callable[[bool], None], timeout: float = 8.0) -> None:
         """Check whether clipboard has an image. Dispatches on_done via _dispatch."""
@@ -68,8 +76,10 @@ class ClipboardService:
         self._executor.submit(_worker)
 
     def close(self) -> None:
-        """Shut down the reusable read_text executor. Safe to call multiple times."""
+        """Shut down the reusable executors. Safe to call multiple times."""
         self._executor.shutdown(wait=False)
+        # M-AS-5: shutdown probe executor alongside the read_text executor.
+        self._probe_executor.shutdown(wait=False)
 
     def _dispatch_text(self, callback: Callable[[str], None], text: str) -> None:
         """Dispatch *text* to *callback* on the event-loop thread.
@@ -100,12 +110,12 @@ class ClipboardService:
 
     def _spawn(self, work: Callable[[], bool], on_done: Callable[[bool], None], timeout: float) -> None:
         self.cancel_in_flight()
-        old_thread = self._in_flight
-        if old_thread is not None and old_thread.is_alive():
-            old_thread.join(timeout=0.1)
-            # If still alive after 0.1s, log and proceed — it will be reaped as daemon.
-            if old_thread.is_alive():
-                _log.debug("ClipboardService: previous probe still running after 0.1s; proceeding")
+        # M-AS-5: bounded executor replaces raw Thread spawn. The previous Future
+        # (if still running) is left to complete on its own — its callback is
+        # already suppressed by the new cancel_evt created below.
+        old_fut = self._in_flight
+        if old_fut is not None and not old_fut.done():
+            _log.debug("ClipboardService: previous probe still running; proceeding")
         # THR2-6: guard reassignment so cancel_in_flight cannot race with new evt creation
         with self._cancel_lock:
             self._cancel_evt = threading.Event()
@@ -130,9 +140,8 @@ class ClipboardService:
                 result = False
             _maybe_dispatch(result)
 
-        t = threading.Thread(target=_run, daemon=True)
-        self._in_flight = t
-        t.start()
+        # M-AS-5: submit to bounded executor instead of raw daemon Thread.
+        self._in_flight = self._probe_executor.submit(_run)
         self._probe_timer = threading.Timer(timeout, lambda: _maybe_dispatch(False))
         self._probe_timer.daemon = True   # SVC4-9: don't block process exit
         self._probe_timer.start()

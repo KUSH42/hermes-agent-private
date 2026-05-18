@@ -679,6 +679,11 @@ class HermesApp(App):
         Marks the previous top as ``--modal-suppressed`` so suppressed
         overlays can visually dim themselves.
         """
+        # M-AS-2: enforce event-loop-only access; _modal_stack is a plain list
+        # mutated without a lock, so a worker-thread mutation would silently
+        # corrupt it.
+        assert threading.current_thread() is threading.main_thread(), \
+            "push_modal must be called on the event loop thread"
         if overlay in self._modal_stack:
             return  # idempotent
         if self._modal_stack:
@@ -703,6 +708,9 @@ class HermesApp(App):
         No-op if the overlay is not in the stack.  Un-suppresses the new
         top overlay if one remains after removal.
         """
+        # M-AS-2: enforce event-loop-only access; see push_modal for rationale.
+        assert threading.current_thread() is threading.main_thread(), \
+            "pop_modal must be called on the event loop thread"
         try:
             self._modal_stack.remove(overlay)
         except ValueError:  # il-ex-1-swallow: expected ValueError when overlay already removed from modal stack; dismiss is idempotent, focus-chain not corrupted
@@ -1775,7 +1783,9 @@ class HermesApp(App):
         # ── on_streaming_start / on_streaming_end (app-level; no service home) ──
         h.register("on_streaming_start", self._on_streaming_start, owner=self, priority=100, name="streaming_start")
         h.register("on_streaming_end", self._on_streaming_end, owner=self, priority=100, name="streaming_end")
-        h.register("on_turn_end_any", self._on_streaming_end, owner=self, priority=50, name="streaming_end_safety")
+        # M-AS-8: removed redundant on_turn_end_any safety registration.
+        # The _TURN_ABORT_SENTINEL path added in AUD-C (H-AS-5) guarantees
+        # on_streaming_end fires reliably even on aborted turns.
 
     # ------------------------------------------------------------------
     # TH-1/TH-2: hallucination-while-dead detection + banner lifecycle

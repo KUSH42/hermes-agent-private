@@ -785,12 +785,18 @@ class CommandsService(AppService):
                 # SVC4-1: guard against revert firing mid-teardown
                 if getattr(app, "_unmounting", False):
                     return
+                # M-AS-12: guard against _svc_spinner being None if teardown order changes
+                # before _unmounting is set. Without this, an AttributeError leaks out
+                # of the timer callback.
+                svc_spinner = getattr(app, "_svc_spinner", None)
+                if svc_spinner is None:
+                    return
                 # CORE-32: remove completed handle so list doesn't grow unbounded
                 try:
                     self._revert_timers.remove(_eng_handle[0])
                 except ValueError:  # il-ex-1-exempt: ValueError — engine timer handle absent from list; idempotent removal, safe to skip without any action
                     pass
-                app._svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
+                svc_spinner.drawbraille_show_hide(getattr(app, "agent_running", False))
 
             # SVC4-1 / THR2-7: route through _track_timer so registered in app._app_timers
             _h2 = app._track_timer(preview_dur, _revert_engine, name="commands.revert_engine")
