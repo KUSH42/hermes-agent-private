@@ -108,11 +108,7 @@ class TTEWidget(Widget):
         except Exception:
             _log.warning("TTEWidget animation error", exc_info=True)
         finally:
-            if self.is_mounted:
-                try:
-                    self.app.call_from_thread(self.remove_class, "active")  # il-cft-exempt: wrapped in try
-                except Exception:
-                    _log.debug("tte active-class cleanup failed", exc_info=True)
+            safe_call_from_thread(app, self.remove_class, "active")
             if done_event is not None:
                 done_event.set()
 

@@ -501,7 +501,6 @@ class KittyRenderer:
     def render(self, image: "PILImage.Image") -> "tuple[str, int, int, int]":
         """Return (escape_sequence, image_id, actual_cols, actual_rows)."""
         image_id = self._alloc_id()
-        self._active_ids.add(image_id)
         resized, cols, rows = _fit_image(
             image.convert("RGBA"),
             self._max_cols,
@@ -513,7 +512,8 @@ class KittyRenderer:
         return seq, image_id, cols, rows
 
     def delete_sequence(self, image_id: int) -> str:
-        self._active_ids.discard(image_id)
+        with self._id_lock:
+            self._active_ids.discard(image_id)
         return f"\x1b_Ga=d,d=I,i={image_id};\x1b\\"
 
     def delete_all_sequence(self) -> str:
@@ -527,8 +527,10 @@ class KittyRenderer:
                 iid = self._next_id
                 self._next_id = (self._next_id % 4_294_967_295) + 1
                 if iid not in self._active_ids:
+                    self._active_ids.add(iid)
                     return iid
             # Fall through: all 256 probed IDs were live; reuse the last one anyway.
+            self._active_ids.add(iid)
             return iid
 
 

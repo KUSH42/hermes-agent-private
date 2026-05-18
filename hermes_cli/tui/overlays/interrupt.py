@@ -525,6 +525,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self._clear_destructive_confirm()   # sees _current_payload=None → skips refresh
         self._enter_blocked_until = 0.0     # prevent block bleeding to next payload
         self.current_kind = None
+        self.border_title = ""
+        self.border_subtitle = ""
         self.remove_class("--visible", "--diff-hint-visible")
         for urg_cls in _URGENCY_CLASSES.values():
             self.remove_class(urg_cls)

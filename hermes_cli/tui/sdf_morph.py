@@ -29,13 +29,23 @@ _FONT_SEARCH_PATHS = [
     "C:/Windows/Fonts/consola.ttf",
 ]
 
+_FONT_FALLBACK_WARNED: bool = False
+
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     """Load a monospace font, falling back to PIL default."""
+    global _FONT_FALLBACK_WARNED
     for path in _FONT_SEARCH_PATHS:
         try:
             return ImageFont.truetype(path, size)
         except OSError:  # il-ex-1-exempt: swallow
             continue
+    if not _FONT_FALLBACK_WARNED:
+        logger.warning(
+            "_load_font: no truetype font found at any of %d paths; "
+            "SDF glyphs will use bitmap fallback (text may be illegible)",
+            len(_FONT_SEARCH_PATHS),
+        )
+        _FONT_FALLBACK_WARNED = True
     return ImageFont.load_default()
 
 # ── SDF computation ───────────────────────────────────────────────────────────
@@ -80,7 +90,8 @@ def _dead_reckon_sdf(mask: np.ndarray, deadline: float | None = None) -> np.ndar
 class SDFBaker:
     """Bakes character glyphs to normalized SDF arrays. Thread-safe via Event."""
 
-    _CACHE_MAX: int = 96  # SKN3-12: cap distinct glyph cache; ~6 MiB worst-case
+    _CACHE_MAX: int = 256  # SKN3-12: cap distinct glyph cache; 256 glyphs ≈ 4 MiB
+    _bake_lock = threading.Lock()
 
     def __init__(self, resolution: int = 128, font_size: int = 96,
                  timeout_s: float = 5.0) -> None:
@@ -96,38 +107,39 @@ class SDFBaker:
         """Blocking. Call from worker thread only."""
         self._start_time = time.monotonic()
         deadline = self._start_time + self._timeout_s
-        try:
-            # SKN4-9: Work in a local copy; swap atomically when done so readers
-            # never see a partial mutation. CPython pointer assignment is
-            # atomic; readers either see the old dict or the new.
-            new_cache = dict(self._cache)
-            timed_out = False
-            requested = set(chars)
-            for ch in requested:
-                if ch in new_cache:
-                    continue
-                # M-STA-4: enforce timeout at glyph boundary; scipy cannot be
-                # interrupted mid-call so we check between glyphs.
-                if time.monotonic() >= deadline:
-                    timed_out = True
-                    break
-                # SKN3-12: FIFO evict before insert to keep cache bounded.
-                if len(new_cache) >= self._CACHE_MAX:
-                    oldest_key = next(iter(new_cache))
-                    new_cache.pop(oldest_key, None)
-                new_cache[ch] = self._bake_char(ch, deadline=deadline)
-            self._cache = new_cache
-            if timed_out:
-                logger.warning(
-                    "SDFBaker.bake: timed out after %.1fs; %d of %d glyphs baked",
-                    self._timeout_s, len(new_cache), len(requested),
-                )
+        with self._bake_lock:
+            try:
+                # SKN4-9: Work in a local copy; swap atomically when done so readers
+                # never see a partial mutation. CPython pointer assignment is
+                # atomic; readers either see the old dict or the new.
+                new_cache = dict(self._cache)
+                timed_out = False
+                requested = set(chars)
+                for ch in requested:
+                    if ch in new_cache:
+                        continue
+                    # M-STA-4: enforce timeout at glyph boundary; scipy cannot be
+                    # interrupted mid-call so we check between glyphs.
+                    if time.monotonic() >= deadline:
+                        timed_out = True
+                        break
+                    # SKN3-12: FIFO evict before insert to keep cache bounded.
+                    if len(new_cache) >= self._CACHE_MAX:
+                        oldest_key = next(iter(new_cache))
+                        new_cache.pop(oldest_key, None)
+                    new_cache[ch] = self._bake_char(ch, deadline=deadline)
+                self._cache = new_cache
+                if timed_out:
+                    logger.warning(
+                        "SDFBaker.bake: timed out after %.1fs; %d of %d glyphs baked",
+                        self._timeout_s, len(new_cache), len(requested),
+                    )
+                    self.failed.set()
+                else:
+                    self.ready.set()
+            except Exception:
+                logger.exception("_SDFBaker.bake: glyph baking failed; splash will fall back")
                 self.failed.set()
-            else:
-                self.ready.set()
-        except Exception:
-            logger.exception("_SDFBaker.bake: glyph baking failed; splash will fall back")
-            self.failed.set()
 
     def get(self, ch: str) -> "np.ndarray | None":
         if not self.ready.is_set():

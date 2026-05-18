@@ -77,8 +77,8 @@ def run_sdf_splash(cfg: object) -> None:
         morph_ms=morph_ms,
         mode=render_mode,
         font_size=_font,
-        dissolve_spread=0.15,
-        outline_w=0.08,
+        dissolve_spread=getattr(cfg, "sdf_dissolve_spread", 0.15),
+        outline_w=getattr(cfg, "sdf_outline_width", 0.08),
         color=color,
     )
     engine._baker = baker  # inject pre-baked baker (ready already set)
