@@ -196,6 +196,7 @@ def _apply_render_mode(sdf: np.ndarray, mode: str, t: float,
         return sdf < (noise * dissolve_spread)
 
 
+# Cache global by design — content depends only on (w, h, t_q), not on input text.
 @functools.lru_cache(maxsize=200)
 def _noise_grid(w: int, h: int, t_q: float) -> np.ndarray:
     """Spatially coherent noise for dissolve effect. Thread-safe via lru_cache."""
@@ -357,6 +358,8 @@ class SDFMorphEngine:
         baker = self._ensure_baker()
         sdf_a = baker.get(s.char_a)
         sdf_b = baker.get(s.char_b)
+        if sdf_a is None or sdf_b is None:
+            return ""
 
         sdf = (1.0 - s.t) * sdf_a + s.t * sdf_b
 

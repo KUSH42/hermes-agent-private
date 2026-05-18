@@ -86,7 +86,12 @@ class CharacterPacer:
         if self._buf:
             data = "".join(self._buf)
             self._buf.clear()
-            self._on_reveal(data)
+            try:
+                self._on_reveal(data)
+            except Exception:
+                _log.exception("CharacterPacer.flush: on_reveal raised")
+            else:
+                self._reveal_failure_count = 0
 
     def stop(self) -> None:
         """Stop timer without draining (used on widget unmount)."""

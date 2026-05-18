@@ -29,6 +29,9 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
+# Default engine key — single source of truth so renaming is a one-line change.
+_DEFAULT_ENGINE_KEY: str = "dna"
+
 # il-a1: immutable tuple, not a mutable buffer
 _BRAILLE_BIT_POSITIONS: tuple[tuple[int, int, int], ...] = tuple(
     (dy * 2 + dx, dx, dy) for dy in range(4) for dx in range(2)
@@ -68,6 +71,7 @@ class AnimOrchestrator:
         self._sdf_baker_was_ready: bool = False
         self._sdf_permanently_failed: bool = False
         self._sdf_failure_reason: str | None = None
+        self._sdf_failure_fallback: tuple[str, object] | None = None
 
         # Carousel state
         self._carousel_engines: list[str] = []
@@ -87,7 +91,7 @@ class AnimOrchestrator:
         SKN4-4: single factory for all carousel/ambient sites so on_mount
         is never skipped.  Falls back to 'dna' for unknown keys.
         """
-        cls = _ENGINES.get(key) or _ENGINES["dna"]
+        cls = _ENGINES.get(key) or _ENGINES.get(_DEFAULT_ENGINE_KEY) or next(iter(_ENGINES.values()))
         inst = cls()
         if hasattr(inst, "on_mount"):
             try:
@@ -150,12 +154,15 @@ class AnimOrchestrator:
     ) -> AnimEngine:
         """Return warmup or real SDF engine. Passes resolved colors to SDFMorphEngine."""
 
-        # Permanently failed → fallback
+        # Permanently failed → fallback (cached to avoid per-call instantiation)
         if self._sdf_permanently_failed:
             fallback = (cfg.sdf_warmup_engine if cfg else None) or "dna"
             if fallback not in _ENGINES:
-                fallback = "dna"
-            return _ENGINES[fallback]()  # type: ignore[return-value]
+                fallback = _DEFAULT_ENGINE_KEY
+            if (self._sdf_failure_fallback is None
+                    or self._sdf_failure_fallback[0] != fallback):
+                self._sdf_failure_fallback = (fallback, self._make_engine(fallback))
+            return self._sdf_failure_fallback[1]  # type: ignore[return-value]
 
         if self._sdf_engine is not None:
             # Check baker.failed BEFORE baker.ready (C2)
@@ -169,14 +176,17 @@ class AnimOrchestrator:
                 self._sdf_baker_was_ready = False
                 fallback = (cfg.sdf_warmup_engine if cfg else None) or "dna"
                 if fallback not in _ENGINES:
-                    fallback = "dna"
-                return _ENGINES[fallback]()  # type: ignore[return-value]
+                    fallback = _DEFAULT_ENGINE_KEY
+                if (self._sdf_failure_fallback is None
+                        or self._sdf_failure_fallback[0] != fallback):
+                    self._sdf_failure_fallback = (fallback, self._make_engine(fallback))
+                return self._sdf_failure_fallback[1]  # type: ignore[return-value]
 
             # Baker not ready yet → serve warmup engine
             if baker is not None and hasattr(baker, "ready") and not baker.ready.is_set():
                 warmup_key = (cfg.sdf_warmup_engine if cfg else None) or "dna"
                 if warmup_key not in _ENGINES:
-                    warmup_key = "dna"
+                    warmup_key = _DEFAULT_ENGINE_KEY
                 if self._sdf_warmup_instance is None:
                     self._sdf_warmup_instance = _ENGINES[warmup_key]()
                 return self._sdf_warmup_instance  # type: ignore[return-value]
@@ -273,11 +283,12 @@ class AnimOrchestrator:
             if self._carousel_crossfade.progress < 1.0:
                 return self._carousel_crossfade  # type: ignore[return-value]
             else:
-                # Crossfade done — commit new engine key
+                # Crossfade done — commit new engine key and instance
                 if self._carousel_engines:
                     self._carousel_idx %= len(self._carousel_engines)
                     self._current_engine_key = self._carousel_engines[self._carousel_idx]
                     self._carousel_key = self._current_engine_key
+                self._current_engine_instance = self._carousel_crossfade.engine_b
                 self._carousel_crossfade = None
 
         # Check if time to advance (wall-clock based); advance_carousel handles the interval guard
@@ -342,7 +353,7 @@ class AnimOrchestrator:
 
         engine_a = self._current_engine_instance
         if engine_a is None:
-            cur = self._carousel_key or (self._carousel_engines[0] if self._carousel_engines else "dna")
+            cur = self._carousel_key or (self._carousel_engines[0] if self._carousel_engines else _DEFAULT_ENGINE_KEY)
             engine_a = self._make_engine(cur)  # SKN4-4
 
         engine_b = self._make_engine(next_key)  # SKN4-4
@@ -410,7 +421,7 @@ class AnimOrchestrator:
             self._current_engine_instance = self._carousel_crossfade.engine_b
 
         eng_a = (self._current_engine_instance
-                 or self._make_engine(self._carousel_key or "dna"))  # SKN4-4
+                 or self._make_engine(self._carousel_key or _DEFAULT_ENGINE_KEY))  # SKN4-4
         eng_b = self._make_engine(next_key)  # SKN4-4
         self._carousel_crossfade = CrossfadeEngine(
             eng_a, eng_b, speed=cfg.phase_crossfade_speed
@@ -430,7 +441,7 @@ class AnimOrchestrator:
         if not next_key:
             return
         eng_a = (self._current_engine_instance
-                 or self._make_engine(self._carousel_key or "dna"))  # SKN4-4
+                 or self._make_engine(self._carousel_key or _DEFAULT_ENGINE_KEY))  # SKN4-4
         eng_b = self._make_engine(next_key)  # SKN4-4
         self._carousel_crossfade = CrossfadeEngine(
             eng_a, eng_b, speed=cfg.phase_crossfade_speed
