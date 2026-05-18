@@ -179,6 +179,29 @@ class TestSkillEnvelopeRendering:
             f"Expected Syntax fallback for envelope without 'data', got {type(result).__name__}"
         )
 
+    def test_flat_envelope_renders_as_panel(self):
+        """Real Skill tool returns flat JSON (success+description+tags at top, no 'data' wrapper)."""
+        from rich.console import Group
+        from rich.text import Text
+        flat = {
+            "success": True,
+            "name": "news",
+            "description": "Get current news headlines.",
+            "tags": ["news", "headlines"],
+            "related_skills": [],
+            "platforms": ["linux", "macos"],
+            "path": "research/news/SKILL.md",
+            "skill_dir": "/home/x/.hermes/skills/research/news",
+        }
+        raw = json.dumps(flat)
+        r = _make_renderer()
+        result = r._body_renderable(raw)
+        assert isinstance(result, Group), f"Flat envelope must render Group, got {type(result).__name__}"
+        combined = " ".join(item.plain for item in result._renderables if isinstance(item, Text))
+        assert "Get current news headlines." in combined
+        assert "news" in combined and "headlines" in combined
+        assert "skill_dir" not in combined and "/home/x/.hermes" not in combined
+
     def test_non_envelope_json_unchanged(self):
         """{'foo': 1} → existing Syntax(json) path; envelope renderer is not invoked."""
         from rich.syntax import Syntax

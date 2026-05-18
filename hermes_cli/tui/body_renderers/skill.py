@@ -98,7 +98,9 @@ class SkillRenderer(BodyRenderer):
             except (ValueError, _json.JSONDecodeError):  # il-ex-1-exempt: malformed JSON falls back to text; safe to skip
                 _log.debug("SkillRenderer: JSON parse failed; falling back to raw text", exc_info=True)
                 parsed = None
-            if isinstance(parsed, dict) and "data" in parsed and "success" in parsed:
+            if isinstance(parsed, dict) and "success" in parsed and (
+                "data" in parsed or "description" in parsed or "tags" in parsed
+            ):
                 try:
                     return self._render_skill_envelope(parsed)
                 except Exception:  # il-ex-1-exempt: envelope render failure falls back to Syntax; safe to skip
@@ -117,7 +119,9 @@ class SkillRenderer(BodyRenderer):
         from rich.style import Style
 
         c = self.colors
-        data = parsed.get("data") or {}
+        # AUD8-SKL flat-envelope fix: real skill tool returns flat JSON (success + name/description/tags at top);
+        # legacy nested form keeps "data" wrapper. Prefer flat, fall back to data.
+        data = parsed if "description" in parsed or "tags" in parsed else (parsed.get("data") or {})
         parts: list = []
 
         # 1. Description block
