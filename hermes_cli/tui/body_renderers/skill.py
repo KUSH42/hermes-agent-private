@@ -70,7 +70,7 @@ class SkillRenderer(BodyRenderer):
 
     def _args_blurb(self) -> str:
         args = getattr(self.payload, "args", None) or {}
-        blurb = args.get("args") or args.get("input") or ""
+        blurb = args.get("args") or args.get("input") or args.get("query") or ""
         if not blurb:
             return ""
         s = str(blurb).strip().replace("\n", " ")

@@ -996,6 +996,8 @@ class ToolRenderingService(AppService):
             _content_lines = getattr(block, "_content_lines", None)
             if isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
+            elif result_lines:
+                block._renderer_output_raw = "\n".join(result_lines)
         except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
             logger.debug("close_streaming_tool_block: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
@@ -1062,6 +1064,8 @@ class ToolRenderingService(AppService):
             _content_lines = getattr(block, "_content_lines", None)
             if isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
+            elif diff_lines:
+                block._renderer_output_raw = "\n".join(diff_lines)
         except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
             logger.debug("close_streaming_tool_block_with_diff: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
