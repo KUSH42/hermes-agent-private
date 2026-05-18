@@ -58,9 +58,9 @@ def _lerp_hex(a: str, b: str, t: float) -> str:
     t = max(0.0, min(1.0, t))
     ar, ag, ab = _hex_to_rgb(a)
     br, bg, bb = _hex_to_rgb(b)
-    r = int(ar + (br - ar) * t)
-    g = int(ag + (bg - ag) * t)
-    b_ = int(ab + (bb - ab) * t)
+    r = round(ar + (br - ar) * t)
+    g = round(ag + (bg - ag) * t)
+    b_ = round(ab + (bb - ab) * t)
     return f"#{r:02x}{g:02x}{b_:02x}"
 
 

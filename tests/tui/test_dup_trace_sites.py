@@ -16,7 +16,7 @@ class TestDupTraceCatalogue:
         """_DUP_TRACE_SITES must exactly match the known set of commit sites."""
         expected = {
             "prose_main",
-            "prose_separator",
+            "footnote_divider",
             "footnote_ref",
             "math_sync_unicode",
             "math_unicode_late",

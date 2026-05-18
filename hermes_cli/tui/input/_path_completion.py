@@ -247,6 +247,7 @@ class _PathCompletionMixin:
         self._current_batch_key = request.batch_key
         # CMP-7: clear the list now (at debounce fire time), not on each keystroke,
         # so mid-navigation selection highlight is preserved until results arrive.
+        self._raw_candidates.clear()  # L-IC-4: drop stale candidates from prior search
         self._push_to_list([])
         provider.search(
             request.batch_key,

@@ -738,21 +738,29 @@ class HermesApp(App):
             top.dismiss_overlay()
         except Exception:  # il-ex-1-exempt: overlay may be in inconsistent state; fallback pop so a broken overlay can still be cleared
             logger.warning("dismiss_top_modal: dismiss_overlay raised for %r — forcing pop_modal", top, exc_info=True)
-            try:
-                self.pop_modal(top)  # WID2-18: fallback clear so stale entry is removed
-            except Exception:  # il-ex-1-exempt: pop also failed; stack may be inconsistent
-                logger.warning(
-                    "dismiss_top_modal: pop_modal fallback also failed for %r", top,
-                    exc_info=True,
-                )
-            # CMO3-7: best-effort focus restoration after a botched dismiss.
-            try:
-                from hermes_cli.tui.input.widget import HermesInput
-                self.query_one(HermesInput).focus()
-            except Exception:  # il-ex-1-exempt: HermesInput unmounted; user must click composer
-                logger.debug("dismiss_top_modal: HermesInput refocus failed", exc_info=True)
+            self._force_pop_and_refocus(top)
             return False
         return True
+
+    def _force_pop_and_refocus(self, top: object) -> None:
+        """Best-effort cleanup after a botched dismiss_overlay call.
+
+        Mirrors the behavior of the inline blocks at WID2-18/CMO3-7: try pop_modal,
+        then try refocus HermesInput. Each step is independently best-effort.
+        """
+        try:
+            self.pop_modal(top)  # WID2-18: fallback clear so stale entry is removed
+        except Exception:  # il-ex-1-exempt: pop also failed; stack may be inconsistent, intentional_fire_and_forget
+            logger.warning(
+                "dismiss_top_modal: pop_modal fallback also failed for %r", top,
+                exc_info=True,
+            )
+        # CMO3-7: best-effort focus restoration after a botched dismiss.
+        try:
+            from hermes_cli.tui.input.widget import HermesInput
+            self.query_one(HermesInput).focus()
+        except Exception:  # il-ex-1-exempt: HermesInput unmounted; user must click composer, intentional_fire_and_forget
+            logger.debug("dismiss_top_modal: HermesInput refocus failed", exc_info=True)
 
     def has_focus_capturing_modal(self) -> bool:
         """Return True if any focus-capturing modal is on the stack.
@@ -1271,6 +1279,10 @@ class HermesApp(App):
             self._startup_fn()
         except Exception:
             logger.exception("_startup_fn crashed")
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+            safe_call_from_thread(
+                self, self._flash_hint, "Startup error — see log for details"
+            )
 
     # --- Bash passthrough ---
 
@@ -2375,8 +2387,8 @@ class HermesApp(App):
     def action_toggle_browse_mode(self) -> None:
         self.browse_mode = not self.browse_mode
 
-    def watch_browse_index(self, _value: int) -> None:
-        self._svc_browse.on_browse_index(_value)
+    def watch_browse_index(self, value: int) -> None:
+        self._svc_browse.on_browse_index(value)
 
     def action_jump_subagent_prev(self) -> None:
         self._svc_browse.action_jump_subagent_prev()
