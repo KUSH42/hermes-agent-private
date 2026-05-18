@@ -610,8 +610,11 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
     def on_resize(self, event: Resize) -> None:
         if self._anim_params is None:
             return
-        new_w = event.size.width * 2
-        new_h = event.size.height * 4
+        gw, gh = self._border_gutter()
+        inner_w = max(1, event.size.width - gw)
+        inner_h = max(1, event.size.height - gh)
+        new_w = inner_w * 2
+        new_h = inner_h * 4
         if new_w == self._anim_params.width and new_h == self._anim_params.height:
             return
         self._anim_params.width = new_w
@@ -663,6 +666,9 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
             self.add_class("-show-border")
         else:
             self.remove_class("-show-border")
+        # Border gutter changes content area; re-sync anim cells so the canvas
+        # fits inside the new content rect instead of overflowing under the border.
+        self._apply_layout()
 
     # v2 watchers — update _anim_params when reactive changes
 
@@ -1154,6 +1160,15 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
             self._anim_params.width = max(1, int(w)) * 2
             self._anim_params.height = max(1, int(h)) * 4
 
+    def _border_gutter(self) -> tuple[int, int]:
+        """Cells consumed by the round border on (width, height).
+
+        Returns (2, 2) when ``show_border`` is on (1 cell each side), else (0, 0).
+        Used to shrink anim canvas to the content rect so the animation does not
+        overflow under the border frame.
+        """
+        return (2, 2) if self.show_border else (0, 0)
+
     def _apply_layout(self) -> None:
         """Apply size + position from current reactives.  Safe to call any time."""
         cfg = self._cfg
@@ -1164,10 +1179,12 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         except Exception:  # il-ex-1-exempt: app size not yet available — use 80×24 fallback
             tw, th = 80, 24
 
+        gw, gh = self._border_gutter()
+
         if self.size_name == "fill":
             self.styles.width = "1fr"
             self.styles.height = "1fr"
-            self._set_anim_param_cells(tw, th)
+            self._set_anim_param_cells(max(1, tw - gw), max(1, th - gh))
             self._set_offset(0, 0)
             return
         if self.vertical:
@@ -1194,7 +1211,10 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
             rail_width = cfg.rail_width if cfg is not None else 12
             self.styles.width = rail_width
             self.styles.height = th - top_safe - bottom_safe
-            self._set_anim_param_cells(rail_width, th - top_safe - bottom_safe)
+            self._set_anim_param_cells(
+                max(1, rail_width - gw),
+                max(1, th - top_safe - bottom_safe - gh),
+            )
             if pos == "rail-right":
                 ox, oy = tw - rail_width, top_safe
             else:
@@ -1215,7 +1235,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
 
         self.styles.width = w
         self.styles.height = h
-        self._set_anim_param_cells(w, h)
+        self._set_anim_param_cells(max(1, w - gw), max(1, h - gh))
 
         if pos == "custom":
             ox = cfg.custom_offset_x if cfg is not None else self._drag_base_ox
