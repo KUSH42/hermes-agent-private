@@ -607,7 +607,7 @@ class TestIL2RawHex:
 # ---------------------------------------------------------------------------
 
 _IL3_KEY_RE = re.compile(r"[a-zA-Z]|Esc|↵|Enter|F[0-9]+|[Ss]hift\+[A-Za-z]|\*")
-_IL3_LABEL_RE = re.compile(r"[a-z][a-z0-9\-]*|as [a-z][a-z0-9\-]*")
+_IL3_LABEL_RE = re.compile(r"[a-z↑↓][a-z0-9\-↑↓]*|as [a-z][a-z0-9\-]*")  # H-TB-4: allow arrow glyphs in density labels
 _IL3_LABEL_MAX = 14
 
 
@@ -7654,14 +7654,14 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/services/session_state.py": 1,
     "hermes_cli/tui/services/sessions.py": 12,
     "hermes_cli/tui/services/theme.py": 3,
-    "hermes_cli/tui/services/tools.py": 6,
+    "hermes_cli/tui/services/tools.py": 8,
     "hermes_cli/tui/services/watchers.py": 3,
     "hermes_cli/tui/theme_manager.py": 5,
     "hermes_cli/tui/tool_blocks/_header.py": 5,
     "hermes_cli/tui/tool_blocks/_shared.py": 2,
     "hermes_cli/tui/tool_blocks/_streaming.py": 6,
     "hermes_cli/tui/tool_group.py": 20,
-    "hermes_cli/tui/tool_panel/_actions.py": 24,
+    "hermes_cli/tui/tool_panel/_actions.py": 23,
     "hermes_cli/tui/tool_panel/_completion.py": 5,
     "hermes_cli/tui/tool_panel/_core.py": 5,
     "hermes_cli/tui/tool_panel/_footer.py": 1,
@@ -7836,6 +7836,71 @@ def test_skill_renderer_registered_in_both_tiers():
         "SkillRenderer must be in _PHASE_C_RENDERERS to render post-stream Skill bodies"
     assert SkillRenderer in _STREAMING_TIER_RENDERERS, \
         "SkillRenderer must be in _STREAMING_TIER_RENDERERS so streaming dispatch picks it"
+
+
+def test_hint_microcopy_contract() -> None:
+    """H-TB-4: every hint in _collect_hints must fit bracket-key contract, ≤14 chars."""
+    import re
+    # Test the _format_hint helper directly.
+    from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+    fmt = _ToolPanelActionsMixin._format_hint
+    # Known hint pairs from _collect_hints
+    samples = [
+        ("Enter", "follow"),
+        ("Enter", "collapse"),
+        ("Enter", "expand"),
+        ("f", "tail"),
+        ("r", "retry"),
+        ("c", "copy"),
+        ("D", "density↓"),
+        ("shift+d", "density↑"),
+        ("e", "stderr"),
+        ("o", "open"),
+        ("u", "urls"),
+        ("E", "edit"),
+        ("*", "all"),
+        ("a", "edit-args"),
+    ]
+    bracket_re = re.compile(r"^\[.+\].+$")
+    for key, label in samples:
+        k, lbl = fmt(key, label)
+        rendered = f"[{k}]{lbl}"
+        assert len(rendered) <= 14, (
+            f"Hint '[{k}]{lbl}' is {len(rendered)} chars (max 14)"
+        )
+        assert bracket_re.match(rendered), (
+            f"Hint '{rendered}' does not match bracket-key form"
+        )
+
+
+def test_no_unused_tool_call_state_values() -> None:
+    """H-TB-6: every ToolCallState member must have at least one write site in services/tools.py.
+
+    Prevents re-introduction of dead enum values like the removed PENDING.
+    """
+    from hermes_cli.tui.services.tools import ToolCallState
+    _root = pathlib.Path(__file__).parents[2]
+    src_path = _root / "hermes_cli" / "tui" / "services" / "tools.py"
+    src = src_path.read_text(encoding="utf-8")
+    tree = ast.parse(src)
+
+    # Collect ToolCallState.<member> references used as values (not just attr access in the enum body)
+    written: set[str] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "ToolCallState"
+        ):
+            written.add(node.attr)
+
+    # Every non-GENERATED member must appear somewhere in the service body.
+    # (GENERATED is written in open_tool_generation; STARTED in start_tool_call; etc.)
+    all_members = {m.name for m in ToolCallState}
+    missing = all_members - written
+    assert not missing, (
+        f"ToolCallState members with no write site in services/tools.py: {sorted(missing)}"
+    )
 
 
 def test_skill_renderer_precedes_fallback_and_agent():

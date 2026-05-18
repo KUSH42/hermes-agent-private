@@ -1312,12 +1312,12 @@ class TestTDBF:
         mock_logger.warning.assert_called_once()
 
     def test_append_in_pending_phase_rejected(self):
-        """F-1: append_tool_output rejects lines in PENDING state."""
+        """F-1: append_tool_output rejects lines in GENERATED state (PENDING removed in H-TB-6)."""
         from unittest.mock import patch
 
         svc = _make_service()
         vs = _make_view("tc-f1b")
-        vs.state = ToolCallState.PENDING
+        vs.state = ToolCallState.GENERATED  # PENDING removed; GENERATED is the closest pre-start state
         svc._tool_views_by_id["tc-f1b"] = vs
 
         with patch.object(svc, "append_streaming_line") as mock_append, \

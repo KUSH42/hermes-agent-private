@@ -20,6 +20,7 @@ class ResultKind(str, Enum):
     JSON   = "json"
     TABLE  = "table"
     EMPTY  = "empty"
+    BINARY = "binary"  # L-TB-8: non-printable payload; concept line 75
 
 
 @dataclass(frozen=True)

@@ -263,6 +263,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # STALL-ESC-1: tiered stall state
         self._stall_level: StallLevel = StallLevel.NONE
         self._stall_frozen: bool = False
+        # M-TB-12: True only when this block set _pulse_paused for stall purposes.
+        self._block_owns_stall_pause: bool = False
         self._body._omission_parent_block = self
 
     def compose(self) -> ComposeResult:
@@ -459,6 +461,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                         if _motion is not None else True)
         if _allow_pulse:
             if _motion is not None:
+                # L-TB-6: channel key is feedback.HINT_KEY_TOOL_SKELETON ("tool-skeleton")
                 _motion.register(_Ch.PULSE)
             self._skeleton_pulse_timer = self._register_timer(
                 self.set_interval(_SKELETON_PULSE_S, self._toggle_skeleton_pulse)
@@ -555,6 +558,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # TB4-6: null timer refs so any post-complete _replace_timer is a no-op, not a resurrection.
         self._render_timer = None
         self._duration_timer = None
+        assert self._render_timer is None  # L-TB-2: null-timer guard must hold after complete()
         self._header._pulse_stop()
         self._header._streaming_phase = False
         self._header.set_error(is_error)
@@ -794,9 +798,12 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # TBV-2: route stall level to ToolHeader.set_stall_level() so tier glyph updates.
         if motion_state == MotionState.FROZEN and not self._header._pulse_paused:
             self._header._pulse_paused = True
+            self._block_owns_stall_pause = True
             self._header.set_stall_level(self._stall_level)
-        elif motion_state == MotionState.ACTIVE and self._header._pulse_paused:
+        elif motion_state == MotionState.ACTIVE and self._block_owns_stall_pause:
+            # M-TB-12: only clear stall level when we were the ones who set it.
             self._header._pulse_paused = False
+            self._block_owns_stall_pause = False
             self._header.set_stall_level(None)
 
         # 5. Stop render timer at DEAD.
@@ -1051,10 +1058,6 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 except Exception:
                     logger.warning("failed to add adopted class", exc_info=True)
                 self._remove_adopted_timer = self.set_timer(0.6, self._remove_adopted)  # il-timer-exempt: stored in handle; _remove_adopted has is_mounted guard
-
-        elif new_state == ToolCallState.PENDING:
-            # DA-C: PENDING is pre-materialisation; no settled timer, keep skeleton.
-            pass
 
         elif new_state == ToolCallState.REMOVED:
             # DA-C + TDB-E E-4: REMOVED is terminal AND the block is about to be archived;

@@ -40,6 +40,13 @@ class PlanSyncBroker:
     ) -> None:
         tid = view.tool_call_id
         if not tid:
+            # M-TB-5: GENERATED/REMOVED have no plan row — silent drop is correct.
+            # Any other state means adoption order went wrong; warn so bugs surface.
+            _SILENT_STATES = {ToolCallState.GENERATED, ToolCallState.REMOVED}
+            if new not in _SILENT_STATES:
+                _log.warning(
+                    "PlanSyncBroker: tool_call_id is None for state=%s view=%r", new, view
+                )
             return
         match new:
             case ToolCallState.STARTED | ToolCallState.STREAMING:
@@ -54,8 +61,6 @@ class PlanSyncBroker:
                 pass  # H-2/L-5: classifier gate; no plan transition (see concept §PHASE→KIND)
             case ToolCallState.GENERATED:
                 pass  # L-5: pre-materialisation; no plan row created yet
-            case ToolCallState.PENDING:
-                pass  # L-5: alloc-only sentinel; no renderer mount or plan row
             case ToolCallState.REMOVED:
                 pass  # L-5: post-preemption archive; no further plan writes
             case _:

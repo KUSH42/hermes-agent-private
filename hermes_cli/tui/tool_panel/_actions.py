@@ -375,22 +375,25 @@ class _ToolPanelActionsMixin:
     def action_retry(self) -> None:
         rs = self._result_summary_v4  # type: ignore[attr-defined]
         if rs is None or not rs.is_error:
-            self._flash_header("no error")
+            # L-TB-9: non-error blocks — do not consume the keypress with a flash.
+            self.app.bell()  # type: ignore[attr-defined]
             return
-        # M-7: increment retry_count only on user-initiated retry (not preemption-CANCEL)
         _view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
-        if _view is not None:
+        _tid = getattr(_view, "tool_call_id", None) if _view is not None else None
+        if _tid is not None:
+            # H-TB-1: per-tool retry via ToolRenderingService; retry_count managed there.
             try:
-                from hermes_cli.tui.services.tools import set_axis
-                set_axis(_view, "state", _view.state)  # no-op to validate view still live
-                _view.retry_count += 1
-            except Exception:  # il-ex-1-exempt: retry_count increment is best-effort; intentional_fire_and_forget
-                pass
-        try:
-            self.app._svc_commands.initiate_retry()  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: retry failure surfaced via flash header
-            _log.debug("tool_panel._actions:390: swallowed", exc_info=True)
-            self._flash_header("retry failed")
+                self.app._svc_tools.retry_tool_call(_tid)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: retry failure surfaced via flash header
+                _log.warning("action_retry: retry_tool_call failed for %s", _tid, exc_info=True)
+                self._flash_header("retry failed")
+        else:
+            # Fallback: no tool_call_id on view — use session-level retry.
+            try:
+                self.app._svc_commands.initiate_retry()  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: retry failure surfaced via flash header
+                _log.debug("action_retry: initiate_retry fallback failed", exc_info=True)
+                self._flash_header("retry failed")
 
     def action_copy_invocation(self) -> None:
         terminal_width = getattr(self.app, "size", None)  # type: ignore[attr-defined]
@@ -782,6 +785,20 @@ class _ToolPanelActionsMixin:
             _log.debug("tool_panel._actions:775: swallowed", exc_info=True)
             return set()
 
+    @staticmethod
+    def _format_hint(key: str, label: str) -> "tuple[str, str]":
+        """Return (key, label) for the hint bar; the bar renders as [key]label ≤14 chars.
+
+        H-TB-4: bracket-key contract (concept §"Microcopy contract" line 917).
+        Rendering is handled by _render_hints; this helper is the canonical construction
+        point so callers always produce compliant pairs.
+        """
+        formatted = f"[{key}]{label}"
+        # Truncate label if pair would exceed 14 chars when rendered.
+        if len(formatted) > 14:
+            label = label[: 14 - len(key) - 2]
+        return (key, label)
+
     def _collect_hints(
         self,
     ) -> "tuple[list[tuple[str, str]], list[tuple[str, str]]]":
@@ -794,6 +811,16 @@ class _ToolPanelActionsMixin:
             and not block._completed
         )
 
+        # M-TB-11: gate recovery hints on error_category (concept §"Error category taxonomy").
+        _view_for_hints = getattr(self, "_view_state", None)
+        _error_cat = getattr(_view_for_hints, "error_category", None) if _view_for_hints else None
+        try:
+            from hermes_cli.tui.tool_result_parse import _allowed_recovery as _ar
+            _allowed = _ar(_error_cat)
+        except Exception:  # il-ex-1-exempt: fallback to full set if import fails; safe
+            _log.debug("_collect_hints: _allowed_recovery import failed", exc_info=True)
+            _allowed = frozenset({"retry", "edit_args"})
+
         primary: list[tuple[str, str]] = []
         if _block_streaming:
             primary.append(("Enter", "follow"))
@@ -802,7 +829,8 @@ class _ToolPanelActionsMixin:
             enter_label = "expand" if getattr(self, "collapsed", False) else "collapse"
             primary.append(("Enter", enter_label))
             if self._is_error():
-                primary.append(("r", "retry"))
+                if "retry" in _allowed:
+                    primary.append(("r", "retry"))
             else:
                 primary.append(("c", "copy"))
 
@@ -827,8 +855,13 @@ class _ToolPanelActionsMixin:
             has_edit = any(a.kind == "edit_cmd" and a.payload for a in (rs.actions or ()))
             if has_edit:
                 contextual.append(("E", "edit"))
-            if self._is_error() and "retry" not in visible_action_kinds and ("r", "retry") not in primary:
+            if (self._is_error() and "retry" in _allowed
+                    and "retry" not in visible_action_kinds and ("r", "retry") not in primary):
                 contextual.insert(0, ("r", "retry"))
+            # M-TB-11: gate edit_args hint on error_category too.
+            if (self._is_error() and "edit_args" in _allowed
+                    and "edit_args" not in visible_action_kinds):
+                contextual.append(("a", "edit-args"))
             if not _block_streaming and not self._is_error():
                 _view = (
                     getattr(self, "_view_state", None)
@@ -843,9 +876,10 @@ class _ToolPanelActionsMixin:
                         contextual.insert(1, ("T", "auto"))
 
         # DC-4: density cycle hints for complete, expanded blocks
+        # H-TB-4: labels shortened to fit 14-char bracket-key contract.
         if not _block_streaming and not getattr(self, "collapsed", False):
-            contextual.append(("D", "density-cycle"))
-            contextual.append(("shift+d", "density-back"))
+            contextual.append(("D", "density↓"))
+            contextual.append(("shift+d", "density↑"))
 
         return primary, contextual
 

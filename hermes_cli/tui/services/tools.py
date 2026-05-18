@@ -91,7 +91,6 @@ def _classify_with_timeout(payload: "Any") -> "Any":
 
 class ToolCallState(str, Enum):
     """Lifecycle states for a single tool call."""
-    PENDING    = "pending"     # allocated but not yet materialised by the service
     GENERATED  = "generated"   # model is still generating tool args
     STARTED    = "started"     # tool handler has started
     STREAMING  = "streaming"   # output body is receiving lines
@@ -121,6 +120,9 @@ _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s
 
 # L-TB-4: observability counter; bump on every guardrail-line suppression.
 _guardrail_drop_count: int = 0
+
+# H-TB-3: session-level cap on history dict to prevent unbounded growth.
+_HISTORY_MAX_IDS: int = 256
 
 # TBM-4: thread-local recursion guard for _set_view_state.
 _set_view_state_local = threading.local()
@@ -169,6 +171,8 @@ class ToolCallViewState:
     failed_renderer_classes: "set" = _field(default_factory=set)
     # M-7: retry counter; incremented ONLY by action_retry (user-initiated); never by preemption
     retry_count: int = 0
+    # H-TB-1: link to the prior view archived on per-tool retry (None for first attempt)
+    retry_of: "ToolCallViewState | None" = _field(default=None, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -231,11 +235,21 @@ def set_axis(view: "ToolCallViewState", axis: "AxisName", value: Any) -> None:
         setattr(view, axis, value)
     finally:
         view._in_set_axis = False
+    if not hasattr(view, "_failed_watchers"):
+        object.__setattr__(view, "_failed_watchers", set())
     for w in list(view._watchers):
+        if w in view._failed_watchers:
+            continue
         try:
             w(view, axis, old, value)
         except Exception:
-            logger.exception("axis watcher failed (axis=%s); continuing", axis)
+            # M-TB-2: evict misbehaving watcher after first failure to prevent noise.
+            logger.warning("axis watcher failed (axis=%s); evicting watcher", axis, exc_info=True)
+            view._failed_watchers.add(w)
+            try:
+                view._watchers.remove(w)
+            except ValueError:  # il-ex-1-exempt: watcher already removed; safe to skip
+                pass
 
 
 def _copy_user_overrides(
@@ -285,13 +299,16 @@ def _compose_skill_label(tool_name: str, args: dict | None) -> str | None:
 
     Uses get_display_name as the base so MCP labels keep the server:tool format.
     """
-    from hermes_cli.tui.tool_category import is_skill_tool
+    from hermes_cli.tui.tool_category import is_skill_tool, spec_for
     if not is_skill_tool(tool_name):
         return None
     base = get_display_name(tool_name)
-    skill = (args or {}).get("skill") or (args or {}).get("name")
+    # M-TB-9: use canonical primary_arg from spec_for instead of hardcoded or-chain.
+    key = (spec_for(tool_name).primary_arg or "name")
+    skill = (args or {}).get(key)
     if skill:
         return f"{base} · {skill}"
+    logger.debug("_compose_skill_label: no skill kwarg in args for %s", tool_name)
     return base
 
 
@@ -411,14 +428,17 @@ class ToolRenderingService(AppService):
             return
         _set_view_state_local.depth = depth + 1
         try:
+            # M-TB-3: hold lock only for the state write; release before calling broker
+            # to prevent deadlock if a broker method re-enters _set_view_state.
             with self._state_lock:
                 old = view.state
                 if old == new:
                     return
                 # A1 (Spec 38): streaming_kind_hint axis fully removed across production; see Spec 38 §A1.
                 set_axis(view, "state", new)
-                if self._plan_broker is not None:
-                    self._plan_broker.on_view_state(view, old, new)
+            # Broker is event-loop-only; serial execution is guaranteed without the lock.
+            if self._plan_broker is not None:
+                self._plan_broker.on_view_state(view, old, new)
             # Forward to block settled-state machinery (LL-5 adoption flash, _arm_settled_timer).
             block = getattr(view, "block", None)
             if block is not None and hasattr(block, "set_block_state"):
@@ -1277,6 +1297,13 @@ class ToolRenderingService(AppService):
         for gi, view in list(self._tool_views_by_gen_index.items()):
             if view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
                 del self._tool_views_by_gen_index[gi]
+                # M-TB-6: also remove from name-queue to prevent stale entries.
+                try:
+                    q = getattr(self, "_pending_gen_by_name", {}).get(view.tool_name)
+                    if q is not None:
+                        q.remove(gi)
+                except (KeyError, ValueError):  # il-ex-1-exempt: gen_index already drained from queue; safe to skip
+                    pass
                 return view
         return None
 
@@ -1370,19 +1397,7 @@ class ToolRenderingService(AppService):
         # Preemption: existing live view for same id → archive it
         existing = self._tool_views_by_id.get(tool_call_id)
         if existing is not None:
-            # TB-4: fire race-loser feedback flash before terminalization so the user
-            # perceives that the prior view lost the race (concept §feedback contract).
-            try:
-                panel = existing.panel
-                if panel is not None and hasattr(self.app, "feedback"):
-                    self.app.feedback.flash(
-                        f"tool-header::{tool_call_id}",
-                        "↩ replaced",  # il-glyph-exempt: pre-DSR literal
-                        duration=0.35,
-                        tone="err-enter",
-                    )
-            except Exception:  # il-ex-1-exempt: preemption flash is decorative; safe to skip; intentional_fire_and_forget
-                pass
+            # M-TB-7: flash is now in _terminalize_tool_view (REMOVED branch) — single source.
             self._terminalize_tool_view(
                 tool_call_id,
                 terminal_state=ToolCallState.REMOVED,
@@ -1597,6 +1612,22 @@ class ToolRenderingService(AppService):
         Plan-state updates fire via _set_view_state → broker.on_view_state;
         REMOVED/preemption paths go through broker's pass clause (no plan update).
         """
+        # M-TB-7: FC-2 race-loser flash is the single source of truth here, not in callers.
+        if terminal_state == ToolCallState.REMOVED:
+            try:
+                panel = getattr(view, "panel", None)
+                if panel is not None and hasattr(self.app, "feedback"):
+                    self.app.feedback.flash(
+                        f"tool-header::{tool_call_id}",
+                        "↩ replaced",  # il-glyph-exempt: pre-DSR literal
+                        duration=0.35,
+                        tone="err-enter",
+                    )
+            except Exception:  # il-ex-1-exempt: preemption flash is decorative; safe to skip; intentional_fire_and_forget
+                pass
+        # L-TB-4: assign dur_ms before _set_view_state so broker sees correct value.
+        if dur_ms:
+            view.dur_ms = dur_ms
         # PG-1: route through _set_view_state so broker fires and hint clears
         self._set_view_state(view, terminal_state)
         self._tool_views_by_id.pop(tool_call_id, None)
@@ -1613,6 +1644,39 @@ class ToolRenderingService(AppService):
     def history_by_id(self, tool_call_id: str) -> "list[ToolCallViewState]":
         """Return a copy of the terminal-state history list for tool_call_id."""
         return list(self._tool_views_history_by_id.get(tool_call_id, []))
+
+    def retry_tool_call(self, tool_call_id: str) -> None:
+        """H-TB-1: per-tool retry — preempt the current view, re-invoke with original args.
+
+        Concept §"Block-level key contract" line 629: retry reissues the specific failed
+        call; it does NOT replay the whole user turn.
+        """
+        prior = self._tool_views_by_id.get(tool_call_id)
+        if prior is None:
+            logger.warning("retry_tool_call: no live view for %s", tool_call_id)
+            return
+        original_args = dict(prior.args)
+        original_name = prior.tool_name
+        # Preempt: archive prior view as CANCELLED.
+        self._terminalize_tool_view(
+            tool_call_id,
+            terminal_state=ToolCallState.CANCELLED,
+            is_error=False,
+            remove_visual=False,
+            delete_view=False,
+            view=prior,
+        )
+        # Re-invoke the tool runtime with original args.
+        try:
+            self.start_tool_call(tool_call_id, original_name, original_args)
+        except Exception:
+            logger.warning("retry_tool_call: start_tool_call failed for %s", tool_call_id, exc_info=True)
+            return
+        # Link new view back to prior for history traceability.
+        new_view = self._tool_views_by_id.get(tool_call_id)
+        if new_view is not None:
+            new_view.retry_of = prior
+            new_view.retry_count = prior.retry_count + 1
 
     # --- lifecycle hooks ---
 
@@ -1651,3 +1715,26 @@ class ToolRenderingService(AppService):
         self._nested_child_panels_by_tool_call_id = {
             k: v for k, v in self._nested_child_panels_by_tool_call_id.items() if k in live
         }
+        # H-TB-3: prune stale GENERATED views that never advanced to STARTED.
+        stale_gen = [
+            gi for gi, v in list(self._tool_views_by_gen_index.items())
+            if v.state == ToolCallState.GENERATED
+        ]
+        for gi in stale_gen:
+            self._tool_views_by_gen_index.pop(gi, None)
+        # Rebuild name-deque to remove gen_indexes no longer present.
+        live_gen = set(self._tool_views_by_gen_index)
+        for name, q in list(self._pending_gen_by_name.items()):
+            drained = [gi for gi in q if gi in live_gen]
+            if drained:
+                from collections import deque as _deque
+                self._pending_gen_by_name[name] = _deque(drained)
+            else:
+                del self._pending_gen_by_name[name]
+        # H-TB-3: cap history dict at _HISTORY_MAX_IDS (LRU eviction by insertion order).
+        while len(self._tool_views_history_by_id) > _HISTORY_MAX_IDS:
+            oldest = next(iter(self._tool_views_history_by_id))
+            del self._tool_views_history_by_id[oldest]
+        # L-TB-5: reset guardrail drop counter per turn for per-turn observability.
+        global _guardrail_drop_count
+        _guardrail_drop_count = 0

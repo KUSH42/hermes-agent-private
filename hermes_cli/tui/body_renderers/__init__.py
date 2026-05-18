@@ -72,6 +72,7 @@ from hermes_cli.tui.body_renderers.log import LogRenderer
 from hermes_cli.tui.body_renderers.shell import ShellOutputRenderer
 from hermes_cli.tui.body_renderers.empty import EmptyStateRenderer
 from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
+from hermes_cli.tui.body_renderers.binary import BinaryRenderer
 from hermes_cli.tui.body_renderers.browser_navigate import BrowserNavigateRenderer
 from hermes_cli.tui.body_renderers.browser_snapshot import BrowserSnapshotRenderer
 from hermes_cli.tui.body_renderers.browser_console import BrowserConsoleRenderer
@@ -130,6 +131,7 @@ _PHASE_C_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
     LogRenderer,
     ShellOutputRenderer,
     EmptyStateRenderer,
+    BinaryRenderer,
     FallbackRenderer,
 )
 
