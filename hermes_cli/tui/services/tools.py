@@ -1313,7 +1313,6 @@ class ToolRenderingService(AppService):
                 tool_call_id,
                 terminal_state=ToolCallState.REMOVED,
                 is_error=False,
-                mark_plan=False,
                 remove_visual=False,
                 delete_view=False,
                 view=existing,
@@ -1498,7 +1497,6 @@ class ToolRenderingService(AppService):
             tool_call_id,
             terminal_state=terminal_state,
             is_error=is_error,
-            mark_plan=True,
             remove_visual=False,
             delete_view=False,
             view=view,
@@ -1516,11 +1514,15 @@ class ToolRenderingService(AppService):
         if tool_call_id is not None:
             view = self._tool_views_by_id.get(tool_call_id)
             if view is not None:
+                # M-TB-6: ensure kind is set before terminalization so renderer
+                # routing has a defined KIND axis value (EMPTY for unclassified).
+                if view.kind is None:
+                    from hermes_cli.tui.tool_payload import ResultKind
+                    set_axis(view, "kind", ResultKind.EMPTY)
                 self._terminalize_tool_view(
                     tool_call_id,
                     terminal_state=ToolCallState.CANCELLED,
                     is_error=False,
-                    mark_plan=False,
                     remove_visual=False,
                     delete_view=False,
                     view=view,
@@ -1532,13 +1534,16 @@ class ToolRenderingService(AppService):
         *,
         terminal_state: "ToolCallState",
         is_error: bool,
-        mark_plan: bool,
         remove_visual: bool,
         delete_view: bool,
         view: "ToolCallViewState",
         dur_ms: int = 0,
     ) -> None:
-        """Move view to terminal state, archive to history, optionally mark plan done."""
+        """Move view to terminal state, archive to history.
+
+        Plan-state updates fire via _set_view_state → broker.on_view_state;
+        REMOVED/preemption paths go through broker's pass clause (no plan update).
+        """
         # PG-1: route through _set_view_state so broker fires and hint clears
         self._set_view_state(view, terminal_state)
         self._tool_views_by_id.pop(tool_call_id, None)
@@ -1547,10 +1552,6 @@ class ToolRenderingService(AppService):
         hist.append(view)
         if len(hist) > 10:
             del hist[0]
-
-        # mark_plan is now a no-op: broker fires via _set_view_state → on_view_state;
-        # REMOVED/preemption paths go through broker's pass clause (no plan update).
-        _ = mark_plan  # keep param for call-site compatibility
 
     def live_by_id(self, tool_call_id: str) -> "ToolCallViewState | None":
         """Return the live (non-terminal) view for tool_call_id, or None."""

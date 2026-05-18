@@ -637,7 +637,15 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                 buf = getattr(self, "_pre_engine_lines", None)
                 if buf:
                     for buffered in buf:
-                        engine.process_line(buffered)
+                        try:
+                            engine.process_line(buffered)
+                        except Exception:
+                            # M-SR-3: one malformed buffered line must not abort the
+                            # drain — keep processing the remainder, then clear.
+                            _log.exception(
+                                "LiveLineWidget: pre-engine drain line failed, skipping: %r",
+                                buffered,
+                            )
                     buf.clear()
                 engine.process_line(committed)
             if rl._deferred_renders:

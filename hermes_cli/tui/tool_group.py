@@ -163,8 +163,13 @@ def _recompute_group_state(
     *,
     current_state: "str | None" = None,
 ) -> str:
-    """Derive group terminal state from child _view_state values."""
-    if current_state in _TERMINAL_GROUP_STATES:
+    """Derive group terminal state from child _view_state values.
+
+    M-TB-1: only ERR is sticky. DONE/CANCELLED groups can re-derive if a child
+    is retried (e.g. RUNNING after a previous terminal), so they no longer
+    early-return here.
+    """
+    if current_state == ToolGroupState.ERR:
         return current_state
 
     raw_states = [

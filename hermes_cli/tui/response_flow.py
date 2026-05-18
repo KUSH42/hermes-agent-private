@@ -947,6 +947,16 @@ class ResponseFlowEngine:
                 len(self._log_texts),
                 len(self._log_plains),
             )
+        # M-SR-5: I-3 (logical_index parity) check runs unconditionally — it is a
+        # cheap integer compare and silent drift in production is what this gate
+        # exists to detect. Verbose trace-only logging stays gated below.
+        if len(self._log_texts) != self._logical_index:
+            _log.warning(
+                "I-3 divergence: site=%s logical_index=%d len_texts=%d",
+                site,
+                self._logical_index,
+                len(self._log_texts),
+            )
         if self._DUP_TRACE_ENABLED:
             if len(self._log_texts) != self._logical_index:
                 _log.warning(

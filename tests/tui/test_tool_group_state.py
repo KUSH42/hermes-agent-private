@@ -70,11 +70,15 @@ class TestERRSticky:
         assert result is ToolGroupState.CANCELLED
 
     def test_terminal_absorbing_done_then_late_streaming(self) -> None:
+        # M-TB-1: DONE is NO LONGER sticky — only ERR is. A late-arriving
+        # STREAMING child after the group was DONE must re-derive to RUNNING
+        # (retry scenario). This test was inverted from its prior intent as
+        # part of the AUD-G fix.
         from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
         from hermes_cli.tui.services.tools import ToolCallState
         children = [_make_child(ToolCallState.STREAMING)]
         result = _recompute_group_state(children, current_state=ToolGroupState.DONE)
-        assert result is ToolGroupState.DONE
+        assert result is ToolGroupState.RUNNING
 
     def test_terminal_absorbing_err_then_late_done(self) -> None:
         from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState

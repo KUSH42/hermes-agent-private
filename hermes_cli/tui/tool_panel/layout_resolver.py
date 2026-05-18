@@ -473,8 +473,8 @@ class ToolBlockLayoutResolver:
             # Focused blocks are exempt from pressure-cascade but not from this
             # explicit user action — scroll trumps focus.
             base = DensityTier.DEFAULT
-        elif inp.phase in (ToolCallState.COMPLETING, ToolCallState.DONE):
-            # Both focused and unfocused DONE/COMPLETING blocks may qualify for HERO.
+        elif inp.phase == ToolCallState.DONE:
+            # Both focused and unfocused DONE blocks may qualify for HERO.
             # Concept tie-break (docs/concept.md line 108): focused ▸ only ▸ first ▸
             # most-recent. The `pressure_blocks_hero` flag already incorporates the
             # focus-exemption at soft pressure (0.6–0.85 restricts HERO to focused;
@@ -492,6 +492,13 @@ class ToolBlockLayoutResolver:
             if want_hero:
                 base = DensityTier.HERO
             elif inp.body_line_count > inp.threshold:
+                base = DensityTier.COMPACT
+            else:
+                base = DensityTier.DEFAULT
+        elif inp.phase == ToolCallState.COMPLETING:
+            # M-TB-2: COMPLETING is a transient one-frame latch (concept §TB-11);
+            # never trigger HERO from this phase (avoids one-frame phantom flash).
+            if inp.body_line_count > inp.threshold:
                 base = DensityTier.COMPACT
             else:
                 base = DensityTier.DEFAULT
