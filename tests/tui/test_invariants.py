@@ -8185,3 +8185,188 @@ def test_g2_push_modal_paired_with_modal_registered():
                 violations.append(f"{py_file.relative_to(root)}:{i + 1}: push_modal not paired with _modal_registered=True")
     
     assert not violations, "\n".join(violations)
+
+
+# ---------------------------------------------------------------------------
+# AUD4 reactive-fix prevention gates
+# Spec: project CLAUDE.md § "Static-analysis discipline"
+# ---------------------------------------------------------------------------
+
+
+def test_call_soon_threadsafe_put_banned():
+    """Ban `loop.call_soon_threadsafe(<queue>.put_nowait, ...)` and `.put`.
+
+    The QueueFull / queue exception raises inside the loop *after* the
+    threadsafe scheduling returns, so the worker's try/except cannot catch
+    it. Use `asyncio.run_coroutine_threadsafe(queue.put(...), loop)` or wrap
+    in a `_put_or_drop` callable that handles QueueFull inside the scheduled
+    work.
+
+    Source: AUD4 H-AL-1 (services/io.py QueueFull handler was dead code).
+    """
+    import re as _re
+    pattern = _re.compile(
+        r"call_soon_threadsafe\s*\(\s*[A-Za-z_][\w.]*\.put(_nowait)?\b"
+    )
+    violations: list[str] = []
+    for p in _TUI_ROOT.rglob("*.py"):
+        if "__pycache__" in p.parts:
+            continue
+        for lineno, line in enumerate(_src(p).splitlines(), 1):
+            if "il-tspq-exempt:" in line:
+                continue
+            stripped = line.split("#", 1)[0]
+            if pattern.search(stripped):
+                violations.append(
+                    f"{p.relative_to(_REPO_ROOT)}:{lineno}: {line.strip()}"
+                )
+    assert not violations, (
+        "TSPQ-1: call_soon_threadsafe(<queue>.put*) is banned — QueueFull "
+        "raises inside the loop and cannot be caught by the calling worker. "
+        "Use run_coroutine_threadsafe or wrap in a _put_or_drop helper. "
+        "Exempt with trailing `# il-tspq-exempt: <reason>` if genuinely needed.\n"
+        + "\n".join(violations)
+    )
+
+
+# AUD4 GETATTR-1 baseline. New PRs may not increase this number. Each
+# violation means a `getattr(obj, "_name", ...)` reads an attribute that is
+# never assigned anywhere in hermes_cli/tui/. Either the attribute is set by
+# duck-typed external code (exempt with `# il-gal-exempt: <reason>`) or the
+# read is dead.
+_GETATTR_LITERAL_BASELINE = 48
+
+
+def test_getattr_literal_name_has_writer_baseline():
+    """Every `getattr(obj, "_name", ...)` private literal must have a writer.
+
+    Catches the `_renderer_output_raw` pattern (AUD4 H-TB2-3): a private
+    attribute name read via getattr with no assignment site anywhere in the
+    tui tree. Baseline-no-increase gate (current `_GETATTR_LITERAL_BASELINE`).
+    Exempt: trailing `# il-gal-exempt: <reason>` on the call line.
+    """
+    written: set[str] = set()
+    for p in _TUI_ROOT.rglob("*.py"):
+        if "__pycache__" in p.parts:
+            continue
+        try:
+            tree = _ast_walk(p)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Name):
+                        written.add(t.id)
+                    elif isinstance(t, ast.Attribute):
+                        written.add(t.attr)
+                    elif isinstance(t, (ast.Tuple, ast.List)):
+                        for e in t.elts:
+                            if isinstance(e, ast.Name):
+                                written.add(e.id)
+                            elif isinstance(e, ast.Attribute):
+                                written.add(e.attr)
+            elif isinstance(node, ast.AnnAssign):
+                tgt = node.target
+                if isinstance(tgt, ast.Name):
+                    written.add(tgt.id)
+                elif isinstance(tgt, ast.Attribute):
+                    written.add(tgt.attr)
+            elif isinstance(node, ast.AugAssign):
+                tgt = node.target
+                if isinstance(tgt, ast.Name):
+                    written.add(tgt.id)
+                elif isinstance(tgt, ast.Attribute):
+                    written.add(tgt.attr)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                written.add(node.name)
+
+    violations: list[str] = []
+    for p in _TUI_ROOT.rglob("*.py"):
+        if "__pycache__" in p.parts:
+            continue
+        try:
+            tree = _ast_walk(p)
+        except SyntaxError:
+            continue
+        source_lines = _src(p).splitlines()
+        for node in ast.walk(tree):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "getattr"
+            ):
+                continue
+            if len(node.args) < 2:
+                continue
+            arg = node.args[1]
+            if not (isinstance(arg, ast.Constant) and isinstance(arg.value, str)):
+                continue
+            name = arg.value
+            if not (name.startswith("_") and not name.startswith("__")):
+                continue
+            if name in written:
+                continue
+            line = (
+                source_lines[node.lineno - 1] if node.lineno <= len(source_lines) else ""
+            )
+            if "il-gal-exempt:" in line:
+                continue
+            violations.append(
+                f"{p.relative_to(_REPO_ROOT)}:{node.lineno}: getattr(..., {name!r}, ...)"
+            )
+
+    if len(violations) > _GETATTR_LITERAL_BASELINE:
+        raise AssertionError(
+            f"GETATTR-1: {len(violations)} getattr-literal reads with no writer "
+            f"(baseline {_GETATTR_LITERAL_BASELINE}). New reads must reference an "
+            "attribute that is assigned somewhere in hermes_cli/tui/. Fix the "
+            "writer, fix the typo, or add `# il-gal-exempt: <reason>` on the call line.\n"
+            + "\n".join(violations)
+        )
+
+
+# Ruff F841 (unused local var) + F821 (undefined name) + F811 (redefined name)
+# baseline. New PRs may not increase the count. Run
+# `ruff check --select=F841,F821,F811 hermes_cli/tui/` locally to inspect.
+_RUFF_DEADCODE_BASELINE = 46
+
+
+def test_ruff_f841_f821_baseline():
+    """Ruff F841/F821/F811 count must not exceed baseline.
+
+    Catches dead writes, undefined names, and redefined names — the
+    static-analysis surface that would have caught AUD4 `_format_hint`-style
+    "defined but never used" defects.
+
+    Skipped if `ruff` is not installed.
+    """
+    import shutil
+    import subprocess
+
+    if shutil.which("ruff") is None:
+        pytest.skip("ruff not installed")
+
+    result = subprocess.run(
+        [
+            "ruff",
+            "check",
+            "--select=F841,F821,F811",
+            "--output-format=concise",
+            str(_TUI_ROOT),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    count = sum(
+        1
+        for line in result.stdout.splitlines()
+        if re.match(r".+:\d+:\d+: F\d+", line)
+    )
+    if count > _RUFF_DEADCODE_BASELINE:
+        raise AssertionError(
+            f"Ruff F841/F821/F811 count {count} exceeds baseline "
+            f"{_RUFF_DEADCODE_BASELINE}. Run `ruff check --select=F841,F821,F811 "
+            f"hermes_cli/tui/` and fix the new violations.\n\n{result.stdout}"
+        )
