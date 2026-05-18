@@ -76,7 +76,7 @@ _MAX_CODE_FENCE_BUFFER: int = 500
 # I-1: canonical site names for _dup_trace — also exported for test assertions.
 _DUP_TRACE_SITES: tuple[str, ...] = (
     "prose_main",          # _write_prose
-    "prose_separator",     # _render_footnote_section — divider line
+    "footnote_divider",    # _render_footnote_section — divider line
     "footnote_ref",        # _render_footnote_section — superscript + body
     "math_sync_unicode",   # _flush_math_block sync fallback (both branches)
     "math_unicode_late",   # _mount_math_unicode (late via call_from_thread)
@@ -172,6 +172,7 @@ _INLINE_MATH_RE = re.compile(
 _EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
 
 
+@lru_cache(maxsize=512)
 def _strip_trailing_emoji_shortcodes(s: str) -> str:
     """Strip all :emoji_name: shortcodes and trailing whitespace from s."""
     return _EMOJI_RE.sub("", s).rstrip()
@@ -2160,6 +2161,15 @@ class ResponseFlowEngine:
                 _log.exception("prose callback failed in _write_prose_inline_emojis")
         return True
 
+    def decrement_emoji_mount(self) -> None:
+        """L-SR-3: decrement the emoji-mount counter when an emoji widget is removed.
+
+        Preventive: counter is currently incremented at mount but no removal hook calls
+        this method in HEAD. Method is added so the cap can be released by future
+        unmount-side code without resorting to recomputation.
+        """
+        self._emoji_mounts = max(0, self._emoji_mounts - 1)
+
     def _mount_emoji(self, name: str) -> None:
         """Mount an emoji image widget. Safe to call from either event-loop or worker thread.
 
@@ -2353,7 +2363,7 @@ class ResponseFlowEngine:
         self._flush_pending_heading()
         self._sync_prose_log()
         sep = Text("─" * 40, style="dim")
-        self._dup_trace("prose_separator", "─" * 40)
+        self._dup_trace("footnote_divider", "─" * 40)
         self._commit_to_log(sep, "─" * 40)
         ref_style = self._skin_vars.get("footnote-ref-color", "dim")
         for label in self._footnote_order:

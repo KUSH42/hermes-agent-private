@@ -485,7 +485,7 @@ class ToolBlockLayoutResolver:
                 and inp.kind in _HERO_KINDS
                 and not pressure_blocks_hero
             )
-            if want_hero and inp.width and inp.width < self._hero_min_width:
+            if want_hero and inp.width is not None and inp.width < self._hero_min_width:
                 # Auto-promote width gate. User override (handled above) bypasses
                 # this, but auto-promote does not.
                 want_hero = False

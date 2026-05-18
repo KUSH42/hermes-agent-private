@@ -87,10 +87,10 @@ class DrawbrailleRenderer:
 
     def _apply_alpha(self, hex_color: str, alpha: float, fade_in: bool) -> str:
         """Dim hex_color by alpha scalar; lerp from black when fade_in=True."""
+        if alpha >= 1.0:
+            return hex_color  # L-STA-9: full opacity short-circuits both branches
         if fade_in:
             return lerp_color("#000000", hex_color, alpha)  # il-hex-1-exempt: CSS var fallback default
-        if alpha >= 1.0:
-            return hex_color
         r, g, b = _hex_to_rgb(hex_color)
         # LNK-1: round() to avoid off-by-1 chroma truncation in multi-step fades
         return "#{:02x}{:02x}{:02x}".format(round(r * alpha), round(g * alpha), round(b * alpha))

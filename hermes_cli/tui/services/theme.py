@@ -40,7 +40,7 @@ SPINNER_FRAMES: dict[str, tuple[str, ...]] = {
 # SKN4-6: bound methods stored as WeakMethod so widgets don't leak across re-mounts.
 _skin_consumers: list[weakref.WeakMethod | Callable[[], None]] = []
 # TSF-6: guards concurrent append/remove/iteration of _skin_consumers from any thread.
-_skin_consumers_lock: threading.RLock = threading.RLock()
+_skin_consumers_lock: "threading.Lock" = threading.Lock()
 
 
 def _is_dead(entry: "weakref.WeakMethod | Callable[[], None]") -> bool:

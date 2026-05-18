@@ -85,7 +85,7 @@ class TestDupTraceLogging:
         with caplog.at_level(logging.DEBUG, logger="hermes_cli.tui.response_flow"):
             # prose_main
             eng._write_prose(Text("prose line"), "prose line")
-            # prose_separator + footnote_ref
+            # footnote_divider + footnote_ref
             eng._render_footnote_section()
             # math_sync_unicode (both sync branches — use the no-app path)
             with patch("hermes_cli.tui.response_flow._get_math_renderer") as _mr:
@@ -115,7 +115,7 @@ class TestDupTraceLogging:
         # math_unicode_late requires call_from_thread; excluded from this sync test.
         expected_sync_sites = {
             "prose_main",
-            "prose_separator",
+            "footnote_divider",
             "footnote_ref",
             "math_sync_unicode",
             "hr",

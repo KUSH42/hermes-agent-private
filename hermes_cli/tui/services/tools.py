@@ -8,6 +8,7 @@ import time as _time
 from dataclasses import dataclass, field as _field
 from enum import Enum
 import concurrent.futures
+from collections import deque
 from contextlib import nullcontext
 from typing import TYPE_CHECKING, Any, Callable, Literal
 
@@ -104,6 +105,9 @@ _STREAMING_PERMITTED_PHASES = frozenset({
 
 # TLW-1: strip guardrail marker lines from body display (channel rule).
 _GUARDRAIL_LINE_RE = re.compile(r"^\[Tool loop (?:warning|hard stop): [^\]]+\]\s*$")
+
+# L-TB-4: observability counter; bump on every guardrail-line suppression.
+_guardrail_drop_count: int = 0
 
 # TBM-4: thread-local recursion guard for _set_view_state.
 _set_view_state_local = threading.local()
@@ -357,6 +361,8 @@ class ToolRenderingService(AppService):
         # SM-01: unified tool-call state machine indexes
         self._tool_views_by_id: dict = {}
         self._tool_views_by_gen_index: dict = {}
+        # L-TB-3: secondary index by tool_name → deque of gen_index. Drained FIFO in _pop_pending_gen_for.
+        self._pending_gen_by_name: "dict[str, deque[int]]" = {}
         self._tool_views_history_by_id: dict = {}
         self._pending_gen_arg_deltas: dict = {}
         # PG-1/PG-2: plan sync broker
@@ -1151,6 +1157,9 @@ class ToolRenderingService(AppService):
         """Append a line to a streaming block; transition STARTED→STREAMING on first call."""  # il-glyph-exempt: pre-DSR literal
         # TLW-1: strip guardrail marker lines unconditionally — banner is canonical surface.
         if _GUARDRAIL_LINE_RE.match(line):
+            global _guardrail_drop_count
+            _guardrail_drop_count += 1
+            logger.debug("guardrail line suppressed (#%d): %r", _guardrail_drop_count, line[:80])
             return
         view = self._tool_views_by_id.get(tool_call_id)
         if view is not None and view.state in _TERMINAL_STATES:
@@ -1201,9 +1210,26 @@ class ToolRenderingService(AppService):
             view = self._tool_views_by_gen_index.get(gen_index)
             if view is not None and view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
                 del self._tool_views_by_gen_index[gen_index]
+                # L-TB-3: keep name-keyed queue in sync on exact-match success.
+                name_queue = getattr(self, "_pending_gen_by_name", {}).get(tool_name)
+                if name_queue is not None:
+                    try:
+                        name_queue.remove(gen_index)
+                    except ValueError:  # il-ex-1-exempt: entry already drained by FIFO path; safe to skip
+                        pass
                 return view
             # exact-match miss — fall through to FIFO walk per concept v3.6.1
-        # FIFO walk: pop oldest matching GENERATED entry (insertion-order dict).
+        # L-TB-3: O(1) amortised FIFO via name-keyed deque; drains stale entries.
+        queue = getattr(self, "_pending_gen_by_name", {}).get(tool_name)
+        if queue is not None:
+            while queue:
+                gi = queue.popleft()
+                view = self._tool_views_by_gen_index.get(gi)
+                if view is not None and view.state == ToolCallState.GENERATED:
+                    del self._tool_views_by_gen_index[gi]
+                    return view
+        # Final safety fallback: O(N) dict walk when the secondary index is
+        # missing or stale (e.g. test stubs that bypass open_tool_generation).
         for gi, view in list(self._tool_views_by_gen_index.items()):
             if view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
                 del self._tool_views_by_gen_index[gi]
@@ -1236,6 +1262,10 @@ class ToolRenderingService(AppService):
             start_s=round(now - turn_start, 4),
         )
         self._tool_views_by_gen_index[gen_index] = view
+        # L-TB-3: register on name-keyed secondary index for O(1) FIFO fallback.
+        if not hasattr(self, "_pending_gen_by_name"):
+            self._pending_gen_by_name = {}
+        self._pending_gen_by_name.setdefault(tool_name, deque()).append(gen_index)
 
         # Drain any deltas buffered before this generation opened
         pending = self._pending_gen_arg_deltas.pop(gen_index, [])

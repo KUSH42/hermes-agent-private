@@ -7,6 +7,8 @@ import logging
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
+from textual.css.query import NoMatches
+
 if TYPE_CHECKING:
     pass
 
@@ -243,8 +245,8 @@ class PaneManager:
         try:
             pane_center = app.query_one("#pane-center")
             stub = app.query_one("#split-target-stub")
-        except Exception as exc:  # il-ex-1-exempt: query failure; warns and returns
-            _log.warning("apply_center_split: pane widget missing: %s", exc)
+        except NoMatches as exc:
+            _log.warning("apply_center_split: pane widget missing: %s", exc, exc_info=True)
             return
         if self._center_split:
             pane_center.add_class("--split")
