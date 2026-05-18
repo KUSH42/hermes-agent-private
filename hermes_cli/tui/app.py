@@ -715,6 +715,10 @@ class HermesApp(App):
             self._modal_stack.remove(overlay)
         except ValueError:  # il-ex-1-swallow: expected ValueError when overlay already removed from modal stack; dismiss is idempotent, focus-chain not corrupted
             return
+        try:
+            overlay.remove_class("--modal-suppressed")  # M-AL-2: clear suppression on popped widget; it may be re-mounted later
+        except Exception:  # il-ex-1-exempt: best-effort CSS class removal on popped overlay; widget may already be unmounted
+            logger.debug("pop_modal: failed to clear suppression on popped overlay", exc_info=True)
         if self._modal_stack:
             try:
                 self._modal_stack[-1].remove_class("--modal-suppressed")
@@ -1122,6 +1126,8 @@ class HermesApp(App):
         self._emoji_cell_px = (cpw, cph)
         def _emoji_reload_worker():
             try:
+                if getattr(self, "_unmounting", False):  # M-AL-6: guard against teardown race
+                    return None
                 return registry.reload_normalized(cpw, cph)
             except Exception:
                 logger.exception("worker body crashed: _emoji_reload_worker")
@@ -1131,6 +1137,8 @@ class HermesApp(App):
 
     def _flush_resize(self) -> None:
         """Run app-level resize work after the debounce window expires."""
+        if getattr(self, "_unmounting", False):  # M-AL-3: guard against debounce firing after teardown
+            return
         event = self._pending_resize
         if event is None:
             return
@@ -1282,7 +1290,7 @@ class HermesApp(App):
             logger.exception("_startup_fn crashed")
             from hermes_cli.tui.services._thread_utils import safe_call_from_thread
             safe_call_from_thread(
-                self, self._flash_hint, "Startup error — see log for details"
+                self, self._flash_hint, "Startup error — check ~/.hermes/logs/hermes.log"
             )
 
     # --- Bash passthrough ---
@@ -1417,9 +1425,11 @@ class HermesApp(App):
             )
         _t0 = _t.perf_counter()
         tracker.apply_snapshot(event.snapshot)
+        ov_visible = False  # H-AL-2: sentinel before try to avoid 'ov' in locals() pattern
         try:
             ov = self.query_one(WorkspaceOverlay)
             if ov.has_class("--visible"):
+                ov_visible = True
                 ov.refresh_data(tracker, event.snapshot)
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
@@ -1427,7 +1437,7 @@ class HermesApp(App):
         if self._workspace_apply_perf_alarm is not None:
             self._workspace_apply_perf_alarm.observe(
                 apply_ms,
-                detail=f"entries={len(event.snapshot.entries)} overlay_visible={ov.has_class('--visible') if 'ov' in locals() else False}",
+                detail=f"entries={len(event.snapshot.entries)} overlay_visible={ov_visible}",
             )
         if not self._workspace_hint_shown and tracker.entries():
             self._workspace_hint_shown = True
@@ -1788,9 +1798,8 @@ class HermesApp(App):
         handles hooks that must reference app-level methods directly.
         """
         h = self.hooks
-        # Delegate to each service that has its own wire_hooks() implementation.
-        for _svc in (self._svc_lifecycle, self._svc_io, self._svc_tools,
-                     self._svc_sessions, self.feedback):
+        # M-AL-4: drive from registry instead of hardcoded tuple — new services are covered automatically.
+        for _svc in self._service_registry.values():
             if hasattr(_svc, "wire_hooks"):
                 _svc.wire_hooks(h)
         # ── on_streaming_start / on_streaming_end (app-level; no service home) ──
@@ -2221,7 +2230,7 @@ class HermesApp(App):
                 cfg.setdefault("display", {})["auto_mini_mode"] = True
         except Exception:  # il-ex-1-exempt: safe to skip Exception reading cli._cfg; AttributeError on None cli, auto_mini_mode flag not persisted but flash still fires
             pass
-        self._flash_hint("Auto-mini ON  (/density full to disable)", 2.0)
+        self._flash_hint("Auto-mini ON  (this session only — /density full to disable)", 2.0)
 
     def _disable_auto_mini(self) -> None:
         """E2: Disable auto-mini mode (called by /density full or /density compact)."""

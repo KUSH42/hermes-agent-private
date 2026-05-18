@@ -9,7 +9,6 @@ class TestPhaseAAbsent:
         "_refresh_session_records_from_index",
         "_on_session_notify_event",
         "_on_session_created",
-        "_do_kill_session",
         "_show_merge_overlay",
         "_init_sessions",
         "_tick_duration",

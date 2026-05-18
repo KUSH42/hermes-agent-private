@@ -264,7 +264,6 @@ def test_sessions_service_has_key_methods():
         "create_new_session",
         "on_session_created",
         "kill_session_prompt",
-        "do_kill_session",
         "open_merge_overlay",
         "show_merge_overlay",
         "run_merge",

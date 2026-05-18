@@ -113,18 +113,22 @@ class OutputJSONLWriter:
     def load_lines(self) -> list[dict]:
         if not self._path.exists():
             return []
+        import itertools as _it
         lines = []
         try:
-            for line in self._path.read_text().splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    lines.append(json.loads(line))
-                except json.JSONDecodeError:  # il-ex-1-exempt: swallow
-                    pass
+            with self._path.open() as f:
+                raw_lines = list(_it.islice(f, self._MAX_ROWS))  # M-AL-10: streaming read capped at _MAX_ROWS; avoids loading entire file
         except OSError:
             logger.debug("HeadlessSession: failed to read output.jsonl", exc_info=True)
+            return []
+        for line in raw_lines:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                lines.append(json.loads(line))
+            except json.JSONDecodeError:  # il-ex-1-exempt: swallow
+                pass
         return lines
 
 
@@ -180,7 +184,7 @@ class HeadlessSession:
                 cwd=str(self._session_dir),
             )
             return result.stdout.strip()
-        except Exception:
+        except (subprocess.SubprocessError, OSError):  # L-AL-8: narrowed from Exception; only SubprocessError/OSError expected from subprocess.run
             logger.debug("HeadlessSession._get_branch: subprocess failed", exc_info=True)
             return ""
 
