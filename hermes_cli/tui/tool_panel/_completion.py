@@ -17,6 +17,29 @@ if TYPE_CHECKING:
 # Per-category discovery set: fires once per distinct category per session.
 _DISCOVERY_SHOWN_CATEGORIES: "set[object]" = set()
 
+# M-ARG-1: arg keys whose values the body renderer already restates.
+# The header arg-preview line is suppressed for these keys to avoid duplicate
+# signal directly under the tool name.
+_BODY_RESTATES_ARG: dict[str, frozenset] = {
+    "browser_scroll":   frozenset({"direction"}),
+    "browser_click":    frozenset({"ref"}),
+    "browser_type":     frozenset({"ref", "text"}),
+    "browser_press":    frozenset({"key"}),
+    "browser_navigate": frozenset({"url"}),
+    "browser_snapshot": frozenset({"full"}),
+    "skill":            frozenset({"skill", "name"}),
+}
+
+
+def _arg_summary_skip_keys(tool_name: str) -> frozenset:
+    from hermes_cli.tui.tool_category import strip_mcp_prefix
+    return _BODY_RESTATES_ARG.get(strip_mcp_prefix(tool_name or "").lower(), frozenset())
+
+
+def _fmt_arg_preview(s: object) -> str:
+    text = str(s).replace("\n", " ").strip()
+    return text[:120] + ("…" if len(text) > 120 else "")
+
 
 class _ToolPanelCompletionMixin:
     """Completion path: set_result_summary, auto-collapse, renderer swap."""
@@ -181,15 +204,22 @@ class _ToolPanelCompletionMixin:
             header.refresh()
 
     def _format_arg_summary(self) -> str:
-        args = self._tool_args or {}  # type: ignore[attr-defined]
+        args = dict(self._tool_args or {})  # type: ignore[attr-defined]
+        skip = _arg_summary_skip_keys(getattr(self, "_tool_name", None) or "")  # type: ignore[attr-defined]
+        for k in skip:
+            args.pop(k, None)
         if not args:
             return ""
         for key in ("command", "cmd", "shell_command", "path", "pattern", "query", "url"):
             val = args.get(key)
             if val is not None:
-                return str(val)
+                return _fmt_arg_preview(val)
         first = next(iter(args.values()), None)
-        return str(first) if first is not None else ""
+        if first is True:
+            return "yes"
+        if first is False:
+            return "no"
+        return _fmt_arg_preview(first) if first is not None else ""
 
     # ------------------------------------------------------------------
     # Content classifier / renderer swap
@@ -363,14 +393,6 @@ class _ToolPanelCompletionMixin:
             _lookup = getattr(self, "_lookup_view_state", lambda: None)
             view = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
             override = view.user_kind_override if view is not None else None
-
-            # KO-3-A: only honor TEXT/EMPTY/SHELL early-returns when no override.
-            if override is None:
-                if result.kind in (ResultKind.TEXT, ResultKind.EMPTY):
-                    return
-                if self._category == ToolCategory.SHELL:  # type: ignore[attr-defined]
-                    return
-
             phase = view.state if view is not None else ToolCallState.COMPLETING
             density = view.density if view is not None else DensityTier.DEFAULT
 
@@ -388,6 +410,18 @@ class _ToolPanelCompletionMixin:
                 phase=phase, density=density,
                 user_kind_override=override,
             )
+
+            # H-RND-1: tool-name-keyed renderers (_kind_axis_keyed=False) must fire
+            # regardless of classifier verdict — they are registered for exact tool names
+            # (skill, browser_navigate, browser_snapshot) and pre-date the kind axis.
+            # KO-3-A: only honor TEXT/EMPTY/SHELL early-returns when no override AND not name-keyed.
+            is_tool_name_keyed = not getattr(renderer_cls, "_kind_axis_keyed", True)
+            if not is_tool_name_keyed and override is None:
+                if result.kind in (ResultKind.TEXT, ResultKind.EMPTY):
+                    return
+                if self._category == ToolCategory.SHELL:  # type: ignore[attr-defined]
+                    return
+
             # TBC-2: if renderer_cls previously failed build_widget on this block,
             # skip it and use FallbackRenderer directly.
             if view is not None and renderer_cls in getattr(view, "failed_renderer_classes", frozenset()):

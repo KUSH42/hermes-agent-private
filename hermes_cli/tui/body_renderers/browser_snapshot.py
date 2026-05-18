@@ -112,6 +112,7 @@ class BrowserSnapshotRenderer(BodyRenderer):
     kind_icon: ClassVar[str] = "≣"
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar[str] = "priority"
+    _kind_axis_keyed: ClassVar[bool] = False  # tool_name-keyed; bypasses KIND comparison
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
