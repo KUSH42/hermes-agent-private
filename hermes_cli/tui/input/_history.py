@@ -333,10 +333,11 @@ class _HistoryMixin:
         # Use _resolve_assist instead of direct suggestion assignment to keep status_ghost_suggestion in sync
         try:
             self._resolve_assist(AssistKind.GHOST, suffix)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: widget not mounted during tests, intentional_fire_and_forget
+        except (AttributeError, RuntimeError):  # il-ex-1-exempt: pre-mount or NoActiveAppError teardown — fallback to direct suggestion assignment
+            _log.debug("_rev_apply_match: _resolve_assist unavailable; using direct suggestion fallback", exc_info=True)
             try:
                 self.suggestion = suffix  # type: ignore[attr-defined]
-            except Exception:  # il-ex-1-exempt: pre-mount fallback, intentional_fire_and_forget
+            except (AttributeError, RuntimeError):  # il-ex-1-exempt: pre-mount fallback — suggestion descriptor not yet bound, intentional_fire_and_forget
                 pass
 
         # RSG-5: compute ordinal (1-indexed, newest=1) and flash match count
@@ -519,6 +520,7 @@ class _HistoryMixin:
         key = _normalize_slash_key(f"/{command}")
         options = subcommands.get(key, [])
         if not options:
+            self._set_overlay_mode(slash_only=False)  # type: ignore[attr-defined]  # M-IC-4: reset commands-only flag
             _apply_assist(self, AssistKind.NONE)
             return
         if fragment:
@@ -535,6 +537,7 @@ class _HistoryMixin:
             for o in options
         ]
         if not candidates:
+            self._set_overlay_mode(slash_only=False)  # type: ignore[attr-defined]  # M-IC-4: reset commands-only flag
             _apply_assist(self, AssistKind.NONE)
             return
         # COMP-AUDIT-M3: subcommand overlay is NOT commands-only; Up should navigate

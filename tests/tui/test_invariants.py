@@ -7634,7 +7634,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/emoji_registry.py": 1,
     "hermes_cli/tui/headless_session.py": 1,
     "hermes_cli/tui/input/_autocomplete.py": 2,
-    "hermes_cli/tui/input/_history.py": 16,
+    "hermes_cli/tui/input/_history.py": 14,
     "hermes_cli/tui/input/_path_completion.py": 3,
     "hermes_cli/tui/input/widget.py": 9,
     "hermes_cli/tui/io_boundary.py": 10,

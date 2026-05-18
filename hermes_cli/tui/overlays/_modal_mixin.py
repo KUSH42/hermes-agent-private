@@ -148,23 +148,27 @@ class ModalOverlayMixin:
           3. None (caller decides)
         """
         caller = self._focus_caller
-        if caller is not None:
-            try:
-                if caller.is_mounted:
-                    return caller
-            except Exception:  # il-ex-1-exempt: swallow
-                _log.debug(
-                    "_restore_focus_to: is_mounted check on caller %r failed; treating as unmounted",
-                    caller,
-                    exc_info=True,
-                )  # MOD-R5: diagnostic — race between unmount and focus restore
-        # Fallback: try HermesInput
         try:
-            from hermes_cli.tui.input.widget import HermesInput  # local import to avoid circular
-            return self.app.query_one(HermesInput)  # type: ignore[attr-defined]
-        except Exception:  # il-ex-1-exempt: swallow
-            # NoMatches or ImportError — expected if HermesInput not in DOM
-            return None
+            if caller is not None:
+                try:
+                    if caller.is_mounted:
+                        return caller
+                except Exception:  # il-ex-1-exempt: swallow
+                    _log.debug(
+                        "_restore_focus_to: is_mounted check on caller %r failed; treating as unmounted",
+                        caller,
+                        exc_info=True,
+                    )  # MOD-R5: diagnostic — race between unmount and focus restore
+            # Fallback: try HermesInput
+            try:
+                from hermes_cli.tui.input.widget import HermesInput  # local import to avoid circular
+                return self.app.query_one(HermesInput)  # type: ignore[attr-defined]
+            except Exception:  # il-ex-1-exempt: swallow
+                # NoMatches or ImportError — expected if HermesInput not in DOM
+                return None
+        finally:
+            # M-IC-3: clear _focus_caller unconditionally so the calling widget can be GC'd
+            self._focus_caller = None
 
     # ------------------------------------------------------------------
     # Actions
