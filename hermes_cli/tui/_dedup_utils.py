@@ -1,0 +1,40 @@
+"""Shared dedup utilities for streaming pipeline (concept streaming-concept.md I-2).
+
+M-SR-6: Single source of truth for _ring_norm so prose.py and response_flow.py
+both normalise with the same function without coupling via circular imports.
+"""
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+
+# ---------------------------------------------------------------------------
+# Emoji patterns — copied verbatim from response_flow.py to avoid import.
+# If the pattern ever changes, update BOTH files.
+# ---------------------------------------------------------------------------
+_EMOJI_RE = re.compile(r":([a-zA-Z_][a-zA-Z0-9_-]*):")
+
+_EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"  # il-glyph-exempt: pre-DSR literal
+_EMOJI_MOD = r"[‍️]"
+_TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
+
+
+@lru_cache(maxsize=128)
+def _normalise_trailing_emoji(s: str) -> str:
+    return _TRAILING_EMOJI_RE.sub("", s).rstrip()
+
+
+def _strip_trailing_emoji_shortcodes(s: str) -> str:
+    """Strip all :emoji_name: shortcodes and trailing whitespace from s."""
+    return _EMOJI_RE.sub("", s).rstrip()
+
+
+def _ring_norm(plain: str) -> str:
+    """Concept I-2: unified normalisation for every _dup_body_ring read/write.
+
+    Combines trailing-emoji normalisation with shortcode stripping so
+    ``foo`` / ``foo 🐸`` / ``foo :tada:`` collapse to the same key. Every ring
+    lookup or append must use this; mismatched norms across sites would
+    silently mis-hit the ring (concept FM-3 leak class).
+    """
+    return _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))

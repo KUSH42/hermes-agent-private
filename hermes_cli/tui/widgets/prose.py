@@ -24,6 +24,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from .renderers import CopyableRichLog, _WriteOp, _apply_span_style
+from hermes_cli.tui._dedup_utils import _ring_norm  # M-SR-6: single-source dedup normalisation
 from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 from hermes_cli.tui.widgets._grapheme import suffix_grapheme_count as _suffix_grapheme_count
 
@@ -113,11 +114,13 @@ class InlineProseLog(CopyableRichLog):
             return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
         # MSG-DEDUP-H1 Sub-fix B: plain-text dedup guard (producer re-emit).
-        if plain and plain in self._inline_emit_seen and not self._replaying:
+        # M-SR-6: key on _ring_norm so ":tada:" and ":tada: 🎉" hash identically.
+        _plain_norm = _ring_norm(plain) if plain else plain
+        if _plain_norm and _plain_norm in self._inline_emit_seen and not self._replaying:
             _log.warning(
                 "write_inline: duplicate plain text emit at idx=%d, prior idx=%d — skipping append",
                 line_index,
-                self._inline_emit_seen[plain],
+                self._inline_emit_seen[_plain_norm],
             )
             return False  # STR5-3: signal dup to _commit_with_ring; counters must not advance
 
@@ -160,8 +163,10 @@ class InlineProseLog(CopyableRichLog):
             del self._source_ops[:drop]
 
         # Register in emit_seen — happens even during replay so replay re-populates the map.
+        # M-SR-6: key on _ring_norm so :tada: and :tada: 🎉 hash identically.
         if plain:
-            self._inline_emit_seen[plain] = line_index
+            _norm_key = _ring_norm(plain)
+            self._inline_emit_seen[_norm_key] = line_index
             if len(self._inline_emit_seen) > 256:
                 del self._inline_emit_seen[next(iter(self._inline_emit_seen))]
 
@@ -194,8 +199,10 @@ class InlineProseLog(CopyableRichLog):
         old_line = self._inline_lines.get(line_index)
         if old_line is not None:
             old_plain = self._line_to_plain(old_line)
-            if old_plain and self._inline_emit_seen.get(old_plain) == line_index:
-                del self._inline_emit_seen[old_plain]
+            if old_plain:
+                _old_norm_key = _ring_norm(old_plain)
+                if self._inline_emit_seen.get(_old_norm_key) == line_index:
+                    del self._inline_emit_seen[_old_norm_key]
 
         self._inline_lines[line_index] = line
         self._inline_paint[line_index] = self._build_paint_plan(line, text)
@@ -210,12 +217,36 @@ class InlineProseLog(CopyableRichLog):
                 inline_idx += 1
 
         # Register new plain text in emit_seen.
+        # M-SR-6: key on _ring_norm so :tada: and :tada: 🎉 hash identically.
         if plain:
-            self._inline_emit_seen[plain] = line_index
+            _new_norm_key = _ring_norm(plain)
+            self._inline_emit_seen[_new_norm_key] = line_index
             if len(self._inline_emit_seen) > 256:
                 del self._inline_emit_seen[next(iter(self._inline_emit_seen))]
 
         self.refresh()
+
+    def _rewrite_text_at(self, logical_index: int, new_text: "Any", new_plain: str) -> None:
+        """H-SR-2: In-place prose rewrite for a single log entry without clear+replay.
+
+        Replaces _source_ops[logical_index] and appends one write_with_source call so
+        the widget shows updated text without wiping inline ImageSpan lines around it.
+        This avoids the tail-window clear+replay path that destroys inline images.
+
+        Only updates the widget display; _log_texts/_log_plains are already mutated
+        by _apply_write_to_log before calling this.
+        """
+        # Replace the corresponding "wws" source op so reflow replay is consistent.
+        wws_idx = 0
+        for i, op in enumerate(self._source_ops):
+            if op.kind == "wws":
+                if wws_idx == logical_index:
+                    self._source_ops[i] = type(op)(kind="wws", content=(new_text, new_plain))
+                    break
+                wws_idx += 1
+        # Append the rewritten text as a new visual line (scrolled-up or mixed-inline
+        # window path — caller already determined that clear+replay is unsafe).
+        super().write_with_source(new_text, new_plain)
 
     # ------------------------------------------------------------------ #
     # Prefix-sum helpers

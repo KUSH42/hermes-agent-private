@@ -7845,6 +7845,7 @@ _EOPD_CHOKEPOINT_ALLOWLIST: frozenset[tuple[str, str]] = frozenset({
     ("hermes_cli/tui/widgets/prose.py", "write_inline"),          # InlineProseLog's own write
     ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),            # prose reflow
     ("hermes_cli/tui/widgets/prose.py", "_replay_inline_op"),     # replay delegate
+    ("hermes_cli/tui/widgets/prose.py", "_rewrite_text_at"),      # H-SR-2 single-entry in-place patch
 })
 
 
