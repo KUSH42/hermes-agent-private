@@ -444,10 +444,17 @@ ToolsScreen > #prefix-legend.--hidden {
         if any(e.get("dur_ms") is None for e in self._snapshot):
             self._refresh_timer = self.set_interval(2.0, self._auto_refresh)  # il-timer-exempt: stored in handle; stopped in on_unmount
 
-    def on_unmount(self) -> None:
+    async def on_unmount(self) -> None:
+        import asyncio
         for task in (self._rebuild_task, self._filter_task):
             if task and not task.done():
                 task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass  # expected
+                except Exception:  # il-ex-1-exempt: teardown — log and continue
+                    _log.exception("ToolsScreen.on_unmount: task await raised")
         if self._stale_timer is not None:
             self._stale_timer.stop()
             self._stale_timer = None  # PERF-2: null after stop, symmetric with _refresh_timer
@@ -458,7 +465,9 @@ ToolsScreen > #prefix-legend.--hidden {
         # on_unmount as a method, so guard with getattr.
         parent_fn = getattr(super(), "on_unmount", None)
         if callable(parent_fn):
-            parent_fn()
+            result = parent_fn()
+            if asyncio.iscoroutine(result):
+                await result
 
     def on_resize(self, event: "events.Resize") -> None:
         w = event.size.width
@@ -729,15 +738,16 @@ ToolsScreen > #prefix-legend.--hidden {
             return
         entry = self._filtered[self._cursor]
         panel_id = f"tool-{entry['tool_call_id']}"
+        app = self.app  # M-OV2-12: capture before dismiss; self.app is invalid post-pop
         self.dismiss_overlay()
 
         def _after_pop() -> None:
             try:
                 from textual.css.query import NoMatches
                 try:
-                    panel = self.app.query_one(f"#{panel_id}")
+                    panel = app.query_one(f"#{panel_id}")
                 except NoMatches:  # il-ex-1-exempt: swallow
-                    self.app._flash_hint("⚠  panel not found", 2.0)  # il-glyph-exempt: pre-DSR literal
+                    app._flash_hint("⚠  panel not found", 2.0)  # il-glyph-exempt: pre-DSR literal
                     return
                 # Expand enclosing ToolGroup if collapsed
                 try:
@@ -755,20 +765,20 @@ ToolsScreen > #prefix-legend.--hidden {
                 except Exception:  # il-ex-1-exempt: panel toggle failure — body expansion skipped, intentional_fire_and_forget
                     pass
                 panel.scroll_visible(animate=False)
-                if self.app.browse_mode:
+                if app.browse_mode:
                     try:
                         from hermes_cli.tui.tool_blocks import ToolHeader as _TH
-                        headers = list(self.app.query(_TH))
+                        headers = list(app.query(_TH))
                         for i, h in enumerate(headers):
                             if h.parent is panel or (hasattr(h, "parent") and getattr(h.parent, "parent", None) is panel):
-                                self.app.browse_index = i
+                                app.browse_index = i
                                 break
                     except Exception:  # il-ex-1-exempt: scroll or browse_mode unavailable — panel jump without scroll, intentional_fire_and_forget
                         pass
-            except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
-                pass
+            except Exception:  # il-ex-1-exempt: post-pop best-effort jump — overlay already closed
+                _log.warning("ToolsScreen.action_jump_to_panel: post-pop jump failed", exc_info=True)
 
-        self.app.call_later(_after_pop)
+        app.call_later(_after_pop)
 
     def action_export_json(self) -> None:
         try:

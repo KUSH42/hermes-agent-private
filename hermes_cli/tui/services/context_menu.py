@@ -435,6 +435,9 @@ class ContextMenuService(AppService):
             SessionOverlay, ConfigOverlay, _TPHO, _CM,
         ):
             for widget in app.query(cls):
+                # M-OV2-6: each widget is visited once per class; the elif branch below
+                # catches stale entries (registered but never visible); it does NOT run
+                # for widgets we just dismissed in the if-branch.
                 if widget.has_class("--visible"):
                     try:
                         widget.dismiss_overlay()

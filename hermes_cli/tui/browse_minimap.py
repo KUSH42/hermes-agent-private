@@ -75,12 +75,14 @@ class BrowseMinimap(Widget):
                 _log.debug("BrowseMinimap.on_mount: could not watch output scroll_y", exc_info=True)
 
     def on_unmount(self) -> None:
-        super().on_unmount()
-        # il-ex-1-exempt: expected during teardown; skin consumer may already be removed
+        # L-OV2-5: super-chain-safe getattr; Widget has no on_unmount method
+        parent_fn = getattr(super(), "on_unmount", None)
+        if callable(parent_fn):
+            parent_fn()
         try:
             from hermes_cli.tui.services.theme import unregister_skin_consumer
             unregister_skin_consumer(self._on_skin_changed)
-        except Exception:
+        except Exception:  # il-ex-1-exempt: expected during teardown; skin consumer may already be removed
             _log.debug("BrowseMinimap.on_unmount: skin unregister failed", exc_info=True)
         # Textual auto-cleans watch() subscriptions on unmount; no explicit cancel needed.
 
@@ -119,7 +121,8 @@ class BrowseMinimap(Widget):
         anchors = svc_browse.browse_anchors if svc_browse is not None else []
         cursor = svc_browse.browse_cursor if svc_browse is not None else 0
 
-        viewport_rect_enabled = bool(getattr(self, "_viewport_rect_enabled", False))
+        # M-OV2-8: re-read every render so /config toggle takes effect without remount
+        viewport_rect_enabled = bool(getattr(self.app, "_browse_minimap_viewport_rect", False))
 
         if not anchors and not viewport_rect_enabled:
             return Strip([Segment(" ")])

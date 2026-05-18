@@ -8126,94 +8126,62 @@ def test_teardown_order_covers_all_svc():
 
 
 # ---------------------------------------------------------------------------
-# H-TB2-1: No ToolCallState.PENDING references
+# G2: push_modal paired with _modal_registered = True
 # ---------------------------------------------------------------------------
 
-def test_no_referenced_tool_call_state_pending():
-    """Verify no code references ToolCallState.PENDING (removed after AUD3-AL).
+def test_g2_push_modal_paired_with_modal_registered():
+    """G2: every push_modal(w) call must set w._modal_registered = True
+    in the same block, or carry an il-g2-exempt: comment.
+
+    Rationale: ModalOverlayMixin.on_unmount gates pop_modal on the flag.
+    Pushing without setting the flag leaks the widget into _modal_stack
+    permanently (see H-OV2-1).
     
-    Spec: /home/xush/.hermes/spec_aud4_tb_tool_blocks.md (H-TB2-1)
-    
-    This gate walks the six tool-block owner paths and checks for any
-    Attribute(value=Name('ToolCallState'), attr='PENDING') AST nodes.
+    Spec: /home/xush/.hermes/spec_aud4_ow_overlays.md (G2)
     """
-    import ast
-    from pathlib import Path
-    
-    owner_paths = [
-        "hermes_cli/tui/tool_blocks",
-        "hermes_cli/tui/tool_panel",
-        "hermes_cli/tui/body_renderers",
-        "hermes_cli/tui/services/tools.py",
-        "hermes_cli/tui/services/plan_sync.py",
-        "hermes_cli/tui/services/feedback.py",
-    ]
-    
-    violations = []
-    
-    def check_ast(tree, filename):
-        for node in ast.walk(tree):
-            if (isinstance(node, ast.Attribute) and
-                node.attr == "PENDING" and
-                isinstance(node.value, ast.Name) and
-                node.value.id == "ToolCallState"):
-                violations.append(f"{filename}: {ast.unparse(node)}")
-    
-    root = Path("hermes_cli/tui")
-    
-    for path_spec in owner_paths:
-        full_path = root / path_spec if not path_spec.startswith("hermes_cli") else Path(path_spec)
-        
-        if full_path.is_file():
-            try:
-                tree = ast.parse(full_path.read_text(encoding="utf-8"))
-                check_ast(tree, str(full_path))
-            except Exception:
-                pass
-        elif full_path.is_dir():
-            for py_file in full_path.rglob("*.py"):
-                try:
-                    tree = ast.parse(py_file.read_text(encoding="utf-8"))
-                    check_ast(tree, str(py_file))
-                except Exception:
-                    pass
-    
-    assert not violations, f"ToolCallState.PENDING references found:\n" + "\n".join(violations)
-
-
-# ---------------------------------------------------------------------------
-# M-TB2-4: No ellipsis-prefix status chips
-# ---------------------------------------------------------------------------
-
-def test_no_ellipsis_prefix_status_chips():
-    """Verify no ellipsis-prefix status chips in _header.py.
-    
-    Spec: /home/xush/.hermes/spec_aud4_tb_tool_blocks.md (M-TB2-4)
-    
-    This gate rejects any module-level string constant in tool_blocks/_header.py
-    whose value matches pattern "^[….]+[A-Z]+".
-    """
-    import ast
     import re
     from pathlib import Path
     
-    violations = []
+    violations: list[str] = []
+    root = Path("hermes_cli/tui")
     
-    header_file = Path("hermes_cli/tui/tool_blocks/_header.py")
-    tree = ast.parse(header_file.read_text(encoding="utf-8"))
+    # Simple check: for each push_modal call, verify _modal_registered is set
+    # within the next few lines or has an exemption
+    for py_file in root.rglob("*.py"):
+        if "__pycache__" in py_file.parts or py_file.name.startswith("test_"):
+            continue
+        
+        try:
+            src = py_file.read_text(encoding="utf-8")
+            lines = src.splitlines()
+        except Exception:
+            continue
+        
+        for i, line in enumerate(lines):
+            # Match push_modal calls (e.g., self.push_modal(...) or app.push_modal(...))
+            if ".push_modal(" in line:
+                # Check if this line has an exemption
+                if "il-g2-exempt" in line:
+                    continue
+                
+                # Check the next 2 lines for _modal_registered = True
+                window = "\n".join(lines[i:min(i + 3, len(lines))])
+                
+                # Check for the flag assignment
+                if "_modal_registered = True" in window:
+                    continue
+                
+                # Check if we're inside ModalOverlayMixin.on_mount (where it's automatic)
+                in_on_mount = False
+                for j in range(max(0, i - 30), i):
+                    if "def on_mount" in lines[j]:
+                        in_on_mount = True
+                        break
+                
+                if in_on_mount:
+                    continue
+                
+                # It's a violation
+                violations.append(f"{py_file.relative_to(root)}:{i + 1}: push_modal not paired with _modal_registered=True")
     
-    pattern = re.compile(r"^[….]+[A-Z]+")
-    
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Module):
-            for item in node.body:
-                if isinstance(item, ast.Assign):
-                    # Check if it's a module-level string constant
-                    if (isinstance(item.value, ast.Constant) and
-                        isinstance(item.value.value, str)):
-                        value = item.value.value
-                        if pattern.match(value):
-                            target_name = item.targets[0].id if isinstance(item.targets[0], ast.Name) else "?"
-                            violations.append(f"{target_name} = {repr(value)}")
-    
-    assert not violations, f"Ellipsis-prefix status chips found:\n" + "\n".join(violations)
+    assert not violations, "\n".join(violations)

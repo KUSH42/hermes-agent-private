@@ -431,6 +431,8 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         except Exception:
             _log.debug("KeymapOverlay.on_resize: app size unavailable", exc_info=True)
             return
+        if w == self._last_resize_w:
+            return  # M-OV2-11: skip redundant work when width is unchanged
         if crosses_threshold(self._last_resize_w, w, 80):
             self._update_content()
         self._last_resize_w = w

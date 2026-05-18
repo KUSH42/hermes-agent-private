@@ -1196,6 +1196,7 @@ class HermesApp(App):
             backdrop = MinSizeBackdrop(w, h)
             self.screen.mount(backdrop)   # M-OV-1: mount first so widget is in DOM before modal stack push
             self.push_modal(backdrop)
+            backdrop._modal_registered = True  # H-OV2-1: pair push_modal with the flag so on_unmount pops
         elif too_small and existing:
             existing.first(MinSizeBackdrop).update_size(w, h)
         elif not too_small and existing:

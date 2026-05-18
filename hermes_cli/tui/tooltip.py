@@ -17,6 +17,8 @@ if TYPE_CHECKING:
 class Tooltip(Widget):
     """Ephemeral hover tooltip, mounted on the screen tooltip layer."""
 
+    can_focus = False  # L-OV2-10: ephemeral hover element, never receives focus
+
     DEFAULT_CSS = """
     Tooltip {
         layer: tooltip;
@@ -35,6 +37,7 @@ class Tooltip(Widget):
         self._text = text
 
     def render(self) -> str:
+        """Return plain text. Markup is NOT parsed — callers must pre-render."""
         return self._text
 
 
@@ -59,6 +62,7 @@ class TooltipMixin:
         self._tooltip_timer: Any = None
         self._tooltip_widget: "Tooltip | None" = None
         self._tooltip_inflight: bool = False
+        self._tooltip_dismiss_pending: bool = False  # H-OV2-3: leave during mid-mount
 
     def _ensure_tooltip_state(self) -> None:
         """Idempotent runtime-state init; defence-in-depth for subclasses that
@@ -69,6 +73,8 @@ class TooltipMixin:
             self._tooltip_widget: "Tooltip | None" = None
         if "_tooltip_inflight" not in self.__dict__:
             self._tooltip_inflight: bool = False
+        if "_tooltip_dismiss_pending" not in self.__dict__:
+            self._tooltip_dismiss_pending: bool = False  # H-OV2-3
 
     def on_mouse_enter(self, _event: Any) -> None:
         self._ensure_tooltip_state()
@@ -92,6 +98,10 @@ class TooltipMixin:
             except Exception:
                 _log.debug("tooltip timer already stopped (leave)", exc_info=True)
             self._tooltip_timer = None
+        if self._tooltip_inflight:
+            # H-OV2-3: mount is mid-flight; defer dismiss to the finally block
+            self._tooltip_dismiss_pending = True
+            return
         self._dismiss_tooltip()
 
     def _show_tooltip(self) -> None:
@@ -131,6 +141,10 @@ class TooltipMixin:
             _log.debug("TooltipMixin._show_tooltip: tooltip mount failed", exc_info=True)
         finally:
             self._tooltip_inflight = False
+            if self._tooltip_dismiss_pending:
+                # H-OV2-3: leave fired during mount; resolve queued dismiss now
+                self._tooltip_dismiss_pending = False
+                self._dismiss_tooltip()
 
     def _dismiss_tooltip(self) -> None:
         if self._tooltip_widget is not None:

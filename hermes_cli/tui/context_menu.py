@@ -253,6 +253,7 @@ class ContextMenu(ModalOverlayMixin, Widget):
                 pass
         try:
             self.app.push_modal(self)
+            self._modal_registered = True  # G2: pair push_modal with the flag
         except AttributeError:  # il-ex-1-exempt: swallow
             pass  # app has no push_modal — graceful degrade
         self.add_class("--modal")  # il-m1: owned by ContextMenu.show() (permanent widget)

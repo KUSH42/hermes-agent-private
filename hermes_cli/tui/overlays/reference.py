@@ -125,7 +125,7 @@ class ReferenceModal(ModalOverlayMixin, Widget):
                 pass  # app has no pop_modal — graceful degrade
         if target is not None:
             try:
-                if getattr(target, "is_attached", target.is_mounted):
+                if target.is_mounted:
                     target.focus()
             except Exception:  # il-ex-1-exempt: detached widget; best-effort focus restore
                 _log.debug("dismiss_overlay: focus restore failed for %r", target, exc_info=True)
@@ -683,12 +683,12 @@ class WorkspaceOverlay(ReferenceModal):
         super().show_overlay()  # capture caller, push_modal, add --modal, add --visible
 
     def action_dismiss(self) -> None:
+        # M-OV2-2: prior `_workspace_auto_suppressed` flag had zero readers; removed.
+        # WatchersService gates polling on overlay visibility CSS state.
         try:
-            app = self.app
-            app._workspace_auto_suppressed = True
-            app._sync_workspace_polling_state()
+            self.app._sync_workspace_polling_state()
         except Exception:
-            _log.debug("action_dismiss: app sync failed", exc_info=True)
+            _log.debug("action_dismiss: _sync_workspace_polling_state failed", exc_info=True)
         self.dismiss_overlay()
 
     def refresh_data(self, tracker: object, snapshot: object | None) -> None:

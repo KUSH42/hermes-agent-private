@@ -222,6 +222,7 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
         self.add_class("--visible")
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # G2: pair push_modal with the flag
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             pass
         self.focus()
@@ -730,6 +731,7 @@ class AnimGalleryOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         self._update_preview()
         try:
             self.app.push_modal(self)  # il-m1: register in arbiter stack
+            self._modal_registered = True  # G2: pair push_modal with the flag
         except AttributeError:  # il-ex-1-exempt: push_modal absent in tests or pre-patch HermesApp — graceful degrade
             pass
         self.focus()

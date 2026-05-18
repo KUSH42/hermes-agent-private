@@ -43,9 +43,11 @@ class BrowseService(AppService):
         return self._browse_cursor
 
     def reset_for_session_resume(self) -> None:
-        """D3: clear anchor list and cursor so stale indices do not point to removed widgets."""
+        """D3 / H-OV2-2: clear anchor list, cursor, and minimap flag so the next
+        browse-mode entry remounts a fresh BrowseMinimap inside the rebuilt OutputPanel."""
         self._browse_anchors = []
         self._browse_cursor = 0
+        self.app._browse_minimap = False  # H-OV2-2: paired with panel.remove_children() in handle_session_resume
 
     # --- browse_mode watcher target ---
 

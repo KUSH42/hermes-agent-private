@@ -221,10 +221,15 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
 
     def show_overlay(self, tab: str = "model") -> None:
         """Open ConfigOverlay focused on the given tab."""
-        if self.has_class("--visible"):
-            return  # already open — don't double-push the modal stack
         if tab not in _TAB_KEYS:
             tab = "model"
+        if self.has_class("--visible"):
+            # M-OV2-9: already open — honour the tab argument and refocus
+            if tab != self.active_tab:
+                self.active_tab = tab
+                self._refresh_active_tab()
+            self.call_after_refresh(self._focus_active_tab)
+            return
         self.active_tab = tab
         self._capture_focus_caller()
         try:
@@ -419,10 +424,14 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         provider: str,
         current_model: str,
         configured_models: list[str] | None = None,
+        override_models: list[str] | None = None,
     ) -> None:
         if not self.is_mounted:
             return
-        models = list(configured_models or [])
+        if override_models is not None:
+            models = list(override_models)
+        else:
+            models = list(configured_models or [])
         if not models:
             cached = self._model_cache.get(provider)
             if cached is not None:
@@ -511,7 +520,17 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             ids = list(provider_model_ids(provider, force_refresh=False))
         except Exception:
             _log.warning("_fetch_provider_models(%r) failed", provider, exc_info=True)
-            return  # Don't cache failure; next highlight will retry via targeted fetch
+            # L-OV2-9: replace the spinner with an error placeholder so the user knows fetch died
+            if self._browsed_provider == provider:
+                safe_call_from_thread(
+                    self.app,
+                    self._populate_model_list,
+                    provider,
+                    current_model,
+                    None,
+                    ["(error — see log)"],
+                )
+            return
         safe_call_from_thread(self.app, self._install_model_cache_entry, provider, ids)
         # Repopulate only if provider is still the one being browsed
         if self._browsed_provider == provider:

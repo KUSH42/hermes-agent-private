@@ -53,9 +53,8 @@ class ModalOverlayMixin:
     # NOTE: BINDINGS on a mixin are invisible to Textual's key dispatcher.
     # Each concrete overlay (SessionOverlay, ConfigOverlay, etc.) must declare
     # its own Binding("escape", ...) in its BINDINGS class attribute.
-    BINDINGS = [
-        Binding("escape", "dismiss_modal", "close", priority=True, show=False),
-    ]  # dead — kept as documentation of intent only
+    # (Previously had a dead BINDINGS attribute here; deleted L-OV2-1 to avoid
+    # silent activation if the mixin ever becomes a DOMNode subclass.)
 
     # Permanent widgets (never removed from DOM) set this to False so that
     # Textual's MRO-walking dispatch doesn't push them on every app startup.

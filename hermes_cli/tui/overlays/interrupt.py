@@ -123,6 +123,7 @@ class InterruptPayload:
     deadline: float = 0.0
     # C-1: snapshot of remaining seconds when preempted; -1 = fresh (not preempted)
     _remaining_on_preempt: int = field(default=-1, init=False, repr=False)
+    _focus_caller_on_first_show: "Widget | None" = field(default=None, init=False, repr=False)
 
     @property
     def remaining(self) -> int:
@@ -269,23 +270,27 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             # G-1: signal content change and eat inflight Enter
             payload.selected = 0
             self._enter_blocked_until = _time.monotonic() + 0.25
-            self._flash_replace_border()
             # WID2-5: re-push synchronously so stack is never empty between teardown and activate
             try:
                 self.app.push_modal(self)  # type: ignore[attr-defined]
                 self._modal_registered = True  # H-OV-1A: flag tracks pre-push so _activate doesn't double-push
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                 _log.debug("InterruptOverlay.present: pre-push for replace failed", exc_info=True)
-            try:
-                self.call_after_refresh(self._activate, payload)
-            except Exception:  # il-ex-1-exempt: Exception from call_after_refresh fallback to synchronous _activate(payload); overlay activation still completes
+            def _activate_then_flash() -> None:
                 self._activate(payload)
+                self._flash_replace_border()  # M-OV2-10: flash AFTER re-show so the border class is visible
+            try:
+                self.call_after_refresh(_activate_then_flash)
+            except Exception:
+                _activate_then_flash()
             return
         if replace or preempt:
             prior = self._current_payload
             # C-1: snapshot remaining so resume can rebase instead of using stale epoch
             prior._remaining_on_preempt = max(0, prior.remaining)
             prior.deadline = 0  # force re-deadline on activate
+            # M-OV2-1: preserve original focus caller across preempt re-queue
+            prior._focus_caller_on_first_show = getattr(prior, "_focus_caller_on_first_show", None) or self._focus_caller
             self._teardown_current(resolve=False, value=None)
             self._queue.insert(0, prior)
             # WID2-5: re-push synchronously so stack is never empty between teardown and activate
@@ -308,6 +313,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 except Exception:  # il-ex-1-exempt: on_resolve is caller-provided; log and continue
                     _log.exception("InterruptOverlay: on_resolve raised for dropped payload")
             _log.warning("InterruptOverlay queue cap hit; dropped %s", dropped.kind)
+            # L-OV2-4: surface the drop to the user
+            try:
+                self.app._flash_hint(f"⚠ interrupt queue full; dropped {dropped.kind}", 3.0)
+            except Exception:  # il-ex-1-exempt: best-effort; flash unavailable during teardown is OK
+                _log.debug("InterruptOverlay: _flash_hint unavailable", exc_info=True)
         self._queue.append(payload)
 
     def dismiss_current(self, value: str | None = "") -> None:
@@ -357,10 +367,17 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                     self._modal_registered = False
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
                     _log.debug("InterruptOverlay.dismiss_overlay: pop_modal failed", exc_info=True)
+                # M-OV2-5: no payload but slot was registered — still owe a focus restore
+                target = self._restore_focus_to()
+                if target is not None:
+                    try:
+                        if target.is_mounted:
+                            target.focus()
+                    except Exception:  # il-ex-1-exempt: best-effort focus restore on edge dismiss path
+                        _log.debug("InterruptOverlay.dismiss_overlay: focus restore failed", exc_info=True)
             else:
                 _log.debug(
-                    "InterruptOverlay.dismiss_overlay: no payload and not registered — "
-                    "unexpected route"
+                    "InterruptOverlay.dismiss_overlay: no payload and not registered — unexpected route"
                 )
 
     def hide_if_kind(self, kind: "InterruptKind") -> None:
@@ -405,6 +422,15 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # reflects the pre-overlay state. add_class/display=True can trigger
         # Textual's focus-arbitration pass, making the overlay the focused widget.
         self._capture_focus_caller()
+        
+        # M-OV2-1: restore the original focus caller if this payload is being resumed after preempt
+        preserved = getattr(payload, "_focus_caller_on_first_show", None)
+        if preserved is not None:
+            try:
+                if preserved.is_mounted:
+                    self._focus_caller = preserved
+            except Exception:  # il-ex-1-exempt: caller widget may be detached — fall back to fresh capture
+                _log.debug("InterruptOverlay._activate: preserved focus caller stale", exc_info=True)
 
         # Visibility + border urgency.
         self.add_class("--visible")

@@ -107,6 +107,11 @@ class PreviewPanel(RichLog):
 
     def watch_candidate(self, candidate: PathCandidate | None) -> None:
         if candidate is None:
+            # M-OV2-4: cancel the in-flight worker so it stops reading from disk
+            try:
+                self.workers.cancel_group(self, "preview")
+            except Exception:  # il-ex-1-exempt: cancel_group is best-effort — no preview workers running is OK
+                _log.debug("PreviewPanel.watch_candidate: cancel_group failed", exc_info=True)
             self._clear_cached_state()
             self.clear()
             return
