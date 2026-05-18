@@ -5815,10 +5815,16 @@ class TestIlGlyph1NoLiteralGlyphs:
                             continue  # dev-facing docstring, not a UI literal
                         for cp in self.FORBIDDEN_CODEPOINTS:
                             if cp in node.value:
-                                # check for exempt marker
+                                # check for exempt marker on the constant's start line
+                                # or up to 2 preceding lines (for multiline strings and
+                                # implicit string concatenation where the comment must
+                                # precede the opening """)
                                 src = open(fpath, encoding="utf-8").readlines()
                                 line = src[node.lineno - 1] if node.lineno <= len(src) else ""
-                                if "il-glyph-exempt" not in line:
+                                prev1 = src[node.lineno - 2] if node.lineno >= 2 else ""
+                                prev2 = src[node.lineno - 3] if node.lineno >= 3 else ""
+                                context = line + prev1 + prev2
+                                if "il-glyph-exempt" not in context:
                                     violations.append((rel, node.lineno, cp))
         return violations
 
@@ -7899,3 +7905,87 @@ def test_eopd_single_chokepoint() -> None:
         "EOPD-4: direct write_inline/write_with_source outside "
         "commit_paragraph:\n" + "\n".join(violations)
     )
+
+
+# ---------------------------------------------------------------------------
+# M-HY-5 gate: il-*-exempt tokens must not appear inside non-docstring string literals
+# ---------------------------------------------------------------------------
+
+class TestILExemptInsideStringLiteral:
+    """Gate: il-*-exempt tokens must not appear inside non-docstring string literals.
+
+    Docstrings (first Expr-Constant child of Module/ClassDef/FunctionDef) are
+    excluded — those are a separate (benign) anti-pattern tracked separately.
+    The gate targets assignment values like
+        _HEADER_CHIPS = \"\"\"\\  # il-glyph-exempt:
+    where the comment text becomes user-visible UI content (H-HY-1 root cause).
+    """
+
+    def test_no_il_exempt_inside_string_literal(self) -> None:
+        def _collect_docstring_ids(tree: ast.AST) -> set[int]:
+            docstring_ids: set[int] = set()
+            for node in ast.walk(tree):
+                body = None
+                if isinstance(node, (ast.Module, ast.ClassDef)):
+                    body = node.body
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    body = node.body
+                if (
+                    body
+                    and isinstance(body[0], ast.Expr)
+                    and isinstance(body[0].value, ast.Constant)
+                ):
+                    docstring_ids.add(id(body[0].value))
+            return docstring_ids
+
+        violations: list[str] = []
+        for path in _TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in path.parts:
+                continue
+            src = path.read_text(encoding="utf-8", errors="replace")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            docstring_ids = _collect_docstring_ids(tree)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    if id(node) in docstring_ids:
+                        continue  # skip docstrings
+                    if re.search(r"\bil-\w+-exempt:", node.value):
+                        violations.append(f"{path}:{node.lineno}")
+        assert not violations, (
+            "il-*-exempt token inside non-docstring string literal "
+            "(will appear in UI or cause DeprecationWarning):\n"
+            + "\n".join(violations)
+        )
+
+    def test_no_invalid_escape_in_multiline_strings(self) -> None:
+        """Gate: no invalid escape sequences in any hermes_cli/tui .py file.
+
+        Uses subprocess to get a fresh import context — catches DeprecationWarning
+        at parse time for Python 3.12 and SyntaxError on 3.14+.
+        """
+        import subprocess
+        import sys
+        violations: list[str] = []
+        for path in _TUI_ROOT.rglob("*.py"):
+            if "__pycache__" in path.parts:
+                continue
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-W", "error::DeprecationWarning",
+                    "-W", "error::SyntaxWarning",
+                    "-c",
+                    f"import ast; ast.parse(open({str(path)!r}).read())",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode != 0:
+                violations.append(f"{path}: {result.stderr.strip().splitlines()[-1]}")
+        assert not violations, (
+            "Invalid escape sequences found (DeprecationWarning in 3.12, SyntaxError in 3.14):\n"
+            + "\n".join(violations)
+        )

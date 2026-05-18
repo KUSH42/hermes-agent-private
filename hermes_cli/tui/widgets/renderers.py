@@ -86,7 +86,8 @@ class CopyableRichLog(RichLog, can_focus=False):
             super().__init__()
             self.url = url
             self.ctrl = ctrl
-    """RichLog that stores plain text for clipboard operations.  # il-glyph-exempt: pre-DSR literal
+    # il-glyph-exempt: pre-DSR literal
+    """RichLog that stores plain text for clipboard operations.
 
     ``can_focus=False`` prevents Textual's focus machinery from calling
     ``Screen.scroll_to_center`` → ``scroll_to_widget`` → ``OutputPanel.

@@ -233,6 +233,9 @@ markers = [
     "requires_npx: marks tests that invoke `npx @google/design.md`; auto-skip when npx is absent (DM-J)",
 ]
 addopts = "-m 'not integration' -n auto --timeout=10"
+filterwarnings = [
+    "error::DeprecationWarning:hermes_cli.*",
+]
 
 [tool.ty.environment]
 python-version = "3.13"
