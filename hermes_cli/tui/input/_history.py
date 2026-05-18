@@ -183,9 +183,20 @@ class _HistoryMixin:
             )
         except Exception:
             _log.warning(
-                "history write worker scheduling failed; history not persisted this cycle",
+                "history write worker scheduling failed; rolling back in-memory mutation",
                 exc_info=True,
             )
+            # H-IC-3: mirror the _write_fn OSError rollback — undo the append (and restore
+            # any dedup-removed entry) so ghost suggestions don't accumulate in-memory.
+            try:
+                self._history.pop()  # undo the append at line 136
+                if _removed_idx is not None:
+                    self._history.insert(_removed_idx, text)  # reinsert dedup-removed entry
+            except (IndexError, ValueError):
+                _log.warning(
+                    "history rollback failed; resetting in-memory history", exc_info=True
+                )
+                self._history = []
             # Do NOT fall back to synchronous write — DA-F criterion 3 forbids event-loop disk I/O.
 
     def _on_history_write_error(self, exc: Exception) -> None:
