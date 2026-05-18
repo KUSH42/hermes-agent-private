@@ -636,9 +636,11 @@ class HermesApp(App):
             BrowseService, SessionsService, ContextMenuService, CommandsService,
             WatchersService, KeyDispatchService, BashService, MotionService,
         )
+        from hermes_cli.tui.services.input_population import InputPopulationService
         from hermes_cli.tui.services.clipboard import TextualClipboardService
         # ILSERVICE-1: all service-owning names go through register_service
         self.register_service("_svc_theme",      ThemeService(self))
+        self.register_service("_svc_input_population", InputPopulationService(self))
         self.register_service("_svc_spinner",    SpinnerService(self))
         self.register_service("_svc_io",         IOService(self))
         self.register_service("_svc_tools",      ToolRenderingService(self))

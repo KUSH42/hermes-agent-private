@@ -784,7 +784,8 @@ class _EchoBullet(PulseMixin, Widget):
             self._bullet_peak = (
                 v.get("user-echo-bullet-color") or v.get("primary", "#5f87d7")  # il-hex-1-exempt: instance init default — resolved from CSS vars on mount
             )
-            self._bullet_dim = v.get("running-indicator-dim-color", "#6e6e6e")  # il-hex-1-exempt: instance init default — resolved from CSS vars on mount
+            self._bullet_dim = v.get("shimmer-dim",
+                          v.get("running-indicator-dim-color", "#6e6e6e"))  # il-hex-1-exempt: instance init default instance init default — resolved from CSS vars on mount
         except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
             # widget absent during cleanup; skip gracefully
             pass

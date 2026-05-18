@@ -208,6 +208,10 @@ def validate_skin_payload(
     if isinstance(_vars, dict) and "spinner-shimmer-dim" in _vars and "shimmer-dim" not in _vars:
         _vars["shimmer-dim"] = _vars["spinner-shimmer-dim"]
 
+    cv_raw = payload.get("component_vars", {})
+    if isinstance(cv_raw, dict) and "spinner-shimmer-dim" in cv_raw and "shimmer-dim" not in cv_raw:
+        cv_raw["shimmer-dim"] = cv_raw["spinner-shimmer-dim"]
+
     cv = payload.get("component_vars", {})
     if not isinstance(cv, dict):
         raise SkinValidationError(
@@ -242,15 +246,18 @@ def validate_skin_payload(
         raise SkinValidationError(
             f"{source}.vars: must be a mapping, got {type(vars_block).__name__}"
         )
-    # SKN5-15: hex-validate values that look like hex colors; skip $var-ref values
-    _HEX_SHAPE_RE = re.compile(r"^#?[0-9a-fA-F]{3,8}$")
-    _DOLLAR_REF_RE = re.compile(r"^\$")
+    # SKN5-15: hex-validate values; reject $var-ref values (M-SK2-2, L-SK2-3)
+    _HEX_SHAPE_RE = re.compile(r"^#[0-9a-fA-F]{3,8}$")
     for vk, vv in vars_block.items():
         if not isinstance(vv, str):
             continue
-        # $var-refs are resolved at runtime — skip validation
-        if _DOLLAR_REF_RE.match(vv):
-            continue
+        if vv.startswith("$"):
+            raise SkinValidationError(
+                f"{source}.vars.{vk}: $-ref values are not supported in the vars: block "
+                f"(got {vv!r}); the merged-dict resolver is single-level and would "
+                f"silently fall back to a default. Use a literal hex value, or define "
+                f"the cross-reference in component_vars where the resolver runs."
+            )
         # Only validate strings that look like they intend to be hex
         if _HEX_SHAPE_RE.match(vv):
             try:
@@ -541,6 +548,21 @@ class ThemeManager:
             self._source_mtime_ns = mtime_ns if mtime_ns is not None else 0
             self._source_digest = digest if digest is not None else b""
 
+    def _invalidate_app_css_cache(self) -> None:
+        """Clear HermesApp._css_variables_cache so the next get_css_variables()
+        returns a freshly merged dict.  Called from every path that mutates
+        self._css_vars / self._component_vars.
+        """
+        app = self._app
+        if app is None:
+            return
+        try:
+            # Setting to None is the documented invalidation sentinel
+            # (see app.py:2509 — `is not None` re-population guard).
+            app._css_variables_cache = None
+        except AttributeError:  # il-ex-1-exempt: app stub during early-construction has no slot yet — safe to skip; next get_css_variables call will populate
+            pass
+
     # ------------------------------------------------------------------
     # Public load API
     # ------------------------------------------------------------------
@@ -677,6 +699,10 @@ class ThemeManager:
                     sorted(overrides.keys()) if isinstance(overrides, dict) else "<not-dict>",
                     exc_info=True,
                 )
+            # G1: emergency path bypasses apply(); invalidate cache explicitly so
+            # the (rare) caller that hits the app after emergency fallback sees the
+            # overrides merged in.
+            self._invalidate_app_css_cache()
         except Exception:  # il-ex-1-exempt: skin_overrides unavailable during emergency fallback — use bare defaults
             pass
         # SKN5-2: emergency path calls _apply_overrides() directly without going through
@@ -715,6 +741,7 @@ class ThemeManager:
         with self._component_vars_lock:
             self._css_vars = {str(k): str(v) for k, v in d.items()}
             self._component_vars = updated
+        self._invalidate_app_css_cache()  # G1
         self.stop_hot_reload()   # dict loads cannot hot-reload; stop watcher if running
         self._swap_source(None)
 
@@ -779,6 +806,9 @@ class ThemeManager:
         normal load, hot-reload, and any future entry points that call apply()
         directly.
         """
+        # G1: clear App-level merged-dict cache BEFORE refresh_css so any
+        # synchronous lookup during the CSS rebuild sees a fresh merge.
+        self._invalidate_app_css_cache()
         try:
             self._app.refresh_css()
         except Exception:

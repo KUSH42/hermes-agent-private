@@ -609,8 +609,14 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         self._current_skin = self._snap_skin_name
         tm = getattr(self.app, "_theme_manager", None)
         if tm is not None:
-            self._snap_css_vars = dict(getattr(tm, "_css_vars", {}))
-            self._snap_component_vars = dict(getattr(tm, "_component_vars", {}))
+            lock = getattr(tm, "_component_vars_lock", None)
+            if lock is not None:
+                with lock:
+                    self._snap_css_vars = dict(getattr(tm, "_css_vars", {}))
+                    self._snap_component_vars = dict(getattr(tm, "_component_vars", {}))
+            else:
+                self._snap_css_vars = dict(getattr(tm, "_css_vars", {}))
+                self._snap_component_vars = dict(getattr(tm, "_component_vars", {}))
         # Best-effort: current syntax
         self._current_syntax = (
             cfg.get("display", {})
@@ -713,19 +719,31 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             pass
 
     def _revert_skin_preview_if_any(self) -> None:
-        """Restore open-time snapshot if user previewed but didn't persist."""
         tm = getattr(self.app, "_theme_manager", None)
         if tm is None or not self._snap_css_vars:
             return
         try:
-            if hasattr(tm, "_css_vars"):
-                tm._css_vars.clear()
-                tm._css_vars.update(self._snap_css_vars)
-            if hasattr(tm, "_component_vars"):
-                tm._component_vars.clear()
-                tm._component_vars.update(self._snap_component_vars)
-            if hasattr(tm, "refresh_css"):
-                tm.refresh_css()
+            lock = getattr(tm, "_component_vars_lock", None)
+            if lock is not None:
+                with lock:
+                    if hasattr(tm, "_css_vars"):
+                        tm._css_vars.clear()
+                        tm._css_vars.update(self._snap_css_vars)
+                    if hasattr(tm, "_component_vars"):
+                        tm._component_vars.clear()
+                        tm._component_vars.update(self._snap_component_vars)
+            else:
+                # stub path — unchanged behaviour
+                if hasattr(tm, "_css_vars"):
+                    tm._css_vars.clear()
+                    tm._css_vars.update(self._snap_css_vars)
+                if hasattr(tm, "_component_vars"):
+                    tm._component_vars.clear()
+                    tm._component_vars.update(self._snap_component_vars)
+            if hasattr(tm, "apply"):
+                tm.apply()
+            else:
+                _log.warning("_revert_skin_preview_if_any: tm has no apply(); CSS not refreshed")
         except Exception:
             _log.warning("_revert_skin_preview_if_any: CSS restore failed", exc_info=True)
 
@@ -737,13 +755,13 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         if tm is not None and hasattr(tm, "_css_vars"):
             try:
                 tm._css_vars["preview-syntax-theme"] = theme  # il-skin-1-exempt: direct internal write to config-overlay managed css_vars; not a consumer lookup
-                if hasattr(tm, "refresh_css"):
-                    tm.refresh_css()
+                if hasattr(tm, "apply"):
+                    tm.apply()
+                else:
+                    _log.warning("_preview_syntax_theme: tm has no apply(); syntax preview will not refresh")
             except Exception:
-                _log.debug("syntax preview refresh_css(%r) failed", theme, exc_info=True)
+                _log.debug("syntax preview tm.apply(%r) failed", theme, exc_info=True)
         self._render_syntax_fixture(theme)
-
-    # ── Event wiring ──────────────────────────────────────────────────────
 
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         """Preview skin/syntax/provider on highlight WITHOUT committing to disk."""

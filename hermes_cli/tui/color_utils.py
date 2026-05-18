@@ -129,10 +129,11 @@ def _resolve_color(value: str, app: object, dim: float = 1.0) -> str:
             elif raw:
                 if len(raw) == 4 and raw.startswith("#"):
                     _log.warning(
-                        "_resolve_color: 3-digit hex shorthand %r is rejected by SKN3-5 "
-                        "validation; expand to 6-digit (#aabbcc) at the DESIGN.md source",  # il-hex-1-exempt: example placeholder in diagnostic message
-                        raw,
+                        "_resolve_color: var %r returned 3-digit shorthand %r — rejected by "
+                        "SKN3-5 validation; expand to 6-digit at the DESIGN.md source",
+                        var_name, raw,
                     )
+                    resolved_hex = _DRAWBRAILLE_FALLBACK
                     resolved_hex = _DRAWBRAILLE_FALLBACK
                 else:
                     _log.debug(

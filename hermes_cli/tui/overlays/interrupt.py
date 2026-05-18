@@ -622,7 +622,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         _ctx   = colors.get("status-context-color", "#5f87d7")   # il-tok-1-exempt: CVARS default fallback
         _warn  = colors.get("status-warn-color",    "#FFA726")   # il-tok-1-exempt: CVARS default fallback
         _err   = colors.get("status-error-color",   "#ef5350")   # il-tok-1-exempt: CVARS default fallback
-        _dim   = colors.get("running-indicator-dim-color", "#6e6e6e")  # il-tok-1-exempt: CVARS default fallback
+        _dim = colors.get("shimmer-dim",
+                  colors.get("running-indicator-dim-color", "#6e6e6e"))  # il-hex-1-exempt: CSS var fallback default CVARS default fallback
 
         if remaining > 5:
             bar_color = _ctx

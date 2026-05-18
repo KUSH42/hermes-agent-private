@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 _log = logger  # canonical alias per project convention
 
+# M-SK2-5: deprecated warning for populate_slash_commands shim
+_POPULATE_SLASH_COMMANDS_DEPRECATED_WARNED = False
+
 # NOTE: get_css_variables() is NOT migrated here. Textual calls it via
 # super().get_css_variables() on App; it must remain on the mixin/App class.
 
@@ -452,79 +455,21 @@ class ThemeService(AppService):
     # --- Slash command wiring ---
 
     def populate_slash_commands(self, extra: "list[str] | None" = None) -> None:
-        """Feed the canonical command list from COMMAND_REGISTRY into HermesInput."""
-        app = self.app
-        try:
-            from hermes_cli.tui.input.widget import HermesInput as _HI
-            from hermes_cli.commands import COMMAND_REGISTRY, SUBCOMMANDS, SUBCOMMAND_DESCRIPTIONS
-            names: list[str] = []
-            for cmd in COMMAND_REGISTRY:
-                if cmd.gateway_only:
-                    continue
-                names.append(f"/{cmd.name}")
-                for alias in getattr(cmd, "aliases", []):
-                    names.append(f"/{alias}")
-            descs: dict[str, str] = {}
-            args_hints: dict[str, str] = {}
-            keybind_hints: dict[str, str] = {}
-            for cmd in COMMAND_REGISTRY:
-                if cmd.gateway_only:
-                    continue
-                cmd_desc = getattr(cmd, "description", "") or ""
-                cmd_args = getattr(cmd, "args_hint", "") or ""
-                cmd_keybind = getattr(cmd, "keybind_hint", "") or ""
-                descs[f"/{cmd.name}"] = cmd_desc
-                args_hints[f"/{cmd.name}"] = cmd_args
-                keybind_hints[f"/{cmd.name}"] = cmd_keybind
-                for alias in getattr(cmd, "aliases", []):
-                    descs[f"/{alias}"] = cmd_desc
-                    args_hints[f"/{alias}"] = cmd_args
-                    keybind_hints[f"/{alias}"] = cmd_keybind
-            if extra:
-                names.extend(extra)
-            try:
-                inp = app.query_one(_HI)
-                inp.set_slash_commands(names)
-                inp.set_slash_descriptions(descs)
-                inp.set_slash_args_hints(args_hints)
-                inp.set_slash_keybind_hints(keybind_hints)
-                inp.set_slash_subcommands(dict(SUBCOMMANDS))
-                inp.set_slash_subcommand_descriptions(dict(SUBCOMMAND_DESCRIPTIONS))
-            except NoMatches:  # il-ex-1-exempt: swallow
-                pass
-        except Exception:
-            _log.warning("populate_slash_commands failed; slash autocomplete may be empty", exc_info=True)
+        global _POPULATE_SLASH_COMMANDS_DEPRECATED_WARNED
+        # M-SK2-5: forwarded to InputPopulationService; this shim retires 2026-07-01.
+        if not _POPULATE_SLASH_COMMANDS_DEPRECATED_WARNED:
+            _log.warning(
+                "ThemeService.populate_slash_commands is deprecated and will be removed "
+                "after 2026-07-01; migrate to InputPopulationService.populate_slash_commands"
+            )
+            _POPULATE_SLASH_COMMANDS_DEPRECATED_WARNED = True
+        svc = getattr(self.app, "_svc_input_population", None)
+        if svc is not None:
+            svc.populate_slash_commands(extra)
+        else:
+            _log.warning("ThemeService.populate_slash_commands: input service not registered; slash autocomplete may be empty")
 
     # --- Skill wiring ---
-
-    def populate_skills(self) -> None:
-        """Scan installed skills and push SkillCandidate list to HermesInput + KNOWN_SKILLS."""
-        app = self.app
-        try:
-            from hermes_cli.tui.input.widget import HermesInput as _HI
-            inp = app.query_one(_HI)
-        except NoMatches:  # il-ex-1-exempt: swallow
-            # NoMatches is expected in headless/gateway mode where HermesInput
-            # is not mounted. populate_skills is a no-op in that case.
-            logger.debug("populate_skills: HermesInput not mounted, skipping")
-            return
-        try:
-            from agent.skill_commands import get_skill_commands
-            from hermes_cli.tui.types import SkillCandidate
-            from hermes_cli.tui.app_constants import refresh_known_skills
-            skill_cmds = get_skill_commands()
-            candidates = []
-            for cmd_key, info in skill_cmds.items():
-                bare_name = cmd_key.lstrip("/")
-                try:
-                    candidate = SkillCandidate.from_skill_info(bare_name, info)
-                    candidates.append(candidate)
-                except Exception:
-                    logger.debug("populate_skills: failed to build candidate for %s", cmd_key, exc_info=True)
-            inp.set_skills(candidates)
-            refresh_known_skills(c.name for c in candidates)
-        except Exception:
-            logger.debug("populate_skills: failed", exc_info=True)
 
     # --- Copy/paste feedback ---
 
