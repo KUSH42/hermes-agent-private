@@ -115,6 +115,7 @@ class KeyDispatchService(AppService):
             try:
                 from hermes_cli.tui.input.widget import HermesInput as _HI
                 inp = self.app.query_one(_HI)
+                # FIXME: reads private inp._mode; expose as inp.mode property when refactoring HermesInput
                 if inp._mode is InputMode.BASH:
                     # BASH mode: Alt+$ has no meaning; do NOT stop the event
                     # so that Textual's Input widget can ignore it naturally.

@@ -201,7 +201,6 @@ x-hermes:
     rule-dim-color: '#888888'
     rule-bg-color: '#1E1E1E'
     rule-accent-color: '#FFD700'
-    rule-accent-dim-color: '#B8860B'
     primary-darken-3: '#4a7aaa'
     brand-glyph-color: '#FF5722'
     scrollbar: '#5f87d7'

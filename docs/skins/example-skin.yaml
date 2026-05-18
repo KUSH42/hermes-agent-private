@@ -263,7 +263,6 @@ syntax_scheme: monokai
 #   rule-dim-color: "#888888"
 #   rule-bg-color: "#1E1E1E"
 #   rule-accent-color: "#FFD700"
-#   rule-accent-dim-color: "#CC9920"
 #   fps-hud-bg: "#1a1a2e"
 #   drawbraille-canvas-color: "#00d7ff"   # braille animation overlay base color
 #                                         # (overridden per-frame when multi_color

@@ -103,7 +103,6 @@ component_vars:
   rule-dim-color:           "#888888"   # TitledRule/PlainRule separator dim text
   rule-bg-color:            "#1E1E1E"   # Rule gradient endpoint — MUST match app-bg
   rule-accent-color:        "#FFD700"   # TitledRule title text accent
-  rule-accent-dim-color:    "#B8860B"   # TitledRule accent dim variant
   primary-darken-3:         "#4a7aaa"   # TitledRule idle glyph (not a Textual built-in var)
   brand-glyph-color:        "#FFD700"   # ⟁/⚕ brand glyph — separate from title text
   scrollbar:                "#5f87d7"   # Scrollbar thumb colour

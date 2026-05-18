@@ -132,7 +132,7 @@ class _HistoryMixin:
             self._history.remove(text)
         except ValueError:  # il-ex-1-exempt: ValueError expected when text absent; index+remove pair is intentionally idempotent
             pass
-        self._history_idx = -1  # CMO4-8: reset before append so any interleaved reader sees consistent state
+        self._history_idx = -1  # CMO4-8: reset cursor to "no current index" before appending the new entry; single-thread invariant for the subsequent navigation reads
         self._history.append(text)
         payload = _serialize_history_entries(self._history)
         # DA-F criterion 3: dispatch file write off the event loop; coalesced by exclusive=True.

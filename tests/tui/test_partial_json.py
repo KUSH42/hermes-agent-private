@@ -1,6 +1,5 @@
-"""Tests for PartialJSONCodeExtractor, including the reset() method (CRL-4).
-
-All tests use direct instantiation — no Textual app or mocking needed.
+"""Tests for partial_json.py — currently covers reset() only.
+Extended coverage (surrogates, escapes, cross-chunk) tracked in AUD-F (H-HY-2).
 """
 from __future__ import annotations
 

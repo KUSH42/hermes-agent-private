@@ -90,6 +90,7 @@ def pulse_phase_offset(tick: int, offset: float, period: int = 30) -> float:
     offset ∈ [0, 1): 0.0 = no shift, 0.5 = half-cycle ahead.
     At 15fps / period=30: full cycle = 2 s.
     """
+    offset = offset % 1.0  # L-STA-8: enforce documented [0, 1) range
     return (math.sin(2.0 * math.pi * (tick / period + offset)) + 1.0) / 2.0
 
 
@@ -119,8 +120,18 @@ def _get_sine_table(period: int) -> tuple[float, ...]:
     2048-element table.  shimmer_text uses the clamped value for the modulo
     index so IndexError is impossible.
     """
-    period = min(max(int(period), 1), 2048)
-    return _get_sine_table_cached(period)
+    original = int(period)
+    clamped = min(max(original, 1), 2048)
+    if clamped > _SINE_TABLE_WARN_THRESHOLD and clamped not in _warned_sine_periods:
+        if original != clamped:
+            _log.warning(
+                "_get_sine_table: period %d out of range; clamped to %d",
+                original, clamped,
+            )
+        else:
+            _log.warning("_get_sine_table: unusually large period %d", clamped)
+        _warned_sine_periods.add(clamped)
+    return _get_sine_table_cached(clamped)
 
 
 @functools.lru_cache(maxsize=128)
@@ -130,9 +141,6 @@ def _get_sine_table_cached(period: int) -> tuple[float, ...]:
     PRF-4: replaces unbounded _SINE_TABLES dict; lru_cache(maxsize=128) bounds
     memory usage (128 × ≤2048 floats × 8 bytes ≈ 2 MB worst-case).
     """
-    if period > _SINE_TABLE_WARN_THRESHOLD and period not in _warned_sine_periods:
-        _log.warning("_get_sine_table: unusually large period %d", period)
-        _warned_sine_periods.add(period)
     two_pi_over_period = 2.0 * math.pi / period
     return tuple((math.sin(i * two_pi_over_period) + 1.0) / 2.0 for i in range(period))
 

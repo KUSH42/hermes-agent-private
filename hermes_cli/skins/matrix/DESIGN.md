@@ -190,7 +190,6 @@ x-hermes:
     ghost-text-color: '#2a6b33'
     primary-darken-3: '#005a1a'
     rule-accent-color: '#00ff41'
-    rule-accent-dim-color: '#005a1a'
     rule-bg-color: '#0a0f0a'
     rule-dim-color: '#00471c'
     running-indicator-dim-color: '#005a1a'

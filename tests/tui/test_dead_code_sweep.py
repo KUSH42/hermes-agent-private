@@ -71,7 +71,6 @@ PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
         "pane-title-fg",
         "primary-darken-3",
         "rule-accent-color",
-        "rule-accent-dim-color",
         "rule-bg-color",
         "rule-dim-color",
         "rule-settled-color",

@@ -802,6 +802,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self.dismiss_current(value)
 
     def on_key(self, event: Any) -> None:
+        # Intentionally no event.prevent_default() on unmatched keys:
+        # the interrupt overlay is transparent — unrecognised keys bubble to the app.
         payload = self._current_payload
         if payload is None:
             return

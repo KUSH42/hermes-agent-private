@@ -224,7 +224,8 @@ class IOService(AppService):
             return
 
         async def _send_flush() -> None:
-            # SVC4-4: 10-attempt retry (50ms total) before head-drop.
+            # SVC4-4: up to 10 × 5ms retry (50ms total worst-case) on the event loop before head-drop.
+            # This is acceptable for end-of-turn flush; do NOT call mid-stream.
             sent = False
             for _attempt in range(10):
                 try:

@@ -206,7 +206,6 @@ _T7_VARS = [
     "pane-border-focused",
     "pane-divider",
     "pane-title-fg",
-    "rule-accent-dim-color",
     "running-indicator-hi-color",
     "status-context-color",
     "tool-glyph-mcp",
