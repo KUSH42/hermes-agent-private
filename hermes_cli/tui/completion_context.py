@@ -54,7 +54,7 @@ class CompletionTrigger:
 _SLASH_RE = re.compile(r"^/([\w-]*)$")
 # Subcommand context: exactly one space after command, then optional fragment.
 # Must be checked before _SLASH_RE since it is a strict superset when space is present.
-_SLASH_SUBCMD_RE = re.compile(r"^/([\w-]+)\s+([\w-]*)$")
+_SLASH_SUBCMD_RE = re.compile(r"^/([\w-]+)\s+([\w.\-]*)$")  # M-CMP-14: allow dots in fragment
 # Skill invocation: $fragment — anchored so "echo $re" does NOT trigger.
 # Space after the name breaks the match (e.g. "$foo " → no longer matches).
 _SKILL_RE = re.compile(r"^\$([\w-]*)$")
