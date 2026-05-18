@@ -304,17 +304,24 @@ def microcopy_line(
             segments = [("thinking…", _VALUE_STYLE)]
             segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
             return _microcopy_text(segs_w, elap_w, stall_w)
-        result = _thinking_shimmer(shimmer_phase, state.elapsed_s, colors=colors)
-        if stall is not None:
-            result.append_text(stall)
-        # STR6-3: guard against narrow terminals — _thinking_shimmer is unconstrained
+        # M-ST-13/STR6-3: probe shimmer width BEFORE full computation to avoid
+        # computing a result we immediately discard on narrow terminals.
         if width is not None:
             from rich.cells import cell_len
-            if cell_len(result.plain) > width:
+            shimmer_probe = _thinking_shimmer(shimmer_phase, 0.0, colors=colors)
+            if cell_len(shimmer_probe.plain) > width:
                 segments = [("thinking…", _VALUE_STYLE)]
                 segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
                 return _microcopy_text(segs_w, elap_w, stall_w)
+        result = _thinking_shimmer(shimmer_phase, state.elapsed_s, colors=colors)
+        if stall is not None:
+            result.append_text(stall)
         return result
+
+    if cat == ToolCategory.VISION:
+        segments = [("analysing image", _VALUE_STYLE)]
+        segs_w, elap_w, stall_w = _trim_segments_for_width(segments, elapsed_s, stall, width)
+        return _microcopy_text(segs_w, elap_w, stall_w)
 
     if cat == ToolCategory.UNKNOWN:
         segments = [(f"{state.lines_received} lines", _VALUE_STYLE)]
@@ -326,4 +333,7 @@ def microcopy_line(
         cat,
         spec.name,
     )
-    return Text()
+    # M-ST-5: assert_exhaustive so future ToolCategory members fail loudly instead
+    # of silently returning empty Text.
+    from hermes_cli.tui.tool_blocks._exhaustive import assert_exhaustive  # noqa: PLC0415  # lazy: avoid circular via body_renderers chain
+    assert_exhaustive(cat)  # type: ignore[arg-type]

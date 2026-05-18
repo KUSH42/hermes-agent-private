@@ -82,6 +82,7 @@ class ExpireReason(StrEnum):
 # Tones that encode state changes (not incidental motion). These flash even on
 # settled widgets because they signal that something the user cares about just
 # changed. Add a tone here only when its semantics match.
+# High-priority flashes (`priority >= ERROR`) also bypass settled suppression.
 _STATE_CHANGE_TONES: frozenset[str] = frozenset({"err-enter"})
 
 
@@ -220,6 +221,9 @@ class ChannelAdapter:
         never blocked by settled state. Per-block adapters should return the
         block widget (or its closest SettledAware ancestor) so suppression can
         take effect once the block is finalised.
+
+        Return None for app-level adapters (e.g. HintBarAdapter) that do not target
+        a single widget — None opts the channel out of settled-suppression.
         """
         return None
 
@@ -314,6 +318,8 @@ class FeedbackService:
         self._channels: dict[str, _ChannelRecord] = {}
         self._active: dict[str, FlashState] = {}  # channel -> active FlashState
         self._counter: int = 0
+        # M-ST-4: counter-gated prune; prune every 16th call to avoid O(N) per-call overhead.
+        self._flash_count: int = 0
         # FB-L1 re-entry guard: channel names mid-overwrite in register_channel.
         # flash() short-circuits when its target is in this set.
         self._registering: set[str] = set()
@@ -416,13 +422,15 @@ class FeedbackService:
         sequence rely on this single-threaded convention; multi-threaded use is
         undefined behavior and would need an explicit contract bump.
         """
-        # DA-I M3: prune channels whose widget has been GC'd before dispatching.
-        # Channels without a widget_ref (e.g. app-level hint-bar adapters that
-        # hold a strong ref themselves) are left untouched.
-        self._channels = {
-            k: v for k, v in self._channels.items()
-            if v.widget_ref is None or v.widget_ref() is not None
-        }
+        # M-ST-4: counter-gated prune — check every 16th call to avoid O(N) overhead
+        # at high flash rates. Channels without widget_ref (app-level adapters) are
+        # left untouched. DA-I M3 compliance maintained via periodic rather than per-call prune.
+        self._flash_count += 1
+        if self._flash_count % 16 == 0:
+            self._channels = {
+                k: v for k, v in self._channels.items()
+                if v.widget_ref is None or v.widget_ref() is not None
+            }
 
         if channel not in self._channels:
             raise KeyError(f"FeedbackService: channel {channel!r} not registered")
@@ -439,9 +447,10 @@ class FeedbackService:
 
         # FS-3: settled suppression — incidental flashes blocked on settled-aware
         # widgets; tones in _STATE_CHANGE_TONES are always exempt (they encode
-        # state changes, not motion).
+        # state changes, not motion). M-ST-9: ERROR+ priority also bypasses.
         _settled_tone_exempt = tone in _STATE_CHANGE_TONES
-        if not _settled_tone_exempt:
+        _priority_exempt = priority >= ERROR  # ERROR=30; always show errors even on settled blocks
+        if not _settled_tone_exempt and not _priority_exempt:
             _record = self._channels[channel]
             _widget = _record.adapter.widget
             if _widget is not None and _widget_is_settled(_widget):

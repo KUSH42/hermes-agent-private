@@ -114,6 +114,8 @@ If `_ring_norm(A) == _ring_norm(B)` and both `A` and `B` are KIND ∈ {PROSE, IN
 
 The ring (`_dup_body_ring`, `_COMMIT_RING_SIZE=64`) holds the last N normalised keys. Eviction is FIFO. The window is sized to absorb the longest assistant response observed in the wild (~50 paragraphs) plus headroom.
 
+**Scope (L-ST-4).** `_dup_body_ring` is reset **per-turn** via `ResponseFlowEngine.flush()` — not per-session. Paragraphs delivered in a previous turn are not protected from re-delivery in the next turn. This is intentional: the ring is sized for a single response; session-level dedup is out of scope for I-2.
+
 **Implementation note (TDB-D).** `_dup_body_ring` is a `dict[str, None]` (Python 3.7+ ordered dict used as an ordered set), not a `deque`. FIFO eviction is enforced by `_ring_add` before every insert; in-place rewrite (when EOPD-3 replaces prev with its prefix extension) uses `_ring_rewrite` which rebuilds the dict with key substitution, preserving the evicted entry's insertion-order position. This approach eliminates the O(n) `deque.remove()` that previously broke FIFO eviction order, and makes the maxlen bound a hard invariant rather than a `deque` side-effect.
 
 **Enforced by:** ring lookup in `commit_paragraph` + targeted tests in `tests/tui/test_exactly_once_paragraph_delivery.py`.
@@ -129,6 +131,8 @@ len(_log_texts) == len(_log_plains) == _logical_index
 Failure mode if violated: late-arriving callbacks capture stale indices; ISPD-2 prev-line check misses; the AST gate cannot detect this — only the runtime `_assert_log_invariant` does.
 
 **Checked by:** `_assert_log_invariant(site)` at `response_flow.py:891-907`, called at the end of every commit path. Both halves are soft checks: the `_log_texts`/`_log_plains` length-mismatch path emits `_log.warning` (lines 893-899) and the `_logical_index` skew path also emits `_log.warning` (lines 902-906) — neither raises. The `_logical_index` half is additionally gated on `self._DUP_TRACE_ENABLED` (line 900), so it is silent when tracing is disabled. Runtime divergence is observable in logs but does not crash; a future hardening spec may promote one or both to assertion-level.
+
+**Severity note (L-ST-5).** `_assert_log_invariant` violations are logged at WARNING (not ERROR) because they represent internal consistency checks during development; a violation does not halt the turn. The WARNING level signals "something unexpected happened" without marking the turn as failed.
 
 ### I-4 — Virtual-size sync on resize
 

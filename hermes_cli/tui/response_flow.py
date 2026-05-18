@@ -997,17 +997,36 @@ class ResponseFlowEngine:
             # M-SR-1: route scrolled-up rewrite through the I-1 chokepoint without
             # mutating parallel-tracking state — the original commit already advanced
             # the index and appended to the log arrays.
+            # M-ST-12: honour write_fn return — False signals the write was rejected
+            # (e.g. by a dup guard); returning True unconditionally was wrong.
             if write_fn is not None:
-                write_fn(rich_text, plain)
+                result = write_fn(rich_text, plain)
+                return result is not False
             else:
                 self._prose_log.write_with_source(rich_text, plain)
-            return True
+                return True
 
         _norm = _ring_norm(plain) if plain else plain
         # D-2 (I-1): ISPD-2 at single chokepoint — exact-equal adjacent dedup.
         if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
             _log.debug("ISPD-2 (commit_paragraph): exact-equal adjacent prose dup; dropping %r", plain[:40])
             return False
+        # M-ST-1 (I-1): ISPD-1 centralised here as single chokepoint for trailing-emoji dedup.
+        # Gated on kind in ("prose", "inline") only — "rewrite_append" intentionally re-emits.
+        # STR2-2 (ImageSpan rewrite guard) stays in _commit_to_log_inline since commit_paragraph
+        # has no access to the span list.
+        if kind in ("prose", "inline") and self._log_plains:
+            _last = self._log_plains[-1]
+            _norm_last = _ring_norm(_last)
+            _norm_incoming = _ring_norm(plain)
+            if ((_norm_last != _last or _norm_incoming != plain) and _norm_last == _norm_incoming):
+                if len(plain) > len(_last) and kind == "prose":
+                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
+                _log.debug(
+                    "ISPD-1 (commit_paragraph): trailing-emoji dup; len_last=%d len_new=%d",
+                    len(_last), len(plain),
+                )
+                return False
         # Guard: SCP-2 (_guard_cumulative_prefix) pre-populates the ring on every
         # pass-through call so bypass paths are also covered. When SCP-2 routed THIS
         # commit, it sets _scp2_passthrough_norm so we skip the redundant ring check
@@ -1119,24 +1138,7 @@ class ResponseFlowEngine:
             _log.debug("ISPD-2 (_do_commit): exact-equal adjacent prose dup; dropping %r", plain[:40])
             return
 
-        # ISPD-1: trailing-emoji-tolerant dedup — fires only when at least one
-        # side carries a trailing Unicode emoji grapheme or :shortcode: token.
-        # STR-17: run both normalisers before comparison so mixed Unicode+shortcode
-        # sequences are also caught.
-        if self._log_plains:
-            last = self._log_plains[-1]
-            incoming = plain
-            norm_last = _ring_norm(last)
-            norm_incoming = _ring_norm(incoming)
-            if (norm_last != last or norm_incoming != incoming) and norm_last == norm_incoming:
-                # Same content modulo trailing emoji. Keep the longer of the two.
-                if len(incoming) > len(last):
-                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
-                _log.debug(
-                    "ISPD-1: trailing-emoji-tolerant dup; len_last=%d len_new=%d",
-                    len(last), len(incoming),
-                )
-                return
+        # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint).
 
         # STR5-2: single chokepoint for write + ring populate + check.
         self._commit_with_ring(rich_text, plain, kind="prose")
@@ -1168,22 +1170,7 @@ class ResponseFlowEngine:
             self._section_rule_pending_blank = False
 
         # D-2 (I-1): ISPD-2 now lives in commit_paragraph (the chokepoint). Removed here.
-
-        # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log_inline.
-        # STR-17: run both normalisers before comparison so mixed Unicode+shortcode caught.
-        if self._log_plains:
-            last = self._log_plains[-1]
-            incoming = plain
-            norm_last = _ring_norm(last)
-            norm_incoming = _ring_norm(incoming)
-            if (norm_last != last or norm_incoming != incoming) and norm_last == norm_incoming:
-                if len(incoming) > len(last):
-                    self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
-                _log.debug(
-                    "ISPD-1: trailing-emoji-tolerant dup; len_last=%d len_new=%d",
-                    len(last), len(incoming),
-                )
-                return
+        # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint). Removed here.
 
         # STR5-2: single chokepoint for write + ring populate + check.
         self._commit_with_ring(rich_text, plain, kind="prose")
@@ -1201,39 +1188,11 @@ class ResponseFlowEngine:
         """Variant of _commit_to_log for inline-image lines.
 
         Preserves ImageSpan objects via write_inline instead of write_with_source.
-        Runs ISPD-1 dedup check and _assert_log_invariant.
+        ISPD-1 dedup is handled by commit_paragraph (the I-1 chokepoint).
         MUST NOT call _commit_to_log (would lose ImageSpans).
         """
         # D-2 (I-1): ISPD-2 now lives in commit_paragraph (the chokepoint). Removed here.
-
-        # ISPD-1: trailing-emoji-tolerant dedup — same gate as _commit_to_log.
-        # STR-17: use _ring_norm so shortcode+emoji collapse identically across all
-        # three ISPD-1 sites (prose, _do_commit, inline).
-        if self._log_plains:
-            last = self._log_plains[-1]
-            norm_last = _ring_norm(last)
-            norm_incoming = _ring_norm(plain)
-            if (norm_last != last or norm_incoming != plain) and norm_last == norm_incoming:
-                if len(plain) > len(last):
-                    # STR2-2: never rewrite a prev line that carries ImageSpans.
-                    # _apply_write_to_log replays via write_with_source and would
-                    # destroy ImageSpans on the previous entry.
-                    from hermes_cli.tui.inline_prose import ImageSpan  # noqa: PLC0415
-                    prev_has_image = any(
-                        isinstance(s, ImageSpan)
-                        for s in getattr(self._log_texts[-1], "_spans", [])
-                    )
-                    if not prev_has_image:
-                        self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
-                    else:
-                        _log.debug(
-                            "STR2-2: ISPD-1 (inline) rewrite skipped — prev entry has ImageSpan"
-                        )
-                _log.debug(
-                    "ISPD-1 (inline): trailing-emoji dup; len_last=%d len_new=%d",
-                    len(last), len(plain),
-                )
-                return
+        # ISPD-1: moved to commit_paragraph (M-ST-1 — single chokepoint). Removed here.
         # STR5-2: single chokepoint for write + ring populate + check.
         # write_fn lambda closes over spans so write_inline's signature is unchanged.
         self._commit_with_ring(
