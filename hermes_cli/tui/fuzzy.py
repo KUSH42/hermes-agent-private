@@ -20,6 +20,7 @@ Polymorphic over ``Candidate`` — reads ``display``, returns
 from __future__ import annotations
 
 import heapq
+import locale
 from dataclasses import replace
 from typing import Iterable, TypeVar
 
@@ -36,12 +37,17 @@ def fuzzy_rank(
     When *query* is empty, all items are returned (up to *limit*) with
     ``score=0`` and ``match_spans=()`` so stale state from a prior ranking
     doesn't bleed into the "no query" display.
+
+    Note: ties are resolved by alphabetical sort on ``display``. Tie counts
+    are not surfaced. Callers needing "X equally-good matches" must
+    rank externally.
     """
     if not query:
         # No query → deterministic alphabetical sort bounded by limit.
         # heapq.nsmallest is O(n log limit) and avoids a full sort of all n
         # items; memory allocation is bounded by limit regardless of input size.
-        limited = heapq.nsmallest(limit, items, key=lambda c: c.display)
+        # L-CMP-11: use locale.strxfrm for non-ASCII sort correctness
+        limited = heapq.nsmallest(limit, items, key=lambda c: locale.strxfrm(c.display))
         return [replace(c, score=0, match_spans=()) for c in limited]
 
     q = query.lower()

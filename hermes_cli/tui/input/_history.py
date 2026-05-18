@@ -119,7 +119,9 @@ class _HistoryMixin:
                     pass
 
             def _apply() -> None:
-                _self._history = loaded  # type: ignore[attr-defined]
+                # L-CMP-5: merge pending saves instead of overwriting
+                pending = [e for e in _self._history if e not in loaded]  # type: ignore[attr-defined]
+                _self._history = (loaded + pending)[-_MAX_HISTORY:]  # type: ignore[attr-defined]
                 _self._history_loading = False  # type: ignore[attr-defined]
                 if not loaded:
                     _self._ghost_legend_shown = False  # type: ignore[attr-defined]
@@ -169,9 +171,10 @@ class _HistoryMixin:
         _text_cap = text
         _self = self
 
+        # L-CMP-23: snapshot on main thread at scheduling time
+        _snapshot = list(self._history)  # cheap list copy; capture before the closure
+        
         def _write_fn() -> None:  # il-w1: thread worker; OSError handled inside via rollback and user flash
-            # M-IC-2: take snapshot and serialise inside the worker thread to avoid blocking the event loop.
-            _snapshot = list(_self._history)  # type: ignore[attr-defined]  # cheap list copy; serialise cost is off the event loop
             payload = _serialize_history_entries(_snapshot)
             tmp_path: str | None = None
             try:
@@ -208,7 +211,12 @@ class _HistoryMixin:
                         if _self._history and _self._history[-1] == _text_cap:  # type: ignore[attr-defined]
                             _self._history.pop()  # type: ignore[attr-defined]
                         else:
-                            _log.warning("history rollback skipped: tail mismatch; history not corrupted")
+                            _log.warning(
+                            "history rollback skipped: tail mismatch; expected=%r tail=%r history_len=%d",
+                            _text_cap,
+                            _self._history[-1] if _self._history else None,
+                            len(_self._history),
+                        )
                             _self._on_history_write_error(_exc_cap)  # type: ignore[attr-defined]
                             return
                         if _removed_idx_cap is not None:
@@ -512,13 +520,14 @@ class _HistoryMixin:
         """
         if query is None:
             query = self._rev_query
-        self._rev_total_matches = self._rev_search_count_matches(query) if query else 0  # type: ignore[attr-defined]
         # M-IC-6: compute match positions once per _rev_search_find call and cache them.
         # _rev_apply_match reads _rev_match_positions for the ordinal lookup (avoids rebuild per call).
         if query:
             self._rev_match_positions: list[int] = [i for i, e in enumerate(self._history) if query in e]
+            self._rev_total_matches = len(self._rev_match_positions)
         else:
             self._rev_match_positions = list(range(len(self._history)))
+            self._rev_total_matches = len(self._rev_match_positions)
         idx = self._rev_match_idx + direction
         found = False
         if direction < 0:
@@ -619,7 +628,7 @@ class _HistoryMixin:
             self._rev_total_matches = 0
             self._rev_match_positions = []  # M-IC-6: query changed; invalidate cached positions
             self._rev_query = self.text  # type: ignore[attr-defined]
-            if "\n" in self._rev_query:
+            if "\n" in self.text:  # L-CMP-1: use self.text directly instead of re-reading _rev_query
                 # query became multi-line (paste); exit rev-mode preserving query
                 self._exit_rev_mode(accept=False)
                 return

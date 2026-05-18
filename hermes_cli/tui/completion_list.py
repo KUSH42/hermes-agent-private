@@ -75,7 +75,7 @@ def _highlight_key(c) -> tuple:
 
 
 _EMPTY_REASON_TEXT: dict[str, str] = {
-    "":               "  no results",
+    "":               _NO_MATCH_PREFIX,
     "too_short":      _ReasonText("  keep typing — 2+ chars to match", "  type 2+ chars to match"),
     "no_results":     "  no results",
     "no_slash_match": _ReasonText("  no command match — /help for list", "  no match — /help for list"),

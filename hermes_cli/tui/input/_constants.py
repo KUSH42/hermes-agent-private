@@ -6,8 +6,13 @@ import re
 import unicodedata
 from pathlib import Path
 
-_HERMES_HOME = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes"))
-_HISTORY_FILE = _HERMES_HOME / ".hermes_history"
+# L-CMP-26: expand ~ in HERMES_HOME before creating Path
+_HERMES_HOME_RAW = os.environ.get("HERMES_HOME")
+if _HERMES_HOME_RAW:
+    _HERMES_HOME = Path(os.path.expanduser(_HERMES_HOME_RAW))
+else:
+    _HERMES_HOME = Path.home() / ".hermes"
+_HISTORY_FILE = _HERMES_HOME / "history"
 _MAX_HISTORY = 5000
 
 # Slash-command value regex — matches entire input "/cmd" with word+hyphen chars.

@@ -90,7 +90,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     Enter submits.  Emits :class:`HermesInput.Submitted` on non-empty submit.
     """
 
-    suggestion: str = ""
+    suggestion: reactive[str] = reactive("")  # L-CMP-19: reactive watcher to clear cache
     suggestion_prefix: reactive[str] = reactive("")  # RSG-1: prefix half of bidir ghost
     DEFAULT_CSS = """
     HermesInput {
@@ -129,8 +129,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 except Exception:
                     _log.debug("on_focus: modal focus redirect failed", exc_info=True)
             event.stop()  # WID2-20: stop propagation after redirect
-        except AttributeError:  # il-ex-1-exempt: swallow
-            pass  # pre-mount — no app yet, nothing to redirect to
+        except AttributeError:
+            _log.debug("on_focus pre-mount; app not yet bound", exc_info=True)
 
     # --- Messages ---
     class Submitted(Message):
@@ -234,6 +234,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     # --- RSG-1: bidir ghost cache invalidation ---
     def watch_suggestion_prefix(self) -> None:
         self._line_cache.clear()
+        self._prefix_lines_cache = None
+
+    def watch_suggestion(self, _old: str, _new: str) -> None:
+        """L-CMP-19: clear cache when suggestion changes."""
+        self._line_cache.clear()
+        self._suffix_lines_cache = None
 
     # --- RSG-1: bidirectional ghost render ---
     def render_line(self, y: int) -> Strip:
@@ -338,7 +344,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     def _clear_assist_for_drop(self) -> None:
         """CMO3-5: clear ghost / overlay state before a drop wipes input text."""
-        resolver = getattr(self, "_resolve_assist", None)
+        # L-CMP-7: direct call to _resolve_assist
         if callable(resolver):
             resolver(AssistKind.NONE)
 
@@ -982,7 +988,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             self.set_class(_is_bash, "--bash-mode")
             self._sync_bash_mode_ui(_is_bash)
         self._mode = self._compute_mode()
-        self._cancel_dym_timer()  # CMP-7: cancel pending dym hint on every keystroke
+        # L-CMP-8: only cancel if timer exists
+        if self._dym_timer is not None:
+            self._cancel_dym_timer()
         self._update_autocomplete()
         if not self._rev_mode and self.assist is not AssistKind.OVERLAY:
             self.update_suggestion()
@@ -997,7 +1005,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self.disabled or not text:
             return
         self._save_to_history(text)
-        resolver = getattr(self, "_resolve_assist", None)
+        # L-CMP-7: direct call to _resolve_assist
         if callable(resolver):
             resolver(AssistKind.NONE)
         else:
