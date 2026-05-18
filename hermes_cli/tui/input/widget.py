@@ -346,9 +346,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     
     def _clear_assist_for_drop(self) -> None:
         """CMO3-5: clear ghost / overlay state before a drop wipes input text."""
-        # L-CMP-7: direct call to _resolve_assist
-        if callable(resolver):
-            resolver(AssistKind.NONE)
+        self._resolve_assist(AssistKind.NONE)
 
     def on_unmount(self) -> None:
         self._cancel_dym_timer()
@@ -1003,11 +1001,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self.disabled or not text:
             return
         self._save_to_history(text)
-        # L-CMP-7: direct call to _resolve_assist
-        if callable(resolver):
-            resolver(AssistKind.NONE)
-        else:
-            self._hide_completion_overlay()
+        self._resolve_assist(AssistKind.NONE)
         self.post_message(self.Submitted(text))
         self.load_text("")
         sync_height = getattr(self, "_sync_height_to_content", None)
