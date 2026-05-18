@@ -68,6 +68,7 @@ class IOService(AppService):
             return
         from hermes_cli.tui.widgets import OutputPanel, ThinkingWidget
         _first_chunk_in_turn: bool = True
+        _chunk_yield_counter: int = 0          # M-AS-9: batch yields to reduce per-chunk overhead under burst
         while True:
             try:
                 chunk = await app._output_queue.get()
@@ -160,7 +161,15 @@ class IOService(AppService):
                     except NoMatches:  # il-ex-1-exempt: swallow
                         # NoMatches expected during teardown; panel may unmount mid-chunk
                         pass
-                await asyncio.sleep(0)
+                # M-AS-9: yield every 4 chunks instead of every chunk. Under burst
+                # (50+ chunks/frame) this cuts event-loop overhead 4x. The trailing
+                # 1–3 chunks are bounded by the next queue.get() which always yields.
+                # Sentinel branches above use `continue` and rely on the next
+                # `queue.get()` for their implicit yield — they intentionally do
+                # not run this counter path.
+                _chunk_yield_counter += 1
+                if _chunk_yield_counter % 4 == 0:
+                    await asyncio.sleep(0)
             except (SystemExit, KeyboardInterrupt, asyncio.CancelledError):
                 raise
             except Exception:

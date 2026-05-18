@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time as _time   # M-AS-6: wall-clock measurement around sync _rmw
 from typing import TYPE_CHECKING, Any
 
 from textual import work
@@ -237,7 +238,16 @@ class SessionsService(AppService):
                 idx = self.app._session_mgr.index
                 def _set_active(data: dict) -> None:
                     data["active_session_id"] = session_id
+                # M-AS-6: surface event-loop stalls from the sync flock'd RMW
+                # (typically <1ms locally but can stall seconds on NFS).
+                _t0 = _time.monotonic()
                 idx._rmw(_set_active, sync=True)   # sync=True -> skip debounce, write inline
+                _dt_ms = (_time.monotonic() - _t0) * 1000
+                if _dt_ms > 10:
+                    _log.warning(
+                        "switch_to_session: _rmw took %.1fms (event loop blocked)",
+                        _dt_ms,
+                    )
         except (RuntimeError, AttributeError, OSError) as exc:
             _log.error("switch_to_session: failed to update active_session_id", exc_info=True)
             self.app._flash_hint(
@@ -324,32 +334,46 @@ class SessionsService(AppService):
                     self.app, getattr(overlay, "_set_error", lambda m: None), f"Spawn failed: {exc}"
                 )
                 return
-            rec = self.app._session_mgr.poll_state_until_pid(new_id, timeout=3.0)
-            if rec is None:
-                # SVC4-12: kill the orphan headless spawn before cleaning up worktree
+            # M-AS-1: terminate proc if anything after Popen raises before the
+            # existing `rec is None` cleanup path. The inner block already
+            # handles the rec-None case; this wrapper covers poll/index/callback
+            # raises that would otherwise leak a headless subprocess.
+            try:
+                rec = self.app._session_mgr.poll_state_until_pid(new_id, timeout=3.0)
+                if rec is None:
+                    # SVC4-12: kill the orphan headless spawn before cleaning up worktree
+                    try:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=2.0)
+                        except _sp.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL
+                            proc.kill()
+                    except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort
+                        pass
+                    safe_call_from_thread(
+                        self.app, getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
+                    )
+                    try:
+                        _sp.run(
+                            ["git", "worktree", "remove", "--force", str(worktree_path)],
+                            capture_output=True, timeout=5,
+                        )
+                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
+                        pass
+                    return
+                safe_call_from_thread(
+                    self.app, self._index_add_session_on_loop, rec
+                )
+                safe_call_from_thread(self.app, self.on_session_created, new_id, overlay)
+            except Exception:
+                # M-AS-1: terminate proc on unhandled exception (poll raises,
+                # _index_add_session_on_loop raises, on_session_created raises)
+                # before re-raising to the outer worker handler.
                 try:
                     proc.terminate()
-                    try:
-                        proc.wait(timeout=2.0)
-                    except _sp.TimeoutExpired:  # il-ex-1-swallow: escalate to SIGKILL
-                        proc.kill()
-                except OSError:  # il-ex-1-exempt: process may have died on its own; kill is best-effort
+                except OSError:  # il-ex-1-exempt: best-effort terminate after worker raise; proc may already be dead or PID reused; re-raise below preserves the original failure
                     pass
-                safe_call_from_thread(
-                    self.app, getattr(overlay, "_set_error", lambda m: None), "Session failed to start."
-                )
-                try:
-                    _sp.run(
-                        ["git", "worktree", "remove", "--force", str(worktree_path)],
-                        capture_output=True, timeout=5,
-                    )
-                except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                    pass
-                return
-            safe_call_from_thread(
-                self.app, self._index_add_session_on_loop, rec
-            )
-            safe_call_from_thread(self.app, self.on_session_created, new_id, overlay)
+                raise
         except Exception:
             _log.exception("create_new_session worker crashed")
 

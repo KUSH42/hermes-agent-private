@@ -190,7 +190,7 @@ class SessionIndex:
         """
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._thread_lock:
-            with open(self._path, "a+") as f:  # allow-sync-io: flock-locked read-modify-write -- <1ms on local FS; "a+" creates file if absent, eliminating TOCTOU on first write; cross-process atomicity requires holding lock across full read+write cycle
+            with open(self._path, "a+") as f:  # allow-sync-io: flock-locked read-modify-write — fast on local FS but may stall on networked home dirs; "a+" creates file if absent, eliminating TOCTOU on first write; cross-process atomicity requires holding lock across full read+write cycle
                 fcntl.flock(f, fcntl.LOCK_EX)
                 try:
                     f.seek(0)
