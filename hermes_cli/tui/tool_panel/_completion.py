@@ -297,6 +297,11 @@ class _ToolPanelCompletionMixin:
             body_pane = self._body_pane  # type: ignore[attr-defined]
             if body_pane is not None and hasattr(body_pane, "clear_streaming_lines"):
                 body_pane.clear_streaming_lines()
+        # AUD8-SNP H-SNP-1: apply per-renderer visible_cap_override before building
+        # the Phase-C body widget so OmissionBar thresholds fire correctly.
+        override = getattr(renderer, "visible_cap_override", None)
+        if override is not None and self._block is not None:  # type: ignore[attr-defined]
+            self._block._visible_cap = int(override)  # type: ignore[attr-defined]
         # Capture the live renderer BEFORE any swap attempt so that double-failure
         # can truly revert to the original (STR-1 fix: was captured after first assignment).
         saved_renderer = self._body_pane._renderer  # type: ignore[attr-defined]

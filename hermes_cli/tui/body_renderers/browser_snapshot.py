@@ -94,12 +94,6 @@ def _render_text_snapshot(text: str) -> list[Text]:
         for m in _URL_RE.finditer(raw_line):
             line.stylize("dim", m.start(), m.end())
         out.append(line)
-    if len(raw_lines) > _MAX_TREE_LINES:
-        from hermes_cli.tui.tool_blocks._shared import format_truncation
-        out.append(Text(
-            f"  … {format_truncation(_MAX_TREE_LINES, len(raw_lines), 'lines')}",
-            style="dim",
-        ))
     return out
 
 
@@ -115,6 +109,7 @@ class BrowserSnapshotRenderer(BodyRenderer):
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar[str] = "priority"
     _kind_axis_keyed: ClassVar[bool] = False  # tool_name-keyed; bypasses KIND comparison
+    visible_cap_override: ClassVar[int] = 1   # AUD8-SNP H-SNP-1: collapse snapshot to OmissionBar default
 
     @classmethod
     def can_render(cls, cls_result: "ClassificationResult", payload: "ToolPayload") -> bool:
@@ -168,12 +163,6 @@ class BrowserSnapshotRenderer(BodyRenderer):
             lines: list = []
             _walk_tree(snapshot, lines, depth=0)
             group.extend(lines[:_MAX_TREE_LINES])
-            if len(lines) > _MAX_TREE_LINES:
-                from hermes_cli.tui.tool_blocks._shared import format_truncation
-                group.append(Text(
-                    f"  … {format_truncation(_MAX_TREE_LINES, len(lines), 'tree nodes')}",
-                    style="dim",
-                ))
         elif isinstance(snapshot, list):
             group.append(Text("(unsupported snapshot type)", style="dim"))
         elif not group:

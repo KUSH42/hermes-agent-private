@@ -131,6 +131,7 @@ class TestBrowserSnapshotRenderer:
 
     def test_tree_truncated_at_max(self):
         from rich.console import Group
+        from rich.text import Text
         # Build a flat tree with > _MAX_TREE_LINES children
         children = [{"role": "listitem", "name": f"item{i}"} for i in range(_MAX_TREE_LINES + 10)]
         data = {"success": True, "snapshot": {"role": "list", "children": children}}
@@ -138,12 +139,12 @@ class TestBrowserSnapshotRenderer:
         result = r.build()
         assert isinstance(result, Group)
         renderables = list(result.renderables)
-        # Last element should be the ellipsis dim line
-        last = renderables[-1]
-        from rich.text import Text
-        assert isinstance(last, Text)
-        # TBV-3: format_truncation now produces "N/M tree nodes (K truncated)"
-        assert "tree nodes" in last.plain
+        # AUD8-SNP: truncation hint removed; OmissionBar handles overflow at block level.
+        # _walk_tree produces root + all children; group.extend(lines[:_MAX_TREE_LINES])
+        # caps at exactly _MAX_TREE_LINES items with no trailing hint.
+        assert len(renderables) == _MAX_TREE_LINES
+        # No truncation hint appended
+        assert not any("tree nodes" in str(item) for item in renderables)
 
     def test_can_render_only_for_snapshot(self):
         cls_json = _cls_json()
@@ -320,10 +321,9 @@ class TestBuildStringSnapshotBRF1B:
         renderables = list(result.renderables)
         content = [item for item in renderables if isinstance(item, Text) and item.plain.startswith("node")]
         assert len(content) == _MAX_TREE_LINES
-        tail = renderables[-1]
-        assert isinstance(tail, Text)
-        # TBV-3: format_truncation now produces "N/M lines (K truncated)"
-        assert "lines" in tail.plain and "truncated" in tail.plain
+        # AUD8-SNP: truncation hint removed; OmissionBar handles overflow at block level.
+        # No trailing truncation hint appended after the capped rows.
+        assert not any("truncated" in str(item) for item in renderables)
 
     def test_render_list_snapshot_shows_unsupported_placeholder(self):
         data = {"success": True, "snapshot": ["a", "b"]}

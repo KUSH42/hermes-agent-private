@@ -26,6 +26,11 @@ class BodyRenderer(ABC):
     # override to narrow further; empty frozenset means {COMPLETING, DONE}.
     accepted_phases: ClassVar[frozenset["ToolCallState"]] = frozenset()
 
+    # AUD8-SNP H-SNP-1: per-renderer _visible_cap override. None means
+    # "inherit the block's configured default". Non-None values are written
+    # to StreamingToolBlock._visible_cap by _swap_renderer before build_widget().
+    visible_cap_override: ClassVar[int | None] = None
+
     @classmethod
     def accepts(cls, phase: "ToolCallState", density: "DensityTier") -> bool:
         """Return True iff this renderer is willing to render at (phase, density).
