@@ -47,6 +47,12 @@ THRESHOLDS: dict[str, int] = {
     # COMPACT tier
     "COMPACT_SIBLING_CAP":      4,    # max siblings shown at COMPACT before overflow chip
 
+    # M-TB-4: per-tier header chip-count caps (concept §"Header scan budget" line 1146).
+    "HERO_MAX_CHIPS":           7,
+    "DEFAULT_MAX_CHIPS":        5,
+    "COMPACT_MAX_CHIPS":        3,
+    "TRACE_MAX_CHIPS":          2,
+
     # Group caps (TB-MED-2 lands here)
     "GROUP_CAP_DEFAULT":       12,
     "GROUP_CAP_COMPACT":        4,
@@ -207,7 +213,18 @@ def trim_tail_for_tier(
                                     promote_linecount=large_payload)
 
     protect = (tier == DensityTier.HERO)
-    return _trim_tail_segments(tail_segments, tail_budget, drop_order=order, protect_hero=protect)
+    result = _trim_tail_segments(tail_segments, tail_budget, drop_order=order, protect_hero=protect)
+
+    # M-TB-4: apply per-tier chip-count cap after width-pressure trim.
+    cap_key = f"{tier.value.upper()}_MAX_CHIPS"
+    chip_cap = THRESHOLDS.get(cap_key)
+    if chip_cap is not None and len(result) > chip_cap:
+        result = _trim_tail_segments(result, tail_budget, drop_order=order, protect_hero=protect)
+        # Hard-truncate to cap if still over (unlikely but defensive).
+        if len(result) > chip_cap:
+            result = result[:chip_cap]
+
+    return result
 
 
 def _promote_drop_order(

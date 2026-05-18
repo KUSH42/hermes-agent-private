@@ -1583,16 +1583,16 @@ async def test_action_retry_non_error_flashes_no_error():
         )
         panel._result_summary_v4 = rs
 
-        # Call action_retry — must not silently no-op
+        # L-TB-9: action_retry on non-error block calls bell() and must NOT flash.
         flashed: list[str] = []
         panel._flash_header = lambda msg: flashed.append(msg)
+        bell_calls: list = []
+        panel.app.bell = lambda: bell_calls.append(1)  # type: ignore[method-assign]
 
         panel.action_retry()
 
-        assert flashed, "action_retry must call _flash_header when no error — got silent no-op"
-        assert any("no error" in m.lower() for m in flashed), (
-            f"Expected 'no error' flash message, got: {flashed}"
-        )
+        assert not flashed, f"action_retry must NOT flash on non-error block, got: {flashed}"
+        assert bell_calls, "action_retry must call app.bell() on non-error block"
 
 
 # ---------------------------------------------------------------------------

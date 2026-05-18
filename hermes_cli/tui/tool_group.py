@@ -189,17 +189,16 @@ def _recompute_group_state(
         ToolCallState.REMOVED,
     }
     if not states <= terminal:
-        # DA-C: PENDING counts as running per concept §834.
         if any(s in (ToolCallState.STARTED, ToolCallState.STREAMING,
-                     ToolCallState.COMPLETING, ToolCallState.PENDING) for s in states):
+                     ToolCallState.COMPLETING) for s in states):
             return ToolGroupState.RUNNING
         # GENERATED is pre-started; treat as pending/not-yet-running.
+        recognised_non_terminal = {
+            ToolCallState.STARTED, ToolCallState.STREAMING,
+            ToolCallState.COMPLETING, ToolCallState.GENERATED,
+        }
         for s in states:
-            if s not in terminal and s not in (
-                ToolCallState.STARTED, ToolCallState.STREAMING,
-                ToolCallState.COMPLETING, ToolCallState.PENDING,
-                ToolCallState.GENERATED,
-            ):
+            if s not in terminal and s not in recognised_non_terminal:
                 assert_exhaustive(s)  # type: ignore[arg-type]
         return ToolGroupState.PENDING
 

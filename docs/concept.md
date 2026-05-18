@@ -156,7 +156,7 @@ Focus is therefore a *qualifier*, not an override. The only override that bypass
 ┃▸ shell · git diff HEAD~1 · ENOENT ─────────────────────────── ERR ┃
 ┃│ fatal: ambiguous argument 'HEAD~1': unknown revision           ┃
 ┃│ Use '--' to separate paths from revisions                       ┃
-┃└ [r]etry  [e]dit-args  [c]opy  [t]oggle-kind                    ┃
+┃└ [r]etry  [a]edit-args  [c]opy  [t]oggle-kind                    ┃
 ```
 
 **Empty (kind=empty) — tool produced no stdout.** Header retains category + outcome; body is suppressed entirely (no row); footer keeps `[c]opy` only when something *was* captured (e.g. exit code). Resolver still picks a tier on header-only metrics; HERO is rare for empty blocks.
@@ -546,7 +546,7 @@ Reachability is a static invariant. A resolver, classifier, or test fixture prod
 ### KIND
 - **Resolver:** `content_classifier.py::classify_content`
 - **State:** `ClassificationResult(kind, confidence, metadata)` — runs once at COMPLETING
-- **Confidence threshold:** `KIND_MIN_CONFIDENCE` (in `content_classifier.THRESHOLDS`, currently 0.5). Below threshold, `pick_renderer` falls to `FallbackRenderer` regardless of declared kind. Disclosure band 0.5–0.7: renderer surfaces `⚠ low-confidence: <kind>` caption via `_low_confidence_caption()`. The thresholds are single named constants in `THRESHOLDS`; this doc names *that* they exist, not their numeric values. `KIND_MIN_CONFIDENCE = 0.5`, disclosure band 0.5–0.7. (`FallbackRenderer` lives at `hermes_cli/tui/body_renderers/fallback.py`.)
+- **Confidence threshold:** `KIND_MIN_CONFIDENCE` (in `content_classifier.THRESHOLDS`, currently 0.5). Below threshold, `pick_renderer` falls to `FallbackRenderer` regardless of declared kind. Disclosure band 0.5–0.7: renderer surfaces `⚠ low-confidence: <kind>` caption via `_low_confidence_caption()`. `KIND_HIGH_CONFIDENCE = 0.8`: above this, the SHELL/TEXT shortcut in `pick_renderer` uses the strict-rule path instead of the relaxed walk, allowing specialized renderers to override ShellOutputRenderer for high-confidence non-TEXT results. The thresholds are single named constants in `THRESHOLDS`; this doc names *that* they exist, not their numeric values. `KIND_MIN_CONFIDENCE = 0.5`, disclosure band 0.5–0.7. (`FallbackRenderer` lives at `hermes_cli/tui/body_renderers/fallback.py`.)
 - **Subscribers:** `body_renderers/__init__.py::pick_renderer` (selects renderer subclass)
 
 ### DENSITY
@@ -701,7 +701,7 @@ The most UX-critical moments are not happy.
 3. set_axis(phase=ERR)                                                  (ERR / shell / DEFAULT)
    - ER cell rule fires: header pinned to category chip "shell · ENOENT" (no truncation).
    - set_stderr_tail(stderr) → body shows last N stderr lines, no collapse.
-   - Hint pipeline emits recovery hints first: [r]etry, [e]dit-args, then generic.
+   - Hint pipeline emits recovery hints first: [r]etry, [a]edit-args, then generic.
    - Border tint switches to error color (visual + glyph: heavy gutter ┃).
    - Brief flash on the block (motion); a11y announces "error: ENOENT".
 4. (later) viewport pressure rises → resolver wants to compact          (ERR / shell / COMPACT*)
@@ -885,18 +885,18 @@ The complete 10-category enum: `ENOENT, EACCES, ENOTDIR, EINVAL, ENETUNREACH, TI
 
 | Category | Trigger | Recovery hints |
 |----------|---------|----------------|
-| `ENOENT` | `command not found`, `no such file` patterns | `[r]etry`, `[e]dit-args` |
-| `EACCES` | `permission denied` patterns | `[e]dit-args` |
-| `ENOTDIR` | `not a directory` patterns | `[r]etry`, `[e]dit-args` |
-| `EINVAL` | `invalid argument`, `invalid option` patterns | `[e]dit-args` |
+| `ENOENT` | `command not found`, `no such file` patterns | `[r]etry`, `[a]edit-args` |
+| `EACCES` | `permission denied` patterns | `[a]edit-args` |
+| `ENOTDIR` | `not a directory` patterns | `[r]etry`, `[a]edit-args` |
+| `EINVAL` | `invalid argument`, `invalid option` patterns | `[a]edit-args` |
 | `ENETUNREACH` | `connection refused`, `network unreachable` patterns | `[r]etry` |
 | `TIMEOUT` | timeout / deadline exceeded patterns | `[r]etry` |
 | `signal` | killed by signal (exit codes 128+N) | `[r]etry` |
-| `usage` | usage/help text heuristics | `[e]dit-args` |
+| `usage` | usage/help text heuristics | `[a]edit-args` |
 | `runtime` | unclassified non-zero exit | `[r]etry` |
 | `unknown/error` | bare fallback | — |
 
-The taxonomy lives next to the rendering service so that recovery hints (`[r]etry`, `[e]dit-args`) can branch on category rather than parsing strings at the footer. Adding a category = appending to the regex/exit-class table + listing the recovery hints it should surface. The chip vocabulary is closed; renderers and skins read it but never invent new categories.
+The taxonomy lives next to the rendering service so that recovery hints (`[r]etry`, `[a]edit-args`) can branch on category rather than parsing strings at the footer. Adding a category = appending to the regex/exit-class table + listing the recovery hints it should surface. The chip vocabulary is closed; renderers and skins read it but never invent new categories.
 
 ### Hint pipeline
 
@@ -904,7 +904,7 @@ The footer's affordance list is generated, not authored. `tool_panel/_actions.py
 
 **Hint priority order** (highest first; F1 always pinned, never subject to drop):
 
-1. **Recovery hints** for ERR (`[r]etry`, `[e]dit-args`, etc.) — branch on error category.
+1. **Recovery hints** for ERR (`[r]etry`, `[a]edit-args`, etc.) — branch on error category.
 2. **State-required hints** (`[Esc]exit-scroll` while in-block scroll mode; `[↵]expand` on group overflow chip).
 3. **KIND-specific affordances** (`[c]opy` always present once payload exists; `[t]oggle-kind` when the eligibility set has >1 entry; `[T]revert` when `user_kind_override` is set).
 4. **Density / view controls** (`[D]ensity`, `[Shift+D]`).

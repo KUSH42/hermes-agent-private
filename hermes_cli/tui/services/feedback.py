@@ -64,6 +64,7 @@ HINT_KEY_COPY_TRUNCATED    = "copy-truncated"
 HINT_KEY_IMAGE_NOT_IN_VIEW = "image-not-in-view"
 HINT_KEY_ATTACHMENT_DETACH = "attachment-detach"
 HINT_KEY_PASTE_LARGE       = "paste-large"
+HINT_KEY_TOOL_SKELETON     = "tool-skeleton"   # L-TB-6: skeleton pulse channel key
 
 
 # ---------------------------------------------------------------------------

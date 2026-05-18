@@ -37,7 +37,7 @@ from rich.text import Text
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.perf import measure
 from hermes_cli.tui.services.tools import ToolCallState
-from hermes_cli.tui.tool_blocks import DIFF_ARROW_RE as _DIFF_ARROW_RE, DIFF_HEADER_RE as _DIFF_HEADER_RE
+from hermes_cli.tui.body_renderers._regex import DIFF_ARROW_RE as _DIFF_ARROW_RE, DIFF_HEADER_RE as _DIFF_HEADER_RE  # L-TB-10
 from hermes_cli.tui.tool_payload import ResultKind
 
 if TYPE_CHECKING:

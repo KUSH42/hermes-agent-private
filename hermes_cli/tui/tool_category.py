@@ -468,7 +468,7 @@ def is_skill_tool(name: str) -> bool:
     """
     if not name:
         return False
-    if name == "Skill":
+    if name.lower() == "skill":
         return True
     tok = strip_mcp_prefix(name).lower()
     return tok != name.lower() and "skill" in tok
