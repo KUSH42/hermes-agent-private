@@ -12461,7 +12461,11 @@ class HermesCLI:
                 try:
                     tui.call_from_thread(setattr, tui, "approval_state", state)
                 except Exception:
-                    pass
+                    logger.warning(
+                        "command_approval: failed to display approval prompt — defaulting to DENY",
+                        exc_info=True,
+                    )
+                    return "deny"
                 while True:
                     try:
                         result = response_queue.get(timeout=1)
@@ -12545,19 +12549,33 @@ class HermesCLI:
 
         tui = _hermes_app
         if tui is None:
-            return "allow"  # headless: no TUI to show approval
+            # YOLO must be checked FIRST inside this block — it overrides headless-deny.
+            # Without this, setting HERMES_YOLO_MODE while running headless would deny instead of allowing.
+            if _os.getenv("HERMES_YOLO_MODE"):
+                logger.warning("write_approval: HERMES_YOLO_MODE headless — auto-approving %s", path)
+                return "allow"  # apv-b: yolo-mode-headless
+            if _os.getenv("HERMES_HEADLESS_AUTO_APPROVE") or CLI_CONFIG.get(
+                "approvals", {}
+            ).get("headless_auto_approve", False):
+                logger.warning("write_approval: headless auto-approve for %s", path)
+                return "allow"  # apv-b: headless-auto-approve-opt-in
+            logger.warning(
+                "write_approval: headless and no auto-approve flag — defaulting to DENY for %s", path
+            )
+            return "deny"
 
         if _os.getenv("HERMES_YOLO_MODE"):
-            return "allow"
+            logger.warning("write_approval: HERMES_YOLO_MODE — auto-approving %s", path)
+            return "allow"  # apv-b: yolo-mode
 
         norm = _os.path.abspath(path)
 
         if norm in self._write_session_allowlist:
-            return "allow"
+            return "allow"  # apv-b: user-chose-session
 
         if any(norm == _os.path.abspath(p)
                for p in CLI_CONFIG.get("write_allowlist", [])):
-            return "allow"
+            return "allow"  # apv-b: user-chose-always
 
         with self._approval_lock:
             timeout = 60
@@ -12584,8 +12602,22 @@ class HermesCLI:
                 tui.call_from_thread(setattr, tui, "approval_state", state)
                 _wcblog.warning("write_approval SET-OK approval_state=%r", type(getattr(tui, "approval_state", None)).__name__)
             except Exception:
-                _wcblog.exception("write_approval SET-FAIL")
-                return "allow"
+                _wcblog.warning(
+                    "write_approval: failed to display approval prompt for %s — defaulting to DENY",
+                    path, exc_info=True,
+                )
+                try:
+                    # _FLASH_WARN = 20 (matches app.py constant; hardcoded to avoid
+                    # cross-module import from cli.py into hermes_cli/tui/)
+                    tui.call_from_thread(
+                        tui._flash_hint,
+                        "⚠ approval prompt unavailable — write denied (see log)",
+                        4.0,
+                        level=20,
+                    )
+                except Exception:
+                    _wcblog.debug("write_approval: flash_hint also failed", exc_info=True)
+                return "deny"
 
             while True:
                 try:
@@ -12596,11 +12628,11 @@ class HermesCLI:
                         pass
                     if result == "session":
                         self._write_session_allowlist.add(norm)
-                        return "allow"
+                        return "allow"  # apv-b: user-chose-session
                     if result == "always":
                         _add_to_write_allowlist(norm)
-                        return "allow"
-                    return "allow" if result == "once" else "deny"
+                        return "allow"  # apv-b: user-chose-always
+                    return "allow" if result == "once" else "deny"  # apv-b: user-chose-once
                 except queue.Empty:
                     remaining = state.deadline - _time.monotonic()
                     if remaining <= 0:
