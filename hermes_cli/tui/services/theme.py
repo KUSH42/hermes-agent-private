@@ -138,7 +138,12 @@ def refresh_skin_consumers() -> None:
         try:
             cb()
         except Exception:
-            logger.warning("skin consumer %r failed; skipping", cb, exc_info=True)
+            logger.warning("skin consumer %r failed; removing from registry", cb, exc_info=True)
+            with _skin_consumers_lock:
+                try:
+                    _skin_consumers.remove(entry)
+                except ValueError:  # il-ex-1-exempt: entry already removed by a concurrent prune call; safe to skip
+                    pass
 
 
 class ThemeService(AppService):
@@ -167,6 +172,20 @@ class ThemeService(AppService):
         # Producers can't register at import time (services/theme.py imports them).
         from hermes_cli.tui import animation as _animation
         _animation._register_animation_skin_consumers()
+
+    def teardown(self) -> None:
+        for attr in ("_flash_timer", "_auto_clear_token", "_error_clear_timer"):
+            tok = getattr(self, attr, None)
+            if tok is not None:
+                try:
+                    tok.stop()
+                except Exception:  # il-ex-1-exempt: expected failure — timer already expired or cancelled before teardown; safe to skip
+                    pass
+                setattr(self, attr, None)
+        try:
+            self.app._theme_manager.stop_hot_reload()
+        except Exception:  # il-ex-1-exempt: expected failure — theme_manager absent in test stubs or already torn down; safe to skip
+            pass
 
     # --- Theme / skin system ---
 
@@ -348,8 +367,12 @@ class ThemeService(AppService):
             style = skin.get_spinner_style() if hasattr(skin, "get_spinner_style") else None
             frames = SPINNER_FRAMES.get(style or "dots", SPINNER_FRAMES["dots"])
             app._spinner_frames = frames
-            # SKN5-14: reset spinner index so new frame set starts at position 0
-            app._spinner_idx = 0
+            # SKN5-14: reset spinner index via SpinnerService (single owner for app._spinner_idx)
+            svc = getattr(app, "_svc_spinner", None)
+            if svc is not None:
+                svc.reset_frame_index()
+            else:
+                app._spinner_idx = 0
         except Exception:
             logger.debug("_refresh_branding: spinner style update failed", exc_info=True)
 

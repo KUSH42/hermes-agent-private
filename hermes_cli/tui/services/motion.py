@@ -84,6 +84,10 @@ class MotionService(AppService):
         ReducedMotionChanged. All callers must go through here — do NOT call
         app.add_class/remove_class("reduced-motion") directly elsewhere.
         """
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError(
+                "MotionService.set_reduced_motion must be called from the event loop thread"
+            )
         self._reduced_motion = enabled
         try:
             app = getattr(self, "app", None)

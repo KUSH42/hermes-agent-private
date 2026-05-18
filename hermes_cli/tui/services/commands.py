@@ -52,6 +52,8 @@ class CommandsService(AppService):
 
     def teardown(self) -> None:
         """Cancel any active revert timers on service teardown."""
+        # Callbacks guard with `if getattr(app, "_unmounting", False): return` at
+        # L546 so they won't call .remove() after teardown begins; safe to iterate.
         for _t in self._revert_timers:
             try:
                 _t.stop()
@@ -242,7 +244,7 @@ class CommandsService(AppService):
             try:
                 from hermes_cli.commands import resolve_command as _resolve_command
                 in_registry = _resolve_command(cmd_name) is not None
-            except Exception:  # il-ex-1-exempt: swallow Exception from resolve_command import; in_registry falls back to False, user sees "Unknown command" flash hint
+            except ImportError:  # il-ex-1-exempt: expected — hermes_cli.commands is an optional package; not always installed in dev envs
                 in_registry = False
             if not in_registry:
                 app._flash_hint("Unknown command — try /help for all commands", 2.0, level=_WARN)

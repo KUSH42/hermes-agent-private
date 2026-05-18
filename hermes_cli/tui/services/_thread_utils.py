@@ -30,8 +30,15 @@ def safe_call_from_thread(app: object, fn: object, *args: object, **kwargs: obje
         return
     try:
         app.call_from_thread(fn, *args, **kwargs)  # type: ignore[attr-defined]
-    except RuntimeError:  # il-ex-1-swallow: app shutdown; drop callback is the expected behavior
-        _log.debug(
-            "safe_call_from_thread: app shutdown; dropped %s",
-            getattr(fn, "__name__", repr(fn)),
-        )
+    except RuntimeError as exc:  # il-ex-1-swallow: app shutdown; drop callback is the expected behavior
+        msg = str(exc)
+        if any(s in msg for s in ("is not running", "has no active app")):
+            _log.debug(
+                "safe_call_from_thread: app shut down; dropping call",
+                exc_info=True,
+            )
+        else:
+            _log.warning(
+                "safe_call_from_thread: unexpected RuntimeError; dropping call",
+                exc_info=True,
+            )

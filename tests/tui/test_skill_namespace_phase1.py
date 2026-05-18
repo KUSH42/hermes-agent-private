@@ -234,7 +234,7 @@ def test_set_skills_populates_field():
 
 def test_populate_skills_separate_call():
     """populate_skills does not touch _slash_commands."""
-    from hermes_cli.tui.types.skill_candidate import SkillCandidate
+    from hermes_cli.tui.types import SkillCandidate
     from hermes_cli.tui.app_constants import refresh_known_skills, KNOWN_SKILLS
 
     refresh_known_skills(["review-pr"])

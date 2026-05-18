@@ -172,7 +172,12 @@ class TextualClipboardService(ClipboardService):
 
 
 class PromptToolkitClipboardService(ClipboardService):
-    """ClipboardService that marshals callbacks back to a prompt_toolkit asyncio loop."""
+    """ClipboardService for prompt_toolkit event loops.
+
+    Lifecycle: caller must call .close() or .teardown() before process
+    exit to cleanly shut down _probe_executor. In practice, daemon threads
+    exit with the interpreter, but explicit shutdown avoids atexit delays.
+    """
 
     def __init__(self, loop: "asyncio.AbstractEventLoop") -> None:
         super().__init__()

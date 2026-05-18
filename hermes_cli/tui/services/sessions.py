@@ -640,7 +640,19 @@ class SessionsService(AppService):
         if getattr(app, "agent_running", False):
             try:
                 if hasattr(app.cli, "agent") and app.cli.agent:
-                    app.cli.agent.interrupt()
+                    import threading as _threading
+                    done = _threading.Event()
+                    def _do_interrupt() -> None:
+                        try:
+                            app.cli.agent.interrupt()
+                        except Exception:  # il-ex-1-exempt: non-critical; agent.interrupt() may fail during shutdown — safe to skip
+                            _log.debug("lc_session_switch_cleanup: agent.interrupt() failed", exc_info=True)
+                        finally:
+                            done.set()
+                    _t = _threading.Thread(target=_do_interrupt, daemon=True)
+                    _t.start()
+                    if not done.wait(timeout=0.5):
+                        _log.warning("lc_session_switch_cleanup: agent.interrupt() timed out; proceeding")
             except Exception:  # il-ex-1-exempt: non-critical; agent.interrupt() may fail during shutdown — safe to skip
                 _log.debug("lc_session_switch_cleanup: agent.interrupt() failed", exc_info=True)
 

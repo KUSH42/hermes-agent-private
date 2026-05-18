@@ -56,39 +56,42 @@ class WatchersService(AppService):
         service owns the worker thread but the app's event-loop method performs
         the final attribute assignment (including _last_git_snapshot).
         """
-        from hermes_cli.tui.workspace_tracker import WorkspaceTracker, GitPoller
         try:
-            import os as _os
-            import subprocess as _sp
-            try:
-                root = _sp.check_output(
-                    ["git", "rev-parse", "--show-toplevel"],
-                    stderr=_sp.DEVNULL,
-                    timeout=5,
-                ).decode().strip()
-                is_git_repo = True
-            except (_sp.CalledProcessError, _sp.TimeoutExpired, FileNotFoundError):  # il-ex-1-exempt: expected failure modes when git is absent or slow; safe to ignore
-                root = _os.getcwd()
-                is_git_repo = False
-            tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
-            poller = GitPoller(root, is_git_repo=is_git_repo)
-            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-            _scft(self.app, self.app._set_workspace_tracker, tracker, poller)
-        except Exception:
-            _log.warning(
-                "_init_workspace_tracker: tracker construction failed; falling back to non-git mode",
-                exc_info=True,
-            )
+            from hermes_cli.tui.workspace_tracker import WorkspaceTracker, GitPoller
             try:
                 import os as _os
-                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft2
-                from hermes_cli.tui.workspace_tracker import WorkspaceTracker, GitPoller
-                root = _os.getcwd()
-                fallback = WorkspaceTracker(root, is_git_repo=False)
-                _scft2(self.app, self.app._set_workspace_tracker, fallback, GitPoller(root, is_git_repo=False))
-                _scft2(self.app, self.app._flash_hint, "workspace tracker disabled (non-git mode)", 3.0)
+                import subprocess as _sp
+                try:
+                    root = _sp.check_output(
+                        ["git", "rev-parse", "--show-toplevel"],
+                        stderr=_sp.DEVNULL,
+                        timeout=5,
+                    ).decode().strip()
+                    is_git_repo = True
+                except (_sp.CalledProcessError, _sp.TimeoutExpired, FileNotFoundError):  # il-ex-1-exempt: expected failure modes when git is absent or slow; safe to ignore
+                    root = _os.getcwd()
+                    is_git_repo = False
+                tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)
+                poller = GitPoller(root, is_git_repo=is_git_repo)
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                _scft(self.app, self.app._set_workspace_tracker, tracker, poller)
             except Exception:
-                _log.exception("_init_workspace_tracker: fallback construction also failed")
+                _log.warning(
+                    "_init_workspace_tracker: tracker construction failed; falling back to non-git mode",
+                    exc_info=True,
+                )
+                try:
+                    import os as _os
+                    from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft2
+                    from hermes_cli.tui.workspace_tracker import WorkspaceTracker, GitPoller
+                    root = _os.getcwd()
+                    fallback = WorkspaceTracker(root, is_git_repo=False)
+                    _scft2(self.app, self.app._set_workspace_tracker, fallback, GitPoller(root, is_git_repo=False))
+                    _scft2(self.app, self.app._flash_hint, "workspace tracker disabled (non-git mode)", 3.0)
+                except Exception:
+                    _log.exception("_init_workspace_tracker: fallback construction also failed")
+        except Exception:
+            _log.exception("start_workspace_tracker worker crashed")
 
     def _set_workspace_tracker(self, tracker: Any, poller: Any) -> None:
         from hermes_cli.tui.workspace_tracker import GitSnapshot
@@ -314,19 +317,19 @@ class WatchersService(AppService):
         try:
             chev = self.app.query_one("#input-chevron", Static)
             chev.update("❯" if value else "❯ ")  # il-glyph-exempt: pre-DSR literal
-        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — chevron update on compact toggle; next render redraws
+        except NoMatches:  # il-ex-1-exempt: widget not mounted yet; next compact fire will retry
             pass
 
         # A1: ToolHeaderBar deleted — sync --compact on ToolPanel directly
         try:
             for tp in self.app.query(ToolPanel):
                 tp.set_class(value, "--compact")
-        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — ToolPanel class sync; next watcher fire repairs
+        except NoMatches:  # il-ex-1-exempt: widget not mounted yet; next watcher fire repairs
             pass
 
         try:
             self.sync_compact_visibility()
-        except Exception:  # il-ex-1-exempt: intentional_fire_and_forget — compact visibility sync; next watcher fire repairs
+        except NoMatches:  # il-ex-1-exempt: widget not mounted yet; next watcher fire repairs
             pass
 
     def sync_compact_visibility(self) -> None:
