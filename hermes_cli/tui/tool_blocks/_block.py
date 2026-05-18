@@ -144,7 +144,7 @@ class ToolBlock(Widget):
     ``StreamingToolBlock``.
     """
 
-    DEFAULT_CSS = "ToolBlock { height: auto; }"
+    DEFAULT_CSS = "ToolBlock { height: auto; margin-bottom: 1; }"
     _content_type: str = "tool"
 
     def __init__(

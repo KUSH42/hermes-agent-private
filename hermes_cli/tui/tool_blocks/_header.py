@@ -166,6 +166,8 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._remediation_hint: str | None = None
         # DT-4: density tier mirror — set by ToolPanel._on_tier_change
         self._density_tier: DensityTier = DensityTier.DEFAULT
+        # APV-D-2: renderer fell back to FallbackRenderer mid-stream
+        self._fallback_mode: bool = False
 
     # TBV-2: glyph map for stall level tiers
     _STALL_GLYPH_MAP: dict = {
@@ -175,6 +177,11 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
     def set_stall_level(self, level: "StallLevel | None") -> None:
         """TBV-2: Update stall level and trigger gutter repaint."""
         self._stall_level = level
+        self.refresh()
+
+    def set_fallback_mode(self, active: bool) -> None:
+        """APV-D-2: Mark header as renderer-fallback; renders ↶ glyph in suffix."""  # il-glyph-exempt: pre-DSR literal
+        self._fallback_mode = active
         self.refresh()
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
@@ -527,6 +534,13 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                     "  trace queued",
                     style=f"dim {self._colors().accent}",
                 )))
+
+        # APV-D-2: fallback-mode glyph — renderer fell back to FallbackRenderer
+        if getattr(self, "_fallback_mode", False):
+            tail_segments.append(("fallback", Text(
+                "  ↶",  # il-glyph-exempt: pre-DSR literal
+                style=f"dim {self._colors().accent}",
+            )))
 
         term_w = self.size.width
         # FS-1: "› " is 2 cells; reserved from budget so tail trims first

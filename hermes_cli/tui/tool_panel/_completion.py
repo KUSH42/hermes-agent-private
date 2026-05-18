@@ -392,6 +392,14 @@ class _ToolPanelCompletionMixin:
             _body_pane2 = self._body_pane  # type: ignore[attr-defined]
             if _body_pane2 is not None and hasattr(_body_pane2, "clear_streaming_lines"):
                 _body_pane2.clear_streaming_lines()
+        # APV-D-2: surface fallback in header glyph when FallbackRenderer was used.
+        # No body-line separator is emitted; the ↶ glyph in the header suffix is the sole indicator.
+        from hermes_cli.tui.body_renderers.fallback import FallbackRenderer as _FR
+        _eff_renderer = getattr(self._body_pane, "_renderer", None)  # type: ignore[attr-defined]
+        if isinstance(_eff_renderer, _FR):
+            _fallback_hdr = getattr(self._block, "_header", None)  # type: ignore[attr-defined]
+            if _fallback_hdr is not None and hasattr(_fallback_hdr, "set_fallback_mode"):
+                _fallback_hdr.set_fallback_mode(True)
 
     def _maybe_swap_renderer(
         self,
