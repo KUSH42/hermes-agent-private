@@ -44,10 +44,13 @@ def _sdf_from_mask(mask: np.ndarray, deadline: float | None = None) -> np.ndarra
     """Signed distance field from binary mask. scipy preferred, fallback numpy."""
     try:
         from scipy.ndimage import distance_transform_edt
+        # NOTE: scipy's distance_transform_edt is a single C call; deadline cannot
+        # interrupt it once started. Caller (bake worker) must rely on bake_timeout_s
+        # at the worker-thread join level, not on per-mask deadline propagation.
         outside = distance_transform_edt(~mask).astype(np.float32)
         inside = distance_transform_edt(mask).astype(np.float32)
         return outside - inside
-    except ImportError:  # il-ex-1-exempt: swallow
+    except ImportError:  # il-ex-1-exempt: scipy optional dep absent; numpy fallback is correct
         return _dead_reckon_sdf(mask, deadline=deadline)
 
 def _dead_reckon_sdf(mask: np.ndarray, deadline: float | None = None) -> np.ndarray:
@@ -98,16 +101,30 @@ class SDFBaker:
             # never see a partial mutation. CPython pointer assignment is
             # atomic; readers either see the old dict or the new.
             new_cache = dict(self._cache)
-            for ch in set(chars):
+            timed_out = False
+            requested = set(chars)
+            for ch in requested:
                 if ch in new_cache:
                     continue
+                # M-STA-4: enforce timeout at glyph boundary; scipy cannot be
+                # interrupted mid-call so we check between glyphs.
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
                 # SKN3-12: FIFO evict before insert to keep cache bounded.
                 if len(new_cache) >= self._CACHE_MAX:
                     oldest_key = next(iter(new_cache))
                     new_cache.pop(oldest_key, None)
                 new_cache[ch] = self._bake_char(ch, deadline=deadline)
             self._cache = new_cache
-            self.ready.set()
+            if timed_out:
+                logger.warning(
+                    "SDFBaker.bake: timed out after %.1fs; %d of %d glyphs baked",
+                    self._timeout_s, len(new_cache), len(requested),
+                )
+                self.failed.set()
+            else:
+                self.ready.set()
         except Exception:
             logger.exception("_SDFBaker.bake: glyph baking failed; splash will fall back")
             self.failed.set()

@@ -388,7 +388,7 @@ class ThemeService(AppService):
                 source="override",
                 warn_missing=False,
             )
-        except SkinValidationError as exc:  # il-ex-1-exempt: typed user-input failure; warning logged above
+        except SkinValidationError as exc:  # il-ex-1-exempt: typed user-input failure; logged in handler body via _log.warning
             _log.warning("skin override rejected: %s", exc)
             return False
         try:
@@ -397,7 +397,7 @@ class ThemeService(AppService):
                 _log.warning("[THEME] apply() failed in _apply_override_dict; CSS not refreshed")
             self._refresh_runtime_skin_consumers()
             return True
-        except SkinValidationError as exc:  # il-ex-1-exempt: typed user-input failure; warning logged above
+        except SkinValidationError as exc:  # il-ex-1-exempt: typed user-input failure; logged in handler body via _log.warning
             # L-3: user-input failure — swallow and warn; state unchanged
             _log.warning("_apply_override_dict: apply failed: skin validation: %s", exc)
             return False

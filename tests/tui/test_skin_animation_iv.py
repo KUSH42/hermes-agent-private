@@ -532,7 +532,12 @@ class TestSKN4_10:
     """_register_animation_skin_consumers runs at animation module load."""
 
     def test_animation_registers_on_import(self):
-        """After importing animation, _clear_rgb_cached is in _skin_consumers."""
+        """After importing animation, _clear_sine_table_cached is in _skin_consumers.
+
+        M-STA-8: _clear_rgb_cached intentionally deregistered (cache is
+        skin-invariant). Use _clear_sine_table_cached as the canary that
+        proves _register_animation_skin_consumers still runs.
+        """
         import weakref
         import importlib
 
@@ -548,8 +553,10 @@ class TestSKN4_10:
             if cb is not None:
                 resolved.append(cb)
 
-        assert anim_mod._clear_rgb_cached in resolved, \
-            "_clear_rgb_cached should be registered after animation import"
+        assert anim_mod._clear_sine_table_cached in resolved, \
+            "_clear_sine_table_cached should be registered after animation import"
+        assert anim_mod._clear_rgb_cached not in resolved, \
+            "M-STA-8: _clear_rgb_cached must NOT be registered (skin-invariant cache)"
 
     def test_refresh_does_not_reimport_animation(self):
         """_do_refresh_runtime_skin_consumers no longer calls _register_animation_skin_consumers."""

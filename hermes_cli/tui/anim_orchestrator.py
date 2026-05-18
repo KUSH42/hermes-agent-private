@@ -92,7 +92,7 @@ class AnimOrchestrator:
         if hasattr(inst, "on_mount"):
             try:
                 inst.on_mount(self._overlay)
-            except Exception:  # il-ex-1-exempt: engine on_mount failure is non-fatal; logged above
+            except Exception:  # il-ex-1-exempt: engine on_mount failure is non-fatal; logged in handler body via _log.warning
                 _log.warning("engine on_mount failed for %r", key, exc_info=True)
         return inst
 
