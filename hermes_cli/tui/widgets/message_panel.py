@@ -99,7 +99,10 @@ class ReasoningPanel(Widget):
             self._reasoning_engine = engine
 
     def on_unmount(self) -> None:
-        super().on_unmount()
+        # il-super-chain-1-exempt: leaf widget; parent Widget has no on_unmount
+        _super_unmount = getattr(super(), "on_unmount", None)
+        if callable(_super_unmount):
+            _super_unmount()
         engine = self._reasoning_engine
         if engine is not None:
             teardown = getattr(engine, "teardown", None)
