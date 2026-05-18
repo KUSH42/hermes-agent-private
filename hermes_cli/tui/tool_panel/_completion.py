@@ -288,7 +288,12 @@ class _ToolPanelCompletionMixin:
         # AUD7-JSON: clear streaming-tier raw content before building the Phase-C widget
         # when the incoming renderer cannot meaningfully stream (supports_streaming=False).
         # This prevents raw result JSON from persisting alongside or above the clean render.
+        # AUD8-SKL H-SKL-2: set _renderer_swapped BEFORE the first clear so that any
+        # late-arriving chunks (delivered via call_from_thread after this point) are
+        # dropped and do not bleed into the Phase-C render.
         if not getattr(new_renderer_cls, "supports_streaming", True):
+            if hasattr(self._block, "_renderer_swapped"):  # type: ignore[attr-defined]
+                self._block._renderer_swapped = True  # type: ignore[attr-defined]
             body_pane = self._body_pane  # type: ignore[attr-defined]
             if body_pane is not None and hasattr(body_pane, "clear_streaming_lines"):
                 body_pane.clear_streaming_lines()
@@ -365,6 +370,12 @@ class _ToolPanelCompletionMixin:
                 self.post_message(BlockSwapped(panel_id=_panel_id, new_block=new_widget))  # type: ignore[attr-defined]
             except Exception:
                 _log.debug("TB5-11: BlockSwapped post failed", exc_info=True)
+        # AUD8-SKL H-SKL-2: second clear after mount/build to sweep any lines that
+        # arrived between the pre-mount clear and the DOM mutation completing.
+        if not getattr(new_renderer_cls, "supports_streaming", True):
+            _body_pane2 = self._body_pane  # type: ignore[attr-defined]
+            if _body_pane2 is not None and hasattr(_body_pane2, "clear_streaming_lines"):
+                _body_pane2.clear_streaming_lines()
 
     def _maybe_swap_renderer(
         self,

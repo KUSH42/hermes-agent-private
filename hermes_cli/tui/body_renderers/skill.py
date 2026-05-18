@@ -95,12 +95,76 @@ class SkillRenderer(BodyRenderer):
         if stripped.startswith("{") or stripped.startswith("["):
             try:
                 parsed = _json.loads(stripped)
+            except (ValueError, _json.JSONDecodeError):  # il-ex-1-exempt: malformed JSON falls back to text; safe to skip
+                _log.debug("SkillRenderer: JSON parse failed; falling back to raw text", exc_info=True)
+                parsed = None
+            if isinstance(parsed, dict) and "data" in parsed and "success" in parsed:
+                try:
+                    return self._render_skill_envelope(parsed)
+                except Exception:  # il-ex-1-exempt: envelope render failure falls back to Syntax; safe to skip
+                    _log.debug("SkillRenderer: envelope render failed; falling back to Syntax", exc_info=True)
+            if parsed is not None:
                 pretty = _json.dumps(parsed, indent=2, ensure_ascii=False)
                 from rich.syntax import Syntax
                 return Syntax(pretty, "json", theme="ansi_dark", word_wrap=True)
-            except (ValueError, _json.JSONDecodeError):  # il-ex-1-exempt: malformed JSON falls back to text; safe to skip
-                _log.debug("SkillRenderer: JSON parse failed; falling back to raw text", exc_info=True)
         return Text(raw)
+
+    def _render_skill_envelope(self, parsed: dict):
+        """Render the Skill JSON envelope as a structured Rich Group."""
+        from rich.console import Group
+        from rich.text import Text
+        from rich.markdown import Markdown
+        from rich.style import Style
+
+        c = self.colors
+        data = parsed.get("data") or {}
+        parts: list = []
+
+        # 1. Description block
+        description = data.get("description") or ""
+        if description:
+            if "\n" in description or "## " in description or "# " in description:
+                parts.append(Markdown(description, code_theme="ansi_dark"))
+            else:
+                parts.append(Text(description))
+
+        # 2. Tags row
+        tags = data.get("tags") or []
+        if tags:
+            tags_text = Text()
+            tags_text.append("· " + " · ".join(str(t) for t in tags), style=Style(color=c.muted))
+            parts.append(tags_text)
+
+        # 3. Related skills row
+        related = data.get("related_skills") or []
+        if related:
+            related_text = Text()
+            related_text.append(
+                "related: " + ", ".join(str(r) for r in related),
+                style=Style(color=c.muted),
+            )
+            parts.append(related_text)
+
+        # 4. Platforms row
+        platforms = data.get("platforms") or []
+        if platforms and platforms != ["all"]:
+            platforms_text = Text()
+            platforms_text.append(
+                "platforms: " + ", ".join(str(p) for p in platforms),
+                style=Style(color=c.muted),
+            )
+            parts.append(platforms_text)
+
+        # 5. Failure row
+        if parsed.get("success") is False:
+            error_msg = data.get("error") or data.get("message") or "unknown error"
+            error_text = Text()
+            error_text.append(str(error_msg), style=Style(color=c.error))
+            parts.append(error_text)
+
+        if not parts:
+            return Text("")
+        return Group(*parts)
 
     @staticmethod
     def _looks_like_markdown(s: str) -> bool:

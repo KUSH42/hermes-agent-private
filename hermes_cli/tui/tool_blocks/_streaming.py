@@ -263,6 +263,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # STALL-ESC-1: tiered stall state
         self._stall_level: StallLevel = StallLevel.NONE
         self._stall_frozen: bool = False
+        # AUD8-SKL H-SKL-2: set by _swap_renderer to guard late-arriving chunks
+        # after Phase-C renderer has been mounted.
+        self._renderer_swapped: bool = False
         # M-TB-12: True only when this block set _pulse_paused for stall purposes.
         self._block_owns_stall_pause: bool = False
         self._body._omission_parent_block = self
@@ -345,6 +348,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     _EVICT_CHUNK: int = 500
 
     def append_line(self, raw: str) -> None:
+        # AUD8-SKL H-SKL-2: drop late-arriving chunks after renderer swap to prevent bleed.
+        if self._renderer_swapped:
+            return
         if self._broken:
             logger.debug("dropping line on broken block (call_id=%s)", self._tool_call_id)
             return
@@ -842,6 +848,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 self._microcopy_shown = True
 
     def _flush_pending(self) -> None:
+        # AUD8-SKL H-SKL-2: drop pending buffer after renderer swap to prevent bleed.
+        if self._renderer_swapped:
+            return
         if not self._flush_slow and not self._completed:
             now = time.monotonic()
             if now - self._last_line_time > 2.0:
