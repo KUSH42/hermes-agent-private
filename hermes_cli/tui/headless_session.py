@@ -34,6 +34,8 @@ class OutputJSONLWriter:
     _MAX_ROWS: int = 2000
 
     def __init__(self, path: Path, max_lines: int = 2000) -> None:
+        # L-AL-3: this constructor must be called from a worker thread or the
+        # headless-session startup path, not the event loop.
         self._path = path
         self._MAX_ROWS = max_lines  # allow override per-instance
         self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,7 +99,7 @@ class OutputJSONLWriter:
             with open(self._path, "w") as f:  # allow-sync-io: rotation is infrequent, headless only
                 f.writelines(self._ring)
             self._fp = open(self._path, "a")  # allow-sync-io: reopen after rotation
-            self._row_count = len(self._ring)
+            self._row_count = 0
         except OSError:
             logger.warning("HeadlessSession: failed to rotate output.jsonl", exc_info=True)
 

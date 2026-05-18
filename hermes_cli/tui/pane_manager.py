@@ -400,6 +400,12 @@ def _clamp(v: int, lo: int, hi: int) -> int:
 
 
 def _int_or_none(v: Any) -> int | None:
-    return int(v) if v is not None else None
+    if v is None:
+        return None
+    try:
+        return int(v)
+    except (TypeError, ValueError):  # il-ex-1-exempt: non-integer config value; warning logged, fallback to None is the correct safe behaviour
+        _log.warning("pane_manager: ignoring non-integer override %r", v)
+        return None
 
 

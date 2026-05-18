@@ -76,7 +76,10 @@ _log = logging.getLogger(__name__)
 # Shared constants
 # ---------------------------------------------------------------------------
 
-_FORBIDDEN_PATH_CHARS: set[str] = {';', '|', '&', '$', '`', '\n', '\r', '\x00'}
+_FORBIDDEN_SHELL_CHARS: set[str] = {';', '|', '&', '$', '`', '\n', '\r', '\x00'}
+_FORBIDDEN_FS_CHARS: set[str] = {'\x00', '\n', '\r'}
+# Keep legacy name for callers that may still reference it (URL validation sites).
+_FORBIDDEN_PATH_CHARS = _FORBIDDEN_SHELL_CHARS
 
 _GUI_EDITORS: set[str] = {"code", "subl", "atom", "gedit", "kate", "mousepad", "xed", "pluma"}
 
@@ -103,9 +106,6 @@ class SuspendBusyError(IOBoundaryError):
 class FileTooLargeError(IOBoundaryError):
     """File exceeds the ``max_bytes`` limit."""
 
-
-class SpawnError(IOBoundaryError):
-    """Reserved for Phase C+.  Dead code — never instantiated in Phase A/B."""
 
 
 # ---------------------------------------------------------------------------
@@ -178,7 +178,7 @@ def _validate_path(
     """
     # Check forbidden chars in the raw path string BEFORE resolve() (null byte causes ValueError)
     raw = str(path)
-    for ch in _FORBIDDEN_PATH_CHARS:
+    for ch in _FORBIDDEN_FS_CHARS:
         if ch in raw:
             raise ValidationError(f"forbidden character in path: {repr(ch)}")
 
@@ -186,7 +186,7 @@ def _validate_path(
 
     # Also check resolved path components for any chars that might survive expansion
     for part in resolved.parts:
-        for ch in _FORBIDDEN_PATH_CHARS:
+        for ch in _FORBIDDEN_FS_CHARS:
             if ch in part:
                 raise ValidationError(f"forbidden character in path component: {repr(ch)}")
 

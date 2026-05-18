@@ -423,7 +423,7 @@ class IOService(AppService):
         hooks.register("on_turn_end_any", self.lc_osc_progress_end, owner=app, priority=10, name="osc_progress_end")
         hooks.register("on_interrupt", self.lc_osc_progress_end, owner=app, priority=10, name="osc_progress_end_interrupt")
 
-    def lc_osc_progress_start(self) -> None:
+    def lc_osc_progress_start(self, **_: object) -> None:
         self.app._osc_progress_update(True)
 
     def lc_osc_progress_end(self, **_: object) -> None:

@@ -28,6 +28,14 @@ def _build_known_slash_commands() -> frozenset[str]:
 
 KNOWN_SLASH_COMMANDS: frozenset[str] = _build_known_slash_commands()
 
+
+def refresh_known_slash_commands() -> None:
+    """Rebuild KNOWN_SLASH_COMMANDS from COMMAND_REGISTRY. Call after dynamic registration."""
+    global KNOWN_SLASH_COMMANDS, _KNOWN_SLASH_BARE
+    KNOWN_SLASH_COMMANDS = _build_known_slash_commands()
+    _KNOWN_SLASH_BARE = frozenset(c.lstrip("/") for c in KNOWN_SLASH_COMMANDS)
+
+
 # Bare-name forms of KNOWN_SLASH_COMMANDS, computed once at import.
 # Used to guard against skill names colliding with built-in commands.
 _KNOWN_SLASH_BARE: frozenset[str] = frozenset(
