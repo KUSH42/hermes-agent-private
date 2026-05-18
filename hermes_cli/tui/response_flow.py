@@ -258,15 +258,7 @@ def _normalise_trailing_emoji(s: str) -> str:
     return _TRAILING_EMOJI_RE.sub("", s).rstrip()
 
 
-def _ring_norm(plain: str) -> str:
-    """Concept I-2: unified normalisation for every _dup_body_ring read/write.
-
-    Combines trailing-emoji normalisation with shortcode stripping so
-    `foo` / `foo 🐸` / `foo :tada:` collapse to the same key. Every ring
-    lookup or append must use this; mismatched norms across sites would
-    silently mis-hit the ring (concept FM-3 leak class).
-    """
-    return _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))
+from hermes_cli.tui._dedup_utils import _ring_norm  # noqa: E402  # M-SR-6: single-source _ring_norm
 
 
 # CSDP-1: stray role-avatar glyph prefix sanitiser
@@ -971,6 +963,7 @@ class ResponseFlowEngine:
         *,
         kind: str,
         write_fn: "Callable[[Text, str], bool | None] | None" = None,
+        skip_ring: bool = False,
     ) -> bool:
         """EOPD-1: canonical chokepoint for every prose/inline commit.
 
@@ -981,7 +974,24 @@ class ResponseFlowEngine:
 
         write_fn: if provided, called instead of write_with_source; return False from
         write_fn to abort counter advancement (used by write_inline dup guard).
+
+        skip_ring: if True, skip both ring lookup and ring-add (used by rewrite paths
+        like ISPD-1 and the scrolled-up rewrite_append branch — re-emitting the same
+        normalised text is intentional there).
+
+        kind="rewrite_append": visual-only write; does NOT advance _logical_index or
+        append to _log_texts/_log_plains (M-SR-1: I-1 chokepoint for scrolled-up path).
         """
+        if kind == "rewrite_append":
+            # M-SR-1: route scrolled-up rewrite through the I-1 chokepoint without
+            # mutating parallel-tracking state — the original commit already advanced
+            # the index and appended to the log arrays.
+            if write_fn is not None:
+                write_fn(rich_text, plain)
+            else:
+                self._prose_log.write_with_source(rich_text, plain)
+            return True
+
         _norm = _ring_norm(plain) if plain else plain
         # D-2 (I-1): ISPD-2 at single chokepoint — exact-equal adjacent dedup.
         if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
@@ -996,7 +1006,9 @@ class ResponseFlowEngine:
         self._scp2_passthrough_norm = None
         # D-1 (I-2): ring check FIRST — must precede EOPD-3 ratchet so a paragraph
         # that is both a prefix-extension AND in the ring is always rejected.
-        if (kind == "prose"
+        # H-SR-3: ring now covers both prose and inline kinds (concept I-2).
+        if (not skip_ring
+                and kind in ("prose", "inline")
                 and _is_dedup_candidate(plain)
                 and _norm in self._dup_body_ring
                 and not _scp2_seeded):
@@ -1004,7 +1016,10 @@ class ResponseFlowEngine:
         # D-3/EOPD-3: prefix-extension ratchet. If `plain` extends the most-recently
         # committed prose/inline line, rewrite that entry in place rather than appending
         # a duplicate. Extended from kind=="prose" to kind in ("prose","inline") per D-3.
-        if kind in ("prose", "inline") and self._log_plains:
+        # H-SR-1: skip EOPD-3 ratchet for inline-with-write_fn — the ratchet would drop
+        # the write_fn data (ImageSpans). Inline prefix-extension dedup belongs in
+        # write_inline (Sub-fix C) which handles it without losing spans.
+        if (kind == "prose" or (kind == "inline" and write_fn is None)) and self._log_plains:
             from hermes_cli.tui.inline_prose import ImageSpan  # noqa: PLC0415  # lazy: inline_prose doesn't import response_flow; no circular risk; cached after first call
             prev_plain = self._log_plains[-1]
             prev_has_image = any(
@@ -1038,7 +1053,8 @@ class ResponseFlowEngine:
             if kind in ("prose", "inline"):
                 # D-3: track last prose/inline idx for EOPD-3 ratchet (both kinds).
                 self._last_prose_idx = self._logical_index - 1
-            if kind == "prose" and _is_dedup_candidate(plain):
+            # H-SR-3: ring now covers prose and inline kinds (was prose-only).
+            if not skip_ring and kind in ("prose", "inline") and _is_dedup_candidate(plain):
                 self._ring_add(_norm)
         return True
 
@@ -1256,7 +1272,10 @@ class ResponseFlowEngine:
                 and _scroll_y < _max_y
             )
             if _scrolled_up:
-                self._prose_log.write_with_source(new_text, new_plain)
+                # M-SR-1: route through I-1 chokepoint (rewrite_append) so all
+                # visual writes share the single write site. Does NOT advance
+                # _logical_index or re-append to log arrays.
+                self.commit_paragraph(new_text, new_plain, kind="rewrite_append", skip_ring=True)
                 self._assert_log_invariant("_apply_write_to_log")
                 return
             if logical_index >= len(self._log_texts) - 32:
@@ -1264,14 +1283,35 @@ class ResponseFlowEngine:
                 # updates which only ever touch _last_prose_idx (the tail).
                 # Earlier entries are already scrolled off screen; no clear needed.
                 tail_start = max(0, len(self._log_texts) - 32)
-                self._prose_log.clear()
-                for t, p in zip(self._log_texts[tail_start:], self._log_plains[tail_start:]):
-                    self._prose_log.write_with_source(t, p)
+                # H-SR-2: if any inline-image line exists in the tail window,
+                # use single-entry in-place patch to avoid destroying ImageSpans.
+                has_inline_in_tail = any(
+                    i in getattr(self._prose_log, "_inline_lines", {})
+                    for i in range(tail_start, self._logical_index)
+                )
+                if has_inline_in_tail:
+                    if hasattr(self._prose_log, "_rewrite_text_at"):
+                        self._prose_log._rewrite_text_at(logical_index, new_text, new_plain)
+                    else:
+                        # Fallback for plain CopyableRichLog (no inline support)
+                        self._prose_log.write_with_source(new_text, new_plain)
+                else:
+                    self._prose_log.clear()
+                    for t, p in zip(self._log_texts[tail_start:], self._log_plains[tail_start:]):
+                        self._prose_log.write_with_source(t, p)
             else:
                 # Full-rewrite path for deep rewrites (rare; none today).
-                self._prose_log.clear()
-                for t, p in zip(self._log_texts, self._log_plains):
-                    self._prose_log.write_with_source(t, p)
+                # H-SR-2: check for inline lines in the full window too.
+                has_inline_in_full = bool(getattr(self._prose_log, "_inline_lines", {}))
+                if has_inline_in_full:
+                    if hasattr(self._prose_log, "_rewrite_text_at"):
+                        self._prose_log._rewrite_text_at(logical_index, new_text, new_plain)
+                    else:
+                        self._prose_log.write_with_source(new_text, new_plain)
+                else:
+                    self._prose_log.clear()
+                    for t, p in zip(self._log_texts, self._log_plains):
+                        self._prose_log.write_with_source(t, p)
             # D-5 (I-3): overflow enforced by _ring_add; assert removed (stripped by -O).
             self._assert_log_invariant("_apply_write_to_log")
         else:
@@ -1411,8 +1451,14 @@ class ResponseFlowEngine:
         )
         if self._tracked_prose_log is not None and new_log is not self._tracked_prose_log:
             self._reset_log_state()
+        # H-SR-4: arm the streaming guard on first assignment so mid-turn resize does
+        # not race the chokepoint (FM-5). set_streaming(True) defers _do_reflow while
+        # content is arriving; flush() calls set_streaming(False) on turn end.
+        _is_new_log = new_log is not self._tracked_prose_log
         self._tracked_prose_log = new_log
         self._prose_log = new_log
+        if _is_new_log and hasattr(new_log, "set_streaming"):
+            new_log.set_streaming(True)
 
     def _flush_pending_heading(self) -> None:
         """Write any stashed heading when the next write is not a rule."""
@@ -2263,6 +2309,13 @@ class ResponseFlowEngine:
         # STR2-21: reset _block_buf so any lookahead state (setext, table) from
         # the completed turn doesn't bleed into the next turn.
         self._block_buf.reset()
+        # H-SR-4: release the streaming guard so deferred _do_reflow can fire.
+        # Also clear _inline_emit_seen so a re-emission of identical plain text
+        # in a later turn is not silently dropped (M-SR-2).
+        if hasattr(self._prose_log, "set_streaming"):
+            self._prose_log.set_streaming(False)
+        if hasattr(self._prose_log, "_inline_emit_seen"):
+            self._prose_log._inline_emit_seen.clear()  # M-SR-2: cross-turn dedup reset
 
     def _mount_sources_bar(self, dropped: int) -> None:
         """Mount SourcesBar below the panel after the next refresh.
