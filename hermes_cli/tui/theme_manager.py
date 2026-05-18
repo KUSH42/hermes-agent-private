@@ -715,7 +715,8 @@ class ThemeManager:
         with self._component_vars_lock:
             self._css_vars = {str(k): str(v) for k, v in d.items()}
             self._component_vars = updated
-        self._swap_source(None)  # dict loads cannot hot-reload
+        self.stop_hot_reload()   # dict loads cannot hot-reload; stop watcher if running
+        self._swap_source(None)
 
     def list_skins(self) -> list[str]:
         """Return the available skin names for TUI pickers."""
@@ -763,7 +764,7 @@ class ThemeManager:
         else:
             self._swap_source(None)
 
-        if not self.apply():  # il-skin-1-exempt: caller (apply_named_skin/apply_skin) walks consumers after load_skin returns
+        if not self.apply():  # il-skin-1-exempt: single consumer walk here via refresh_skin_consumers() inside apply()
             _log.warning("[THEME] apply() failed in load_skin; skin loaded but CSS not refreshed")
         return True
 

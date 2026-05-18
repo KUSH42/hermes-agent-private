@@ -188,7 +188,7 @@ def _apc_probe(*, app: object = None) -> bool:
         fd = sys.stdin.fileno()
         old_settings = termios.tcgetattr(fd)
         tty.setraw(fd)
-        # Query: transmit a 1×1 white pixel PNG as a capability probe
+        # Query (a=q): send 1×1 dummy payload; Kitty responds with OK if the graphics protocol is active
         _probe_seq = "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=32;AAAA\x1b\\"
         if app is not None:
             _osc_writer.write_osc(_probe_seq, app=app)

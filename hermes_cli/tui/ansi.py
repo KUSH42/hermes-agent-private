@@ -17,6 +17,7 @@ import re
 _ANSI_RE = re.compile(
     r"\x1b\[[0-9;]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]"
 )
+# Note: does not strip tmux DCS passthrough (\x1bP...\x1b\\); callers must unwrap before stripping.
 
 # Orphaned `;NNm` / `[NNm` fragments left after a stripper removes the ESC byte.
 # Looser lookbehind than _NORM_ORPHAN_RE — intentional (see §7 of spec).

@@ -63,7 +63,7 @@ def _osc8_supported() -> bool:
     if term_program in ("iterm.app", "hyper", "wezterm", "ghostty", "vscode"):
         return True
 
-    # VTE-based terminals (GNOME Terminal, Tilix, Kitty etc.)
+    # VTE-based terminals (GNOME Terminal, Tilix)
     if os.environ.get("VTE_VERSION"):
         return True
 
