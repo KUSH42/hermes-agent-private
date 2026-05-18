@@ -1373,7 +1373,7 @@ _FENCE_CLOSE_LINE_RE = re.compile(r"^(`+)\s*$")
 _MD_HEADING_KEYS = {1: "heading_1", 2: "heading_2", 3: "heading_3"}
 
 
-def apply_block_line(line: str, reset_suffix: str = "") -> str:
+def apply_block_line(line: str, reset_suffix: str = "", *, width: "int | None" = None) -> str:
     """Apply ANSI styling to block-level markdown structures in a single line.
 
     Handles headings (h1–h6), horizontal rules, blockquotes, unordered lists,
@@ -1412,9 +1412,12 @@ def apply_block_line(line: str, reset_suffix: str = "") -> str:
     # Horizontal rule
     stripped = line.rstrip()
     if _MD_HR_RE.match(stripped):
-        cols = shutil.get_terminal_size((80, 24)).columns
+        if width is not None and width > 0:
+            cols = width
+        else:
+            cols = shutil.get_terminal_size((80, 24)).columns
         hr_ansi = _md_ansi("hr")
-        return f"{hr_ansi}{'─' * cols}{_MD_RST_ANSI}"
+        return f"{hr_ansi}{'─' * max(1, cols)}{_MD_RST_ANSI}"
 
     # Blockquote — render with depth-aware gutter
     m = _MD_BQ_LEVEL_RE.match(line)

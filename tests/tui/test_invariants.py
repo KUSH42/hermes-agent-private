@@ -8449,3 +8449,77 @@ def test_renderer_swap_clears_streaming_when_target_non_streaming() -> None:
         "clear_streaming_lines() must appear before build_widget() call "
         "in _swap_renderer source (AUD7-JSON H-JSON-2)"
     )
+
+
+# ---------------------------------------------------------------------------
+# MDR-3 — shutil.get_terminal_size banned in markdown layer (L-MDR-3)
+# ---------------------------------------------------------------------------
+
+
+class _ShutilGetTerminalSizeASTVisitor(ast.NodeVisitor):
+    """Walk an AST tracking enclosing FunctionDef name; record shutil.get_terminal_size sites."""
+
+    def __init__(self) -> None:
+        self._fn_stack: list[str] = []
+        self.hits: list[tuple[int, str]] = []  # (lineno, enclosing_fn or "")
+
+    def _enter_fn(self, node: ast.AST) -> None:
+        self._fn_stack.append(node.name)  # type: ignore[attr-defined]
+        self.generic_visit(node)
+        self._fn_stack.pop()
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:  # noqa: D401
+        self._enter_fn(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:  # noqa: D401
+        self._enter_fn(node)
+
+    def visit_Attribute(self, node: ast.Attribute) -> None:
+        if (isinstance(node.value, ast.Name)
+                and node.value.id == "shutil"
+                and node.attr == "get_terminal_size"):
+            enclosing = self._fn_stack[-1] if self._fn_stack else ""
+            self.hits.append((node.lineno, enclosing))
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        if node.module == "shutil":
+            for alias in node.names:
+                if alias.name == "get_terminal_size":
+                    enclosing = self._fn_stack[-1] if self._fn_stack else ""
+                    self.hits.append((node.lineno, enclosing))
+        self.generic_visit(node)
+
+
+def test_shutil_get_terminal_size_banned_in_md_layer() -> None:
+    """L-MDR-3: prevent regression of the markdown-layer HR width bug.
+
+    Arm A: agent/rich_output.py — exactly 1 shutil.get_terminal_size call may
+    appear inside apply_block_line (the documented fallback branch). Other
+    calls elsewhere in the file (Console code-block sizing, _number_code_lines)
+    are not flagged because they live outside apply_block_line.
+
+    Arm B: hermes_cli/tui/response_flow.py — must contain zero calls. The
+    streaming response pipeline routes through apply_block_line(width=...) or
+    _get_prose_width(); a direct call here is a regression of MDR-1.
+    """
+    # Arm A
+    ro_path = _REPO_ROOT / "agent" / "rich_output.py"
+    v_ro = _ShutilGetTerminalSizeASTVisitor()
+    v_ro.visit(ast.parse(ro_path.read_text(encoding="utf-8")))
+    in_apply = [h for h in v_ro.hits if h[1] == "apply_block_line"]
+    assert len(in_apply) == 1, (
+        f"apply_block_line must contain exactly 1 shutil.get_terminal_size "
+        f"(the documented fallback). Found {len(in_apply)} at lines "
+        f"{[h[0] for h in in_apply]} — see spec_md_block_resize.md L-MDR-3."
+    )
+
+    # Arm B
+    rf_path = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+    v_rf = _ShutilGetTerminalSizeASTVisitor()
+    v_rf.visit(ast.parse(rf_path.read_text(encoding="utf-8")))
+    assert v_rf.hits == [], (
+        f"hermes_cli/tui/response_flow.py must not call shutil.get_terminal_size. "
+        f"Found at lines {[h[0] for h in v_rf.hits]} — use apply_block_line(width=self._get_prose_width()) "
+        f"instead. See spec_md_block_resize.md L-MDR-3."
+    )
