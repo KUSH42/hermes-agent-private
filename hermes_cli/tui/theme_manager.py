@@ -336,7 +336,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "rule-dim-color":       "#888888",
     "rule-bg-color":        "#1e1e1e",
     "rule-accent-color":    "#FFD700",
-    "rule-accent-dim-color":"#B8860B",
     "rule-streaming-color": "#5f87d7",   # footer brand glyph while agent runs
     "rule-settled-color":   "#4a7aaa",   # footer brand glyph 2 s after agent stops
     # TitledRule idle glyph — visible but dimmer than primary (#5f87d7) so
@@ -934,6 +933,10 @@ class ThemeManager:
         with self._source_lock:
             current_source = self._source_path
         if current_source != path:
+            _log.debug(
+                "_apply_hot_reload_payload: skipping — current_source=%r != path=%r",
+                current_source, path,
+            )
             return
         updated_component = _defaults_as_strs()
         updated_component.update(component_vars)

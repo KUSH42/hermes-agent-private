@@ -1,6 +1,6 @@
 """FallbackRenderer — plain text fallback for unclassified output.
 
-# TODO(TFB-2): dedup short scalar args↔output overlap
+tracked: TFB-2 — dedup short scalar args↔output overlap
 """
 from __future__ import annotations
 

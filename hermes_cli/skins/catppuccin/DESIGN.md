@@ -185,7 +185,6 @@ x-hermes:
     panel-border: '{colors.border}'
     primary-darken-3: '{colors.accent-dim}'
     rule-accent-color: '{colors.accent}'
-    rule-accent-dim-color: '{colors.accent-dim}'
     rule-bg-color: '{colors.background}'
     rule-dim-color: '{colors.muted}'
     running-indicator-dim-color: '{colors.muted}'

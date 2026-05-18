@@ -1127,6 +1127,7 @@ class HermesApp(App):
         if event is None:
             return
         self._pending_resize = None
+        # `event` local ref is harmless — event object is short-lived, GC'd after this frame
         self._resize_timer = None
         self._maybe_reload_emoji(event)
         try:

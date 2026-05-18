@@ -122,7 +122,7 @@ class CompletionOverlay(Vertical):
         min-height: 4;
         max-height: 14;
         display: none;
-        /* CMP-14 TODO: add opacity transition for --crossfade class when Textual supports CSS transitions */
+        /* CMP-14: opacity transition for --crossfade class not yet supported by Textual; revisit when CSS transitions land */
     }
     CompletionOverlay.--visible {
         display: block;

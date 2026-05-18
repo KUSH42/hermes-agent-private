@@ -133,6 +133,8 @@ class BashService(AppService):
                     if raw.startswith(_CWD_SENTINEL):
                         _extracted_cwd = raw[len(_CWD_SENTINEL):]
                         continue  # do NOT push sentinel to display
+                    # No per-line timeout: assumes subprocess writes continuously or closes stdout.
+                    # A hung subprocess will stall this reader; parent kill (BashService.kill) is the backstop.
                     _batch.append(raw)
                     _now = _time.monotonic()
                     if len(_batch) >= _BATCH_LINES or (_now - _last_flush) * 1000 >= _BATCH_FLUSH_MS:

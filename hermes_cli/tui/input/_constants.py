@@ -36,6 +36,9 @@ def _sanitize_input_text(text: str) -> str:
         if ch == "\t":
             sanitized.append(" ")
             continue
+        # Category "C" includes Cf (format chars: LRM U+200E, RLM U+200F, ZWJ U+200D, etc.).
+        # These are stripped intentionally — they are invisible and can cause confusion in the TUI.
+        # If bidi support is needed, revisit this filter.
         if unicodedata.category(ch).startswith("C") and ch != "\n" and ch not in _CF_WHITELIST:
             continue
         sanitized.append(ch)

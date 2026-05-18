@@ -405,9 +405,9 @@ class TestPowerKeyTipRotation:
 
     @pytest.fixture(autouse=True)
     def reset_tips(self):
-        tool_tips.reset()
+        tool_tips._reset_for_testing()
         yield
-        tool_tips.reset()
+        tool_tips._reset_for_testing()
 
     def test_power_key_tip_rotates_per_advance(self):
         """advance() then current_tip() → different from before."""
@@ -426,7 +426,7 @@ class TestPowerKeyTipRotation:
         """Wide hint row + completed block → last entry contains rotating tip in dim italic."""
         rs = _make_summary()
         panel = _make_panel(rs=rs, width=120, block_completed=True)
-        tool_tips.reset()
+        tool_tips._reset_for_testing()
         tip_key, tip_label = tool_tips.current_tip()
         t = panel._build_hint_text()
         # Both key and label should appear somewhere in the hint text
@@ -437,7 +437,7 @@ class TestPowerKeyTipRotation:
         """width 40 → no rotating tip (narrow mode)."""
         rs = _make_summary()
         panel = _make_panel(rs=rs, width=40, block_completed=True)
-        tool_tips.reset()
+        tool_tips._reset_for_testing()
         tip_key, tip_label = tool_tips.current_tip()
         t = panel._build_hint_text()
         assert tip_label not in t.plain
@@ -445,7 +445,7 @@ class TestPowerKeyTipRotation:
     def test_hint_row_omits_tip_when_streaming(self):
         """Block still streaming (rs is None) → no rotating tip."""
         panel = _make_panel(rs=None, width=120, block_completed=False)
-        tool_tips.reset()
+        tool_tips._reset_for_testing()
         _, tip_label = tool_tips.current_tip()
         t = panel._build_hint_text()
         assert tip_label not in t.plain

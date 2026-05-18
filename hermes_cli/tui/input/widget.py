@@ -504,6 +504,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         # --- Tear down current state ---
         if current is AssistKind.OVERLAY:
             self._hide_completion_overlay()
+        # PICKER teardown: _dismiss_skill_picker() handles GC and focus; no _path_overlay_pending reset needed.
+        # Re-entry: calling _resolve_assist(PICKER) while already in PICKER is a no-op (picker already open).
         elif current is AssistKind.PICKER:
             self._dismiss_skill_picker()
         elif current is AssistKind.GHOST:
@@ -1065,6 +1067,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         assist = getattr(self, "assist", AssistKind.NONE)
         if assist == AssistKind.OVERLAY:
             return InputMode.COMPLETION
+        # AssistKind.PICKER intentionally falls through here: PICKER is an ASSIST-axis
+        # state, not a MODE-axis state. The skill picker overlay controls its own focus;
+        # the input widget's mode is NORMAL underneath it.
         return InputMode.NORMAL
 
     def watch__mode(self, old: InputMode, new: InputMode) -> None:

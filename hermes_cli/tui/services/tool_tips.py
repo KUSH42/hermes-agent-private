@@ -26,7 +26,8 @@ def advance() -> None:
     _idx += 1
 
 
-def reset() -> None:
-    """Test-only reset. Do not call in production code."""
-    global _idx
+def _reset_for_testing() -> None:
+    """Call only from tests — resets rotation state."""
+    global _tips, _idx
+    _tips = list(POWER_KEY_TIPS)
     _idx = 0

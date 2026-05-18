@@ -2467,6 +2467,7 @@ class ResponseFlowEngine:
         Appends a NEW logical line (math block) — instrumented as primary commit,
         not routed through _apply_write_to_log (no prior committed_idx to update).
         """
+        # Event-loop only: mutates _commit_to_log / _logical_index / _log_texts / _log_plains.
         self._sync_prose_log()
         t = Text(f"  {unicode_repr}  ", style="italic")
         self._dup_trace("math_unicode_late", unicode_repr)

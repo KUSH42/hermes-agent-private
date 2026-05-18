@@ -242,8 +242,8 @@ def set_user_kind_override(
     view: "ToolCallViewState",
     value: "Any",
 ) -> None:
-    # TB5-9: source_widget kwarg removed — it was dead (always ignored).
-    # Header refresh is driven by the axis watcher in attach_stream_axis_watcher.
+    # Header refresh is driven by the axis watcher in attach_stream_axis_watcher;
+    # this setter only mutates the axis field.
     set_axis(view, "user_kind_override", value)
 
 

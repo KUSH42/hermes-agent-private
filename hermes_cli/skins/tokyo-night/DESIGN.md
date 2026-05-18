@@ -179,7 +179,6 @@ x-hermes:
     panel-border: '#292e42'
     primary-darken-3: '#3d5994'
     rule-accent-color: '#7aa2f7'
-    rule-accent-dim-color: '#3d5994'
     rule-bg-color: '#1a1b26'
     rule-dim-color: '#444b6a'
     running-indicator-dim-color: '#444b6a'

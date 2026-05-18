@@ -50,9 +50,12 @@ class ModalOverlayMixin:
     binding (or any other binding) to make it visible to the framework.
     """
 
+    # NOTE: BINDINGS on a mixin are invisible to Textual's key dispatcher.
+    # Each concrete overlay (SessionOverlay, ConfigOverlay, etc.) must declare
+    # its own Binding("escape", ...) in its BINDINGS class attribute.
     BINDINGS = [
         Binding("escape", "dismiss_modal", "close", priority=True, show=False),
-    ]
+    ]  # dead — kept as documentation of intent only
 
     # Permanent widgets (never removed from DOM) set this to False so that
     # Textual's MRO-walking dispatch doesn't push them on every app startup.

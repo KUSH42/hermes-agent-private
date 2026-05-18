@@ -162,7 +162,6 @@ All fields are optional. Missing values inherit from the ``default`` skin.
       rule-dim-color: "#888888"           # Rule separator dim text
       rule-bg-color: "#1E1E1E"            # Rule gradient endpoint (MUST match app-bg)
       rule-accent-color: "#FFD700"        # Rule accent (TitledRule title text)
-      rule-accent-dim-color: "#CC9920"    # Rule accent dim variant
       primary-darken-3: "#4a7aaa"         # TitledRule idle glyph (dimmer than $primary)
       fps-hud-bg: "#1a1a2e"               # FPS counter background
       # SC-1 dim variants (tool-call render path)
