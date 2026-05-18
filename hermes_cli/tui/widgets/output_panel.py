@@ -200,7 +200,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """
         super().watch_scroll_y(old_y, new_y)
         # max_scroll_y can be 0 when the panel hasn't laid out yet; guard against that.
-        if self.max_scroll_y > 0 and new_y >= self.max_scroll_y - 1:
+        if self.max_scroll_y > 0 and new_y >= max(0, self.max_scroll_y - 2):
             was_scrolled = self._user_scrolled_up
             self.scroll_state = ScrollState.PINNED  # live edge confirmed; direct write
             if was_scrolled:
@@ -315,9 +315,15 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             self._update_scroll_badge()
 
     def scroll_end_if_pinned(self, *, animate: bool = False) -> None:
-        """W-9/W-11: call scroll_end only when pinned; increment pending count when not."""
+        """W-9/W-11: call scroll_end only when pinned; increment pending count when not.
+
+        Double-deferred: first call_after_refresh lets pending FooterPane
+        display changes settle; second fires scroll_end with updated virtual_size.
+        """
         if not self._user_scrolled_up:
-            self.app.call_after_refresh(self.scroll_end, animate=animate)
+            def _do_scroll_end() -> None:
+                self.call_after_refresh(self.scroll_end, animate=animate)
+            self.call_after_refresh(_do_scroll_end)
         else:
             self._anchored_pending_count += 1
             self._update_scroll_badge()

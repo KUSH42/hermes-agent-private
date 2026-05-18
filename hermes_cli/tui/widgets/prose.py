@@ -267,6 +267,16 @@ class InlineProseLog(CopyableRichLog):
             offsets.append(offsets[-1] + self._logical_visual_rows.get(i, 1))
         self._visual_row_offsets = offsets
 
+    def get_content_height(self, container: "Size", viewport: "Size", width: int) -> int:
+        """Return actual visual row count for correct scrollbar calculation.
+
+        RichLog.get_content_height returns len(self.lines) (logical count).
+        InlineProseLog tracks visual rows via _visual_row_offsets to account for
+        multi-row inline-image lines after on_resize.
+        """
+        visual_h = self._visual_row_offsets[-1] if len(self._visual_row_offsets) > 1 else len(self.lines)
+        return max(visual_h, super().get_content_height(container, viewport, width))
+
     def write(  # type: ignore[override]
         self,
         content: Any,
@@ -306,6 +316,11 @@ class InlineProseLog(CopyableRichLog):
             self._logical_visual_rows[idx] = delta
             self._visual_row_offsets.append(self._visual_row_offsets[-1] + delta)
             self._logical_count += 1
+            # EOPD-5 (write path): keep virtual_size.height in sync so the scrollbar
+            # reflects the new row count immediately, without waiting for on_resize.
+            new_height = self._visual_row_offsets[-1]
+            if new_height != self.virtual_size.height:
+                self.virtual_size = Size(self.virtual_size.width, new_height)
         elif _deferred:
             # _deferred=True: either the actual write succeeded (handled above)
             # or we're in the extreme fallback path (still no width after retry).

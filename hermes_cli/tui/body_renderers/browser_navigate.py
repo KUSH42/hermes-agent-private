@@ -139,6 +139,12 @@ class BrowserNavigateRenderer(BodyRenderer):
         if element:
             label = element
             suffix = f" (ref={ref})" if ref else ""
+        elif tool_name == "browser_scroll":
+            # Scroll has no natural element target; show direction if available.
+            # Result dict uses key "scrolled" (str direction or bool True).
+            direction = data.get("scrolled")
+            label = direction.lower() if isinstance(direction, str) else ""
+            suffix = ""
         else:
             label = ref or data.get("key") or data.get("text", "")[:40] or "?"
             suffix = ""
@@ -171,7 +177,12 @@ class BrowserNavigateRenderer(BodyRenderer):
         if tok in _ACTION_TOOLS:
             success = bool(data.get("success", True))
             icon = "✓" if success else GLYPH_ERR  # il-glyph-exempt: pre-DSR literal
-            target = data.get("element") or data.get("ref") or data.get("text", "")[:30] or ""
+            if tok == "browser_scroll":
+                # "scrolled" may be a direction string ("down") or bool True.
+                direction = data.get("scrolled")
+                target = direction.lower() if isinstance(direction, str) else ""
+            else:
+                target = data.get("element") or data.get("ref") or data.get("text", "")[:30] or ""
             verb_map = {"browser_click": "click", "browser_type": "type",
                         "browser_scroll": "scroll", "browser_press": "press"}
             verb = verb_map.get(tok, tok)
