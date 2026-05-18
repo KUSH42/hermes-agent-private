@@ -181,7 +181,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._idle_placeholder: str = _effective_placeholder
         self._chevron_label: str = "❯ "  # il-glyph-exempt: pre-DSR literal
         self._rev_mode: bool = False
-        self._rev_idx: int = -1
+        self._rev_saved_value: str = ""
+        self._rev_match_idx: int = -1
+        self._rev_total_matches: int = 0
         self._input_height_override: int = 3
         self._suppress_autocomplete_once: bool = False
         self._sanitizing: bool = False
@@ -376,8 +378,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if self._rev_mode:
                 query_display = self._rev_query or ""
                 # CMP-9: show match counter alongside rev-search query
-                rev_total = getattr(self, "_rev_total_matches", 0)
-                rev_idx = getattr(self, "_rev_match_idx", -1)
+                rev_total = self._rev_total_matches
+                rev_idx = self._rev_match_idx
                 if rev_total > 0 and rev_idx >= 0:
                     idx_display = rev_total - rev_idx
                     self.placeholder = f"reverse-i-search: {query_display}_  ({idx_display}/{rev_total})"
@@ -1126,8 +1128,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             _log.debug("auto-dismiss bubble has no stop(); message propagates")
 
     def watch__rev_query(self, old: str, new: str) -> None:
-        if self._rev_mode:
-            self._refresh_placeholder()
+        pass  # RSR-5: refresh handled by each write-site's own explicit _refresh_placeholder call
 
     def _sync_chevron_to_mode(self, mode: InputMode) -> None:
         glyph = _CHEVRON_GLYPHS[mode]

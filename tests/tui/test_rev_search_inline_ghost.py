@@ -489,19 +489,18 @@ class TestRsg5StatusHint:
                     if kw.get("key") == "rev-search-status" and "no match" in msg]
         assert no_match
 
-    def test_match_positions_invalidated_on_query_edit(self):
-        """Edit query in rev-mode → _rev_match_positions rebuilt with new matches."""
+    def test_match_count_changes_on_query_edit(self):
+        """Edit query in rev-mode → total match count reflects new query."""
         history = ["foo bar", "foox baz", "foo qux"]
         w = _FakeRevWidget(history=history, text="foo")
         w.action_rev_search()
-        old_positions = list(getattr(w, "_rev_match_positions", []))
+        old_total = w._rev_total_matches  # matches "foo" — all 3 entries
         # Edit query to "foox"
         w._text = "foox"
         w.update_suggestion()
-        new_positions = list(getattr(w, "_rev_match_positions", []))
-        assert old_positions != new_positions
-        # Only "foox baz" (index 1) should match "foox"
-        assert new_positions == [1]
+        new_total = w._rev_total_matches  # only "foox baz" matches
+        assert old_total != new_total
+        assert new_total == 1
 
 
 # ---------------------------------------------------------------------------

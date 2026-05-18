@@ -277,7 +277,6 @@ class _HistoryMixin:
             self._rev_saved_value = current
             self._rev_query = current
             self._rev_mode = True
-            self._rev_idx = len(self._history)
             self._rev_match_idx = len(self._history)
             self._rev_total_matches = 0  # CMP-9: initialise counter; updated by _rev_search_find
             self.add_class("--rev-search")  # type: ignore[attr-defined]
@@ -306,7 +305,7 @@ class _HistoryMixin:
     def _rev_apply_match(self) -> None:
         """RSG-2: apply the current _rev_match_idx as prefix/suffix ghost on HermesInput."""
         hist: list[str] = self._history
-        idx = getattr(self, "_rev_match_idx", -1)
+        idx = self._rev_match_idx
         query: str = self._rev_query
 
         if not (0 <= idx < len(hist)):
@@ -341,8 +340,9 @@ class _HistoryMixin:
                 pass
 
         # RSG-5: compute ordinal (1-indexed, newest=1) and flash match count
-        match_positions = [i for i, e in enumerate(hist) if query in e] if query else list(range(len(hist)))
-        self._rev_match_positions: list[int] = match_positions
+        match_positions: list[int] = (
+            [i for i, e in enumerate(hist) if query in e] if query else list(range(len(hist)))
+        )
         total = len(match_positions)
         try:
             zero_based = match_positions.index(idx)
@@ -366,9 +366,9 @@ class _HistoryMixin:
 
     def _exit_rev_mode(self, accept: bool = True) -> None:
         """Exit reverse-search mode. If accept=False, restore the pre-search value."""
-        saved = getattr(self, "_rev_saved_value", "")
+        saved = self._rev_saved_value
         # Capture match_idx before clearing state (used in accept path below)
-        match_idx = getattr(self, "_rev_match_idx", -1)
+        match_idx = self._rev_match_idx
         hist = getattr(self, "_history", [])
         accepted_entry: str | None = None
         if accept and 0 <= match_idx < len(hist):
@@ -378,7 +378,6 @@ class _HistoryMixin:
         self._rev_mode = False
         self.remove_class("--rev-search")  # type: ignore[attr-defined]
         self._rev_query = ""
-        self._rev_idx = -1
         self._rev_match_idx = -1
         self._rev_total_matches = 0  # CMP-9: reset counter
         self._draft_stash = None  # type: ignore[attr-defined]
@@ -456,8 +455,6 @@ class _HistoryMixin:
         """
         if query is None:
             query = self._rev_query
-        if not hasattr(self, "_rev_match_idx"):
-            self._rev_match_idx: int = len(self._history)
         self._rev_total_matches = self._rev_search_count_matches(query) if query else 0  # type: ignore[attr-defined]
         idx = self._rev_match_idx + direction
         found = False
@@ -552,12 +549,14 @@ class _HistoryMixin:
             return
         if self._rev_mode:
             # RSG-2: query has changed; re-run search from the top.
+            # RSR-1: reset counters before reactive write so watch__rev_query sees clean state
+            self._rev_match_idx = len(self._history)
+            self._rev_total_matches = 0
             self._rev_query = self.text  # type: ignore[attr-defined]
             if "\n" in self._rev_query:
                 # query became multi-line (paste); exit rev-mode preserving query
                 self._exit_rev_mode(accept=False)
                 return
-            self._rev_match_idx = len(self._history)
             self._rev_search_find(direction=-1)
             return
         current = self.text  # type: ignore[attr-defined]
