@@ -235,7 +235,7 @@ def pick_renderer(
         try:
             cls = _STREAMING_RENDERER_BY_CATEGORY.get(payload.category)
         except TypeError:  # il-ex-1-exempt: unhashable category falls back to linear walk; swallow is correct
-            _log.debug("pick_renderer: unhashable category %r; falling back to linear walk", payload.category)
+            _log.debug("pick_renderer: unhashable category %r; falling back to linear walk", payload.category, exc_info=True)
             cls = None
         if cls is not None and cls.accepts(phase, density):
             return cls

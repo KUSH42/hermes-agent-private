@@ -18,10 +18,11 @@ _DEFAULT_COLLAPSE_THRESHOLD = 200
 
 def _get_collapse_threshold(app) -> int:
     try:
-        cfg = app.config if app else {}
+        cli = getattr(app, "cli", None) if app else None
+        cfg = (getattr(cli, "_cfg", None) or {}) if cli else {}
         return int((cfg.get("tui") or {}).get("json", {}).get("collapse_threshold", _DEFAULT_COLLAPSE_THRESHOLD))
     except Exception:  # il-ex-1-exempt: config key absent or non-integer — use default threshold
-        _log.debug("body_renderers.json:23: swallowed", exc_info=True)
+        _log.debug("body_renderers.json: swallowed config read error", exc_info=True)
         return _DEFAULT_COLLAPSE_THRESHOLD
 
 
@@ -30,7 +31,7 @@ def _build_summary_text(data, pretty: str):
     chars_k = len(pretty) // 1000
     if isinstance(data, dict):
         n = len(data)
-        t = RichText(f"{{{{ {n} keys · {chars_k}k chars collapsed · ")
+        t = RichText(f"{{ {n} keys · {chars_k}k chars collapsed · ")
         t.append("[expand]")
         t.append(" }}")
     else:
@@ -41,11 +42,15 @@ def _build_summary_text(data, pretty: str):
     return t
 
 
-class _JsonCollapseWidget:
+from textual.widget import Widget as _Widget
+
+
+class _JsonCollapseWidget(_Widget):
     """Collapsible JSON view. Child widgets live in __init__ so they exist pre-mount."""
 
     def __init__(self, summary_text, syntax, full_json: str) -> None:
         from textual.widgets import Static
+        super().__init__()
         self._summary = Static(summary_text)
         self._syntax_view = Static(syntax)
         self._syntax_view.display = False
@@ -57,30 +62,6 @@ class _JsonCollapseWidget:
 
     def _toggle_expand(self) -> None:
         self._syntax_view.display = not self._syntax_view.display
-
-
-# Upgrade to a proper Textual Widget so it can be mounted in the DOM.
-try:
-    from textual.widget import Widget as _Widget
-
-    class _JsonCollapseWidget(_Widget):  # type: ignore[no-redef]
-        def __init__(self, summary_text, syntax, full_json: str) -> None:
-            from textual.widgets import Static
-            super().__init__()
-            self._summary = Static(summary_text)
-            self._syntax_view = Static(syntax)
-            self._syntax_view.display = False
-            self._full_json = full_json
-
-        def compose(self):
-            yield self._summary
-            yield self._syntax_view
-
-        def _toggle_expand(self) -> None:
-            self._syntax_view.display = not self._syntax_view.display
-
-except ImportError:  # il-ex-1-exempt: noqa: bare-except
-    pass
 
 
 class JsonRenderer(BodyRenderer):

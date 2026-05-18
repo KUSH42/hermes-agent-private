@@ -74,7 +74,10 @@ class CodeRenderer(BodyRenderer):
                 path = str(self.payload.args.get("path", ""))
             lexer = _detect_lang_from_path(path) if path else ""
             if not lexer:
-                lexer = "text"
+                # Attempt Rich's path-based guess (uses file extension); fall back to "text"
+                lexer = Syntax.guess_lexer(path) if path else "text"
+                if not lexer or lexer == "default":
+                    lexer = "text"
 
         args = self.payload.args or {}
         try:

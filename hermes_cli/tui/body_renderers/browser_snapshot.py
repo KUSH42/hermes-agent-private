@@ -43,7 +43,7 @@ def _walk_tree(node: dict, out: list, depth: int) -> None:
     line.append(indent)
 
     if role in _LANDMARK_ROLES:
-        line.append(f"[{role}]", style="bold cyan")  # il-tok-1-exempt: a11y tree landmark role label; semantic cyan for accessibility output
+        line.append(f"[{role}]", style="bold cyan")  # il-tok-1-exempt: a11y tree landmark role label; semantic cyan for accessibility output; skin-independent
         if name:
             line.append(f" {name}", style="bold")
     elif role in _LEAF_ROLES:
@@ -145,7 +145,7 @@ class BrowserSnapshotRenderer(BodyRenderer):
         if url or title:
             hdr = Text()
             if url:
-                hdr.append(f"🌐 {url}", style="link")
+                hdr.append(f"🌐 {url}", style="link")  # il-glyph-exempt: literal URL marker emoji
             if title:
                 hdr.append(f"  —  {title}" if url else title, style="bold")
             group.append(hdr)

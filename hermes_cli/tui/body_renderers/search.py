@@ -127,6 +127,7 @@ def _parse_extract_hit(item: dict, idx: int, link_color: str = _LINK_COLOR_FALLB
 
 def _parse_search_json(
     text: str,
+    link_color: str = _LINK_COLOR_FALLBACK,
 ) -> "list[tuple[str, list[tuple[int, str, bool]]]] | None":
     """Parse JSON search output into groups.
 
@@ -176,7 +177,7 @@ def _parse_search_json(
             items = data_inner.get(source_key)
             if isinstance(items, list):
                 hits = [
-                    _parse_web_hit(item, i)
+                    _parse_web_hit(item, i, link_color)
                     for i, item in enumerate(items, 1)
                     if isinstance(item, dict)
                 ]
@@ -186,7 +187,7 @@ def _parse_search_json(
     results = data.get("results")
     if isinstance(results, list):
         hits = [
-            _parse_extract_hit(item, i)
+            _parse_extract_hit(item, i, link_color)
             for i, item in enumerate(results, 1)
             if isinstance(item, dict)
         ]
@@ -197,9 +198,10 @@ def _parse_search_json(
 
 def _parse_search_output(
     text: str,
+    link_color: str = _LINK_COLOR_FALLBACK,
 ) -> "list[tuple[str, list[tuple[int, str, bool]]]]":
     """Parse search output into [(path, [(line_num, content, is_hit), ...]), ...]."""
-    json_groups = _parse_search_json(text)
+    json_groups = _parse_search_json(text, link_color=link_color)
     if json_groups is not None:
         return json_groups
     groups: list[tuple[str, list[tuple[int, str, bool]]]] = []
@@ -461,7 +463,7 @@ class SearchRenderer(BodyRenderer):
 
         raw = self.payload.output_raw or ""
         query = self.cls_result.metadata.get("query") if self.cls_result.metadata else None
-        groups = _parse_search_output(raw)
+        groups = _parse_search_output(raw, link_color=self.colors.accent)
         colors = self.colors
 
         result = Text()

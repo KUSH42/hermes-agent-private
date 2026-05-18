@@ -10,9 +10,6 @@ if TYPE_CHECKING:
     from hermes_cli.tui.widgets import CopyableRichLog
 
 
-_ERROR_FG_FALLBACK: str = "#E06C75"  # il-hex-1-exempt: module-level fallback constant
-
-
 class ShellOutputRenderer(BodyRenderer):
     kind: ClassVar  # set at module level below
     supports_streaming: ClassVar[bool] = True
@@ -31,7 +28,6 @@ class ShellOutputRenderer(BodyRenderer):
         """Build body renderable from pre-stripped shell output (no cwd rule)."""
         from rich.text import Text
         from rich.style import Style as _Style
-        from hermes_cli.tui.body_renderers._grammar import build_rule, glyph
 
         result = Text()
 
@@ -45,7 +41,7 @@ class ShellOutputRenderer(BodyRenderer):
         # Stderr lines with "! " gutter
         stderr_raw = getattr(self.payload, "stderr_raw", None)
         if stderr_raw:
-            error_color = self.colors.error if self.colors else _ERROR_FG_FALLBACK
+            error_color = self.colors.error
             for line in stderr_raw.splitlines():
                 stderr_line = Text()
                 stderr_line.append("! ", style=_Style(color=error_color))

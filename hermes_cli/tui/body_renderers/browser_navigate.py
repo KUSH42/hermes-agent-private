@@ -132,6 +132,7 @@ class BrowserNavigateRenderer(BodyRenderer):
             "browser_press":  "Pressed",
         }
         verb = verb_map.get(tool_name, tool_name)  # tool_name is already stripped (bare tok)
+        action = tool_name.replace("browser_", "")  # infinitive form for error messages (e.g. "click", "type")
         # TBV-1: prefer human-readable element label over opaque ref ID
         element = data.get("element")
         ref = data.get("ref")
@@ -152,9 +153,9 @@ class BrowserNavigateRenderer(BodyRenderer):
         if not success:
             error_detail = data.get("error") or ""
             if error_detail:
-                line.append(f"\n  Failed to click {label}: {error_detail}", style=Style(color=c.error))
+                line.append(f"\n  Failed to {action} {label}: {error_detail}", style=Style(color=c.error))
             else:
-                line.append(f"\n  Failed to click {label}", style=Style(color=c.error))
+                line.append(f"\n  Failed to {action} {label}", style=Style(color=c.error))
         return line
 
     def summary_line(self, *, density=None, cls_result=None) -> str:

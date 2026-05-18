@@ -30,7 +30,9 @@ def _level_styles(c):
     }
 
 
-_DEFAULT_LEVEL_STYLE = "default"
+from rich.style import Style as _Style
+
+_DEFAULT_LEVEL_STYLE: _Style = _Style()
 
 
 class BrowserConsoleRenderer(BodyRenderer):
@@ -92,7 +94,7 @@ class BrowserConsoleRenderer(BodyRenderer):
             badge = Text()
             badge.append(
                 f" {len(js_errors)} JS error(s) ",
-                style=Style(color="white", bgcolor=c.error, bold=True),
+                style=Style(color="white", bgcolor=c.error, bold=True),  # il-tok-1-exempt: high-contrast badge text on error-colored background; skin-independent
             )
             group.append(badge)
             for err in js_errors:
