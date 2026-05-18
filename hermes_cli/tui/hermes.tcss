@@ -386,11 +386,6 @@ UndoConfirmOverlay {
     padding: 1 2;
 }
 
-/* Overlay layer — stacks overlays vertically, hidden unless children are visible */
-#overlay-layer {
-    height: auto;
-}
-
 /* --- Input area --- */
 
 #input-row {

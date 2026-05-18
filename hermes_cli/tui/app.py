@@ -874,9 +874,8 @@ class HermesApp(App):
         # in OutputPanel underneath; when effect ends the overlay hides and
         # the static caduceus is visible in-place.
         yield TTEWidget(id="tte-effect")
-        with Vertical(id="overlay-layer"):
-            from hermes_cli.tui.overlays import InterruptOverlay as _IO
-            yield _IO(id="interrupt-overlay")
+        from hermes_cli.tui.overlays import InterruptOverlay as _IO
+        yield _IO(id="interrupt-overlay")
         yield AssistantNameplate(
             id="nameplate",
             name=getattr(self, "_nameplate_name", "Hermes"),

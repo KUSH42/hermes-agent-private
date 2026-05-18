@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from hermes_cli.tui.app import HermesApp
+from hermes_cli.tui.overlays import InterruptOverlay
 from hermes_cli.tui.state import ChoiceOverlayState, SecretOverlayState
 from hermes_cli.tui.widgets import (
     HintBar,
@@ -31,7 +32,7 @@ async def test_full_app_composes_all_widgets():
         assert app.query_one(HintBar)
         assert app.query_one(StatusBar)
         assert app.query_one("#input-area")
-        assert app.query_one("#overlay-layer")
+        assert app.query_one(InterruptOverlay)
 
 
 @pytest.mark.asyncio

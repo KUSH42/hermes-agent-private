@@ -238,6 +238,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self._confirm_destructive_timer: Any = None
         # DA-E M7: re-entrancy guard for dismiss_current / _tick_countdown expiry
         self._resolving: bool = False
+        # APV-A-5: guard against _teardown_current racing _activate
+        self._activate_in_flight: bool = False
 
     def compose(self) -> ComposeResult:
         # Single body container; variant renderers mount children into it.
@@ -402,6 +404,20 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
     # ── Activation / teardown ───────────────────────────────────────────────
 
     def _activate(self, payload: "InterruptPayload") -> None:
+        # APV-A-1: structured entry log so we can confirm _activate ran and with what state
+        _log.info(
+            "InterruptOverlay._activate: enter kind=%s urgency=%s title=%r mounted=%s display=%s",
+            payload.kind, payload.urgency, (payload.title or "")[:60], self.is_mounted, self.display,
+        )
+        # APV-A-5: in-flight guard — prevent _teardown_current re-entry during this call
+        self._activate_in_flight = True
+        try:
+            self._activate_body(payload)
+        finally:
+            self._activate_in_flight = False
+
+    def _activate_body(self, payload: "InterruptPayload") -> None:
+        """Inner body of _activate — separated so APV-A-5 try/finally stays clean."""
         self._current_payload = payload
         if payload.countdown_s is not None and payload.countdown_s > 0:
             if payload.deadline <= 0:
@@ -421,8 +437,11 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # OVL-1: capture caller BEFORE any visibility mutation so app.focused still
         # reflects the pre-overlay state. add_class/display=True can trigger
         # Textual's focus-arbitration pass, making the overlay the focused widget.
-        self._capture_focus_caller()
-        
+        try:
+            self._capture_focus_caller()
+        except Exception:
+            _log.warning("InterruptOverlay._activate: _capture_focus_caller failed", exc_info=True)
+
         # M-OV2-1: restore the original focus caller if this payload is being resumed after preempt
         preserved = getattr(payload, "_focus_caller_on_first_show", None)
         if preserved is not None:
@@ -432,12 +451,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             except Exception:  # il-ex-1-exempt: caller widget may be detached — fall back to fresh capture
                 _log.debug("InterruptOverlay._activate: preserved focus caller stale", exc_info=True)
 
-        # Visibility + border urgency.
-        self.add_class("--visible")
-        self.display = True
-        for urg_cls in _URGENCY_CLASSES.values():
-            self.remove_class(urg_cls)
-        self.add_class(_URGENCY_CLASSES.get(payload.urgency, "--urgency-info"))
+        self.current_kind = payload.kind
 
         # Border title reactives — only safe when mounted.
         if self.is_mounted:
@@ -452,19 +466,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                 pass
 
-        self.current_kind = payload.kind
-
-        # CMO4-11 / MOD-R3: push onto the modal stack BEFORE rendering so any
-        # focus arbitration triggered during _render_current sees this overlay
-        # as the active modal.
-        # H-OV-1B: skip push if pre-push (replace/preempt path) already registered the slot.
-        if not self._modal_registered:
-            try:
-                self.app.push_modal(self)  # type: ignore[attr-defined]
-                self._modal_registered = True  # DA-E H6: guard so _teardown_current pops exactly once
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore
-                _log.debug("InterruptOverlay._activate: push_modal failed", exc_info=True)
-
+        # APV-A-4: render children BEFORE flipping display so Textual sizes the
+        # overlay against a non-empty body (height: auto on an empty Vertical = 0px).
         # CMO5-10: wrap _render_current so a render exception leaves overlay in a
         # clean state (not visible-but-broken). On failure: teardown + pop modal.
         try:
@@ -480,6 +483,28 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             except Exception:  # il-ex-1-exempt: intentional_fire_and_forget; pop_modal best-effort on render-failure path — overlay already being torn down, stack integrity handled by _teardown_current above
                 pass
             return
+
+        # Visibility + border urgency — flipped AFTER _render_current so body has content.
+        self.add_class("--visible")
+        self.display = True
+        for urg_cls in _URGENCY_CLASSES.values():
+            self.remove_class(urg_cls)
+        self.add_class(_URGENCY_CLASSES.get(payload.urgency, "--urgency-info"))
+
+        # CMO4-11 / MOD-R3: push onto the modal stack AFTER rendering and display flip.
+        # H-OV-1B: skip push if pre-push (replace/preempt path) already registered the slot.
+        if not self._modal_registered:
+            try:
+                self.app.push_modal(self)  # type: ignore[attr-defined]
+                self._modal_registered = True  # DA-E H6: guard so _teardown_current pops exactly once
+            except Exception:
+                _log.warning("InterruptOverlay._activate: push_modal failed", exc_info=True)
+
+        # APV-A-1: structured exit log confirming success
+        _log.info(
+            "InterruptOverlay._activate: exit kind=%s display=%s class_visible=%s modal_registered=%s",
+            payload.kind, self.display, self.has_class("--visible"), self._modal_registered,
+        )
 
         # Grab focus so the user can immediately act on the prompt, even if
         # another overlay (AnimConfigPanel, workspace, etc.) previously held
@@ -522,6 +547,10 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self, *, resolve: bool, value: str | None
     ) -> None:
         """Resolve and tear down the current payload."""
+        # APV-A-5: refuse re-entry while _activate is still in the call stack
+        if getattr(self, "_activate_in_flight", False):
+            _log.warning("InterruptOverlay._teardown_current: ignored — _activate in flight")
+            return
         payload = self._current_payload
         self._stop_countdown_timer()
         self._stop_dismiss_timer()
