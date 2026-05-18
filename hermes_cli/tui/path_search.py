@@ -83,18 +83,20 @@ class PathSearchProvider(Widget):
 
     class Batch(Message):
         """Carries a slice of path candidates from the background walker."""
-        __slots__ = ("query", "batch", "final")
+        __slots__ = ("query", "batch", "final", "batch_index")  # M-CMP-7
 
         def __init__(
             self,
             query: str,
             batch: list[PathCandidate],
             final: bool,
+            batch_index: int = 0,  # M-CMP-7: track batch sequence
         ) -> None:
             super().__init__()
             self.query = query
             self.batch = batch
             self.final = final
+            self.batch_index = batch_index  # M-CMP-7
 
     def search(
         self,
@@ -174,8 +176,10 @@ class PathSearchProvider(Widget):
                             first_batch_sent = True
                         if worker.is_cancelled:   # PRF-14: check before mid-loop post
                             return
-                        self.post_message(self.Batch(query, buf, final=False))
+                        self.post_message(self.Batch(query, buf, final=False, batch_index=batch_index))  # M-CMP-7
+                        batch_index += 1  # M-CMP-7
                         buf = []
+                        batch_index = 0  # M-CMP-7: track batch sequence
 
             # Final batch (may be smaller than BATCH)
             if not first_batch_sent:
@@ -184,7 +188,7 @@ class PathSearchProvider(Widget):
 
             if worker.is_cancelled:   # PRF-14: check before final post
                 return
-            self.post_message(self.Batch(query, buf, final=True))
+            self.post_message(self.Batch(query, buf, final=True, batch_index=batch_index))  # M-CMP-7
             total_ms = (time.perf_counter() - t_start) * 1000
             log(f"[PERF] path-walker done: {total_ms:.0f}ms, {total_files} files scanned")
         except Exception:

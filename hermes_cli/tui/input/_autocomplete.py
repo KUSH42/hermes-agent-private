@@ -268,6 +268,7 @@ class _AutocompleteMixin:
             # COMP-AUDIT-M12: preserve any text after the cursor so editing the parent
             # slash command mid-text does not lose the suffix.
             # Slash/skill commands always start at column 0; before = "".
+            assert trig.start == 1, f"slash accept: trig.start={trig.start}, expected 1"  # M-CMP-6
             after = self.value[self.cursor_position:]  # type: ignore[attr-defined]
             tail = " " if not after else ""
             new_value = c.command + tail + after

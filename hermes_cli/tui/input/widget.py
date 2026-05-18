@@ -170,6 +170,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             classes=classes,
         )
         self._history: list[str] = []
+        self._history_last_lines: list[str] = []  # H-CMP-2: cache for update_suggestion perf
         self._history_idx: int = -1
         self._history_loading: bool = False
         self._slash_commands: list[str] = []
@@ -196,6 +197,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
         self._dym_generation: int = 0  # M-IC-4: declared here so vars(self) reflects it from construction
         self._history_write_gen: int = 0  # H-IC-2: generation counter; stale rollbacks that post after a newer save are dropped
+        self._history_disk_lock = None  # H-CMP-3: initialized in _load_history
         self._paste_in_flight: bool = False  # DA-F C4: replaced _OverlayTokenGuard; see _token_guard.py deletion in H-IN-1
         self._paste_source: str | None = None  # H-IC-1: None | "middleclick" | "clipboard" — discriminates lock owner; cleared by _on_paste and _handle_paste_result
 
@@ -322,20 +324,20 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     def _handle_paste_result(self, out: str) -> None:
         """Handle the output of the primary selection paste command."""
-        # M-IC-2: if _paste_source was flipped away from "middleclick" (e.g. Ctrl+V or terminal
-        # paste overrode mid-flight), discard this subprocess result so we don't commit a stale paste.
-        was_cancelled = self._paste_source != "middleclick"
+        # M-CMP-2: probe mount/disabled BEFORE mutating _paste_source for consistent lock state
+        prev_source = self._paste_source
+        if not self.is_mounted or self.disabled:
+            return
+        was_cancelled = prev_source != "middleclick"
         self._paste_source = None
         if was_cancelled:
-            self._paste_in_flight = False  # DA-F C4: release lock on cancel path
+            self._paste_in_flight = False
             _log.debug("middle-click paste result discarded: cancelled by overriding paste")
             return
-        if not self.is_mounted or self.disabled:
-            self._paste_in_flight = False  # DA-F C4: release lock on early return
-            return
-        self.insert_text(out)  # insert_text() calls _sanitize_input_text() internally
-        self._paste_in_flight = False  # M-IC-11: release lock last so a second click cannot race insert_text
+        self.insert_text(out)
+        self._paste_in_flight = False
 
+    
     def _clear_assist_for_drop(self) -> None:
         """CMO3-5: clear ghost / overlay state before a drop wipes input text."""
         resolver = getattr(self, "_resolve_assist", None)
@@ -520,8 +522,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
             # H-IC-2: clear pending flag so a debounced batch arriving after dismiss cannot
             # re-promote assist back to OVERLAY (mirrors what the OVERLAY branch already does).
-            self._path_overlay_pending = False
-            self._path_search_token += 1  # invalidates any in-flight batch at the batch_key guard
+            self._path_search_token += 1  # M-CMP-3: bump token FIRST
+            self._path_overlay_pending = False  # invalidates any in-flight batch at the batch_key guard
         elif target is AssistKind.GHOST:
             self.suggestion = suggestion
             try:
@@ -538,10 +540,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 _log.debug("_resolve_assist: could not propagate ghost state to app", exc_info=True)
             # CMO3-10: a slash/skill overlay supersedes any pending path promotion.
             if getattr(self, "_path_overlay_pending", False):
+                self._path_search_token += 1  # M-CMP-3: bump token FIRST
                 self._path_overlay_pending = False  # type: ignore[attr-defined]
-                # also bump the path search token so stale batches drop at the batch_key guard
-                if hasattr(self, "_path_search_token"):
-                    self._path_search_token += 1
             self._show_completion_overlay()
         elif target is AssistKind.PICKER:
             self.suggestion = ""
@@ -888,7 +888,6 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         """Intercept terminal drag-and-drop before TextArea inserts raw path text."""
         # M-IC-2: flip source FIRST so any in-flight middle-click callback no-ops when it fires.
         self._paste_source = "clipboard"
-        self._paste_in_flight = False  # DA-F C4: terminal paste cancels any in-flight middle-click
         try:
             resolution = resolve_dropped_paths(event.text, multi_line=True)
         except Exception:  # il-ex-1-exempt: drag parse failed — fallback to plain text paste; logged above
@@ -977,13 +976,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         # Toggle bash-passthrough mode indicator
         # CMP-11: require !<word-char> to avoid treating "!important" as shell mode
         from hermes_cli.tui.input._constants import _BASH_PREFIX_RE
-        _is_bash = bool(_BASH_PREFIX_RE.match(self.value[:self.cursor_position]))  # DA-F C1: cursor-local match via canonical constant
+        _is_bash = bool(_BASH_PREFIX_RE.match(self.value))  # M-CMP-1  # DA-F C1: cursor-local match via canonical constant
         if _is_bash != self.has_class("--bash-mode"):
             self.set_class(_is_bash, "--bash-mode")
             self._sync_bash_mode_ui(_is_bash)
         self._mode = self._compute_mode()
         self._cancel_dym_timer()  # CMP-7: cancel pending dym hint on every keystroke
-        self._update_autocomplete()
+        if not self._history_loading:  # H-CMP-4
+            self._update_autocomplete()
         if not self._rev_mode and self.assist is not AssistKind.OVERLAY:
             self.update_suggestion()
 
@@ -1078,7 +1078,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if self._rev_mode:
             return InputMode.REV_SEARCH
         from ._constants import _BASH_PREFIX_RE
-        if _BASH_PREFIX_RE.match(self.value[:self.cursor_position]):  # L-IC-5: query regex directly, not CSS class
+        if _BASH_PREFIX_RE.match(self.value):  # M-CMP-1  # L-IC-5: query regex directly, not CSS class
             return InputMode.BASH
         # AssistKind.PICKER intentionally falls through to NORMAL: PICKER is an ASSIST-axis
         # state, not a MODE-axis state. The skill picker overlay controls its own focus;

@@ -94,6 +94,7 @@ class _PathCompletionMixin:
             self._path_debounce_timer = None
         self._set_searching(False)
         self._overlay_commands_only = False  # type: ignore[attr-defined]  # COMP-AUDIT-M2/M3: reset state
+        self._path_search_token += 1  # M-CMP-3: bump token FIRST before clearing pending
         self._path_overlay_pending = False  # type: ignore[attr-defined]  # COMP-AUDIT-M9: cancel pending promotion
         # CMO3-13: cancel any pending auto-close timer so a deferred bubble doesn't
         # fire under a modal.
@@ -297,6 +298,10 @@ class _PathCompletionMixin:
             return
         if message.query != self._current_batch_key:
             return
+        if message.batch_index == 0:  # M-CMP-7: clear at first batch boundary
+            self._raw_candidates.clear()
+            self._push_to_list([])
+        
         if self._current_search_cwd is None:
             return  # M-IN-1: batch arrived after search completed; discard stale re-rank
         request = self._resolve_path_search_request(cwd=self._current_search_cwd)

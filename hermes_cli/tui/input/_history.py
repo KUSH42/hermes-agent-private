@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import logging
+import bisect
 import os
+import threading
 import tempfile
 
 from ._assist import AssistKind
@@ -19,6 +21,11 @@ def _serialize_history_entries(entries: list[str]) -> str:
         blocks.append("".join(f"+{line}\n" for line in entry.split("\n")))
     return "\n".join(blocks)
 
+
+
+def _compute_last_line(entry: str) -> str:
+    """H-CMP-2: Extract the last line of a history entry for O(1) caching."""
+    return entry.rsplit("\n", 1)[-1]
 
 def _show_ghost_legend(widget: object) -> None:
     """A12: show ghost legend on first suggestion; one-per-session."""
@@ -88,6 +95,10 @@ class _HistoryMixin:
         Widget starts with empty _history; entries are populated via safe_call_from_thread
         once the worker resolves.
         """
+        if self._history_disk_lock is None:  # H-CMP-3: initialize on first load
+            import threading
+            self._history_disk_lock = threading.Lock()
+        
         _self = self
 
         def _read_fn() -> None:  # il-w1: thread worker; errors handled inside
@@ -120,6 +131,7 @@ class _HistoryMixin:
 
             def _apply() -> None:
                 _self._history = loaded  # type: ignore[attr-defined]
+                _self._history_last_lines = [_compute_last_line(e) for e in loaded]  # H-CMP-2
                 _self._history_loading = False  # type: ignore[attr-defined]
                 if not loaded:
                     _self._ghost_legend_shown = False  # type: ignore[attr-defined]
@@ -155,14 +167,19 @@ class _HistoryMixin:
         try:
             _removed_idx = self._history.index(text)
             self._history.remove(text)
+            if _removed_idx is not None: self._history_last_lines.pop(_removed_idx)  # H-CMP-2
         except ValueError:  # il-ex-1-exempt: ValueError expected when text absent; index+remove pair is intentionally idempotent
             pass
         _prev_history_idx = self._history_idx
+        _pre_clamp_snapshot = list(self._history)  # M-CMP-9: capture for sync-fallback rollback
         self._history_idx = -1  # CMO4-8: reset cursor to "no current index" before appending the new entry; single-thread invariant for the subsequent navigation reads
         self._history.append(text)
+        self._history_last_lines.append(_compute_last_line(text))  # H-CMP-2
         # L-IC-9: clamp in-memory list to _MAX_HISTORY after append
         if len(self._history) > _MAX_HISTORY:
-            self._history = self._history[-_MAX_HISTORY:]
+            self._history = self._history[-_MAX_HISTORY:]  # H-CMP-2: clamp both lists
+            self._history_last_lines = self._history_last_lines[-_MAX_HISTORY:]
+
         # DA-F criterion 3: dispatch file write off the event loop; coalesced by exclusive=True.
         # Capture rollback state before the closure so any I/O failure can undo in-memory mutation.
         _removed_idx_cap = _removed_idx
@@ -184,7 +201,19 @@ class _HistoryMixin:
                 ) as fh:
                     tmp_path = fh.name
                     fh.write(payload)
-                os.replace(tmp_path, _HISTORY_FILE)
+                # H-CMP-3: stale-gen check before os.replace to prevent overwriting newer state
+                with _self._history_disk_lock:  # type: ignore[attr-defined]
+                    if _self._history_write_gen != _gen_cap:  # type: ignore[attr-defined]
+                        # newer worker scheduled; abandon this write
+                        if tmp_path is not None:
+                            try:
+                                os.unlink(tmp_path)
+                            except OSError:  # il-ex-1-exempt: best-effort tmp cleanup; nothing to recover
+                                pass
+                        _log.debug("history write skipped: stale gen=%d (current=%d)",
+                                   _gen_cap, _self._history_write_gen)  # type: ignore[attr-defined]
+                        return
+                    os.replace(tmp_path, _HISTORY_FILE)
                 _self._write_fail_warned = False  # type: ignore[attr-defined]
             except OSError as exc:
                 _log.debug("history write failed: %s", exc, exc_info=True)
@@ -233,18 +262,17 @@ class _HistoryMixin:
                 "history write worker scheduling failed; rolling back in-memory mutation",
                 exc_info=True,
             )
-            # H-IC-3: mirror the _write_fn OSError rollback — undo the append (and restore
-            # any dedup-removed entry) so ghost suggestions don't accumulate in-memory.
+            # M-CMP-9: restore full pre-append snapshot (includes clamp-dropped head)
             try:
-                self._history.pop()  # undo the append
-                if _removed_idx is not None:
-                    self._history.insert(_removed_idx, text)  # reinsert dedup-removed entry
-                self._history_idx = _prev_history_idx  # H-IN-3: restore idx on scheduling failure
+                self._history = _pre_clamp_snapshot  # M-CMP-9: restore full pre-append state
+                self._history_last_lines = [_compute_last_line(e) for e in _pre_clamp_snapshot]  # M-CMP-9
+                self._history_idx = _prev_history_idx
             except (IndexError, ValueError):
                 _log.warning(
                     "history rollback failed; resetting in-memory history", exc_info=True
                 )
                 self._history = []
+                self._history_last_lines = []
             # Do NOT fall back to synchronous write — DA-F criterion 3 forbids event-loop disk I/O.
 
     def _on_history_write_error(self, exc: Exception) -> None:
@@ -397,7 +425,15 @@ class _HistoryMixin:
         match_positions: list[int] = getattr(self, "_rev_match_positions", [])
         total = len(match_positions)
         try:
-            zero_based = match_positions.index(idx)
+            # M-CMP-5: use bisect instead of O(N) linear scan
+            zero_based = bisect.bisect_left(match_positions, idx)
+            # defensive: confirm position holds (idx must be present by construction)
+            if zero_based == total or match_positions[zero_based] != idx:
+                _log.warning("rev_apply_match: idx=%d not in positions; falling back to linear scan", idx)
+                try:
+                    zero_based = match_positions.index(idx)
+                except ValueError:  # il-ex-1-exempt: idx not in positions; ordinal=0
+                    zero_based = -1
             ordinal = total - zero_based  # newest (highest idx) = 1
         except ValueError:  # il-ex-1-exempt: intentional_fire_and_forget — idx not in match_positions; ordinal stays zero and feedback flash skipped
             ordinal = 0
@@ -543,7 +579,7 @@ class _HistoryMixin:
                 pass
             return self._history[self._rev_match_idx]
         # Not found: distinguish "never had a match" (initial) from "cycling past boundary"
-        had_match = 0 <= self._rev_match_idx < len(self._history)
+        had_match = bool(self._rev_match_positions)  # M-CMP-10: zero positions => zero matches for current query
         if had_match:
             # Cycling boundary hit — preserve current ghost, flash "no more"
             try:
@@ -650,10 +686,12 @@ class _HistoryMixin:
                 _apply_assist(self, AssistKind.NONE)
                 _hide_ghost_legend(self)
                 return
-            for entry in reversed(self._history):
-                entry_last = entry.split("\n")[-1] if "\n" in entry else entry
+            _need = len(last_line)  # H-CMP-2: early-length skip
+            for entry_last in reversed(self._history_last_lines):
+                if len(entry_last) <= _need:  # H-CMP-2: skip shorter entries
+                    continue
                 if entry_last.startswith(last_line) and entry_last != last_line:
-                    _apply_assist(self, AssistKind.GHOST, entry_last[len(last_line):])
+                    _apply_assist(self, AssistKind.GHOST, entry_last[_need:])
                     _show_ghost_legend(self)
                     return
             _apply_assist(self, AssistKind.NONE)
@@ -673,9 +711,12 @@ class _HistoryMixin:
             _apply_assist(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return
+        _need = len(current)  # H-CMP-2: early-length skip
         for entry in reversed(self._history):
+            if len(entry) <= _need:  # H-CMP-2: skip shorter entries
+                continue
             if entry.startswith(current) and entry != current:
-                _apply_assist(self, AssistKind.GHOST, entry[len(current):])
+                _apply_assist(self, AssistKind.GHOST, entry[_need:])
                 _show_ghost_legend(self)
                 return
         _apply_assist(self, AssistKind.NONE)
