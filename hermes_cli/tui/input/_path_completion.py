@@ -257,13 +257,16 @@ class _PathCompletionMixin:
         )
 
     def _show_path_completions(self, fragment: str) -> None:
-        # CMP-8/9/10/11: never start path completion while stream is active.
-        if getattr(self, "_locked", False):
-            return
+        # M-IC-3: stop debounce timer and bump token FIRST (before the locked guard) so
+        # a live timer is never left running under lock. _fire_path_search re-checks
+        # _locked as a second layer of defence against racing lock/unlock transitions.
         if self._path_debounce_timer is not None:
             self._path_debounce_timer.stop()
             self._path_debounce_timer = None
         self._path_search_token += 1
+        # CMP-8/9/10/11: never start path completion while stream is active.
+        if getattr(self, "_locked", False):
+            return
         token = self._path_search_token
         cwd = self._working_directory()
         self._set_overlay_mode(slash_only=False)

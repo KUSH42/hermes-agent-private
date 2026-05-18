@@ -57,6 +57,12 @@ class PartialJSONCodeExtractor:
         """Append chunk, return any newly-decoded field characters."""
         if self._state == "done":
             return ""
+        # M-IC-8: pre-trim seek buffer before appending to bound allocation to O(len(needle) + len(chunk))
+        # rather than growing proportionally to total input before needle arrives.
+        if self._state == "seek":
+            keep = len(self._seek_needle) - 1
+            if len(self._buf) > keep:
+                self._buf = self._buf[-keep:]
         self._buf += chunk
         return self._drain()
 

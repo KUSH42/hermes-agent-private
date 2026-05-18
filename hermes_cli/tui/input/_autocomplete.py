@@ -95,30 +95,35 @@ class _AutocompleteMixin:
         if not ranked:
             hint = ""
             duration = 1.5
-            if fragment and len(fragment) >= 2:
-                # candidates here are only used to find a command name for the hint message; description fields are unused
-                all_slash = [SlashCandidate(display=c, command=c) for c in self._slash_commands]
-                suggestions = fuzzy_rank(fragment, all_slash, limit=1)
-                if suggestions:
-                    hint = f"Did you mean: {suggestions[0].command}?"
-                    duration = 2.0
-                else:
-                    hint = f"Unknown command: /{fragment}"
-                    duration = 1.5
-            elif fragment:
-                hint = f"Unknown command: /{fragment}"
-                duration = 1.5
-            now = time.monotonic()
-            last_fragment = getattr(self, "_last_slash_hint_fragment", None)
-            last_time = getattr(self, "_last_slash_hint_time", 0.0)
-            if hint and not (last_fragment == fragment and now - last_time < 2.0):
+            if fragment:
+                # M-IC-9: check rate-limit BEFORE building candidates + running fuzzy_rank so O(N)
+                # work is skipped when the same fragment fires again within the 2 s window.
+                now = time.monotonic()
+                last_fragment = self._last_slash_hint_fragment  # type: ignore[attr-defined]  # declared in __init__
+                last_time = self._last_slash_hint_time  # type: ignore[attr-defined]
+                _rate_limited = last_fragment == fragment and now - last_time < 2.0
+                if not _rate_limited:
+                    if len(fragment) >= 2:
+                        # candidates here are only used to find a command name for the hint message; description fields are unused
+                        all_slash = [SlashCandidate(display=c, command=c) for c in self._slash_commands]
+                        suggestions = fuzzy_rank(fragment, all_slash, limit=1)
+                        if suggestions:
+                            hint = f"Did you mean: {suggestions[0].command}?"
+                            duration = 2.0
+                        else:
+                            hint = f"Unknown command: /{fragment}"
+                            duration = 1.5
+                    else:
+                        hint = f"Unknown command: /{fragment}"
+                        duration = 1.5
+            if hint:
                 self._last_slash_hint_fragment = fragment  # type: ignore[attr-defined]
                 self._last_slash_hint_time = now  # type: ignore[attr-defined]
                 # CMP-7: stash (hint, duration) and fire after 0.5s debounce
                 self._dym_hint_pending = (hint, duration)  # type: ignore[attr-defined]
-                # M-IC-5: bump generation so stale callbacks from earlier set_timer calls
-                # no-op when they fire after the user kept typing.
-                self._dym_generation = getattr(self, "_dym_generation", 0) + 1  # type: ignore[attr-defined]
+                # M-IC-4/5: bump generation so stale callbacks from earlier set_timer calls
+                # no-op when they fire after the user kept typing. Field declared in __init__.
+                self._dym_generation += 1  # type: ignore[attr-defined]
                 _gen = self._dym_generation
                 # Cancel any previous pending timer
                 _prev_timer = getattr(self, "_dym_timer", None)
@@ -129,8 +134,8 @@ class _AutocompleteMixin:
                         pass
 
                 def _show_hint(gen: int = _gen) -> None:
-                    # M-IC-5: discard if a newer timer was scheduled after us
-                    if getattr(self, "_dym_generation", 0) != gen:
+                    # M-IC-4: discard if a newer timer was scheduled after us; field always present
+                    if self._dym_generation != gen:  # type: ignore[attr-defined]
                         return
                     self._maybe_show_dym_hint()  # type: ignore[attr-defined]
 
@@ -171,8 +176,8 @@ class _AutocompleteMixin:
         if not ranked:
             if fragment:
                 now = time.monotonic()
-                last_frag = getattr(self, "_last_skill_hint_fragment", None)
-                last_time = getattr(self, "_last_skill_hint_time", 0.0)
+                last_frag = self._last_skill_hint_fragment  # type: ignore[attr-defined]  # L-IC-1: declared in __init__
+                last_time = self._last_skill_hint_time  # type: ignore[attr-defined]
                 if not (last_frag == fragment and now - last_time < 2.0):
                     self._last_skill_hint_fragment = fragment  # type: ignore[attr-defined]
                     self._last_skill_hint_time = now  # type: ignore[attr-defined]

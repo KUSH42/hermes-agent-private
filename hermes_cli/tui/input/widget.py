@@ -194,8 +194,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
         self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
+        self._dym_generation: int = 0  # M-IC-4: declared here so vars(self) reflects it from construction
+        self._history_write_gen: int = 0  # H-IC-2: generation counter; stale rollbacks that post after a newer save are dropped
         self._paste_in_flight: bool = False  # DA-F C4: replaced _OverlayTokenGuard; see _token_guard.py deletion in H-IN-1
-        self._paste_source: str | None = None  # M-IC-2: None | "middleclick" | "clipboard" — discriminates lock owner
+        self._paste_source: str | None = None  # H-IC-1: None | "middleclick" | "clipboard" — discriminates lock owner; cleared by _on_paste and _handle_paste_result
 
         from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
         self._current_trigger: CompletionTrigger = CompletionTrigger(
@@ -216,6 +218,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         self._ghost_legend_shown: bool = False  # A12: one-per-session gate
         self._bash_hint_shown: bool = False
         self._dym_hint_pending: tuple[str, float] | None = None
+        self._last_skill_hint_fragment: str | None = None  # L-IC-1: declared here to avoid lazy materialisation
+        self._last_skill_hint_time: float = 0.0  # L-IC-1
 
     # --- Mode reactive (derived display state) ---
     _mode: reactive[InputMode] = reactive(InputMode.NORMAL)
@@ -321,14 +325,16 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         # M-IC-2: if _paste_source was flipped away from "middleclick" (e.g. Ctrl+V or terminal
         # paste overrode mid-flight), discard this subprocess result so we don't commit a stale paste.
         was_cancelled = self._paste_source != "middleclick"
-        self._paste_in_flight = False  # DA-F C4: release lock regardless of outcome
         self._paste_source = None
         if was_cancelled:
+            self._paste_in_flight = False  # DA-F C4: release lock on cancel path
             _log.debug("middle-click paste result discarded: cancelled by overriding paste")
             return
         if not self.is_mounted or self.disabled:
+            self._paste_in_flight = False  # DA-F C4: release lock on early return
             return
         self.insert_text(out)  # insert_text() calls _sanitize_input_text() internally
+        self._paste_in_flight = False  # M-IC-11: release lock last so a second click cannot race insert_text
 
     def _clear_assist_for_drop(self) -> None:
         """CMO3-5: clear ghost / overlay state before a drop wipes input text."""
@@ -559,7 +565,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 # prevents synchronous re-entry that causes NONE→GHOST→NONE watcher flicker.
                 try:
                     self.call_after_refresh(self.update_suggestion)
-                except Exception:  # il-ex-1-route: app not yet mounted in test pilots
+                except (AttributeError, RuntimeError):  # il-ex-1-exempt: pre-mount or NoActiveAppError
                     _log.debug("PICKER rollback: call_after_refresh unavailable", exc_info=True)
                 return
         else:
@@ -611,7 +617,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     @property
     def cursor_pos(self) -> int:
-        """Flat cursor offset compatible with old single-line API."""
+        """Flat cursor offset compatible with old single-line API (codepoint units)."""
+        row, col = self.cursor_location
+        lines = self.text.split("\n")
+        return sum(len(lines[i]) + 1 for i in range(row)) + col
+
+    @property
+    def grapheme_cursor_pos(self) -> int:
+        """Flat cursor offset in grapheme units (for display consumers that need grapheme counts)."""
         row, col = self.cursor_location
         lines = self.text.split("\n")
         from hermes_cli.tui.widgets._grapheme import grapheme_len
@@ -895,6 +908,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 _log.debug("paste flash hint failed: %s", exc, exc_info=True)
             self.focus()
         await super()._on_paste(event)
+        self._paste_source = None  # H-IC-1: clear discriminator after clipboard paste completes
 
     # --- TextArea change handler ---
 
@@ -1063,14 +1077,15 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return InputMode.LOCKED
         if self._rev_mode:
             return InputMode.REV_SEARCH
-        if self.has_class("--bash-mode"):
+        from ._constants import _BASH_PREFIX_RE
+        if _BASH_PREFIX_RE.match(self.value[:self.cursor_position]):  # L-IC-5: query regex directly, not CSS class
             return InputMode.BASH
+        # AssistKind.PICKER intentionally falls through to NORMAL: PICKER is an ASSIST-axis
+        # state, not a MODE-axis state. The skill picker overlay controls its own focus;
+        # the input widget's mode is NORMAL underneath it.
         assist = getattr(self, "assist", AssistKind.NONE)
         if assist == AssistKind.OVERLAY:
             return InputMode.COMPLETION
-        # AssistKind.PICKER intentionally falls through here: PICKER is an ASSIST-axis
-        # state, not a MODE-axis state. The skill picker overlay controls its own focus;
-        # the input widget's mode is NORMAL underneath it.
         return InputMode.NORMAL
 
     def watch__mode(self, old: InputMode, new: InputMode) -> None:
@@ -1204,7 +1219,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         if theme is None:
             return
         from rich.style import Style as RichStyle
-        color = "#A8D46E"  # fallback matches default $chevron-shell; il-hex-1-exempt: CSS var fallback default; matches $chevron-shell token
+        from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS as _CVARS, _default_of
+        color = _default_of(_CVARS["chevron-shell"])  # L-IC-3: single source of truth; no literal
         try:
             color = self.app.get_css_variables().get("chevron-shell", color)
         except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
