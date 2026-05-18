@@ -91,11 +91,22 @@ class _ToolPanelCompletionMixin:
             return
         from ._footer import _get_collapsed_actions
         actions = _get_collapsed_actions(self._category)  # type: ignore[attr-defined]
+        summary = self._result_summary_v4  # type: ignore[attr-defined]
+        action_kinds = {a.kind for a in getattr(summary, "actions", ())}
+        # Hotkey → set of action kinds that justify showing the hint.
+        _HOTKEY_KINDS: dict[str, frozenset[str]] = {
+            "o": frozenset({"open_first", "open_url"}),
+            "c": frozenset({"copy_body", "copy_paths", "copy_invocation",
+                            "copy_urls", "copy_json"}),
+        }
         filtered = []
         for hotkey, label in actions:
-            if hotkey == "r" and not getattr(self._result_summary_v4, "is_error", False):  # type: ignore[attr-defined]
+            if hotkey == "r" and not getattr(summary, "is_error", False):
                 continue
-            if hotkey == "e" and not getattr(self._result_summary_v4, "stderr_tail", ""):  # type: ignore[attr-defined]
+            if hotkey == "e" and not getattr(summary, "stderr_tail", ""):
+                continue
+            req_kinds = _HOTKEY_KINDS.get(hotkey)
+            if req_kinds is not None and req_kinds.isdisjoint(action_kinds):
                 continue
             filtered.append((hotkey, label))
         if not filtered:

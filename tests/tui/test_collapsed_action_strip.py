@@ -15,13 +15,18 @@ import pytest
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _make_summary(is_error=False, stderr_tail=""):
+def _make_summary(is_error=False, stderr_tail="", actions=()):
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
     return ResultSummaryV4(
         primary=None, exit_code=None,
-        chips=(), actions=(), artifacts=(),
+        chips=(), actions=tuple(actions), artifacts=(),
         is_error=is_error, stderr_tail=stderr_tail,
     )
+
+
+def _act(kind: str, hotkey: str = "x", label: str = "x"):
+    from hermes_cli.tui.tool_result_parse import Action
+    return Action(label=label, hotkey=hotkey, kind=kind, payload=None)
 
 
 def _make_panel(
@@ -37,6 +42,7 @@ def _make_panel(
 
     strip = types.SimpleNamespace()
     strip._visible = False
+    strip.is_mounted = True
 
     def strip_add_class(cls):
         if cls == "--visible":
@@ -170,6 +176,47 @@ class TestCollapsedActionStrip:
         assert call is not None
         text_obj = call[0][0]
         assert "[?]" in str(text_obj)
+
+    def test_strip_drops_open_when_no_open_action(self, monkeypatch):
+        """WEB tools (browser_scroll/snapshot) without artifacts must not show [o] open."""
+        monkeypatch.delenv("HERMES_DETERMINISTIC", raising=False)
+        panel = _make_panel(
+            has_focus=True, collapsed=True,
+            result=_make_summary(actions=()),  # no actions → no open, no copy
+            category_name="WEB",
+        )
+        panel._refresh_collapsed_strip()
+        call = panel._collapsed_strip.update.call_args
+        if call:
+            text_obj = call[0][0]
+            assert "[o]" not in str(text_obj)
+            assert "[c]" not in str(text_obj)
+        assert "[?]" in (str(call[0][0]) if call else "[?]")
+
+    def test_strip_keeps_open_when_open_action_present(self, monkeypatch):
+        """WEB tools with a URL artifact should still expose [o] open."""
+        monkeypatch.delenv("HERMES_DETERMINISTIC", raising=False)
+        panel = _make_panel(
+            has_focus=True, collapsed=True,
+            result=_make_summary(actions=(_act("open_first", "o", "open"),)),
+            category_name="WEB",
+        )
+        panel._refresh_collapsed_strip()
+        call = panel._collapsed_strip.update.call_args
+        assert call is not None
+        assert "[o]" in str(call[0][0])
+
+    def test_strip_keeps_copy_when_copy_action_present(self, monkeypatch):
+        monkeypatch.delenv("HERMES_DETERMINISTIC", raising=False)
+        panel = _make_panel(
+            has_focus=True, collapsed=True,
+            result=_make_summary(actions=(_act("copy_body", "c", "copy"),)),
+            category_name="WEB",
+        )
+        panel._refresh_collapsed_strip()
+        call = panel._collapsed_strip.update.call_args
+        assert call is not None
+        assert "[c]" in str(call[0][0])
 
     def test_strip_hidden_on_blur(self, monkeypatch):
         # Strip disappears when focus leaves the panel.
