@@ -352,6 +352,9 @@ class ContextMenu(ModalOverlayMixin, Widget):
             self.app.pop_modal(self)
         except AttributeError:  # il-ex-1-exempt: swallow
             pass  # app has no pop_modal — graceful degrade
+        # L-IC-6: clear strong refs so dismissed widgets can be GC'd without waiting for next show().
+        self._prev_focus = None
+        self._opener_browse_target = None
 
     def action_dismiss_overlay(self) -> None:
         """Action handler for the escape binding — delegates to dismiss_overlay."""

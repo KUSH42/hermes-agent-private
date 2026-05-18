@@ -56,7 +56,7 @@ def fuzzy_rank(
         score = 10 * len(q)
         if start == 0:
             score += 2
-        elif s[start - 1] in "/._- ":
+        elif s[start - 1] in "/._- :\\":
             score += 5
 
         scored.append((

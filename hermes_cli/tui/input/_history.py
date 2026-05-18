@@ -83,39 +83,61 @@ class _HistoryMixin:
     _rev_mode: bool = False
 
     def _load_history(self) -> None:
-        """Load history from the hermes history file (same format as FileHistory).
+        """Load history from disk in a worker thread to avoid blocking first paint (M-IC-10).
 
-        Deduplicates entries — last occurrence wins, ordered by last occurrence position.
-        Loads last _MAX_HISTORY unique entries.
+        Widget starts with empty _history; entries are populated via safe_call_from_thread
+        once the worker resolves.
         """
-        try:
-            if _HISTORY_FILE.exists():
-                all_entries: list[str] = []
-                current_entry: list[str] = []
-                for raw_line in _HISTORY_FILE.read_text(errors="replace").splitlines():
-                    if raw_line.startswith("+"):
-                        current_entry.append(raw_line[1:])
-                    elif current_entry:
-                        all_entries.append("\n".join(current_entry))
-                        current_entry = []
-                if current_entry:
-                    all_entries.append("\n".join(current_entry))
-                # Dedup: last occurrence wins, preserve relative order of last occurrences
-                seen: dict[str, int] = {}
-                for i, e in enumerate(all_entries):
-                    seen[e] = i  # last index wins
-                deduped = [e for i, e in enumerate(all_entries) if seen[e] == i]
-                self._history = deduped[-_MAX_HISTORY:]
-                if not deduped:
-                    self._ghost_legend_shown = False  # type: ignore[attr-defined]
-        except OSError:
-            _log.warning("failed to load history from %s; starting fresh", _HISTORY_FILE, exc_info=True)
+        _self = self
+
+        def _read_fn() -> None:  # il-w1: thread worker; errors handled inside
+            loaded: list[str] = []
             try:
-                import os as _os
-                _os.rename(_HISTORY_FILE, str(_HISTORY_FILE) + ".bak")
-            except OSError:  # il-ex-1-exempt: best-effort .bak rename; history still resets cleanly, intentional_fire_and_forget
-                pass
-            self._history = []
+                if _HISTORY_FILE.exists():
+                    all_entries: list[str] = []
+                    current_entry: list[str] = []
+                    for raw_line in _HISTORY_FILE.read_text(errors="replace").splitlines():
+                        if raw_line.startswith("+"):
+                            current_entry.append(raw_line[1:])
+                        elif current_entry:
+                            all_entries.append("\n".join(current_entry))
+                            current_entry = []
+                    if current_entry:
+                        all_entries.append("\n".join(current_entry))
+                    # Dedup: last occurrence wins, preserve relative order of last occurrences
+                    seen: dict[str, int] = {}
+                    for i, e in enumerate(all_entries):
+                        seen[e] = i  # last index wins
+                    deduped = [e for i, e in enumerate(all_entries) if seen[e] == i]
+                    loaded = deduped[-_MAX_HISTORY:]
+            except OSError:
+                _log.warning("failed to load history from %s; starting fresh", _HISTORY_FILE, exc_info=True)
+                try:
+                    import os as _os
+                    _os.rename(_HISTORY_FILE, str(_HISTORY_FILE) + ".bak")
+                except OSError:  # il-ex-1-exempt: best-effort .bak rename; history still resets cleanly, intentional_fire_and_forget
+                    pass
+
+            def _apply() -> None:
+                _self._history = loaded  # type: ignore[attr-defined]
+                _self._history_loading = False  # type: ignore[attr-defined]
+                if not loaded:
+                    _self._ghost_legend_shown = False  # type: ignore[attr-defined]
+
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+            _scft(_self.app, _apply)  # type: ignore[attr-defined]
+
+        self._history_loading = True  # type: ignore[attr-defined]
+        try:
+            self.app.run_worker(  # type: ignore[attr-defined]
+                _read_fn,
+                thread=True,
+                group="history-load",
+                exclusive=True,
+            )
+        except Exception:
+            _log.warning("history load worker scheduling failed; history empty this session", exc_info=True)
+            self._history_loading = False  # type: ignore[attr-defined]
 
     def _save_to_history(self, text: str) -> None:
         """Append an entry to the history file and in-memory list.
@@ -125,6 +147,9 @@ class _HistoryMixin:
         """
         if not text.strip():
             return
+        # H-IC-2: bump generation before any mutation so stale rollback closures can detect they're outdated.
+        self._history_write_gen += 1  # type: ignore[attr-defined]
+        _gen_cap = self._history_write_gen  # type: ignore[attr-defined]
         # COMP-AUDIT-M11: track the removal index so we can roll back on disk failure.
         _removed_idx: int | None = None
         try:
@@ -135,7 +160,9 @@ class _HistoryMixin:
         _prev_history_idx = self._history_idx
         self._history_idx = -1  # CMO4-8: reset cursor to "no current index" before appending the new entry; single-thread invariant for the subsequent navigation reads
         self._history.append(text)
-        payload = _serialize_history_entries(self._history)
+        # L-IC-9: clamp in-memory list to _MAX_HISTORY after append
+        if len(self._history) > _MAX_HISTORY:
+            self._history = self._history[-_MAX_HISTORY:]
         # DA-F criterion 3: dispatch file write off the event loop; coalesced by exclusive=True.
         # Capture rollback state before the closure so any I/O failure can undo in-memory mutation.
         _removed_idx_cap = _removed_idx
@@ -143,6 +170,9 @@ class _HistoryMixin:
         _self = self
 
         def _write_fn() -> None:  # il-w1: thread worker; OSError handled inside via rollback and user flash
+            # M-IC-2: take snapshot and serialise inside the worker thread to avoid blocking the event loop.
+            _snapshot = list(_self._history)  # type: ignore[attr-defined]  # cheap list copy; serialise cost is off the event loop
+            payload = _serialize_history_entries(_snapshot)
             tmp_path: str | None = None
             try:
                 _HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -167,11 +197,20 @@ class _HistoryMixin:
                 _exc_cap = exc  # capture before except-scope ends (Python deletes 'exc' on exit)
 
                 def _rollback() -> None:  # il-w1: marshalled to main thread via _scft below
+                    # H-IC-2: discard rollback from a stale worker; a newer save already committed.
+                    if _self._history_write_gen != _gen_cap:  # type: ignore[attr-defined]
+                        return  # stale rollback — a newer save succeeded; do not corrupt
                     # COMP-AUDIT-M11: roll back the in-memory mutation so the stale entry
                     # doesn't accumulate across repeated failed saves.
                     # M-IN-8: list mutation and _history_idx restore run on main thread (not worker).
+                    # L-IC-8: match-and-pop by identity — only pop if the tail equals the captured text.
                     try:
-                        _self._history.pop()  # type: ignore[attr-defined]
+                        if _self._history and _self._history[-1] == _text_cap:  # type: ignore[attr-defined]
+                            _self._history.pop()  # type: ignore[attr-defined]
+                        else:
+                            _log.warning("history rollback skipped: tail mismatch; history not corrupted")
+                            _self._on_history_write_error(_exc_cap)  # type: ignore[attr-defined]
+                            return
                         if _removed_idx_cap is not None:
                             _self._history.insert(_removed_idx_cap, _text_cap)  # type: ignore[attr-defined]
                         _self._history_idx = _prev_history_idx  # type: ignore[attr-defined]
@@ -251,9 +290,10 @@ class _HistoryMixin:
         self._slash_keybind_hints: dict[str, str] = hints
 
     def set_slash_subcommands(self, subcommands: dict[str, list[str]]) -> None:
-        # CMO5-3/CMO5-6: normalise keys so _is_known_slash_command lookups are case-consistent
+        # CMO5-3/CMO5-6: normalise keys so _is_known_slash_command lookups are case-consistent.
+        # M-IC-1: values (subcommand names such as model IDs) must stay verbatim — only keys are normalised.
         self._slash_subcommands: dict[str, list[str]] = {
-            _normalize_slash_key(k): [_normalize_slash_key(v) for v in vals]
+            _normalize_slash_key(k): list(vals)
             for k, vals in subcommands.items()
         }
 
@@ -337,7 +377,11 @@ class _HistoryMixin:
         entry = hist[idx]
         pos = entry.find(query) if query else 0
         self.suggestion_prefix = entry[:pos] if pos > 0 else ""  # type: ignore[attr-defined]
-        suffix = entry[pos + len(query):]
+        # M-IC-5: use grapheme-aware slice so suffix begins on a cluster boundary.
+        from hermes_cli.tui.widgets._grapheme import grapheme_len, grapheme_slice
+        q_graphemes = grapheme_len(query)
+        entry_prefix_graphemes = grapheme_len(entry[:pos]) + q_graphemes
+        suffix = grapheme_slice(entry, entry_prefix_graphemes)
         # Use _resolve_assist instead of direct suggestion assignment to keep status_ghost_suggestion in sync
         try:
             self._resolve_assist(AssistKind.GHOST, suffix)  # type: ignore[attr-defined]
@@ -349,9 +393,8 @@ class _HistoryMixin:
                 pass
 
         # RSG-5: compute ordinal (1-indexed, newest=1) and flash match count
-        match_positions: list[int] = (
-            [i for i, e in enumerate(hist) if query in e] if query else list(range(len(hist)))
-        )
+        # M-IC-6: use cached _rev_match_positions (computed once per query in _rev_search_find)
+        match_positions: list[int] = getattr(self, "_rev_match_positions", [])
         total = len(match_positions)
         try:
             zero_based = match_positions.index(idx)
@@ -389,6 +432,7 @@ class _HistoryMixin:
         self._rev_query = ""
         self._rev_match_idx = -1
         self._rev_total_matches = 0  # CMP-9: reset counter
+        self._rev_match_positions = []  # M-IC-6: invalidate cached positions on mode exit
         self._draft_stash = None  # type: ignore[attr-defined]
 
         # RSG-4: clear ghost before materialising
@@ -461,10 +505,20 @@ class _HistoryMixin:
 
         RSG-2: no longer calls load_text; delegates to _rev_apply_match for ghost updates.
         direction=-1 searches backward (older), direction=1 searches forward (newer).
+
+        Caller contract: set ``self._rev_match_idx = len(self._history)`` before
+        the first backward search (entry sentinel). ``action_rev_search`` does this;
+        direct callers must replicate it.
         """
         if query is None:
             query = self._rev_query
         self._rev_total_matches = self._rev_search_count_matches(query) if query else 0  # type: ignore[attr-defined]
+        # M-IC-6: compute match positions once per _rev_search_find call and cache them.
+        # _rev_apply_match reads _rev_match_positions for the ordinal lookup (avoids rebuild per call).
+        if query:
+            self._rev_match_positions: list[int] = [i for i, e in enumerate(self._history) if query in e]
+        else:
+            self._rev_match_positions = list(range(len(self._history)))
         idx = self._rev_match_idx + direction
         found = False
         if direction < 0:
@@ -530,9 +584,9 @@ class _HistoryMixin:
             _apply_assist(self, AssistKind.NONE)
             return
         if fragment:
-            # CMO5-6: options already normalised at write time; compare normalised fragment
+            # M-IC-1: options are verbatim (not normalised); compare using lowercase to preserve display case
             norm_frag = _normalize_slash_key(fragment)
-            options = [o for o in options if o.startswith(norm_frag)]
+            options = [o for o in options if o.lower().startswith(norm_frag)]
         sub_descs = descs_by_cmd.get(key, {})
         candidates = [
             SlashCandidate(
@@ -563,6 +617,7 @@ class _HistoryMixin:
             # RSR-1: reset counters before reactive write so watch__rev_query sees clean state
             self._rev_match_idx = len(self._history)
             self._rev_total_matches = 0
+            self._rev_match_positions = []  # M-IC-6: query changed; invalidate cached positions
             self._rev_query = self.text  # type: ignore[attr-defined]
             if "\n" in self._rev_query:
                 # query became multi-line (paste); exit rev-mode preserving query
@@ -575,6 +630,7 @@ class _HistoryMixin:
         current = self.text  # type: ignore[attr-defined]
         row, col = self.cursor_location  # type: ignore[attr-defined]
 
+        import unicodedata as _ud
         from hermes_cli.tui.widgets._grapheme import grapheme_len
         if grapheme_len(current) < 2:
             _apply_assist(self, AssistKind.NONE)
@@ -586,6 +642,11 @@ class _HistoryMixin:
             last_row = len(lines) - 1
             last_line = lines[-1]
             if not last_line or row != last_row or col != len(last_line):
+                _apply_assist(self, AssistKind.NONE)
+                _hide_ghost_legend(self)
+                return
+            # M-IC-5: refuse to suggest when last_line ends at an isolated codepoint (not NFC)
+            if last_line != _ud.normalize("NFC", last_line):
                 _apply_assist(self, AssistKind.NONE)
                 _hide_ghost_legend(self)
                 return
@@ -604,6 +665,11 @@ class _HistoryMixin:
             _hide_ghost_legend(self)
             return
         if row != 0 or col != len(current):
+            _apply_assist(self, AssistKind.NONE)
+            _hide_ghost_legend(self)
+            return
+        # M-IC-5: refuse to suggest when current ends at an isolated codepoint that breaks a grapheme cluster
+        if current != _ud.normalize("NFC", current):
             _apply_assist(self, AssistKind.NONE)
             _hide_ghost_legend(self)
             return
