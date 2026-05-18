@@ -142,7 +142,7 @@ def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -
                             {"hit_count": len(results), "query": arg_query, "json": True, "source": "extract"},
                         )
             return ClassificationResult(ResultKind.JSON, 0.95)
-        except (json.JSONDecodeError, MemoryError):  # il-ex-1-exempt: swallow
+        except json.JSONDecodeError:  # il-ex-1-exempt: malformed JSON is expected from partial/streaming content; safe to skip
             pass
 
     # Deadline check before table check

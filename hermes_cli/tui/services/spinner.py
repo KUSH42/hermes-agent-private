@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import math
 import time as _time
+from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
 from textual.css.query import NoMatches
@@ -33,8 +34,8 @@ class SpinnerService(AppService):
 
     def __init__(self, app: "HermesApp") -> None:
         super().__init__(app)
-        # Service-owned cache — keyed by width_cells
-        self._helix_frame_cache: dict[int, tuple[str, ...]] = {}
+        # Service-owned cache — keyed by width_cells; FIFO-capped at 32 entries
+        self._helix_frame_cache: OrderedDict[int, tuple[str, ...]] = OrderedDict()
         self._last_overlay_signature: tuple[object, ...] | None = None
 
     # --- Spinner + hint bar ---
@@ -44,90 +45,91 @@ class SpinnerService(AppService):
         from hermes_cli.tui.services.motion import Channel as _MotCh, Tier as _MotTi
         app = self.app
         _t0 = _time.perf_counter()
-        if not (app.agent_running or app.command_running):
-            self._clear_spinner_overlay()
-            return
-        # LIVE-1: statusline owns liveness during token streaming
-        if getattr(app, "status_streaming", False):
-            self._clear_spinner_overlay()
-            return
-        app._shimmer_tick += 1
-
-        hint_suffix = self.build_hint_text()
-
-        elapsed = 0.0
-        if app._tool_start_time > 0:
-            elapsed = max(0.0, _time.monotonic() - app._tool_start_time)
-            hint_suffix = f"{hint_suffix} · {elapsed:.1f}s" if hint_suffix else f"{elapsed:.1f}s"
-
         try:
-            inp = app._cached_input_area
-            if inp is None or not inp.is_mounted:
-                inp = app.query_one("#input-area")
-                app._cached_input_area = inp
-            else:
-                # M-AS-3: detect widget replacement at the same DOM id (Textual unmount
-                # is asynchronous; is_mounted alone can stay True briefly on stale refs).
-                try:
-                    live = app.query_one("#input-area")
-                    if live is not inp:
-                        app._cached_input_area = inp = live  # stale ref to replaced widget
-                except NoMatches:  # il-ex-1-exempt: input-area momentarily absent during teardown
-                    app._cached_input_area = None
-                    return
-            overlay = app._cached_spinner_overlay
-            if overlay is None or not overlay.is_mounted:
-                overlay = app.query_one("#spinner-overlay", Static)
-                app._cached_spinner_overlay = overlay
-            frame = self.next_spinner_frame(
-                text_after_frame=hint_suffix,
-                elapsed=elapsed,
-                input_width=self.input_bar_width(inp),
-            )
-            spinner_display = f"{frame} {hint_suffix}" if frame and hint_suffix else (frame or hint_suffix)
-            padded = spinner_display if spinner_display else ""
-            if hasattr(inp, "placeholder"):
-                # While the running spinner/status is visible, suppress the idle
-                # composer hint so the row reads as one active state instead of
-                # "idle hints ... spinner" split across the input bar.
-                inp.placeholder = ""
-            if not padded:
-                self._clear_spinner_overlay(overlay=overlay)
-            elif getattr(getattr(app, "motion", None), "should_animate", lambda *a: True)(
-                    _MotCh.SHIMMER, _MotTi.EXPRESSIVE):
-                try:
-                    _cvars = (
-                        app._theme_manager.css_variables
-                        if app._theme_manager else {}
-                    )
-                    _shimmer_dim = _cvars.get("shimmer-dim") or _cvars.get("spinner-shimmer-dim", "#555555")  # il-hex-1-exempt: CSS var fallback default
-                    _shimmer_peak = _cvars.get("spinner-shimmer-peak", "#d8d8d8")  # il-hex-1-exempt: CSS var fallback default
-                    shimmer = shimmer_text(
-                        padded,
-                        tick=app._shimmer_tick,
-                        dim=_shimmer_dim,
-                        peak=_shimmer_peak,
-                        period=60,
-                    )
-                    overlay.update(Content.from_rich_text(shimmer))
-                    self._last_overlay_signature = ("rich", padded)
-                    overlay.display = True
-                except Exception:
-                    _log.debug("tick_spinner: shimmer_text failed", exc_info=True)
-                    self._update_plain_spinner_overlay(overlay, padded)
-            else:
-                self._update_plain_spinner_overlay(overlay, padded)
-        except NoMatches:  # il-ex-1-exempt: swallow
-            pass
+            if not (app.agent_running or app.command_running):
+                self._clear_spinner_overlay()
+                return
+            # LIVE-1: statusline owns liveness during token streaming
+            if getattr(app, "status_streaming", False):
+                self._clear_spinner_overlay()
+                return
+            app._shimmer_tick += 1
 
-        _dt = (_time.perf_counter() - _t0) * 1000
-        if _dt > 16:
-            _log_lag(f"_tick_spinner took {_dt:.1f}ms")
-        if app._spinner_perf_alarm is not None:
-            app._spinner_perf_alarm.observe(
-                _dt,
-                detail=f"agent_running={app.agent_running} command_running={app.command_running}",
-            )
+            hint_suffix = self.build_hint_text()
+
+            elapsed = 0.0
+            if app._tool_start_time > 0:
+                elapsed = max(0.0, _time.monotonic() - app._tool_start_time)
+                hint_suffix = f"{hint_suffix} · {elapsed:.1f}s" if hint_suffix else f"{elapsed:.1f}s"
+
+            try:
+                inp = app._cached_input_area
+                if inp is None or not inp.is_mounted:
+                    inp = app.query_one("#input-area")
+                    app._cached_input_area = inp
+                else:
+                    # M-AS-3: detect widget replacement at the same DOM id (Textual unmount
+                    # is asynchronous; is_mounted alone can stay True briefly on stale refs).
+                    try:
+                        live = app.query_one("#input-area")
+                        if live is not inp:
+                            app._cached_input_area = inp = live  # stale ref to replaced widget
+                    except NoMatches:  # il-ex-1-exempt: input-area momentarily absent during teardown
+                        app._cached_input_area = None
+                        return
+                overlay = app._cached_spinner_overlay
+                if overlay is None or not overlay.is_mounted:
+                    overlay = app.query_one("#spinner-overlay", Static)
+                    app._cached_spinner_overlay = overlay
+                frame = self.next_spinner_frame(
+                    text_after_frame=hint_suffix,
+                    elapsed=elapsed,
+                    input_width=self.input_bar_width(inp),
+                )
+                spinner_display = f"{frame} {hint_suffix}" if frame and hint_suffix else (frame or hint_suffix)
+                padded = spinner_display if spinner_display else ""
+                if hasattr(inp, "placeholder"):
+                    # While the running spinner/status is visible, suppress the idle
+                    # composer hint so the row reads as one active state instead of
+                    # "idle hints ... spinner" split across the input bar.
+                    inp.placeholder = ""
+                if not padded:
+                    self._clear_spinner_overlay(overlay=overlay)
+                elif getattr(getattr(app, "motion", None), "should_animate", lambda *a: True)(
+                        _MotCh.SHIMMER, _MotTi.EXPRESSIVE):
+                    try:
+                        _cvars = (
+                            app._theme_manager.css_variables
+                            if app._theme_manager else {}
+                        )
+                        _shimmer_dim = _cvars.get("shimmer-dim") or _cvars.get("spinner-shimmer-dim", "#555555")  # il-hex-1-exempt: CSS var fallback default
+                        _shimmer_peak = _cvars.get("spinner-shimmer-peak", "#d8d8d8")  # il-hex-1-exempt: CSS var fallback default
+                        shimmer = shimmer_text(
+                            padded,
+                            tick=app._shimmer_tick,
+                            dim=_shimmer_dim,
+                            peak=_shimmer_peak,
+                            period=60,
+                        )
+                        overlay.update(Content.from_rich_text(shimmer))
+                        self._last_overlay_signature = ("rich", padded)
+                        overlay.display = True
+                    except Exception:
+                        _log.debug("tick_spinner: shimmer_text failed", exc_info=True)
+                        self._update_plain_spinner_overlay(overlay, padded)
+                else:
+                    self._update_plain_spinner_overlay(overlay, padded)
+            except NoMatches:  # il-ex-1-exempt: swallow
+                pass
+        finally:
+            _dt = (_time.perf_counter() - _t0) * 1000
+            if _dt > 16:
+                _log_lag(f"_tick_spinner took {_dt:.1f}ms")
+            if app._spinner_perf_alarm is not None:
+                app._spinner_perf_alarm.observe(
+                    _dt,
+                    detail=f"agent_running={app.agent_running} command_running={app.command_running}",
+                )
 
     def _update_plain_spinner_overlay(self, overlay: Static, padded: str) -> None:
         signature = ("plain", padded)
@@ -198,6 +200,8 @@ class SpinnerService(AppService):
         if frames is None:
             frames = self.build_helix_frames(width_cells)
             self._helix_frame_cache[width_cells] = frames
+            if len(self._helix_frame_cache) > 32:
+                self._helix_frame_cache.popitem(last=False)
         if not frames:
             return None
         return frames[app._spinner_idx % len(frames)]

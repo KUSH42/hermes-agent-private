@@ -116,6 +116,7 @@ class ClipboardService:
         old_fut = self._in_flight
         if old_fut is not None and not old_fut.done():
             _log.debug("ClipboardService: previous probe still running; proceeding")
+            old_fut.cancel()
         # THR2-6: guard reassignment so cancel_in_flight cannot race with new evt creation
         with self._cancel_lock:
             self._cancel_evt = threading.Event()

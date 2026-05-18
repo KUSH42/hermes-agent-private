@@ -362,12 +362,14 @@ def _build_animated_emoji_widget() -> "type":
             except Exception:
                 _log.exception("EmojiWidget on_mount: GIF frame decode failed")
                 # frames/delays remain whatever was decoded so far; fall through
+            # THR2-2: use safe_call_from_thread to handle shutdown RuntimeError
+            # M-SV-4: pass frames/delays as args so attribute writes happen on main thread
+            safe_call_from_thread(self.app, self._start_animation, frames, delays)
+
+        def _start_animation(self, frames: list, delays: list) -> None:
+            # M-SV-4: attribute writes happen on main thread (not worker thread)
             self._frames = frames
             self._delays = delays
-            # THR2-2: use safe_call_from_thread to handle shutdown RuntimeError
-            safe_call_from_thread(self.app, self._start_animation)
-
-        def _start_animation(self) -> None:
             # THR2-2: guard against arriving after widget unmount
             if not self.is_mounted:
                 return

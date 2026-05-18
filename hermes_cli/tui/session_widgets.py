@@ -120,7 +120,11 @@ class SessionBar(Widget):
                     _log.warning("SessionBar: flash_sessions_max failed", exc_info=True)
             return
         if btn_id.startswith("sess-btn-"):
-            idx = int(btn_id.split("-")[-1])
+            try:
+                idx = int(btn_id.split("-")[-1])
+            except ValueError:  # il-ex-1-exempt: malformed button id is expected from future layout changes; warning logged, safe to skip
+                _log.warning("SessionBar: unexpected button id format %r", btn_id)
+                return
             if 0 <= idx < len(self._sessions_data):
                 rec = self._sessions_data[idx]
                 target_id = getattr(rec, "id", None)

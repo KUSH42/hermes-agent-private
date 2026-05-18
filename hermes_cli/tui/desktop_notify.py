@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import shutil
 import sys
 import time as _time
@@ -21,6 +22,13 @@ from hermes_cli.tui.io_boundary import safe_run
 if TYPE_CHECKING:
     from textual.app import App
     from textual.widget import Widget
+
+
+_CTRL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _strip_ctrl(s: str) -> str:
+    return _CTRL_CHARS_RE.sub("", s)
 
 
 @functools.lru_cache(maxsize=8)
@@ -62,11 +70,10 @@ def notify(
     if last is not None and (now - last) < _DEDUP_WINDOW_S:
         return
     _last_fired[key] = now
-    # SVC3-15: gate sweep on len >= 32 to avoid O(N) scan on every insert.
-    if len(_last_fired) >= 32:
-        cutoff = now - _DEDUP_WINDOW_S
-        for k in [k for k, t in _last_fired.items() if t < cutoff]:
-            del _last_fired[k]
+    # L-SV-8: sweep unconditionally — N is bounded by _MAX_TRACKED so O(N) cost is negligible.
+    cutoff = now - _DEDUP_WINDOW_S
+    for k in [k for k, t in _last_fired.items() if t < cutoff]:
+        del _last_fired[k]
     # Hard cap: if still over limit after expiry pass, drop oldest entries.
     if len(_last_fired) > _MAX_TRACKED:
         excess = len(_last_fired) - _MAX_TRACKED
@@ -90,10 +97,11 @@ def _notify_macos(
     if not _which("osascript"):
         return
     # json.dumps produces valid double-quoted AppleScript string literals.
-    sound_clause = f" sound name {json.dumps(sound_name)}" if sound else ""
+    # L-SV-1: strip ASCII control chars that cause osascript parse errors on some macOS versions.
+    sound_clause = f" sound name {json.dumps(_strip_ctrl(sound_name))}" if sound else ""
     script = (
-        f"display notification {json.dumps(body)} "
-        f"with title {json.dumps(title)}"
+        f"display notification {json.dumps(_strip_ctrl(body))} "
+        f"with title {json.dumps(_strip_ctrl(title))}"
         f"{sound_clause}"
     )
     safe_run(caller, ["osascript", "-e", script], timeout=5, on_error=None)

@@ -116,9 +116,8 @@ class MotionService(AppService):
         may be registered even when budget is full; the budget limit is enforced
         only in should_animate, not here.
         """
-        assert threading.current_thread() is threading.main_thread(), (
-            "MotionService.register must be called from the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("MotionService.register must be called from the event loop thread")
         self._active.add(ch)
 
     def unregister(self, ch: Channel) -> None:
@@ -126,9 +125,8 @@ class MotionService(AppService):
 
         Safe to call even if ch was never registered (discard — no KeyError).
         """
-        assert threading.current_thread() is threading.main_thread(), (
-            "MotionService.unregister must be called from the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("MotionService.unregister must be called from the event loop thread")
         self._active.discard(ch)
 
     def teardown(self) -> None:
