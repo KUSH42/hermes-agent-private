@@ -5,7 +5,6 @@ import fcntl
 import json
 import logging
 import os
-import platform
 import socket
 import tempfile
 import threading
@@ -83,8 +82,8 @@ class SessionIndex:
         SVC4-6: _pending_write_timer assignment is inside the lock to prevent
         concurrent write() calls from scheduling two timers.
         """
-        app = self._app
         with self._thread_lock:
+            app = self._app          # read under lock — H-AL-1: was captured before lock, risking stale reference after teardown
             self._pending_data = data
             self._dirty = True
             if self._pending_write_timer is not None:
@@ -239,7 +238,9 @@ class SessionIndex:
         return self.read().get("active_session_id", "")
 
 
-_MAX_SOCK_PATH = 104 if platform.system() == "Darwin" else 108
+# POSIX sockaddr_un.sun_path: 104 bytes on macOS, 108 on Linux.
+# Use 100 as a safe cross-platform ceiling with room for null terminator.
+_MAX_SOCK_PATH = 100
 
 
 class SessionManager:
@@ -341,30 +342,26 @@ class SessionManager:
 class _NotifyListener:
     """Daemon thread that listens on a UNIX socket for cross-session notifications.
 
-    THR2-12: when *app* is provided, ``on_event`` is treated as an event-loop
-    callback and marshalled via ``safe_call_from_thread`` — callers do not need
-    to wrap it themselves. When *app* is ``None``, ``on_event`` is called
-    directly (original contract; caller owns marshalling).
-
-    Threading contract (app=None, legacy): ``on_event`` is invoked from a
-    worker thread. Callers MUST marshal any UI mutation via
-    ``app.call_from_thread(...)`` — do NOT touch widget state directly.
+    THR2-12: ``on_event`` is treated as an event-loop callback and marshalled
+    via ``safe_call_from_thread`` — callers do not need to wrap it themselves.
+    ``app`` is required; H-AL-3: the legacy ``app=None`` branch (which called
+    ``on_event`` directly from the worker thread) has been removed to prevent
+    unmarshalled UI mutations.
     """
 
     def __init__(
         self,
         socket_path: str,
         on_event: Callable[[dict], None],
-        app: object | None = None,  # THR2-12: if set, wraps on_event via safe_call_from_thread
+        app: object,  # THR2-12: required; enables safe_call_from_thread marshalling
     ) -> None:
+        if app is None:
+            raise TypeError(
+                "_NotifyListener requires app; pass app= to enable thread marshalling"
+            )
         self._socket_path = socket_path
-        if app is not None:
-            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-            _fn = on_event
-            _a = app
-            self._on_event: Callable[[dict], None] = lambda ev: _scft(_a, _fn, ev)
-        else:
-            self._on_event = on_event
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+        self._on_event: Callable[[dict], None] = lambda ev: _scft(app, on_event, ev)
         self._thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
         self._sock: Optional[socket.socket] = None

@@ -47,11 +47,11 @@ def get_known_skills() -> frozenset[str]:
 
 
 def refresh_known_skills(names: Iterable[str]) -> None:
-    """Replace known skills atomically. Raises AssertionError on slash-command collision."""
+    """Replace known skills atomically. Raises ValueError on slash-command collision."""
     new_known = frozenset(n.lstrip("/$") for n in names)
     if not _KNOWN_SLASH_BARE.isdisjoint(new_known):
         overlap = sorted(_KNOWN_SLASH_BARE & new_known)
-        raise AssertionError(
+        raise ValueError(
             f"skill name collides with built-in slash command: {overlap!r}"
         )
     with _KNOWN_SKILLS_LOCK:

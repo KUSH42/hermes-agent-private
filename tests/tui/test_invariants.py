@@ -7619,7 +7619,6 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     # `test_il8_baseline_is_tight` enforces actual == baseline (no zero entries).
     "hermes_cli/tui/_timer_handle.py": 1,
     "hermes_cli/tui/_tte_cache.py": 4,
-    "hermes_cli/tui/app_utils.py": 1,
     "hermes_cli/tui/body_renderers/browser_navigate.py": 1,
     "hermes_cli/tui/body_renderers/browser_snapshot.py": 1,
     "hermes_cli/tui/body_renderers/fallback.py": 1,
@@ -7644,7 +7643,6 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/overlays/_modal_mixin.py": 1,
     "hermes_cli/tui/overlays/reference.py": 5,
     "hermes_cli/tui/overlays/skill_picker.py": 1,
-    "hermes_cli/tui/pane_manager.py": 1,
     "hermes_cli/tui/partial_json.py": 1,
     "hermes_cli/tui/plan_types.py": 1,
     "hermes_cli/tui/preview_panel.py": 3,

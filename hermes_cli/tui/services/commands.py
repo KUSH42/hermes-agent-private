@@ -892,7 +892,7 @@ class CommandsService(AppService):
         user_text = getattr(last_panel, "_user_text", "")
         state = UndoOverlayState(
             deadline=_time.monotonic() + 10,
-            response_queue=queue.Queue(),
+            response_queue=queue.Queue(maxsize=1),  # L-AL-4: maxsize=1 makes double-put detectable
             user_text=user_text[:80] + "…" if len(user_text) > 80 else user_text,
             has_checkpoint=self.has_rollback_checkpoint(),
         )
@@ -962,7 +962,7 @@ class CommandsService(AppService):
         n = int(m.group(1)) if m.group(1) else 0
         state = UndoOverlayState(
             deadline=_time.monotonic() + 15,
-            response_queue=queue.Queue(),
+            response_queue=queue.Queue(maxsize=1),  # L-AL-4: maxsize=1 makes double-put detectable
             user_text=f"Filesystem rollback (checkpoint {n})",
             has_checkpoint=True,
         )

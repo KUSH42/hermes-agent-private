@@ -54,7 +54,7 @@ class SessionsService(AppService):
         from hermes_cli.tui.session_widgets import SessionBar
         cfg = getattr(self.app, "_sessions_cfg", {})
         if not cfg:
-            cli_cfg = getattr(getattr(self.app, "cli", None), "config", None) or {}
+            cli_cfg = getattr(getattr(self.app, "cli", None), "_cfg", None) or {}  # L-AL-6: use _cfg, consistent with rest of codebase
             cfg = cli_cfg.get("sessions", {}) if isinstance(cli_cfg, dict) else {}
         if not cfg.get("enabled", False):
             return
@@ -422,27 +422,6 @@ class SessionsService(AppService):
             _log.exception("kill_session_prompt worker crashed")
 
     @work(thread=True)
-    def do_kill_session(self, session_id: str) -> None:
-        """Worker: kill session process and remove from index."""
-        try:
-            from pathlib import Path
-            from hermes_cli.config import CLI_CONFIG
-            from hermes_cli.tui.session_manager import SessionManager
-            sessions_cfg = CLI_CONFIG.get("sessions", {})
-            session_dir = Path(sessions_cfg.get("session_dir", "/tmp/hermes-sessions"))
-            mgr = SessionManager(session_dir)
-            for rec in mgr.index.get_sessions():
-                if rec.id == session_id:
-                    mgr.kill_session(rec)
-                    mgr.index.remove_session(session_id)
-                    break
-            safe_call_from_thread(
-                self.app, self.app._flash_hint, f"Session {session_id[:8]} killed", 1.5
-            )
-        except Exception:
-            _log.exception("do_kill_session worker crashed")
-
-    @work(thread=True)
     def open_merge_overlay(self, session_id: str) -> None:
         """Worker: fetch diff stat then show MergeConfirmOverlay."""
         try:
@@ -662,8 +641,8 @@ class SessionsService(AppService):
             try:
                 if hasattr(app.cli, "agent") and app.cli.agent:
                     app.cli.agent.interrupt()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                pass
+            except Exception:  # il-ex-1-exempt: non-critical; agent.interrupt() may fail during shutdown — safe to skip
+                _log.debug("lc_session_switch_cleanup: agent.interrupt() failed", exc_info=True)
 
     def lc_session_resume_reset(self, session_id: str = "", turn_count: int = 0, **_: object) -> None:
         """Reset per-session ephemeral state on session load."""
@@ -672,10 +651,10 @@ class SessionsService(AppService):
         if _timer is not None:
             try:
                 _timer.stop()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                pass
+            except AttributeError:  # il-ex-1-exempt: timer.stop() absent on some timer types; best-effort
+                _log.debug("lc_session_resume_reset: timer.stop() failed", exc_info=True)
             app._status_error_timer = None
         try:
             app.status_error = ""
-        except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-            pass
+        except AttributeError:  # il-ex-1-exempt: status_error reactive absent during teardown; best-effort
+            _log.debug("lc_session_resume_reset: status_error reset failed", exc_info=True)

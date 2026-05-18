@@ -5,7 +5,7 @@ Plain class (not a mixin, not a Textual widget); held at HermesApp._pane_manager
 from __future__ import annotations
 import logging
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol
 
 from textual.css.query import NoMatches
 
@@ -27,7 +27,6 @@ class LayoutMode(str, Enum):
     THREE_WIDE = "three_wide"
 
 
-@runtime_checkable
 class PaneHost(Protocol):
     pane_id: "PaneId"
     widget: Any  # the concrete Textual widget
@@ -292,7 +291,7 @@ class PaneManager:
             return
         try:
             app.query_one("#pane-row")
-        except Exception:
+        except NoMatches:  # M-AL-11: narrowed from Exception; only NoMatches expected from query_one
             _log.debug("PaneManager._apply_layout: #pane-row not mounted", exc_info=True)
             return
 
@@ -304,7 +303,7 @@ class PaneManager:
             pane_left = app.query_one("#pane-left")
             pane_center = app.query_one("#pane-center")
             pane_right = app.query_one("#pane-right")
-        except Exception as exc:  # il-ex-1-exempt: query failure; warns and returns
+        except NoMatches as exc:  # M-AL-11: narrowed from Exception; only NoMatches expected from query_one — il-ex-1-exempt: query failure; warns and returns
             _log.warning("_apply_layout: pane widget missing: %s", exc)
             return
 
@@ -337,7 +336,7 @@ class PaneManager:
                     break
             else:
                 pane.focus()
-        except Exception:
+        except (NoMatches, AttributeError):  # M-AL-12: narrowed from Exception; NoMatches on query, AttributeError if child lacks can_focus
             _log.debug("PaneManager.focus_active_pane: child focus failed", exc_info=True)
         # Show "Esc → input" hint when a side pane gets focus — routed through
         # FeedbackService so priority ordering is respected (LOW = 0 yields to
@@ -352,7 +351,7 @@ class PaneManager:
                     priority=_fb.LOW,
                     key=_fb.HINT_KEY_PANE_FOCUS,
                 )
-            except Exception:
+            except (NoMatches, AttributeError):  # M-AL-12: narrowed from Exception; NoMatches on DOM query, AttributeError if service not yet set
                 _log.debug("focus_active_pane: hint flash failed", exc_info=True)
 
     # ------------------------------------------------------------------

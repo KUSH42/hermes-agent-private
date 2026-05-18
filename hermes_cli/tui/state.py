@@ -21,12 +21,12 @@ class OverlayState:
     """
 
     deadline: float
-    response_queue: queue.Queue = field(repr=False)
+    response_queue: queue.Queue = field(repr=False)  # caller must pass Queue(maxsize=1)
 
     @property
-    def remaining(self) -> int:
+    def remaining(self) -> float:
         """Seconds left before auto-dismiss (clamped to 0)."""
-        return max(0, int(self.deadline - time.monotonic()))
+        return max(0.0, self.deadline - time.monotonic())
 
     @property
     def expired(self) -> bool:
