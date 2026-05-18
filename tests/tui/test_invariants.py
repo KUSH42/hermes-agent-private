@@ -8406,3 +8406,22 @@ def test_invariant_tool_name_keyed_renderers_swap_on_text_kind():
             f"{expected.__name__} must have _kind_axis_keyed=False so pick_renderer's "
             "pre-rule walk can select it regardless of classifier kind."
         )
+
+
+
+def test_arg_restate_map_consumed_by_both_paths() -> None:
+    """AUD7-ARG invariant: _arg_summary_skip_keys must be referenced in both
+    _shared._build_args_row_text (on-screen row) and _completion._format_arg_summary
+    (clipboard copy). If only one path consults the map, suppression is inconsistent.
+    """
+    import pathlib
+    shared_src = pathlib.Path("hermes_cli/tui/tool_blocks/_shared.py").read_text()
+    completion_src = pathlib.Path("hermes_cli/tui/tool_panel/_completion.py").read_text()
+    assert "_arg_summary_skip_keys" in shared_src, (
+        "_build_args_row_text in _shared.py must call _arg_summary_skip_keys "
+        "(on-screen args-row path; AUD7-ARG M-ARG-3)"
+    )
+    assert "_arg_summary_skip_keys" in completion_src, (
+        "_format_arg_summary in _completion.py must call _arg_summary_skip_keys "
+        "(clipboard copy path; originally wired by AUD6-ARG M-ARG-1)"
+    )

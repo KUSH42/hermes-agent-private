@@ -17,23 +17,6 @@ if TYPE_CHECKING:
 # Per-category discovery set: fires once per distinct category per session.
 _DISCOVERY_SHOWN_CATEGORIES: "set[object]" = set()
 
-# M-ARG-1: arg keys whose values the body renderer already restates.
-# The header arg-preview line is suppressed for these keys to avoid duplicate
-# signal directly under the tool name.
-_BODY_RESTATES_ARG: dict[str, frozenset] = {
-    "browser_scroll":   frozenset({"direction"}),
-    "browser_click":    frozenset({"ref"}),
-    "browser_type":     frozenset({"ref", "text"}),
-    "browser_press":    frozenset({"key"}),
-    "browser_navigate": frozenset({"url"}),
-    "browser_snapshot": frozenset({"full"}),
-    "skill":            frozenset({"skill", "name"}),
-}
-
-
-def _arg_summary_skip_keys(tool_name: str) -> frozenset:
-    from hermes_cli.tui.tool_category import strip_mcp_prefix
-    return _BODY_RESTATES_ARG.get(strip_mcp_prefix(tool_name or "").lower(), frozenset())
 
 
 def _fmt_arg_preview(s: object) -> str:
@@ -204,6 +187,7 @@ class _ToolPanelCompletionMixin:
             header.refresh()
 
     def _format_arg_summary(self) -> str:
+        from hermes_cli.tui.tool_blocks._arg_restate import _arg_summary_skip_keys
         args = dict(self._tool_args or {})  # type: ignore[attr-defined]
         skip = _arg_summary_skip_keys(getattr(self, "_tool_name", None) or "")  # type: ignore[attr-defined]
         for k in skip:
