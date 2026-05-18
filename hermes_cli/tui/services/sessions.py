@@ -14,6 +14,9 @@ if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
     from hermes_cli.tui.services.lifecycle_hooks import AgentLifecycleHooks
 
+# VOC-1: match app.py level constants (WARN=20, ERROR=30)
+_FLASH_ERROR: int = 30
+
 _log = logging.getLogger(__name__)
 
 
@@ -75,8 +78,9 @@ class SessionsService(AppService):
                 self.app._session_active_id,
                 self.app._session_mgr._max_sessions,
             )
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
+        except NoMatches:  # il-ex-1-exempt: SessionBar not yet mounted during startup; bar update deferred via call_after_refresh instead
+            # M-AS-11: bar not mounted yet — schedule refresh after next compose cycle
+            self.app.call_after_refresh(self._update_session_bar_safe)
         if self.app._own_session_id:
             # SVC3-18: validate socket path before attempting to bind
             try:
@@ -139,6 +143,22 @@ class SessionsService(AppService):
                 max_s,
             )
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+            pass
+
+    def _update_session_bar_safe(self) -> None:
+        """M-AS-11: deferred session bar update — swallows NoMatches if bar still absent."""
+        from hermes_cli.tui.session_widgets import SessionBar
+        if not self._sessions_enabled or not self.app._session_mgr:
+            return
+        try:
+            bar = self.app.query_one(SessionBar)
+            bar.add_class("--sessions-enabled")
+            bar.update_sessions(
+                self.app._session_records_cache,
+                self.app._session_active_id,
+                self.app._session_mgr._max_sessions,
+            )
+        except NoMatches:  # il-ex-1-exempt: bar still absent after compose; next poll tick will update
             pass
 
     def poll_session_index(self) -> None:
@@ -218,8 +238,14 @@ class SessionsService(AppService):
                 def _set_active(data: dict) -> None:
                     data["active_session_id"] = session_id
                 idx._rmw(_set_active, sync=True)   # sync=True -> skip debounce, write inline
-        except (RuntimeError, AttributeError, OSError):
-            _log.debug("switch_to_session: index update_active failed", exc_info=True)
+        except (RuntimeError, AttributeError, OSError) as exc:
+            _log.error("switch_to_session: failed to update active_session_id", exc_info=True)
+            self.app._flash_hint(
+                "Session switch failed — index write error. See log.",
+                3.0,
+                level=_FLASH_ERROR,
+            )
+            return  # do NOT proceed to exit() or on_session_switch
         if self.app._notify_listener:
             try:
                 self.app._notify_listener.stop()

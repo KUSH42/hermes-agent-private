@@ -82,6 +82,10 @@ class BashService(AppService):
             os.killpg(pgid, signal.SIGKILL)
             # SVC5-14: SIGKILL escalation always terminates — clear _running so new commands aren't refused
             self._running = False
+        except ProcessLookupError:  # il-ex-1-exempt: expected — process already exited between SIGTERM send and handler entry; _running cleared
+            # M-AS-4: process exited between SIGTERM send and handler; nothing to SIGKILL.
+            self._running = False
+            return
         except PermissionError:
             # SVC-L1: sandbox/capability blocked the kill; clear _running so new commands
             # aren't refused. The worker's own finally clears _proc/_running eventually.

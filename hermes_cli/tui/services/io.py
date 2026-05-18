@@ -26,6 +26,11 @@ _log = logger  # canonical alias per project convention
 from .base import AppService
 from ._thread_utils import safe_call_from_thread
 
+# H-AS-5: distinct from None (normal flush sentinel) so the consumer can reset
+# its closure-local _first_chunk_in_turn without triggering on_streaming_end
+# for a turn that never started streaming.
+_TURN_ABORT_SENTINEL: object = object()
+
 
 class IOService(AppService):
     """
@@ -66,6 +71,14 @@ class IOService(AppService):
         while True:
             try:
                 chunk = await app._output_queue.get()
+                if chunk is _TURN_ABORT_SENTINEL:
+                    # H-AS-5: agent aborted without sending the normal None sentinel.
+                    # Reset _first_chunk_in_turn so the next turn fires on_streaming_start.
+                    was_streaming = not _first_chunk_in_turn
+                    _first_chunk_in_turn = True
+                    if was_streaming:
+                        app.hooks.fire("on_streaming_end")
+                    continue
                 if chunk is None:
                     was_streaming = not _first_chunk_in_turn
                     _first_chunk_in_turn = True
@@ -234,6 +247,21 @@ class IOService(AppService):
             asyncio.run_coroutine_threadsafe(_send_flush(), app._event_loop)
         except RuntimeError:  # il-ex-1-exempt: swallow
             pass
+
+    def _handle_turn_abort(self) -> None:
+        """H-AS-5: called when agent_running→False without a normal flush sentinel.
+
+        Enqueues _TURN_ABORT_SENTINEL so the consumer can reset its closure-local
+        _first_chunk_in_turn back to True.  _first_chunk_in_turn is unreachable
+        from outside the consumer coroutine — the sentinel is the only correct path.
+        """
+        app = self.app
+        if app._event_loop is None:
+            return
+        try:
+            app._output_queue.put_nowait(_TURN_ABORT_SENTINEL)
+        except asyncio.QueueFull:  # il-ex-1-swallow: queue full means consumer is backed up; sentinel drop is safe — next turn resets naturally
+            _log.warning("IOService._handle_turn_abort: queue full, abort sentinel dropped")
 
     # --- TTE effects (suspend-based, not TTEWidget) ---
 
