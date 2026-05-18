@@ -179,7 +179,16 @@ class IOService(AppService):
             except (SystemExit, KeyboardInterrupt, asyncio.CancelledError):
                 raise
             except Exception:
-                logger.exception("consume_output: chunk dispatch failed; continuing")
+                logger.exception("consume_output: chunk dispatch failed; attempting engine recovery")
+                try:
+                    msg = panel.current_message
+                    if msg is not None:
+                        engine = getattr(msg, "_response_engine", None)
+                        if engine is not None:
+                            engine.flush()
+                except Exception:
+                    # Recovery best-effort; next turn starts fresh via flush sentinel
+                    logger.exception("consume_output: engine.flush during recovery also failed")
                 continue
 
     # --- Thread-safe output writing ---
@@ -275,8 +284,10 @@ class IOService(AppService):
             app._event_loop.call_soon_threadsafe(
                 app._output_queue.put_nowait, _TURN_ABORT_SENTINEL
             )
-        except asyncio.QueueFull:  # il-ex-1-swallow: queue full means consumer is backed up; sentinel drop is safe — next turn resets naturally
+        except asyncio.QueueFull:  # il-ex-1-exempt: swallow
             _log.warning("IOService._handle_turn_abort: queue full, abort sentinel dropped")
+        except RuntimeError:  # il-ex-1-exempt: closed event loop during teardown; no consumer to reset
+            _log.debug("IOService._handle_turn_abort: event loop closed; abort sentinel dropped")
 
     # --- TTE effects (suspend-based, not TTEWidget) ---
 

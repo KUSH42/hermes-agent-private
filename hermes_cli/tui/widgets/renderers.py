@@ -542,6 +542,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         self._blink_visible: bool = True  # reset on every mount/remount
         self._pre_engine_lines: list[str] = []
         self._pre_engine_warned: bool = False  # one-shot warning latch
+        self._pre_engine_cap_warned: bool = False  # M-ST4-6: cap-drop one-shot latch
         import hermes_cli.tui.widgets as _w
         self._tw_enabled: bool = _w._typewriter_enabled()
         self._tw_delay: float = _w._typewriter_delay_s()
@@ -625,7 +626,12 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                         self._pre_engine_warned = False
                     if len(buf) < self._PRE_ENGINE_CAP:
                         buf.append(committed)
-                    # else: cap hit — drop replay candidate; line recovered via replay when engine attaches.
+                    elif not getattr(self, "_pre_engine_cap_warned", False):
+                        _log.warning(
+                            "LiveLineWidget: _pre_engine_lines cap=%d hit; dropping further lines",
+                            self._PRE_ENGINE_CAP,
+                        )
+                        self._pre_engine_cap_warned = True
                     if not self._pre_engine_warned:
                         _log.debug(
                             "LiveLineWidget._commit_lines: engine missing on first chunk; "
@@ -722,7 +728,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                     char = await asyncio.wait_for(
                         self._char_queue.get(), timeout=0.5
                     )
-                except asyncio.TimeoutError:  # il-ex-1-exempt: swallow
+                except asyncio.TimeoutError:  # il-ex-1-exempt: swallow — drain queue idle timeout, expected during stream pauses
                     continue
 
                 self._animating = True
@@ -738,7 +744,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                             self._buf += c
                             if "\n" in self._buf:
                                 self._commit_lines()
-                        except asyncio.QueueEmpty:  # il-ex-1-exempt: swallow
+                        except asyncio.QueueEmpty:  # il-ex-1-exempt: swallow — sync flush() exhausted queue, expected end-of-stream — burst-drain inner loop exhausted queue mid-iteration, expected end-of-burst
                             break
                     await asyncio.sleep(0)
                 else:
@@ -772,7 +778,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                 self._buf += char
                 if "\n" in self._buf:
                     self._commit_lines()
-            except asyncio.QueueEmpty:  # il-ex-1-exempt: swallow
+            except asyncio.QueueEmpty:  # il-ex-1-exempt: swallow — sync flush() exhausted queue, expected end-of-stream
                 break
         self._animating = False
 

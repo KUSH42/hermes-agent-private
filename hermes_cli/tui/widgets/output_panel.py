@@ -417,6 +417,13 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         from .message_panel import MessagePanel, UserMessagePanel
         # TBV-7: snapshot incomplete StreamingToolBlock IDs before starting new turn
         self._collect_abandoned_blocks()
+        # H-ST4-3: clear pre-engine buffer before new message to prevent cross-turn leaks (FM-1)
+        try:
+            live = self.query_one("#live-line")
+            live._pre_engine_lines.clear()
+            live._pre_engine_warned = False
+        except NoMatches:  # il-ex-1-exempt: live-line absent in test harnesses
+            pass
         panel = MessagePanel(user_text=user_text, show_header=show_header)
         panel.add_class("--entering")
         # Bug-2 fix: mount AFTER the most recent UserMessagePanel so the user
@@ -514,11 +521,11 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
                 engine.process_line(live._buf)
                 engine._partial = ""  # prevent engine.flush() below from re-processing same partial
             else:
-                plain = _strip_ansi(live._buf)
-                if isinstance(rl, CopyableRichLog):
-                    rl.write_with_source(Text.from_ansi(live._buf), plain)
-                else:
-                    rl.write(Text.from_ansi(live._buf))
+                # H-ST4-1: transient engine routes partial through chokepoint (I-1)
+                from hermes_cli.tui.response_flow import ResponseFlowEngine
+                transient_engine = ResponseFlowEngine(panel=msg)
+                transient_engine.process_line(live._buf)
+                transient_engine.flush()
             if rl._deferred_renders:
                 self.call_after_refresh(msg.refresh, layout=True)
             live._buf = ""

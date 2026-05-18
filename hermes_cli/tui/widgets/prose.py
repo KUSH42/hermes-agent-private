@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import bisect
 import logging
+from collections import OrderedDict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -73,7 +74,7 @@ class InlineProseLog(CopyableRichLog):
         self._inline_source_appending: bool = False
         # MSG-DEDUP-H1: plain-text → first-seen logical index (capped at 256).
         # Guards against producer re-emitting the same paragraph twice.
-        self._inline_emit_seen: dict[str, int] = {}
+        self._inline_emit_seen: OrderedDict[str, int] = OrderedDict()
         # MSG-DEDUP-M2: True inside _do_reflow; new writes are queued, not appended.
         self._reflowing: bool = False
         self._pending_during_reflow: list[_WriteOp] = []
@@ -117,6 +118,7 @@ class InlineProseLog(CopyableRichLog):
         # M-SR-6: key on _ring_norm so ":tada:" and ":tada: 🎉" hash identically.
         _plain_norm = _ring_norm(plain) if plain else plain
         if _plain_norm and _plain_norm in self._inline_emit_seen and not self._replaying:
+            self._inline_emit_seen.move_to_end(_plain_norm)
             _log.warning(
                 "write_inline: duplicate plain text emit at idx=%d, prior idx=%d — skipping append",
                 line_index,
@@ -167,8 +169,9 @@ class InlineProseLog(CopyableRichLog):
         if plain:
             _norm_key = _ring_norm(plain)
             self._inline_emit_seen[_norm_key] = line_index
+            self._inline_emit_seen.move_to_end(_norm_key)
             if len(self._inline_emit_seen) > 256:
-                del self._inline_emit_seen[next(iter(self._inline_emit_seen))]
+                self._inline_emit_seen.popitem(last=False)
 
         # Suppress write_with_source from also recording a "wws" op for this call
         # (the "inline" op above already covers it for reflow purposes).
@@ -221,8 +224,9 @@ class InlineProseLog(CopyableRichLog):
         if plain:
             _new_norm_key = _ring_norm(plain)
             self._inline_emit_seen[_new_norm_key] = line_index
+            self._inline_emit_seen.move_to_end(_new_norm_key)
             if len(self._inline_emit_seen) > 256:
-                del self._inline_emit_seen[next(iter(self._inline_emit_seen))]
+                self._inline_emit_seen.popitem(last=False)
 
         self.refresh()
 
@@ -335,8 +339,16 @@ class InlineProseLog(CopyableRichLog):
     # Lifecycle
     # ------------------------------------------------------------------ #
 
+    # il-fm-5-disabled-1-exempt
     def on_resize(self, _event: "events.Resize") -> None:
-        """Invalidate image cache + render mode cache; rebuild paint plans when cell_px or column width changes."""
+        """Resize handler.
+
+        FM-5: this override does NOT chain to super().on_resize. CopyableRichLog's
+        reflow scheduler is intentionally disabled for InlineProseLog because the
+        inline rendering path owns its own _build_paint_plan recompute below.
+        Promoting reflow to this widget is a separate spec; see streaming-concept.md
+        FM-5 for the failure-mode catalogue entry.
+        """
         from hermes_cli.tui.kitty_graphics import _cell_px, _reset_cell_px_cache
         # Reset the public-wrapper cache so cell_width_px()/cell_height_px()
         # reflect new dims after this resize.
