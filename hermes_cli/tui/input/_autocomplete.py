@@ -152,6 +152,8 @@ class _AutocompleteMixin:
         _current_trigger is written by _update_autocomplete before this call;
         re-entry is suppressed by the outer trigger-equality guard.
         """
+        from hermes_cli.tui._composer_shared import _normalize_slash_key
+        _norm_prefix = _normalize_slash_key(fragment)
         items = [
             SlashCandidate(
                 display=c.name,
@@ -161,7 +163,7 @@ class _AutocompleteMixin:
                 trigger_hint=(c.trigger_phrases[0] if c.trigger_phrases else ""),
             )
             for c in self._skills
-            if c.enabled and c.name.lower().startswith(fragment.lower())  # CMO4-3: case-insensitive prefix
+            if c.enabled and _normalize_slash_key(c.name).startswith(_norm_prefix)  # L-IN-1: use shared normalizer for consistent accent/case handling
         ]
         from hermes_cli.tui.perf import measure
         with measure("skill_completions.fuzzy_rank", budget_ms=2.0, silent=True):

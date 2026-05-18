@@ -24,7 +24,8 @@ def parse_slash_command(
 
     - ``"/title a b c"`` → ``("title", ["a", "b", "c"])``
     - ``'/title "a b c"'`` → ``("title", ["a b c"])``
-    - ``"/"`` alone → ``("", [])``; logs a warning.
+    - ``"/"`` alone → ``("", [])``;  caller should provide ``flash_fn`` if a
+      user-facing hint is desired (e.g. "Type a command after /").
     - Non-slash strings passed in → treated as ``("", [])``.
     """
     stripped = raw.strip()

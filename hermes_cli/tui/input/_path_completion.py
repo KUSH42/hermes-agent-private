@@ -294,6 +294,8 @@ class _PathCompletionMixin:
             return
         if message.query != self._current_batch_key:
             return
+        if self._current_search_cwd is None:
+            return  # M-IN-1: batch arrived after search completed; discard stale re-rank
         request = self._resolve_path_search_request(cwd=self._current_search_cwd)
 
         if len(self._raw_candidates) < 4096:
