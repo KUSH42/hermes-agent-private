@@ -402,7 +402,7 @@ class TestBrowseService:
         svc, app = self._make_svc()
         app.query_one = MagicMock(side_effect=RuntimeError("panel gone"))
         with patch("hermes_cli.tui.services.browse._log") as mock_log:
-            svc._mount_minimap_default_compat()
+            asyncio.run(svc._mount_minimap_default_compat())
         mock_log.debug.assert_called_once()
         assert mock_log.debug.call_args.kwargs.get("exc_info") is True
 

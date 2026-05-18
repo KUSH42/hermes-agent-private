@@ -84,7 +84,6 @@ class AgentLifecycleHooks:
         self._registrations: dict[str, list[_Registration]] = {}
         self._reg_counter: int = 0
         self._deferred: deque[tuple[str, dict[str, Any]]] = deque()
-        self._firing: set[str] = set()  # reentrancy guard — snapshot on entry
         self._shutdown: bool = False
 
     def register(
@@ -155,7 +154,7 @@ class AgentLifecycleHooks:
                 cb = cb_ref()
                 if cb is None:
                     # Owner GC'd — defer prune to a single pass below
-                    dead.add(id(reg))
+                    dead.add(reg.reg_order)
                     continue
             else:
                 cb = cb_ref
@@ -176,7 +175,7 @@ class AgentLifecycleHooks:
         # M-AS-7: single prune pass for all dead WeakMethods discovered above
         if dead:
             self._registrations[transition] = [
-                r for r in self._registrations[transition] if id(r) not in dead
+                r for r in self._registrations[transition] if r.reg_order not in dead
             ]
 
     def drain_deferred(self) -> None:

@@ -8082,3 +8082,46 @@ class TestILExemptInsideStringLiteral:
             "Invalid escape sequences found (DeprecationWarning in 3.12, SyntaxError in 3.14):\n"
             + "\n".join(violations)
         )
+
+
+# ---------------------------------------------------------------------------
+# M-SV-2: TEARDOWN_ORDER parity gate
+# ---------------------------------------------------------------------------
+
+def test_teardown_order_covers_all_svc():
+    """Every service registered in HermesApp.__init__ must appear in
+    TEARDOWN_ORDER exactly once; 'feedback' must be last.
+    
+    Spec: /home/xush/.hermes/spec_aud4_sv_services.md (M-SV-2)
+    """
+    src = (_TUI_ROOT / "app.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    
+    svc_attrs: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == "HermesApp":
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                    # Look for register_service calls
+                    for subnode in ast.walk(item):
+                        if isinstance(subnode, ast.Call):
+                            # Check if this is .register_service(name, ...)
+                            if isinstance(subnode.func, ast.Attribute) and subnode.func.attr == "register_service":
+                                if len(subnode.args) >= 1 and isinstance(subnode.args[0], ast.Constant):
+                                    svc_attrs.add(subnode.args[0].value)
+            break
+    
+    from hermes_cli.tui.services.lifecycle_hooks import TEARDOWN_ORDER
+    
+    expected_in_order = svc_attrs
+    actual_order = set(TEARDOWN_ORDER)
+    
+    assert expected_in_order == actual_order, (
+        f"TEARDOWN_ORDER drift: in HermesApp not in order = "
+        f"{expected_in_order - actual_order}; "
+        f"in order not in HermesApp = {actual_order - expected_in_order}"
+    )
+    assert TEARDOWN_ORDER[-1] == "feedback", \
+        "feedback must be the last entry in TEARDOWN_ORDER"
+    assert len(TEARDOWN_ORDER) == len(set(TEARDOWN_ORDER)), \
+        "TEARDOWN_ORDER has duplicate entries"
