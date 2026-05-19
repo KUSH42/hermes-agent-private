@@ -187,18 +187,20 @@ class TestToolGroupSuppressInnerRail:
         assert match, "Expected 'ToolGroup > ToolPanel { border-left: none }' rule in hermes.tcss"
 
     def test_standalone_tool_panel_still_has_rail(self):
-        """Standalone ToolPanel category rules still specify border-left colors."""
+        """Category rules still specify border-left colors for standalone ToolPanels.
+
+        The bare ToolPanel.tool-panel--accent fallback was removed by GUT-D (M-GUT-8)
+        to eliminate the flash. Category rules are the authoritative rail source.
+        """
         css = self._get_css()
-        # The accent rule for the base ToolPanel should still be present
-        assert re.search(
-            r"ToolPanel\.tool-panel--accent\s*\{[^}]+border-left:\s*vkey\s+\$accent",
-            css,
-        ), "Expected ToolPanel.tool-panel--accent { border-left: vkey $accent ... }"
-        # And shell category should still be present
         assert re.search(
             r"ToolPanel\.category-shell\.tool-panel--accent\s*\{[^}]+border-left:\s*vkey\s+\$warning",
             css,
         ), "Expected ToolPanel.category-shell.tool-panel--accent { border-left: vkey $warning ... }"
+        assert re.search(
+            r"ToolPanel\.category-file\.tool-panel--accent\s*\{[^}]+border-left:\s*vkey\s+\$accent",
+            css,
+        ), "Expected ToolPanel.category-file.tool-panel--accent { border-left: vkey $accent ... }"
 
 
 # ---------------------------------------------------------------------------
