@@ -344,9 +344,11 @@ PlanPanel _BudgetSection {
     color: $text-muted;
 }
 
-/* SS-3: base height: auto so ThinkingWidget doesn't stretch when inactive */
+/* Base: hidden when inactive. Heights for --active set per mode below.
+ * App CSS beats DEFAULT_CSS in Textual regardless of specificity, so the
+ * mode height rules MUST live here, not in widgets/thinking.py DEFAULT_CSS. */
 ThinkingWidget {
-    height: auto;
+    height: 0;
     display: none;
     background: $app-bg;
 }
@@ -361,6 +363,10 @@ ThinkingWidget.--active {
     display: block;
     opacity: 1;
 }
+ThinkingWidget.--active.--mode-line    { height: 1; }
+ThinkingWidget.--active.--mode-compact { height: 2; }
+ThinkingWidget.--active.--mode-default { height: 3; }
+ThinkingWidget.--active.--mode-deep    { height: 5; }
 ThinkingWidget.--fading {
     display: block;
     opacity: 0.0;

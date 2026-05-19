@@ -97,6 +97,11 @@ class ExecuteCodeBlock(StreamingToolBlock):
 
     DEFAULT_CSS = "ExecuteCodeBlock { height: auto; }"
     _content_type: str = "tool"
+    # Signal that this block owns its body rendering. _swap_renderer must
+    # not assign body_pane._renderer (would cause _mount_body_with_deadline
+    # to destroy the block on next apply_density and mount a generic
+    # FallbackRenderer widget showing "(no output)").
+    _owns_rendering: bool = True
 
     def __init__(self, initial_label: str = "exec", **kwargs: Any) -> None:
         super().__init__(label=initial_label, tool_name="execute_code", **kwargs)

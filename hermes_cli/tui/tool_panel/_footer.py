@@ -335,6 +335,14 @@ class BodyPane(Widget):
 
     def _mount_body_with_deadline(self, tier: "object") -> None:
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
+        # Blocks that own their own rendering (e.g. ExecuteCodeBlock with
+        # CodeSection/OutputSection) must never be replaced by a generic
+        # renderer widget — the swap would destroy the block's structure.
+        if self._block is not None and getattr(self._block, "_owns_rendering", False):
+            if not getattr(self._block, "is_attached", True):
+                self.query("*").remove()
+                self.mount(self._block)
+            return
         # TB4-13: restore the block if detached by _render_compact_body, regardless of
         # which tier we're entering. Mid-stream cycles COMPACT → TRACE → DEFAULT must
         # always re-attach before the renderer tries to query the body.

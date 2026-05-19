@@ -189,9 +189,10 @@ class AssistantNameplate(Widget):
             self._idle_color_hex = _lerp_hex(self._text_hex, self._accent_hex, 0.25)
         if not self._effects_enabled:
             return  # effects disabled — skip animation/timer setup
-        if self.styles.display == "none":
-            _log.debug("nameplate on_mount: skipped (display:none)")
-            return  # hidden — skip animation setup; widget is paint-ready if display is later restored
+        # Note: do NOT skip on display:none. AssistantNameplate is intentionally
+        # hidden by hermes.tcss; its timer drives a linked TitledRule via
+        # link_to_rule(), so the timer must run even when the widget itself
+        # is not painted.
         from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
         _motion = getattr(getattr(self, "app", None), "motion", None)
         if _motion is not None and not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
