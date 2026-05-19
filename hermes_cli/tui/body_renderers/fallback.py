@@ -162,8 +162,12 @@ class FallbackRenderer(BodyRenderer):
         raw = self.payload.output_raw or ""
         wrap_enabled = not _contains_ansi(raw)
         rl = CopyableRichLog(highlight=False, markup=True, wrap=wrap_enabled)
+        _decision_suffix = ""
+        if (self._decision is not None
+                and self._decision.reason not in {"initial", "swap-pre-resolve", "bypass-default"}):
+            _decision_suffix = f" [decision: {self._decision.reason}]"
         header = (
-            build_rule("unclassified · plain text", colors=self.colors)
+            build_rule(f"unclassified · plain text{_decision_suffix}", colors=self.colors)
             if self._should_show_footer() else None
         )
         renderable = self._select_body_renderable()

@@ -299,7 +299,25 @@ class _ToolPanelCompletionMixin:
         # the awaiting-approval placeholder instead of proposed file content.
         _lookup = getattr(self, "_lookup_view_state", lambda: None)
         view_state = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
-        renderer = new_renderer_cls(payload, cls_result, app=self.app, view_state=view_state)  # type: ignore[attr-defined]
+        # DTH-1: thread the resolver-computed decision so renderer.build() can
+        # read resolver state (reason, clamp_rows) instead of synthesising it.
+        decision = getattr(getattr(self, "_resolver", None), "_last_decision", None)
+        if decision is None:
+            # Resolver hasn't run yet for this block (pre-resolve race) — synthesise
+            # at the call site with reason "swap-pre-resolve" so the source is
+            # traceable. This is the ONLY synthesis path post-DTH inside _swap_renderer.
+            # DTH-1-synthesis-allowed
+            from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
+            from hermes_cli.tui.services.tools import ToolCallState
+            phase = view_state.state if view_state is not None else ToolCallState.COMPLETING
+            density = view_state.density if view_state is not None else DensityTier.DEFAULT
+            has_footer = self._has_footer_content()
+            decision = LayoutDecision(
+                tier=density, footer_visible=has_footer,
+                width=0,  # unknown pre-resolve; matches LayoutInputs.width default
+                reason="swap-pre-resolve", clamp_rows=None,
+            )
+        renderer = new_renderer_cls(payload, cls_result, app=self.app, view_state=view_state, decision=decision)  # type: ignore[attr-defined]
         # APV-OP-3: track whether the bound renderer is previewable during awaiting_user_input
         if view_state is not None and getattr(view_state, "awaiting_user_input", False):
             view_state.previewable_renderer = bool(getattr(new_renderer_cls, "previewable", False))
@@ -337,7 +355,7 @@ class _ToolPanelCompletionMixin:
                 view_state.failed_renderer_classes.add(type(renderer))
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             fallback_cls = dataclasses.replace(cls_result, confidence=0.0)
-            fallback = FallbackRenderer(payload, fallback_cls, app=self.app, view_state=view_state)  # type: ignore[attr-defined]
+            fallback = FallbackRenderer(payload, fallback_cls, app=self.app, view_state=view_state, decision=decision)  # type: ignore[attr-defined]
             fell_back = False
             try:
                 new_widget = fallback.build_widget()

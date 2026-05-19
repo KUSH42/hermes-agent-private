@@ -8730,3 +8730,51 @@ def test_body_renderer_init_forwards_base_kwargs() -> None:
         "FM-R-7 gate: BodyRenderer subclass __init__ fails to forward all base kwargs:\n"
         + "\n".join(failures)
     )
+
+
+def test_swap_renderer_does_not_synthesise_decision() -> None:
+    """DTH-3 gate: _swap_renderer must not call LayoutDecision(...) directly except
+    at the single DTH-1-synthesis-allowed site marked with that sentinel comment."""
+    import ast
+    import pathlib
+
+    src = pathlib.Path("hermes_cli/tui/tool_panel/_completion.py").read_text()
+    tree = ast.parse(src)
+
+    # Find _swap_renderer function body
+    swap_body = None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == "_swap_renderer":
+                swap_body = node
+                break
+    assert swap_body is not None, "_swap_renderer not found in _completion.py"
+
+    # Collect LayoutDecision(...) calls in the body
+    decision_calls = []
+    for node in ast.walk(swap_body):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = None
+            if isinstance(func, ast.Name):
+                name = func.id
+            elif isinstance(func, ast.Attribute):
+                name = func.attr
+            if name == "LayoutDecision":
+                decision_calls.append(node.lineno)
+
+    # Check each call site is preceded (within 10 lines) by the sentinel comment
+    lines = src.splitlines()
+    violations = []
+    for lineno in decision_calls:
+        # search up to 10 lines before the call for the sentinel
+        window_start = max(0, lineno - 11)
+        window = "\n".join(lines[window_start:lineno - 1])
+        if "DTH-1-synthesis-allowed" not in window:
+            violations.append(lineno)
+
+    assert not violations, (
+        "DTH-3 gate: LayoutDecision(...) in _swap_renderer without "
+        "'# DTH-1-synthesis-allowed' sentinel at lines: "
+        + str(violations)
+    )
