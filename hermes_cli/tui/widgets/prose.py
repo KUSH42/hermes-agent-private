@@ -230,27 +230,95 @@ class InlineProseLog(CopyableRichLog):
 
         self.refresh()
 
-    def _rewrite_text_at(self, logical_index: int, new_text: "Any", new_plain: str) -> None:
-        """H-SR-2: In-place prose rewrite for a single log entry without clear+replay.
+    def _render_text_to_strips(self, text: "Any", width: int) -> "list[Strip]":
+        """Render Rich Text to Strip objects at the given width.
 
-        Replaces _source_ops[logical_index] and appends one write_with_source call so
-        the widget shows updated text without wiping inline ImageSpan lines around it.
-        This avoids the tail-window clear+replay path that destroys inline images.
-
-        Only updates the widget display; _log_texts/_log_plains are already mutated
-        by _apply_write_to_log before calling this.
+        Mirrors the pipeline RichLog.write uses so spliced rows are visually
+        indistinguishable from append-rendered rows.
         """
-        # Replace the corresponding "wws" source op so reflow replay is consistent.
+        from rich.console import Console
+        console = self.app.console if self.app is not None else Console()
+        options = console.options.update_width(width)
+        segments_per_line = console.render_lines(text, options, new_lines=False, pad=False)
+        # Do not pass cell_length=width — cell_length is the sum of segment
+        # widths (a property of the content), not the canvas render width.
+        return [Strip(segs) for segs in segments_per_line]
+
+    def _rewrite_text_at(self, logical_index: int, new_text: "Any", new_plain: str) -> None:
+        """In-place prose rewrite — patches widget state without appending a new row.
+
+        Only callable from _apply_write_to_log, which has already mutated
+        _log_texts[logical_index] / _log_plains[logical_index]. This method updates
+        the widget-side mirrors (_plain_lines, self.lines, _logical_visual_rows,
+        _visual_row_offsets, virtual_size) so copy_content() and the scrollbar
+        reflect the canonical single-entry state.
+
+        Preserves _inline_lines / _inline_paint for any inline-image lines at other
+        indices — the spliced range is scoped to logical_index only.
+
+        Precondition: prose writes at indices 0..logical_index precede any inline-image
+        writes in widget write order (holds under the EOPD-3 ratchet: prose first,
+        images embedded after the prose tail). This is not checked at runtime to avoid
+        an O(N) scan in the hot path.
+        """
+        # Guard: engine/widget desync — logical_index beyond widget's known range.
+        # The second condition (>= len) is logically redundant (len == _logical_count + 1)
+        # but defends against the invariant itself being broken.
+        if logical_index >= self._logical_count or logical_index >= len(self._visual_row_offsets):
+            _log.warning(
+                "_rewrite_text_at: logical_index %d out of range "
+                "(_logical_count=%d, _visual_row_offsets len=%d); skipping",
+                logical_index, self._logical_count, len(self._visual_row_offsets),
+            )
+            return
+
+        # Patch the matching "wws" source op so a future _do_reflow replays the new content.
+        # Note: _source_ops is a capped FIFO (_SOURCE_OPS_CAP ≈ 2000). For very long
+        # responses where logical_index > cap, the loop exits silently without patching.
+        # This is acceptable — display and copy_content() are corrected by the parallel-array
+        # patches below; _do_reflow replays from the capped buffer anyway.
         wws_idx = 0
         for i, op in enumerate(self._source_ops):
             if op.kind == "wws":
                 if wws_idx == logical_index:
-                    self._source_ops[i] = type(op)(kind="wws", content=(new_text, new_plain))
+                    self._source_ops[i] = type(op)(kind="wws", content=new_text, plain=new_plain, link=None)
                     break
                 wws_idx += 1
-        # Append the rewritten text as a new visual line (scrolled-up or mixed-inline
-        # window path — caller already determined that clear+replay is unsafe).
-        super().write_with_source(new_text, new_plain)
+
+        # Resolve write width using the same cascade CopyableRichLog.write uses.
+        width = self._render_width
+        if width is None:
+            width = self.scrollable_content_region.width or self.size.width or 80
+
+        try:
+            new_strips = self._render_text_to_strips(new_text, width)
+        except Exception:
+            _log.exception(
+                "_rewrite_text_at: _render_text_to_strips failed for logical_index=%d; "
+                "aborting in-place rewrite to avoid partial state corruption",
+                logical_index,
+            )
+            return
+
+        new_row_count = max(1, len(new_strips))
+
+        start = self._visual_row_offsets[logical_index]
+        old_row_count = self._logical_visual_rows.get(logical_index, 1)
+        end = start + old_row_count
+
+        # Splice visual rows in place (no append).
+        self.lines[start:end] = new_strips
+
+        # Patch parallel arrays in place (no append).
+        if logical_index < len(self._plain_lines):
+            self._plain_lines[logical_index] = new_plain
+            if logical_index < len(self._line_links):
+                self._line_links[logical_index] = None
+
+        self._logical_visual_rows[logical_index] = new_row_count
+        self._rebuild_visual_row_offsets()
+        self.virtual_size = Size(self.virtual_size.width, self._visual_row_offsets[-1])
+        self.refresh()
 
     # ------------------------------------------------------------------ #
     # Prefix-sum helpers
