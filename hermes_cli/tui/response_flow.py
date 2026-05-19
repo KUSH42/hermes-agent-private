@@ -1168,7 +1168,7 @@ class ResponseFlowEngine:
         old_norm = _ring_norm(old_plain)
         new_norm = _ring_norm(new_plain)
         self._ring_rewrite(old_norm, new_norm)
-        self._log_plains[idx] = new_plain
+        self._log_plains[idx] = new_plain  # il-stream-2-exempt: EOPD3-IT Path B prose row rewrite
         from rich.text import Text as _Text
         self._log_texts[idx] = _Text(new_plain)  # il-stream-2-exempt: EOPD3-IT Path B prose row rewrite
         self._assert_log_invariant("_rewrite_prose_at_index")
