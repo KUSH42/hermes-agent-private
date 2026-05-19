@@ -144,7 +144,8 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("model", "Switch model for this session", "Configuration",
                aliases=("provider",), args_hint="[model] [--provider name] [--global]"),
     CommandDef("codex-runtime", "Toggle codex app-server runtime for OpenAI/Codex models",
-               "Configuration", args_hint="[auto|codex_app_server]"),
+               "Configuration", aliases=("codex_runtime",),
+               args_hint="[auto|codex_app_server]"),
     CommandDef("gquota", "Show Google Gemini Code Assist quota usage", "Info",
                cli_only=True),
 
@@ -243,6 +244,8 @@ COMMAND_REGISTRY: list[CommandDef] = [
                    ("inspect", "Show full SKILL.md metadata for a skill"),
                    ("install", "Install a skill from the catalogue"),
                )),
+    CommandDef("bundles", "List skill bundles (aliases /<name> for multiple skills)",
+               "Tools & Skills"),
     CommandDef("cron", "Manage scheduled tasks", "Tools & Skills",
                cli_only=True, args_hint="[subcommand]",
                subcommands=(
@@ -272,24 +275,39 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("kanban", "Multi-profile collaboration board (tasks, links, comments)",
                "Tools & Skills", args_hint="[subcommand]",
                subcommands=(
-                   ("list",     "List tasks on the active board"),
-                   ("ls",       "Alias of list"),
-                   ("show",     "Show full details for a task"),
-                   ("create",   "Create a new task"),
-                   ("assign",   "Assign a task to a profile"),
-                   ("link",     "Link two tasks together"),
-                   ("unlink",   "Remove a task link"),
-                   ("claim",    "Claim a task for yourself"),
-                   ("comment",  "Add a comment to a task"),
-                   ("complete", "Mark a task complete"),
-                   ("block",    "Block a task on another"),
-                   ("unblock",  "Remove a task block"),
-                   ("archive",  "Archive a completed task"),
-                   ("tail",     "Tail recent board activity"),
-                   ("dispatch", "Dispatch a task to an agent"),
-                   ("context",  "Show full task context"),
-                   ("init",     "Initialise a new kanban board"),
-                   ("gc",       "Garbage-collect archived tasks"),
+                   ("init",                "Initialise a new kanban board"),
+                   ("boards",              "List all kanban boards"),
+                   ("create",              "Create a new task"),
+                   ("list",                "List tasks on the active board"),
+                   ("ls",                  "Alias of list"),
+                   ("show",                "Show full details for a task"),
+                   ("assign",              "Assign a task to a profile"),
+                   ("reclaim",             "Reclaim a stale task"),
+                   ("reassign",            "Reassign a task to another profile"),
+                   ("diagnostics",         "Run kanban diagnostics"),
+                   ("diag",                "Alias of diagnostics"),
+                   ("link",                "Link two tasks together"),
+                   ("unlink",              "Remove a task link"),
+                   ("claim",               "Claim a task for yourself"),
+                   ("comment",             "Add a comment to a task"),
+                   ("complete",            "Mark a task complete"),
+                   ("edit",                "Edit a task"),
+                   ("block",               "Block a task on another"),
+                   ("unblock",             "Remove a task block"),
+                   ("archive",             "Archive a completed task"),
+                   ("tail",                "Tail recent board activity"),
+                   ("dispatch",            "Dispatch a task to an agent"),
+                   ("stats",               "Show board statistics"),
+                   ("notify-subscribe",    "Subscribe to board notifications"),
+                   ("notify-list",         "List notification subscriptions"),
+                   ("notify-unsubscribe",  "Unsubscribe from board notifications"),
+                   ("log",                 "Show task log entries"),
+                   ("runs",                "List task dispatch runs"),
+                   ("heartbeat",           "Send heartbeat for a running task"),
+                   ("assignees",           "List task assignees"),
+                   ("context",             "Show full task context"),
+                   ("specify",             "Specify task details"),
+                   ("gc",                  "Garbage-collect archived tasks"),
                )),
     CommandDef("reload", "Reload .env variables into the running session", "Tools & Skills",
                cli_only=True),
@@ -324,13 +342,12 @@ COMMAND_REGISTRY: list[CommandDef] = [
                cli_only=True),
     CommandDef("image", "Attach a local image file for your next prompt", "Info",
                cli_only=True, args_hint="<path>"),
-    CommandDef("update", "Update Hermes Agent to the latest version", "Info",
-               gateway_only=True),
+    CommandDef("update", "Update Hermes Agent to the latest version", "Info"),
     CommandDef("debug", "Upload debug report (system info + logs) and get shareable links", "Info"),
 
     # Exit
-    CommandDef("quit", "Exit the CLI", "Exit",
-               cli_only=True, aliases=("exit",)),
+    CommandDef("quit", "Exit the CLI (use --delete to also remove session history)", "Exit",
+               cli_only=True, aliases=("exit",), args_hint="[--delete]"),
 ]
 
 
@@ -1305,9 +1322,11 @@ class SlashCommandCompleter(Completer):
         self,
         skill_commands_provider: Callable[[], Mapping[str, dict[str, Any]]] | None = None,
         command_filter: Callable[[str], bool] | None = None,
+        skill_bundles_provider: Callable[[], Mapping[str, dict[str, Any]]] | None = None,
     ) -> None:
         self._skill_commands_provider = skill_commands_provider
         self._command_filter = command_filter
+        self._skill_bundles_provider = skill_bundles_provider
         # Cached project file list for fuzzy @ completions
         self._file_cache: list[str] = []
         self._file_cache_time: float = 0.0
@@ -1328,6 +1347,16 @@ class SlashCommandCompleter(Completer):
             return self._skill_commands_provider() or {}
         except Exception:
             return {}
+
+    def _iter_skill_bundles(self) -> Mapping[str, dict[str, Any]]:
+        if self._skill_bundles_provider is None:
+            return {}
+        try:
+            return self._skill_bundles_provider() or {}
+        except Exception:
+            return {}
+
+    _PICKER_COMMANDS = frozenset({"model", "skin", "personality"})
 
     @staticmethod
     def _completion_text(cmd_name: str, word: str) -> str:
@@ -1791,6 +1820,19 @@ class SlashCommandCompleter(Completer):
                     start_position=-len(word),
                     display=cmd,
                     display_meta=desc,
+                )
+
+        for cmd, info in self._iter_skill_bundles().items():
+            cmd_name = cmd[1:]
+            if cmd_name.startswith(word):
+                description = str(info.get("description", "Skill bundle"))
+                short_desc = description[:50] + ("..." if len(description) > 50 else "")
+                skill_count = len(info.get("skills", []))
+                yield Completion(
+                    self._completion_text(cmd_name, word),
+                    start_position=-len(word),
+                    display=cmd,
+                    display_meta=f"▣ {short_desc} ({skill_count} skills)",
                 )
 
         for cmd, info in self._iter_skill_commands().items():
