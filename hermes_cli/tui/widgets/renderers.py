@@ -256,6 +256,15 @@ class CopyableRichLog(RichLog, can_focus=False):
                     width = self.size.width
                 else:
                     if not _deferred:
+                        # DIAG: write deferred — flag reasoning-log paths so we can
+                        # correlate with the commit visibility gap probe.
+                        if getattr(self, "id", "") == "reasoning-log":
+                            _log.warning(
+                                "CopyableRichLog.write DIAG: DEFERRING reasoning-log write content_type=%s region_w=%s size_w=%s",
+                                type(content).__name__,
+                                self.scrollable_content_region.width,
+                                self.size.width,
+                            )
                         # One-shot defer; capture content now to avoid mutation races.
                         self.call_after_refresh(
                             lambda c=content: self.write(c, _deferred=True)

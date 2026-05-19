@@ -240,15 +240,44 @@ class ReasoningPanel(Widget):
         # Ensure panel stays visible even if open_box raced with first delta
         self.add_class("visible")
         self._live_buf += text
+        had_commit = False
         while "\n" in self._live_buf:
+            had_commit = True
             line, self._live_buf = self._live_buf.split("\n", 1)
+            # DIAG: pre-commit state
+            _log.warning(
+                "ReasoningPanel COMMIT-PRE id=%s line=%r log_lines=%d log_plain=%d source_ops=%d deferred=%d size_known=%s",
+                getattr(self, "id", None), line[:60],
+                len(getattr(self._reasoning_log, "lines", []) or []),
+                len(getattr(self._reasoning_log, "_plain_lines", []) or []),
+                len(getattr(self._reasoning_log, "_source_ops", []) or []),
+                len(getattr(self._reasoning_log, "_deferred_renders", []) or []),
+                getattr(self._reasoning_log, "_size_known", "?"),
+            )
             if self._reasoning_engine is not None:
                 self._reasoning_engine.process_line(line)
             else:
                 self._reasoning_log.write(self._gutter_line(line), expand=True)
                 self._plain_lines.append(line)
+            # DIAG: post-commit state — did the log actually grow?
+            _log.warning(
+                "ReasoningPanel COMMIT-POST id=%s log_lines=%d log_plain=%d source_ops=%d deferred=%d",
+                getattr(self, "id", None),
+                len(getattr(self._reasoning_log, "lines", []) or []),
+                len(getattr(self._reasoning_log, "_plain_lines", []) or []),
+                len(getattr(self._reasoning_log, "_source_ops", []) or []),
+                len(getattr(self._reasoning_log, "_deferred_renders", []) or []),
+            )
         if self._reasoning_log._deferred_renders:
             self.call_after_refresh(self.refresh, layout=True)
+        # DIAG: about to update live_line — capture transition
+        if had_commit:
+            _log.warning(
+                "ReasoningPanel LIVELINE-UPDATE id=%s new_buf_len=%d display_before=%s log_lines=%d",
+                getattr(self, "id", None), len(self._live_buf),
+                self._live_line.styles.display,
+                len(getattr(self._reasoning_log, "lines", []) or []),
+            )
         if self._live_buf:
             self._live_line.update(self._gutter_line(self._live_buf))
             self._live_line.styles.display = "block"
