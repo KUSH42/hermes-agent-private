@@ -301,7 +301,7 @@ class TestRendererSwapClear:
         class FakeRenderer:
             supports_streaming = False
 
-            def __init__(self, payload, cls_result, *, app=None):
+            def __init__(self, payload, cls_result, *, app=None, **kwargs):
                 pass
 
             def build_widget(self):
@@ -338,6 +338,7 @@ class TestRendererSwapClear:
         panel._body_pane = mock_body_pane  # type: ignore[attr-defined]
         panel._block = mock_block  # type: ignore[attr-defined]
         panel._pending_renderer_swap = None  # type: ignore[attr-defined]
+        panel._result_summary_v4 = None  # type: ignore[attr-defined]
 
         # Stub app
         fake_app = MagicMock()

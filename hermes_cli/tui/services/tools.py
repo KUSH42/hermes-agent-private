@@ -328,14 +328,12 @@ def _compose_skill_label(tool_name: str, args: dict | None) -> str | None:
     if not is_skill_tool(tool_name):
         return None
     base = get_display_name(tool_name)
-    # M-TB-9: use canonical primary_arg from spec_for instead of hardcoded or-chain.
-    key = (spec_for(tool_name).primary_arg or "name")
-    skill = (args or {}).get(key)
+    # "skill" is the canonical arg key Claude Code sends; fall back to primary_arg from spec.
+    _args = args or {}
+    skill = _args.get("skill") or _args.get(spec_for(tool_name).primary_arg or "name")
     if skill:
         return f"{base} · {skill}"
-    if skill is None and is_skill_tool(tool_name):
-        logger.debug("_compose_skill_label: no skill kwarg in args for %s (probed %r); "
-                   "label will be base only", tool_name, key)
+    logger.debug("_compose_skill_label: no skill kwarg in args for %s; label will be base only", tool_name)
     return base
 
 
