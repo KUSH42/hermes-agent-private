@@ -183,20 +183,9 @@ class ReasoningPanel(Widget):
             # widget absent during update; skip gracefully
             pass
         self._live_buf = ""
-        # DIAG: log pre-clear state so we can see whether open_box is wiping content.
-        _log.warning(
-            "ReasoningPanel.open_box DIAG id=%s title=%r plain_lines=%d log_plain=%d log_lines=%d source_ops=%d live_buf=%r",
-            getattr(self, "id", None), title,
-            len(self._plain_lines),
-            len(getattr(self._reasoning_log, "_plain_lines", []) or []),
-            len(getattr(self._reasoning_log, "lines", []) or []),
-            len(getattr(self._reasoning_log, "_source_ops", []) or []),
-            self._live_buf,
-        )
         # Only clear the log if no content committed yet.
         # Guard prevents wiping content when open_box fires after early deltas (race).
         if not self._plain_lines:
-            _log.warning("ReasoningPanel.open_box DIAG: CLEARING _reasoning_log id=%s", getattr(self, "id", None))
             self._reasoning_log.clear()
         self._plain_lines.clear()
         self._is_closed = False
@@ -230,13 +219,6 @@ class ReasoningPanel(Widget):
         shows complete lines while still updating in real-time.
         Each committed line gets dim italic styling (via engine or gutter fallback).
         """
-        # DIAG: log delta arrival so we can correlate with open/close events.
-        _log.warning(
-            "ReasoningPanel.append_delta DIAG id=%s len=%d has_newline=%s plain_lines=%d log_lines=%d",
-            getattr(self, "id", None), len(text), "\n" in text,
-            len(self._plain_lines),
-            len(getattr(self._reasoning_log, "lines", []) or []),
-        )
         # Ensure panel stays visible even if open_box raced with first delta
         self.add_class("visible")
         self._live_buf += text
@@ -262,16 +244,6 @@ class ReasoningPanel(Widget):
 
     def close_box(self) -> None:
         """Flush remaining buffer and activate collapse affordance."""
-        # DIAG: log close so we can see what state the panel is in.
-        _log.warning(
-            "ReasoningPanel.close_box DIAG id=%s plain_lines=%d log_plain=%d log_lines=%d source_ops=%d live_buf=%r",
-            getattr(self, "id", None),
-            len(self._plain_lines),
-            len(getattr(self._reasoning_log, "_plain_lines", []) or []),
-            len(getattr(self._reasoning_log, "lines", []) or []),
-            len(getattr(self._reasoning_log, "_source_ops", []) or []),
-            self._live_buf,
-        )
         buf = self._live_buf
         self._live_buf = ""
         # Hide live line BEFORE writing buf to the log — prevents a render
@@ -614,14 +586,12 @@ class MessagePanel(Widget):
             self._thinking_blocks.append(block)
             self._mount_nonprose_block(block)
         self._active_thinking_block = block
-        # DIAG: was DEBUG; promoted to WARNING to surface in default logs.
-        _log.warning(
-            "MessagePanel.open_thinking_block DIAG msg_id=%s block_id=%s reused=%s n_blocks=%d",
-            self._msg_id, getattr(block, "id", None),
-            block is prev,
-            len(self._thinking_blocks),
-        )
         block.open_box(title)
+        if _log.isEnabledFor(logging.DEBUG):
+            _log.debug(
+                "MessagePanel.open_thinking_block: msg_id=%s block_id=%s",
+                self._msg_id, getattr(block, "id", None),
+            )
         return block
 
     def append_thinking(self, delta: str) -> None:
@@ -632,15 +602,12 @@ class MessagePanel(Widget):
 
     def close_thinking_block(self) -> None:
         block = self._active_thinking_block
-        # DIAG: was DEBUG; promoted to WARNING to surface in default logs.
-        _log.warning(
-            "MessagePanel.close_thinking_block DIAG msg_id=%s active_id=%s",
-            self._msg_id, getattr(block, "id", None) if block else None,
-        )
         if block is None:
             return
         block.close_box()
         self._active_thinking_block = None
+        if _log.isEnabledFor(logging.DEBUG):
+            _log.debug("MessagePanel.close_thinking_block: msg_id=%s", self._msg_id)
 
     def has_open_thinking_block(self) -> bool:
         """APV-F-1: True iff a ReasoningPanel is currently the active thinking block."""
