@@ -1064,8 +1064,8 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 | ✕     | U+2715    | `GLYPH_DISMISS` | dismiss button only |
 | ⚠     | U+26A0    | `GLYPH_WARN`    | warning / stall |
 | ℹ     | U+2139    | `GLYPH_INFO`    | informational |
-| ▸     | U+25B8    | `GLYPH_EXPAND`  | collapsed / expand affordance |
-| ▾     | U+25BE    | `GLYPH_COLLAPSE`| expanded / collapse affordance |
+| ▸     | U+25B8    | `GLYPH_EXPAND`  | **currently collapsed** — widget is closed, can be opened |
+| ▾     | U+25BE    | `GLYPH_COLLAPSE`| **currently expanded** — widget is open, can be closed |
 | ◂     | U+25C2    | `GLYPH_COLLAPSE_LEFT` | left-collapse button |
 | ❯     | U+276F    | `GLYPH_CHEVRON` | turn-start pip, gutter leader, input prompt |
 | ●     | U+25CF    | `GLYPH_RUNNING` | running / active state |
@@ -1073,9 +1073,20 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 | ·     | U+00B7    | `GLYPH_BULLET`  | meta separator |
 | · · · | U+00B7 ×3 | `GLYPH_SKELETON` | pre-first-chunk placeholder affordance (dim ellipsis in skeleton row during STARTED) |
 
+**Expand/collapse orientation rule (DSR-3a).** `GLYPH_EXPAND` (▸) and `GLYPH_COLLAPSE` (▾) encode **current state**, not the available action:
+
+- Show `▸` when the widget **is collapsed** (body hidden).
+- Show `▾` when the widget **is expanded** (body visible).
+
+The invariant is `glyph == GLYPH_EXPAND ↔ is_collapsed`. Any new collapsible widget, renderer section, or plan-panel chip that selects between ▸/▾ must satisfy this. Code review of a new collapsible is incomplete without verifying the orientation.
+
 ---
 
 ## Changelog
+
+### v3.8.2 — 2026-05-19 — Expand/collapse glyph orientation rule (DSR-3a)
+
+Adds **DSR-3a** to the glyph appendix: `▸` shows when the widget **is collapsed**; `▾` shows when the widget **is expanded**. Glyphs encode current state, not the available action. All existing sites comply; rule codified to prevent future regressions. No code change.
 
 ### v3.8.1 — 2026-05-17 — Bug-fix clarifications from TDB audit
 
