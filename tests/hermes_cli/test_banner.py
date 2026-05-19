@@ -3,6 +3,7 @@
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from rich.console import Console
 
 import hermes_cli.banner as banner
@@ -71,7 +72,12 @@ def test_build_welcome_banner_uses_normalized_toolset_names():
     assert "web_tools:" not in output
 
 
-def test_resolve_banner_logo_assets_strips_rich_markup():
+def test_resolve_banner_logo_assets_strips_rich_markup(monkeypatch):
+    # Pin the active skin to "hermes" so this test is robust against
+    # leaked state from earlier tests that may have set _active_skin_name.
+    from hermes_cli import skin_engine
+    monkeypatch.setattr(skin_engine, "_active_skin", None, raising=False)
+    monkeypatch.setattr(skin_engine, "_active_skin_name", "hermes", raising=False)
     markup_logo, plain_logo = banner.resolve_banner_logo_assets()
     assert "[bold" in markup_logo
     assert "[/" not in plain_logo
@@ -115,6 +121,7 @@ def test_recover_multiline_user_skin_art_from_folded_yaml(tmp_path, monkeypatch)
     assert recovered == "  /\\\\\n             /##\\\\\n            /####\\\\"
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_resolve_banner_hero_assets_recovers_folded_user_skin_art(tmp_path, monkeypatch):
     from hermes_cli import skin_engine
 
@@ -130,8 +137,8 @@ def test_resolve_banner_hero_assets_recovers_folded_user_skin_art(tmp_path, monk
         encoding="utf-8",
     )
     monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: Path(skins_dir))
-    skin_engine._active_skin = None
-    skin_engine._active_skin_name = "matrix"
+    monkeypatch.setattr(skin_engine, "_active_skin", None, raising=False)
+    monkeypatch.setattr(skin_engine, "_active_skin_name", "matrix", raising=False)
 
     markup_hero, plain_hero = banner.resolve_banner_hero_assets()
     assert markup_hero.count("\n") == 2

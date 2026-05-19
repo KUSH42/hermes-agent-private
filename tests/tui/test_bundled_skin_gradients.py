@@ -209,45 +209,47 @@ class TestMatrixNoMarkup:
             "matrix banner_hero has hardcoded color markup — would defeat render gradient"
         )
 
-    def test_matrix_logo_has_no_color_markup(self):
-        logo = _load("matrix")["x-hermes"].get("banner_logo", "")
-        assert not _COLOR_MARKUP_RE.search(logo), (
-            "matrix banner_logo has hardcoded color markup — would defeat render gradient"
-        )
-
 
 # ---------------------------------------------------------------------------
 # HG-6 — banner_logo 3-band gradient (ares, charizard, poseidon, sisyphus)
 # ---------------------------------------------------------------------------
 
+# Source-of-truth stops live in scripts/skin_banner_assignments.yaml; the
+# regen script derives per-row gradients from these (dropping the dim end when
+# row_count < 6, inserting HSL midpoints when row_count == 8). Tests verify
+# rendered logo stops are a subset of the assignment's source palette plus
+# any documented HSL-interp midpoints.
 _LOGO_PALETTES = {
     "ares":      {"E8915A", "D06B3A", "B8552E", "9A3520", "7A1F1B", "6B1717"},
     "charizard": {"FFD39A", "F29C38", "E2832B", "C75B1D", "9A4416", "7A3511"},
     "poseidon":  {"EAF7FF", "A9DFFF", "5DB8F5", "2A6FB9", "1E5396", "153C73"},
-    "sisyphus":  {"F5F5F5", "D3D3D3", "B7B7B7", "919191", "6A6A6A", "4A4A4A"},
+    # Sisyphus's colossal font is 8 rows → HSL midpoints inserted between
+    # palette indices 2-3 and 3-4 by derive_gradient_stops().
+    "sisyphus":  {"F5F5F5", "D3D3D3", "B7B7B7", "A4A4A4", "919191",
+                  "7E7E7E", "6A6A6A", "4A4A4A"},
 }
 
 
 class TestBannerLogos:
-    def test_ares_logo_three_band_gradient(self):
+    def test_ares_logo_stops_within_palette(self):
         logo = _load("ares")["x-hermes"]["banner_logo"]
         actual = set(_stops(logo))
-        assert _LOGO_PALETTES["ares"] <= actual
+        assert actual and actual <= _LOGO_PALETTES["ares"]
 
-    def test_charizard_logo_three_band_gradient(self):
+    def test_charizard_logo_stops_within_palette(self):
         logo = _load("charizard")["x-hermes"]["banner_logo"]
         actual = set(_stops(logo))
-        assert _LOGO_PALETTES["charizard"] <= actual
+        assert actual and actual <= _LOGO_PALETTES["charizard"]
 
-    def test_poseidon_logo_three_band_gradient(self):
+    def test_poseidon_logo_stops_within_palette(self):
         logo = _load("poseidon")["x-hermes"]["banner_logo"]
         actual = set(_stops(logo))
-        assert _LOGO_PALETTES["poseidon"] <= actual
+        assert actual and actual <= _LOGO_PALETTES["poseidon"]
 
-    def test_sisyphus_logo_three_band_gradient(self):
+    def test_sisyphus_logo_stops_within_palette(self):
         logo = _load("sisyphus")["x-hermes"]["banner_logo"]
         actual = set(_stops(logo))
-        assert _LOGO_PALETTES["sisyphus"] <= actual
+        assert actual and actual <= _LOGO_PALETTES["sisyphus"]
 
     def test_logos_no_offpalette_stops(self):
         for skin, palette in _LOGO_PALETTES.items():

@@ -152,6 +152,7 @@ def resolve_banner_hero_assets() -> tuple[str, str]:
             get_active_skin_name(), "banner_hero", markup_hero
         )
     except Exception:
+        logger.warning("resolve_banner_hero_assets failed; falling back to HERMES_CADUCEUS", exc_info=True)
         markup_hero = HERMES_CADUCEUS
     try:
         plain_hero = Text.from_markup(markup_hero).plain

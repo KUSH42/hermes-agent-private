@@ -37,7 +37,7 @@ sisyphus:
   source_stops: ['#F5F5F5', '#D3D3D3', '#B7B7B7', '#919191', '#6A6A6A', '#4A4A4A']
 matrix:
   word: MORPHEUS-AGENT
-  font: thin
+  font: small
   gradient_override: ['#00FF66', '#003311']
 mono:
   word: MONO
