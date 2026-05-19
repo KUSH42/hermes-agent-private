@@ -5027,20 +5027,22 @@ class HermesCLI:
         _logo_tte_cfg = self._get_startup_logo_tte_config()
         _use_logo_placeholder = isinstance(_logo_tte_cfg, _StartupTteConfig)
 
-        _geo_key = geo_cache_key(panel_w, skin_name, wide_layout, tall_layout,
-                                  logo_tte_active=_use_logo_placeholder,
-                                  component_vars=_component_vars_for_key,
-                                  css_vars=_css_vars_for_key)
-        cached_geo = load_geo(_geo_key)
-
-        # Compute logo placeholder dimensions — only used when logo TTE is active.
-        # When logo TTE is disabled, pass logo_text=None so the real logo renders
-        # in the template directly (placeholder chars would never be replaced).
+        # Compute logo dimensions before the geo cache key so they can be included
+        # in the key.  logo_height shifts hero_row when the logo art changes (e.g.
+        # after a figlet regen), so a stale cached hero_row would misplace the splice.
         from hermes_cli.banner import resolve_banner_logo_assets
         _, plain_logo = resolve_banner_logo_assets()
         logo_lines_raw = plain_logo.splitlines() or [plain_logo]
         logo_width = max((_cell_len(ln) for ln in logo_lines_raw), default=1)
         logo_height = len(logo_lines_raw)
+
+        _geo_key = geo_cache_key(panel_w, skin_name, wide_layout, tall_layout,
+                                  logo_tte_active=_use_logo_placeholder,
+                                  component_vars=_component_vars_for_key,
+                                  css_vars=_css_vars_for_key,
+                                  logo_height=logo_height,
+                                  logo_width=logo_width)
+        cached_geo = load_geo(_geo_key)
         if _use_logo_placeholder:
             logo_placeholder_lines = [_STARTUP_BANNER_LOGO_PLACEHOLDER_MARKER * logo_width
                                        for _ in range(logo_height)]

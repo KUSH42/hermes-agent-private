@@ -9,7 +9,7 @@ import hashlib, json, logging, os, threading
 from pathlib import Path
 
 _log = logging.getLogger(__name__)
-_GEO_CACHE_FORMAT_VER = 6  # bumped: SKN4-7 combined css_vars+component_vars hash
+_GEO_CACHE_FORMAT_VER = 7  # bumped: include logo_height+logo_width so figlet art changes invalidate geo
 
 from hermes_cli.tui.env import is_truthy_env
 
@@ -60,6 +60,8 @@ def geo_cache_key(
     logo_tte_active: bool = False,
     component_vars: dict[str, str] | None = None,
     css_vars: dict[str, str] | None = None,
+    logo_height: int = 0,
+    logo_width: int = 0,
 ) -> str:
     """Compute a 12-hex-char cache key from layout inputs.
 
@@ -71,6 +73,9 @@ def geo_cache_key(
       the key was keyed only on skin_name, not on the actual colour tokens.
     css_vars: skin css_vars dict (accent palette etc); SKN4-7 includes this
       so palette-only DESIGN.md edits invalidate geometry.
+    logo_height/logo_width: dimensions of the banner_logo art; changes in
+      logo content (e.g. new figlet art) shift hero_row, so they must be part
+      of the key.
     These must mirror the gate in hermes_cli/banner.py build_welcome_banner.
     """
     blob = "\x00".join([
@@ -81,6 +86,8 @@ def geo_cache_key(
         "1" if tall_layout else "0",
         "1" if logo_tte_active else "0",
         _hash_skin_vars(css_vars, component_vars),
+        str(logo_height),
+        str(logo_width),
     ])
     # 12 hex chars = 48-bit prefix; collision risk accepted: birthday-paradox P ≈ N²/2⁴⁹
     # — negligible for expected N (cache entries) < 50.

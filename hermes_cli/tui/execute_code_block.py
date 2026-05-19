@@ -552,6 +552,18 @@ class ExecuteCodeBlock(StreamingToolBlock):
     def on_unmount(self) -> None:
         super().on_unmount()  # ManagedTimerMixin.on_unmount → _stop_all_managed
 
+    def replace_body_widget(self, widget, *, plain_text: str = "") -> None:
+        # ExecuteCodeBlock owns its body (CodeSection + OutputSeparator + OutputSection)
+        # and renders canonical code via finalize_code() and stdout via _flush_pending().
+        # The base implementation destroys both nested CopyableRichLogs and mounts a
+        # generic renderer widget whose payload.output_raw is empty (output lives on
+        # this block, not the payload) — erasing code + output. Skip the swap.
+        _log.debug(
+            "ExecuteCodeBlock.replace_body_widget: skipping renderer swap "
+            "(plain_text=%d chars); block owns its rendering",
+            len(plain_text),
+        )
+
     def _get_output_log(self) -> CopyableRichLog:
         if self._cached_output_log is not None:
             return self._cached_output_log

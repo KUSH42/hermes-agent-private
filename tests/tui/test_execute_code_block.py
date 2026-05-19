@@ -697,3 +697,52 @@ def test_execute_code_block_snippet_truncated_after_highlight():
     snippet = header._header_args.get("snippet", "")
     assert len(snippet) <= 40, f"Snippet must be truncated to ≤40 chars, got {len(snippet)}"
     assert snippet.startswith('x = "')
+
+
+# ---------------------------------------------------------------------------
+# Regression: post-completion renderer swap must not erase code/output body
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_replace_body_widget_does_not_erase_sections():
+    """ExecuteCodeBlock owns its body — replace_body_widget must be a no-op.
+
+    Regression: base _block.replace_body_widget queries _body for CopyableRichLog
+    and removes them, destroying CodeSection's and OutputSection's nested logs.
+    Then mounts a renderer widget whose payload.output_raw is empty (output lives
+    on the block, not the payload), erasing both code and output.
+    """
+    from rich.text import Text
+    from textual.widgets import Static
+
+    from hermes_cli.tui.execute_code_block import (
+        CodeSection, OutputSection, ExecuteCodeBlock,
+    )
+    from hermes_cli.tui.widgets import CopyableRichLog
+
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        panel = app.query_one(OutputPanel)
+        panel.new_message()
+        block = await _mount_execute_block(pilot, app)
+
+        block.finalize_code("import yaml\nprint('hi')")
+        await _pause(pilot)
+
+        code_log_before = block.query_one(CodeSection).query_one(CopyableRichLog)
+        output_log_before = block.query_one(OutputSection).query_one(CopyableRichLog)
+
+        # Simulate _swap_renderer's call after post-completion classification.
+        block.replace_body_widget(Static("renderer-output"), plain_text="")
+        await _pause(pilot)
+
+        # Sections still exist with their CopyableRichLogs intact.
+        code_log_after = block.query_one(CodeSection).query_one(CopyableRichLog)
+        output_log_after = block.query_one(OutputSection).query_one(CopyableRichLog)
+        assert code_log_after is code_log_before
+        assert output_log_after is output_log_before
+
+        # Canonical code state preserved.
+        assert block._code_lines == ["import yaml", "print('hi')"]
