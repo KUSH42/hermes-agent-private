@@ -386,6 +386,9 @@ class MessagePanel(Widget):
             ResponseFlowEngine(panel=self) if MARKDOWN_ENABLED else None
         )
         if self._response_engine is not None:
+            mount_media = getattr(self.app, "_mount_inline_media_widget", None)
+            if mount_media is not None:
+                self._response_engine._mount_media_callback = mount_media
             if self._carry_pending is not None:
                 _log.debug(
                     "MessagePanel.on_mount: replaying carry_pending=%r", self._carry_pending

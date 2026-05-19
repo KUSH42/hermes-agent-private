@@ -2198,6 +2198,23 @@ class ResponseFlowEngine:
         from hermes_cli.tui.media_player import (
             _YOUTUBE_RE, _VIDEO_EXT_RE, _AUDIO_EXT_RE, _inline_media_config,
         )
+        # MEDIA: <image-path> emitted in assistant prose (model fallback when the
+        # python tool's auto-capture didn't produce one). Strict prefix only —
+        # bare paths in prose are too noisy ("see foo.png" would match).
+        from hermes_cli.tui.tool_blocks._shared import (
+            _MEDIA_EXTRACT_RE, _IMAGE_EXTS,
+        )
+        from pathlib import Path as _Path
+        m = _MEDIA_EXTRACT_RE.match(line.strip())
+        if m:
+            image_path = m.group(1).strip()
+            if (
+                _Path(image_path).suffix.lower() in _IMAGE_EXTS
+                and image_path not in self._emitted_media_urls
+            ):
+                self._emitted_media_urls.add(image_path)
+                if self._mount_media_callback:
+                    self._mount_media_callback("image", image_path)
         cfg = _inline_media_config()
         if not cfg.enabled:
             return

@@ -1552,16 +1552,26 @@ class HermesApp(App):
                 break
 
     def _mount_inline_media_widget(self, kind: str, url: str) -> None:
-        """Mount InlineMediaWidget in output panel. Event-loop only."""
-        from hermes_cli.tui.media_player import _inline_media_config
-        from hermes_cli.tui.widgets import InlineMediaWidget
-        cfg = _inline_media_config()
-        if not cfg.enabled:
-            return
+        """Mount inline media (image / youtube / video / audio) in output panel.
+
+        Event-loop only. Image kind bypasses the media_player enabled-config gate
+        (images are governed by display.inline_images / kitty_graphics caps).
+        """
+        from hermes_cli.tui.widgets import InlineImage, InlineMediaWidget
         output = self.query_one(OutputPanel)
         anchor = output._live_anchor()
         if anchor is None:
             _log.debug("inline media mount: no live anchor available; skipping")
+            return
+        if kind == "image":
+            try:
+                output.mount(InlineImage(image=url, max_rows=24), before=anchor)
+            except Exception:
+                _log.warning("inline image mount failed: path=%s", url, exc_info=True)
+            return
+        from hermes_cli.tui.media_player import _inline_media_config
+        cfg = _inline_media_config()
+        if not cfg.enabled:
             return
         output.mount(InlineMediaWidget(url=url, kind=kind), before=anchor)
 
