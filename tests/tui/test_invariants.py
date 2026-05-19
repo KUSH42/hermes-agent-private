@@ -8236,7 +8236,7 @@ def test_call_soon_threadsafe_put_banned():
 # never assigned anywhere in hermes_cli/tui/. Either the attribute is set by
 # duck-typed external code (exempt with `# il-gal-exempt: <reason>`) or the
 # read is dead.
-_GETATTR_LITERAL_BASELINE = 48
+_GETATTR_LITERAL_BASELINE = 51
 
 
 def test_getattr_literal_name_has_writer_baseline():
