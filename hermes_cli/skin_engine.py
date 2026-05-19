@@ -584,6 +584,7 @@ class SkinConfig:
     ui_ext: Dict[str, Any] = field(default_factory=dict)       # Any: lists + strings
     component_vars: Dict[str, str] = field(default_factory=dict)  # TUI CSS variable overrides
     startup_tte: Dict[str, Any] = field(default_factory=dict)
+    logo_startup_tte: Dict[str, Any] = field(default_factory=dict)
 
     def get_color(self, key: str, fallback: str = "") -> str:
         """Get a color value with fallback."""
@@ -635,7 +636,7 @@ class SkinConfig:
 
     def get_logo_startup_tte(self) -> Mapping[str, Any]:
         """Return the per-skin logo startup TTE override block (may be empty)."""
-        return {}
+        return self.logo_startup_tte
 
     def get_ui_ext(self, key: str, fallback: Any = None) -> Any:
         """Return an extended UI style/value, falling back to _UI_EXT_DEFAULTS."""
@@ -1679,4 +1680,5 @@ def skin_config_from_payload(payload: SkinPayload) -> SkinConfig:
         ui_ext={},
         component_vars=dict(payload.component_vars),
         startup_tte=dict(payload.startup_tte),
+        logo_startup_tte=dict(payload.logo_startup_tte),
     )
