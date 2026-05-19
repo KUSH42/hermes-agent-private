@@ -158,25 +158,49 @@ class TestApvC2StallSuppression:
 # ---------------------------------------------------------------------------
 
 class TestApvC3BodyRenderer:
-    @pytest.mark.skip(reason="APV-C-3: FileRenderer needs record access refactor touching >3 files")
+    """APV-E-4: un-skipped after APV-E wired view_state into BodyRenderer."""
+
+    def _make_renderer(self, *, awaiting: bool):
+        from types import SimpleNamespace
+        from hermes_cli.tui.body_renderers.streaming import FileRenderer
+        from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult, ResultKind
+        from hermes_cli.tui.tool_category import ToolCategory
+        payload = ToolPayload(
+            tool_name="write_file",
+            category=ToolCategory.FILE,
+            args={},
+            input_display=None,
+            output_raw="proposed file content body",
+            line_count=1,
+        )
+        cls_result = ClassificationResult(kind=ResultKind.DIFF, confidence=1.0)
+        view = SimpleNamespace(awaiting_user_input=awaiting)
+        return FileRenderer(payload, cls_result, view_state=view), payload
+
     def test_placeholder_renders_when_awaiting(self):
-        pass
+        renderer, _ = self._make_renderer(awaiting=True)
+        result = renderer.build()
+        assert "Awaiting approval" in str(result)
 
-    @pytest.mark.skip(reason="APV-C-3: FileRenderer needs record access refactor touching >3 files")
     def test_normal_render_when_not_awaiting(self):
-        pass
+        renderer, payload = self._make_renderer(awaiting=False)
+        result = renderer.build()
+        assert payload.output_raw in str(result)
 
-    @pytest.mark.skip(reason="APV-C-3: FileRenderer needs record access refactor touching >3 files")
     def test_placeholder_text_content(self):
-        pass
+        renderer, _ = self._make_renderer(awaiting=True)
+        result = renderer.build()
+        assert str(result) == "⏸ Awaiting approval — respond in the overlay above"
 
-    @pytest.mark.skip(reason="APV-C-3: FileRenderer needs record access refactor touching >3 files")
     def test_placeholder_is_text_type(self):
-        pass
+        from rich.text import Text
+        renderer, _ = self._make_renderer(awaiting=True)
+        assert isinstance(renderer.build(), Text)
 
-    @pytest.mark.skip(reason="APV-C-3: FileRenderer needs record access refactor touching >3 files")
     def test_placeholder_style_is_dim(self):
-        pass
+        renderer, _ = self._make_renderer(awaiting=True)
+        result = renderer.build()
+        assert result.style == "dim"
 
 
 # ---------------------------------------------------------------------------

@@ -1013,6 +1013,13 @@ class ToolRenderingService(AppService):
         except Exception:  # il-ex-1-exempt: best-effort cache; classifier falls back to _all_plain; safe to skip
             logger.debug("close_streaming_tool_block: _renderer_output_raw cache failed", exc_info=True)
         block.complete(duration, is_error=is_error)
+        # APV-F-2: close any open thinking block so reasoning content after
+        # this tool boundary opens a fresh ReasoningPanel instead of
+        # appending to the prior one via MessagePanel.append_thinking's
+        # auto-attach branch (widgets/message_panel.py:596).
+        msg = self.current_message_panel()
+        if msg is not None and msg.has_open_thinking_block():
+            msg.close_thinking_block()
         if summary is not None:
             panel = getattr(block, "_tool_panel", None)
             if panel is not None:

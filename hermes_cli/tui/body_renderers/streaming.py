@@ -296,6 +296,11 @@ class FileRenderer(BodyRenderer):
         return getattr(payload, "category", None) == ToolCategory.FILE
 
     def build(self) -> "ConsoleRenderable":
+        # APV-E-3: when Write tool approval is pending, render a placeholder
+        # so proposed file content is not displayed as if it had been written.
+        view = getattr(self, "_view_state", None)
+        if view is not None and getattr(view, "awaiting_user_input", False):
+            return Text("⏸ Awaiting approval — respond in the overlay above", style="dim")
         text = (self.payload.output_raw or "").strip() if self.payload else ""
         return Text(text, style="dim")
 

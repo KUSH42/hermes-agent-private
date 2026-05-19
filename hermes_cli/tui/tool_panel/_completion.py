@@ -295,7 +295,11 @@ class _ToolPanelCompletionMixin:
             self._pending_renderer_swap = (new_renderer_cls, payload, cls_result)  # type: ignore[attr-defined]
             _log.debug("_swap_renderer deferred (body_pane not yet mounted)")
             return
-        renderer = new_renderer_cls(payload, cls_result, app=self.app)  # type: ignore[attr-defined]
+        # APV-E-2: thread view_state into renderer so FileRenderer can show
+        # the awaiting-approval placeholder instead of proposed file content.
+        _lookup = getattr(self, "_lookup_view_state", lambda: None)
+        view_state = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
+        renderer = new_renderer_cls(payload, cls_result, app=self.app, view_state=view_state)  # type: ignore[attr-defined]
         # AUD7-JSON: clear streaming-tier raw content before building the Phase-C widget
         # when the incoming renderer cannot meaningfully stream (supports_streaming=False).
         # This prevents raw result JSON from persisting alongside or above the clean render.
@@ -330,7 +334,7 @@ class _ToolPanelCompletionMixin:
                 view_state.failed_renderer_classes.add(type(renderer))
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             fallback_cls = dataclasses.replace(cls_result, confidence=0.0)
-            fallback = FallbackRenderer(payload, fallback_cls, app=self.app)  # type: ignore[attr-defined]
+            fallback = FallbackRenderer(payload, fallback_cls, app=self.app, view_state=view_state)  # type: ignore[attr-defined]
             fell_back = False
             try:
                 new_widget = fallback.build_widget()

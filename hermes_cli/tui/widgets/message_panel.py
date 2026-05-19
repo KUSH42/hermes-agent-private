@@ -588,6 +588,11 @@ class MessagePanel(Widget):
             self._mount_nonprose_block(block)
         self._active_thinking_block = block
         block.open_box(title)
+        if _log.isEnabledFor(logging.DEBUG):
+            _log.debug(
+                "MessagePanel.open_thinking_block: msg_id=%s block_id=%s",
+                self._msg_id, getattr(block, "id", None),
+            )
         return block
 
     def append_thinking(self, delta: str) -> None:
@@ -602,6 +607,12 @@ class MessagePanel(Widget):
             return
         block.close_box()
         self._active_thinking_block = None
+        if _log.isEnabledFor(logging.DEBUG):
+            _log.debug("MessagePanel.close_thinking_block: msg_id=%s", self._msg_id)
+
+    def has_open_thinking_block(self) -> bool:
+        """APV-F-1: True iff a ReasoningPanel is currently the active thinking block."""
+        return self._active_thinking_block is not None
 
     def mount_tool_block(
         self,

@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
     from textual.widget import Widget
     from hermes_cli.tui.body_renderers._grammar import SkinColors
-    from hermes_cli.tui.services.tools import ToolCallState
+    from hermes_cli.tui.services.tools import ToolCallState, ToolCallViewState
     from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
     from rich.console import ConsoleRenderable
     from rich.text import Text
@@ -49,11 +49,13 @@ class BodyRenderer(ABC):
         *,
         app=None,
         decision: "LayoutDecision | None" = None,
+        view_state: "ToolCallViewState | None" = None,
     ) -> None:
         self.payload = payload  # type: ignore[assignment]
         self.cls_result = cls_result  # type: ignore[assignment]
         self._app = app
         self._decision = decision
+        self._view_state = view_state
         self._colors: "SkinColors | None" = None
 
     @property
