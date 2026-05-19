@@ -206,6 +206,26 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
     InterruptOverlay #ns-base-row, InterruptOverlay #ns-buttons,
     InterruptOverlay #merge-strategy-row, InterruptOverlay #merge-buttons { height: 3; }
     InterruptOverlay #merge-body { height: auto; max-height: 12; overflow-y: auto; }
+
+    InterruptOverlay.--approval-active {
+        width: 100%;
+        height: 100%;
+        dock: left;
+        background: $background 50%;
+        align: center middle;
+        padding: 0;
+        margin: 0;
+        max-width: 10000;
+    }
+
+    InterruptOverlay.--approval-active #interrupt-body {
+        width: 70;
+        background: $surface;
+        border: tall $accent;
+        padding: 1 2;
+        height: auto;
+        max-height: 30;
+    }
     """
 
     BINDINGS = [
@@ -493,6 +513,10 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             self.remove_class(urg_cls)
         self.add_class(_URGENCY_CLASSES.get(payload.urgency, "--urgency-info"))
 
+        # H-APV-1: full-screen scrim for approval prompts so content to the right is masked.
+        if payload.kind == InterruptKind.APPROVAL:
+            self.add_class("--approval-active")
+
         # CMO4-11 / MOD-R3: push onto the modal stack AFTER rendering and display flip.
         # H-OV-1B: skip push if pre-push (replace/preempt path) already registered the slot.
         if not self._modal_registered:
@@ -584,7 +608,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         self.current_kind = None
         self.border_title = ""
         self.border_subtitle = ""
-        self.remove_class("--visible", "--diff-hint-visible")
+        self.remove_class("--visible", "--diff-hint-visible", "--approval-active")
         for urg_cls in _URGENCY_CLASSES.values():
             self.remove_class(urg_cls)
 
@@ -749,9 +773,9 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         for i, c in enumerate(payload.choices):
             label = c.label or c.id
             if i == payload.selected:
-                parts.append(f"[bold #FFD700]\\[ {label} ←\\][/bold #FFD700]")  # il-tok-1-exempt: Rich markup literal; not a skin token bypass
+                parts.append(f"[bold #FFD700]\\[ {label} ←][/bold #FFD700]")  # il-tok-1-exempt: Rich markup literal; not a skin token bypass
             else:
-                parts.append(f"[dim]\\[ {label} \\][/dim]")
+                parts.append(f"[dim]\\[ {label} ][/dim]")
         return "     " + "  ".join(parts)
 
     def _refresh_choice_static(self, sel_id: str) -> None:
