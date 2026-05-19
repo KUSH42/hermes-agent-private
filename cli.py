@@ -5698,6 +5698,17 @@ class HermesCLI:
                                     else self._logo_ansi_settle("")
                                 )
                             _logo_frame_for_splice = _logo_cell[0]
+                        else:
+                            # Logo producer still running but no frames yet — show static
+                            # settled logo so placeholder PUA chars don't bleed through.
+                            # Use _logo_early_settle (not _logo_cell[0]) so the post-TTE
+                            # settle can still use the last TTE frame.
+                            if _logo_early_settle[0] is None:
+                                try:
+                                    _logo_early_settle[0] = self._logo_ansi_settle("") or ""
+                                except Exception:
+                                    _logo_early_settle[0] = ""
+                            _logo_frame_for_splice = _logo_early_settle[0] or None
                     rich_frame = (
                         self._splice_startup_banner_frame(
                             template_cell[0], raw_frame,
@@ -5846,16 +5857,25 @@ class HermesCLI:
                 return None
             if idx < len(_logo_raw_frames):
                 return _logo_raw_frames[idx]
-            # Fallback whenever no raw frame is available — logo producer not yet
-            # started, slow start, or missed _logo_done.set.  Prefer last TTE frame
-            # over re-rendering so gradient stays identical to animation final frame.
-            if _logo_cell[0] is None:
-                _logo_cell[0] = (
-                    _logo_raw_frames[-1]
-                    if _logo_raw_frames
-                    else self._logo_ansi_settle("")
-                )
-            return _logo_cell[0]
+            # Fallback: no raw frame available at idx.
+            # If logo producer finished, freeze its last TTE frame in _logo_cell[0]
+            # so the post-TTE settle gradient matches the animation end frame.
+            # If producer still running, use _logo_early_settle (static) to avoid
+            # placeholder PUA chars — _logo_cell[0] stays None for the final settle.
+            if _logo_done.is_set():
+                if _logo_cell[0] is None:
+                    _logo_cell[0] = (
+                        _logo_raw_frames[-1]
+                        if _logo_raw_frames
+                        else self._logo_ansi_settle("")
+                    )
+                return _logo_cell[0]
+            if _logo_early_settle[0] is None:
+                try:
+                    _logo_early_settle[0] = self._logo_ansi_settle("") or ""
+                except Exception:
+                    _logo_early_settle[0] = ""
+            return _logo_early_settle[0] or None
 
         if _cache_hit:
             _cache_t0 = time.monotonic()
