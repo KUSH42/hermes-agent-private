@@ -240,9 +240,11 @@ class InlineProseLog(CopyableRichLog):
         console = self.app.console if self.app is not None else Console()
         options = console.options.update_width(width)
         segments_per_line = console.render_lines(text, options, new_lines=False, pad=False)
-        # Do not pass cell_length=width — cell_length is the sum of segment
-        # widths (a property of the content), not the canvas render width.
-        return [Strip(segs) for segs in segments_per_line]
+        # adjust_cell_length(width) pads each strip to the canvas width so spliced
+        # rows match RichLog's append-path output (which pads via _render_line).
+        # Without this, wrap-to-shorter rewrites leave a narrower strip at the
+        # spliced index, producing visual fragments at the right margin.
+        return [Strip(segs).adjust_cell_length(width) for segs in segments_per_line]
 
     def _rewrite_text_at(self, logical_index: int, new_text: "Any", new_plain: str) -> None:
         """In-place prose rewrite — patches widget state without appending a new row.
@@ -273,7 +275,7 @@ class InlineProseLog(CopyableRichLog):
             return
 
         # Patch the matching "wws" source op so a future _do_reflow replays the new content.
-        # Note: _source_ops is a capped FIFO (_SOURCE_OPS_CAP ≈ 2000). For very long
+        # Note: _source_ops is a capped FIFO (_SOURCE_OPS_CAP = 2000). For very long
         # responses where logical_index > cap, the loop exits silently without patching.
         # This is acceptable — display and copy_content() are corrected by the parallel-array
         # patches below; _do_reflow replays from the capped buffer anyway.
