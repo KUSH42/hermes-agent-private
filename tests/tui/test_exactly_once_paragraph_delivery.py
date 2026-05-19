@@ -414,16 +414,18 @@ class TestEOPD4InvariantGate:
             inv_mod._EOPD_FILES = original_files
 
     def test_eopd_allowlist_exact(self):
-        """_EOPD_CHOKEPOINT_ALLOWLIST has exactly 7 entries."""
+        """_EOPD_CHOKEPOINT_ALLOWLIST has exactly 9 entries."""
         import tests.tui.test_invariants as inv_mod
         expected = {
             ("hermes_cli/tui/response_flow.py", "write_inline"),
             ("hermes_cli/tui/response_flow.py", "_commit_to_log_inline"),
             ("hermes_cli/tui/response_flow.py", "_apply_write_to_log"),
+            ("hermes_cli/tui/response_flow.py", "_replay_log_no_inline"),
             ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),
             ("hermes_cli/tui/widgets/prose.py", "write_inline"),
             ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),
             ("hermes_cli/tui/widgets/prose.py", "_replay_inline_op"),
+            ("hermes_cli/tui/widgets/prose.py", "_rewrite_text_at"),
         }
         assert inv_mod._EOPD_CHOKEPOINT_ALLOWLIST == expected
 
