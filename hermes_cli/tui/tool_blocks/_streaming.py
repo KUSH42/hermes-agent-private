@@ -160,6 +160,7 @@ class ToolTail(Static):
 # StreamingToolBlock — live output during tool execution
 # ---------------------------------------------------------------------------
 
+
 class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
     """ToolBlock with IDLE → STREAMING → COMPLETED lifecycle.  # il-glyph-exempt: pre-DSR literal
 
@@ -270,6 +271,8 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._renderer_swapped: bool = False
         # M-TB-12: True only when this block set _pulse_paused for stall purposes.
         self._block_owns_stall_pause: bool = False
+        # H-TB-1: tracks last state seen by set_block_state for terminal-transition detection.
+        self._last_set_state: "Any | None" = None
         self._body._omission_parent_block = self
 
     def compose(self) -> ComposeResult:
@@ -1052,6 +1055,25 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         """APV-DM-1: Clear approval-pending flag on denial (denied state handled by renderer)."""
         self._awaiting_approval = False
 
+    def _clear_stall_chrome(self) -> None:
+        """H-TB-1: Clear stall indicator and body microcopy on first terminal transition."""
+        self._stall_level = StallLevel.NONE
+        try:
+            self._header.set_stall_level(StallLevel.NONE)
+        except Exception:
+            logger.debug("_clear_stall_chrome: header.set_stall_level failed", exc_info=True)
+        try:
+            if self._body is not None:
+                self._body.clear_microcopy()
+        except Exception:
+            logger.debug("_clear_stall_chrome: clear_microcopy failed", exc_info=True)
+        renderer = getattr(self._body, "_renderer", None)
+        if renderer is not None and hasattr(renderer, "clear_streaming_caption"):
+            try:
+                renderer.clear_streaming_caption()
+            except Exception:
+                logger.debug("_clear_stall_chrome: clear_streaming_caption failed", exc_info=True)
+
     def set_block_state(self, new_state: "Any") -> None:
         """Notify the block of a state transition for lifecycle legibility.
 
@@ -1059,6 +1081,17 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         Handles LL-5 adoption flash and _was_generated tracking.
         """
         from hermes_cli.tui.services.tools import ToolCallState
+
+        # H-TB-1: clear stall chrome on first non-terminal → terminal transition.
+        _terminal = frozenset({
+            ToolCallState.DONE, ToolCallState.ERROR,
+            ToolCallState.CANCELLED, ToolCallState.REMOVED,
+        })
+        if new_state in _terminal and (
+            self._last_set_state is None or self._last_set_state not in _terminal
+        ):
+            self._clear_stall_chrome()
+        self._last_set_state = new_state
 
         if new_state == ToolCallState.GENERATED:
             self._was_generated = True

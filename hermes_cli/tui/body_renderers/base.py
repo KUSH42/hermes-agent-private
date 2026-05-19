@@ -262,3 +262,7 @@ class BodyRenderer(ABC):
         """Optional post-finalize hook to mutate ToolCall fields."""
         return None
 
+    def clear_streaming_caption(self) -> None:
+        """Terminal-transition hook. Override in renderers that own a streaming caption widget."""
+        return
+
