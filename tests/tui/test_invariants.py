@@ -7672,7 +7672,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/tools_overlay.py": 15,
     "hermes_cli/tui/tte_runner.py": 3,
     "hermes_cli/tui/types/__init__.py": 4,
-    "hermes_cli/tui/widgets/_stream_effect.py": 3,
+    "hermes_cli/tui/widgets/_stream_effect.py": 2,
     "hermes_cli/tui/widgets/image_bar.py": 1,
     "hermes_cli/tui/widgets/inline_media.py": 4,
     "hermes_cli/tui/widgets/media.py": 1,
@@ -7932,6 +7932,7 @@ _EOPD_CHOKEPOINT_ALLOWLIST: frozenset[tuple[str, str]] = frozenset({
     ("hermes_cli/tui/response_flow.py", "_commit_to_log_inline"), # lambda callback
     ("hermes_cli/tui/response_flow.py", "_apply_write_to_log"),   # rewrite helper
     ("hermes_cli/tui/response_flow.py", "_replay_log_no_inline"), # CHR-1 factored helper
+    ("hermes_cli/tui/response_flow.py", "reflow"),               # _FrozenReflowState post-teardown replay
     ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),        # renderers reflow
     ("hermes_cli/tui/widgets/prose.py", "write_inline"),          # InlineProseLog's own write
     ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),            # prose reflow

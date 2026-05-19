@@ -276,3 +276,87 @@ def test_reset_log_state_clears_hr_indices() -> None:
     assert eng._hr_logical_indices == {0}
     eng._reset_log_state()
     assert eng._hr_logical_indices == set()
+
+
+# ---------------------------------------------------------------------------
+# _FrozenReflowState — post-section-switch HR reflow (bug fix)
+# ---------------------------------------------------------------------------
+
+
+from hermes_cli.tui.response_flow import _FrozenReflowState
+from types import SimpleNamespace
+
+
+class TestFrozenReflowState:
+    """_FrozenReflowState.reflow() must re-derive HRs and footnote dividers
+    on an InlineProseLog after the engine has moved to a new prose section."""
+
+    def test_reflow_updates_hr_and_replays(self) -> None:
+        log = _FakeProseLog(width=120)
+        texts = [Text("intro"), Text("─" * 120, style="dim"), Text("tail")]
+        plains = ["intro", "---", "tail"]
+        state = _FrozenReflowState(texts, plains, {1}, set())
+        log.scrollable_content_region = SimpleNamespace(width=80)
+        log.app = SimpleNamespace(size=SimpleNamespace(width=86))
+        state.reflow(log, 80)
+        assert log.clear_count == 1
+        hr_text = log.writes[1][0]
+        assert len(hr_text.plain) == 80
+
+    def test_reflow_no_op_when_width_unchanged(self) -> None:
+        log = _FakeProseLog(width=80)
+        texts = [Text("─" * 80, style="dim")]
+        plains = ["---"]
+        state = _FrozenReflowState(texts, plains, {0}, set())
+        log.scrollable_content_region = SimpleNamespace(width=80)
+        log.app = SimpleNamespace(size=SimpleNamespace(width=86))
+        state.reflow(log, 80)
+        assert log.clear_count == 0
+
+    def test_reflow_skipped_with_inline_lines(self) -> None:
+        log = _FakeProseLog(width=120)
+        log._inline_lines = {0: []}
+        texts = [Text("─" * 120, style="dim")]
+        plains = ["---"]
+        state = _FrozenReflowState(texts, plains, {0}, set())
+        log.scrollable_content_region = SimpleNamespace(width=80)
+        log.app = SimpleNamespace(size=SimpleNamespace(width=86))
+        state.reflow(log, 80)
+        assert log.clear_count == 0
+
+    def test_sync_prose_log_snapshots_to_old_log(self) -> None:
+        """_sync_prose_log must set _frozen_reflow on old log when switching sections."""
+        eng, log1, panel = _make_engine(width=120)
+        eng._emit_rule()
+        assert eng._hr_logical_indices == {0}
+
+        log2 = _FakeProseLog(width=120)
+        panel._next_log = log2
+        eng._sync_prose_log()
+
+        assert hasattr(log1, "_frozen_reflow")
+        frozen = log1._frozen_reflow
+        assert isinstance(frozen, _FrozenReflowState)
+        assert 0 in frozen._hr_indices
+        assert eng._hr_logical_indices == set()
+        assert eng._log_texts == []
+
+    def test_frozen_reflow_after_section_switch(self) -> None:
+        """Full path: emit HR, switch section, resize old log → HR re-derived."""
+        eng, log1, panel = _make_engine(width=120)
+        eng.process_line("some intro")
+        eng._emit_rule()
+        log2 = _FakeProseLog(width=120)
+        panel._next_log = log2
+        eng._sync_prose_log()
+
+        frozen = getattr(log1, "_frozen_reflow", None)
+        assert frozen is not None
+
+        log1.scrollable_content_region = SimpleNamespace(width=80)
+        log1.app = SimpleNamespace(size=SimpleNamespace(width=86))
+        frozen.reflow(log1, 80)
+
+        assert log1.clear_count == 1
+        hr_texts = [t for t, p in log1.writes if p == "---"]
+        assert hr_texts and len(hr_texts[0].plain) == 80

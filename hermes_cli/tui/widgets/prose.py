@@ -400,6 +400,10 @@ class InlineProseLog(CopyableRichLog):
                 engine = getattr(self, "_response_engine", None)
                 if engine is not None:
                     engine.reflow_hrs_for_width(new_width)
+                else:
+                    frozen = getattr(self, "_frozen_reflow", None)
+                    if frozen is not None:
+                        frozen.reflow(self, new_width)
         self.refresh()
 
     def on_unmount(self) -> None:

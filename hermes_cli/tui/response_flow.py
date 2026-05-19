@@ -412,6 +412,76 @@ def _make_rule(log_widget: "Any") -> "Text":
     return _make_rule_cached(w)
 
 
+class _FrozenReflowState:
+    """Frozen HR/footnote-divider reflow state for a detached InlineProseLog.
+
+    CHR-1/FDR-3: when ResponseFlowEngine moves to a new prose section,
+    _sync_prose_log snapshots the old section's log arrays here so the old
+    InlineProseLog can self-reflow on future resize events even after
+    _response_engine has been cleared.
+    """
+
+    __slots__ = ("_log_texts", "_log_plains", "_hr_indices", "_fd_indices")
+
+    def __init__(
+        self,
+        log_texts: "list",
+        log_plains: "list",
+        hr_indices: "set",
+        fd_indices: "set",
+    ) -> None:
+        self._log_texts: list = list(log_texts)
+        self._log_plains: list = list(log_plains)
+        self._hr_indices: set = set(hr_indices)
+        self._fd_indices: set = set(fd_indices)
+
+    def reflow(self, log_widget: "Any", new_width: int) -> None:
+        """Re-derive HRs and footnote dividers at *new_width* and replay log_widget."""
+        if new_width <= 0:
+            return
+        if getattr(log_widget, "_inline_lines", None):
+            return
+
+        changed = False
+
+        # HR pass (CHR-1): apply app-cap via _make_rule
+        if self._hr_indices:
+            live = {
+                i for i in self._hr_indices
+                if i < len(self._log_plains) and self._log_plains[i] == "---"
+            }
+            self._hr_indices = live
+            if live:
+                rule = _make_rule(log_widget)
+                target_w = len(getattr(rule, "plain", str(rule)))
+                sample = self._log_texts[next(iter(live))]
+                current_w = len(getattr(sample, "plain", str(sample)))
+                if current_w != target_w:
+                    for idx in live:
+                        # il-stream-2-exempt: _FrozenReflowState owns its own arrays (not engine's)
+                        self._log_texts[idx] = rule
+                    changed = True
+
+        # Footnote-divider pass (FDR-3): full new_width, no app cap
+        if self._fd_indices:
+            from rich.text import Text as _RichText
+            live = {i for i in self._fd_indices if i < len(self._log_plains)}
+            self._fd_indices = live
+            if live:
+                new_sep = _RichText("─" * new_width, style="dim")
+                for idx in live:
+                    # il-stream-2-exempt: _FrozenReflowState owns its own arrays (not engine's)
+                    self._log_texts[idx] = new_sep
+                    # il-stream-2-exempt: _FrozenReflowState owns its own arrays (not engine's)
+                    self._log_plains[idx] = "─" * new_width
+                changed = True
+
+        if changed:
+            log_widget.clear()
+            for t, p in zip(self._log_texts, self._log_plains):
+                log_widget.write_with_source(t, p)
+
+
 def _detect_lang(code: str) -> str:
     """Best-effort language detection for fences with no language specifier."""
     stripped = code.strip()
@@ -1577,6 +1647,17 @@ class ResponseFlowEngine:
             else self._panel.response_log
         )
         if self._tracked_prose_log is not None and new_log is not self._tracked_prose_log:
+            # CHR-1/FDR-3: snapshot reflow data to old log before clearing engine
+            # state, so the old prose section can self-reflow on future resizes even
+            # after _response_engine is cleared (section switch, not widget unmount).
+            _prev = self._tracked_prose_log
+            if (self._hr_logical_indices or self._footnote_divider_indices) and not getattr(_prev, "_inline_lines", None):
+                _prev._frozen_reflow = _FrozenReflowState(  # type: ignore[attr-defined]
+                    self._log_texts,
+                    self._log_plains,
+                    self._hr_logical_indices,
+                    self._footnote_divider_indices,
+                )
             self._reset_log_state()
         # H-SR-4: arm the streaming guard on first assignment so mid-turn resize does
         # not race the chokepoint (FM-5). set_streaming(True) defers _do_reflow while
