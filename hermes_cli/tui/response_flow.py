@@ -2358,6 +2358,14 @@ class ResponseFlowEngine:
         else:
             self._commit_to_log_inline(spans, rich_text, plain)
 
+        # SCP-2 guard sync: _guard_cumulative_prefix is not called on the emoji path,
+        # so _guard_last_plain can be left stale at the partial streaming text that
+        # preceded the emoji extension. When the duplicate (spaces-for-shortcode) arrives,
+        # _guard_cumulative_prefix sees it as a forward extension of that stale partial
+        # and bypasses the CSDP-2 ring check. Updating here ensures the non-prefix branch
+        # fires and CSDP-2 catches the duplicate.
+        self._guard_last_plain = plain
+
         # SECT-2: arm flag when an emoji-bearing section rule (e.g. `── 🔥 X 🔥 ──`) commits here.
         if _SECTION_RULE_RE.match(plain.rstrip()):
             self._section_rule_pending_blank = True
