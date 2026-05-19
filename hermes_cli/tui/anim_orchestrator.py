@@ -7,7 +7,6 @@ Never calls overlay.update() or any Textual widget method.
 from __future__ import annotations
 
 import logging
-import random
 import time
 from typing import TYPE_CHECKING
 
@@ -15,6 +14,7 @@ from hermes_cli.tui.anim_engines import (
     AnimEngine,
     AnimParams,
     TrailCanvas,
+    CompositeEngine,
     CrossfadeEngine,
     ENGINES as _ENGINES,
     ENGINE_META as _ENGINE_META,
@@ -83,6 +83,10 @@ class AnimOrchestrator:
         # External trail for stateless engines
         self._external_trail: "TrailCanvas | None" = None
 
+        # LAY-1: Layer B compositing state
+        self._layer_b_instance: object | None = None
+        self._layer_b_key: str = ""
+
     # ── Engine factory ─────────────────────────────────────────────────────
 
     def _make_engine(self, key: str) -> object:
@@ -113,12 +117,23 @@ class AnimOrchestrator:
 
         resolved_color / resolved_color_b are passed here so get_sdf_engine
         can forward them to SDFMorphEngine at construction time.
+
+        LAY-1: wraps the resolved engine in CompositeEngine when cfg.layer_b
+        is a valid non-self, non-sdf_morph key.
         """
-
-        # Carousel path: delegate to get_carousel_engine when carousel active
         if cfg and cfg.carousel and len(self._carousel_engines) >= 2:
-            return self.get_carousel_engine(cfg)
+            base = self.get_carousel_engine(cfg)
+            return self._maybe_layer(base, cfg)
+        base = self._get_engine_base(params, cfg, resolved_color, resolved_color_b)
+        return self._maybe_layer(base, cfg)
 
+    def _get_engine_base(
+        self,
+        params: AnimParams,
+        cfg: "DrawbrailleOverlayCfg | None",
+        resolved_color: str,
+        resolved_color_b: str | None,
+    ) -> AnimEngine:
         key = cfg.animation if cfg else self._overlay.animation
 
         # Switching away from sdf_morph — clear SDF state
@@ -236,28 +251,57 @@ class AnimOrchestrator:
         self._sdf_permanently_failed = False
         self._sdf_failure_reason = None
 
+    # ── LAY-1: Layer B compositing ────────────────────────────────────────
+
+    def _maybe_layer(self, base: AnimEngine, cfg: "DrawbrailleOverlayCfg | None") -> AnimEngine:
+        if cfg is None:
+            return base
+        layer_b = cfg.layer_b
+        if not layer_b or layer_b not in _ENGINES or layer_b == "sdf_morph":
+            return base
+        active_key = (self._carousel_key
+                      if (cfg.carousel and self._carousel_engines)
+                      else cfg.animation)
+        if layer_b == active_key:
+            return base
+        if self._layer_b_key != layer_b or self._layer_b_instance is None:
+            self._layer_b_instance = self._make_engine(layer_b)
+            self._layer_b_key = layer_b
+        return CompositeEngine(
+            [base, self._layer_b_instance],
+            blend_mode=cfg.blend_mode,
+        )
+
     # ── Carousel ───────────────────────────────────────────────────────────
 
+    def _next_cyclic_key(self, allowed: set[str] | None) -> str | None:
+        """Walk _carousel_engines forward from _carousel_idx; return first key in
+        `allowed` (or any if None) that is not _carousel_key. None on no match."""
+        if not self._carousel_engines:
+            return None
+        n = len(self._carousel_engines)
+        start = self._carousel_idx
+        for offset in range(1, n + 1):
+            idx = (start + offset) % n
+            key = self._carousel_engines[idx]
+            if key == self._carousel_key:
+                continue
+            if allowed is None or _ENGINE_META.get(key, {}).get("category") in allowed:
+                return key
+        return None
+
+
     def pick_carousel_candidate(self, phase: str, cfg: "DrawbrailleOverlayCfg") -> str | None:
-        """Return a random engine key filtered by phase category, excluding current."""
+        """Return next cyclic engine key filtered by phase category, excluding current."""
 
         if not self._carousel_engines:
             return None
-        if cfg.phase_aware_carousel:
-            if phase in _PHASE_CATEGORIES:
-                allowed = _PHASE_CATEGORIES[phase]
-                if not allowed:
-                    return None  # explicit empty: don't switch during complete
-                candidates = [
-                    k for k in self._carousel_engines
-                    if _ENGINE_META.get(k, {}).get("category") in allowed
-                    and k != self._carousel_key
-                ]
-            else:
-                candidates = self._carousel_engines  # unknown phase: full fallback pool
-        else:
-            candidates = [k for k in self._carousel_engines if k != self._carousel_key]
-        return random.choice(candidates) if candidates else None
+        if cfg.phase_aware_carousel and phase in _PHASE_CATEGORIES:
+            allowed = _PHASE_CATEGORIES[phase]
+            if not allowed:
+                return None
+            return self._next_cyclic_key(set(allowed))
+        return self._next_cyclic_key(None)
 
     def get_carousel_engine(self, cfg: "DrawbrailleOverlayCfg") -> AnimEngine:
         """Return current carousel engine, advancing timer first.
@@ -327,29 +371,19 @@ class AnimOrchestrator:
 
         current_phase = getattr(self._overlay, "_current_phase", "thinking")
 
-        if cfg.phase_aware_carousel:
-            if current_phase in _PHASE_CATEGORIES:
-                allowed = _PHASE_CATEGORIES[current_phase]
-                if not allowed:
-                    return False  # explicit empty: don't switch during complete
-                candidates = [
-                    k for k in self._carousel_engines
-                    if _ENGINE_META.get(k, {}).get("category") in allowed
-                ]
-            else:
-                candidates = self._carousel_engines  # unknown phase: full fallback
+        if cfg.phase_aware_carousel and current_phase in _PHASE_CATEGORIES:
+            allowed = _PHASE_CATEGORIES[current_phase]
+            if not allowed:
+                return False
+            allowed_set: set[str] | None = set(allowed)
         else:
-            candidates = self._carousel_engines
+            allowed_set = None
 
-        if len(candidates) < 1:
+        next_key = self._next_cyclic_key(allowed_set)
+        if next_key is None:
             return False
-
-        others = [k for k in candidates if k != self._carousel_key] or candidates
-        next_key = random.choice(others)
         self._carousel_key = next_key
-
-        if next_key in self._carousel_engines:
-            self._carousel_idx = self._carousel_engines.index(next_key)
+        self._carousel_idx = self._carousel_engines.index(next_key)
 
         engine_a = self._current_engine_instance
         if engine_a is None:
@@ -524,4 +558,6 @@ class AnimOrchestrator:
         self._carousel_last_switch = 0.0
         self._carousel_crossfade = None
         self._carousel_key = ""
+        self._layer_b_instance = None
+        self._layer_b_key = ""
         # NOTE: _sdf_permanently_failed intentionally NOT cleared here

@@ -927,9 +927,11 @@ class HermesApp(App):
         # Drawbraille animation overlay — before FPSCounter so FPS HUD stays above.
         from hermes_cli.tui.drawbraille_overlay import (
             DrawbrailleOverlay as _DO,
+            DrawbrailleScrim as _DS,
             AnimConfigPanel as _ACP,
             AnimGalleryOverlay as _AGA,
         )
+        yield _DS(id="drawbraille-scrim")
         yield _DO(id="drawbraille-overlay")
         yield _ACP(id="anim-config-panel")
         yield _AGA(id="anim-gallery-overlay")

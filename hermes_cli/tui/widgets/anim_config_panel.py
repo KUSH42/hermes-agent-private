@@ -347,6 +347,8 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
                 cat = _ENGINE_META.get(key, {}).get("category", "")
                 badge = f"[{cat[:3].upper()}] " if cat else ""
                 return (badge + key)[:24]
+            if f.name == "layer_b":
+                return str(f.value)[:20]
             return str(f.value)[:16]
         elif f.kind == "int":
             return str(f.value)
