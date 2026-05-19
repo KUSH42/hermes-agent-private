@@ -8778,3 +8778,16 @@ def test_swap_renderer_does_not_synthesise_decision() -> None:
         "'# DTH-1-synthesis-allowed' sentinel at lines: "
         + str(violations)
     )
+
+
+def test_scp_in_replay_default_false() -> None:
+    """H-DUP-1 gate: _scp_in_replay must initialise to False on a fresh engine."""
+    # Use the same _make_engine pattern as test_streaming_dup_shrink_resize.py
+    # to avoid re-inventing a partial stub that misses ResponseFlowEngine.__init__ deps.
+    from tests.tui.test_streaming_dup_shrink_resize import _make_engine
+
+    eng, _, _ = _make_engine()
+    assert eng._scp_in_replay is False, (
+        "H-DUP-1: _scp_in_replay must default to False; "
+        "if True on construction the replay gate would bypass all SCP-2 dedup"
+    )

@@ -868,6 +868,8 @@ class ResponseFlowEngine:
         self._guard_last_plain: Optional[str] = None  # None = not yet armed this turn
         self._scp2_passthrough_norm: Optional[str] = None  # set by SCP-2 when it pre-adds; cleared by commit_paragraph
         self._guard_tracking: bool = False               # True once a prefix extension observed
+        # H-DUP-1: replay flag — True during _replay_log_no_inline; gates _guard_cumulative_prefix
+        self._scp_in_replay: bool = False
         # CSDP-2: bounded ring for cross-section exact-match dedup (tracking-False re-emissions)
         # D-4 (I-2 FIFO): dict-ordered-set replaces deque; FIFO eviction via _ring_add/_ring_rewrite.
         self._dup_body_ring: dict[str, None] = {}
@@ -1313,7 +1315,16 @@ class ResponseFlowEngine:
                     for idx in live_indices:
                         # CHR-1 resize-time rewrite; parallel arrays stay in sync.
                         self._log_texts[idx] = rule  # il-stream-2-exempt: CHR-1 resize-time HR rewrite
-                    self._replay_log_no_inline()
+                    # H-DUP-1: reset the SCP-2 tracker before replay so stale
+                    # cumulative-prefix state doesn't cause backward-slide drops
+                    # or forward-extension re-emits during replay.
+                    self._guard_last_plain = None
+                    self._guard_tracking = False
+                    self._scp_in_replay = True
+                    try:
+                        self._replay_log_no_inline()
+                    finally:
+                        self._scp_in_replay = False
         # --- Footnote-divider pass (FDR-2/FDR-3) — always runs ---
         self._reflow_footnote_dividers_for_width(new_width)
         self._assert_log_invariant("reflow_hrs_for_width")
@@ -1449,6 +1460,12 @@ class ResponseFlowEngine:
 
         Invariant: _guard_last_plain holds the FULL cumulative string (not the emitted delta).
         """
+        # H-DUP-1: during replay the log content is already correct; pass through verbatim
+        # without updating _guard_last_plain or _guard_tracking so the live-stream baseline
+        # is not corrupted by the replay re-entries.
+        if self._scp_in_replay:
+            return plain  # verbatim replay: no extension/shrink accounting, no tracker write
+
         last = self._guard_last_plain
 
         if last is None:
