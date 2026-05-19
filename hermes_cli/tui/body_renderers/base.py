@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 class BodyRenderer(ABC):
     kind: ClassVar["ResultKind"]
-    supports_streaming: ClassVar[bool] = False  # only ShellOutputRenderer = True
+    supports_streaming: ClassVar[bool] = False  # streaming-tier subclasses override to True; see _STREAMING_TIER_RENDERERS
     truncation_bias: ClassVar[Literal["head", "tail", "priority", "hunk-aware"]] = "tail"
     kind_icon: ClassVar[str] = "⬜"
 

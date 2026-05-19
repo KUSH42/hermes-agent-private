@@ -8616,3 +8616,117 @@ def test_emit_rule_capture_in_else_arm() -> None:
 def _contains(parent: ast.AST, target: ast.AST) -> bool:
     """Return True if *target* is a descendant of *parent* (by identity)."""
     return any(node is target for node in ast.walk(parent))
+
+
+# ---------------------------------------------------------------------------
+# RCA-1 — FM-R-7 gate: every BodyRenderer subclass __init__ forwards all five
+#          base kwargs (payload, cls_result, app, decision, view_state).
+# ---------------------------------------------------------------------------
+
+_BODY_RENDERERS_DIR = pathlib.Path("hermes_cli/tui/body_renderers")
+_BASE_KWARGS = frozenset({"payload", "cls_result", "app", "decision", "view_state"})
+
+
+def _get_subclass_inits() -> list[tuple[str, ast.ClassDef, ast.FunctionDef]]:
+    """Return (filename, class_node, init_node) for every BodyRenderer subclass
+    that defines __init__ in hermes_cli/tui/body_renderers/."""
+    results = []
+    for py_file in _BODY_RENDERERS_DIR.glob("*.py"):
+        tree = ast.parse(py_file.read_text())
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            # Must subclass BodyRenderer (directly or via Name)
+            base_names = {
+                b.id if isinstance(b, ast.Name) else
+                b.attr if isinstance(b, ast.Attribute) else ""
+                for b in node.bases
+            }
+            if "BodyRenderer" not in base_names:
+                continue
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                    results.append((py_file.name, node, item))
+    return results
+
+
+def _sig_has_all_base_kwargs(init_node: ast.FunctionDef) -> tuple[bool, set[str]]:
+    """Return (passes, missing_kwargs). Passes if signature accepts all five
+    base kwargs explicitly OR has **kwargs to absorb them."""
+    args = init_node.args
+    kwarg_names = {a.arg for a in args.kwonlyargs}
+    kwarg_names.update(a.arg for a in args.args)
+    has_var_keyword = args.kwarg is not None
+    missing = _BASE_KWARGS - kwarg_names
+    return (has_var_keyword or not missing), missing
+
+
+def _super_call_forwards_all(init_node: ast.FunctionDef) -> tuple[bool, str]:
+    """Return (passes, reason). Passes if super().__init__(...) forwards all
+    five base kwargs — either explicitly or via **kwargs forwarding with no
+    filtering."""
+    for node in ast.walk(init_node):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        # Match super().__init__(...)
+        if not (
+            isinstance(func, ast.Attribute)
+            and func.attr == "__init__"
+            and isinstance(func.value, ast.Call)
+            and isinstance(func.value.func, ast.Name)
+            and func.value.func.id == "super"
+        ):
+            continue
+        # Check for **kwargs forwarding (passes the absorber directly to super)
+        double_star_forwards = [
+            kw for kw in node.keywords
+            if kw.arg is None  # **something
+            and isinstance(kw.value, ast.Name)
+            and kw.value.id == (init_node.args.kwarg.arg if init_node.args.kwarg else "")
+        ]
+        if double_star_forwards:
+            return True, "**kwargs forwarded"
+        # Check explicit keyword args passed to super
+        passed_kwarg_names = {kw.arg for kw in node.keywords if kw.arg is not None}
+        # payload and cls_result may be positional
+        pos_args = node.args
+        missing_explicit = set()
+        for kw in ("app", "decision", "view_state"):
+            if kw not in passed_kwarg_names:
+                missing_explicit.add(kw)
+        # payload/cls_result: either positional (len(pos_args) >= 1/2) or keyword
+        if len(pos_args) < 1 and "payload" not in passed_kwarg_names:
+            missing_explicit.add("payload")
+        if len(pos_args) < 2 and "cls_result" not in passed_kwarg_names:
+            missing_explicit.add("cls_result")
+        if not missing_explicit:
+            return True, "explicit forward"
+        return False, f"super().__init__ missing kwargs: {sorted(missing_explicit)}"
+    return False, "no super().__init__() call found"
+
+
+def test_body_renderer_init_forwards_base_kwargs() -> None:
+    """Gate: every BodyRenderer subclass __init__ must forward all five base
+    kwargs to super().__init__. Catches the DiffRenderer/StreamingSearchRenderer
+    class of bug (RCA-1 / FM-R-7, 2026-05-19)."""
+    failures: list[str] = []
+    for filename, cls_node, init_node in _get_subclass_inits():
+        sig_ok, missing_sig = _sig_has_all_base_kwargs(init_node)
+        if not sig_ok:
+            failures.append(
+                f"{filename}:{init_node.lineno} {cls_node.name}.__init__: "
+                f"signature missing kwargs {sorted(missing_sig)}"
+            )
+            continue
+        fwd_ok, reason = _super_call_forwards_all(init_node)
+        if not fwd_ok:
+            failures.append(
+                f"{filename}:{init_node.lineno} {cls_node.name}.__init__: {reason}. "
+                f"Add an `# il-fmr7-exempt: <reason>` comment and update FM-R-7 row "
+                f"in docs/renderers-concept.md if dropping a kwarg is intentional."
+            )
+    assert not failures, (
+        "FM-R-7 gate: BodyRenderer subclass __init__ fails to forward all base kwargs:\n"
+        + "\n".join(failures)
+    )
