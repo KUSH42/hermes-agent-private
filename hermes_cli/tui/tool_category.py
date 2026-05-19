@@ -459,16 +459,23 @@ def register_mcp_server(
 # spec_for — lookup + derivation (v4 §3.1)
 # ---------------------------------------------------------------------------
 
+# Hermes skill management tools — use SkillRenderer for envelope display.
+_HERMES_SKILL_TOOL_NAMES: frozenset[str] = frozenset({"skill_view", "skill_manage", "skills_list"})
+
+
 def is_skill_tool(name: str) -> bool:
-    """Return True if name is the built-in Skill or an MCP skill variant.
+    """Return True if name is the built-in Skill, a hermes skill tool, or an MCP skill variant.
 
     Matches:
       - exact "Skill" (Claude Code built-in, case-sensitive)
+      - hermes skill management tools: skill_view, skill_manage, skills_list
       - any mcp__<server>__<tok> where <tok> contains "skill" (case-insensitive)
     """
     if not name:
         return False
     if name == "Skill":
+        return True
+    if name in _HERMES_SKILL_TOOL_NAMES:
         return True
     tok = strip_mcp_prefix(name).lower()
     return tok != name.lower() and "skill" in tok
@@ -555,6 +562,9 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="fetch",              category=_WEB,    primary_arg="url",         primary_result="status",  streaming=False),
     ToolSpec(name="http",               category=_WEB,    primary_arg="url",         primary_result="status",  streaming=False),
     ToolSpec(name="skill",              category=_AGENT,  primary_arg="name",        primary_result="done",    streaming=False),
+    ToolSpec(name="skill_view",         category=_AGENT,  primary_arg="name",        primary_result="done",    streaming=False),
+    ToolSpec(name="skill_manage",       category=_AGENT,  primary_arg="name",        primary_result="done",    streaming=False),
+    ToolSpec(name="skills_list",        category=_AGENT,  primary_arg="category",    primary_result="results", streaming=False),
     ToolSpec(name="think",              category=_AGENT,  primary_arg="thought",     primary_result="done",    streaming=False),
     ToolSpec(name="plan",               category=_AGENT,  primary_arg="description", primary_result="done",    streaming=False),
     ToolSpec(name="delegate",           category=_AGENT,  primary_arg="task",        primary_result="done",    streaming=False),
