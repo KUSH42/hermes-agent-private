@@ -7931,6 +7931,7 @@ _EOPD_CHOKEPOINT_ALLOWLIST: frozenset[tuple[str, str]] = frozenset({
     ("hermes_cli/tui/response_flow.py", "write_inline"),          # _DimRichLogProxy
     ("hermes_cli/tui/response_flow.py", "_commit_to_log_inline"), # lambda callback
     ("hermes_cli/tui/response_flow.py", "_apply_write_to_log"),   # rewrite helper
+    ("hermes_cli/tui/response_flow.py", "_replay_log_no_inline"), # CHR-1 factored helper
     ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),        # renderers reflow
     ("hermes_cli/tui/widgets/prose.py", "write_inline"),          # InlineProseLog's own write
     ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),            # prose reflow
@@ -8523,3 +8524,95 @@ def test_shutil_get_terminal_size_banned_in_md_layer() -> None:
         f"Found at lines {[h[0] for h in v_rf.hits]} — use apply_block_line(width=self._get_prose_width()) "
         f"instead. See spec_md_block_resize.md L-MDR-3."
     )
+
+
+def test_emit_rule_capture_in_else_arm() -> None:
+    """CHR-1 step 6: HR-index capture must live in the standalone (`else`) arm
+    of `_emit_rule`'s `_pending_heading is not None` If.
+
+    The function contains two `if self._pending_heading is not None:` nodes
+    (the ring-check at the top, no orelse; and the commit-branching node with
+    a non-empty orelse). The capture site `self._hr_logical_indices.add(...)`
+    must live inside the orelse of the second node — never in the combined-
+    branch body and never outside both. A refactor that moves the capture
+    out of the orelse will fail this gate.
+    """
+    rf_path = _REPO_ROOT / "hermes_cli" / "tui" / "response_flow.py"
+    tree = ast.parse(rf_path.read_text(encoding="utf-8"))
+
+    target_fn: ast.FunctionDef | None = None
+    for cls in ast.walk(tree):
+        if isinstance(cls, ast.ClassDef) and cls.name == "ResponseFlowEngine":
+            for item in cls.body:
+                if isinstance(item, ast.FunctionDef) and item.name == "_emit_rule":
+                    target_fn = item
+                    break
+            break
+    assert target_fn is not None, "ResponseFlowEngine._emit_rule not found"
+
+    def _is_pending_heading_check(node: ast.AST) -> bool:
+        # Matches `self._pending_heading is not None`.
+        if not isinstance(node, ast.Compare):
+            return False
+        if not (isinstance(node.left, ast.Attribute)
+                and isinstance(node.left.value, ast.Name)
+                and node.left.value.id == "self"
+                and node.left.attr == "_pending_heading"):
+            return False
+        if len(node.ops) != 1 or not isinstance(node.ops[0], ast.IsNot):
+            return False
+        return (len(node.comparators) == 1
+                and isinstance(node.comparators[0], ast.Constant)
+                and node.comparators[0].value is None)
+
+    branch_ifs = [
+        n for n in ast.walk(target_fn)
+        if isinstance(n, ast.If)
+        and _is_pending_heading_check(n.test)
+        and n.orelse
+    ]
+    assert len(branch_ifs) == 1, (
+        f"_emit_rule must contain exactly 1 `if self._pending_heading is not None:` "
+        f"node with a non-empty orelse. Found {len(branch_ifs)}."
+    )
+    target_if = branch_ifs[0]
+
+    def _is_hr_add(node: ast.AST) -> bool:
+        # Matches `self._hr_logical_indices.add(...)`.
+        if not isinstance(node, ast.Call):
+            return False
+        f = node.func
+        return (isinstance(f, ast.Attribute)
+                and f.attr == "add"
+                and isinstance(f.value, ast.Attribute)
+                and f.value.attr == "_hr_logical_indices"
+                and isinstance(f.value.value, ast.Name)
+                and f.value.value.id == "self")
+
+    all_adds = [n for n in ast.walk(target_fn) if _is_hr_add(n)]
+    in_orelse = [
+        n for n in all_adds
+        if any(n is x or _contains(stmt, n) for stmt in target_if.orelse for x in [None])
+    ]
+    # Use a simpler containment check: walk each orelse statement and look for
+    # the call node by identity. ast.walk is cheap and clearer than the above.
+    in_orelse_simple: list[ast.Call] = []
+    for stmt in target_if.orelse:
+        for sub in ast.walk(stmt):
+            if _is_hr_add(sub):
+                in_orelse_simple.append(sub)
+
+    assert all_adds, (
+        "_emit_rule must call self._hr_logical_indices.add(...) — CHR-1 step 1."
+    )
+    assert len(in_orelse_simple) == len(all_adds), (
+        f"All self._hr_logical_indices.add(...) calls in _emit_rule must live "
+        f"inside the orelse of the `_pending_heading is not None` If. "
+        f"Found {len(all_adds)} total, {len(in_orelse_simple)} in orelse. "
+        f"See spec_committed_hr_resize.md step 6."
+    )
+
+
+def _contains(parent: ast.AST, target: ast.AST) -> bool:
+    """Return True if *target* is a descendant of *parent* (by identity)."""
+    return any(node is target for node in ast.walk(parent))

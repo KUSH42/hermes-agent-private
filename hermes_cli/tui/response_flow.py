@@ -850,6 +850,11 @@ class ResponseFlowEngine:
         self._logical_index: int = 0
         self._log_texts: list["Text"] = []
         self._log_plains: list[str] = []
+        # CHR-1: indices of committed standalone HR entries; re-derived to the
+        # current prose-log width on resize. Combined heading+rule entries
+        # (the `_pending_heading is not None` branch in `_emit_rule`) are
+        # excluded — the bundled Strip can't be rule-portion-only rewritten.
+        self._hr_logical_indices: set[int] = set()
         self._last_prose_idx: "int | None" = None  # index of most-recently committed non-blank prose line
         self._tracked_prose_log: "object | None" = None  # identity tracker; reset state on switch
         self._pending_heading: "tuple[Text, str] | None" = None
@@ -890,6 +895,10 @@ class ResponseFlowEngine:
             stop_event.set()
         self._emoji_mounts = 0  # L-ST-3: reset so next turn starts with full emoji budget
         self._active_block = None
+        # CHR-1: drop log → engine backref before forgetting the log identity.
+        prev_log = self._tracked_prose_log
+        if prev_log is not None and getattr(prev_log, "_response_engine", None) is self:
+            prev_log._response_engine = None
         self._tracked_prose_log = None
         self._mount_media_callback = None
         self._prose_callback = None
@@ -898,6 +907,7 @@ class ResponseFlowEngine:
         self._emitted_media_urls.clear()
         self._log_texts.clear()
         self._log_plains.clear()
+        self._hr_logical_indices.clear()
         self._cite_entries.clear()
         self._cite_order.clear()
         self._footnote_defs.clear()
@@ -1126,6 +1136,7 @@ class ResponseFlowEngine:
         self._logical_index = 0
         self._log_texts.clear()
         self._log_plains.clear()
+        self._hr_logical_indices.clear()
         self._last_prose_idx = None
         self._guard_last_plain = None
         self._guard_tracking = False
@@ -1212,6 +1223,60 @@ class ResponseFlowEngine:
         )
         self._assert_log_invariant("_commit_to_log_inline")
 
+    def _replay_log_no_inline(self) -> None:
+        """Clear+replay every committed entry through write_with_source.
+
+        PRECONDITION: caller has verified _prose_log._inline_lines is empty.
+        Used by _apply_write_to_log (tail and full-rewrite no-inline branches)
+        and by reflow_hrs_for_width. Single I-1 chokepoint for clear+replay.
+        """
+        self._prose_log.clear()
+        for t, p in zip(self._log_texts, self._log_plains):
+            self._prose_log.write_with_source(t, p)
+
+    def reflow_hrs_for_width(self, new_width: int) -> None:
+        """Re-derive every tracked HR at *new_width* and replay the log.
+
+        CHR-1. No-op when no tracked HRs, when new_width <= 0, or when the
+        prose log has any inline-image line (non-empty _inline_lines). FM-5
+        respected: does NOT call _do_reflow; uses the same clear+replay
+        primitive that _apply_write_to_log already uses for the no-inline
+        case (now routed through _replay_log_no_inline — I-1 chokepoint).
+        """
+        if not self._hr_logical_indices or new_width <= 0:
+            return
+        # _inline_lines is a dict; None or {} is falsy → fall through; a
+        # non-empty dict is truthy → early-return (cannot safely replay).
+        if getattr(self._prose_log, "_inline_lines", None):
+            return
+        # Filter stale indices: array shrinkage between resize ticks or
+        # _apply_write_to_log rewrites that escaped the step-2b discard.
+        live_indices = {
+            i for i in self._hr_logical_indices
+            if i < len(self._log_plains) and self._log_plains[i] == "---"
+        }
+        self._hr_logical_indices = live_indices
+        if not live_indices:
+            return
+        # Re-derive via the same chokepoint _emit_rule uses, so the
+        # `app.size.width - 6` cap in _make_rule is honoured.
+        rule = _make_rule(self._prose_log)
+        target_w = getattr(rule, "cell_len", None)
+        if target_w is None:
+            target_w = len(getattr(rule, "plain", str(rule)))
+        sample_idx = next(iter(live_indices))
+        sample_text = self._log_texts[sample_idx]
+        current_w = getattr(sample_text, "cell_len", None)
+        if current_w is None:
+            current_w = len(getattr(sample_text, "plain", str(sample_text)))
+        if current_w == target_w:
+            return
+        for idx in live_indices:
+            # CHR-1 resize-time rewrite; parallel arrays stay in sync.
+            self._log_texts[idx] = rule  # il-stream-2-exempt: CHR-1 resize-time HR rewrite
+        self._replay_log_no_inline()
+        self._assert_log_invariant("reflow_hrs_for_width")
+
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
         """R-B1 idempotency helper for late-arriving writes.
 
@@ -1243,6 +1308,10 @@ class ResponseFlowEngine:
                 self._ring_add(_ring_norm(new_plain))  # il-stream-2-exempt: STR4-3 ring refresh on rewrite
             self._log_texts[logical_index] = new_text
             self._log_plains[logical_index] = new_plain
+            # CHR-1: discard the index from HR tracking if the rewrite produced
+            # a non-HR plain. Belt-and-braces; rare in practice but cheap.
+            if new_plain != "---":
+                self._hr_logical_indices.discard(logical_index)
             # STR5-6: if user has scrolled up, emit as new line instead of rewriting in place
             # to avoid scrolling them back to the tail on each emoji-suffix decoration update.
             _scroll_y = getattr(getattr(self._prose_log, "scroll_offset", None), "y", None)
@@ -1277,9 +1346,7 @@ class ResponseFlowEngine:
                     # H-ST-1: replay ALL entries (not just tail) to preserve I-3 invariant.
                     # Tail-only replay left the rendered widget with fewer lines than
                     # _log_texts, breaking parallel tracking on subsequent scroll/reflow.
-                    self._prose_log.clear()
-                    for t, p in zip(self._log_texts, self._log_plains):
-                        self._prose_log.write_with_source(t, p)
+                    self._replay_log_no_inline()
             else:
                 # Full-rewrite path for deep rewrites (rare; none today).
                 # H-SR-2: check for inline lines in the full window too.
@@ -1290,9 +1357,7 @@ class ResponseFlowEngine:
                     else:
                         self._prose_log.write_with_source(new_text, new_plain)
                 else:
-                    self._prose_log.clear()
-                    for t, p in zip(self._log_texts, self._log_plains):
-                        self._prose_log.write_with_source(t, p)
+                    self._replay_log_no_inline()
             # D-5 (I-3): overflow enforced by _ring_add; assert removed (stripped by -O).
             self._assert_log_invariant("_apply_write_to_log")
         else:
@@ -1436,10 +1501,17 @@ class ResponseFlowEngine:
         # not race the chokepoint (FM-5). set_streaming(True) defers _do_reflow while
         # content is arriving; flush() calls set_streaming(False) on turn end.
         _is_new_log = new_log is not self._tracked_prose_log
+        # CHR-1: clear backref on the previous log before pointing it elsewhere.
+        if _is_new_log and self._tracked_prose_log is not None:
+            if getattr(self._tracked_prose_log, "_response_engine", None) is self:
+                self._tracked_prose_log._response_engine = None
         self._tracked_prose_log = new_log
         self._prose_log = new_log
-        if _is_new_log and hasattr(new_log, "set_streaming"):
-            new_log.set_streaming(True)
+        if _is_new_log:
+            # CHR-1: arm backref so InlineProseLog.on_resize can call into the engine.
+            new_log._response_engine = self
+            if hasattr(new_log, "set_streaming"):
+                new_log.set_streaming(True)
 
     def _flush_pending_heading(self) -> None:
         """Write any stashed heading when the next write is not a rule."""
@@ -2640,6 +2712,13 @@ class ResponseFlowEngine:
         else:
             self._dup_trace("hr", "---")
             self._commit_to_log(rule, "---")
+            # CHR-1: track this entry for resize-time width re-derivation.
+            # Standalone HRs only; combined heading+rule is out of scope (the
+            # entry's Text bundles heading text and rule into one Strip).
+            # _log_plains[-1] == "---" guard handles dedup-drop case where
+            # the commit was suppressed and _log_plains did not advance.
+            if self._log_plains and self._log_plains[-1] == "---":
+                self._hr_logical_indices.add(len(self._log_plains) - 1)
 
     def _flush_block_buf(self) -> None:
         """Emit any pending StreamingBlockBuffer state to the prose log."""

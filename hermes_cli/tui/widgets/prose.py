@@ -391,6 +391,15 @@ class InlineProseLog(CopyableRichLog):
             # EOPD-5: sync virtual_size so scrollbar reflects post-resize row count.
             new_height = self._visual_row_offsets[-1] if self._visual_row_offsets else 0
             self.virtual_size = Size(self.virtual_size.width, new_height)
+            # CHR-1: notify owning engine to re-derive committed HRs at the new
+            # width. Only fires on actual width change. If width grew/shrank,
+            # the engine's reflow_hrs_for_width may call _prose_log.clear() and
+            # replay — that re-runs the prefix-sum work above (acceptable
+            # redundancy; once per resize tick).
+            if width_changed:
+                engine = getattr(self, "_response_engine", None)
+                if engine is not None:
+                    engine.reflow_hrs_for_width(new_width)
         self.refresh()
 
     def on_unmount(self) -> None:
