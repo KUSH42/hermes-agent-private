@@ -103,7 +103,7 @@ Five surfaces. Renderers may **read** all five but should not mutate `payload` o
 
 **Subclasses overriding `__init__` MUST forward all five kwargs.** Dropping `view_state` is silent until the first approval-flow path hits the renderer; APV-E exists because `FileRenderer` did this. Any new ctor argument added here also goes through `_swap_renderer` and must be added at the primary instantiation (`tool_panel/_completion.py:302`) AND the FallbackRenderer construction (`_completion.py:340`).
 
-**`decision` is not threaded through `_swap_renderer` by design.** Both call sites (`_completion.py:302` primary, `_completion.py:340` fallback) construct the renderer with `payload, cls_result, app=, view_state=` only. The renderer reads `decision` lazily via `decision_or_default()`, which synthesises a `LayoutDecision(tier=density, footer_visible=…, width=width, reason="initial", clamp_rows=None)` when `self._decision is None`. If a future renderer needs the resolved decision at construction time, thread it through both call sites in the same PR.
+`decision` is threaded through both `_swap_renderer` call sites (DTH-1, 2026-05-19). Renderers receive the resolver-computed `LayoutDecision` at construction and may read it via `self._decision` or the unchanged `decision_or_default()` accessor. When `_swap_renderer` runs before the resolver has produced a decision (rare; pre-mount race), a synthetic decision with `reason="swap-pre-resolve"` is constructed at the call site. Renderers constructed outside `_swap_renderer` (tests, direct mounts) hit `decision_or_default()`'s `"bypass-default"` synthesis path, which logs a WARNING with stack so the bypassing caller is identifiable.
 
 ---
 
@@ -176,7 +176,7 @@ A renderer is **reachable via the cycle** only if its `kind` matches a member of
 
 The swap happens when phase transitions across the COMPLETING boundary or when a user `t` override fires. Steps the swap performs (citations point at `tool_panel/_completion.py`):
 
-1. Resolve `view_state` from the block, then instantiate the new renderer with `payload, cls_result, app=, view_state=` (line 302). Note: `decision` is not threaded by design — see "Instance contract" above.
+1. Resolve `view_state` from the block, then resolve `decision` from `self._resolver._last_decision` (or synthesise a pre-resolve placeholder if the resolver hasn't fired yet), then instantiate the new renderer with `payload, cls_result, app=, view_state=, decision=` (line 302). See "Instance contract" above for the threading semantics.
 2. **If** `getattr(new_renderer_cls, "supports_streaming", True)` is `False` (lines 312–317). The `getattr` default is `True` (defensive — inverse of the base ClassVar default of `False`); subclasses always set the attr so the divergence is unobservable in practice.
    (a) set `self._block._renderer_swapped = True` **before** the first clear, so any late-arriving chunks delivered via `call_from_thread` after this point are dropped by `append_line` / `_flush_pending` early-return (AUD8-SKL H-SKL-2);
    (b) then call `body_pane.clear_streaming_lines()` to drop raw streamed lines that would otherwise persist alongside the Phase-C widget (AUD7-JSON H-JSON-2).

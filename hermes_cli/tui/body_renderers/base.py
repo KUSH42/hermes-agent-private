@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import traceback
 from abc import ABC, abstractmethod
 from typing import ClassVar, Literal, TYPE_CHECKING
 
@@ -83,13 +84,22 @@ class BodyRenderer(ABC):
         """Return the stored decision, or synthesise one from explicit args."""
         if self._decision is not None:
             return self._decision
+        # DTH-2: post-DTH-1 _swap_renderer always threads decision. Hitting this
+        # branch means construction bypassed _swap_renderer (tests, direct mounts,
+        # legacy paths). Synthesise with reason="bypass-default" so the source
+        # is traceable in logs.
+        _log.warning(
+            "%s.decision_or_default: bypassed _swap_renderer; synthesising decision. "
+            "Caller stack:\n%s",
+            type(self).__name__,
+            "".join(traceback.format_stack(limit=6)),
+        )
         from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
-        # FH-5: mirrors resolver semantics — has_footer_content is sole content gate.
         return LayoutDecision(
             tier=density,
             footer_visible=has_footer_content,
             width=width,
-            reason="initial",
+            reason="bypass-default",
             clamp_rows=None,
         )
 

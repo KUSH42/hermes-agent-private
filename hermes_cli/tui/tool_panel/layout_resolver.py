@@ -311,7 +311,11 @@ class LayoutDecision:
     tier: DensityTier
     footer_visible: bool
     width: int
-    reason: Literal["auto", "user", "error_override", "initial", "parent_clamp"]
+    reason: Literal[
+        "auto", "user", "error_override", "initial", "parent_clamp",
+        "swap-pre-resolve",  # DTH-1: resolver hadn't run yet when _swap_renderer fired
+        "bypass-default",    # DTH-2: renderer constructed outside _swap_renderer
+    ]
     clamp_rows: "int | None" = None  # None = no clamp; 0 = body suppressed (TRACE)
 
 
