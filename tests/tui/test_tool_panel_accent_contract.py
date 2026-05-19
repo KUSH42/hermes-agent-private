@@ -66,7 +66,11 @@ class TestNoToolAccentWidget:
 class TestBorderAccentContract:
     @pytest.mark.asyncio
     async def test_streaming_panel_has_border_accent_classes(self):
-        """Mounted shell ToolPanel has tool-panel--accent and category-shell."""
+        """Mounted shell ToolPanel (no plan entry) has category-shell but NOT tool-panel--accent.
+
+        L-RAIL-1: accent rail is gated on plan presence. open_gen_block creates a panel
+        with no tool_call_id / no planned_calls entry, so the rail must be absent.
+        """
         app = _make_app()
         async with app.run_test(size=(80, 24)) as pilot:
             await _pause(pilot)
@@ -78,7 +82,9 @@ class TestBorderAccentContract:
             from hermes_cli.tui.tool_panel import ToolPanel
             from hermes_cli.tui.widgets import OutputPanel
             panel = app.query_one(OutputPanel).query_one(ToolPanel)
-            assert panel.has_class("tool-panel--accent"), "Missing tool-panel--accent"
+            assert not panel.has_class("tool-panel--accent"), (
+                "tool-panel--accent must be absent for plan-less panels (L-RAIL-1)"
+            )
             assert panel.has_class("category-shell"), "Missing category-shell"
 
     @pytest.mark.asyncio
@@ -101,7 +107,11 @@ class TestBorderAccentContract:
 
     @pytest.mark.asyncio
     async def test_success_summary_clears_error_accent_class(self):
-        """set_result_summary success removes tool-panel--error; accent still present."""
+        """set_result_summary success removes tool-panel--error.
+
+        L-RAIL-1: panel has no plan entry (open_gen_block), so tool-panel--accent
+        is absent regardless of result state. Test verifies only that error class clears.
+        """
         app = _make_app()
         async with app.run_test(size=(80, 24)) as pilot:
             await _pause(pilot)
@@ -121,7 +131,7 @@ class TestBorderAccentContract:
             panel.set_result_summary(_make_summary(is_error=False, exit_code=0))
             await _pause(pilot)
             assert not panel.has_class("tool-panel--error"), "tool-panel--error must be removed on success"
-            assert panel.has_class("tool-panel--accent"), "tool-panel--accent must persist after success"
+            # L-RAIL-1: accent class absent for plan-less panels; no assertion on tool-panel--accent here.
 
 
 # ---------------------------------------------------------------------------

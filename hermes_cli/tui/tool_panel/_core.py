@@ -313,7 +313,10 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
 
         self.add_class(f"category-{self._category.value}")
-        self.add_class("tool-panel--accent")
+        # L-RAIL-1: accent rail is gated on plan presence; added by ToolRenderingService
+        # at creation time (for sites that have tool_call_id) or by the reactive watcher
+        # below (for late-arriving plan batches and sites without a tool_call_id).
+        self.watch(self.app, "planned_calls", self._on_planned_calls_changed)
 
         header = getattr(self._block, "_header", None)
         if header is not None:
@@ -356,6 +359,17 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
             op._increment_anchored_pending_count()
         except Exception:  # il-ex-1-exempt: OutputPanel may not be mounted yet; best-effort badge update; intentional_fire_and_forget
             pass
+
+    def _on_planned_calls_changed(self, planned_calls: list) -> None:
+        """Reactive watcher: add accent rail when this panel's tool_call_id enters the plan.
+
+        L-RAIL-1: handles (a) creation sites without tool_call_id at creation time, and
+        (b) plan batches that arrive after mount for already-created panels.
+        Uses _plan_tool_call_id (set by ToolRenderingService where known; absent otherwise).
+        """
+        tid = getattr(self, "_plan_tool_call_id", None)
+        if tid and any(c.tool_call_id == tid for c in planned_calls):
+            self.add_class("tool-panel--accent")
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:

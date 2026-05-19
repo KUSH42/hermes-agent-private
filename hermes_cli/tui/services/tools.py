@@ -799,6 +799,14 @@ class ToolRenderingService(AppService):
         return result
 
     # ------------------------------------------------------------------
+    # Plan helpers
+    # ------------------------------------------------------------------
+
+    def has_plan_entry_for(self, tool_call_id: str) -> bool:
+        """Return True if tool_call_id is present in the current planned_calls batch."""
+        return any(c.tool_call_id == tool_call_id for c in self.app.planned_calls)
+
+    # ------------------------------------------------------------------
     # StreamingToolBlock lifecycle
     # ------------------------------------------------------------------
 
@@ -953,6 +961,17 @@ class ToolRenderingService(AppService):
                 panel = getattr(block, "_tool_panel", None)
                 if panel is not None:
                     panel.add_class("--streaming")
+                    # L-RAIL-1: gate accent rail on plan presence
+                    panel._plan_tool_call_id = tool_call_id
+                    if self.has_plan_entry_for(tool_call_id):
+                        try:
+                            panel.add_class("tool-panel--accent")
+                        except Exception:
+                            logger.debug(
+                                "L-RAIL-1: add_class(tool-panel--accent) failed for %r",
+                                tool_call_id,
+                                exc_info=True,
+                            )
             except Exception:  # il-ex-1-exempt: best-effort class addition; panel may not be attached; intentional_fire_and_forget
                 pass
             # A1: increment open tool count and set TOOL_EXEC phase
@@ -1440,6 +1459,16 @@ class ToolRenderingService(AppService):
             block = WriteFileBlock(path=path)
             panel = _ToolPanel(block, tool_name=tool_name)
             panel._plan_tool_call_id = tool_call_id
+            # L-RAIL-1: gate accent rail on plan presence
+            if self.has_plan_entry_for(tool_call_id):
+                try:
+                    panel.add_class("tool-panel--accent")
+                except Exception:
+                    logger.debug(
+                        "L-RAIL-1: add_class(tool-panel--accent) failed for %r",
+                        tool_call_id,
+                        exc_info=True,
+                    )
             if output is not None:
                 msg = output.current_message or output.new_message()
                 msg._mount_nonprose_block(panel)
