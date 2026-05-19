@@ -367,14 +367,30 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     # --- Placeholder management ---
 
+    def _interrupt_overlay_visible(self) -> bool:
+        """Return True when the InterruptOverlay (id='interrupt-overlay') is visible.
+
+        Uses the '--visible' CSS class as the signal, matching InterruptOverlay's
+        own show/hide contract.  Safe to call pre-mount; NoMatches is expected
+        before the overlay widget mounts.
+        """
+        try:
+            overlay = self.app.query_one("#interrupt-overlay")
+            return overlay.has_class("--visible")
+        except Exception:  # il-ex-1-exempt: pre-mount DOM query; NoMatches expected before widget mounts
+            return False
+
     def _refresh_placeholder(self) -> None:
         """Single source of truth for placeholder text.  # il-glyph-exempt: pre-DSR literal
 
-        Priority (highest→lowest): locked > picker > rev-search > bash > completion > error > idle.
+        Priority (highest→lowest): interrupt-overlay > locked > picker > rev-search > bash > completion > error > idle.
         Width-conditional: under 60 cols uses short sigil-discovery form.
         Safe to call pre-mount; DOM/app access is guarded.
         """
         try:
+            if self._interrupt_overlay_visible():
+                self.placeholder = "Tab · Enter confirm · Esc dismiss"
+                return
             if self.disabled:
                 self.placeholder = "running…  ·  Ctrl+C to interrupt"
                 return
@@ -395,8 +411,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if self.has_class("--bash-mode"):              # BASH wins over completion
                 self.placeholder = "! shell mode  ·  Enter runs  ·  Ctrl+C clear"
                 return
-            if self.assist == AssistKind.OVERLAY:          # COMPLETION — leave unchanged
-                return  # leave placeholder from underlying mode
+            if self.assist == AssistKind.OVERLAY:          # COMPLETION overlay — explicit hint
+                self.placeholder = "/cmd · $skill · Enter send · Esc cancel"
+                return
             if self.error_state:
                 snippet = self.error_state[:40] + ("…" if len(self.error_state) > 40 else "")
                 # CMP-8: route full error text to toast when truncated
