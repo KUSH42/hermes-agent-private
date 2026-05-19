@@ -444,7 +444,6 @@ class MessagePanel(Widget):
         # STR-2: notify OutputPanel of new content arrival for badge counting.
         try:
             from hermes_cli.tui.widgets.output_panel import OutputPanel
-            from textual.css.query import NoMatches
             op = self.app.query_one(OutputPanel)
             op._increment_anchored_pending_count()
         except NoMatches:
