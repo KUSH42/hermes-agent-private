@@ -343,6 +343,23 @@ def _sanitize_startup_hero_text(text: str) -> str:
     )
 
 
+def _pad_tte_input_uniform_width(text: str) -> str:
+    """Right-pad each line to the max cell-width so TTE effects (e.g. matrix)
+    have a target character at every cell. Without this, ragged input lines
+    leave perpetually-cycling rain symbols at the right-edge cells of short
+    rows because the effect has nothing to resolve to there.
+    """
+    from rich.cells import cell_len as _cell_len
+    lines = text.split("\n")
+    width = max((_cell_len(ln) for ln in lines), default=0)
+    if width <= 0:
+        return text
+    return "\n".join(
+        ln + " " * max(0, width - _cell_len(ln))
+        for ln in lines
+    )
+
+
 def _strip_reasoning_tags(text: str) -> str:
     """Remove reasoning/thinking blocks from displayed text.
 
@@ -4820,7 +4837,7 @@ class HermesCLI:
 
         from hermes_cli.banner import resolve_banner_hero_assets
         _, plain_hero = resolve_banner_hero_assets()
-        plain_hero = _sanitize_startup_hero_text(plain_hero)
+        plain_hero = _pad_tte_input_uniform_width(_sanitize_startup_hero_text(plain_hero))
         if not plain_hero.strip():
             return False
 
@@ -5552,6 +5569,7 @@ class HermesCLI:
                     _plain_logo = _LogoText.from_markup(_plain_logo_markup).plain
                 except Exception:
                     _plain_logo = _plain_logo_markup
+                _plain_logo = _pad_tte_input_uniform_width(_plain_logo)
                 try:
                     from hermes_cli.tui._tte_cache import (
                         tte_cache_key as _logo_tte_cache_key,
@@ -6133,7 +6151,7 @@ class HermesCLI:
                 OUTPUT_PANEL_WIDTH_READY.wait(timeout=1.5)
                 logger.info("PRELAUNCH: width ready t=%.0fms", (time.monotonic() - _t0) * 1000)
                 _, plain_hero = resolve_banner_hero_assets()
-                plain_hero = _sanitize_startup_hero_text(plain_hero)
+                plain_hero = _pad_tte_input_uniform_width(_sanitize_startup_hero_text(plain_hero))
                 if not plain_hero.strip():
                     return
                 self._ensure_startup_banner_artefacts(plain_hero)
@@ -6196,6 +6214,7 @@ class HermesCLI:
                 _plain_logo = _RichText.from_markup(_plain_logo_markup).plain
             except Exception:
                 _plain_logo = _plain_logo_markup
+            _plain_logo = _pad_tte_input_uniform_width(_plain_logo)
             from hermes_cli.tui.tte_runner import iter_frames as _iter_frames_logo
             logo_gen = _iter_frames_logo(logo_cfg.effect_name, _plain_logo, params=logo_cfg.params)
             _logo_prefetch: list[str] = []
