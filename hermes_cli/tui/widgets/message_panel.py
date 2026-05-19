@@ -173,15 +173,13 @@ class ReasoningPanel(Widget):
 
     def open_box(self, title: str) -> None:
         """Show the reasoning panel."""
-        # D10: deactivate any active ThinkingWidget — spatial handoff via left border
-        try:
-            for tw in self.app.query(ThinkingWidget):
-                if tw.has_class("--active"):
-                    tw.deactivate()
-                    break
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
-            # widget absent during update; skip gracefully
-            pass
+        # Note: previously deactivated any active ThinkingWidget here under
+        # the D10 "spatial handoff" rationale. That made the widget vanish
+        # at the first reasoning/tool-call boundary and never come back
+        # within the same turn, which users found jarring. Keep the
+        # ThinkingWidget alive across reasoning + tool calls; the streaming
+        # path (services/io.py) still deactivates it when prose tokens
+        # start arriving for the user-visible response.
         self._live_buf = ""
         # Only clear the log if no content committed yet.
         # Guard prevents wiping content when open_box fires after early deltas (race).

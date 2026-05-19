@@ -277,6 +277,17 @@ class BodyPane(Widget):
             return
         if self._renderer is None:
             return
+        # Blocks that own their body rendering (e.g. ExecuteCodeBlock with
+        # CodeSection / OutputSection) must never be replaced by a generic
+        # renderer widget — none of the destructive branches below (clamp==0,
+        # COMPACT, _mount_body_with_deadline) may run. Just re-attach the
+        # block if it was detached, then bail.
+        if self._block is not None and getattr(self._block, "_owns_rendering", False):
+            if not getattr(self._block, "is_attached", True):
+                self.query("*").remove()
+                self.mount(self._block)
+            self._last_tier = tier
+            return
         # TB3-8: when block is None (renderer-driven body), enforce single-widget invariant.
         if self._block is None and self.children:
             self.query("*").remove()

@@ -371,13 +371,18 @@ class ExecuteCodeBlock(StreamingToolBlock):
             if first_line_full:
                 self._header._header_args = {"snippet": first_line_full[:40]}
 
-        # Clear CodeSection and write Syntax renderable for lines 1+
+        # Clear CodeSection and write Syntax renderable for lines 1+.
+        # Guard: when called as the safety-net from complete() with code="",
+        # the streamed per-line content is the only thing we have — clearing
+        # it would leave CodeSection empty. Keep the streamed render in that
+        # case.
         try:
             code_log = self._cached_code_log
             if code_log is None:
                 code_log = self.query_one(CodeSection).query_one(CopyableRichLog)
                 self._cached_code_log = code_log
-            code_log.clear()
+            if code:
+                code_log.clear()
 
             if code and len(self._code_lines) > 1:
                 try:

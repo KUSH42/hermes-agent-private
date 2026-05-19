@@ -890,6 +890,10 @@ class TitledRule(PulseMixin, Widget):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
+        # Track whether the caller supplied an explicit title; only the default
+        # response_label case opts in to nameplate-driven animation, so callers
+        # like ReasoningPanel(title=" ⟁ Matrix") keep their static glyph + name.
+        self._auto_title: bool = title is None
         _raw_title = title or _skin_branding("response_label", "⚕ Hermes")
         self.title_text = _strip_leading_glyph(_raw_title)
         # Preserve the skin-specific brand glyph so show_state=True (input-rule) can
@@ -916,6 +920,26 @@ class TitledRule(PulseMixin, Widget):
         if self._show_state:
             self.watch(self.app, "agent_running", self._on_state_change)
             self.watch(self.app, "command_running", self._on_state_change)
+        # Wire the app-level AssistantNameplate singleton so render() picks up
+        # its animated text (decrypt at startup, idle pulse/shimmer/decrypt
+        # beats, active wave during agent_running). The nameplate widget
+        # itself is display:none; its render() output is embedded here.
+        # Only wire when the caller did not supply an explicit title — other
+        # TitledRule uses (custom headings, test stubs) keep their literal text.
+        if self._nameplate is None and self._auto_title:
+            try:
+                from hermes_cli.tui.widgets.nameplate import AssistantNameplate
+                self._nameplate = self.app.query_one(AssistantNameplate)
+                # Link the latest rule so the nameplate's timer also triggers
+                # rule.refresh() directly. Multi-rule refresh fan-out is also
+                # handled inside nameplate._advance for completeness.
+                if hasattr(self._nameplate, "link_to_rule"):
+                    self._nameplate.link_to_rule(self)
+            except NoMatches:  # il-ex-1-exempt: nameplate widget absent in headless/test apps; static title is correct fallback
+                self._nameplate = None
+            except Exception:  # il-ex-1-exempt: best-effort wire-up; static title is correct fallback
+                _log.debug("TitledRule on_mount: AssistantNameplate lookup failed", exc_info=True)
+                self._nameplate = None
 
     def _compute_phase_glyph(self) -> str:
         if self._glyph_error:
