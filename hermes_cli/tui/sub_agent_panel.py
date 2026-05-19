@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import time as _time
-from typing import Any
+from typing import Any, Literal
 
 _log = logging.getLogger(__name__)
 
@@ -36,7 +36,8 @@ class SubAgentHeader(Widget):
         if hasattr(self, "_gutter"):  # WID2-14: guard against re-entrant compose
             return
         # _gutter initialized with depth-0 text directly; _set_gutter(bool) called by add_child_panel for depth≥1
-        self._gutter = Static("  ┃ ", classes="--gutter")
+        # M-GUT-3: _connector_text handles None app via SkinColors._fallback()
+        self._gutter = Static(self._connector_text("top"), classes="--gutter")
         yield self._gutter
         self._label = Static("", classes="--label")
         yield self._label
@@ -106,16 +107,47 @@ class SubAgentHeader(Widget):
         self.add_class("--error")
         self.refresh()
 
+    def _connector_text(self, kind: Literal["top", "branch", "last"]) -> "Text":
+        """M-GUT-3: Build a styled connector glyph using SkinColors.subagent_connector.
+
+        Tier branching:
+          TRACE   → 1-cell glyph
+          COMPACT → 3-cell glyph
+          DEFAULT → 4-cell glyph (aligns with ToolHeader body column)
+        """
+        from rich.text import Text
+        from hermes_cli.tui.body_renderers._grammar import SkinColors
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+        acc = _accessibility_mode()
+        try:
+            _app = self.app
+        except Exception:
+            # il-ex-1-route: .app raises LookupError when widget is not yet mounted; SkinColors._fallback() provides safe defaults without app access
+            _app = None
+        colors = SkinColors.from_app(_app) if _app else SkinColors._fallback()
+        try:
+            _parent = self.parent
+        except Exception:
+            # il-ex-1-route: .parent raises AttributeError when widget is not yet mounted; DensityTier.DEFAULT is the safe fallback tier
+            _parent = None
+        tier = getattr(_parent, "density_tier", DensityTier.DEFAULT)
+        if tier == DensityTier.TRACE:
+            glyph = {"top": "┃", "branch": "├", "last": "└"}[kind]
+        elif tier == DensityTier.COMPACT:
+            glyph = {"top": " ┃ ", "branch": " ├ ", "last": " └ "}[kind]
+        else:
+            glyph = {"top": "  ┃ ", "branch": " ├─ ", "last": " └─ "}[kind]
+        if acc:
+            glyph = glyph.replace("┃", "|").replace("├─", "+-").replace("└─", "\\-").replace("├", "+").replace("└", "\\")
+        return Text(glyph, style=colors.subagent_connector)
+
     def _set_gutter(self, is_child_last: bool) -> None:
         """Update gutter prefix. Called only by SubAgentPanel.add_child_panel for depth≥1 panels.
         False = non-last child (├─). True = last child (└─).
-        Gutter is 4 cells wide for column alignment with top-level ToolHeader.
+        M-GUT-3: uses _connector_text for skin-aware styled output.
         """
-        acc = _accessibility_mode()
-        if is_child_last:
-            self._gutter.update(" └─ " if not acc else " \\- ")
-        else:
-            self._gutter.update(" ├─ " if not acc else " +- ")
+        kind: Literal["last", "branch"] = "last" if is_child_last else "branch"
+        self._gutter.update(self._connector_text(kind))
 
 
 class SubAgentPanel(Widget):

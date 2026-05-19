@@ -102,6 +102,8 @@ $chevron-locked: #666666;
 /* @skin-required */
 $sub-agent-border: #666666;
 /* @skin-optional */
+$sub-agent-connector: $text-muted;
+/* @skin-optional */
 $sub-agent-reasoning-text-color: #888888;
 /* @skin-optional */
 $sub-agent-response-text-color: #d8d8d8;
@@ -288,8 +290,8 @@ ReasoningPanel.--closeable:hover {
 /* Reasoning panel code blocks — dimmed to match reasoning prose */
 ReasoningPanel StreamingCodeBlock {
     opacity: 0.7;
-    border: round $surface-darken-2;
-    margin: 0 0 1 2;  /* left:2 = intentional code indent inside rail; see LP-GUTTER-3 */
+    border-left: vkey $surface-darken-2;
+    margin: 0 0 1 2;
 }
 
 ReasoningPanel StreamingCodeBlock .code-block-footer {
@@ -978,6 +980,26 @@ MathBlockWidget .--math-label {
     color: $text-muted;
 }
 
+/* M-GUT-4: MathBlockWidget nested rail inherits parent ToolPanel category */
+ToolPanel.category-shell  MathBlockWidget { border-left: vkey $warning 40%; }
+ToolPanel.category-file   MathBlockWidget { border-left: vkey $accent 40%; }
+ToolPanel.category-code   MathBlockWidget { border-left: vkey $primary 40%; }
+ToolPanel.category-search MathBlockWidget { border-left: vkey $primary 40%; }
+ToolPanel.category-web    MathBlockWidget { border-left: vkey $success 40%; }
+ToolPanel.category-agent  MathBlockWidget { border-left: vkey $accent 40%; }
+ToolPanel.category-mcp    MathBlockWidget { border-left: vkey $tool-mcp-accent 40%; }
+ToolPanel.category-vision MathBlockWidget { border-left: vkey $tool-vision-accent 40%; }
+
+/* M-GUT-4: InlineCodeFence nested rail inherits parent ToolPanel category */
+ToolPanel.category-shell  InlineCodeFence { border-left: vkey $warning 30%; }
+ToolPanel.category-file   InlineCodeFence { border-left: vkey $accent 30%; }
+ToolPanel.category-code   InlineCodeFence { border-left: vkey $primary 30%; }
+ToolPanel.category-search InlineCodeFence { border-left: vkey $primary 30%; }
+ToolPanel.category-web    InlineCodeFence { border-left: vkey $success 30%; }
+ToolPanel.category-agent  InlineCodeFence { border-left: vkey $accent 30%; }
+ToolPanel.category-mcp    InlineCodeFence { border-left: vkey $tool-mcp-accent 30%; }
+ToolPanel.category-vision InlineCodeFence { border-left: vkey $tool-vision-accent 30%; }
+
 /* --- ToolGroup widget (v4) --- */
 ToolGroup {
     height: auto;
@@ -987,6 +1009,8 @@ ToolGroup {
 }
 ToolGroup.--group-done  { border-left: vkey $success 60%; }
 ToolGroup.--group-error { border-left: vkey $error 60%; }
+/* M-GUT-5: inner ToolPanel rail suppressed — ToolGroup rail is the parent signal */
+ToolGroup > ToolPanel { border-left: none; }
 /* H1/D2: ToolPanel inside SubAgentBody ToolGroup gets no extra left padding */
 SubAgentBody ToolGroup > ToolPanel { padding-left: 0; }
 

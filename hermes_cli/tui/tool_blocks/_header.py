@@ -335,7 +335,7 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             gutter_w = len(prefix)
             # skip glyph block entirely (accessible mode owns the gutter slot)
         elif self._is_child:
-            # D2: ChildPanel — 2-cell gutter for column alignment
+            # Child panel: 2-cell pad — aligns with body column (LP-COL-2)
             gutter_text = Text("  ", style="dim")
             gutter_w = 2
             t.append_text(gutter_text)
