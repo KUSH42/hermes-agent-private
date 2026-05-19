@@ -855,6 +855,9 @@ class ResponseFlowEngine:
         # (the `_pending_heading is not None` branch in `_emit_rule`) are
         # excluded — the bundled Strip can't be rule-portion-only rewritten.
         self._hr_logical_indices: set[int] = set()
+        # FDR-1: indices of committed footnote-divider entries; re-derived to
+        # the current prose-log width on resize (separate set from HR indices).
+        self._footnote_divider_indices: set[int] = set()
         self._last_prose_idx: "int | None" = None  # index of most-recently committed non-blank prose line
         self._tracked_prose_log: "object | None" = None  # identity tracker; reset state on switch
         self._pending_heading: "tuple[Text, str] | None" = None
@@ -908,6 +911,7 @@ class ResponseFlowEngine:
         self._log_texts.clear()
         self._log_plains.clear()
         self._hr_logical_indices.clear()
+        self._footnote_divider_indices.clear()
         self._cite_entries.clear()
         self._cite_order.clear()
         self._footnote_defs.clear()
@@ -1137,6 +1141,7 @@ class ResponseFlowEngine:
         self._log_texts.clear()
         self._log_plains.clear()
         self._hr_logical_indices.clear()
+        self._footnote_divider_indices.clear()
         self._last_prose_idx = None
         self._guard_last_plain = None
         self._guard_tracking = False
@@ -1237,45 +1242,71 @@ class ResponseFlowEngine:
     def reflow_hrs_for_width(self, new_width: int) -> None:
         """Re-derive every tracked HR at *new_width* and replay the log.
 
-        CHR-1. No-op when no tracked HRs, when new_width <= 0, or when the
-        prose log has any inline-image line (non-empty _inline_lines). FM-5
-        respected: does NOT call _do_reflow; uses the same clear+replay
-        primitive that _apply_write_to_log already uses for the no-inline
-        case (now routed through _replay_log_no_inline — I-1 chokepoint).
+        CHR-1 / FDR-3. HR pass is a no-op when no tracked HRs or when the
+        prose log has inline-image lines. Footnote-divider pass (FDR-2) always
+        runs when new_width > 0 regardless of whether any HRs exist. FM-5
+        respected: does NOT call _do_reflow; uses clear+replay (I-1 chokepoint).
         """
-        if not self._hr_logical_indices or new_width <= 0:
+        if new_width <= 0:
             return
-        # _inline_lines is a dict; None or {} is falsy → fall through; a
-        # non-empty dict is truthy → early-return (cannot safely replay).
+        # --- HR pass (CHR-1) ---
+        if (
+            self._hr_logical_indices
+            and not getattr(self._prose_log, "_inline_lines", None)
+        ):
+            # Filter stale indices: array shrinkage between resize ticks or
+            # _apply_write_to_log rewrites that escaped the step-2b discard.
+            live_indices = {
+                i for i in self._hr_logical_indices
+                if i < len(self._log_plains) and self._log_plains[i] == "---"
+            }
+            self._hr_logical_indices = live_indices
+            if live_indices:
+                # Re-derive via the same chokepoint _emit_rule uses, so the
+                # `app.size.width - 6` cap in _make_rule is honoured.
+                rule = _make_rule(self._prose_log)
+                target_w = getattr(rule, "cell_len", None)
+                if target_w is None:
+                    target_w = len(getattr(rule, "plain", str(rule)))
+                sample_idx = next(iter(live_indices))
+                sample_text = self._log_texts[sample_idx]
+                current_w = getattr(sample_text, "cell_len", None)
+                if current_w is None:
+                    current_w = len(getattr(sample_text, "plain", str(sample_text)))
+                if current_w != target_w:
+                    for idx in live_indices:
+                        # CHR-1 resize-time rewrite; parallel arrays stay in sync.
+                        self._log_texts[idx] = rule  # il-stream-2-exempt: CHR-1 resize-time HR rewrite
+                    self._replay_log_no_inline()
+        # --- Footnote-divider pass (FDR-2/FDR-3) — always runs ---
+        self._reflow_footnote_dividers_for_width(new_width)
+        self._assert_log_invariant("reflow_hrs_for_width")
+
+    def _reflow_footnote_dividers_for_width(self, new_width: int) -> None:
+        """FDR-2: re-derive footnote-section dividers at *new_width*.
+
+        Uses full new_width (scrollable_content_region.width from on_resize),
+        no additional cap — footnote dividers are not inside a CopyableBlock.
+        Contrast: committed HRs call _make_rule which applies app.size.width-6.
+        """
+        if not self._footnote_divider_indices or new_width <= 0:
+            return
         if getattr(self._prose_log, "_inline_lines", None):
             return
-        # Filter stale indices: array shrinkage between resize ticks or
-        # _apply_write_to_log rewrites that escaped the step-2b discard.
+        # Prune stale indices (turn boundary or log shrinkage).
         live_indices = {
-            i for i in self._hr_logical_indices
-            if i < len(self._log_plains) and self._log_plains[i] == "---"
+            i for i in self._footnote_divider_indices
+            if i < len(self._log_plains)
         }
-        self._hr_logical_indices = live_indices
+        self._footnote_divider_indices = live_indices
         if not live_indices:
             return
-        # Re-derive via the same chokepoint _emit_rule uses, so the
-        # `app.size.width - 6` cap in _make_rule is honoured.
-        rule = _make_rule(self._prose_log)
-        target_w = getattr(rule, "cell_len", None)
-        if target_w is None:
-            target_w = len(getattr(rule, "plain", str(rule)))
-        sample_idx = next(iter(live_indices))
-        sample_text = self._log_texts[sample_idx]
-        current_w = getattr(sample_text, "cell_len", None)
-        if current_w is None:
-            current_w = len(getattr(sample_text, "plain", str(sample_text)))
-        if current_w == target_w:
-            return
+        new_sep = Text("─" * new_width, style="dim")
         for idx in live_indices:
-            # CHR-1 resize-time rewrite; parallel arrays stay in sync.
-            self._log_texts[idx] = rule  # il-stream-2-exempt: CHR-1 resize-time HR rewrite
+            self._log_texts[idx] = new_sep  # il-stream-2-exempt: FDR-2 resize-time footnote divider rewrite
+            self._log_plains[idx] = "─" * new_width
         self._replay_log_no_inline()
-        self._assert_log_invariant("reflow_hrs_for_width")
+        self._assert_log_invariant("_reflow_footnote_dividers_for_width")
 
     def _apply_write_to_log(self, logical_index: int, new_text: "Text") -> None:
         """R-B1 idempotency helper for late-arriving writes.
@@ -2412,6 +2443,8 @@ class ResponseFlowEngine:
         sep = Text("─" * 40, style="dim")
         self._dup_trace("footnote_divider", "─" * 40)
         self._commit_to_log(sep, "─" * 40)
+        # FDR-1: capture index immediately after commit (mirrors CHR-1 else-arm in _emit_rule).
+        self._footnote_divider_indices.add(len(self._log_plains) - 1)
         ref_style = self._skin_vars.get("footnote-ref-color", "dim")
         for label in self._footnote_order:
             # STR5-10: _commit_to_log already syncs via _commit_with_ring; per-iteration
