@@ -21,21 +21,19 @@ def _stream_effect_cfg() -> dict:
         se_cfg = {}
     else:
         effect_name = se_cfg.get("enabled", "none") if isinstance(se_cfg, dict) else "none"
-    # Skin overrides — read from display.skin path in config, then theme_manager
+    # Skin overrides — resolve skin name from config to a real file path
     skin_path = None
     try:
+        from hermes_cli.skin_engine import _resolve_skin_path
         display_cfg = raw.get("display", {}) if isinstance(raw, dict) else {}
-        skin_path = display_cfg.get("skin") if isinstance(display_cfg, dict) else None
+        skin_name = display_cfg.get("skin") if isinstance(display_cfg, dict) else None
+        if skin_name:
+            resolved = _resolve_skin_path(str(skin_name))
+            if resolved is not None:
+                skin_path = resolved
     except Exception:  # il-ex-1-exempt: swallow
-        # config dict access failed (raw.get("display") / display_cfg.get("skin")); skip silently
+        # skin name resolution failed; skip gracefully
         pass
-    if not skin_path:
-        try:
-            from hermes_cli.tui.theme_manager import _active_skin_path
-            skin_path = _active_skin_path()
-        except Exception:  # il-ex-1-exempt: swallow
-            # CSS variable lookup unavailable; use default value
-            pass
     skin_se_cfg: dict = {}
     if skin_path:
         try:
