@@ -44,6 +44,9 @@ if TYPE_CHECKING:
     from rich.console import ConsoleRenderable
     from hermes_cli.tui.tool_category import ToolCategory
     from hermes_cli.tui.body_renderers import SkinColors
+    from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult
+    from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
+    from hermes_cli.tui.services.tools import ToolCallViewState
 
 _log = logging.getLogger(__name__)
 
@@ -609,8 +612,16 @@ class StreamingSearchRenderer(BodyRenderer):
             return False
         return getattr(payload, "category", None) == ToolCategory.SEARCH
 
-    def __init__(self, payload: object = None, cls_result: object = None, *, app: object = None) -> None:
-        super().__init__(payload, cls_result, app=app)  # type: ignore[arg-type]
+    def __init__(
+        self,
+        payload: "ToolPayload | None" = None,
+        cls_result: "ClassificationResult | None" = None,
+        *,
+        app=None,
+        decision: "LayoutDecision | None" = None,
+        view_state: "ToolCallViewState | None" = None,
+    ) -> None:
+        super().__init__(payload, cls_result, app=app, decision=decision, view_state=view_state)
         self._last_emitted_path: str | None = None
 
     def build(self) -> "ConsoleRenderable":

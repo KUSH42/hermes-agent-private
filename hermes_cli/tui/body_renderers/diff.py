@@ -364,9 +364,9 @@ class DiffRenderer(BodyRenderer):
         *,
         app=None,
         decision=None,
-        **kwargs,
+        view_state=None,
     ) -> None:
-        super().__init__(payload, cls_result, app=app, decision=decision)
+        super().__init__(payload, cls_result, app=app, decision=decision, view_state=view_state)
         self._collapsed_hunks: set[int] = set()
         try:
             from hermes_cli.config import read_raw_config
