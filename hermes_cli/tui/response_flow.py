@@ -1394,15 +1394,19 @@ class ResponseFlowEngine:
             return plain  # first commit this turn; pass through and arm baseline
 
         if plain.startswith(last) and len(plain) > len(last):
-            # Forward extension → enter tracking mode.
-            tail = plain[len(last):]
+            # FM-7: forward extension → enter tracking mode and return FULL plain
+            # (not tail). The EOPD-3 ratchet at commit_paragraph:1068-1088 needs
+            # plain.startswith(prev_plain) to fire; passing the tail would orphan
+            # it as a new row. _apply_write_to_log:1304 calls _ring_rewrite to
+            # rotate the ring entry from the prior plain's norm to the new norm,
+            # so no SCP-2 ring prime / _scp2_passthrough_norm seed is needed here.
             _log.debug(
-                "SCP-2: cumulative extension; prior_len=%d full_len=%d tail_len=%d",
-                len(last), len(plain), len(tail),
+                "SCP-2: cumulative extension; prior_len=%d full_len=%d",
+                len(last), len(plain),
             )
             self._guard_tracking = True
-            self._guard_last_plain = plain   # track full cumulative string, not the tail
-            return tail
+            self._guard_last_plain = plain   # track full cumulative string
+            return plain
 
         if plain == last:
             if self._guard_tracking:
@@ -1452,18 +1456,11 @@ class ResponseFlowEngine:
     def _write_prose(self, rich_text: "Text", plain: str) -> None:
         """Write a prose line and optionally fire the prose callback."""
         plain, rich_text = _strip_stray_role_glyph_prefix(plain, rich_text)
-        guarded = self._guard_cumulative_prefix(plain)
-        if guarded is None:
+        # FM-7: SCP-2 no longer shrinks `plain` to a tail on forward-extension.
+        # The full extended string flows into commit_paragraph; the EOPD-3
+        # ratchet collapses it against the prior committed entry in place.
+        if self._guard_cumulative_prefix(plain) is None:
             return
-        if guarded is not plain:
-            # Prefix-stripped: slice rich_text to preserve style spans.
-            # offset = chars stripped; rich.text.Text[n:] preserves all spans.
-            # Identity check is correct: _guard_cumulative_prefix returns the exact
-            # `plain` argument object (not a copy) in all pass-through cases; it only
-            # returns a different object (the tail) when stripping occurred.
-            offset = len(plain) - len(guarded)
-            rich_text = rich_text[offset:]
-            plain = guarded
         # Bug-1 debug: detect repeated lines emitted in the same turn.
         if plain.strip():
             prev = getattr(self, "_last_prose_plain", None)

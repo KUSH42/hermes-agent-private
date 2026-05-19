@@ -245,11 +245,15 @@ class TestRendererDefensiveGuard:
         assert eng._guard_tracking is False
 
     def test_renderer_cumulative_extension_enters_tracking_mode(self) -> None:
-        """'abc' then 'abcdef' → second call emits 'def'; tracking=True; baseline='abcdef'."""
+        """FM-7: 'abc' then 'abcdef' → second call returns FULL 'abcdef' (not
+        tail 'def'); tracking=True; baseline='abcdef'. The EOPD-3 ratchet in
+        commit_paragraph rewrites the prior log entry in place — passing the
+        tail would orphan it because tail does not startswith prev_plain.
+        """
         eng, _ = _make_engine()
         eng._guard_cumulative_prefix("abc")
         result = eng._guard_cumulative_prefix("abcdef")
-        assert result == "def"
+        assert result == "abcdef"
         assert eng._guard_tracking is True
         assert eng._guard_last_plain == "abcdef"
 
