@@ -1086,6 +1086,27 @@ class ResponseFlowEngine:
                 self._apply_write_to_log(len(self._log_plains) - 1, rich_text)
                 self._last_prose_idx = len(self._log_plains) - 1  # invariant: equals guard value; explicit contract doc
                 return True
+            elif (
+                kind == "prose"
+                and self._last_prose_idx is not None
+                and self._last_prose_idx < len(self._log_plains) - 1
+                and _is_dedup_candidate(self._log_plains[self._last_prose_idx])
+                and plain != self._log_plains[self._last_prose_idx]
+                and plain.startswith(self._log_plains[self._last_prose_idx])
+                and all(
+                    bool(getattr(self._prose_log, "_inline_lines", {}).get(r))
+                    for r in range(self._last_prose_idx + 1, len(self._log_plains))
+                )
+            ):
+                # EOPD3-IT Path B: prose at _last_prose_idx, image tail after it.
+                # Rewrite prose row in-place; _inline_lines image entries are not touched.
+                _log.debug(
+                    "EOPD3-IT Path B: rewriting prose at %d, %d image-tail rows preserved",
+                    self._last_prose_idx,
+                    len(self._log_plains) - 1 - self._last_prose_idx,
+                )
+                self._rewrite_prose_at_index(self._last_prose_idx, plain)
+                return True
         if write_fn is not None:
             # H-ST-3: write_fn must return True on successful append; any falsy value
             # (False, None) is treated as dedup/skip and the index is not advanced.
@@ -1130,6 +1151,21 @@ class ResponseFlowEngine:
             }
         else:
             self._ring_add(new_norm)
+
+    def _rewrite_prose_at_index(self, idx: int, new_plain: str) -> None:
+        """EOPD3-IT Path B: rewrite prose entry at idx in ring + parallel arrays.
+
+        Preserves _inline_lines entries beyond idx (STR2-2). Uses _ring_rewrite
+        (not _replay_log_no_inline) so only one ring slot changes.
+        """
+        old_plain = self._log_plains[idx]
+        old_norm = _ring_norm(old_plain)
+        new_norm = _ring_norm(new_plain)
+        self._ring_rewrite(old_norm, new_norm)
+        self._log_plains[idx] = new_plain
+        from rich.text import Text as _Text
+        self._log_texts[idx] = _Text(new_plain)  # il-stream-2-exempt: EOPD3-IT Path B prose row rewrite
+        self._assert_log_invariant("_rewrite_prose_at_index")
 
     def _reset_log_state(self) -> None:
         """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
