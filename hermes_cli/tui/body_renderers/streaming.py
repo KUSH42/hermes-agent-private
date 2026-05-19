@@ -68,6 +68,42 @@ StreamingBodyRenderer = BodyRenderer
 
 
 # ---------------------------------------------------------------------------
+# H-GUT-2: canonical diff-line helper — routes gutter through diff_gutter()
+# so that meta={"copyable": False} is always set (spec_gut_c_diff_gutter_unification.md)
+# ---------------------------------------------------------------------------
+
+def _render_streaming_diff_line(plain: str, colors: "SkinColors") -> "Text":
+    """Return a styled Rich Text for a single diff content line.
+
+    Routes the gutter character through _grammar.diff_gutter() so that the
+    ``meta={"copyable": False}`` contract is satisfied and
+    CopyableRichLog._filter_non_copyable correctly strips the sign on copy.
+    Only handles +/-/context lines; hunk headers and file headers are
+    handled upstream and must NOT be passed here.
+    """
+    from rich.style import Style
+    from hermes_cli.tui.body_renderers._grammar import diff_gutter
+
+    if plain.startswith("+"):
+        content = plain[1:]
+        t = diff_gutter("+", colors=colors)
+        t.append(content, style=Style(bgcolor=colors.diff_add_bg))
+        t.style = Style(bgcolor=colors.diff_add_bg)
+        return t
+    if plain.startswith("-"):
+        content = plain[1:]
+        t = diff_gutter("-", colors=colors)
+        t.append(content, style=Style(bgcolor=colors.diff_del_bg))
+        t.style = Style(bgcolor=colors.diff_del_bg)
+        return t
+    # Context line (leading space or bare)
+    content = plain[1:] if plain.startswith(" ") else plain
+    t = diff_gutter(" ", colors=colors)
+    t.append(content, style=Style(color=colors.muted))
+    return t
+
+
+# ---------------------------------------------------------------------------
 # ShellRenderer — terminal / bash (ANSI passthrough)
 # ---------------------------------------------------------------------------
 
@@ -425,29 +461,8 @@ class FileRenderer(BodyRenderer):
             from rich.text import Text
             return Text(plain, style="dim")
 
-        # diff content lines — 2-col gutter + background tint
-        from rich.text import Text
-        from rich.style import Style
-        if plain.startswith("+"):
-            content = plain[1:]
-            t = Text()
-            t.append("+ ", style=Style(color=colors.success))
-            t.append(content, style=Style(bgcolor=colors.diff_add_bg))
-            return t
-
-        if plain.startswith("-"):
-            content = plain[1:]
-            t = Text()
-            t.append("- ", style=Style(color=colors.error))
-            t.append(content, style=Style(bgcolor=colors.diff_del_bg))
-            return t
-
-        # Context line
-        content = plain[1:] if plain.startswith(" ") else plain
-        t = Text()
-        t.append("  ", style=Style(color=colors.muted))
-        t.append(content, style=Style(color=colors.muted))
-        return t
+        # diff content lines — route through canonical helper (H-GUT-2)
+        return _render_streaming_diff_line(plain, colors)
 
     def render_diff_line(self, plain: str, **kwargs: object) -> "ConsoleRenderable | None":
         """Return styled Rich Text for diff lines with skin-colored gutter.  # il-glyph-exempt: pre-DSR literal
@@ -502,28 +517,8 @@ class FileRenderer(BodyRenderer):
         if plain.startswith("@@"):
             return Text(plain, style="dim")
 
-        # R-X3: diff content lines — 2-col gutter + background tint
-        from rich.style import Style
-        if plain.startswith("+"):
-            content = plain[1:]
-            t = Text()
-            t.append("+ ", style=Style(color=colors.success))
-            t.append(content, style=Style(bgcolor=colors.diff_add_bg))
-            return t
-
-        if plain.startswith("-"):
-            content = plain[1:]
-            t = Text()
-            t.append("- ", style=Style(color=colors.error))
-            t.append(content, style=Style(bgcolor=colors.diff_del_bg))
-            return t
-
-        # Context line
-        content = plain[1:] if plain.startswith(" ") else plain
-        t = Text()
-        t.append("  ", style=Style(color=colors.muted))
-        t.append(content, style=Style(color=colors.muted))
-        return t
+        # R-X3: diff content lines — route through canonical helper (H-GUT-2)
+        return _render_streaming_diff_line(plain, colors)
 
     def preview(self, all_plain: list[str], max_lines: int) -> "ConsoleRenderable":
         tail = all_plain[-max_lines:] if all_plain else []

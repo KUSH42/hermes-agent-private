@@ -8791,3 +8791,59 @@ def test_scp_in_replay_default_false() -> None:
         "H-DUP-1: _scp_in_replay must default to False; "
         "if True on construction the replay gate would bypass all SCP-2 dedup"
     )
+
+
+def test_no_open_coded_diff_gutter() -> None:
+    """H-GUT-2 gate: no open-coded gutter literals in body_renderers/.
+
+    AST-scans all .py files under hermes_cli/tui/body_renderers/ for
+    t.append("+ " ...) or t.append("- " ...) string-literal calls.
+    The only permitted site is the diff_gutter() function itself in
+    _grammar.py — everything else must route through that helper so that
+    meta={"copyable": False} is always attached.
+    """
+    br_dir = _TUI_ROOT / "body_renderers"
+    offenders: list[str] = []
+
+    for py_file in sorted(br_dir.glob("*.py")):
+        src = py_file.read_text(encoding="utf-8")
+        tree = ast.parse(src, filename=str(py_file))
+
+        # Collect the line-number range of the diff_gutter() function in
+        # _grammar.py so we can skip hits inside it.
+        exempt_lines: set[int] = set()
+        if py_file.name == "_grammar.py":
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.FunctionDef)
+                        and node.name == "diff_gutter"):
+                    exempt_lines = set(
+                        range(node.lineno, (node.end_lineno or node.lineno) + 1)
+                    )
+                    break
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            # Match <expr>.append("+ " ...) or <expr>.append("- " ...)
+            func = node.func
+            if not (isinstance(func, ast.Attribute) and func.attr == "append"):
+                continue
+            if not node.args:
+                continue
+            first_arg = node.args[0]
+            if not isinstance(first_arg, ast.Constant):
+                continue
+            if first_arg.value not in ("+ ", "- "):
+                continue
+            if node.lineno in exempt_lines:
+                continue
+            offenders.append(
+                f"{py_file.relative_to(_REPO_ROOT)}:{node.lineno}: "
+                f"open-coded gutter literal {first_arg.value!r} "
+                f"(use _render_streaming_diff_line / diff_gutter instead)"
+            )
+
+    assert offenders == [], (
+        "H-GUT-2: open-coded diff gutter literals found in body_renderers/:\n"
+        + "\n".join(offenders)
+    )
