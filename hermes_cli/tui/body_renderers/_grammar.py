@@ -123,6 +123,8 @@ class SkinColors:
     warning_dim:        str = "#5C4A00"   # il-hex-1-exempt: SkinColors field default; mirrors $warning-dim token
     # SC-3: double-dim muted for parse-failure / chevron / meta contexts
     text_muted_dim:     str = "#3A3A3A"   # il-hex-1-exempt: SkinColors field default; mirrors $text-muted-dim token
+    # M-GUT-3: sub-agent connector glyph color
+    subagent_connector: str = "#666666"   # il-hex-1-exempt: SkinColors field default; mirrors $sub-agent-border default
     # PG-4: group terminal state glyphs
     group_done:      str = "✓"
     group_partial:   str = "~"
@@ -204,6 +206,8 @@ class SkinColors:
             warning_dim=_get("warning-dim",     d.warning_dim),
             # SC-3 double-dim muted
             text_muted_dim=_get("text-muted-dim", d.text_muted_dim),
+            # M-GUT-3 sub-agent connector
+            subagent_connector=_get("sub-agent-connector", d.subagent_connector),
             # SC-2 tier accents — TIER_KEYS (file/exec/query/agent)
             tier_accents=MappingProxyType({
                 k: _get(f"tool-tier-{k}-accent", accent)
