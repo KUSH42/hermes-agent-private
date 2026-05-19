@@ -214,6 +214,8 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         Binding("escape", "dismiss_modal", "Cancel", priority=True, show=False),
         Binding("escape", "dismiss", "Cancel", priority=True, show=False),
         Binding("ctrl+shift+escape", "drain_queue", "Dismiss all", priority=True, show=False),
+        # APV-OP-1: open proposed content preview when approval overlay is active.
+        Binding("o", "open_proposed", "Open proposed", show=True),
     ]
 
     current_kind: reactive["InterruptKind | None"] = reactive(None, repaint=False)
@@ -1114,6 +1116,27 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
                     pass
         self.dismiss_current("__cancel__")  # resolve the active one too
+
+    def action_open_proposed(self) -> None:
+        """APV-OP-1: open proposed-content preview for the current awaiting tool block."""
+        if self.current_kind != InterruptKind.APPROVAL:
+            return
+        svc = getattr(getattr(self, "app", None), "_svc_tools", None)  # il-gal-exempt: _svc_tools assigned in app.py HermesApp.__init__, not within hermes_cli/tui/
+        if svc is None:
+            _log.debug("action_open_proposed: _svc_tools not available")
+            return
+        view = None
+        try:
+            view = svc.live_awaiting_view()
+        except Exception:  # il-ex-1-exempt: live_awaiting_view is best-effort; preview is non-critical
+            _log.debug("action_open_proposed: live_awaiting_view raised", exc_info=True)
+        if view is None or not getattr(view, "previewable_renderer", False):
+            return
+        try:
+            from hermes_cli.tui.overlays.proposed_preview import ProposedPreviewModal
+            self.app.push_screen(ProposedPreviewModal(view))  # type: ignore[attr-defined]
+        except Exception:  # il-ex-1-exempt: push_screen failure; preview is non-critical, approval flow unaffected
+            _log.warning("action_open_proposed: push_screen raised", exc_info=True)
 
     def _do_new_session_create(self) -> None:
         try:

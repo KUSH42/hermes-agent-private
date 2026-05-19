@@ -31,6 +31,9 @@ class BodyRenderer(ABC):
     # to StreamingToolBlock._visible_cap by _swap_renderer before build_widget().
     visible_cap_override: ClassVar[int | None] = None
 
+    # APV-OP-3: True when this renderer has a proposed-content preview (FileRenderer only).
+    previewable: ClassVar[bool] = False
+
     @classmethod
     def accepts(cls, phase: "ToolCallState", density: "DensityTier") -> bool:
         """Return True iff this renderer is willing to render at (phase, density).
