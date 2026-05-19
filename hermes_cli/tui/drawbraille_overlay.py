@@ -419,6 +419,26 @@ def _nearest_anchor(ox: int, oy: int, w: int, h: int, tw: int, th: int) -> str:
     return best
 
 
+# ── DrawbrailleScrim ─────────────────────────────────────────────────────────
+# DBG-1: full-screen dim layer behind DrawbrailleOverlay; visibility follows
+# the overlay's `-visible` class, opacity follows cfg.dim_background.
+
+class DrawbrailleScrim(Static):
+    """Full-screen dim layer behind DrawbrailleOverlay."""
+
+    DEFAULT_CSS = """
+    DrawbrailleScrim {
+        layer: dim;
+        width: 100%;
+        height: 100%;
+        background: black 0%;
+        display: none;
+    }
+    DrawbrailleScrim.-visible { display: block; }
+    DrawbrailleScrim.--dim    { background: black 40%; }
+    """
+
+
 # ── DrawbrailleOverlay ───────────────────────────────────────────────────────────
 
 class DrawbrailleOverlay(ManagedTimerMixin, Static):
@@ -705,6 +725,24 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
             self._stop_anim()
             self._start_anim()
 
+    def watch_dim_bg(self, _value: bool) -> None:
+        # DBG-1 / H-DBG-2: skip when overlay isn't visible — show() reassigns
+        # dim_bg from cfg before adding the -visible class, which would
+        # otherwise fire this watcher and clobber scrim state. show() and
+        # _do_hide() always call _apply_scrim() explicitly themselves.
+        if not self.has_class("-visible"):
+            return
+        self._apply_scrim()
+
+    def _apply_scrim(self) -> None:
+        try:
+            scrim = self.app.query_one(DrawbrailleScrim)
+        except Exception:  # il-ex-1-exempt: scrim optional — missing/detached app in tests, NoMatches in headless paths
+            return
+        visible = self.has_class("-visible")
+        scrim.set_class(visible, "-visible")
+        scrim.set_class(visible and bool(self.dim_bg), "--dim")
+
     # ── show / hide ────────────────────────────────────────────────────────
 
     def _effective_size(self, cfg: DrawbrailleOverlayCfg) -> str:
@@ -771,6 +809,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         # Phase D: set visibility state
         self._visibility_state = "active"
         self.add_class("-visible")
+        self._apply_scrim()
         self._start_anim()
         if cfg.auto_hide_delay > 0:
             if self._auto_hide_handle is not None:
@@ -802,6 +841,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         self._ensure_orchestrator()
         self._ensure_renderer()
         self.remove_class("-visible")
+        self._apply_scrim()
         self._stop_anim()
         self._renderer.cancel_fade_out()
         # Clear orchestrator engine/carousel/SDF cache

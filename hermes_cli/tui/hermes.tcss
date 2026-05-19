@@ -196,7 +196,7 @@ $plan-pending-fg: #888888;
  * HermesApp. Both must be set so every widget in the tree shows $app-bg. */
 Screen {
     background: $app-bg;
-    layers: base overlay interrupt tooltip;
+    layers: base dim overlay interrupt tooltip;
 }
 
 HermesApp {
