@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
 
 _CONSOLE_TOOLS = frozenset({"browser_console"})
+_MSG_VISIBLE_CAP = 8  # M-ARG-TRUNC-1: max message rows before continuation hint
 
 def _level_styles(c):
     """Build per-level Rich Style objects from skin colors."""
@@ -70,6 +71,12 @@ class BrowserConsoleRenderer(BodyRenderer):
         err_style = Style(color=c.error)
         err_dim_style = Style(color=c.error_dim, dim=True)
 
+        # M-ARG-TRUNC-1: cap message rows before the js_errors section
+        hidden_msg_count = 0
+        if len(messages) > _MSG_VISIBLE_CAP:
+            hidden_msg_count = len(messages) - _MSG_VISIBLE_CAP
+            messages = messages[:_MSG_VISIBLE_CAP]
+
         group = []
 
         for msg in messages:
@@ -89,6 +96,9 @@ class BrowserConsoleRenderer(BodyRenderer):
             line.append(f"{level_label} ", style=style)
             line.append(text, style=style)
             group.append(line)
+
+        if hidden_msg_count:
+            group.append(Text(f"  ↓ +{hidden_msg_count} more messages", style="dim"))  # il-glyph-exempt: pre-DSR literal
 
         if js_errors:
             group.append(Text("──", style=err_dim_style))

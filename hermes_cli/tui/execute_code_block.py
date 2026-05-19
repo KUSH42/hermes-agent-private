@@ -63,8 +63,11 @@ class OutputSeparator(Widget):
 
     DEFAULT_CSS = "OutputSeparator { height: 1; display: none; }"
 
-    def compose(self) -> ComposeResult:
-        yield Static("  ─── output", classes="output-sep-label")
+    def render(self) -> Text:
+        w = max(self.size.width, 10)
+        label = " output"
+        line = "─" * (w - len(label))
+        return Text(f"{line}{label}", style="dim")
 
 
 class ExecuteCodeBody(ToolBodyContainer):
@@ -464,6 +467,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
 
         # Stop timers (lifecycle-mixin tracker; idempotent, no AttributeError)
         self._stop_all_managed()
+        self._dismiss_skeleton()   # SK-1: dismiss pre-content placeholder
 
         self._header._pulse_stop()
         self._header.set_error(is_error)

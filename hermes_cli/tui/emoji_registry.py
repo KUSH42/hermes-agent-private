@@ -33,6 +33,12 @@ _MD_LINE_RE = re.compile(r"^:([a-zA-Z0-9_-]+):\s*-\s*(.+)$")
 # ---------------------------------------------------------------------------
 
 SHORTCODE_TO_UNICODE: dict[str, str] = {
+    # Earth / Globe
+    "globe":                "\U0001F310",   # 🌐 globe-with-meridians (generic/network)
+    "earth":                "\U0001F30D",   # 🌍
+    "earth_africa":         "\U0001F30D",   # 🌍
+    "earth_asia":           "\U0001F30F",   # 🌏
+    "globe_with_meridians": "\U0001F310",   # 🌐
     # Domain-specific (audit-driven)
     "biohazard":         "☣️",              # ☣️
     "earth_americas":    "\U0001F30E",      # 🌎
@@ -51,14 +57,31 @@ SHORTCODE_TO_UNICODE: dict[str, str] = {
     "sick":              "\U0001F922",      # 🤢
     "skull":             "\U0001F480",      # 💀
     "thinking":          "\U0001F914",      # 🤔
+    # News / Media
+    "mega":              "\U0001F4E3",      # 📣
+    "loudspeaker":       "\U0001F4E2",      # 📢
+    # Politics / Legal
+    "ballot_box":        "\U0001F5F3",      # 🗳️
+    "classical_building": "\U0001F3DB",     # 🏛️
+    "judge":             "\U0001F9D1‍⚖️",  # 🧑‍⚖️ ZWJ sequence
+    "scales":            "⚖️",             # ⚖️  # il-glyph-exempt: pre-DSR literal
+    # Communication
+    "speech_balloon":    "\U0001F4AC",      # 💬
+    "thought_balloon":   "\U0001F4AD",      # 💭
+    "satellite":         "\U0001F6F0",      # 🛰️
     # Status / signals
     "bug":               "\U0001F41B",      # 🐛
     "check":             "✅",              # ✅
+    "exclamation":       "❗",              # ❗
     "fire":              "\U0001F525",      # 🔥
     "newspaper":         "\U0001F4F0",      # 📰
+    "no_entry":          "⛔",             # ⛔
+    "question":          "❓",              # ❓
     "rocket":            "\U0001F680",      # 🚀
+    "rotating_light":    "\U0001F6A8",      # 🚨
     "sparkles":          "✨",              # ✨
     "warning":           "⚠️",             # ⚠️  # il-glyph-exempt: pre-DSR literal
+    "white_check_mark":  "✅",              # ✅
     "x":                 "❌",              # ❌
 }
 

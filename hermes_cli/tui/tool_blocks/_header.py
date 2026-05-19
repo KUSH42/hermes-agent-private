@@ -101,6 +101,9 @@ _REMEDIATION_BY_CATEGORY: "dict[_EC, str]" = {
     # RUNTIME, UNKNOWN — no hint
 }
 
+# M-ERR-HDR-1: categories that add no signal beyond the ERR badge
+_GENERIC_ERROR_CATEGORIES: frozenset = frozenset({_EC.RUNTIME, _EC.UNKNOWN})
+
 
 class ToolHeader(TooltipMixin, PulseMixin, Widget):
     """Single-line header: '  ╌╌ {label}  {stats}  [▸/▾]'.  # il-glyph-exempt: pre-DSR literal
@@ -660,13 +663,12 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         return f"tool-header::{panel_key}"
 
     def _error_category_text(self) -> str:
-        """ER-2: return chip text for the error category; never blank, never raw stderr."""
-        from hermes_cli.tui.services.error_taxonomy import ErrorCategory
+        """ER-2: return chip text for the error category; blank for generic categories."""
         _vs = getattr(self._panel, "_view_state", None) if self._panel is not None else None
         cat = getattr(_vs, "error_category", None) if _vs is not None else None
-        if isinstance(cat, ErrorCategory):
-            return cat.value
-        return ErrorCategory.UNKNOWN.value
+        if not isinstance(cat, _EC) or cat in _GENERIC_ERROR_CATEGORIES:
+            return ""
+        return cat.value
 
     def flash_copy(self, flash_label: str = "✓ copied", duration: float = 1.5) -> None:  # il-glyph-exempt: pre-DSR literal
         """RX1 Phase B: forward to FeedbackService tool-header channel."""
