@@ -529,6 +529,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
         # collapses and hides the image inside the body container.
         has_media = False
         if not is_error:
+            # il-arc-3-exempt: _extract_image_path shared helper from tool_blocks; no circular dep
             from hermes_cli.tui.tool_blocks._shared import _extract_image_path
             for _line in getattr(self, "_all_plain", []) or []:
                 if _extract_image_path(_line):
