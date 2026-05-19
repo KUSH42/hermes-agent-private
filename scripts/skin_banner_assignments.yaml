@@ -1,0 +1,61 @@
+# Per-skin figlet banner assignments.
+# Consumed by scripts/regen_skin_banners.py to regenerate the `banner_logo`
+# field in each skin's DESIGN.md.
+#
+# Schema (validated by the script; any deviation is a hard error):
+#   <skin_name>:
+#     word: <str>              # required, non-empty
+#     font: <str>              # required, must be a pyfiglet font name
+#     source_stops:            # required for skins WITHOUT gradient_override.
+#       - <#RRGGBB>             # exactly 6 hex strings — canonical gradient stops
+#       - ...                   # captured from the pre-regen DESIGN.md state.
+#                               # The script uses these (not the current file's
+#                               # stops) so re-running the script is idempotent.
+#     gradient_override:       # optional; ONLY for skins whose original
+#       - <#RRGGBB>             # banner_logo had no [bold #...] markup (e.g.
+#       - <#RRGGBB>             # matrix). Exactly 2 elements [brightest,
+#                               # dimmest]. Mutually exclusive with source_stops.
+hermes:
+  word: HERMES
+  font: ansi_shadow
+  source_stops: ['#FFD700', '#FFBF00', '#E0A810', '#CD7F32', '#B8860B', '#8B6914']
+ares:
+  word: ARES
+  font: slant
+  source_stops: ['#E8915A', '#D06B3A', '#B8552E', '#9A3520', '#7A1F1B', '#6B1717']
+charizard:
+  word: CHARIZARD
+  font: shadow
+  source_stops: ['#FFD39A', '#F29C38', '#E2832B', '#C75B1D', '#9A4416', '#7A3511']
+poseidon:
+  word: POSEIDON
+  font: ogre
+  source_stops: ['#EAF7FF', '#A9DFFF', '#5DB8F5', '#2A6FB9', '#1E5396', '#153C73']
+sisyphus:
+  word: SISYPHUS
+  font: colossal
+  source_stops: ['#F5F5F5', '#D3D3D3', '#B7B7B7', '#919191', '#6A6A6A', '#4A4A4A']
+matrix:
+  word: MORPHEUS-AGENT
+  font: thin
+  gradient_override: ['#00FF66', '#003311']
+mono:
+  word: MONO
+  font: small
+  source_stops: ['#E6EDF3', '#C9D1D9', '#A0A8B0', '#888888', '#666666', '#444444']
+slate:
+  word: SLATE
+  font: block
+  source_stops: ['#C9D1D9', '#A3B3CC', '#8EA8FF', '#5B7AD6', '#3D4F7A', '#1A2A40']
+solarized-dark:
+  word: SOLARIZED
+  font: chunky
+  source_stops: ['#93A1A1', '#2AA198', '#268BD2', '#1A5C99', '#0D4F7D', '#073642']
+tokyo-night:
+  word: TOKYO
+  font: speed
+  source_stops: ['#C0CAF5', '#BB9AF7', '#A48EE8', '#7AA2F7', '#5A78C0', '#3D5994']
+catppuccin:
+  word: CATPPUCCIN
+  font: bubble
+  source_stops: ['#F5C2E7', '#F0A3D7', '#CBA6F7', '#B48EAD', '#9272B8', '#7F57B4']
