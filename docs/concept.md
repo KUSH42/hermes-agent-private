@@ -1075,10 +1075,10 @@ enforces no stray literals outside `constants.py` and `_grammar.py`.
 
 **Expand/collapse orientation rule (DSR-3a).** `GLYPH_EXPAND` (▸) and `GLYPH_COLLAPSE` (▾) encode **current state**, not the available action:
 
-- Show `▸` when the widget **is collapsed** (body hidden).
-- Show `▾` when the widget **is expanded** (body visible).
+- Show `▸` when the widget **is collapsed** (closed, body hidden).
+- Show `▾` when the widget **is expanded** (open, body visible).
 
-The invariant is `glyph == GLYPH_EXPAND ↔ is_collapsed`. Any new collapsible widget, renderer section, or plan-panel chip that selects between ▸/▾ must satisfy this. Code review of a new collapsible is incomplete without verifying the orientation.
+This is a direction indicator, not an affordance label. "▸ open" (wrong) means "I am currently pointing right (closed)"; "▾ open" (correct) means "I am currently pointing down (open)." Implementations must satisfy `glyph == GLYPH_EXPAND ↔ is_collapsed` — the two booleans always move together. Any new collapsible widget, renderer section, or plan-panel chip that selects between ▸/▾ must follow this rule. A code review of a new collapsible is incomplete without verifying the orientation.
 
 ---
 
@@ -1086,7 +1086,7 @@ The invariant is `glyph == GLYPH_EXPAND ↔ is_collapsed`. Any new collapsible w
 
 ### v3.8.2 — 2026-05-19 — Expand/collapse glyph orientation rule (DSR-3a)
 
-Adds **DSR-3a** to the glyph appendix: `▸` shows when the widget **is collapsed**; `▾` shows when the widget **is expanded**. Glyphs encode current state, not the available action. All existing sites comply; rule codified to prevent future regressions. No code change.
+Adds **DSR-3a** to the glyph appendix: `GLYPH_EXPAND` (▸) shows when the widget **is collapsed**; `GLYPH_COLLAPSE` (▾) shows when the widget **is expanded**. Clarifies that the glyphs encode current state, not the available action. All existing sites (`tool_group.py`, `diff.py`, `plan_panel.py`, `browse.py`) already comply; rule added to prevent future regressions in new collapsible widgets. No code change.
 
 ### v3.8.1 — 2026-05-17 — Bug-fix clarifications from TDB audit
 
