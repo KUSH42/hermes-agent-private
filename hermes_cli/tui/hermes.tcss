@@ -1270,6 +1270,7 @@ HintBar.--streaming {
 /* W-11: scroll-state badge — anchored/jumped indicator docked to OutputPanel bottom */
 OutputPanelScrollBadge {
     dock: bottom;
+    text-align: right;             /* L-SCROLL-1: indicator on right side of panel */
     background: $surface;          /* LP-RHYTHM-3: fully opaque — hides rather than blurs last row */
     color: $text-muted;
     padding: 0 1;
