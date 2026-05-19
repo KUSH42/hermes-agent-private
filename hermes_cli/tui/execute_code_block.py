@@ -504,6 +504,10 @@ class ExecuteCodeBlock(StreamingToolBlock):
 
         # Collapse based on code lines + output lines; suppress "NL" display
         total = len(self._code_lines) + self._total_received
+        # Expose combined count so panel's _body_line_count() returns code+output,
+        # not _total_received (output-only) — prevents silent auto-collapse of blocks
+        # with code but no stdout.
+        self._content_line_count = total
         self._header._line_count = 0  # don't show line count in execute_code header
 
         if not self._user_toggled:

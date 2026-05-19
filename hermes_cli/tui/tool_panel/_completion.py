@@ -43,7 +43,7 @@ class _ToolPanelCompletionMixin:
     def _body_line_count(self) -> int:
         if self._block is None:  # type: ignore[attr-defined]
             return 0
-        for attr in ("_total_received", "_content_line_count"):
+        for attr in ("_content_line_count", "_total_received"):
             val = getattr(self._block, attr, None)  # type: ignore[attr-defined]
             if isinstance(val, int):
                 return val
