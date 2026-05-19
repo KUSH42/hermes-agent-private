@@ -344,22 +344,20 @@ def _sanitize_startup_hero_text(text: str) -> str:
 
 
 def _pad_tte_input_uniform_width(text: str) -> str:
-    """Center each line within the max cell-width so TTE effects (e.g. matrix)
-    have a target character at every cell and the art is visually centered.
-    Shorter lines get equal left+right padding; odd remainder goes to the right.
+    """Right-pad each line to the max cell-width so TTE effects (e.g. matrix)
+    have a target character at every cell. Without this, ragged input lines
+    leave perpetually-cycling rain symbols at the right-edge cells of short
+    rows because the effect has nothing to resolve to there.
     """
     from rich.cells import cell_len as _cell_len
     lines = text.split("\n")
     width = max((_cell_len(ln) for ln in lines), default=0)
     if width <= 0:
         return text
-    padded = []
-    for ln in lines:
-        total = max(0, width - _cell_len(ln))
-        left = total // 2
-        right = total - left
-        padded.append(" " * left + ln + " " * right)
-    return "\n".join(padded)
+    return "\n".join(
+        ln + " " * max(0, width - _cell_len(ln))
+        for ln in lines
+    )
 
 
 def _strip_reasoning_tags(text: str) -> str:
