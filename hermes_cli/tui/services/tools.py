@@ -184,6 +184,8 @@ class ToolCallViewState:
     retry_of: "ToolCallViewState | None" = _field(default=None, repr=False, compare=False)
     # APV-C-1: True while the TUI approval overlay is waiting for user input.
     awaiting_user_input: bool = False
+    # APV-OP-1: True when the bound renderer is a FileRenderer (has proposed content to preview).
+    previewable_renderer: bool = False
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -1754,6 +1756,13 @@ class ToolRenderingService(AppService):
             new_view.retry_count = prior.retry_count + 1
 
     # --- APV-C-1: approval-pending state ---
+
+    def live_awaiting_view(self) -> "ToolCallViewState | None":
+        """APV-OP-1: return the first live view where awaiting_user_input=True, or None."""
+        for view in self._tool_views_by_id.values():
+            if getattr(view, "awaiting_user_input", False):
+                return view
+        return None
 
     def mark_awaiting_user_input(self, tool_id: "str | None", value: bool) -> None:
         """Set awaiting_user_input on the live view for tool_id, and propagate to block.

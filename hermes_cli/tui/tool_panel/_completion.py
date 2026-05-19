@@ -300,6 +300,9 @@ class _ToolPanelCompletionMixin:
         _lookup = getattr(self, "_lookup_view_state", lambda: None)
         view_state = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
         renderer = new_renderer_cls(payload, cls_result, app=self.app, view_state=view_state)  # type: ignore[attr-defined]
+        # APV-OP-3: track whether the bound renderer is previewable during awaiting_user_input
+        if view_state is not None and getattr(view_state, "awaiting_user_input", False):
+            view_state.previewable_renderer = bool(getattr(new_renderer_cls, "previewable", False))
         # AUD7-JSON: clear streaming-tier raw content before building the Phase-C widget
         # when the incoming renderer cannot meaningfully stream (supports_streaming=False).
         # This prevents raw result JSON from persisting alongside or above the clean render.

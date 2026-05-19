@@ -289,6 +289,8 @@ class FileRenderer(BodyRenderer):
     accepted_phases = _STREAMING_PHASES
     truncation_bias = "tail"
     kind_icon = "📄"
+    # APV-OP-3: FileRenderer has proposed content (view.args) to preview.
+    previewable = True
 
     @classmethod
     def can_render(cls, cls_result: object, payload: object) -> bool:
