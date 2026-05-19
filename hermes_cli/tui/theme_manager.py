@@ -369,6 +369,8 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "tool-mcp-accent": VarSpec(default="#9b59b6", optional_in_skin=True, description="MCP tool gutter accent color", category="tool"),
     # Vision tool accent — teal
     "tool-vision-accent": VarSpec(default="#00bcd4", optional_in_skin=True, description="Vision tool gutter accent color", category="tool"),
+    # APV-DM-2: denied tool call marker foreground color
+    "tool-denied-fg": VarSpec(default="#ff6b6b", optional_in_skin=True, description="Denied tool call marker foreground color", category="tool"),
     # Diff background colors — used by ToolBlock._diff_bg_colors() and DiffRenderer
     "diff-add-bg": "#1a3a1a",
     "diff-del-bg": "#3a1a1a",

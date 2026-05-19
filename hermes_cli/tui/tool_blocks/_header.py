@@ -168,6 +168,8 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._density_tier: DensityTier = DensityTier.DEFAULT
         # APV-D-2: renderer fell back to FallbackRenderer mid-stream
         self._fallback_mode: bool = False
+        # APV-DM-3: tool call was denied by user
+        self._denied_mode: bool = False
 
     # TBV-2: glyph map for stall level tiers
     _STALL_GLYPH_MAP: dict = {
@@ -182,6 +184,11 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
     def set_fallback_mode(self, active: bool) -> None:
         """APV-D-2: Mark header as renderer-fallback; renders ↶ glyph in suffix."""  # il-glyph-exempt: pre-DSR literal
         self._fallback_mode = active
+        self.refresh()
+
+    def set_denied_mode(self) -> None:
+        """APV-DM-3: Mark header as denied; idempotent."""  # il-glyph-exempt: pre-DSR literal
+        self._denied_mode = True
         self.refresh()
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
@@ -540,6 +547,13 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             tail_segments.append(("fallback", Text(
                 "  ↶",  # il-glyph-exempt: pre-DSR literal
                 style=f"dim {self._colors().accent}",
+            )))
+
+        # APV-DM-3: denied-mode glyph
+        if getattr(self, "_denied_mode", False):
+            tail_segments.append(("denied", Text(
+                "  ⊘",  # il-glyph-exempt: pre-DSR literal
+                style="dim",
             )))
 
         term_w = self.size.width

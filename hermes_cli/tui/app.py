@@ -2062,6 +2062,10 @@ class HermesApp(App):
         """APV-C-1: Propagate approval-pending state to the named tool block."""
         self._svc_tools.mark_awaiting_user_input(tool_id, value)
 
+    def mark_tool_denied(self, tool_id: "str | None") -> None:
+        """APV-DM-1: Mark tool as denied; clears awaiting_user_input atomically."""
+        self._svc_tools.mark_tool_denied(tool_id)
+
     def set_plan_batch(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.set_plan_batch(*args, **kwargs)
 

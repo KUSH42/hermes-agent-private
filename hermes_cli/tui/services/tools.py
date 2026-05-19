@@ -186,6 +186,8 @@ class ToolCallViewState:
     awaiting_user_input: bool = False
     # APV-OP-1: True when the bound renderer is a FileRenderer (has proposed content to preview).
     previewable_renderer: bool = False
+    # APV-DM-1: True once the user has denied this tool call. NOT in _AXIS_FIELDS.
+    denied: bool = False
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -1781,6 +1783,24 @@ class ToolRenderingService(AppService):
         block = view.block
         if block is not None and hasattr(block, "set_awaiting_approval"):
             block.set_awaiting_approval(value)
+
+    def mark_tool_denied(self, tool_id: "str | None") -> None:
+        """APV-DM-1: set denied=True and clear awaiting_user_input atomically.
+
+        Called on the deny path instead of mark_awaiting_user_input(id, False).
+        No-op when tool_id is None or no live view is found.
+        """
+        if tool_id is None:
+            return
+        view = self._tool_views_by_id.get(tool_id)
+        if view is None:
+            logger.debug("mark_tool_denied: no live view for %s", tool_id)
+            return
+        view.denied = True
+        view.awaiting_user_input = False
+        block = view.block
+        if block is not None and hasattr(block, "set_denied"):
+            block.set_denied()
 
     # --- lifecycle hooks ---
 
