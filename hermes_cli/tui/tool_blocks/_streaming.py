@@ -1048,6 +1048,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         """APV-C-2: Set approval-pending flag. Suppresses stall escalation when True."""
         self._awaiting_approval = value
 
+    def set_denied(self) -> None:
+        """APV-DM-1: Clear approval-pending flag on denial (denied state handled by renderer)."""
+        self._awaiting_approval = False
+
     def set_block_state(self, new_state: "Any") -> None:
         """Notify the block of a state transition for lifecycle legibility.
 

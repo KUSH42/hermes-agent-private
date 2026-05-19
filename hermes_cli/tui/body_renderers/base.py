@@ -1,10 +1,14 @@
 """BodyRenderer abstract base class — Phase C."""
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from typing import ClassVar, Literal, TYPE_CHECKING
 
 from hermes_cli.tui.tool_panel.density import DensityTier
+
+_log = logging.getLogger(__name__)
+_TOOL_DENIED_FG_FALLBACK = "#ff6b6b"  # il-hex-1-exempt: APV-DM-2 fallback; mirrors COMPONENT_VAR_DEFAULTS["tool-denied-fg"].default
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
@@ -175,6 +179,17 @@ class BodyRenderer(ABC):
         chip = f"[muted]…+{suppressed} hits[/muted]"
         return kept + [chip]
 
+    def _render_denied_marker(self) -> "Text":
+        """APV-DM-2: single-line denied indicator shown in place of result."""
+        from rich.text import Text
+        fg = _TOOL_DENIED_FG_FALLBACK
+        if self._app is not None:
+            try:
+                fg = self._app.get_css_variables().get("tool-denied-fg", _TOOL_DENIED_FG_FALLBACK)
+            except Exception:  # il-ex-1-exempt: best-effort skin lookup; fallback color is correct; intentional_fire_and_forget
+                pass
+        return Text("⊘ Denied by user", style=fg)
+
     def build_widget(self, density: "DensityTier | None" = None, clamp_rows: "int | None" = None) -> "Widget":
         """Override for renderers needing custom Widget (e.g. VirtualSearchList).
         Default: wraps build() in CopyableRichLog."""
@@ -185,6 +200,10 @@ class BodyRenderer(ABC):
             rl.write(caption)
         if getattr(self.cls_result, "_low_confidence_disclosed", False):
             rl.write(self._low_confidence_caption())
+        # APV-DM-2: denied takes precedence over awaiting and normal result.
+        if getattr(self._view_state, "denied", False):
+            rl.write(self._render_denied_marker())
+            return rl
         if clamp_rows is not None:
             rows = (self.payload.output_raw or "").splitlines()
             clamped = self._apply_clamp(rows, clamp_rows)
