@@ -91,7 +91,7 @@ PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
         "thinking-spinner-dim",
         "thinking-spinner-peak",
         "tool-glyph-mcp",
-        "tool-header-gutter-color",
+        # M-GUT-1: tool-header-gutter-color retired; removed from allowlist
         "tool-header-max-gap",
         "tool-tier-agent-accent",
         "tool-tier-browse-accent",

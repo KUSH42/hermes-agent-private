@@ -54,10 +54,14 @@ def _make_header(*, focused: bool = False, is_child: bool = False,
     h._panel = panel
     h._remediation_hint = None
     h._skin_colors_cache = None
+    # Textual reactive needs _id / id to be present, and _reactive_collapsed for collapsed reads
+    h.__dict__["_id"] = "test-header"
+    h.__dict__["id"] = "test-header"
+    h.__dict__["_reactive_collapsed"] = True  # default collapsed=True; test doesn't test expand state
 
     colors = SkinColors._fallback()
     h._skin_colors_cache = colors
-    h._focused_gutter_color = colors.tool_header_gutter
+    h._focused_gutter_color = colors.accent  # M-GUT-1: gutter uses accent (tool_header_gutter retired)
 
     # Patch SkinColors-reading methods
     h._colors = lambda: colors

@@ -25,7 +25,7 @@ class TestRefreshGutterColorFallbacks:
     def test_recovers_from_no_active_app(self):
         h = _make_header()
         type(h).app = PropertyMock(side_effect=RuntimeError("no active app"))
-        h._colors = MagicMock(return_value=MagicMock(tool_header_gutter="#aaa"))
+        h._colors = MagicMock(return_value=MagicMock(accent="#aaa"))  # M-GUT-1: gutter now uses accent
         h._refresh_gutter_color()
         assert h._diff_add_color == _DIFF_ADD_FALLBACK
         assert h._diff_del_color == _DIFF_DEL_FALLBACK
@@ -33,7 +33,7 @@ class TestRefreshGutterColorFallbacks:
 
     def test_uses_css_variable_values_when_present(self):
         h = _make_header()
-        h._colors = MagicMock(return_value=MagicMock(tool_header_gutter="#aaa"))
+        h._colors = MagicMock(return_value=MagicMock(accent="#aaa"))  # M-GUT-1: gutter now uses accent
         app_mock = MagicMock()
         app_mock.get_css_variables.return_value = {
             "addition-marker-fg": "#11ff11",
@@ -48,7 +48,7 @@ class TestRefreshGutterColorFallbacks:
 
     def test_falls_back_for_missing_css_keys(self):
         h = _make_header()
-        h._colors = MagicMock(return_value=MagicMock(tool_header_gutter="#aaa"))
+        h._colors = MagicMock(return_value=MagicMock(accent="#aaa"))  # M-GUT-1: gutter now uses accent
         app_mock = MagicMock()
         app_mock.get_css_variables.return_value = {}
         type(h).app = PropertyMock(return_value=app_mock)

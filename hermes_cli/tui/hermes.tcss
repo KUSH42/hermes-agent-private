@@ -68,9 +68,6 @@ $warning-dim: #5C4A00;
 /* SC-3: double-dim muted for parse-failure / meta contexts */
 /* @skin-optional */
 $text-muted-dim: #3A3A3A;
-/* SC-4: focused tool-block gutter (default mirrors $accent-interactive) */
-/* @skin-optional */
-$tool-header-gutter-color: #00bcd4;
 /* User message rail accent — used by UserMessagePanel border-left vkey; skins override */
 /* @skin-required */
 $user-accent: #D4A017;
@@ -728,7 +725,7 @@ MessagePanel.--highlighted {
 /* --- Overlay focus rings (§2.6) --- */
 
 /* Z-1 carve-out (concept v0.7 FA-3): inline-modal prompts paint a localised focus outline. */
-/* focus-ring contract: outline + tinted bg — keep in sync with ToolPanel:focus below */
+/* focus-ring contract: ClarifyWidget/ApprovalWidget use outline + tinted bg; ToolPanel:focus uses outline only (H-GUT-1) */
 ClarifyWidget:focus,
 ApprovalWidget:focus {
     outline: tall $accent 60%;
@@ -939,11 +936,9 @@ ToolPanel:focus _CollapsedActionStrip { color: $text-muted 85%; }
  * panel but the panel itself does not. */
 ToolPanel:focus-within { offset: 0 0; background: $accent 5%; }
 ToolPanel:focus-within FooterPane.has-actions > .action-row { display: block; }
-/* D2: direct focus overrides focus-within background (comes after = wins) */
+/* D2: direct focus; H-GUT-1: 2 channels only (outline + bold glyph); background/border-left removed */
 ToolPanel:focus {
     outline: tall $accent 60%;   /* match ClarifyWidget/ApprovalWidget focus contract */
-    background: $accent 10%;     /* intentionally 10% — border-left already tints; bg stays lighter */
-    border-left: vkey $accent 60%;
 }
 ToolPanel:hover                              { background: $accent 5%; }
 /* A6: first-in-turn correlation badge */
@@ -1135,7 +1130,7 @@ VirtualSearchList {
 
 /* --- v3-D: detail level tint --- */
 ToolPanel.-l3 { background: $accent 8%; }
-/* ToolPanel:focus background already declared above.
+/* H-GUT-1: ToolPanel:focus uses outline only (no background override).
    A border: tall rule here would add 2 rows of structural height and break
    sibling click hit-testing in async pilot tests. */
 

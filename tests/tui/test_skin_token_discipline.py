@@ -74,7 +74,8 @@ class TestSkinColorsFallback:
         assert _HEX_RE.match(sc.success_dim)
         assert _HEX_RE.match(sc.warning_dim)
         assert _HEX_RE.match(sc.text_muted_dim)
-        assert _HEX_RE.match(sc.tool_header_gutter)
+        # M-GUT-1: tool_header_gutter field removed; gutter now uses accent
+        assert not hasattr(sc, "tool_header_gutter")
 
 
 # ---------------------------------------------------------------------------

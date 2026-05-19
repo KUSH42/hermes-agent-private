@@ -104,6 +104,7 @@ _DROP_ORDER_DEFAULT: list[str] = [
     "diff",          # structural — preserve
     "hero",          # primary summary — preserve
     "trace_pending", # state indicator — preserve longer than decorative segments
+    "stall",         # H-GUT-3: stall chip — second-highest; only exit survives longer
     "exit",          # highest signal: always keep
 ]
 
@@ -117,6 +118,7 @@ _DROP_ORDER_HERO: list[str] = [
     "diff",
     "chevron",
     "trace_pending", # state indicator — preserve
+    "stall",         # H-GUT-3: stall chip — second-highest; only exit survives longer
     "exit",
 ]
 
@@ -131,6 +133,7 @@ _DROP_ORDER_COMPACT: list[str] = [
     "hero",
     "chevron",
     "trace_pending", # state indicator — preserve
+    "stall",         # H-GUT-3: stall chip — second-highest; only exit survives longer
     "exit",
 ]
 

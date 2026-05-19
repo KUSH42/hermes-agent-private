@@ -426,8 +426,6 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     "warning-dim":  VarSpec(default="#5C4A00", optional_in_skin=True, description="Desaturated dim yellow for warning states", category="status"),
     # SC-3: double-dim muted for parse-failure / meta-separator contexts
     "text-muted-dim": VarSpec(default="#3A3A3A", optional_in_skin=True, description="Double-dim muted text for meta-separator contexts", category="status"),
-    # SC-4: independently-themable focused-tool-block gutter (default = $accent-interactive)
-    "tool-header-gutter-color": VarSpec(default="#00bcd4", optional_in_skin=True, description="Focused tool block header gutter color", category="tool"),
     # TOK-1: canonical tier accent tokens — DA-D adds exec/query (previously undeclared)
     "tool-tier-file-accent":     VarSpec(default="#4DB6AC", optional_in_skin=True, description="File-type tier tool accent color", category="tool"),
     "tool-tier-agent-accent":    VarSpec(default="#CE93D8", optional_in_skin=True, description="Agent/reasoning/sub-agent tier tool accent color", category="tool"),

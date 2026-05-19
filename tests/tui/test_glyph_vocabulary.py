@@ -16,9 +16,13 @@ TUI = REPO / "hermes_cli" / "tui"
 
 
 class TestGrammarConstants:
-    def test_grammar_exports_gutter_focused(self):
-        from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_FOCUSED
-        assert GLYPH_GUTTER_FOCUSED == "┃"
+    def test_grammar_gutter_focused_not_exported(self):
+        # M-GUT-7: GLYPH_GUTTER_FOCUSED removed; heavy bar inlined at single ERR site
+        import importlib
+        import hermes_cli.tui.body_renderers._grammar as mod
+        assert not hasattr(mod, "GLYPH_GUTTER_FOCUSED"), (
+            "GLYPH_GUTTER_FOCUSED should be inlined, not exported"
+        )
 
     def test_grammar_exports_gutter_group(self):
         from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_GROUP
@@ -55,10 +59,16 @@ class TestGutterMigration:
             hits.append(line)
         return hits
 
-    def test_header_focused_gutter_uses_grammar_glyph(self):
+    def test_header_err_gutter_inlined_with_exempt_comment(self):
+        # M-GUT-7: GLYPH_GUTTER_FOCUSED deleted; "┃" is intentionally inlined at the
+        # single ERR override site with an il-glyph-1-exempt justification comment.
         header = TUI / "tool_blocks" / "_header.py"
         hits = self._grep_code_lines(header, "┃")
-        assert hits == [], f"Literal ┃ still present in _header.py: {hits}"
+        # Exactly one hit is expected (the ERR override), and it must carry the exempt tag
+        assert len(hits) == 1, f"Expected exactly 1 inlined ┃ in _header.py, got: {hits}"
+        assert "il-glyph-1-exempt" in hits[0], (
+            f"Inlined ┃ in _header.py must have il-glyph-1-exempt comment: {hits[0]!r}"
+        )
 
     def test_header_child_diff_gutter_uses_grammar_glyph(self):
         header = TUI / "tool_blocks" / "_header.py"

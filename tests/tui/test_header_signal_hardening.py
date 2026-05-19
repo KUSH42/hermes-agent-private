@@ -304,37 +304,20 @@ class TestF3:
         h._running_icon_color = "#FFA726"
         return h
 
-    def test_reads_accent_interactive_first(self) -> None:
-        from unittest.mock import PropertyMock, patch
-        from hermes_cli.tui.tool_blocks._header import ToolHeader, _GUTTER_FALLBACK
-        h = self._make_header()
-        mock_app = MagicMock()
-        mock_app.get_css_variables.return_value = {
-            "accent-interactive": "#00bcd4",
-            "primary": "#5f87d7",
-        }
-        with patch.object(type(h), "app", new_callable=PropertyMock, return_value=mock_app):
-            ToolHeader._refresh_gutter_color(h)
-        assert h._focused_gutter_color == "#00bcd4"
-
-    def test_falls_back_to_primary_when_accent_interactive_absent(self) -> None:
-        # SC-4: gutter now resolved through SkinColors.tool_header_gutter.
-        # When accent-interactive absent, falls back to tool-header-gutter-color
-        # default (#00bcd4), not $primary. primary fallback was removed.
+    def test_reads_primary_accent(self) -> None:
+        # M-GUT-1: gutter now uses colors().accent (= $primary); accent-interactive chain retired
         from unittest.mock import PropertyMock, patch
         from hermes_cli.tui.tool_blocks._header import ToolHeader
         from hermes_cli.tui.body_renderers._grammar import SkinColors
         h = self._make_header()
         mock_app = MagicMock()
-        mock_app.get_css_variables.return_value = {"primary": "#7C3AED"}
+        mock_app.get_css_variables.return_value = {"primary": "#5f87d7"}
         with patch.object(type(h), "app", new_callable=PropertyMock, return_value=mock_app):
             ToolHeader._refresh_gutter_color(h)
-        # accent-interactive absent → falls back to SkinColors._fallback().tool_header_gutter
-        assert h._focused_gutter_color == SkinColors._fallback().tool_header_gutter
+        assert h._focused_gutter_color == "#5f87d7"
 
-    def test_falls_back_to_gutter_fallback_when_both_absent(self) -> None:
-        # SC-4: when both accent-interactive and tool-header-gutter-color absent,
-        # falls back to SkinColors._fallback().tool_header_gutter (not _GUTTER_FALLBACK).
+    def test_falls_back_to_accent_when_primary_absent(self) -> None:
+        # M-GUT-1: when primary absent, falls back to SkinColors._fallback().accent
         from unittest.mock import PropertyMock, patch
         from hermes_cli.tui.tool_blocks._header import ToolHeader
         from hermes_cli.tui.body_renderers._grammar import SkinColors
@@ -343,7 +326,19 @@ class TestF3:
         mock_app.get_css_variables.return_value = {}
         with patch.object(type(h), "app", new_callable=PropertyMock, return_value=mock_app):
             ToolHeader._refresh_gutter_color(h)
-        assert h._focused_gutter_color == SkinColors._fallback().tool_header_gutter
+        assert h._focused_gutter_color == SkinColors._fallback().accent
+
+    def test_falls_back_to_fallback_accent_when_no_css(self) -> None:
+        # M-GUT-1: no CSS vars → SkinColors._fallback().accent
+        from unittest.mock import PropertyMock, patch
+        from hermes_cli.tui.tool_blocks._header import ToolHeader
+        from hermes_cli.tui.body_renderers._grammar import SkinColors
+        h = self._make_header()
+        mock_app = MagicMock()
+        mock_app.get_css_variables.return_value = {}
+        with patch.object(type(h), "app", new_callable=PropertyMock, return_value=mock_app):
+            ToolHeader._refresh_gutter_color(h)
+        assert h._focused_gutter_color == SkinColors._fallback().accent
 
     def test_footer_pane_accent_chip_not_bold_cyan(self) -> None:
         from hermes_cli.tui.tool_panel import _TONE_STYLES

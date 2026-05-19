@@ -197,8 +197,8 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         self._refresh_tool_icon()
 
     def _refresh_gutter_color(self) -> None:
-        # SC-4: gutter resolved through SkinColors.tool_header_gutter (→ $tool-header-gutter-color)
-        self._focused_gutter_color = self._colors().tool_header_gutter
+        # M-GUT-1: gutter uses category accent (tool_header_gutter token retired)
+        self._focused_gutter_color = self._colors().accent
         try:
             css = self.app.get_css_variables()
             self._diff_add_color = css.get("addition-marker-fg", _DIFF_ADD_FALLBACK)
@@ -318,22 +318,32 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
         t = Text()
 
         if self._accessible_mode():
-            # TBV-14: text labels [ERR]/[OK]/[..] for accessible mode (no colour reliance)
+            # M-GUT-6: accessible prefix REPLACES the gutter slot (no double-prefix stacking)
             if self._tool_icon_error:
-                t.append("[ERR] ", style=f"bold {self._colors().error}")
+                prefix = "[ERR] "
+                prefix_style = f"bold {self._colors().error}"
             elif self._is_complete:
-                t.append("[OK] ", style=f"bold {self._colors().success}")
+                prefix = "[OK]  "
+                prefix_style = f"bold {self._colors().success}"
             else:
-                t.append("[..] ", style=f"bold {self._colors().accent}")
-
-        if self._is_child:
+                prefix = "[..]  "
+                prefix_style = f"bold {self._colors().accent}"
+            if focused:
+                # H-GUT-4: ASCII focus prefix — replace leading space pair with "> "
+                prefix = "> " + prefix[2:]
+            t.append(prefix, style=prefix_style)
+            gutter_w = len(prefix)
+            # skip glyph block entirely (accessible mode owns the gutter slot)
+        elif self._is_child:
             # D2: ChildPanel — 2-cell gutter for column alignment
             gutter_text = Text("  ", style="dim")
             gutter_w = 2
+            t.append_text(gutter_text)
         elif self._is_child_diff:
             from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_CHILD_DIFF
             gutter_text = Text(GLYPH_GUTTER_CHILD_DIFF, style="dim")
             gutter_w = 2
+            t.append_text(gutter_text)
         else:
             # FS-2: tier-keyed glyph; focused = brighter accent, unfocused = border tint
             from hermes_cli.tui.body_renderers._grammar import get_tier_gutter_glyphs
@@ -345,42 +355,17 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
                 raw_glyph = raw_glyph.replace(GLYPH_EXPAND, GLYPH_COLLAPSE)
             if self._tool_icon_error:
-                # ERR overrides to heavy gutter for redundant-signal (shape encodes error)
-                from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_FOCUSED
-                raw_glyph = GLYPH_GUTTER_FOCUSED
-                stall_glyph_override = None
-                stall_style_override = None
-            elif self._stall_level is not None and self._stall_level != StallLevel.NONE:
-                # TBV-2: stall-level glyph tiers — glyph and style keyed on StallLevel
-                _STALL_MAP = {
-                    StallLevel.SOFT:   ("◌", "dim warning"),    # il-glyph-exempt: pre-DSR literal
-                    StallLevel.LIKELY: ("⚠", "bold warning"),   # il-glyph-exempt: pre-DSR literal
-                    StallLevel.DEAD:   ("✗", "bold error"),      # il-glyph-exempt: pre-DSR literal
-                }
-                stall_entry = _STALL_MAP.get(self._stall_level)
-                if stall_entry is not None:
-                    stall_glyph_override, stall_style_override = stall_entry
-                else:
-                    stall_glyph_override = None
-                    stall_style_override = None
-            else:
-                stall_glyph_override = None
-                stall_style_override = None
+                raw_glyph = "┃"  # il-glyph-1-exempt: ERR uses heavy bar for redundant-signal (shape encodes error)
             if focused:
                 glyph_color = self._colors().accent
             else:
                 glyph_color = self._colors().separator_dim
-            # Apply stall glyph override when present (TBV-2)
-            if stall_glyph_override is not None:
-                _glyph_str = f"{stall_glyph_override} "
-                _glyph_style = stall_style_override or glyph_color
-            else:
-                # H-GUT-6: all tier glyphs are single cell; glyph at col 0, space at col 1
-                _glyph_str = f"{raw_glyph} "
-                _glyph_style = f"bold {glyph_color}" if focused else glyph_color
+            # H-GUT-6: all tier glyphs are single cell; glyph at col 0, space at col 1
+            _glyph_str = f"{raw_glyph} "
+            _glyph_style = f"bold {glyph_color}" if focused else glyph_color
             gutter_text = Text(_glyph_str, style=_glyph_style)
             gutter_w = 2
-        t.append_text(gutter_text)
+            t.append_text(gutter_text)
 
         icon_str = self._tool_icon or ""
         if self._tool_icon_error and self._error_kind:
@@ -560,6 +545,18 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 "  ⊘",  # il-glyph-exempt: pre-DSR literal
                 style="dim",
             )))
+
+        # H-GUT-3: stall glyph injected into tail (no longer clobbers gutter slot)
+        if self._stall_level is not None and self._stall_level != StallLevel.NONE:
+            _STALL_MAP = {
+                StallLevel.SOFT:   ("◌", "dim warning"),    # il-glyph-exempt: pre-DSR literal
+                StallLevel.LIKELY: ("⚠", "bold warning"),   # il-glyph-exempt: pre-DSR literal
+                StallLevel.DEAD:   ("✗", "bold error"),      # il-glyph-exempt: pre-DSR literal
+            }
+            _stall_entry = _STALL_MAP.get(self._stall_level)
+            if _stall_entry is not None:
+                _sg, _ss = _stall_entry
+                tail_segments.append(("stall", Text(f"  {_sg}", style=_ss)))
 
         term_w = self.size.width
         # FS-1: "› " is 2 cells; reserved from budget so tail trims first

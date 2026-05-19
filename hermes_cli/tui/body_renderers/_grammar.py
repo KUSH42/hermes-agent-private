@@ -22,7 +22,6 @@ from hermes_cli.tui.constants import GLYPH_WARN as GLYPH_WARNING  # back-compat 
 from hermes_cli.tui.constants import GLYPH_EXPAND as GLYPH_HEADER # back-compat alias
 
 GLYPH_GUTTER        = "│"
-GLYPH_GUTTER_FOCUSED = "┃"   # GV: focused/active gutter bar (bold box)
 GLYPH_META_SEP = "·"
 GLYPH_RULE     = "──"
 GLYPH_ELLIPSIS = "…"
@@ -48,8 +47,8 @@ _ASCII_GLYPHS: dict[str, str] = {
     "·": "-",
     "──": "--",
     "…": "...",
-    # CU-2: gutter glyphs added by GV-1
-    "┃": "|",
+    # CU-2: gutter glyphs added by GV-1; H-GUT-4: double-bar distinguishes focused from unfocused
+    "┃": "||",
     "┊": ":",
     "╰─": "\\-",
     # SCT-1: warning glyph
@@ -124,8 +123,6 @@ class SkinColors:
     warning_dim:        str = "#5C4A00"   # il-hex-1-exempt: SkinColors field default; mirrors $warning-dim token
     # SC-3: double-dim muted for parse-failure / chevron / meta contexts
     text_muted_dim:     str = "#3A3A3A"   # il-hex-1-exempt: SkinColors field default; mirrors $text-muted-dim token
-    # SC-4: independently-themable gutter for focused ToolPanel
-    tool_header_gutter: str = "#00bcd4"   # il-hex-1-exempt: SkinColors field default; mirrors $tool-header-gutter-color token
     # PG-4: group terminal state glyphs
     group_done:      str = "✓"
     group_partial:   str = "~"
@@ -188,9 +185,6 @@ class SkinColors:
             return fallback
 
         accent = _get("primary", d.accent)
-        # SC-4: gutter fallback chain: tool-header-gutter-color → accent-interactive → hex default
-        _ai = css_vars.get("accent-interactive", "").strip()
-        _gutter_fb = _ai if _hex_re.match(_ai) else d.tool_header_gutter
         return cls(
             accent=accent,
             muted=_get("text-muted",      d.muted),
@@ -210,8 +204,6 @@ class SkinColors:
             warning_dim=_get("warning-dim",     d.warning_dim),
             # SC-3 double-dim muted
             text_muted_dim=_get("text-muted-dim", d.text_muted_dim),
-            # SC-4 gutter
-            tool_header_gutter=_get("tool-header-gutter-color", _gutter_fb),
             # SC-2 tier accents — TIER_KEYS (file/exec/query/agent)
             tier_accents=MappingProxyType({
                 k: _get(f"tool-tier-{k}-accent", accent)
