@@ -514,8 +514,24 @@ class ExecuteCodeBlock(StreamingToolBlock):
         self._content_line_count = total
         self._header._line_count = 0  # don't show line count in execute_code header
 
+        # If stdout carried a MEDIA: line (matplotlib auto-capture etc.), suppress
+        # auto-collapse so the inline chart stays visible — otherwise the block
+        # collapses and hides the image inside the body container.
+        has_media = False
+        if not is_error:
+            from hermes_cli.tui.tool_blocks._shared import _extract_image_path
+            for _line in getattr(self, "_all_plain", []) or []:
+                if _extract_image_path(_line):
+                    has_media = True
+                    break
+
         if not self._user_toggled:
-            if total > _EXECUTE_COLLAPSE_THRESHOLD:
+            if has_media:
+                # Keep expanded so the InlineImage mounted below is visible.
+                self._header._has_affordances = total > 0
+                self._header.collapsed = False
+                self._body.add_class("expanded")
+            elif total > _EXECUTE_COLLAPSE_THRESHOLD:
                 self._header._has_affordances = True
                 self._header.collapsed = True
                 self._body.remove_class("expanded")

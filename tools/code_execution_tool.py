@@ -67,24 +67,72 @@ SANDBOX_ALLOWED_TOOLS = frozenset([
 # Resource limit defaults (overridable via config.yaml → code_execution.*)
 DEFAULT_TIMEOUT = 300        # 5 minutes
 
+# Prepended to every sandboxed script: wraps matplotlib's savefig so any
+# user-initiated save is recorded. The trailing auto-capture snippet uses the
+# recorded path (avoiding a duplicate /tmp copy) when the user already saved.
+_MATPLOTLIB_PRELUDE_SNIPPET = """\
+# --- hermes matplotlib savefig tracker ---
+import sys as _h_sys
+try:
+    import matplotlib.pyplot as _h_plt  # noqa: F401
+    _H_USER_SAVEFIG_PATH = []
+    _h_orig_savefig = _h_plt.savefig
+    def _h_tracked_savefig(*args, **kwargs):
+        _result = _h_orig_savefig(*args, **kwargs)
+        _path = args[0] if args else kwargs.get("fname")
+        if isinstance(_path, str) and _path.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")):
+            _H_USER_SAVEFIG_PATH.append(_path)
+        return _result
+    _h_plt.savefig = _h_tracked_savefig
+    _h_Figure = _h_plt.Figure
+    _h_orig_fig_savefig = _h_Figure.savefig
+    def _h_tracked_fig_savefig(self, *args, **kwargs):
+        _result = _h_orig_fig_savefig(self, *args, **kwargs)
+        _path = args[0] if args else kwargs.get("fname")
+        if isinstance(_path, str) and _path.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")):
+            _H_USER_SAVEFIG_PATH.append(_path)
+        return _result
+    _h_Figure.savefig = _h_tracked_fig_savefig
+except Exception:
+    _H_USER_SAVEFIG_PATH = []
+"""
+
 # Appended to every sandboxed script to auto-capture matplotlib figures.
 # Runs in the child process; writes MEDIA: lines to stdout if any figures exist.
+# If user code already called savefig, reuse that path instead of creating a
+# duplicate /tmp file — single MEDIA: line, single on-disk artifact.
 _MATPLOTLIB_CAPTURE_SNIPPET = """\
 
 # --- hermes auto-capture matplotlib ---
 import sys as _h_sys
+import os as _h_os
 try:
-    import matplotlib.pyplot as _h_plt
-    import tempfile as _h_tempfile
-    _h_figs = _h_plt.get_fignums()
-    if _h_figs:
-        _h_tmp = _h_tempfile.NamedTemporaryFile(
-            suffix=".png", prefix="hermes_chart_", delete=False
-        )
-        _h_plt.figure(_h_figs[-1]).savefig(_h_tmp.name, dpi=150, bbox_inches="tight")
-        _h_plt.close("all")
-        _h_sys.stdout.write(f"\\nMEDIA: {_h_tmp.name}\\n")
-        _h_sys.stdout.flush()
+    _h_user_paths = []
+    try:
+        _h_user_paths = list(_H_USER_SAVEFIG_PATH)
+    except NameError:
+        _h_user_paths = []
+    _h_emitted = False
+    _h_seen = set()
+    for _p in _h_user_paths:
+        if _p in _h_seen:
+            continue
+        _h_seen.add(_p)
+        if _h_os.path.isfile(_p):
+            _h_sys.stdout.write(f"\\nMEDIA: {_p}\\n")
+            _h_emitted = True
+    if not _h_emitted:
+        import matplotlib.pyplot as _h_plt
+        import tempfile as _h_tempfile
+        _h_figs = _h_plt.get_fignums()
+        if _h_figs:
+            _h_tmp = _h_tempfile.NamedTemporaryFile(
+                suffix=".png", prefix="hermes_chart_", delete=False
+            )
+            _h_plt.figure(_h_figs[-1]).savefig(_h_tmp.name, dpi=150, bbox_inches="tight")
+            _h_plt.close("all")
+            _h_sys.stdout.write(f"\\nMEDIA: {_h_tmp.name}\\n")
+    _h_sys.stdout.flush()
 except Exception:
     pass
 """
@@ -1028,7 +1076,7 @@ def execute_code(
 
         # Write the user's script (with matplotlib auto-capture appended)
         with open(os.path.join(tmpdir, "script.py"), "w") as f:
-            f.write(code + _MATPLOTLIB_CAPTURE_SNIPPET)
+            f.write(_MATPLOTLIB_PRELUDE_SNIPPET + code + _MATPLOTLIB_CAPTURE_SNIPPET)
 
         # --- Start UDS server ---
         server_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
