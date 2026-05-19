@@ -148,7 +148,7 @@ async def test_T7_non_whitelisted_effect_fallback() -> None:
         # Should have fallen back to breathe
 
 
-# ── T8: substate STARTED → WORKING after 500ms ───────────────────────────────
+# ── T8: substate STARTED → WORKING after first token (STR-1 gate) ────────────
 
 @pytest.mark.asyncio
 async def test_T8_substate_started_to_working() -> None:
@@ -158,8 +158,8 @@ async def test_T8_substate_started_to_working() -> None:
         await pilot.pause()
         assert w._substate == "STARTED"
 
-        # Simulate time passing > 500ms by manipulating _activate_time
-        w._activate_time = time.monotonic() - 0.6  # 600ms ago
+        # Simulate first token arrival (STR-1: gate requires token OR 5s deadline)
+        w._last_token_time = time.monotonic()
         w._tick()  # drive state machine
         assert w._substate == "WORKING"
 
@@ -658,18 +658,29 @@ def test_long_wait_choice_picked_once_on_transition() -> None:
     w = ThinkingWidget.__new__(ThinkingWidget)
     w._cfg_tick_hz = 12.0
     w._cfg_long_wait_after_s = 8.0
+    w._cfg_deep_after_s = 120.0
+    w._cfg_progressive_reveal = False
     w._cfg_show_elapsed = False
     w._activate_time = time.monotonic() - 10.0
     w._substate = "WORKING"
     w._current_mode = ThinkingMode.DEFAULT
+    w._ceiling_mode = ThinkingMode.DEFAULT
     w._long_wait_engine_pool = ("wave_function", "neural_pulse")
     w._long_wait_effect_pool = ("shimmer", "cosmic")
     w._resolved_long_wait_engine = None
     w._resolved_long_wait_effect = None
     w._spinner_dim_hex = "#4a4a4a"
     w._spinner_peak_hex = "#d8d8d8"
+    w._spinner_dim_rgb = (74, 74, 74)
+    w._spinner_peak_rgb = (216, 216, 216)
     w._accent_hex = "#888888"
     w._text_hex = "#ffffff"
+    w._chroma_hue_speed = 0.0
+    w._chroma_a_hex = "#7b68ee"  # noqa: E501  il-hex-1-exempt: test fixture literal
+    w._chroma_b_hex = "#00bcd4"  # il-hex-1-exempt: test fixture literal
+    w._chroma_a_rgb = (123, 104, 238)
+    w._chroma_b_rgb = (0, 188, 212)
+    w._app_bg_hex = "#1e1e1e"  # il-hex-1-exempt: test fixture literal
     w._base_label = "Thinking…"
     w._last_token_time = None
     w._anim_surface = MagicMock()

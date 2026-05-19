@@ -97,7 +97,7 @@ def _make_thinking_widget() -> object:
 
 class TestLerpHex(unittest.TestCase):
     def setUp(self):
-        from hermes_cli.tui._color_utils import _lerp_hex
+        from hermes_cli.tui.color_utils import _lerp_hex
         self._lerp = _lerp_hex
 
     def test_t_zero_returns_a(self):
@@ -288,7 +288,7 @@ class TestRenderGradientLine(unittest.TestCase):
 
     def test_row0_dim_color_equals_chroma_a(self):
         """Row 0 of a 4-row surface should use chroma-a as dim color."""
-        from hermes_cli.tui._color_utils import _lerp_hex
+        from hermes_cli.tui.color_utils import _lerp_hex
         surf = _make_anim_surface(height=4)
         surf._chroma_a_hex = "#ff0000"
         surf._chroma_b_hex = "#0000ff"
@@ -301,7 +301,7 @@ class TestRenderGradientLine(unittest.TestCase):
 
     def test_last_row_dim_color_equals_chroma_b(self):
         """Last row should use chroma-b as dim color."""
-        from hermes_cli.tui._color_utils import _lerp_hex
+        from hermes_cli.tui.color_utils import _lerp_hex
         surf = _make_anim_surface(height=4)
         surf._chroma_a_hex = "#ff0000"
         surf._chroma_b_hex = "#0000ff"

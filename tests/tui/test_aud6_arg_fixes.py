@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import pytest
 
+from hermes_cli.tui._arg_restate import _BODY_RESTATES_ARG, _arg_summary_skip_keys
 from hermes_cli.tui.tool_panel._completion import (
-    _BODY_RESTATES_ARG,
-    _arg_summary_skip_keys,
     _fmt_arg_preview,
     _ToolPanelCompletionMixin,
 )

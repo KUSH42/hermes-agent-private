@@ -131,8 +131,8 @@ class TestStartedToWorking:
             await pilot.pause()
             assert w.has_class("--mode-compact")
 
-            # Simulate 0.6s elapsed → STARTED→WORKING fires
-            w._activate_time = time.monotonic() - 0.6
+            # Simulate first token arrival (STR-1 gate: token OR 5s deadline)
+            w._last_token_time = time.monotonic()
             w._tick()
             await pilot.pause()
 
@@ -142,7 +142,7 @@ class TestStartedToWorking:
 
     @pytest.mark.asyncio
     async def test_tick_started_to_working_expands_deep_ceiling(self):
-        """ceiling=DEEP, reveal=True, elapsed=0.6 → --mode-default (not DEEP yet)."""
+        """ceiling=DEEP, reveal=True, token arrives → --mode-default (not DEEP yet)."""
         async with _App().run_test(size=(140, 40)) as pilot:
             w = pilot.app.query_one(ThinkingWidget)
             w._cfg_progressive_reveal = True
@@ -150,7 +150,7 @@ class TestStartedToWorking:
             await pilot.pause()
             assert w.has_class("--mode-compact")
 
-            w._activate_time = time.monotonic() - 0.6
+            w._last_token_time = time.monotonic()
             w._tick()
             await pilot.pause()
 
@@ -161,7 +161,7 @@ class TestStartedToWorking:
 
     @pytest.mark.asyncio
     async def test_tick_started_to_working_compact_ceiling_no_expand(self):
-        """ceiling=COMPACT, reveal=True, elapsed=0.6 → stays --mode-compact."""
+        """ceiling=COMPACT, reveal=True, token arrives → stays --mode-compact."""
         async with _App().run_test(size=(140, 40)) as pilot:
             w = pilot.app.query_one(ThinkingWidget)
             w._cfg_progressive_reveal = True
@@ -169,7 +169,7 @@ class TestStartedToWorking:
             await pilot.pause()
             assert w.has_class("--mode-compact")
 
-            w._activate_time = time.monotonic() - 0.6
+            w._last_token_time = time.monotonic()
             w._tick()
             await pilot.pause()
 

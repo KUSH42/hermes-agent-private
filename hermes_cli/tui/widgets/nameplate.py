@@ -194,7 +194,7 @@ class AssistantNameplate(Widget):
             return  # hidden — skip animation setup; widget is paint-ready if display is later restored
         from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
         _motion = getattr(getattr(self, "app", None), "motion", None)
-        if _motion is not None and not _motion.should_animate_widget(self, _Ch.SHIMMER, _Ti.EXPRESSIVE):
+        if _motion is not None and not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
             return
         if _motion is not None:
             _motion.register(_Ch.SHIMMER)
@@ -495,11 +495,14 @@ class AssistantNameplate(Widget):
 
     def _tick_active_idle(self) -> None:
         try:
-            _motion = getattr(getattr(self, "app", None), "motion", None)
+            _app = getattr(self, "app", None)
+            _motion = getattr(_app, "motion", None)
             if _motion is not None:
                 from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
                 if not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
                     return
+            elif getattr(_app, "has_class", lambda _: False)("reduced-motion"):
+                return  # fallback for apps without MotionService
         except Exception:  # il-ex-1-exempt: swallow during teardown
             pass
         self._active_phase += 0.11  # ~1.9 s full cycle @ 30 fps

@@ -449,6 +449,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         self._current_mode: ThinkingMode | None = None
         self._ceiling_mode: ThinkingMode | None = None
         self._reserve_fallback_timer: object | None = None  # A14: 2s safety clear for --reserved
+        self._terminal_w_at_activate: int | None = None  # STR-11: skip on_resize when only height changed
         self._effects_lock: threading.Lock | None = None  # H10: single lock reused across _LabelLine redraws
 
         # Config cache (loaded once at first activate)
@@ -522,10 +523,22 @@ _LabelLine   { height: 1;   width: 1fr; }
     def on_resize(self, event: "object") -> None:  # il-rz-1-exempt: _resolve_mode reads app.size.width internally; delta check is inside set_mode (guards on _timer and mode equality)
         """STR-11: demote/promote mode when terminal width changes mid-turn."""
         # Guard: only run when active (set_mode also guards via _timer check).
-        if self._substate is not None and self._ceiling_mode is not None:
-            resolved = self._resolve_mode(self._ceiling_mode)
-            if self._current_mode != resolved:
-                self.set_mode(resolved)
+        if self._substate is None or self._ceiling_mode is None:
+            return
+        # Skip when only widget HEIGHT changed (e.g. after add_class/set_mode raised a
+        # layout pass). We only care about terminal WIDTH changes (STR-11). Compare
+        # app.size.width against the width recorded at activate(); update the record so
+        # genuine later resizes are still detected.
+        try:
+            cur_w = self.app.size.width
+        except Exception:  # il-ex-1-exempt: best-effort; skip if app unavailable
+            return
+        if cur_w == self._terminal_w_at_activate:
+            return
+        self._terminal_w_at_activate = cur_w
+        resolved = self._resolve_mode(self._ceiling_mode)
+        if self._current_mode != resolved:
+            self.set_mode(resolved)
 
     def on_unmount(self) -> None:
         self._substate = None
@@ -573,6 +586,9 @@ _LabelLine   { height: 1;   width: 1fr; }
             from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
             _motion = getattr(getattr(self, "app", None), "motion", None)
             if _motion is not None and not _motion.should_animate(_Ch.TTE, _Ti.AMBIENT):
+                return ThinkingMode.LINE
+            # Fallback for apps without MotionService (test apps, embedded use)
+            if _motion is None and getattr(self.app, "has_class", lambda _: False)("reduced-motion"):
                 return ThinkingMode.LINE
             if getattr(self.app, "compact", False):
                 return ThinkingMode.COMPACT
@@ -723,17 +739,19 @@ _LabelLine   { height: 1;   width: 1fr; }
             self.styles.background = self._app_bg_hex
         except Exception:  # il-ex-1-exempt: swallow
             pass  # unit tests may call _refresh_colors on __new__ instances without Textual init
-        if self._anim_surface is not None:
-            self._anim_surface._background_hex = self._app_bg_hex
-            self._anim_surface._background_rgb = _hex_to_rgb(self._app_bg_hex)
+        anim = getattr(self, "_anim_surface", None)  # __new__ compat: attr may not exist
+        if anim is not None:
+            anim._background_hex = self._app_bg_hex
+            anim._background_rgb = _hex_to_rgb(self._app_bg_hex)
             try:
-                self._anim_surface.styles.background = self._app_bg_hex
+                anim.styles.background = self._app_bg_hex
             except Exception:  # il-ex-1-exempt: swallow
                 pass  # child may not be mounted yet; render path still uses cached hex/rgb
-        if self._label_line is not None:
-            self._label_line._background_hex = self._app_bg_hex
+        lbl = getattr(self, "_label_line", None)  # __new__ compat: attr may not exist
+        if lbl is not None:
+            lbl._background_hex = self._app_bg_hex
             try:
-                self._label_line.styles.background = self._app_bg_hex
+                lbl.styles.background = self._app_bg_hex
             except Exception:  # il-ex-1-exempt: swallow
                 pass  # child may not be mounted yet; on_mount reapplies cached background
 
@@ -862,6 +880,11 @@ _LabelLine   { height: 1;   width: 1fr; }
         # Set substate
         self._activate_time = time.monotonic()
         self._substate = "STARTED"
+        # STR-11: capture terminal width so on_resize can distinguish height-only changes
+        try:
+            self._terminal_w_at_activate = self.app.size.width
+        except Exception:  # il-ex-1-exempt: best-effort; on_resize falls through if None
+            self._terminal_w_at_activate = None
 
         # Start single timer — registered through mixin so on_unmount stops it automatically
         self._load_config()
