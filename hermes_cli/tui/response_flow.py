@@ -2837,6 +2837,11 @@ class ReasoningFlowEngine(ResponseFlowEngine):
         self._prose_log: _DimRichLogProxy = _DimRichLogProxy(  # type: ignore[assignment]
             panel._reasoning_log, panel._plain_lines
         )
+        # RHR-1: wire CHR-1 backref on the UNDERLYING InlineProseLog (not the
+        # proxy). InlineProseLog.on_resize (prose.py:400) calls back via
+        # _response_engine. _tracked_prose_log lets teardown() clear it.
+        panel._reasoning_log._response_engine = self
+        self._tracked_prose_log = panel._reasoning_log
         # Pull skin vars from the owning app so reasoning code blocks + footnote
         # refs honour the active skin (see B-1). Safe even when app is missing in
         # tests — fall back to the previous defaults.
