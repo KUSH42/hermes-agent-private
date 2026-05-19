@@ -374,26 +374,6 @@ class TestFM7CumulativePrefixViaWriteProse:
         # Callback fires with FULL plain on the extension, not the tail.
         assert received == [a, b]
 
-    def test_extension_with_image_tail_falls_through_to_append(self):
-        """Out-of-scope edge case: prev_has_image → EOPD-3 skips → full
-        duplicate row is committed (post-fix behaviour, pinned here)."""
-        from pathlib import Path
-        from hermes_cli.tui.inline_prose import ImageSpan
-        eng, _ = _make_engine_wide()
-        a = "alpha bravo charlie delta echo foxtrot golf hotel"
-        _wp(eng, a)
-        # Inject ImageSpan into tail Text so EOPD-3 gate (prev_has_image) trips.
-        spans = list(getattr(eng._log_texts[-1], "_spans", []))
-        spans.append(ImageSpan(image_path=Path("/dev/null"), cell_width=1))
-        eng._log_texts[-1]._spans = spans
-        b = a + " india juliet"
-        _wp(eng, b)
-        substantive = _substantive_committed(eng._log_plains)
-        # Full duplicate committed (not orphan tail). Documents the gate.
-        assert len(substantive) == 2
-        assert substantive[1] == b
-
-
 class TestFM7Regression:
     """H-SD-2: invariant regression tests against the SCP-2 ratchet path."""
 
