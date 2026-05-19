@@ -340,6 +340,10 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
             _tier_for_gutter = getattr(self._panel, "density", DensityTier.DEFAULT) if self._panel else DensityTier.DEFAULT
             _tgg = get_tier_gutter_glyphs()
             raw_glyph = _tgg.get(_tier_for_gutter, "▸ │")  # il-glyph-exempt: pre-DSR literal
+            # DSR-3a: ▸ = collapsed, ▾ = expanded (state indicator, not action)
+            if not self.collapsed:
+                from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
+                raw_glyph = raw_glyph.replace(GLYPH_EXPAND, GLYPH_COLLAPSE)
             if self._tool_icon_error:
                 # ERR overrides to heavy gutter for redundant-signal (shape encodes error)
                 from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_FOCUSED
