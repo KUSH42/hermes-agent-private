@@ -7,7 +7,6 @@ Classes:
 
 from __future__ import annotations
 
-import asyncio
 import types
 from unittest.mock import MagicMock, patch
 
@@ -131,109 +130,102 @@ class TestStreamBufCap:
 
 
 # ---------------------------------------------------------------------------
-# M1 — _char_queue bounded tests
+# M1 — CharacterPacer bounded tests
 # ---------------------------------------------------------------------------
 
 class TestCharQueueBounded:
-    """LiveLineWidget._char_queue is bounded; overflow falls back to flush+commit."""
+    """LiveLineWidget uses CharacterPacer for buffering; _TW_CHAR_QUEUE_MAX still exported."""
 
     def _make_widget(self, tw_enabled: bool = True):
-        """Construct a LiveLineWidget using the proper constructor (reactive-safe)."""
+        """Construct a LiveLineWidget stub with an attached CharacterPacer."""
+        import threading
         from hermes_cli.tui.widgets.renderers import LiveLineWidget
-        from hermes_cli.tui.widgets.utils import _TW_CHAR_QUEUE_MAX
+        from hermes_cli.tui.character_pacer import CharacterPacer
 
-        widget = LiveLineWidget()
-        # Simulate on_mount state without calling on_mount (which reads config)
+        widget = object.__new__(LiveLineWidget)
+        object.__setattr__(widget, "_id", None)
+        object.__setattr__(widget, "_is_mounted", False)
+        widget.refresh = MagicMock()
+        object.__setattr__(widget, "_buf", "")
+        object.__setattr__(widget, "_animating", False)
+        widget._blink_visible = True
+        widget._last_committed_blank = False
+        widget._pre_engine_lines = []
+        widget._pre_engine_warned = False
+        widget._pre_engine_cap_warned = False
         widget._tw_enabled = tw_enabled
         widget._tw_delay = 0.02
-        widget._tw_burst = 4
         widget._tw_cursor = False
-        widget._blink_visible = True
         widget._blink_timer = None
         widget._blink_enabled = False
-        widget._animating = False
-        widget._panel = MagicMock()
+        widget._se_effect = None
+        widget._se_lock = threading.Lock()
+        widget._managed_timers = []
+        widget._managed_pacers = []
 
         if tw_enabled:
-            widget._char_queue = asyncio.Queue(maxsize=_TW_CHAR_QUEUE_MAX)
+            pacer = CharacterPacer(
+                cps=50,  # slow enough that timer tick doesn't fire in sync tests
+                on_reveal=widget._reveal_chars,
+                app=MagicMock(),
+                owner_widget=widget,
+            )
+            widget._tw_pacer = pacer
+        else:
+            widget._tw_pacer = None
 
         return widget
 
     def test_char_queue_bounded_maxsize(self):
-        """After on_mount, _char_queue.maxsize must equal _TW_CHAR_QUEUE_MAX."""
+        """_TW_CHAR_QUEUE_MAX constant is still exported from widgets.utils."""
         from hermes_cli.tui.widgets.utils import _TW_CHAR_QUEUE_MAX
-
-        widget = self._make_widget(tw_enabled=True)
-        assert widget._char_queue.maxsize == _TW_CHAR_QUEUE_MAX
+        assert _TW_CHAR_QUEUE_MAX >= 1024
 
     def test_char_queue_overflow_falls_back_to_direct(self):
-        """Overflow char must appear in _buf, not be dropped."""
+        """Large feed buffered in pacer; flush() drains all to _buf."""
         widget = self._make_widget(tw_enabled=True)
-        for _ in range(widget._char_queue.maxsize):
-            widget._char_queue.put_nowait("a")
-
-        def _fake_flush():
-            while not widget._char_queue.empty():
-                widget._buf += widget._char_queue.get_nowait()
-
-        with patch.object(widget, "flush", side_effect=_fake_flush):
-            widget._enqueue_char("Z")
-
-        assert "Z" in widget._buf
+        # Overfill pacer buffer
+        for ch in "a" * 200:
+            widget._tw_pacer._buf.append(ch)
+        widget.flush()
+        assert "a" * 200 in widget._buf
 
     def test_char_queue_overflow_no_exception_raised(self):
-        """_enqueue_char must not raise even when queue is at maxsize."""
+        """Feeding many chars does not raise."""
         widget = self._make_widget(tw_enabled=True)
-        for _ in range(widget._char_queue.maxsize):
-            widget._char_queue.put_nowait("x")
-
-        with patch.object(widget, "flush", return_value=None):
-            try:
-                widget._enqueue_char("!")
-            except Exception as exc:
-                pytest.fail(f"_enqueue_char raised unexpectedly: {exc}")
+        try:
+            for ch in "!" * 300:
+                widget._tw_pacer._buf.append(ch)
+        except Exception as exc:
+            pytest.fail(f"buffer fill raised unexpectedly: {exc}")
 
     def test_char_queue_overflow_commit_lines_called(self):
-        """When overflow char is \\n, _commit_lines must be invoked."""
+        """_reveal_chars triggers _commit_lines when \\n is in _buf."""
         widget = self._make_widget(tw_enabled=True)
-        for _ in range(widget._char_queue.maxsize):
-            widget._char_queue.put_nowait("x")
-
-        with (
-            patch.object(widget, "flush", return_value=None),
-            patch.object(widget, "_commit_lines") as mock_commit,
-        ):
-            widget._enqueue_char("\n")
-
+        with patch.object(widget, "_commit_lines") as mock_commit:
+            object.__setattr__(widget, "_buf", "text")
+            widget._reveal_chars("\n")
         mock_commit.assert_called_once()
 
     def test_char_queue_normal_path_unaffected(self):
-        """With queue < maxsize, _enqueue_char puts char in queue (not _buf)."""
+        """Pacer buffer starts empty; chars fed via feed_atomic stay buffered."""
         widget = self._make_widget(tw_enabled=True)
-        assert widget._char_queue.empty()
+        assert not widget._tw_pacer._buf
 
-        widget._enqueue_char("H")
-        widget._enqueue_char("i")
+        widget._tw_pacer.feed_atomic("H")
+        widget._tw_pacer.feed_atomic("i")
 
-        assert widget._char_queue.qsize() == 2
+        assert len(widget._tw_pacer._buf) == 2
         assert widget._buf == ""
 
     def test_char_queue_ansi_token_overflow(self):
-        """Full ANSI escape sequence committed atomically as a unit on overflow."""
+        """Full ANSI escape sequence stored as single pacer entry via feed_atomic."""
         widget = self._make_widget(tw_enabled=True)
-        for _ in range(widget._char_queue.maxsize):
-            widget._char_queue.put_nowait("x")
-
         ansi_token = "\x1b[31m"
-
-        def _fake_flush():
-            while not widget._char_queue.empty():
-                widget._char_queue.get_nowait()
-
-        with patch.object(widget, "flush", side_effect=_fake_flush):
-            widget._enqueue_char(ansi_token)
-
-        assert ansi_token in widget._buf
+        widget._tw_pacer.feed_atomic(ansi_token)
+        # Exactly one deque entry for the whole token
+        assert len(widget._tw_pacer._buf) == 1
+        assert widget._tw_pacer._buf[0] == ansi_token
 
     def test_tw_char_queue_max_constant(self):
         """_TW_CHAR_QUEUE_MAX must be importable from widgets.utils and >= 1024."""
@@ -241,23 +233,18 @@ class TestCharQueueBounded:
         assert _TW_CHAR_QUEUE_MAX >= 1024
 
     def test_char_queue_reset_after_flush(self):
-        """After flush(), queue empty; next _enqueue_char enqueues normally."""
+        """After flush(), pacer buffer empty; chars can be buffered again."""
         widget = self._make_widget(tw_enabled=True)
-        for _ in range(10):
-            widget._char_queue.put_nowait("a")
+        for ch in "a" * 10:
+            widget._tw_pacer._buf.append(ch)
+        widget.flush()
+        assert not widget._tw_pacer._buf
 
-        def _fake_flush():
-            while not widget._char_queue.empty():
-                widget._buf += widget._char_queue.get_nowait()
-
-        with patch.object(widget, "flush", side_effect=_fake_flush):
-            widget.flush()
-
-        widget._enqueue_char("X")
-        assert widget._char_queue.qsize() == 1
-        assert "X" not in widget._buf  # went to queue, not direct commit
+        widget._tw_pacer.feed_atomic("X")
+        assert len(widget._tw_pacer._buf) == 1
+        assert "X" not in widget._buf  # still buffered, not yet revealed
 
     def test_no_char_queue_when_typewriter_disabled(self):
-        """Typewriter disabled: _char_queue must not exist (no regression)."""
+        """Typewriter disabled: _tw_pacer is None."""
         widget = self._make_widget(tw_enabled=False)
-        assert not hasattr(widget, "_char_queue")
+        assert widget._tw_pacer is None

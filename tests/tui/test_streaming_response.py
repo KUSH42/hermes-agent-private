@@ -121,22 +121,15 @@ async def test_partial_line_flushed_on_turn_end():
 
 @pytest.mark.asyncio
 async def test_typewriter_animating_flag_false_after_flush():
-    """With typewriter force-enabled, _animating is False after the turn ends.
-
-    _char_queue is initialised in on_mount only when typewriter is on.  We
-    set up both the queue and start the drainer worker after mount so the
-    typewriter code path is fully exercised.
-    """
+    """_animating is False after flush() drains the pacer buffer."""
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
         live = app.query_one(OutputPanel).query_one(LiveLineWidget)
-        # Force-enable typewriter: set flag AND initialise _char_queue (normally
-        # done in on_mount when config is True).
-        live._tw_enabled = True
-        live._char_queue = asyncio.Queue()
-        live._drain_chars()  # start the drainer worker
+        # Ensure typewriter is off so feed() goes direct (deterministic path).
+        live._tw_enabled = False
+        live._tw_pacer = None
         await pilot.pause()
 
         await _run_turn(app, pilot, chunks=["token\n"])

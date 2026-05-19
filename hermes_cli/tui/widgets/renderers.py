@@ -7,10 +7,10 @@ InlineImage, MathBlockWidget, InlineThumbnail, InlineImageBar.
 
 from __future__ import annotations
 
-import asyncio
 import os
 import re
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -21,7 +21,7 @@ _ORPHANED_CSI_RE = re.compile(r"\[[0-9;]+[A-Za-z]")
 from rich.segment import Segment
 from rich.style import Style
 from rich.text import Text
-from textual import events, work
+from textual import events
 from textual.app import ComposeResult, RenderResult
 from textual.containers import Horizontal
 from textual.css.query import NoMatches
@@ -47,8 +47,7 @@ from .utils import (
     _skin_branding,
     _skin_color,
     _strip_ansi,
-    _TW_CHAR_QUEUE_MAX,
-    _typewriter_burst_threshold,
+    _TW_CHAR_QUEUE_MAX,  # noqa: F401 — compat re-export; tests import from here
     _typewriter_cursor_enabled,
     _typewriter_delay_s,
     _typewriter_enabled,
@@ -547,11 +546,33 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         import hermes_cli.tui.widgets as _w
         self._tw_enabled: bool = _w._typewriter_enabled()
         self._tw_delay: float = _w._typewriter_delay_s()
-        self._tw_burst: int = _w._typewriter_burst_threshold()
         self._tw_cursor: bool = _w._typewriter_cursor_enabled()
+        self._tw_pacer: object | None = None
         if self._tw_enabled:
-            self._char_queue: asyncio.Queue[str] = asyncio.Queue(maxsize=_TW_CHAR_QUEUE_MAX)
-            self._drain_chars()
+            from hermes_cli.tui.character_pacer import CharacterPacer
+            cps = int(round(1.0 / max(self._tw_delay, 1e-9)))
+            self._tw_pacer = self._register_pacer(
+                CharacterPacer(
+                    cps=cps,
+                    on_reveal=self._reveal_chars,
+                    app=self.app,
+                    owner_widget=self,
+                )
+            )
+        # Stream effects
+        from hermes_cli.tui.widgets._stream_effect import _stream_effect_cfg
+        se_cfg = _stream_effect_cfg()
+        self._se_lock: threading.Lock = threading.Lock()
+        self._se_effect: object | None = None
+        if se_cfg.get("stream_effect", "none") != "none":
+            try:
+                from hermes_cli.stream_effects import make_stream_effect
+                self._se_effect = make_stream_effect(se_cfg, self._se_lock)
+                hz = 12
+                self._register_timer(self.set_interval(1 / hz, self._se_tick))
+            except Exception:
+                _log.warning("LiveLineWidget: failed to load stream effect; disabling", exc_info=True)
+                self._se_effect = None
         # Non-typewriter blink state — initialized here (not __init__) to avoid
         # event-loop resource issues on Python ≤ 3.9.
         self._blink_timer: object | None = None
@@ -590,6 +611,26 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         buf, _n = _ORPHANED_CSI_RE.subn("", self._buf) if self._buf else ("", 0)
         if _n:
             _log.debug("stripped %d orphaned CSI sequences from chunk", _n)
+        # Stream effect path — takes priority over apply_block_line when active.
+        se = getattr(self, "_se_effect", None)
+        if se is not None and buf:
+            accent_hex = "#00d7ff"  # il-hex-1-exempt: safe fallback default — overwritten by CSS var
+            text_hex = "#ffffff"    # il-hex-1-exempt: safe fallback default — overwritten by CSS var
+            try:
+                css_vars = self.app.get_css_variables()
+                _a = css_vars.get("accent", "")
+                if _a.startswith("#") and len(_a) in (4, 7, 9):
+                    accent_hex = _a
+                _t = css_vars.get("text", "")
+                if _t.startswith("#") and len(_t) in (4, 7, 9):
+                    text_hex = _t
+            except Exception:  # il-ex-1-exempt: swallow — best-effort CSS var lookup; widget may be detached
+                pass
+            with self._se_lock:
+                effect_text = se.render_tui(buf, accent_hex, text_hex)
+            if self._animating and getattr(self, "_tw_cursor", True):
+                effect_text.append("▌", style="blink")
+            return effect_text
         if buf:
             from agent.rich_output import apply_block_line, apply_inline_markdown  # AUD7-MD H-MD-1
             # MDR-1: thread widget content width into apply_block_line so HRs match
@@ -658,6 +699,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                     continue
                 # Engine attached. Drain any buffered lines first, in arrival order.
                 buf = getattr(self, "_pre_engine_lines", None)
+                _se = getattr(self, "_se_effect", None)
                 if buf:
                     for buffered in buf:
                         try:
@@ -669,8 +711,14 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                                 "LiveLineWidget: pre-engine drain line failed, skipping: %r",
                                 buffered,
                             )
+                        if _se is not None:
+                            with self._se_lock:
+                                _se.clear_tui()
                     buf.clear()
                 engine.process_line(committed)
+                if _se is not None:
+                    with self._se_lock:
+                        _se.clear_tui()
             if rl._deferred_renders:
                 self.call_after_refresh(msg.refresh, layout=True)
         except NoMatches:  # il-ex-1-exempt: detached during commit; safe to skip
@@ -682,6 +730,32 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
         self._buf += chunk
         if "\n" in self._buf:
             self._commit_lines()
+        se = getattr(self, "_se_effect", None)
+        if se is not None:
+            with self._se_lock:
+                se.register_token_tui(chunk)
+
+    def _reveal_chars(self, chars: str) -> None:
+        """CharacterPacer on_reveal callback — appends paced chars to live buf."""
+        self._buf += chars
+        if "\n" in self._buf:
+            self._commit_lines()
+        se = getattr(self, "_se_effect", None)
+        if se is not None:
+            with self._se_lock:
+                se.register_token_tui(chars)
+        # Flip _animating off when pacer drains; reactive repaint collapses height.
+        self._animating = bool(getattr(self, "_tw_pacer", None) and self._tw_pacer._buf)
+
+    def _se_tick(self) -> None:
+        """Stream effect animation tick — called at 12 Hz when an effect is active."""
+        se = getattr(self, "_se_effect", None)
+        if se is None:
+            return
+        with self._se_lock:
+            needs_repaint = se.tick_tui()
+        if needs_repaint and self._buf:
+            self.refresh()
 
     def _toggle_blink(self) -> None:
         """Blink timer callback — plain def required (no await)."""
@@ -709,73 +783,22 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                     self._blink_timer = self._register_timer(self.set_interval(0.5, self._toggle_blink))
             self.append(chunk)
             return
+        pacer = self._tw_pacer
         pos = 0
         for m in _ANSI_SEQ_RE.finditer(chunk):
             for ch in chunk[pos:m.start()]:
-                self._enqueue_char(ch)
-            self._enqueue_char(m.group(0))
+                pacer.feed(ch)
+            pacer.feed_atomic(m.group(0))
             pos = m.end()
         for ch in chunk[pos:]:
-            self._enqueue_char(ch)
-
-    def _enqueue_char(self, item: str) -> None:
-        """Enqueue one char or ANSI token; flush+commit on queue full."""
-        try:
-            self._char_queue.put_nowait(item)
-        except asyncio.QueueFull:  # il-ex-1-exempt: swallow
-            # Drain queued chars in order first, then commit new item directly,
-            # preserving character ordering without dropping any content.
-            self.flush()
-            self._buf += item
-            if "\n" in self._buf:
-                self._commit_lines()
-
-    @work(exclusive=False)
-    async def _drain_chars(self) -> None:
-        """Long-running drainer — started once in on_mount(), exits on unmount.
-
-        Burst compensation batch-drains when the queue is deep, avoiding O(N)
-        asyncio.sleep calls for fast model output.
-        """
-        try:
-            delay = self._tw_delay
-            burst = self._tw_burst
-            while self.is_mounted:
-                try:
-                    char = await asyncio.wait_for(
-                        self._char_queue.get(), timeout=0.5
-                    )
-                except asyncio.TimeoutError:  # il-ex-1-exempt: swallow — drain queue idle timeout, expected during stream pauses
-                    continue
-
-                self._animating = True
-                self._buf += char
-                if "\n" in self._buf:
-                    self._commit_lines()
-
-                qsize = self._char_queue.qsize()
-                if qsize >= burst:
-                    for _ in range(min(qsize, burst * 2)):
-                        try:
-                            c = self._char_queue.get_nowait()
-                            self._buf += c
-                            if "\n" in self._buf:
-                                self._commit_lines()
-                        except asyncio.QueueEmpty:  # il-ex-1-exempt: swallow — sync flush() exhausted queue, expected end-of-stream — burst-drain inner loop exhausted queue mid-iteration, expected end-of-burst
-                            break
-                    await asyncio.sleep(0)
-                else:
-                    await asyncio.sleep(delay)
-
-                if self._char_queue.empty():
-                    self._animating = False
-        except Exception:
-            _log.exception("_drain_chars: drainer crashed")
-        finally:
-            self._animating = False
+            pacer.feed(ch)
+        # Show cursor immediately when chars are buffered (timer mode).
+        # Pass-through mode (no app) has already revealed chars; _reveal_chars sets _animating.
+        if pacer._buf:
+            self._animating = True
 
     def flush(self) -> None:
-        """Synchronously drain all pending chars from _char_queue.
+        """Synchronously drain all pending chars via the pacer.
 
         Called from OutputPanel.flush_live() on the event loop when the None
         sentinel arrives.  Safe because asyncio is single-threaded.
@@ -787,17 +810,15 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
             self._blink_timer = None
         self._blink_visible = True  # reset to visible for next turn
 
-        if not getattr(self, "_tw_enabled", False) or not hasattr(self, "_char_queue"):
-            return
-        while True:
-            try:
-                char = self._char_queue.get_nowait()
-                self._buf += char
-                if "\n" in self._buf:
-                    self._commit_lines()
-            except asyncio.QueueEmpty:  # il-ex-1-exempt: swallow — sync flush() exhausted queue, expected end-of-stream
-                break
+        if getattr(self, "_tw_enabled", False):
+            pacer = getattr(self, "_tw_pacer", None)
+            if pacer is not None:
+                pacer.flush()  # calls _reveal_chars synchronously for each char
         self._animating = False
+        se = getattr(self, "_se_effect", None)
+        if se is not None:
+            with self._se_lock:
+                se.clear_tui()
 
 
 

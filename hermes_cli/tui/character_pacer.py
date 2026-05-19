@@ -80,6 +80,29 @@ class CharacterPacer:
             self._next_emit_at = self._clock()
             self._start_timer()
 
+    def feed_atomic(self, token: str) -> None:
+        """Enqueue *token* as an indivisible unit (e.g. a full ANSI escape sequence).
+
+        Unlike feed(), which splits chars individually, feed_atomic appends the
+        whole string as one deque entry so _tick never emits a partial token.
+        """
+        if not token:
+            return
+        if self._app is None:
+            if not self._warned_no_app:
+                _log.warning("CharacterPacer: no app provided — pacing disabled")
+                self._warned_no_app = True
+            self._safe_reveal(token)
+            return
+        if self._cps == 0:
+            self._safe_reveal(token)
+            return
+        was_empty = not self._buf
+        self._buf.append(token)
+        if was_empty and self._timer is None:
+            self._next_emit_at = self._clock()
+            self._start_timer()
+
     def flush(self) -> None:
         """Drain remaining buffer immediately and stop timer."""
         self._stop_timer()

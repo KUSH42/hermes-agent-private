@@ -47,7 +47,7 @@ def _tw_patch(enabled: bool = True, speed: int = 1000, burst: int = 128, cursor:
 
 @pytest.mark.asyncio
 async def test_feed_disabled_falls_through():
-    """Disabled: feed() == append(); no _char_queue allocated."""
+    """Disabled: feed() == append(); no pacer allocated."""
     import hermes_cli.tui.widgets as _w
     with patch.object(_w, "_typewriter_enabled", return_value=False):
         app = _make_app()
@@ -56,22 +56,22 @@ async def test_feed_disabled_falls_through():
             live.feed("abc")
             await pilot.pause()
             assert live._buf == "abc"
-            assert not hasattr(live, "_char_queue")
+            assert live._tw_pacer is None
 
 
 @pytest.mark.asyncio
 async def test_feed_enabled_queues_chars():
-    """Enabled: feed() puts chars into _char_queue immediately (no await between)."""
+    """Enabled: feed() buffers chars in pacer immediately (no await between)."""
     import hermes_cli.tui.widgets as _w
-    patches = _tw_patch(enabled=True, speed=1)  # very slow so drainer doesn't drain
+    patches = _tw_patch(enabled=True, speed=1)  # very slow so timer doesn't drain
     with patches[0], patches[1], patches[2], patches[3]:
         app = _make_app()
         async with app.run_test(size=(80, 24)) as pilot:
             live = app.query_one(LiveLineWidget)
             await pilot.pause()  # let on_mount fire
             live.feed("abc")
-            # No await between feed() and assertion — drainer has not run yet
-            assert live._char_queue.qsize() == 3
+            # No await between feed() and assertion — timer has not fired yet
+            assert len(live._tw_pacer._buf) == 3
 
 
 @pytest.mark.asyncio
@@ -93,7 +93,7 @@ async def test_commit_lines_newline():
 
 @pytest.mark.asyncio
 async def test_flush_drains_queue():
-    """flush() empties _char_queue, updates _buf, sets _animating=False."""
+    """flush() empties pacer buffer, updates _buf, sets _animating=False."""
     import hermes_cli.tui.widgets as _w
     patches = _tw_patch(enabled=True, speed=1)
     with patches[0], patches[1], patches[2], patches[3]:
@@ -102,11 +102,9 @@ async def test_flush_drains_queue():
             await pilot.pause()
             live = app.query_one(LiveLineWidget)
             live._animating = True
-            live._char_queue.put_nowait("a")
-            live._char_queue.put_nowait("b")
-            live._char_queue.put_nowait("c")
+            live._tw_pacer._buf.extend(["a", "b", "c"])
             live.flush()
-            assert live._char_queue.empty()
+            assert not live._tw_pacer._buf
             assert "a" in live._buf and "b" in live._buf and "c" in live._buf
             assert live._animating is False
 
@@ -130,7 +128,7 @@ async def test_flush_noop_when_disabled():
 
 @pytest.mark.asyncio
 async def test_typewriter_chars_appear_sequentially():
-    """speed=1000: all chars appear in _buf within reasonable time."""
+    """speed=1000: at least some chars appear in _buf within reasonable time."""
     import hermes_cli.tui.widgets as _w
     patches = _tw_patch(enabled=True, speed=1000)
     with patches[0], patches[1], patches[2], patches[3]:
@@ -141,11 +139,8 @@ async def test_typewriter_chars_appear_sequentially():
             live.feed("hello")
             await asyncio.sleep(0.05)
             await pilot.pause()
-            total = live._buf + "".join(
-                live._char_queue.get_nowait()
-                for _ in range(live._char_queue.qsize())
-            )
-            assert len(total) >= 1  # at least some chars processed
+            total_chars = len(live._buf) + len(live._tw_pacer._buf)
+            assert total_chars >= 1  # at least some chars processed
 
 
 @pytest.mark.asyncio
@@ -210,10 +205,9 @@ async def test_disabled_no_animating_reactive():
 
 @pytest.mark.asyncio
 async def test_burst_compensation_processes_all():
-    """Burst mode: 200 chars all processed well within burst*speed time."""
+    """Pacer: 200 chars all accounted for (in _buf + pacer buffer)."""
     import hermes_cli.tui.widgets as _w
-    # speed=5000 (0.2ms/char), burst=10 → 20 chars in batch → multiple batches
-    patches = _tw_patch(enabled=True, speed=5000, burst=10)
+    patches = _tw_patch(enabled=True, speed=5000)
     with patches[0], patches[1], patches[2], patches[3]:
         app = _make_app()
         async with app.run_test(size=(80, 24)) as pilot:
@@ -222,9 +216,9 @@ async def test_burst_compensation_processes_all():
             live.feed("x" * 200)
             await asyncio.sleep(0.5)
             await pilot.pause()
-            total_chars = len(live._buf) + live._char_queue.qsize()
-            # All 200 should be drained within 0.5s at burst speed
-            assert len(live._buf) + live._char_queue.qsize() == 200 or live._char_queue.empty()
+            # After 0.5s at 5000cps all chars should be revealed
+            total_chars = len(live._buf) + len(live._tw_pacer._buf)
+            assert total_chars == 200 or not live._tw_pacer._buf
 
 
 @pytest.mark.asyncio
@@ -272,9 +266,9 @@ async def test_speed_zero_delay():
 
 @pytest.mark.asyncio
 async def test_ansi_sequences_atomized():
-    """feed() with ANSI escape sequences enqueues complete sequences as single items."""
+    """feed() with ANSI escape sequences buffers complete sequences as single pacer items."""
     import hermes_cli.tui.widgets as _w
-    patches = _tw_patch(enabled=True, speed=1)  # slow so drainer doesn't drain
+    patches = _tw_patch(enabled=True, speed=1)  # slow so timer doesn't drain
     with patches[0], patches[1], patches[2], patches[3]:
         app = _make_app()
         async with app.run_test(size=(80, 24)) as pilot:
@@ -283,9 +277,9 @@ async def test_ansi_sequences_atomized():
             # CSI colour sequence + plain chars + reset sequence
             chunk = "\x1b[31mhi\x1b[0m"
             live.feed(chunk)
-            # Expected queue items: "\x1b[31m", "h", "i", "\x1b[0m" = 4 items
-            assert live._char_queue.qsize() == 4
-            items = [live._char_queue.get_nowait() for _ in range(4)]
+            # Expected pacer items: "\x1b[31m", "h", "i", "\x1b[0m" = 4 items
+            assert len(live._tw_pacer._buf) == 4
+            items = [live._tw_pacer._buf.popleft() for _ in range(4)]
             assert items[0] == "\x1b[31m"   # full CSI sequence — not split
             assert items[1] == "h"
             assert items[2] == "i"
@@ -313,7 +307,7 @@ async def test_feed_empty_chunk_noop():
             await pilot2.pause()
             live2 = app2.query_one(LiveLineWidget)
             live2.feed("")
-            assert live2._char_queue.qsize() == 0
+            assert len(live2._tw_pacer._buf) == 0
 
 
 @pytest.mark.asyncio

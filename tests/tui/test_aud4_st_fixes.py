@@ -131,12 +131,13 @@ class TestLowStreaming:
         result = _stall_style()
         assert "bold" in result
 
-    def test_l_st4_4_drain_chars_has_specificity(self):
-        """L-ST4-4: _drain_chars exemptions have IL-8 specificity."""
-        import inspect
-        source = inspect.getsource(LiveLineWidget._drain_chars)
-        # Should have more detailed exemption comments
-        assert "swallow" in source
+    def test_l_st4_4_pacer_replaces_drain_chars(self):
+        """L-ST4-4: LiveLineWidget uses CharacterPacer; _drain_chars removed."""
+        from hermes_cli.tui.character_pacer import CharacterPacer
+        assert not hasattr(LiveLineWidget, "_drain_chars"), \
+            "_drain_chars still exists — should have been replaced by CharacterPacer"
+        assert hasattr(CharacterPacer, "feed_atomic"), \
+            "CharacterPacer.feed_atomic missing — ANSI atomicity not implemented"
 
     def test_l_st4_6_ring_reset_single_site(self):
         """L-ST4-6: Ring reset only in _reset_log_state (flush removes its clear)."""
