@@ -31,14 +31,12 @@ FOCUS_PREFIX             = "›"    # FS-1: single-cell focus glyph before categ
 WRAP_CONTINUATION        = "↵"    # concept v3.6 §truncation; emission deferred until column-width plumbing lands
 GLYPH_GUTTER_GROUP       = "┊"    # group container left bar
 GLYPH_GUTTER_CHILD_DIFF  = "╰─"   # child diff lead-in
-GLYPH_GUTTER_CHILD_PLAIN = "    " # child / default 4-cell pad
 GLYPH_CHIP_OPEN          = "["    # chip key bracket open
 GLYPH_CHIP_CLOSE         = "]"    # chip key bracket close
 # GLYPH_WARNING and GLYPH_ERROR are imported from constants above (back-compat aliases)
 GLYPH_NO_DATA            = "—"    # U+2014 em-dash: no-data-yet placeholder (not truncation)
 
 GUTTER_LINE_NUM_WIDTH = 6
-GUTTER_SIGN_WIDTH     = 2
 
 _FOCUS_PREFIX_ASCII = ">"   # FS-1 ASCII fallback for FOCUS_PREFIX
 
@@ -88,24 +86,19 @@ TIER_KEYS: Final[frozenset[str]] = frozenset({"file", "exec", "query", "agent"})
 
 _TIER_ACCENTS_EMPTY: MappingProxyType[str, str] = MappingProxyType({})
 
-# FS-2: canonical tier→gutter glyph map (same shape under focus — only tint changes)
-def _build_tier_gutter_glyphs() -> "MappingProxyType[Any, str]":
-    return MappingProxyType({
-        DensityTier.HERO:    "│",     # boxed surround; outer frame rendered separately
-        DensityTier.DEFAULT: f"{GLYPH_HEADER} │",
-        DensityTier.COMPACT: GLYPH_HEADER,
-        DensityTier.TRACE:   "·",
-    })
+# FS-2: canonical tier→gutter glyph map — single cell per tier, fixed at column 0.
+# DEFAULT drops the "▾ │" combo; the CSS vkey rail already paints │ on every row.
+TIER_GUTTER_GLYPHS: MappingProxyType[Any, str] = MappingProxyType({
+    DensityTier.HERO:    "│",
+    DensityTier.DEFAULT: GLYPH_HEADER,
+    DensityTier.COMPACT: GLYPH_HEADER,
+    DensityTier.TRACE:   "·",
+})
 
-# Lazily populated on first use — avoids import-time circular dep.
-_TIER_GUTTER_GLYPHS_CACHE: "MappingProxyType[Any, str] | None" = None
 
 def get_tier_gutter_glyphs() -> "MappingProxyType[Any, str]":
-    """Return tier→gutter-glyph map (FS-2). Cached after first call."""
-    global _TIER_GUTTER_GLYPHS_CACHE
-    if _TIER_GUTTER_GLYPHS_CACHE is None:
-        _TIER_GUTTER_GLYPHS_CACHE = _build_tier_gutter_glyphs()
-    return _TIER_GUTTER_GLYPHS_CACHE
+    """Back-compat shim — returns the module-level TIER_GUTTER_GLYPHS map (FS-2)."""
+    return TIER_GUTTER_GLYPHS
 
 # ---------------------------------------------------------------------------
 # SkinColors — resolved at widget-mount time, passed into builders
