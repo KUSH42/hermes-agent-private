@@ -34,9 +34,10 @@ class TestCanRender:
         from hermes_cli.tui.body_renderers.skill import SkillRenderer
         assert SkillRenderer.can_render(_cls_result(), _payload("Skill")) is True
 
-    def test_can_render_lowercase_skill_rejected(self):
+    def test_can_render_lowercase_skill(self):
+        # Hermes registers the Skill tool as lowercase "skill" (tool_category.py:564).
         from hermes_cli.tui.body_renderers.skill import SkillRenderer
-        assert SkillRenderer.can_render(_cls_result(), _payload("skill")) is False
+        assert SkillRenderer.can_render(_cls_result(), _payload("skill")) is True
 
     def test_can_render_mcp_skill_substring(self):
         from hermes_cli.tui.body_renderers.skill import SkillRenderer
@@ -170,7 +171,7 @@ class TestClassifyTool:
 
         cases = [
             ("Skill", True),
-            ("skill", False),
+            ("skill", True),
             ("mcp__foo__skill-runner", True),
             ("mcp__foo__skill-help", True),
             ("mcp__caveman__caveman-commit", False),

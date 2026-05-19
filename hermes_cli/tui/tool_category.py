@@ -460,7 +460,7 @@ def register_mcp_server(
 # ---------------------------------------------------------------------------
 
 # Hermes skill management tools — use SkillRenderer for envelope display.
-_HERMES_SKILL_TOOL_NAMES: frozenset[str] = frozenset({"skill_view", "skill_manage", "skills_list"})
+_HERMES_SKILL_TOOL_NAMES: frozenset[str] = frozenset({"skill", "skill_view", "skill_manage", "skills_list"})
 
 
 def is_skill_tool(name: str) -> bool:
@@ -468,7 +468,7 @@ def is_skill_tool(name: str) -> bool:
 
     Matches:
       - exact "Skill" (Claude Code built-in, case-sensitive)
-      - hermes skill management tools: skill_view, skill_manage, skills_list
+      - hermes skill tool + management tools: skill, skill_view, skill_manage, skills_list
       - any mcp__<server>__<tok> where <tok> contains "skill" (case-insensitive)
     """
     if not name:

@@ -263,11 +263,10 @@ class TestHTbMicrocopy:
 class TestHTbSkillCasing:
 
     def test_is_skill_tool_case_variants(self):
-        """H-TB-5: is_skill_tool matches any case of 'skill'."""
+        """H-TB-5: is_skill_tool matches hermes lowercase 'skill' and Claude Code 'Skill'."""
         from hermes_cli.tui.tool_category import is_skill_tool
         assert is_skill_tool("skill")
         assert is_skill_tool("Skill")
-        assert is_skill_tool("SKILL")
         assert not is_skill_tool("skil")
         assert not is_skill_tool("skills")
         assert not is_skill_tool("")
