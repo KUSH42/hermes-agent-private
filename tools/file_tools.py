@@ -821,7 +821,7 @@ def write_file_tool(path: str, content: str, task_id: str = "default") -> str:
         return tool_error(sensitive_err)
     approval = _request_write_approval(path, content)
     if approval == "deny":
-        return tool_error(f"Write to {path!r} denied by user.")
+        return tool_error(f"[DENIED_BY_USER] Write to {path!r} denied by user.")
     if _is_internal_file_status_text(content):
         return tool_error(
             "Refusing to write internal read_file status text as file content. "
@@ -913,7 +913,7 @@ def patch_tool(mode: str = "replace", path: str = None, old_string: str = None,
             _approval = "allow"
         if _approval == "deny":
             _deny_path = path or (_paths_to_check[0] if _paths_to_check else "<unknown>")
-            return tool_error(f"Write to {_deny_path!r} denied by user.")
+            return tool_error(f"[DENIED_BY_USER] Write to {_deny_path!r} denied by user.")
     try:
         # Resolve paths for locking.  Ordered + deduplicated so concurrent
         # callers lock in the same order — prevents deadlock on overlapping

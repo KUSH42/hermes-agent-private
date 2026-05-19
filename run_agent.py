@@ -1460,6 +1460,26 @@ class AIAgent:
         self._delegate_depth = 0        # 0 = top-level agent, incremented for children
         self._active_children = []      # Running child AIAgents (for interrupt propagation)
         self._active_children_lock = threading.Lock()
+
+        # DRP-2: per-session denial suppression state.
+        try:
+            from hermes_cli.config import load_config as _load_drp_cfg
+            _drp_cfg = _load_drp_cfg()
+            _raw_window = _drp_cfg.get("agent", {}).get("denial_window", 3)
+        except Exception:
+            _raw_window = 3
+        if isinstance(_raw_window, int) and _raw_window < 0:
+            logger.warning("DRP: denial_window=%d is negative; clamping to 0", _raw_window)
+            _raw_window = 0
+        self._denial_window: int = max(0, int(_raw_window) if isinstance(_raw_window, (int, float)) else 3)
+        # deque of (tool_name, args_fingerprint, turn_number) for recent denials
+        from collections import deque as _deque
+        self._recent_denials: "_deque[tuple[str, str, int]]" = _deque(maxlen=self._denial_window * 8 + 1)
+        # set of (tool_name, args_fingerprint) permanently suppressed after 2 consecutive suppressions
+        self._suppressed_forever: "set[tuple[str, str]]" = set()
+        # consecutive suppression count per (name, fingerprint)
+        self._suppression_counts: "dict[tuple[str, str], int]" = {}
+        self._current_turn: int = 0  # incremented each agent loop iteration
         
         # Store OpenRouter provider preferences
         self.providers_allowed = providers_allowed
@@ -5419,6 +5439,52 @@ class AIAgent:
         except Exception as e:
             if self.verbose_logging:
                 logging.warning(f"Failed to save session log: {e}")
+
+    # ── DRP-2: denial suppression helpers ──────────────────────────────────
+
+    @staticmethod
+    def _denial_fingerprint(args: dict) -> str:
+        """16-char SHA-1 prefix of JSON-sorted args. Session-local; not security-critical."""
+        import hashlib
+        import json as _json
+        return hashlib.sha1(_json.dumps(args, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+    def record_denial(self, name: str, args: dict) -> None:
+        """Record that tool ``name`` with ``args`` was denied. Call from denial path."""
+        if self._denial_window == 0:
+            return
+        fp = self._denial_fingerprint(args)
+        key = (name, fp)
+        self._recent_denials.append((name, fp, self._current_turn))
+        self._suppression_counts[key] = 0  # reset consecutive suppression count on new denial
+
+    def is_recently_denied(self, name: str, args: dict) -> bool:
+        """Return True if (name, args) was denied within the last _denial_window turns."""
+        if self._denial_window == 0:
+            return False
+        fp = self._denial_fingerprint(args)
+        key = (name, fp)
+        if key in self._suppressed_forever:
+            return False  # passed through — let the real error give the model new signal
+        for dn, df, turn in self._recent_denials:
+            if dn == name and df == fp:
+                if self._current_turn - turn <= self._denial_window:
+                    return True
+        return False
+
+    def _handle_suppression(self, name: str, args: dict) -> None:
+        """Increment consecutive suppression count; add to _suppressed_forever after 2."""
+        fp = self._denial_fingerprint(args)
+        key = (name, fp)
+        count = self._suppression_counts.get(key, 0) + 1
+        self._suppression_counts[key] = count
+        if count >= 2:
+            self._suppressed_forever.add(key)
+            # Remove from recent_denials so is_recently_denied returns False next call.
+            new_denials = [(dn, df, t) for dn, df, t in self._recent_denials if (dn, df) != key]
+            from collections import deque as _deque
+            self._recent_denials = _deque(new_denials, maxlen=self._denial_window * 8 + 1)
+            logger.info("DRP: (name=%r, fp=%s) promoted to suppressed_forever after 2 consecutive suppressions", name, fp)
 
     def interrupt(self, message: str = None) -> None:
         """
@@ -11142,6 +11208,12 @@ class AIAgent:
                     block_result = self._guardrail_block_result(guardrail_decision)
                     blocked_by_guardrail = True
 
+            # DRP-3: suppress recently-denied tool calls in concurrent path.
+            if block_result is None and self.is_recently_denied(function_name, function_args):
+                self._handle_suppression(function_name, function_args)
+                block_result = f"[SUPPRESSED] User denied '{function_name}' earlier. Try a different approach."
+                logger.info("DRP-3 (concurrent): suppressed %r (turn=%d)", function_name, self._current_turn)
+
             parsed_calls.append((tool_call, function_name, function_args, block_result, blocked_by_guardrail))
 
         # ── Batch callback (fires before any per-tool callbacks) ─────────
@@ -11453,6 +11525,10 @@ class AIAgent:
             # (mlx-vlm, GPT-4o, …) accept image_url in tool messages natively.
             # Text-only servers get a string-safe fallback here so a rejected
             # image tool result never poisons canonical session history.
+            # DRP-1 (concurrent): record denial when tool result carries [DENIED_BY_USER] marker.
+            if isinstance(function_result, str) and "[DENIED_BY_USER]" in function_result:
+                self.record_denial(name, args)
+
             # String results pass through unchanged.
             _tool_content = self._tool_result_content_for_active_model(name, function_result)
             tool_msg = {
@@ -11544,11 +11620,25 @@ class AIAgent:
                 if not guardrail_decision.allows_execution:
                     _guardrail_block_decision = guardrail_decision
 
-            _execution_blocked = _block_msg is not None or _guardrail_block_decision is not None
+            # DRP-3: suppress tool call if (name, args) was recently denied.
+            _drp_suppressed = False
+            if _block_msg is None and _guardrail_block_decision is None:
+                if self.is_recently_denied(function_name, function_args):
+                    _drp_suppressed = True
+                    self._handle_suppression(function_name, function_args)
+                    _drp_msg = {
+                        "role": "tool",
+                        "name": function_name,
+                        "content": f"[SUPPRESSED] User denied '{function_name}' earlier. Try a different approach.",
+                        "tool_call_id": tool_call.id,
+                    }
+                    messages.append(_drp_msg)
+                    logger.info("DRP-3: suppressed %r (turn=%d)", function_name, self._current_turn)
+
+            _execution_blocked = _block_msg is not None or _guardrail_block_decision is not None or _drp_suppressed
 
             if _execution_blocked:
-                # Tool blocked by plugin or guardrail policy — skip counters,
-                # callbacks, checkpointing, activity mutation, and real execution.
+                # Tool blocked by plugin, guardrail policy, or DRP suppression.
                 pass
             # Reset nudge counters when the relevant tool is actually used
             elif function_name == "memory":
@@ -11884,6 +11974,11 @@ class AIAgent:
                     _append_subdir_hint_to_multimodal(function_result, subdir_hints)
                 else:
                     function_result += subdir_hints
+
+            # DRP-1: record denial when tool result carries the [DENIED_BY_USER] marker.
+            # tool_error() wraps in JSON {"error": "..."}, so check for substring.
+            if isinstance(function_result, str) and "[DENIED_BY_USER]" in function_result:
+                self.record_denial(function_name, function_args)
 
             # Unwrap _multimodal dicts to an OpenAI-style content list
             # (see parallel path for rationale). String results pass through.
@@ -12617,6 +12712,7 @@ class AIAgent:
             
             api_call_count += 1
             self._api_call_count = api_call_count
+            self._current_turn = api_call_count  # DRP-2: mirrors api_call_count; used by denial suppression window
             self._touch_activity(f"starting API call #{api_call_count}")
 
             # Grace call: the budget is exhausted but we gave the model one
