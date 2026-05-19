@@ -327,19 +327,19 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 t.append("[..] ", style=f"bold {self._colors().accent}")
 
         if self._is_child:
-            # D2: ChildPanel — 4-cell gutter (was 1) for column alignment
-            gutter_text = Text("    ", style="dim")
-            gutter_w = 4
+            # D2: ChildPanel — 2-cell gutter for column alignment
+            gutter_text = Text("  ", style="dim")
+            gutter_w = 2
         elif self._is_child_diff:
             from hermes_cli.tui.body_renderers._grammar import GLYPH_GUTTER_CHILD_DIFF
-            gutter_text = Text(f"  {GLYPH_GUTTER_CHILD_DIFF}", style="dim")
-            gutter_w = 4
+            gutter_text = Text(GLYPH_GUTTER_CHILD_DIFF, style="dim")
+            gutter_w = 2
         else:
             # FS-2: tier-keyed glyph; focused = brighter accent, unfocused = border tint
             from hermes_cli.tui.body_renderers._grammar import get_tier_gutter_glyphs
             _tier_for_gutter = getattr(self._panel, "density", DensityTier.DEFAULT) if self._panel else DensityTier.DEFAULT
             _tgg = get_tier_gutter_glyphs()
-            raw_glyph = _tgg.get(_tier_for_gutter, "▸ │")  # il-glyph-exempt: pre-DSR literal
+            raw_glyph = _tgg.get(_tier_for_gutter, "▸")  # il-glyph-exempt: pre-DSR literal
             # DSR-3a: ▸ = collapsed, ▾ = expanded (state indicator, not action)
             if not self.collapsed:
                 from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
@@ -372,13 +372,14 @@ class ToolHeader(TooltipMixin, PulseMixin, Widget):
                 glyph_color = self._colors().separator_dim
             # Apply stall glyph override when present (TBV-2)
             if stall_glyph_override is not None:
-                _glyph_str = f"  {stall_glyph_override} "
+                _glyph_str = f"{stall_glyph_override} "
                 _glyph_style = stall_style_override or glyph_color
             else:
-                _glyph_str = f"  {raw_glyph} " if len(raw_glyph) == 1 else f" {raw_glyph} "
+                # H-GUT-6: all tier glyphs are single cell; glyph at col 0, space at col 1
+                _glyph_str = f"{raw_glyph} "
                 _glyph_style = f"bold {glyph_color}" if focused else glyph_color
             gutter_text = Text(_glyph_str, style=_glyph_style)
-            gutter_w = 4
+            gutter_w = 2
         t.append_text(gutter_text)
 
         icon_str = self._tool_icon or ""
