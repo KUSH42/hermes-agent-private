@@ -601,29 +601,6 @@ HermesApp.--no-turn-boundary.--browse-active UserMessagePanel {
     border-top: none;
 }
 
-/* Browse mode — anchor gutter pips (border-left = 1-cell pip) */
-.--anchor-pip-turn {
-    border-left: outer $browse-turn;
-}
-.--anchor-pip-code {
-    border-left: outer $browse-code;
-}
-StreamingCodeBlock.--anchor-pip-code {
-    border-left: outer $browse-code;
-    border-top: tall $browse-code 25%;
-}
-.--anchor-pip-tool {
-    border-left: outer $browse-tool;
-}
-.--anchor-pip-diff {
-    border-left: outer $browse-diff;
-}
-.--anchor-pip-media {
-    border-left: outer $browse-media;
-}
-.--anchor-pip-subagent {
-    border-left: outer $browse-subagent;
-}
 
 /* Browse mode — streaming→ready flash */
 StreamingCodeBlock.--browse-newly-anchored {
@@ -876,7 +853,10 @@ OmissionBar Button.--at-default { color: $text-muted 70%; }
  * Error state uses tool-panel--error (not a category). New category?
  * Match the action's blast radius, not its frequency.
  */
-ToolPanel.tool-panel--accent                 { border-left: vkey $accent 30%; }
+/* GUT-D M-GUT-8: base rule removed — every ToolPanel with tool-panel--accent gets a
+ * category-* class before first paint; bare base rule caused a teal flash on streaming
+ * start. If no category class, no accent rail (acceptable; panel will not be accent-less
+ * in production). Invariant: test_tool_panel_always_has_category_class. */
 ToolPanel.category-file.tool-panel--accent   { border-left: vkey $accent 80%; }
 ToolPanel.category-shell.tool-panel--accent  { border-left: vkey $warning 80%; }
 ToolPanel.category-code.tool-panel--accent   { border-left: vkey $primary 60%; }
@@ -889,6 +869,18 @@ ToolPanel.category-unknown.tool-panel--accent { border-left: vkey $tool-unknown-
 ToolPanel.tool-panel--error                  { border-left: vkey $error 80%; }
 /* --completed overrides category accent with success green; must come after category rules */
 ToolPanel.--completed.tool-panel--accent     { border-left: vkey $success 80%; }
+
+/* Browse mode — anchor gutter pips (vkey = visual-only, no layout shift).
+ * GUT-D: ToolPanel.tool-panel--accent anchors give specificity 0,2,1 matching
+ * category rules; declared after category block so pip wins cascade tie.
+ * StreamingCodeBlock keeps element selector; border-top removed (L-GUT-2). */
+ToolPanel.tool-panel--accent.--anchor-pip-turn     { border-left: vkey $browse-turn; }
+ToolPanel.tool-panel--accent.--anchor-pip-code     { border-left: vkey $browse-code; }
+ToolPanel.tool-panel--accent.--anchor-pip-tool     { border-left: vkey $browse-tool; }
+ToolPanel.tool-panel--accent.--anchor-pip-diff     { border-left: vkey $browse-diff; }
+ToolPanel.tool-panel--accent.--anchor-pip-media    { border-left: vkey $browse-media; }
+ToolPanel.tool-panel--accent.--anchor-pip-subagent { border-left: vkey $browse-subagent; }
+StreamingCodeBlock.--anchor-pip-code               { border-left: vkey $browse-code; }
 
 /* LP-COL-2: canonical body indent for ToolPanel.
  * border-left: vkey is visual-only (no layout space). Explicit padding-left
