@@ -459,56 +459,24 @@ def delegate_kanban_async(
     *,
     overlay: "KanbanOverlay | None" = None,
 ) -> None:
-    """Spawn a worker that shells to ``hermes kanban <args...>`` and flashes
-    the result. If ``overlay`` is open after completion, refresh its list.
-
-    Mirrors WIRE-6 ``delegate_curator_async`` (curator.py:312); inlined here
-    rather than via a shared ``_async_delegate`` helper because the two
-    consumers are the only ones in-tree and a generic helper would need to
-    thread overlay-refresh + flash-label parameters anyway.
-    """
-    from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+    """Shell to ``hermes kanban <args...>`` via shared _async_delegate (ADEL-2)."""
+    # il-arc-3-exempt: ADEL-2 — overlays/ imports shared worker helper from services/_async_delegate
+    from hermes_cli.tui.services._async_delegate import _async_delegate
 
     board = overlay._board_slug if overlay else None
     sub_label = args[0] if args else "?"
 
-    def _do() -> None:
-        # il-w1: thread worker callable; top-level try wraps full body
-        try:
-            try:
-                rc, _stdout, stderr = _kanban_bridge.delegate_sync(args, board)
-            except subprocess.TimeoutExpired:
-                _log.info("kanban delegate timed out: %r", args, exc_info=True)
-                _scft(app, app._flash_hint, f"kanban {sub_label}: timeout", 2.5, _WARN)
-                return
-            except FileNotFoundError:
-                _log.info("kanban delegate: hermes console script not found", exc_info=True)
-                _scft(app, app._flash_hint, "kanban: hermes CLI not on PATH", 3.0, _WARN)
-                return
-            if rc == 0:
-                _scft(app, app._flash_hint, f"kanban {sub_label}: ok", 2.0)
-            else:
-                first_err = (stderr.splitlines()[0] if stderr else "").strip() or "see logs"
-                # Edge case (LOW-1): archived-task → distinctive flash.
-                if "is archived" in (stderr or ""):
-                    _scft(app, app._flash_hint,
-                          f"kanban {sub_label}: task is archived", 2.5, _WARN)
-                else:
-                    _scft(
-                        app, app._flash_hint,
-                        f"kanban {sub_label} failed (rc={rc}): {first_err}",
-                        3.0, _WARN,
-                    )
-            if overlay is not None:
-                _scft(app, _refresh_list_if_open, app, overlay)
-        except Exception:  # catch-all so worker never dies silently
-            _log.exception("delegate_kanban_async: unexpected failure")
+    def _archived_special_case(stderr: str) -> str | None:
+        return f"kanban {sub_label}: task is archived" if "is archived" in (stderr or "") else None
 
-    try:
-        app.run_worker(_do, thread=True, group="kanban-delegate")
-    except Exception:
-        _log.warning("delegate_kanban_async: run_worker failed", exc_info=True)
-        app._flash_hint("kanban delegate could not start", 2.0, level=_WARN)
+    _async_delegate(
+        app,
+        kind="kanban",
+        args=args,
+        delegate_sync=lambda a: _kanban_bridge.delegate_sync(a, board),
+        refresh_cb=(lambda: _refresh_list_if_open(app, overlay)) if overlay is not None else None,
+        special_case_rc_nonzero=_archived_special_case,
+    )
 
 
 def _refresh_list_if_open(app: Any, overlay: "KanbanOverlay") -> None:

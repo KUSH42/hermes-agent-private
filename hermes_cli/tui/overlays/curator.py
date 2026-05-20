@@ -310,48 +310,17 @@ def _format_idle_days(last_iso: Any) -> str:
 
 
 def delegate_curator_async(app: Any, args: List[str], *, overlay: "CuratorOverlay | None" = None) -> None:
-    """Spawn a worker that shells to ``hermes curator <args...>`` and flashes
-    the result. If ``overlay`` is open after completion, re-fetch its status.
+    """Shell to ``hermes curator <args...>`` via shared _async_delegate (ADEL-3)."""
+    # il-arc-3-exempt: ADEL-3 — overlays/ imports shared worker helper from services/_async_delegate
+    from hermes_cli.tui.services._async_delegate import _async_delegate
 
-    Mirrors the kanban ``_async_delegate`` contract from WIRE-K-MUTATIONS;
-    parameterised CLI head ``"curator"``.
-    """
-    from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
-
-    def _do() -> None:
-        # il-w1: thread worker callable; top-level try wraps full body
-        try:
-            try:
-                rc, _stdout, stderr = _curator_bridge.delegate_sync(args)
-            except subprocess.TimeoutExpired:
-                _log.info("curator delegate timed out: %r", args, exc_info=True)
-                _scft(app, app._flash_hint, f"curator {args[0]}: timeout", 2.5, _WARN)
-                return
-            except FileNotFoundError:
-                _log.info("curator delegate: hermes console script not found", exc_info=True)
-                _scft(app, app._flash_hint, "curator: hermes CLI not on PATH", 3.0, _WARN)
-                return
-            sub_label = args[0] if args else "?"
-            if rc == 0:
-                _scft(app, app._flash_hint, f"curator {sub_label}: ok", 2.0)
-            else:
-                first_err = (stderr.splitlines()[0] if stderr else "").strip() or "see logs"
-                _scft(
-                    app, app._flash_hint,
-                    f"curator {sub_label} failed (rc={rc}): {first_err}",
-                    3.0, _WARN,
-                )
-            # Refresh overlay if still open.
-            if overlay is not None:
-                _scft(app, _refresh_overlay_if_open, overlay)
-        except Exception:  # catch-all so worker never dies silently
-            _log.exception("delegate_curator_async: unexpected failure")
-
-    try:
-        app.run_worker(_do, thread=True, group="curator-delegate")
-    except Exception:
-        _log.warning("delegate_curator_async: run_worker failed", exc_info=True)
-        app._flash_hint("curator delegate could not start", 2.0, level=_WARN)
+    _async_delegate(
+        app,
+        kind="curator",
+        args=args,
+        delegate_sync=_curator_bridge.delegate_sync,
+        refresh_cb=(lambda: _refresh_overlay_if_open(overlay)) if overlay is not None else None,
+    )
 
 
 def _refresh_overlay_if_open(overlay: "CuratorOverlay") -> None:
