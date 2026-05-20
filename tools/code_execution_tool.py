@@ -1339,7 +1339,8 @@ def execute_code(
         # so the reader sub-threads (spawned via plain threading.Thread,
         # which does NOT propagate ContextVars) can call it per line.
         from tools.terminal_tool import get_streaming_callback
-        _on_line = get_streaming_callback()
+        from tools.redact_stream import make_safe_on_line
+        _on_line = make_safe_on_line(get_streaming_callback())
 
         stdout_head_chunks: list = []
         stdout_tail_chunks: list = []

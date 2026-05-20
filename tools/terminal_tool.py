@@ -2037,7 +2037,10 @@ def terminal_tool(
             # If a streaming line callback is registered (set by cli.py for TUI
             # mode) and the environment supports real streaming, use it so that
             # output appears incrementally in the StreamingToolBlock.
-            _on_line: "Callable[[str], None] | None" = _streaming_line_callback.get(None)
+            from tools.redact_stream import make_safe_on_line
+            _on_line: "Callable[[str], None] | None" = make_safe_on_line(
+                _streaming_line_callback.get(None)
+            )
             _use_streaming = (
                 _on_line is not None
                 and env_type == "local"
