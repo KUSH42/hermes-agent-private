@@ -750,13 +750,17 @@ def build_tgp_placeholder_strips(
     b_byte = image_id & 0xFF
     fg = rich.color.Color.from_rgb(r_byte, g_byte, b_byte)
 
+    # NB: _DIACRITICS has only 30 entries (kitty's spec lists 297). Encoding col
+    # via `col % 30` causes the image to tile horizontally every 30 cells. Per
+    # the kitty graphics protocol, omitting the column diacritic lets kitty
+    # infer the column from the placeholder cell's screen position, which is
+    # correct for the contiguous left-to-right cells we emit per row. Row is
+    # still encoded because rows may be non-contiguous across renders, but
+    # max_rows is capped at 24 < 30 so row_diac stays valid.
     strips: list[Strip] = []
     for row in range(cell_height):
         row_diac = chr(_DIACRITICS[row % len(_DIACRITICS)])
-        segments: list[Segment] = []
-        for col in range(cell_width):
-            col_diac = chr(_DIACRITICS[col % len(_DIACRITICS)])
-            cell_text = _PLACEHOLDER_CHAR + row_diac + col_diac
-            segments.append(Segment(cell_text, Style(color=fg)))
-        strips.append(Strip(segments))
+        cell_text = _PLACEHOLDER_CHAR + row_diac
+        seg = Segment(cell_text, Style(color=fg))
+        strips.append(Strip([seg] * cell_width))
     return strips

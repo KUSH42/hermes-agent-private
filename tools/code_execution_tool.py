@@ -70,20 +70,15 @@ DEFAULT_TIMEOUT = 300        # 5 minutes
 # Prepended to every sandboxed script: wraps matplotlib's savefig so any
 # user-initiated save is recorded. The trailing auto-capture snippet uses the
 # recorded path (avoiding a duplicate /tmp copy) when the user already saved.
+# NB: Only Figure.savefig is wrapped. pyplot.savefig internally calls
+# Figure.savefig, so both call paths are tracked via the single wrap. Wrapping
+# both produced duplicate font/glyph warnings (stacklevels resolved into both
+# wrapper frames) on a single user call.
 _MATPLOTLIB_PRELUDE_SNIPPET = """\
 # --- hermes matplotlib savefig tracker ---
-import sys as _h_sys
 try:
     import matplotlib.pyplot as _h_plt  # noqa: F401
     _H_USER_SAVEFIG_PATH = []
-    _h_orig_savefig = _h_plt.savefig
-    def _h_tracked_savefig(*args, **kwargs):
-        _result = _h_orig_savefig(*args, **kwargs)
-        _path = args[0] if args else kwargs.get("fname")
-        if isinstance(_path, str) and _path.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")):
-            _H_USER_SAVEFIG_PATH.append(_path)
-        return _result
-    _h_plt.savefig = _h_tracked_savefig
     _h_Figure = _h_plt.Figure
     _h_orig_fig_savefig = _h_Figure.savefig
     def _h_tracked_fig_savefig(self, *args, **kwargs):
