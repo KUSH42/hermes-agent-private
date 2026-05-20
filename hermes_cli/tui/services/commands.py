@@ -115,6 +115,17 @@ class CommandsService(AppService):
         if stripped == "/sessions":
             app.action_open_sessions()
             return True
+        # WIRE-13b: /gquota — Google Code Assist quota overlay
+        if stripped == "/gquota":
+            from hermes_cli.tui.overlays import GQuotaOverlay as _GQO
+            try:
+                app.query_one(_GQO).open_overlay()
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                _log.debug("/gquota: GQuotaOverlay not mounted")
+            return True
+        if stripped.startswith("/gquota "):
+            app._flash_hint("/gquota takes no arguments", 1.5)
+            return True
         if stripped == "/tools":
             self.open_tools_overlay()
             return True

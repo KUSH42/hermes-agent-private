@@ -49,6 +49,7 @@ from hermes_cli.tui.overlays.interrupt import (  # noqa: E402
 )
 
 from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay  # noqa: E402
+from hermes_cli.tui.overlays.gquota import GQuotaOverlay  # noqa: E402  WIRE-13b
 
 # Aliases — these take precedence over the same-named classes in _legacy.
 # Importers like `from hermes_cli.tui.overlays import ModelPickerOverlay`
@@ -75,6 +76,7 @@ __all__ = [
     "ClarifyWidget",
     "CommandsOverlay",
     "ConfigOverlay",
+    "GQuotaOverlay",
     "HelpOverlay",
     "InputSpec",
     "InterruptChoice",
