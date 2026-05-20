@@ -998,6 +998,161 @@ def _execute_remote(
 
 
 # ---------------------------------------------------------------------------
+# Stream helpers (module level so tests can import directly)
+# ---------------------------------------------------------------------------
+
+
+def _drain(pipe, chunks, max_bytes, on_line=None):
+    """Drain pipe bytes into ``chunks`` up to ``max_bytes``.
+
+    When ``on_line`` is provided, also invoke it per complete line
+    (mirrors _drain_head_tail's line-callback behavior).
+    """
+    total = 0
+    line_buf = bytearray()
+    try:
+        while True:
+            data = pipe.read(4096)
+            if not data:
+                break
+            if on_line is not None:
+                line_buf.extend(data)
+                while True:
+                    nl = line_buf.find(b"\n")
+                    if nl < 0:
+                        break
+                    line_bytes = bytes(line_buf[:nl])
+                    del line_buf[: nl + 1]
+                    try:
+                        on_line(line_bytes.decode("utf-8", errors="replace"))
+                    except Exception:
+                        logger.warning(
+                            "execute_code stderr on_line raised", exc_info=True,
+                        )
+            if total < max_bytes:
+                keep = max_bytes - total
+                chunks.append(data[:keep])
+            total += len(data)
+    except (ValueError, OSError) as e:
+        logger.debug("Error reading process output: %s", e, exc_info=True)
+    if on_line is not None and line_buf:
+        try:
+            on_line(bytes(line_buf).decode("utf-8", errors="replace"))
+        except Exception:
+            logger.debug(
+                "execute_code stderr EOF flush raised", exc_info=True,
+            )
+
+
+def _drain_head_tail(
+    pipe, head_chunks, tail_chunks, head_bytes, tail_bytes, total_ref,
+    on_line=None,
+):
+    """Drain stdout keeping both head and tail data.
+
+    When ``on_line`` is provided, also invoke it per complete line as
+    the data arrives. Partial trailing lines are buffered across
+    chunk boundaries and flushed at EOF.
+    """
+    head_collected = 0
+    from collections import deque
+    tail_buf = deque()
+    tail_collected = 0
+    line_buf = bytearray()
+    try:
+        while True:
+            data = pipe.read(4096)
+            if not data:
+                break
+            total_ref[0] += len(data)
+
+            # Live-line callback runs first on unmodified `data`; the
+            # byte-buffering path below mutates `data` (data = data[keep:]).
+            if on_line is not None:
+                line_buf.extend(data)
+                while True:
+                    nl = line_buf.find(b"\n")
+                    if nl < 0:
+                        break
+                    line_bytes = bytes(line_buf[:nl])
+                    del line_buf[: nl + 1]
+                    try:
+                        on_line(line_bytes.decode("utf-8", errors="replace"))
+                    except Exception:
+                        logger.warning(
+                            "execute_code on_line callback raised",
+                            exc_info=True,
+                        )
+
+            if head_collected < head_bytes:
+                keep = min(len(data), head_bytes - head_collected)
+                head_chunks.append(data[:keep])
+                head_collected += keep
+                data = data[keep:]
+                if not data:
+                    continue
+            tail_buf.append(data)
+            tail_collected += len(data)
+            while tail_collected > tail_bytes and tail_buf:
+                oldest = tail_buf.popleft()
+                tail_collected -= len(oldest)
+    except (ValueError, OSError):
+        # Pre-existing: pipe closed during normal teardown.
+        pass
+    if on_line is not None and line_buf:
+        try:
+            on_line(bytes(line_buf).decode("utf-8", errors="replace"))
+        except Exception:
+            logger.debug(
+                "execute_code on_line EOF flush raised", exc_info=True,
+            )
+    tail_chunks.extend(tail_buf)
+
+
+def _stream_truncation_marker(on_line, truncated_notice):
+    """Emit the head/tail truncation notice through the live callback.
+    No-op when on_line is None or notice is empty."""
+    if on_line is None or not truncated_notice:
+        return
+    try:
+        on_line(truncated_notice.strip())
+    except Exception:
+        logger.warning(
+            "execute_code marker stream (truncation) raised", exc_info=True,
+        )
+
+
+def _stream_status_marker(on_line, status, timeout_msg, exit_code=0):
+    """Emit terminal-status markers (timeout / interrupted / non-zero
+    exit) through the live callback. No-op when on_line is None or
+    status has no marker."""
+    if on_line is None:
+        return
+    if status == "timeout":
+        try:
+            on_line(f"⏰ {timeout_msg}")
+        except Exception:
+            logger.warning(
+                "execute_code marker stream (timeout) raised", exc_info=True,
+            )
+    elif status == "interrupted":
+        try:
+            on_line("[execution interrupted — user sent a new message]")
+        except Exception:
+            logger.warning(
+                "execute_code marker stream (interrupted) raised",
+                exc_info=True,
+            )
+    elif status == "error" and exit_code != 0:
+        try:
+            on_line(f"[exited with code {exit_code}]")
+        except Exception:
+            logger.warning(
+                "execute_code marker stream (exit-code) raised", exc_info=True,
+            )
+
+
+# ---------------------------------------------------------------------------
 # Main entry point
 # ---------------------------------------------------------------------------
 
@@ -1183,54 +1338,13 @@ def execute_code(
         _STDOUT_HEAD_BYTES = int(MAX_STDOUT_BYTES * 0.4)   # 40% head
         _STDOUT_TAIL_BYTES = MAX_STDOUT_BYTES - _STDOUT_HEAD_BYTES  # 60% tail
 
-        def _drain(pipe, chunks, max_bytes):
-            """Simple head-only drain (used for stderr)."""
-            total = 0
-            try:
-                while True:
-                    data = pipe.read(4096)
-                    if not data:
-                        break
-                    if total < max_bytes:
-                        keep = max_bytes - total
-                        chunks.append(data[:keep])
-                    total += len(data)
-            except (ValueError, OSError) as e:
-                logger.debug("Error reading process output: %s", e, exc_info=True)
-
         stdout_total_bytes = [0]  # mutable ref for total bytes seen
 
-        def _drain_head_tail(pipe, head_chunks, tail_chunks, head_bytes, tail_bytes, total_ref):
-            """Drain stdout keeping both head and tail data."""
-            head_collected = 0
-            from collections import deque
-            tail_buf = deque()
-            tail_collected = 0
-            try:
-                while True:
-                    data = pipe.read(4096)
-                    if not data:
-                        break
-                    total_ref[0] += len(data)
-                    # Fill head buffer first
-                    if head_collected < head_bytes:
-                        keep = min(len(data), head_bytes - head_collected)
-                        head_chunks.append(data[:keep])
-                        head_collected += keep
-                        data = data[keep:]  # remaining goes to tail
-                        if not data:
-                            continue
-                    # Everything past head goes into rolling tail buffer
-                    tail_buf.append(data)
-                    tail_collected += len(data)
-                    # Evict old tail data to stay within tail_bytes budget
-                    while tail_collected > tail_bytes and tail_buf:
-                        oldest = tail_buf.popleft()
-                        tail_collected -= len(oldest)
-            except (ValueError, OSError):
-                pass
-            # Transfer final tail to output list
-            tail_chunks.extend(tail_buf)
+        # ECO-2-LOCAL-A/B: capture the streaming callback into a local
+        # so the reader sub-threads (spawned via plain threading.Thread,
+        # which does NOT propagate ContextVars) can call it per line.
+        from tools.terminal_tool import get_streaming_callback
+        _on_line = get_streaming_callback()
 
         stdout_head_chunks: list = []
         stdout_tail_chunks: list = []
@@ -1239,10 +1353,14 @@ def execute_code(
             target=_drain_head_tail,
             args=(proc.stdout, stdout_head_chunks, stdout_tail_chunks,
                   _STDOUT_HEAD_BYTES, _STDOUT_TAIL_BYTES, stdout_total_bytes),
-            daemon=True
+            kwargs={"on_line": _on_line},
+            daemon=True,
         )
         stderr_reader = threading.Thread(
-            target=_drain, args=(proc.stderr, stderr_chunks, MAX_STDERR_BYTES), daemon=True
+            target=_drain,
+            args=(proc.stderr, stderr_chunks, MAX_STDERR_BYTES),
+            kwargs={"on_line": _on_line},
+            daemon=True,
         )
         stdout_reader.start()
         stderr_reader.start()
@@ -1280,6 +1398,7 @@ def execute_code(
 
         # Assemble stdout with head+tail truncation
         total_stdout = stdout_total_bytes[0]
+        truncated_notice = ""
         if total_stdout > MAX_STDOUT_BYTES and stdout_tail:
             omitted = total_stdout - len(stdout_head) - len(stdout_tail)
             truncated_notice = (
@@ -1289,6 +1408,10 @@ def execute_code(
             stdout_text = stdout_head + truncated_notice + stdout_tail
         else:
             stdout_text = stdout_head + stdout_tail
+
+        # ECO-2-LOCAL-C: surface the truncation notice via the live
+        # callback (no-op when no callback or no truncation).
+        _stream_truncation_marker(_on_line, truncated_notice)
 
         exit_code = proc.returncode if proc.returncode is not None else -1
         duration = round(time.monotonic() - exec_start, 2)
@@ -1320,6 +1443,7 @@ def execute_code(
             "duration_seconds": duration,
         }
 
+        timeout_msg = ""
         if status == "timeout":
             timeout_msg = f"Script timed out after {timeout}s and was killed."
             result["error"] = timeout_msg
@@ -1343,6 +1467,14 @@ def execute_code(
             # Include stderr in output so the LLM sees the traceback
             if stderr_text:
                 result["output"] = stdout_text + "\n--- stderr ---\n" + stderr_text
+
+        # ECO-2-LOCAL-C: stream terminal-status markers via the live
+        # callback so the TUI body matches the JSON-blob summary.
+        # Pass `result["status"]` (not `status`) so the exit-code arm
+        # fires only when the branch above promoted status to "error".
+        _stream_status_marker(
+            _on_line, result["status"], timeout_msg, exit_code=exit_code,
+        )
 
         return json.dumps(result, ensure_ascii=False)
 

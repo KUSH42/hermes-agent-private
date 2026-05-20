@@ -12206,8 +12206,11 @@ class HermesCLI:
                 else:
                     self._pending_patch_paths[path] = tool_call_id
 
-        # Register streaming callback for terminal only
-        if function_name in ("terminal",):
+        # Register streaming callback for terminal and execute_code
+        # (live per-line streaming via _streaming_line_callback ContextVar;
+        # get_streaming_callback() is the public accessor used by
+        # tools/code_execution_tool.py).
+        if function_name in ("terminal", "execute_code"):
             try:
                 from tools.terminal_tool import set_streaming_callback as _set_cb
                 token = _set_cb(
@@ -12515,8 +12518,10 @@ class HermesCLI:
                     logger.debug("%s highlight failed", function_name, exc_info=True)
 
             # For tools whose streaming callback never fires per-line
-            # (SEARCH/WEB/MCP/UNKNOWN/execute_code) the result arrives as a
-            # single blob, so compute result lines before closing.
+            # (SEARCH/WEB/MCP/UNKNOWN) the result arrives as a single blob,
+            # so compute result lines before closing. (execute_code now
+            # streams live via _streaming_line_callback; the elif branch
+            # below is a no-op.)
             if _was_streaming and not _diff_display_lines:
                 try:
                     from hermes_cli.tui.tool_category import spec_for as _spec_for_cat, ToolCategory as _TC
@@ -12528,15 +12533,14 @@ class HermesCLI:
                         from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE as _GS_RE2
                         _result_lines = _GS_RE2.sub("", function_result).splitlines()
                     elif function_name == "execute_code" and isinstance(function_result, str):
-                        _parsed = _parse_execute_code_result(function_result)
-                        if _parsed is None and function_result.strip():
-                            # Helper returned None on malformed payload (vs intentional empty).
-                            # Log loudly so a malformed result is diagnosable instead of
-                            # silently producing an empty body widget.
-                            logger.warning(
-                                "execute_code result parse failed for %s", tool_call_id,
-                            )
-                        _result_lines = _parsed
+                        # ECO-2: live stream covers output/stderr/markers
+                        # via _streaming_line_callback. _result_lines stays
+                        # None so close_streaming_tool_block does not
+                        # duplicate the body. The _parse_execute_code_result
+                        # helper is kept in the module — direct callers and
+                        # ECO-1 tests still cover it — but no longer invoked
+                        # from this branch.
+                        pass
                 except Exception:
                     pass
 

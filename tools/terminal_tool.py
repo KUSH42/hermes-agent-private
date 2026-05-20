@@ -263,6 +263,17 @@ def reset_streaming_callback(token: "contextvars.Token") -> None:
     _streaming_line_callback.reset(token)
 
 
+def get_streaming_callback() -> "Callable[[str], None] | None":
+    """Return the currently registered streaming line callback, or None.
+
+    Callers in worker threads should call this from the thread that
+    inherits the ContextVar (the tool worker thread), capture the
+    return value into a local, then pass that local into reader
+    sub-threads — ``threading.Thread`` does NOT propagate ContextVars.
+    """
+    return _streaming_line_callback.get(None)
+
+
 def set_sudo_password_callback(cb):
     """Register a callback for sudo password prompts (used by CLI).
 
