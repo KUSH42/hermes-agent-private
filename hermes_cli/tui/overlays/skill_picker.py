@@ -26,6 +26,7 @@ _log = logging.getLogger(__name__)
 
 from hermes_cli.tui.completion_overlay import _NO_DESCRIPTION_FALLBACK  # shared em-dash fallback
 from hermes_cli.tui.overlays._modal_mixin import ModalOverlayMixin
+from hermes_cli.tui.services.feedback import WARN as _WARN  # WIRE-SKL-3: warn-level for unknown-skill flash
 
 # Source labels shown as group headers in the left pane.
 _SOURCE_LABELS: dict[str, str] = {
@@ -112,11 +113,13 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
     def __init__(
         self,
         seed_filter: str = "",
-        trigger_source: Literal["prefix", "banner"] = "prefix",  # CMP-2: chord removed; valid: "prefix" | "banner"
+        trigger_source: Literal["prefix", "banner", "chord", "slash"] = "prefix",  # WIRE-SKL-1 (MED-3): widened to close existing `chord` drift + add `slash`
+        focus_name: str | None = None,
     ) -> None:
         super().__init__()
         self._filter: str = seed_filter
-        self._trigger: str = trigger_source  # CMP-2: chord trigger removed; "prefix" or "banner"
+        self._trigger: str = trigger_source  # WIRE-SKL-1 (MED-3): "prefix" | "banner" | "chord" | "slash"
+        self._focus_name: str | None = focus_name  # WIRE-SKL-3: name to highlight after rebuild
         self._candidates: list = []  # list[SkillCandidate]
         self._draft_before_dispatch: str | None = None  # CMO4-1: externalised stash
 
@@ -151,6 +154,7 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         self._load_candidates()
         self._rebuild_list()
         self._refresh_detail()
+        self._focus_named_row()  # WIRE-SKL-3: highlight inspect target if any
         try:
             self.query_one("#picker-filter", Input).focus()
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -182,6 +186,38 @@ class SkillPickerOverlay(ModalOverlayMixin, Widget):
         except Exception:
             self._candidates = []
             _log.debug("Could not load skill candidates from HermesInput", exc_info=True)
+
+    def _focus_named_row(self) -> None:
+        """WIRE-SKL-3: highlight the row whose Option.id matches ``self._focus_name``.
+
+        If a focus_name was passed (slash ``/skills inspect <name>``), highlight
+        that row. Flash a hint if the name is unknown but DO NOT close — leaves
+        the overlay open with the seed filter applied so the user can pick from
+        fuzzy matches.
+        """
+        if not self._focus_name:
+            return
+        try:
+            option_list = self.query_one("#picker-list", OptionList)
+        except NoMatches:  # il-ex-1-exempt: list not yet mounted; no-op
+            return
+        for idx in range(option_list.option_count):
+            opt = option_list.get_option_at_index(idx)
+            if opt.id == self._focus_name:
+                option_list.highlighted = idx
+                self._refresh_detail()
+                return
+        # MED-5: overlay may be unmounted by the time the unknown-name flash fires.
+        # `app` is a Widget property that raises if no active app; try __dict__
+        # override first (test stub path), then fall back to the property.
+        app = self.__dict__.get("app")
+        if app is None:
+            try:
+                app = self.app
+            except Exception:  # il-ex-1-exempt: expected NoActiveAppError when overlay detached; fallback to absent app
+                app = None
+        if app is not None:
+            app._flash_hint(f"Skill not found: {self._focus_name}", 2.5, level=_WARN)
 
     def _filtered_candidates(self) -> list:
         q = self._filter.lower()

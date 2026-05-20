@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 import queue
 import re
 import time as _time
 from typing import TYPE_CHECKING, Any
 
+from rich.console import Console as _RichConsole
 from textual.css.query import NoMatches
 
 from hermes_cli.tui.state import UndoOverlayState
@@ -17,8 +19,25 @@ if TYPE_CHECKING:
 
 from .base import AppService
 from .feedback import WARN as _WARN
+from ._thread_utils import safe_call_from_thread
 
 _log = logging.getLogger(__name__)
+
+# WIRE-SKL-4: install-worker output sentinels.
+# NB: spec described `[bold red]…:` / `[bold green]Installed:` markers, but Rich
+# Console with force_terminal=False strips markup when rendering to a StringIO
+# (verified locally). The plain rendered prefixes are still unambiguous against
+# the do_install (hermes_cli/skills_hub.py:432-650) emission set: only success
+# uses "Installed:"; failure paths use "Error:", "Installation blocked:",
+# "Cannot install from URL:", "Invalid --name:". We scan the plain buffer.
+_INSTALL_SUCCESS_MARKER = "Installed:"
+# MED-2: yellow "already installed" path emits no Installed: sentinel and no
+# failure prefix.
+_INSTALL_ALREADY_MARKER = "already installed"
+# Capture first failure-prefixed line for failure detail.
+_INSTALL_FAILURE_LINE_RE = re.compile(
+    r"^(?P<kind>Error|Installation blocked|Cannot install from URL|Invalid --name):"
+)
 
 
 class CommandsService(AppService):
@@ -128,6 +147,54 @@ class CommandsService(AppService):
             return True
         if stripped == "/tools":
             self.open_tools_overlay()
+            return True
+
+        # --- WIRE-SKL-1/2/3/4: /skills slash entry ---
+        if stripped == "/skills" or stripped.startswith("/skills "):
+            # MED-1: lower-case the subcommand token; preserve args case verbatim
+            parts = stripped.split(None, 2)
+            sub = parts[1].lower() if len(parts) >= 2 else ""
+            # MED-1 (pass 2): `rest` retains original case so "search Auth"
+            # filters by "Auth"; only parts[1] is lowercased.
+            rest = parts[2] if len(parts) >= 3 else ""
+            if sub == "" or sub == "browse":
+                app._open_skill_picker(seed_filter="", trigger_source="slash")
+                return True
+            if sub == "search":
+                query = rest.strip()
+                if not query:
+                    app._flash_hint("Usage: /skills search <query>", 2.0, level=_WARN)
+                    return True
+                app._open_skill_picker(seed_filter=query, trigger_source="slash")
+                return True
+            if sub == "inspect":
+                name = rest.strip()
+                if name.startswith("$"):  # MED-6: strip optional leading $
+                    name = name[1:].strip()
+                if not name:
+                    app._flash_hint("Usage: /skills inspect <name>", 2.0, level=_WARN)
+                    return True
+                app._open_skill_picker(seed_filter=name, trigger_source="slash", focus_name=name)
+                return True
+            if sub == "install":
+                name = rest.strip()
+                if name.startswith("$"):  # MED-6: strip optional leading $
+                    name = name[1:].strip()
+                if not name:
+                    app._flash_hint("Usage: /skills install <name>", 2.0, level=_WARN)
+                    return True
+                app._flash_hint(f"Installing skill: {name}…", 2.0)
+                # MED-4: exclusive=True on group skills_install serialises rapid
+                # repeat invocations (HubLockFile is registry state, not a mutex).
+                app.run_worker(
+                    lambda: self._install_skill_worker(name),  # il-w1: forwards to worker method that wraps do_install in try/except and marshals errors via flash
+                    thread=True,
+                    group="skills_install",
+                    exclusive=True,
+                )
+                return True
+            # Unknown subcommand falls through to flash; no agent-forward.
+            app._flash_hint(f"Unknown /skills subcommand: {sub}", 2.0, level=_WARN)
             return True
 
         if stripped.startswith("/layout"):
@@ -303,6 +370,74 @@ class CommandsService(AppService):
                 pass
         finally:
             app._clear_animation_in_progress = False
+
+    def _install_skill_worker(self, name: str) -> None:
+        """WIRE-SKL-4: install a skill via ``hermes_cli.skills_hub.do_install``.
+
+        Runs in a worker thread (network + filesystem). Captures Rich output
+        into an in-memory buffer; success is signalled by a ``[bold green]Installed:``
+        sentinel in the buffer (do_install returns None on both success and routine
+        failure — HIGH-1). Marshals a flash back onto the event loop via
+        safe_call_from_thread (IL-CFT-1) and triggers a skill rescan on success.
+        """
+        app = self.app
+        buf = io.StringIO()
+        capture = _RichConsole(file=buf, record=True, force_terminal=False)
+        crashed_exc: Exception | None = None
+        try:
+            from hermes_cli.skills_hub import do_install
+            do_install(name, console=capture, skip_confirm=True)
+        except ImportError:
+            # il-ex-1-exempt: optional package — hermes_cli.skills_hub is not always installed in dev envs; flash and exit
+            safe_call_from_thread(
+                app, app._flash_hint, "Install failed: skills hub unavailable",
+                3.0, level=_WARN,
+            )
+            return
+        except Exception as exc:
+            _log.exception("WIRE-SKL-4: install worker crashed for %r", name)
+            crashed_exc = exc
+
+        output = buf.getvalue()
+        success = (_INSTALL_SUCCESS_MARKER in output) and (crashed_exc is None)
+        if success:
+            safe_call_from_thread(
+                app, app._flash_hint, f"Installed {name}", 3.0,
+            )
+            # Refresh the skill list so the picker picks up the new install.
+            try:
+                from agent.skill_commands import scan_skill_commands
+                scan_skill_commands()
+            except Exception:
+                _log.warning("WIRE-SKL-4: post-install rescan failed", exc_info=True)
+            return
+
+        # MED-2: already-installed-without-force path. Treat as success-with-warning.
+        if _INSTALL_ALREADY_MARKER in output and crashed_exc is None:
+            safe_call_from_thread(
+                app, app._flash_hint,
+                f"Skill {name} is already installed (use --force to reinstall)",
+                3.0, level=_WARN,
+            )
+            return
+
+        # Failure path: prefer first red-marker line, then first non-empty,
+        # then exception text.
+        detail = ""
+        for line in output.splitlines():
+            stripped_line = line.strip()
+            if _INSTALL_FAILURE_LINE_RE.search(stripped_line):
+                detail = stripped_line
+                break
+        if not detail:
+            detail = next((ln.strip() for ln in output.splitlines() if ln.strip()), "")
+        if not detail and crashed_exc is not None:
+            detail = str(crashed_exc)
+        if not detail:
+            detail = "unknown error"
+        safe_call_from_thread(
+            app, app._flash_hint, f"Install failed: {detail}", 3.0, level=_WARN,
+        )
 
     def has_rollback_checkpoint(self) -> bool:
         """Return True if the agent has a filesystem checkpoint available."""
