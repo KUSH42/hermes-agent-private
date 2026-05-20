@@ -2009,7 +2009,7 @@ _OUTPUT_HISTORY_ENABLED = True
 _OUTPUT_HISTORY_REPLAYING = False
 _OUTPUT_HISTORY_SUPPRESSED = False
 _OUTPUT_HISTORY_MAX_LINES = 200
-_OUTPUT_HISTORY = deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
+_OUTPUT_HISTORY = collections.deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
 
 
 def _coerce_output_history_limit(value) -> int:
@@ -2024,7 +2024,7 @@ def _configure_output_history(enabled: bool, max_lines=200) -> None:
     global _OUTPUT_HISTORY_ENABLED, _OUTPUT_HISTORY_MAX_LINES, _OUTPUT_HISTORY
     _OUTPUT_HISTORY_ENABLED = bool(enabled)
     _OUTPUT_HISTORY_MAX_LINES = _coerce_output_history_limit(max_lines)
-    _OUTPUT_HISTORY = deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
+    _OUTPUT_HISTORY = collections.deque(maxlen=_OUTPUT_HISTORY_MAX_LINES)
 
 
 def _clear_output_history() -> None:
