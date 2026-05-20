@@ -2,6 +2,10 @@
 
 High-value pitfalls worth checking before editing tricky TUI code.
 
+## Static widget content access in tests
+
+- **`Static` has no `.renderable` attribute.** Use `widget._Static__content` to read the text passed to `super().__init__(text)`. `str(widget._Static__content)` gives the raw string. Applies to any `Static` subclass including `TurnWarningBanner`.
+
 ## ThinkingWidget spinner surfaces and pools
 
 - **Do not render the running spinner through `HermesInput.placeholder`.** Textual's `TextArea` placeholder path applies the `text-area--placeholder` style to the whole placeholder, flattening shimmer/gradient spans. The live spinner surface belongs to `#spinner-overlay`; the input placeholder stays owned by `HermesInput._refresh_placeholder()` and `_idle_placeholder`.
@@ -1269,6 +1273,33 @@ Reads `HERMES_NO_UNICODE` and `HERMES_ACCESSIBLE` env vars at call time — not 
 ### browse_mode watcher self-reset guard
 
 `watch_browse_mode` immediately resets `self.browse_mode = False` if no ToolHeaders exist in DOM. Tests that set `app.browse_mode = True` directly will see it reset to False. Mount real ToolHeaders first, or test the render logic structurally via `inspect.getsource`.
+
+### Testing bare threading.Thread closures defined inside on_mount
+
+Closures like `_startup_thread_target` (LIFE-H2) are defined inside `on_mount`, not as standalone methods. You cannot call `HermesApp._startup_thread_target.__wrapped__` — it doesn't exist. Options:
+
+1. **`_FakeThread` capture pattern** (preferred): Patch `hermes_cli.tui.app.threading.Thread` with a class that stores `target` and `name` without calling `.start()`. Replicate the production block (small, easy to verify) in the test helper, using `_app_mod.threading.Thread(...)` so the patch hits. Call the captured `target()` synchronously — no join races.
+
+2. **Source-structure gate** (`inspect.getsource`): Assert the closure name, thread name, and logger call exist in `HermesApp.on_mount` source. Compensates for tests that replicate the closure rather than call the real one — catches regressions where the behavioral tests pass but the production code changed.
+
+Combine both: use the `_FakeThread` pattern for behavioral assertions (exception logging, normal-completion silence), and add a source-structure test to verify production code structure.
+
+**Gotcha:** `app.py` uses `logger` (not `_log`) — `logger = logging.getLogger(__name__)` at line 173. Patch target is `hermes_cli.tui.app.logger`.
+
+---
+
+### InlineProseLog prefix-sum (_visual_row_offsets) maintenance rules
+
+`InlineProseLog._visual_row_offsets` is a prefix-sum array for O(log N) `_owner_line_for_visual_y` dispatch. Rules:
+
+- **`write()`** — incremental O(1) append only. Do NOT call `_rebuild_visual_row_offsets()` here; that makes streaming O(N²).
+- **`on_resize()`** — call `_rebuild_visual_row_offsets()` after the inline-line layout loop (multiple non-incremental mutations).
+- **`_do_reflow()`** — reset `_visual_row_offsets = [0]` alongside the other clears; call `_rebuild_visual_row_offsets()` at the very end (after draining pending ops).
+- **Stale-array guard** — `_owner_line_for_visual_y` checks `len(_visual_row_offsets) != _logical_count + 1` and rebuilds if stale. This covers tests that set `_logical_visual_rows` directly without going through `write()`.
+
+### xdist stale .pyc when adding new methods
+
+When adding a new method to a module and running with `-n auto` (xdist workers), workers can import a stale `.pyc` that predates the new method. Symptom: `AttributeError: '<class>' object has no attribute '<new_method>'`. Fix: `find . -name "*.pyc" -path "*/target_module_dir/*" -delete` before the test run.
 
 ---
 

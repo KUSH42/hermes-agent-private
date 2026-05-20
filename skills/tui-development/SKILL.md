@@ -410,7 +410,7 @@ Resolved audit MED-2: footer `⟁ Matrix` showed no phase signal in color after 
 - **`TitledRule._compute_phase_color(self, v: dict[str, str]) -> str`** — new method; takes already-resolved CSS var dict from `_render_normal` (no second `get_css_variables()` call). Priority: `_glyph_error` → `status-error-color`; `agent_running` → `rule-streaming-color` (fallback `primary`); `_settled` → `rule-settled-color` (fallback `primary-darken-3`); idle → `brand-glyph-color` (fallback `primary-darken-3`, then `#2d4a6e`).
 - **Wire-in:** injected after existing `glyph_color` block in `_render_normal` as `if self._show_state: glyph_color = self._compute_phase_color(v)`. Header path (`show_state=False`) fully unchanged.
 - **Pulse suppression:** when `agent_running=True`, `_pulse_t > 0` and lerp would have run; the injection replaces lerp with a static `rule-streaming-color`. Right-side ▶▶▶ sweep carries the animation cue instead. This is intentional per spec.
-- **New COMPONENT_VAR_DEFAULTS tokens:** `rule-streaming-color: #5f87d7` and `rule-settled-color: #4a7aaa` inserted after `rule-accent-color` in `theme_manager.py`. No TCSS `$var` needed — `_compute_phase_color` reads via `get_css_variables()`, not TCSS refs.
+- **New COMPONENT_VAR_DEFAULTS tokens:** `rule-streaming-color: #5f87d7` and `rule-settled-color: #4a7aaa` inserted after `rule-accent-dim-color` in `theme_manager.py`. No TCSS `$var` needed — `_compute_phase_color` reads via `get_css_variables()`, not TCSS refs.
 - **Error fallback sync:** `"#EF5350"` in `_compute_phase_color` must stay in sync with `glyph_err` fallback at `renderers.py:997` and except-branch at 1002. They are intentionally not DRY (no access to local variable across method boundary).
 - **`_make_app` stub:** `agent_running` lives on `app`, not on the rule — always inject via `_make_app(agent_running=True)` and verify the rule's `app` property returns that stub. Do NOT `setattr(rule, "agent_running", ...)`.
 - 5 tests in `tests/tui/test_nameplate_and_polish.py::TestFooterPhaseColor`.
@@ -1637,3 +1637,409 @@ heat = 2.0 * self.progress - 1.0
 - Importing `AnimConfigPanel` directly from `hermes_cli.tui.widgets.anim_config_panel` in tests triggers a circular import. Always import via the canonical re-export: `from hermes_cli.tui.drawbraille_overlay import AnimConfigPanel`.
 - ILSUPER-CHAIN-1 gate accepts `getattr(super(), ...)` as a valid super-chain pattern — it checks for `super()` as a call anywhere in the method body.
 - `_normalize_slash_key` strips whitespace AND lowercases. All three callsites (submit gate, autocomplete, picker) use this helper instead of `.lower()`.
+
+---
+
+### 2026-05-15 — Spec 38 v6 cleanup (RED gate hygiene + selective bucket B/C)
+
+#### New modules / APIs
+
+- `hermes_cli/tui/_composer_shared.py` — top-level module (no subpackage; keeps ARC2-3 silent). Hosts `_DraftStashMixin` (moved from `input/_draft_stash_mixin.py`, now deleted) and `_normalize_slash_key` (re-exported for back-compat from `input/_history.py`). Importers: `overlays/config.py`, `services/keys.py`, `widgets/anim_config_panel.py`.
+- `safe_call_from_thread` adopted in `response_flow.py:_render_worker` (3 sites) — replaces bare `app.call_from_thread`.
+- `on_block_swapped` handler added to `_ToolPanelCompletionMixin` (`tool_panel/_completion.py`) — idempotently re-syncs `self._block` + `self._body_pane._block`, then `_rebuild_chips()`.
+
+#### Removed / deleted
+
+- `streaming_kind_hint` axis fully deleted (A1): removed reads in `tool_blocks/_header.py` (init, classmethods, axis-watcher branches, icon/label tail-segment blocks) and `tool_blocks/_streaming.py` (`_best_kind_icon` parent walk). Deleted classmethod stubs in `body_renderers/{base,code,diff,json}.py`. Updated 13 test files: skipped 3 IL7 tests, removed `TestStreamingKindHintRenderers/Wiring`, `TestStreamingHintClear/Chip`, `TestSniffBufferCap`, `TestClearStreamingHint`. Dropped `_clear_streaming_kind_hint helper` needle from `concept.md:1046`.
+- `input/_draft_stash_mixin.py` deleted; mixin moved to `_composer_shared.py`.
+
+#### Changed behaviour
+
+- `MotionService.set_reduced_motion` mirrors `self._reduced_motion` → `app._reduced_motion` (SKN6-4) — single edit at `services/motion.py:88-93` wrapped in try/except.
+- `_show_slash_completions` (`input/_autocomplete.py`) now uses `_normalize_slash_key("/" + fragment)` and matches against normalized command names (B7/ILCASE-1). `CommandsService.handle_tui_command` normalizes the leading slash-token. Closes /Undo autocomplete + chat-forward bug.
+- `tool_panel/_footer.py:_render_footer` reads `_is_streaming` through `_block_alive(parent)` (C1) — stale `_replaced=True` post-mount_static no longer mis-displays.
+- 4 worker bodies wrapped in try/except + `_log.exception(...)` (A5): 2 lambdas lifted to named inner functions (`_emoji_reload_worker` in `app.py`, `_provider_models_worker` in `overlays/config.py`); existing named workers (`_render_worker`, `_bake_worker`) got top-level try/except.
+- 3 sites routed through `MotionService.should_animate_widget` (A2): Channel.CURSOR / AMBIENT for typewriter pacing, EXPRESSIVE for cursor blink.
+- `app.py:1364` OSC52 truncation log warning tagged `il-glyph-exempt:` (A3).
+- `osc52.py` got a 4-line module docstring note documenting `write()` as a test-patchable seam (C4) — not dead code.
+
+#### New gates / CI
+
+- `.github/workflows/tui-invariants.yml` — runs `pytest tests/tui/test_invariants.py tests/tui/test_hygiene_v.py tests/tui/test_is_mounted_sweep.py -q --no-header` on every PR/push to `feat/textual-migration` + `main`. Required-status-check blocks merge on RED.
+- New `TestILDEADAXIS1.test_no_production_reads_of_historical_axes` in `tests/tui/test_tool_blocks_v.py` (B4). `_HISTORICAL_AXES = {"streaming_kind_hint", "_streaming_kind_hint"}`. Walks production AST for getattr literal, set_axis literal, Attribute access.
+- 8 new tests in `tests/tui/test_spec38_bucket_bc.py` (TestB4/B6/B7/C1/C2).
+
+#### Non-obvious gotchas
+
+- IL-8 reason text vocabulary is finite — see `_IL8_JUSTIFICATION_RE` in `test_invariants.py`. "footer may already be torn down" FAILS; phrasing must include one of `detached` / `unavailable` / `safe` / `skip` (see [[feedback-il8-reason-vocabulary]]).
+- `_log.debug("... torn down...")` does NOT count as non-silent for IL-8 — only `_log.exception` / `_log.error(exc_info=True)` do. `_log.debug` is treated as a swallow and still needs reason-text in the comment.
+- `MotionService.app` is set via `self.app = app` in `AppService.__init__` at `services/base.py:17` (direct attr, not a property). Tests building partial services via `__new__` must `setattr(svc, "app", mock)`.
+- `CommandsService` is the class name at `services/commands.py:24` (not `ServiceCommands`).
+- New module placed at `hermes_cli/tui/_composer_shared.py` rather than under `input/` or `services/` to keep ARC2-3 (subpackage size cap) silent.
+
+---
+
+### Spec 39 — 2026-05-16
+
+#### Changed behaviour
+
+- `LogRenderer.summary_line()` returns `None` (not `"(no output)"`) when `output_raw` is empty or whitespace-only, for both default and COMPACT density. Matches `base.py` TB5-15 contract.
+- `ThemeManager.load()` now calls `self.apply()` before `return True` on every success path. Previously one early-return path skipped `apply()`, leaving the UI on the old skin.
+- `AnimConfigPanel.action_dismiss` and `AnimGalleryOverlay.action_dismiss` both call `_restore_draft_after_dismiss()` after `pop_modal`. Previously draft was stashed before overlay inject but never restored.
+- `_commit_with_ring` restricts `_dup_body_ring` writes to `kind == "prose"`. Tool-kind writes formerly poisoned the ring without triggering dedup.
+- `write_inline` in `_streaming.py` is now fully atomic: all `return False` paths exit before mutating widget state.
+- AGENT shimmer path in `streaming_microcopy.py` applies `cell_len` width guard; falls back to static `"thinking…"` microcopy when shimmer overflows the terminal width.
+
+#### New invariant gates / widenings
+
+- ILSTREAM-2 chokepoint set widened to `{_commit_with_ring, _apply_write_to_log}`.
+- ILCYCLE-1 clause-b: scans `ResultKind` sequences ≥3; `_build_cycle_kinds`/`_next_kind_label` in `_actions.py` allowlisted.
+- ILSKIN-APPLY-1 widened to scan `services/theme.py`; new sub-gate asserts `ThemeManager.load()` calls `apply()` before returning.
+- ILSERVICE-1 widened to enumerate direct `self._X = CapClass(` assignments in `app.py`; 10 sites annotated with `il-service-exempt:`.
+- ILSUPER-CHAIN-1 `_WIDGET_BASES` widened to include `Static`, `Vertical`, `Horizontal`, `Container`, `ScrollableContainer`, `RichLog`; 16 exempt tags added in session/completion/overlay/widget files.
+- B10 detection gate: `call_after_refresh`/`call_later` deferred callbacks now detected by `_collect_timer_callbacks`; 31 sites found, full migration deferred (follow-up spec).
+
+#### Non-obvious gotchas
+
+- `ThemeManager.load()` has two `return True` sites. SKN6-1 added `self.apply()` before BOTH. If adding a new success path, always check that `apply()` is called first.
+- `_restore_draft_after_dismiss()` must be called AFTER `pop_modal`, not before — `pop_modal` removes the overlay from the DOM; calling restore before that races with widget teardown.
+- ILAPP-1 ceiling bumped 2700→2715 for Spec 39 B8: 12 `il-service-exempt:` comment lines were added to `app.py`.
+- B10 deferred: 31 `call_after_refresh`/`call_later` unguarded sites exceed the R5 cap of 20. Detection-only gate exists; full `is_mounted` guard migration is a follow-up spec.
+
+---
+
+### Spec 25 browse-mode-markers — 2026-05-16
+
+#### New APIs / methods
+
+- `BrowseService.apply_browse_pips()` — applies `--has-pip` + `--anchor-pip-{type}` CSS classes to all anchored widgets. Reads from `self._browse_anchors` (service-owned), not `app._browse_anchors`.
+- `BrowseService.clear_browse_pips()` — queries `.--has-pip` DOM, removes all 6 pip classes + `--has-pip`. Also clears `_browse_badge_widgets` list.
+- `BrowseService.update_browse_status()` — builds `_browse_hint` with narrow glyph prefix + `\\ map` hint. Uses `_BROWSE_TYPE_GLYPH_NARROW` (single-width), not WIDE dict.
+- `StreamingCodeBlock._browse_badge: reactive[str]` + `watch__browse_badge` — sets `self.border_title` when non-empty. Requires `border-top` in CSS to render badge in top strip.
+- `HermesApp._browse_minimap_viewport_rect: bool = True` — controls tinted scroll-viewport band in minimap.
+
+#### New TCSS vars/rules added
+
+- `$browse-subagent: #9c27b0` — purple/violet pip for SUBAGENT_ROOT anchors.
+- `.--anchor-pip-subagent { border-left: outer $browse-subagent; }` — pip class for SubAgentPanel depth-0 nodes.
+
+#### Changed behaviour
+
+- `apply_browse_pips()` now handles `SUBAGENT_ROOT` anchor type (was `else: continue` before).
+- `clear_browse_pips()` now removes `--anchor-pip-subagent` alongside the other 5 pip classes.
+- `update_browse_status()` uses `_BROWSE_TYPE_GLYPH_NARROW` (was `_BROWSE_TYPE_GLYPH_WIDE`). Status bar is 1-cell wide context; emoji glyphs break layout.
+- `theme_manager.py` now includes `"browse-subagent": "#9c27b0"` in COMPONENT_VAR_DEFAULTS.
+
+#### Non-obvious gotchas
+
+- `BrowseService` is the **single owner** of `_browse_anchors` and `_browse_cursor` (MMP-M4 comment). `HermesApp` also has identically-named fields but they are STALE legacy copies — never read by `apply_browse_pips`, `jump_anchor`, etc. Tests must access `app._svc_browse._browse_anchors` not `app._browse_anchors`.
+- `border_title` only renders if the widget has a non-`none` top border. `StreamingCodeBlock.--anchor-pip-code` adds `border-top: tall $browse-code 25%` to create the top strip needed for badge display.
+- `◆` (SUBAGENT_ROOT narrow glyph) is already defined in `_BROWSE_TYPE_GLYPH_NARROW`; `🤖` is the wide variant. Status bar and minimap must use the narrow dict.
+
+---
+
+### Changelog — 2026-05-16 — spec25 tool-block audit reconciliation (TB-1..TB-13)
+
+#### New APIs / widgets
+
+- `GroupOverflowChip(overflow_count)` in `tool_group.py` — minimal overflow chip rendered when `_apply_overflow_cap` determines children exceed tier cap. Has `_is_overflow_chip = True` sentinel.
+- `ToolGroup._apply_overflow_cap()` — reads `THRESHOLDS["GROUP_CAP_DEFAULT/COMPACT"]`, hides panels beyond cap, mounts `GroupOverflowChip`. Called at end of `recompute_aggregate`.
+- `_get_canonical_kind_cycle()` in `_actions.py` — module-level lazy cache; both `_build_cycle_kinds` and `_next_kind_label` delegate to it (TB-10).
+- `ToolCallViewState.user_collapse_override: bool = False` — added to view-state so collapse override survives widget remount (TB-6).
+- `AxisName` Literal extended with `"error_category"` in `tools.py`.
+
+#### Changed behaviour
+
+- `_update_kind_from_classifier` in `_completion.py` now calls `_classify_with_timeout` (not raw `classify_content`). Exception level bumped to WARNING with `exc_info=True` (TB-2).
+- `flash_error` in `_header.py` changed from `tone="error"` → `tone="err-enter"` so settled-block suppression is bypassed correctly (TB-5).
+- `_STATE_CHANGE_TONES` in `feedback.py` has `"focus"` removed (no producer exists in codebase) (TB-5).
+- `_CLASSIFIER_EXECUTOR` max_workers bumped from 4 → 6 to absorb starvation from slow payloads (TB-9).
+- `start_tool_call` in `tools.py` fires a `feedback.flash(..., tone="err-enter")` race-loser flash before `_terminalize_tool_view` on preemption (TB-4).
+- `_apply_layout` in `_core.py` now toggles `tool-panel--phase-err` CSS class when view-state PHASE is ERROR (TB-12).
+- `_on_axis_change` in `_header.py` now handles `axis == "error_category"` — calls `_refresh_remediation_hint` and refreshes header (TB-13 M-TB-12).
+- `FeedbackService` class docstring extended with note about post-construction `app` injection via `wire_hooks()` (TB-13 M-TB-11).
+- hermes.tcss: added `ToolPanel.tool-panel--phase-err { margin-bottom: 1; }` rule (TB-12).
+- `action_toggle_collapse` in `_actions.py` now also writes `_vs.user_collapse_override = True` on view-state (TB-6).
+
+#### Non-obvious gotchas
+
+- `_classify_with_cancel` best-effort cancel note: `cancel_event.is_set()` is checked only at entry; in-flight `classify_content` cannot be interrupted. Pool starvation handled by bumping max_workers, not by real preemption.
+- `_next_kind_label` used a DIFFERENT order than `_build_cycle_kinds` before TB-10. Both now delegate to `_get_canonical_kind_cycle()`. If you see drift in label preview, ensure neither function has a local tuple override.
+- `_apply_overflow_cap` removes existing `GroupOverflowChip` instances before re-evaluating, then mounts a new one if needed. Panel `styles.display` is set to `"none"` for panels beyond cap — this is widget-level CSS not Textual reactive; it survives layout cycles but not a full remount.
+- concept.md: `streaming_kind_hint` still appears in SLR-3 changelog entry (now marked as retired), coupling table note, and the cube reachability section. These are vocabulary-preservation occurrences. Tests check that all occurrences are in retirement context.
+- concept.md: `COMPLETING` still appears in many narrative/example sections (budget table, walkthrough, renderer opt-in text). TB-11 option A adds a "Reserved state note" to the cube reachability section but does NOT require removing all mentions. The test checks the cube section has the note, not that every occurrence is annotated.
+
+### 2026-05-16 — Widget/output-panel leak+drift (W-1..W-9)
+
+#### New APIs
+
+- `InlineMediaWidget._playback_active: bool` — set True in `_start_playback`, False in `_on_end` and `on_unmount`. Guards `_dec_active_media()` call on unmount during playback.
+
+#### Changed behaviour
+
+- `child_panel.py` deleted — import `ChildPanel` from `hermes_cli.tui.tool_panel._child` directly.
+- `app.py` pane assignments swapped: `PlanPanelStub` → `pane_right`, `ContextPanelStub` → `pane_left` (W-3).
+- `media_player.py` uses `logger` (not `_log`) — mpv launch failure now at `logger.warning`; `_ipc_send` bare swallow → `logger.debug`.
+- `MpvPoller._poll_once` returns False if `self._widget is not None and not self._widget.is_mounted` (W-9).
+- `InlineImage.on_unmount` wraps `_emit_raw` in try/finally so `_image_id = None` always runs (W-5).
+- `_line_links` annotation corrected to `list[str | None]` in `renderers.py` (W-6).
+
+#### Non-obvious gotchas
+
+- `il-ex-1-exempt: swallow` is NOT a valid `_IL8_JUSTIFICATION_RE` keyword; use "failure", "non-fatal", or other words from the regex. `il-ex-1-route:` is not a real prefix — always use `il-ex-1-exempt:`.
+- Output panel trailing block is now a TRIO: `[OutputPanelScrollBadge, LiveLineWidget, ThinkingWidget]`. Docs at `docs/project_output_pane_spec.md` and `docs/reference_output_panel_mount_order.md` updated.
+
+### 2026-05-16 — Spec25 HIGH audit: skin thread-safety + tool-block H-1..H-3
+
+#### New APIs
+
+- `PlanSyncBroker.bind_children(parent_id, children)` — register parent→children for group rollup; raises ValueError on empty args or nested registration.
+- `PlanSyncBroker.unbind_children(parent_id)` — remove group registration and cached state.
+- `PlanSyncBroker.tick(parent_id) → ToolGroupState` — synchronous recompute via `_recompute_group_state`; ERR-sticky preserved via `_last_group_state` cache.
+- `ThemeManager._swap_source(path, mtime_ns, digest)` — atomic triple-field setter under `_source_lock` (S-6).
+- `ThemeManager._is_changed(path)` — double-checked compare-and-swap; both fingerprint reads and writes now under `_source_lock`.
+
+#### Changed behaviour
+
+- `complete_tool_call` in `tools.py` now transitions view to `COMPLETING` before calling `_terminalize_tool_view` (H-2). COMPLETING is excluded from `_TERMINAL_STATES` so the guard doesn't block it.
+- `is_stalled_zero_byte` property in `_streaming.py` now uses `MOTION_FREEZE_THRESHOLD_S` (1.5s) instead of `STALL_SOFT_THRESHOLD_S` (5.0s). These are separate thresholds: freeze-gate vs microcopy escalation.
+- `ThemeManager` lock contract tightened: `_component_vars_lock` must bracket ALL `_css_vars` full-dict replacements (6 sites). `_source_lock` must bracket ALL reads AND writes to `_source_path`/`_source_mtime_ns`/`_source_digest` triple.
+- `spinner.py` shimmer-dim lookup now canonical-first: `_cvars.get("shimmer-dim", _cvars.get("spinner-shimmer-dim", "#555555"))`.
+- `PlanSyncBroker.on_view_state` has explicit `COMPLETING` arm (pass, no-op) — prevents accidental future cases hitting the default branch.
+
+#### Non-obvious gotchas
+
+- `patch.object(ToolRenderingService, "_terminalize_tool_view", lambda...)` does NOT work through a MagicMock instance — MagicMock attribute lookup bypasses class-level patches. Patch on the instance directly: `svc._terminalize_tool_view = lambda ...`.
+- Replacing an instance method with a wrapper that calls `real_broker.on_view_state(...)` causes recursion if `real_broker` IS the instance (the wrapper was set as the instance's method). Save the unbound class method: `_unbound = type(broker).on_view_state` and call `_unbound(broker, ...)`.
+- `view.dur_ms` is a dataclass field, not `view._dur_ms`. Setting `view._dur_ms` has no effect on broker reads.
+- `inspect.getsource(PlanSyncBroker)` returns only the class body — module docstring is NOT included. Use `inspect.getsource(inspect.getmodule(PlanSyncBroker))` to check module-level docstrings.
+- Comments in a property body mentioning a constant name will trip "must not use X" tests. If the test strips is fragile, clean the comment rather than fighting the regex.
+
+### 2026-05-16 — Widgets/Overlays HIGH: media counter, AttachmentBar dict sync, renderer fade
+
+#### New APIs
+
+- `DrawbrailleRenderer._apply_alpha(hex_color, alpha, fade_in) → str` — uniform alpha helper for all three color branches (single, gradient, multi-color).
+- `DrawbrailleRenderer._render_multi_color` gains `alpha: float = 1.0` and `fade_in: bool = False` parameters; applies dim to every color stop before rendering.
+- `ReasoningPanel.on_unmount()` — defensive teardown hook; calls `engine.teardown()` if present, then clears `_reasoning_engine`.
+- `_AnimSurface._init_engine()` rewritten: uses `_ENGINES.get("dna")` (not bracket indexing); falls back to dna on primary init failure; clears `_frame_lines = []` on double failure so surface goes blank instead of freezing.
+
+#### Changed behaviour
+
+- `InlineMediaWidget._on_end` now has early-return guard (`if self.state != "playing": return`) to prevent double-decrement if event-queue callback fires after `on_unmount`.
+- `InlineMediaWidget.on_unmount` decrements `_active_media_count` and sets `state = "stopped"` when widget was playing, closing the forced-teardown leak (pane swap, turn eviction, app shutdown, chip removal).
+- `AttachmentBar.remove_image` now pops `_chips_by_key`, `_chip_order`, and `_paths` in lockstep with the DOM chip removal.
+- `ImageBar.update_images` now reconciles all three tracking dicts when removing stale chips and when adding new chips.
+- `DrawbrailleRenderer.render_frame`: gradient and multi-color branches now receive the same `alpha`/`fade_in_active` scalars as the single-color branch — fade-out, fade-in, and ambient dimming now apply uniformly to all color modes.
+- `hue_delta` computation moved inside the single-color and gradient branches that consume it; multi-color branch was never consuming it (it uses its own `drift = sin(t * hue_shift_speed) * 0.25`).
+- `app._mount_inline_media_widget` `NoMatches` branch now logs at DEBUG instead of silently passing.
+
+#### Non-obvious gotchas
+
+- `_init_engine` and `swap_engine` live on `_AnimSurface` (the inner braille class), NOT on the public `ThinkingWidget` class. The public `ThinkingWidget` at line 408 is a composite container.
+- `_reasoning_engine` lives on `ReasoningPanel`, NOT on `MessagePanel` — the spec had the class name wrong. Both classes are in `message_panel.py`.
+- `Rich Text._spans` is empty for `Text("str", style=Style(...))` — the base style is in `text.style`, not in `_spans`. Tests reading color from Rich Text must check both `text.style` AND `text._spans`.
+- Gradient `render_frame` uses `i / n` (not `i / (n-1)`) so the last row never reaches lerp t=1.0. Blue endpoint tests must allow for this: check `max_b < 255` (dimmed) and `> 0` (nonzero), not exact values.
+
+### 2026-05-16 — Skin/Widgets/Overlays/Tool-block MED+LOW (misc-med-spec sub-specs)
+
+#### New APIs / constants
+
+- `constants.KIND_BROWSER_NAVIGATE`, `KIND_BROWSER_SNAPSHOT`, `KIND_BROWSER_CONSOLE` — first-class KIND string constants; browser renderer `.kind` class attributes updated from `ResultKind.JSON`.
+- `constants.GLYPH_SKELETON = "· · ·"` — pre-first-chunk placeholder glyph (DSR-3); mark with `il-glyph-exempt` comment.
+- `anim_engines.registry._NON_CAROUSEL_ENGINES: frozenset[str]` — explicit non-carousel exclusion set replacing the dead "Premium" category string.
+- `ToolCallViewState.retry_count: int = 0` — incremented ONLY by `action_retry` (user-initiated), never by preemption.
+- `tool_group.GroupOverflowChip` — focusable overflow chip with `_is_overflow_chip = True` sentinel; `Enter` key expands group to HERO tier.
+- `ToolGroup._apply_overflow_cap()` — per-tier cap enforcement (HERO=∞, DEFAULT=12, COMPACT=4, TRACE=0); ERR children always promoted past cap.
+- `THRESHOLDS["GROUP_CAP_DEFAULT/COMPACT/TRACE"]` keys in `layout_resolver.THRESHOLDS`.
+- `THRESHOLDS["HERO_INELIGIBILITY_CEILING"]` — renamed from `HERO_MAX_LINES`; two callers in layout_resolver.py updated.
+
+#### Changed behaviour
+
+- `_AXIS_FIELDS` now contains `error_category` instead of `streaming_kind_hint`; strict mode writes to removed field raise `AttributeError`.
+- `PlanSyncBroker.on_view_state`: explicit `case` arms for `COMPLETING`, `GENERATED`, `PENDING`, `REMOVED`; default raises `AssertionError` on unhandled phases.
+- `InlineImage.watch_image(None)`: emits `delete_sequence` before clearing `_image_id` (ghost TGP image fix).
+- `OutputPanel.action_jump_to_abandoned`: sets `ScrollState.JUMPED` before `scroll_to_widget` so the JUMPED badge is reachable.
+- `app._mount_inline_media_widget`: uses `output._live_anchor()` instead of hardcoded `query_one(ThinkingWidget)`.
+- `ModalOverlayMixin.dismiss_overlay`: exception narrowed to `(NoMatches, RuntimeError)`; tri-name dismiss chain documented with comment.
+- 5 overlay classes (ContextMenu, ReferenceModal, ConfigOverlay, SessionOverlay, ToolPanelHelpOverlay): `on_mount` ends with `getattr(super(ModalOverlayMixin, self), "on_mount", None)` walk.
+- `_NON_HEX_COMPONENT_VARS` now derived from `_NON_HEX_TYPES.keys()` (single source of truth).
+- `_compute_hash` removed from `build_skin_vars.py` (was dead — both call sites removed).
+- 7 dead TCSS vars (`plan-now-fg`, `plan-pending-fg`, `reasoning-accent`, `running-indicator-hi-color`, `tool-tier-{exec,mcp,query}-accent`) deleted from `hermes.tcss` + `COMPONENT_VAR_DEFAULTS`.
+
+#### Non-obvious gotchas
+
+- `watch_image` Textual reactive watcher is SINGLE-parameter `(self, new_image)`, not two-parameter `(self, _old, new_image)`. The two-param form is only for `watch_<name>(old, new)` — Textual will call the single-param form when declared as single.
+- `_mount_inline_media_widget(self, kind: str, url: str)` creates `InlineMediaWidget` internally — it does NOT accept a widget instance.
+- `super(ModalOverlayMixin, self)` starts MRO walk AFTER `ModalOverlayMixin`, skipping its `on_mount` while reaching any `Widget` ancestor `on_mount`. Do NOT use index-based MRO walks or `object.__mro__` directly.
+- `GroupOverflowChip` has a `from textual.widgets import Static as _Static` import at module scope (line 212 in tool_group.py), separate from the file-level imports — needed because it's defined below the module-level import block. This is correct but looks odd.
+- `THRESHOLDS["HERO_INELIGIBILITY_CEILING"]` (not `HERO_MAX_LINES`) — any test or code referencing `_HERO_MAX_LINES` as a module attribute will fail; it lives only in `THRESHOLDS` dict.
+- VarSpec was DEFINED in `theme_manager.py:107`, not imported — the L-2 audit item said "remove VarSpec from COMPONENT_VAR_DEFAULTS", meaning retire the type from the dict values (all values must be plain `str`).
+
+### 2026-05-16 — Targeted-test repair after spec25 hygiene drift
+
+#### Production fixes (in tool_panel / layout_resolver)
+- `_actions.action_toggle_collapse`: restored R4-1A binary toggle wiring — sets `_user_override_tier` (COMPACT/DEFAULT based on current resolver tier), `_user_collapse_override`, `_auto_collapsed`, mirrors to view-state, builds `DensityInputs` and calls `_resolver.resolve(...)`, then flashes `("collapsed"|"expanded", tone="info")`. Prior version only flipped `self.collapsed` and skipped resolver+override-tier writes.
+- `layout_resolver.ToolBlockLayoutResolver.resolve`: first-resolve listener gate — when `_last_decision is None`, fires only if computed tier ≠ initial `_tier` (DEFAULT). Prevents spurious initial-DEFAULT notify. Subsequent compares unchanged (tier-or-reason).
+- `_completion._update_kind_from_classifier`: classifier failure log dropped from `_log.warning` → `_log.debug` (best-effort; default kind still works).
+- `docs/concept.md` v3.7 patches: TB-1 named `tool_group.py::_recompute_group_state`; TB-3 wrapped SLR-3 changelog with "Removed in Spec 38 A1" inside the 300-char window of `streaming_kind_hint` mentions; TB-8 prefixed `tests/perf/test_axis_budgets.py` + `tests/tui/test_{cube_reachability,resolver_matrix_coverage}.py` references with `(aspirational — future work; file not yet created)`; TB-11 added "Reserved state note" to COMPLETING row; TB-13 binary mention changed `summary chip` → `header chip` + "no dedicated renderer — summarised via header chip only".
+
+#### Non-obvious gotchas
+
+- **pytest-xdist silently turns missing files into "no tests ran"** — when a test path doesn't exist, `pytest -n auto` reports `no tests ran in 1.02s` instead of `ERROR: file or directory not found`. Run a single suspect file without xdist (`pytest path -o "addopts=-m 'not integration'"`) to surface the real error.
+- `FooterPane.__new__(FooterPane)` test fixtures must manually set `_is_streaming = False` and `_show_all_artifacts = False` post-TB4-14 (these attrs are added in `__init__` which `__new__` bypasses). `_refresh_visibility` reads `self._is_streaming` unconditionally on the first line.
+- `test_dead_code_sweep.py::PYTHON_CONSUMED_VARS` is the allowlist for TCSS vars consumed only via `get_css_variables()` / `COMPONENT_VAR_DEFAULTS`. New skin vars (attachment-chip-*, fps-hud-*, tooltip-*, yolo-fg, shimmer-dim) that have no TCSS rule but are read from Python must be added here or the orphan test fails.
+- `_DROP_ORDER` (header tail trim) gained `"retry"` between `"kind"` and `"flash"` for M-7 retry counter. Tests asserting drop order must include it.
+- Tests `test_streaming_microcopy.py` and `test_ux_phase2_3.py` import `_kb` from `streaming_microcopy` — it is a live legacy alias for `_human_size`, not a dead wrapper to delete.
+- `ResultKind.BINARY` was retired in ARC2-9; binary content falls through to `FallbackRenderer` as TEXT. Concept doc still discusses `kind=binary` semantically (header-chip-only) — that's contract, not a live enum value.
+
+### 2026-05-17 — CO-1..CO-7 composer rollback races + suppression leak (composer-rollback-races spec)
+
+#### Changed APIs / methods
+
+- `_completion_overlay_visible()` renamed to `_completion_overlay_active_for_navigation()` in `_path_completion.py` (definition), `_autocomplete.py` (4 call sites), and `widget.py` (8 call sites). Name change clarifies that the method returns False during the `_path_overlay_pending=True` window (CMO3-10a).
+- `action_rev_search()` in `_history.py` now clears `_draft_stash = None` at entry (inside the `if not self._rev_mode:` branch) — CO-2 / §15 closure.
+- `_save_to_history()` in `_history.py`: `_HISTORY_FILE.parent.mkdir(...)` moved inside the `try:` block so that an `OSError` from mkdir is caught by the existing rollback handler — CO-3.
+- `_resolve_assist(AssistKind.PICKER)` rollback path in `widget.py`: now clears `_path_overlay_pending` and bumps `_path_search_token` after `_resolve_assist_to_none()` — CO-4.
+- `action_history_prev()` in `widget.py`: `_suppress_autocomplete_once = True` moved after the `if self.disabled or not self._history: return` guard — CO-1.
+
+#### Non-obvious gotchas
+
+- **Invariant gate string scan**: `TestCO5RenameGate` in `test_invariants.py` scans all `*.py` under `hermes_cli/tui/input/` for the literal string `_completion_overlay_visible`. Docstrings and comments count. Do NOT put the old name in any source comment — use alternative wording if you need to reference it.
+- **Pre-existing test failures in composer tests**: `test_composer_invariants.py::test_mode_stable_after_overlay_show` and `test_composer_doc_code_drift.py::TestAltDollarRemoval::test_alt_dollar_binding_not_registered` were failing before this spec; they are NOT regressions from CO-1..7.
+- **CO-3 test patching**: patch `hermes_cli.tui.input._history._HISTORY_FILE` (not `Path.mkdir`) — the module-level constant must be mocked, not the Path class method, so the mkdir side_effect fires on the right instance.
+- **`_make_history_widget` class-level `app`**: define `app` as a plain class attribute (not a `@property`), so test code can do `w.app = MagicMock()` without hitting "property has no setter".
+
+### 2026-05-17 — OSC writer SVC3-8 enforcement (osc-writer-svc3-8-enforcement-spec)
+
+#### Changed APIs / methods
+
+- `hermes_cli.tui.osc52.write(text, *, app=None)` — new `app` kwarg. When `app` is provided, routes through `_osc_writer.write_osc(seq, app=app)` (serialised WriterThread). When `app=None`, uses `os.write` raw fallback (headless/pre-startup).
+- `hermes_cli.tui.kitty_graphics._apc_probe(*, app=None)` and `_sixel_probe(*, app=None)` — new `app` kwarg. Routes through `_osc_writer.write_osc` when app present; raw `sys.stdout.write` (il-osc-exempt: startup) for early-boot.
+- `hermes_cli.tui.widgets.inline_media.InlineImage._emit_raw(seq)` — replaced `sys.stdout.write(seq); flush()` with `_osc_writer.write_osc(seq, app=self.app)`. No fallback; let exceptions propagate to worker.
+- `HermesApp._write_osc(text)` — body replaced with `osc52.write(text, app=self)`. All clipboard encoding logic removed (lives only in `osc52.write` now).
+- `HermesApp._osc_lock` deleted — `threading.Lock` init in `__init__` and all acquire/release sites removed.
+- New invariant gate: `tests/tui/test_invariants.py::TestILOSC5NoRawOscWrites::test_no_raw_osc_writes_outside_writer` — scans `hermes_cli/tui/**/*.py` for `sys.stdout.write(` or `os.write(sys.stdout`; flags any without `# il-osc-exempt:` on same or preceding line.
+
+#### Non-obvious gotchas
+
+- **`InlineImage.app` is a Textual property with no setter** — `widget.app = MagicMock()` raises `AttributeError`. Use `patch.object(InlineImage, "app", new_callable=PropertyMock, return_value=mock_app)` to mock it in tests. Cannot use `object.__new__(InlineImage)` + direct attr assignment.
+- **`kitty_graphics._tty_unavailable` is a module-level bool** — patch it with `patch.object(kitty_graphics, "_tty_unavailable", False)` not `patch("hermes_cli.tui.kitty_graphics._tty_unavailable", False)` (the latter form patches a copy in the target module's namespace which `_apc_probe` reads via `global _tty_unavailable` — it works, but `patch.object` is clearer).
+- **`_apc_probe` locally imports `tty`** — you must also patch `tty.setraw` when simulating the probe in tests, or `tty.setraw(0)` will fail on the test runner's stdin.
+- **`select.select`** must be patched at `select.select` (not `kitty_graphics.select.select`) because the function imports `select` locally inside the function body.
+- **OSC-5 gate false negatives**: the gate regex matches `sys.stdout.write(` literally; if code writes `stdout = sys.stdout; stdout.write(...)` it won't be caught. Gate is best-effort for the common case.
+- **`osc52.write` returns `CopyResult`** even in the new `app is not None` path — the CopyResult is built from `raw`/`input_bytes`/`truncated` before calling `write_osc`, so callers that check `result.success` still work.
+
+---
+
+### 2026-05-17 — SkillRenderer (SKL-1..4)
+
+#### New APIs/methods
+- `hermes_cli/tui/body_renderers/skill.py` — `SkillRenderer`: body renderer for `Skill` tool and `mcp__*__*skill*` variants. Added to both `_STREAMING_TIER_RENDERERS` and `_PHASE_C_RENDERERS`.
+- `hermes_cli/tui/tool_category.py::is_skill_tool(name)` — public predicate; wired into `spec_for()` step-0 so all call sites (including `classify_tool`) get `AGENT`.
+- `hermes_cli/tui/constants.py::KIND_SKILL = "skill"` — new KIND constant.
+- `hermes_cli/tui/services/tools.py::_compose_skill_label(tool_name, args)` — panel-label helper; applied at 3 `get_display_name` sites.
+
+#### Non-obvious gotchas
+- **`accepts()` must return True for ALL four phases** — `BodyRenderer.accepted_phases = frozenset()` defaults to `{COMPLETING, DONE}` only. A renderer in `_STREAMING_TIER_RENDERERS` that doesn't override `accepts()` will be skipped during the linear walk for STARTED/STREAMING phases. Override with `return True` unconditionally.
+- **ILMCP-1 gate AST scan doesn't follow function calls** — if `can_render` delegates to a helper that calls `strip_mcp_prefix`, the gate still flags the `can_render` method. Add `# il-mcp-1-exempt: <reason>` anywhere in the function body.
+- **`_build_streaming_lookup()` uses synthetic `_FakePayload(category=cat)` with no `tool_name` attribute** — `can_render` that calls `getattr(payload, "tool_name", None)` gets `None`, so `is_skill_tool("")` → False. SkillRenderer is never in the category map; it's always found via the linear walk fallback.
+- **`DensityTier.NORMAL` does not exist** — enum members are `HERO`, `DEFAULT`, `COMPACT`, `TRACE`.
+- **`"Task"` is NOT in `TOOL_REGISTRY`** — do not assert its category in test suites that can't guarantee tool registration order.
+
+---
+
+### 2026-05-17 — TDB-G Skin/Theme Correctness (G-1..G-8)
+
+#### Changed behaviour
+- `refresh_skin_consumers()` in `services/theme.py`: now raises `RuntimeError` if called off the main thread (G-5). Log message now includes consumer repr: `"skin consumer %r failed; skipping"`.
+- `ThemeManager.apply()` returns `bool` (was `None`). Returns `False` if `refresh_css()` raises; skin consumers are NOT walked in that case (G-3). All 6 call sites updated to log a warning on False.
+- `is_runtime_css_var()` in `theme_manager.py`: always returns `False`. The `tool-glyph-*` filter had zero producers and was dead code (G-4).
+- `validate_skin_payload()` now injects `shimmer-dim` from `spinner-shimmer-dim` when only the deprecated key is present in `payload["vars"]` (G-8). Target is `payload["vars"]`, NOT `payload` directly.
+- `load()` in `ThemeManager`: OSError now logged as `SKIN_LOAD_IO_ERROR` (with `exc_info=True`) vs SkinError/SkinValidationError logged as `SKIN_LOAD_FAILED` (G-2).
+- `load()` control flow: removed nested `except SkinValidationError: raise` block inside the overrides inner-try — SkinValidationError propagates naturally to outer handler; one `except SkinValidationError: raise` retained at overrides outer-try level to escape the `except Exception` swallow below it (G-6).
+- `check_for_changes()`: duplicate `refresh_skin_consumers()` call after `apply()` removed (G-5). `apply()` already calls it transitively.
+- `skin_loader.load_skin()` deleted (G-7). Callers that need only `css_vars` should use `load_skin_full(path)[0]`. `stream_effects.py` migrated.
+- `SpinnerService.tick_spinner` in `spinner.py`: `_shimmer_dim` fallback changed to `_cvars.get("shimmer-dim") or _cvars.get("spinner-shimmer-dim", "#555555")` — uses `or` instead of nested `.get` (G-8).
+
+#### Non-obvious gotchas
+- **Branch stash pollution**: working across multiple spec branches on the same repo, git stash/pop moves changes to the wrong branch. Always verify `git branch --show-current` before stash operations. Use Python scripts to apply changes atomically rather than the Edit tool when branches keep switching.
+- **`except Exception as exc:` in apply()** — the old code had `as exc` but never used `exc`. Changed to bare `except Exception:` with `_log.error(...)` (not warning) since this is an unexpected failure mode.
+- **`validate_skin_payload` mutates `payload["vars"]` in-place** — this is safe because all call sites pass a freshly-constructed dict, never a cached object. The shimmer alias injection at the start of the function means `_load_path`'s validate call gets `shimmer-dim` auto-injected before hex validation runs.
+- **`refresh_skin_consumers` thread assertion**: emergency fallback path in `load_with_fallback()` calls it directly — this is already on the event loop (called from `_apply_overrides` → emergency path), so the assertion won't fire there.
+
+---
+
+### 2026-05-18 — AUD-F Hygiene Coverage (H-HY-1/2/3, M-HY-5/6)
+
+#### Changed behaviour
+- `overlays/_legacy.py`: `_HEADER_CHIPS` comment moved from inside `"""\  # il-glyph-exempt:` (DeprecationWarning + UI text corruption) to preceding line `# il-glyph-exempt:` then `_HEADER_CHIPS = """\`. Same fix applied to `message_panel.py` `DEFAULT_CSS` and `renderers.py` pseudo-docstring.
+- `guardrail_signal.py`: `_GW_META_RE` deleted (dead code — never used). Turns CORE-15 gate GREEN.
+- `pyproject.toml`: `filterwarnings = ["error::DeprecationWarning:hermes_cli.*"]` added to pytest config.
+
+#### New invariant gates (test_invariants.py)
+- `TestILExemptInsideStringLiteral.test_no_il_exempt_inside_string_literal`: AST walk of all TUI .py files; flags il-*-exempt tokens inside non-docstring string constants. Docstrings (first Expr-Constant of Module/ClassDef/FunctionDef body) are excluded.
+- `TestILExemptInsideStringLiteral.test_no_invalid_escape_in_multiline_strings`: subprocess-per-file approach with `-W error::DeprecationWarning -W error::SyntaxWarning`; catches invalid escapes at parse time.
+- Glyph gate extended to check up to 2 preceding lines for `il-glyph-exempt` (multiline strings where comment precedes `"""`).
+
+#### Non-obvious gotchas
+- **Docstring vs. non-docstring in AST**: a string constant is a docstring only if it's the first item of the body list of Module/ClassDef/FunctionDef, wrapped in ast.Expr. A class pseudo-docstring placed after an inner class is NOT a docstring by AST rules and will trigger the gate.
+- **Glyph gate uses `node.lineno`** (opening line of constant), NOT `node.end_lineno`. For multiline strings, the exempt comment must be on the opening line OR a preceding line (gate now checks 2 lines back).
+- **`"""\` line continuation**: backslash at end of the opening `"""` line removes the leading newline from the string value but leaves NO room for a Python inline comment on that line. The only valid pattern for multiline strings is `# il-glyph-exempt:` on the line immediately preceding the assignment.
+- **git stash pollution**: stash pop can apply a stash from a different context, silently overwriting changes and introducing changes from other branches. After any stash pop, run `git status` and verify only expected files are modified. Prefer `git diff HEAD -- <specific-files>` to catch pollution early.
+- **`DEFAULT_CSS = """  # comment`**: the comment becomes part of the CSS string, not a Python comment. The gate correctly flags this as a non-docstring string literal containing il-*-exempt.
+
+---
+
+### 2026-05-18 — AUD-C Core App/Services Bug Fixes (H-AS-1..5, M-AS-4, M-AS-11)
+
+#### Changed behaviour
+- `services/io.py`: added `_TURN_ABORT_SENTINEL = object()` at module level; `IOService._handle_turn_abort()` enqueues it; consumer loop now handles `chunk is _TURN_ABORT_SENTINEL` path — resets closure-local `_first_chunk_in_turn` and fires `on_streaming_end` if was_streaming. Wired in `app.py watch_agent_running(False)` after `flush_live()`.
+- `services/commands.py`: `/clear` guard reset — `run_worker(...)` wrapped in try/except; on failure resets `_clear_animation_in_progress = False` and returns.
+- `services/sessions.py`: `switch_to_session` aborts on `_rmw` failure — logs at ERROR with `exc_info`, flashes user, returns without calling `exit()`. `init_sessions` schedules `call_after_refresh(_update_session_bar_safe)` when `SessionBar` raises `NoMatches`. New `_update_session_bar_safe` method. `_FLASH_ERROR = 30` defined locally (not imported from app to avoid circular dep).
+- `services/lifecycle_hooks.py`: three hooks narrowed — `lc_clear_streaming_blocks` and `lc_restore_input_placeholder` split `except Exception` into `except NoMatches: pass` + `except Exception: _log.warning(..., exc_info=True)`; `lc_chevron_done_pulse` uses `except (NoMatches, AttributeError): pass` + `except Exception: _log.warning`. Added `from textual.css.query import NoMatches` at module level.
+- `services/bash_service.py`: `except ProcessLookupError` inserted before `except PermissionError` in escalation block; clears `_running = False` and returns.
+- `app.py on_unmount`: narrowed `except Exception` → `except OSError`; adds `import sys as _sys` inline + `_sys.exit(1)` on execvp failure.
+
+#### Non-obvious gotchas
+- **IL-8 specificity gate counts words AFTER the first vocab token**: "expected — process already exited between SIGTERM send and handler entry" passes because after "expected" there are 9 words; "expected race between SIGTERM and handler" fails (4 words). Always count words after the vocab token, not total comment words.
+- **`_first_chunk_in_turn` is closure-local in `consume_output`**: it is declared `_first_chunk_in_turn: bool = True` inside the coroutine body, not as an instance attribute. The sentinel is the only correct reset path — there is no `self._first_chunk_in_turn` to mutate externally.
+- **consume_output runs an infinite loop**: tests cannot `await` it to completion. Pattern: enqueue items, `asyncio.create_task`, `await asyncio.sleep(0.1)`, set `app._unmounting = True`, then cancel the task.
+- **`_FLASH_ERROR` duplication**: defining `_FLASH_ERROR: int = 30` in sessions.py directly (same value as app.py) avoids a circular import. Comment with `# VOC-1: match app.py` to document the coupling.
+- **`except ProcessLookupError` must come before `except PermissionError`**: both are OSError subclasses; Python matches the first applicable clause, so ProcessLookupError must be listed first or it falls into the OSError handler.
+
+---
+
+### 2026-05-19 — RCA-1..6 Renderers Concept Audit Fixes
+
+#### Changed behaviour
+- `body_renderers/streaming.py:612` (`StreamingSearchRenderer.__init__`): now explicitly accepts and forwards `decision: LayoutDecision | None` and `view_state: ToolCallViewState | None` (was dropping both). TYPE_CHECKING block in streaming.py extended with `ToolPayload`, `ClassificationResult`, `LayoutDecision`, `ToolCallViewState`.
+- `body_renderers/diff.py:360` (`DiffRenderer.__init__`): removed `**kwargs` absorber; now explicitly accepts `view_state=None` and forwards it to `super().__init__`. Previously absorbed `**kwargs` but only forwarded `app=app, decision=decision` — `view_state` was silently dropped.
+- `body_renderers/base.py:25`: stale inline comment `# only ShellOutputRenderer = True` replaced with `# streaming-tier subclasses override to True; see _STREAMING_TIER_RENDERERS`.
+- `docs/renderers-concept.md`: bumped v0.1 → v0.1a. FM-R-7 row closed. "Known stale source comment" paragraph deleted. "Open gap — decision not threaded" paragraph rewritten as settled design note. Override-walk "two passes" wording corrected to "one loop with two branching arms". Checklist step 7 (__all__) expanded with accurate rationale (omitting __all__ does NOT break direct imports).
+- `tests/tui/test_invariants.py`: new gate `test_body_renderer_init_forwards_base_kwargs` — AST-walks every BodyRenderer subclass with a custom `__init__`, asserts all five base kwargs are accepted AND forwarded (explicitly or via `**kwargs`). Catches both the "drop a kwarg" and the "absorb with **kwargs but only forward some" anti-patterns.
+- `tests/tui/test_renderers_concept_audit.py` (new): 14 tests covering RCA-1..6.
+
+#### Non-obvious gotchas
+- **DiffRenderer `**kwargs` masking bug**: `**kwargs` in a signature does NOT guarantee forwarding — you must either pass `**kwargs` to super OR list every kwarg explicitly. The pattern `def __init__(self, ..., **kwargs): super().__init__(..., decision=decision)` is a silent drop — `view_state` goes into `kwargs` and never reaches `super`. The AST gate now detects this: it checks that any class using `**kwargs` actually forwards it as `**kwargs` to super (not just some individual kwargs from it).
+- **Citation gate uses 200-char context before the citation**: sentence-based extraction is unreliable for markdown table rows (cells contain multiple independent identifiers) and fenced code blocks. Using a character window before the citation position captures the immediately relevant context without crossing cell/block boundaries.
+- **Citation gate path resolution priority**: bare `__init__.py` must resolve to `body_renderers/__init__.py` (first MODULE_ROOT) not `hermes_cli/tui/__init__.py`. Only try `hermes_cli/tui/<filename>` when the filename contains a slash (explicitly-prefixed path).
+- **Citation gate fallback for context references**: some citations point at a loop body while the sentence mentions the function name containing the loop. The anchor exists in the file but not near the cited lines. Gate emits a warning and skips rather than fails for this case — only fails when the anchor doesn't exist anywhere in the file (identifier was deleted/renamed).
+
+---
+
+### 2026-05-20 — IMD-1..4 Inline Media Prose-split
+
+#### Changed behaviour / new APIs
+- `ResponseFlowEngine._inline_media_callback: Callable[[str], None] | None` — new field (IMD-2), cleared in `teardown()`. Separate from `_mount_media_callback`; only fires for `MEDIA:` image lines when inline split is active.
+- `ResponseFlowEngine._scan_media_urls(line) -> bool` — changed return type from `None` to `bool`. Returns `True` when `_inline_media_callback` consumed the line (caller suppresses from prose). YouTube/video/audio always return `False`.
+- `ResponseFlowEngine.process_line` — checks both `_mount_media_callback` and `_inline_media_callback` before calling `_scan_media_urls`; returns early on `True` result (IMD-1).
+- `MessagePanel.insert_inline_media(image_path) -> CopyableRichLog` — new method (IMD-3). Mounts `InlineImage(image=path, max_rows=24)` then a new `CopyableBlock` as adjacent children. Updates `_prose_blocks` and `_active_prose_block`. Returns the new block's `log`.
+- `MessagePanel.on_mount` — wires `_do_inline_media` closure after `_mount_media_callback` (IMD-4). Closure mirrors `_sync_prose_log` backref sequence: snapshot CHR-1 `_FrozenReflowState` to old log → `_reset_log_state()` → clear old backref → update `_tracked_prose_log`/`_prose_log` → set new backref → `set_streaming(True)`.
+
+#### Non-obvious gotchas
+- **`_scan_media_urls` priority**: `_inline_media_callback` takes priority over `_mount_media_callback` for image kind. When `_inline_media_callback` fires, `_mount_media_callback` is NOT called and the raw line is suppressed from prose. When `_inline_media_callback` is absent, `_mount_media_callback` fires as before and the line is NOT suppressed (old behavior).
+- **ARC-3 exemptions needed for two pre-existing cross-subpkg imports**: `response_flow.py` imports `_MEDIA_EXTRACT_RE`/`_IMAGE_EXTS` from `tool_blocks._shared` (added in the original media-prose commit), and `execute_code_block.py` imports `_extract_image_path` from the same module. Both needed `# il-arc-3-exempt:` on the preceding line — the test checks `src_lines[lineno - 2].strip()`.
+- **IL-8 baseline drift**: adding the `_do_inline_media` closure with a well-formed `except` block (has `_log.warning(..., exc_info=True)`) reduced `message_panel.py` specificity from 10 to 9. Updated baseline in `test_invariants.py`.
+- **`insert_inline_media` vs `ensure_prose_block`**: `insert_inline_media` always mounts an image + new block unconditionally. `ensure_prose_block` only creates a new block if the current one is no longer the last child. Don't confuse them — inline media always needs a fresh block AFTER the image.
+- **`_do_inline_media` wiring happens before carry_pending replay**: the closure must be registered before replaying buffered lines so any `MEDIA:` tags in the buffer are handled by the inline path.
