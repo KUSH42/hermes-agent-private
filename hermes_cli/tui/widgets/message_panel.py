@@ -329,6 +329,12 @@ class MessagePanel(Widget):
         self._child_buffer: dict[str, list] = {}
         self._flush_scheduled: set[str] = set()
         self._raw_text: str = ""
+        # Path-level dedup at the mount site: defense-in-depth so the same image
+        # cannot be mounted twice regardless of engine-level dedup state. The
+        # engine's _emitted_media_urls handles most cases, but a re-attach or a
+        # path normalisation mismatch (relative vs absolute) would otherwise let
+        # the same chart render twice in the prose section.
+        self._mounted_media_paths: set[str] = set()
 
     def _finish_fade(self) -> None:
         """Stub kept for API compatibility — fade handled by CSS transition on --entering class."""
@@ -409,6 +415,8 @@ class MessagePanel(Widget):
                         engine._footnote_divider_indices,
                     )
                 # Reset tracking state BEFORE pointing at new log.
+                # _reset_log_state preserves engine/turn-relative state (ring,
+                # media, SCP-2 baseline) by design — see its docstring.
                 engine._reset_log_state()
                 # Clear old backref, point engine at new log.
                 if getattr(old_log, "_response_engine", None) is engine:
@@ -605,6 +613,20 @@ class MessagePanel(Widget):
         _prose_log to the returned log so subsequent prose writes go to the new block.
         """
         from hermes_cli.tui.widgets.inline_media import InlineImage
+        # Normalise so relative vs absolute paths for the same file don't both mount.
+        try:
+            from pathlib import Path as _Path
+            norm = str(_Path(image_path).resolve())
+        except Exception:  # il-ex-1-exempt: best-effort path resolve; fall back to raw path for dedup key
+            norm = image_path
+        mounted = getattr(self, "_mounted_media_paths", None)
+        if mounted is None:
+            mounted = set()
+            self._mounted_media_paths = mounted
+        if norm in mounted:
+            _log.debug("insert_inline_media: skipping duplicate path=%s", image_path)
+            return self._active_prose_block.log
+        mounted.add(norm)
         img = InlineImage(image=image_path, max_rows=24)
         self.mount(img)
         new_block = CopyableBlock(

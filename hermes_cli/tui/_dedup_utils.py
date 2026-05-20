@@ -31,6 +31,11 @@ _WS_RUN_RE = re.compile(r"[ \t]+")
 _EMOJI_BASE = r"[\U0001F300-\U0001FAFF✨✅⚠❌❎❓-❗➕-➗]"  # il-glyph-exempt: pre-DSR literal
 _EMOJI_MOD = r"[‍️]"
 _TRAILING_EMOJI_RE = re.compile(rf"(?:\s*{_EMOJI_BASE}{_EMOJI_MOD}*)+\s*$")
+# Mid-line Unicode emoji glyph (no anchor) — used by _ring_norm so that a line
+# with an emoji glyph in the middle (e.g. "foo 🗿 bar") collapses to the same
+# ring key as its spaces-variant duplicate ("foo    bar"). Without this, the
+# ring misses and the spaces variant commits as a visible duplicate.
+_EMOJI_ANY_RE = re.compile(rf"{_EMOJI_BASE}{_EMOJI_MOD}*")
 
 
 @lru_cache(maxsize=128)
@@ -71,6 +76,9 @@ def _ring_norm(plain: str) -> str:
     # Strip inline-markdown markers so bold/italic variants match their
     # unstyled counterparts in the dedup ring.
     plain = _INLINE_MD_STRIP_RE.sub("", plain)
+    # Strip mid-line Unicode emoji glyphs so "foo 🗿 bar" and "foo    bar"
+    # (spaces-variant after shortcode strip) collapse to the same ring key.
+    plain = _EMOJI_ANY_RE.sub("", plain)
     result = _strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(plain))
     # Collapse internal whitespace runs so mid-line shortcode-strip residue
     # (1–2 spaces) matches a duplicate variant where the shortcode was already

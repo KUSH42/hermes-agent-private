@@ -140,16 +140,23 @@ class TestLowStreaming:
             "CharacterPacer.feed_atomic missing — ANSI atomicity not implemented"
 
     def test_l_st4_6_ring_reset_single_site(self):
-        """L-ST4-6: Ring reset only in _reset_log_state (flush removes its clear)."""
+        """Ring is engine/turn-relative — never cleared mid-turn.
+
+        Previously L-ST4-6 pinned ring clear in _reset_log_state, but that
+        ran on every prose-log switch (tool-block boundary, MEDIA: split)
+        and let model-retransmitted blocks bypass CSDP-2 entirely. Per-turn
+        freshness is now guaranteed by engine lifetime alone: _init_fields
+        initialises an empty ring; _reset_log_state must NOT clear it.
+        """
         import inspect
-        
-        # Check flush doesn't have ring clear
+
         flush_source = inspect.getsource(ResponseFlowEngine.flush)
         assert "_dup_body_ring.clear()" not in flush_source or "L-ST4-6" in flush_source
-        
-        # Check _reset_log_state does
+
         reset_source = inspect.getsource(ResponseFlowEngine._reset_log_state)
-        assert "_dup_body_ring.clear()" in reset_source
+        assert "_dup_body_ring.clear()" not in reset_source, (
+            "ring must not be cleared in _reset_log_state — engine/turn state, not log-relative"
+        )
 
     def test_l_st4_7_handle_turn_abort_catches_runtime_error(self):
         """L-ST4-7: _handle_turn_abort catches RuntimeError for closed loop."""

@@ -1036,12 +1036,13 @@ class TestLSTPolish:
         msg = call_args.args[0] if call_args.args else call_args[0][0]
         assert msg.count == 200
 
-    def test_l_st_4_dup_body_ring_cleared_on_flush(self):
-        """ResponseFlowEngine._reset_log_state() clears _dup_body_ring (per-turn reset).
+    def test_l_st_4_dup_body_ring_preserved_across_log_switch(self):
+        """_reset_log_state() must PRESERVE _dup_body_ring across prose-log switches.
 
-        WHY: _dup_body_ring is per-turn (not per-session); without clearing
-        it on turn end, paragraphs from one turn block re-delivery in the next.
-        _reset_log_state is the canonical reset path (called from flush()).
+        Per-turn freshness comes from engine lifetime (new engine per
+        MessagePanel = new turn). Clearing the ring mid-turn on a prose-log
+        switch (tool-block boundary, MEDIA: split) let model-retransmitted
+        blocks bypass CSDP-2 and commit again as fresh.
         """
         from hermes_cli.tui.response_flow import ResponseFlowEngine
 
@@ -1061,8 +1062,8 @@ class TestLSTPolish:
 
         engine._reset_log_state()
 
-        assert engine._dup_body_ring == {}, (
-            f"_dup_body_ring should be empty after _reset_log_state(); got {engine._dup_body_ring}"
+        assert engine._dup_body_ring == {"key1": None, "key2": None}, (
+            f"_dup_body_ring must survive _reset_log_state; got {engine._dup_body_ring}"
         )
 
     def test_l_st_5_assert_log_invariant_logs_warning(self):

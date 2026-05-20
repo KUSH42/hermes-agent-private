@@ -1246,18 +1246,22 @@ class ResponseFlowEngine:
         self._assert_log_invariant("_rewrite_prose_at_index")
 
     def _reset_log_state(self) -> None:
-        """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
+        """Reset R-B1 parallel tracking. Call when _prose_log is replaced.
+
+        Clears only log-relative state — the row arrays and indices that index
+        INTO the old log. Engine/turn-relative state (dedup ring, emitted-media
+        set, SCP-2 baseline) is preserved because the same model output stream
+        continues across prose-log switches; clearing those would let a model
+        retransmit after a section boundary bypass CSDP-2 (manifest as
+        whole-block prose duplication). The ring is initialised empty in
+        _init_fields, so per-turn freshness is guaranteed by engine lifetime.
+        """
         self._logical_index = 0
         self._log_texts.clear()
         self._log_plains.clear()
         self._hr_logical_indices.clear()
         self._footnote_divider_indices.clear()
         self._last_prose_idx = None
-        self._guard_last_plain = None
-        self._guard_tracking = False
-        # L-ST4-6: single ring-reset site. flush() does NOT clear the ring; the next
-        # engine attach triggers _reset_log_state which is the canonical reset.
-        self._dup_body_ring.clear()
         self._section_rule_pending_blank = False
         self._injecting_section_blank = False
 
@@ -1660,6 +1664,8 @@ class ResponseFlowEngine:
                     self._hr_logical_indices,
                     self._footnote_divider_indices,
                 )
+            # _reset_log_state preserves engine/turn-relative state (ring, media,
+            # SCP-2 baseline) by design — see its docstring.
             self._reset_log_state()
         # H-SR-4: arm the streaming guard on first assignment so mid-turn resize does
         # not race the chokepoint (FM-5). set_streaming(True) defers _do_reflow while
