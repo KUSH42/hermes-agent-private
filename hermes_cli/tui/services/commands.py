@@ -453,6 +453,152 @@ class CommandsService(AppService):
             app._flash_hint("⏹  Stopping processes…", 1.5)
             return False
 
+        # WIRE-1B-REDRAW: TUI-native repaint; do NOT call cli._force_full_redraw
+        # (would push raw escapes through StdoutProxy that Textual swallows).
+        if stripped == "/redraw":
+            try:
+                app.refresh(repaint=True, layout=True)
+            except Exception:
+                _log.exception("handle_tui_command: /redraw raised")
+                app._flash_hint("/redraw failed — see log for details", 2.5, level=_WARN)
+            else:
+                app._flash_hint("✓ UI redrawn", 1.5)  # il-glyph-exempt: pre-DSR literal
+            return True
+
+        # WIRE-1B-SNAPSHOT: dispatch /snapshot + /snap alias (normalised to /snapshot).
+        if stripped == "/snapshot" or stripped == "/snap" or stripped.startswith("/snapshot ") or stripped.startswith("/snap "):
+            try:
+                # Preserve the leading slash to match the classic-CLI cmd_original
+                # convention; normalise /snap → /snapshot for the canonical-word parser.
+                if stripped == "/snap" or stripped.startswith("/snap "):
+                    cmd_original = stripped.replace("/snap", "/snapshot", 1)
+                else:
+                    cmd_original = stripped
+                app.cli._handle_snapshot_command(cmd_original)
+            except Exception:
+                _log.exception("handle_tui_command: /snapshot raised")
+                app._flash_hint("/snapshot failed — see log for details", 2.5, level=_WARN)
+            return True
+
+        # WIRE-1B-RELOAD: reload .env vars via hermes_cli.config.reload_env.
+        if stripped == "/reload":
+            try:
+                from hermes_cli.config import reload_env
+                count = reload_env()
+            except Exception:
+                _log.exception("handle_tui_command: /reload raised")
+                app._flash_hint("/reload failed — see log for details", 2.5, level=_WARN)
+            else:
+                app._flash_hint(f"✓ Reloaded .env ({count} var(s))", 2.0)  # il-glyph-exempt: pre-DSR literal
+            return True
+
+        # WIRE-1B-RELOAD-SKILLS: long-running skill rescan in worker thread.
+        if stripped == "/reload-skills":
+            def _do_reload_skills() -> None:
+                try:
+                    from textual.worker import get_current_worker
+                    worker = get_current_worker()
+                    app.cli._reload_skills()
+                except Exception:
+                    _log.exception("handle_tui_command: /reload-skills worker raised")
+                    safe_call_from_thread(
+                        app, app._flash_hint,
+                        "/reload-skills failed — see log for details",
+                        2.5, level=_WARN,
+                    )
+                else:
+                    if not worker.is_cancelled:
+                        safe_call_from_thread(app, app._flash_hint, "✓ Skills reloaded", 2.0)  # il-glyph-exempt: pre-DSR literal
+            app.run_worker(  # il-w1: worker body wraps top-level logic in try/except and marshals errors via safe_call_from_thread
+                _do_reload_skills, thread=True, group="reload-skills", exclusive=True,
+            )
+            app._flash_hint("Reloading skills…", 1.5)
+            return True
+
+        # WIRE-1B-COMPRESS: long-running synchronous LLM round-trip → worker thread.
+        if stripped == "/compress" or stripped.startswith("/compress "):
+            cmd_for_compress = stripped  # leading slash preserved; handler splits on ws
+            def _do_compress() -> None:
+                try:
+                    from textual.worker import get_current_worker
+                    worker = get_current_worker()
+                    app.cli._manual_compress(cmd_for_compress)
+                except Exception:
+                    _log.exception("handle_tui_command: /compress worker raised")
+                    safe_call_from_thread(
+                        app, app._flash_hint,
+                        "/compress failed — see log for details",
+                        2.5, level=_WARN,
+                    )
+                else:
+                    if not worker.is_cancelled:
+                        safe_call_from_thread(app, app._flash_hint, "✓ Context compressed", 2.0)  # il-glyph-exempt: pre-DSR literal
+            app.run_worker(  # il-w1: worker body wraps top-level logic in try/except and marshals errors via safe_call_from_thread
+                _do_compress, thread=True, group="compress", exclusive=True,
+            )
+            app._flash_hint("Compressing context…", 1.5)
+            return True
+
+        # WIRE-1B-IMAGE: attach an image file via the AttachmentBar pipeline.
+        if stripped == "/image" or stripped.startswith("/image "):
+            try:
+                app.cli._handle_image_command(stripped)
+            except Exception:
+                _log.exception("handle_tui_command: /image raised")
+                app._flash_hint("/image failed — see log for details", 2.5, level=_WARN)
+            else:
+                app._flash_hint("✓ Image attached", 1.5)  # il-glyph-exempt: pre-DSR literal
+            return True
+
+        # WIRE-1B-COPY: copy an assistant turn to the system clipboard.
+        if stripped == "/copy" or stripped.startswith("/copy "):
+            try:
+                app.cli._handle_copy_command(stripped)
+            except Exception:
+                _log.exception("handle_tui_command: /copy raised")
+                app._flash_hint("/copy failed — see log for details", 2.5, level=_WARN)
+            else:
+                app._flash_hint("✓ Copied to clipboard", 1.5)  # il-glyph-exempt: pre-DSR literal
+            return True
+
+        # WIRE-1B-PASTE: SKIPPED — /paste is already owned by WIRE-11
+        # (PastePreviewModal at line ~169). Surfaced as a Rule-7 conflict; the
+        # spec was reviewed against HEAD 9883fc2c9 (pre-WIRE-11) where /paste
+        # was unwired. Spec semantics (clipboard image attach via
+        # _handle_paste_command) and WIRE-11 semantics (text paste preview)
+        # are incompatible. Image-paste is reachable via /image and via
+        # WIRE-11's clipboard-image fallback path; no regression introduced.
+
+        # WIRE-1B-DEBUG: upload support bundle (long-running, network-bound).
+        if stripped == "/debug":
+            def _do_debug() -> None:
+                try:
+                    app.cli._handle_debug_command()
+                except Exception:
+                    _log.exception("handle_tui_command: /debug worker raised")
+                    safe_call_from_thread(
+                        app, app._flash_hint,
+                        "/debug failed — see log for details",
+                        2.5, level=_WARN,
+                    )
+                # Asymmetry vs reload-skills/compress: no success flash — the
+                # CLI handler prints the shareable URL via StdoutProxy and a
+                # generic "done" flash would draw attention away from it.
+            app.run_worker(  # il-w1: worker body wraps top-level logic in try/except and marshals errors via safe_call_from_thread
+                _do_debug, thread=True, group="debug", exclusive=True,
+            )
+            app._flash_hint("Uploading debug bundle…", 2.0)
+            return True
+
+        # WIRE-1B-FAST: toggle / status for OpenAI Priority / Anthropic Fast mode.
+        if stripped == "/fast" or stripped.startswith("/fast "):
+            try:
+                app.cli._handle_fast_command(stripped)
+            except Exception:
+                _log.exception("handle_tui_command: /fast raised")
+                app._flash_hint("/fast failed — see log for details", 2.5, level=_WARN)
+            return True
+
         # WIRE-UNK-A: unknown-slash UX is owned by the caller site
         # (services/keys.py:dispatch_input_submitted), which has the cmd
         # name, the widget oracle, and the duration policy. handle_tui_command
