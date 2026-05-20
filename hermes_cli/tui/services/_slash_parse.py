@@ -14,6 +14,21 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 
+# WIRE-5: first-token completion catalogue for slash heads that ship their own
+# sub-vocabulary.  Keyed by slash head (including the leading '/').  Used by
+# completion / autosuggest layers to surface valid subs without re-importing
+# the dispatcher.  Populated lazily by overlay wire-ups; see
+# ``hermes_cli/tui/services/commands.py::_KANBAN_SUBS``.
+_SUB_CATALOG: dict[str, tuple[str, ...]] = {}
+
+
+def register_sub_catalog(slash_head: str, subs: tuple[str, ...]) -> None:
+    """Register subs for a slash head.  Idempotent."""
+    if slash_head in _SUB_CATALOG:
+        return
+    _SUB_CATALOG[slash_head] = subs
+
+
 def parse_slash_command(
     raw: str,
     flash_fn: "Callable[[str, float], None] | None" = None,
