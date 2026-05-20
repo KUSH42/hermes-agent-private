@@ -18,7 +18,19 @@ class InputPopulationService(AppService):
     """Populate HermesInput slash-command and skill autocomplete state."""
 
     def populate_slash_commands(self, extra: "list[str] | None" = None) -> None:
-        """Feed the canonical command list from COMMAND_REGISTRY into HermesInput."""
+        """Feed the canonical command list from COMMAND_REGISTRY into HermesInput.
+
+        WIRE-UNK-B divergence contract: `inp._slash_commands` is the **TUI
+        surface oracle** — the subset this surface exposes for autocomplete and
+        submit-time validation. `gateway_only` commands are filtered out here
+        intentionally; the canonical `COMMAND_REGISTRY` remains the system
+        oracle (queried via `services/_slash_oracle.is_in_canonical_registry`).
+        The delta surfaces the "registered but not wired in this surface"
+        category to the user (WIRE-UNK-D), instead of being conflated with
+        typos. Forcing the two oracles into sync would either start
+        auto-completing gateway-only commands in the TUI or silently swallow
+        the unwired-hint signal.
+        """
         app = self.app
         try:
             from hermes_cli.tui.input.widget import HermesInput as _HI

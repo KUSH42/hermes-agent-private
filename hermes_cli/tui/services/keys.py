@@ -34,6 +34,13 @@ def _is_known_slash_command(
 
     CMO5-3: all lookups normalised via _normalize_slash_key so the case
     policy matches the registry (which is also normalised on write).
+
+    WIRE-UNK-B divergence: `inp._slash_commands` is the TUI surface oracle;
+    `gateway_only` commands present in `COMMAND_REGISTRY` are deliberately
+    absent here. The unknown-slash branch in dispatch_input_submitted uses
+    `services/_slash_oracle.is_in_canonical_registry` to distinguish that
+    case (WIRE-UNK-D unwired-hint) from a genuine typo (WIRE-UNK-C
+    did-you-mean).
     """
     from hermes_cli.tui._composer_shared import _normalize_slash_key
     parts = text.split()
@@ -656,13 +663,38 @@ class KeyDispatchService(AppService):
                 inp = None
             is_valid, err_msg = _is_known_slash_command(text, inp) if inp is not None else (True, None)
             if not is_valid:
-                self.app._flash_hint(f"{err_msg}  (F1 for help, ? inside tool panels)", 3.0)
+                # WIRE-UNK-D: registered-but-unwired distinction takes precedence
+                # over did-you-mean. Fires only on this typed-dispatch path; scrim
+                # invocations bypass dispatch_input_submitted by design.
+                from hermes_cli.tui.services._slash_oracle import is_in_canonical_registry
+                from hermes_cli.tui.services._slash_suggest import suggest_for_prefix
+                token = text.split()[0]
+                bare = token.lstrip("/")
+                if is_in_canonical_registry(bare):
+                    self.app._flash_hint(
+                        f"{token} is registered but not yet wired in this TUI surface",
+                        3.0,
+                    )
+                    return
+                # WIRE-UNK-C: did-you-mean fallback for genuine typos.
+                hint = suggest_for_prefix(text, inp)
+                suffix = f" — did you mean: {hint}?" if hint else "  (F1 for help)"
+                self.app._flash_hint(f"{err_msg}{suffix}", 3.0)
                 return
 
         if isinstance(text, str) and text.startswith("$"):
             name = text.lstrip("$").split()[0].lower() if len(text) > 1 else ""
             if not name or name not in _get_known_skills():
-                self.app._flash_hint(f"Unknown skill: ${name}  (type $ to open picker)", 3.0)
+                from hermes_cli.tui.services._slash_suggest import suggest_for_prefix
+                try:
+                    from hermes_cli.tui.input.widget import HermesInput as _HI2
+                    _inp_for_suggest = self.app.query_one(_HI2)
+                except Exception:  # il-ex-1-exempt: transient_dom; inp may be unavailable during startup race
+                    _log.debug("dispatch_input_submitted: skill suggest input query failed", exc_info=True)
+                    _inp_for_suggest = None
+                hint = suggest_for_prefix(text, _inp_for_suggest)
+                suffix = f" — did you mean: {hint}?" if hint else "  (type $ to open picker)"
+                self.app._flash_hint(f"Unknown skill: ${name}{suffix}", 3.0)
                 return
 
         images = list(self.app.attached_images)

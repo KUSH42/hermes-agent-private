@@ -246,16 +246,10 @@ class CommandsService(AppService):
             app._flash_hint("⏹  Stopping processes…", 1.5)
             return False
 
-        if re.match(r"^/[\w-]+", stripped):
-            cmd_name = stripped.lstrip("/").split()[0]
-            try:
-                from hermes_cli.commands import resolve_command as _resolve_command
-                in_registry = _resolve_command(cmd_name) is not None
-            except ImportError:  # il-ex-1-exempt: expected — hermes_cli.commands is an optional package; not always installed in dev envs
-                in_registry = False
-            if not in_registry:
-                app._flash_hint("Unknown command — try /help for all commands", 2.0, level=_WARN)
-
+        # WIRE-UNK-A: unknown-slash UX is owned by the caller site
+        # (services/keys.py:dispatch_input_submitted), which has the cmd
+        # name, the widget oracle, and the duration policy. handle_tui_command
+        # is purely a TUI-dispatch chokepoint — no flash here on no-match.
         return False
 
     async def handle_clear_tui(self) -> None:
