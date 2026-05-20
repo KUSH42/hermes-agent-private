@@ -51,6 +51,7 @@ from hermes_cli.tui.overlays.interrupt import (  # noqa: E402
 from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay  # noqa: E402
 from hermes_cli.tui.overlays.gquota import GQuotaOverlay  # noqa: E402  WIRE-13b
 from hermes_cli.tui.overlays.curator import CuratorOverlay  # noqa: E402  WIRE-6
+from hermes_cli.tui.overlays.kanban import KanbanOverlay  # noqa: E402  WIRE-5
 from hermes_cli.tui.overlays.paste_preview import PastePreviewModal  # noqa: E402  WIRE-11
 from hermes_cli.tui.overlays.error_detail import ErrorDetailModal  # noqa: E402  WIRE-12
 
@@ -88,6 +89,7 @@ __all__ = [
     "InterruptKind",
     "InterruptOverlay",
     "InterruptPayload",
+    "KanbanOverlay",
     "MergeConfirmOverlay",
     "ModelPickerOverlay",
     "NewSessionOverlay",

@@ -939,6 +939,8 @@ class HermesApp(App):
             yield WorkspaceOverlay(id="workspace-overlay")
             yield SessionOverlay(id="session-overlay"); yield GQuotaOverlay(id="gquota-overlay")  # WIRE-13b
             yield CuratorOverlay(id="curator-overlay")  # WIRE-6
+            from hermes_cli.tui.overlays import KanbanOverlay as _KO
+            yield _KO(id="kanban-overlay")  # WIRE-5
             yield ConfigOverlay(id="config-overlay")
             # C1: pre-mount ToolPanelHelpOverlay at screen level so layer: overlay
             # resolves against Screen (not a child ToolPanel).

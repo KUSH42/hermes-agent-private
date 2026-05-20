@@ -152,6 +152,10 @@ class CommandsService(AppService):
             rest = parts[2] if len(parts) >= 3 else ""
             self._handle_curator(sub, rest)
             return True
+        # WIRE-5: /kanban overlay (list + show) + delegated mutations
+        if stripped == "/kanban" or stripped.startswith("/kanban "):
+            self._handle_kanban(stripped)
+            return True
         if stripped == "/tools":
             self.open_tools_overlay()
             return True
@@ -629,6 +633,135 @@ class CommandsService(AppService):
             return
 
         app._flash_hint(f"Unknown /curator subcommand: {sub}", 2.0, level=_WARN)
+
+    # WIRE-5: /kanban slash entries.  Catalogue verified at hermes_cli/kanban.py
+    # lines 226-787 (36 top-level sub.add_parser calls).  Aliases: ls→list,
+    # diag→diagnostics.  ``boards`` is a leaf completion token; its nested
+    # sub-actions (list/create/rm/switch/show/rename/set-workdir) delegate
+    # back out to the CLI per LOW-2.
+    _KANBAN_SUBS: tuple[str, ...] = (
+        "init", "boards", "create", "swarm", "list", "show",
+        "assign", "reclaim", "reassign", "diagnostics",
+        "link", "unlink", "claim", "comment", "complete", "edit",
+        "block", "schedule", "unblock", "archive", "tail", "dispatch",
+        "daemon", "watch", "stats", "notify-subscribe", "notify-list",
+        "notify-unsubscribe", "log", "runs", "heartbeat", "assignees",
+        "context", "specify", "decompose", "gc",
+    )  # 36 — verified hermes_cli/kanban.py:226-787 (top-level sub.add_parser only;
+    # aliases `ls`/`diag` resolved in dispatch, not surfaced in completion catalogue)
+    _KANBAN_ALIASES: dict[str, str] = {"ls": "list", "diag": "diagnostics"}
+
+    _KANBAN_READ_SUBS = ("", "list")
+    _KANBAN_SHOW_SUBS = ("show",)
+    _KANBAN_COMMENT_SUBS = ("comment",)
+    _KANBAN_MUTATION_SUBS = (
+        "assign", "reclaim", "reassign", "claim", "complete", "edit",
+        "block", "schedule", "unblock", "archive", "link", "unlink",
+        "create",
+    )
+    _KANBAN_CLI_ONLY = (
+        "daemon", "dispatch", "watch", "tail", "swarm",
+    )
+
+    def _handle_kanban(self, stripped: str) -> None:
+        """Dispatch ``/kanban [sub] [args]`` per WIRE-K-* specs."""
+        app = self.app
+        from hermes_cli.tui.overlays import KanbanOverlay as _KO
+        from hermes_cli.tui.overlays.kanban import (
+            delegate_kanban_async, load_list_via_worker, load_show_via_worker,
+        )
+
+        cmd_parts = stripped.split()
+        sub = cmd_parts[1].lower() if len(cmd_parts) >= 2 else ""
+        rest_argv = cmd_parts[2:] if len(cmd_parts) >= 3 else []
+        # Alias resolution: `ls`→`list`, `diag`→`diagnostics`.
+        sub = self._KANBAN_ALIASES.get(sub, sub)
+
+        try:
+            overlay = app.query_one(_KO)
+        except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — slash entry degrades to flash hint instead of crashing dispatcher
+            _log.debug("/kanban: KanbanOverlay not mounted")
+            app._flash_hint("/kanban: overlay not mounted", 2.0, level=_WARN)
+            return
+
+        if sub in self._KANBAN_READ_SUBS:
+            # `/kanban` / `/kanban list [...]` / `/kanban ls [...]`
+            load_list_via_worker(app, rest_argv, overlay)
+            return
+
+        if sub in self._KANBAN_SHOW_SUBS:
+            if not rest_argv:
+                app._flash_hint("Usage: /kanban show <id>", 2.0, level=_WARN)
+                return
+            task_id = rest_argv[0]
+            load_show_via_worker(app, task_id, overlay)
+            return
+
+        if sub in self._KANBAN_COMMENT_SUBS:
+            self._handle_kanban_comment(rest_argv, overlay)
+            return
+
+        if sub == "boards":
+            # LOW-2: nested boards actions delegate to CLI; only `boards` (no
+            # action) opens a flash hint.
+            app._flash_hint(
+                "/kanban boards: use CLI (hermes kanban boards …)",
+                3.0, level=_WARN,
+            )
+            return
+
+        if sub in self._KANBAN_MUTATION_SUBS:
+            delegate_kanban_async(app, [sub, *rest_argv], overlay=overlay)
+            return
+
+        if sub in self._KANBAN_CLI_ONLY:
+            app._flash_hint(
+                f"/kanban {sub}: use CLI (hermes kanban {sub})",
+                3.0, level=_WARN,
+            )
+            return
+
+        if sub in self._KANBAN_SUBS:
+            # All other catalogue subs (init, stats, diagnostics, notify-*,
+            # log, runs, heartbeat, assignees, context, specify, decompose,
+            # gc) — delegate to CLI as one-shot subprocess.
+            delegate_kanban_async(app, [sub, *rest_argv], overlay=overlay)
+            return
+
+        # Unknown — flash with first-3 hint per spec WIRE-K-CATALOG.
+        hint = ", ".join(self._KANBAN_SUBS[:3])
+        app._flash_hint(
+            f"unknown kanban sub: {sub}  (try: {hint}, …)",
+            2.5, level=_WARN,
+        )
+
+    def _handle_kanban_comment(
+        self, rest_argv: list[str], overlay: "object",
+    ) -> None:
+        """`/kanban comment <id> [text]` — text optional (would open prompt).
+
+        Inline text → delegate directly. Missing text → flash usage hint
+        (a full InputModal is deferred; the prompt overlay module the spec
+        references — ``_text_prompt.py`` — does not exist yet and a one-shot
+        modal would balloon scope beyond this wire).
+        """
+        app = self.app
+        from hermes_cli.tui.overlays.kanban import delegate_kanban_async
+        if not rest_argv:
+            app._flash_hint("Usage: /kanban comment <id> <text>", 2.0, level=_WARN)
+            return
+        task_id = rest_argv[0]
+        text_parts = rest_argv[1:]
+        if not text_parts:
+            # Spec WIRE-K-COMMENT: missing text would open InputModal.
+            # Until _text_prompt.py exists, flash usage; user can re-run inline.
+            app._flash_hint(
+                f"Usage: /kanban comment {task_id} <text>",
+                2.0, level=_WARN,
+            )
+            return
+        text = " ".join(text_parts)
+        delegate_kanban_async(app, ["comment", task_id, text], overlay=overlay)  # type: ignore[arg-type]
 
     def handle_layout_command(self, args: str) -> None:
         """Handle /layout subcommands."""
@@ -1300,3 +1433,8 @@ class CommandsService(AppService):
             app._flash_hint("↩  Rollback done", 2.0)
         except (AttributeError, NotImplementedError):  # il-ex-1-exempt: swallow AttributeError/NotImplementedError from agent.rollback; flash hint informs user, sequence exits cleanly
             app._flash_hint("Rollback not supported by agent", 2.0, level=_WARN)
+
+
+# WIRE-5: register /kanban first-token catalog at module-load (one-shot).
+from hermes_cli.tui.services._slash_parse import register_sub_catalog as _reg_subs
+_reg_subs("/kanban", CommandsService._KANBAN_SUBS)
