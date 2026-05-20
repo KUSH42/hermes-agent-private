@@ -93,21 +93,20 @@ class TestLiveOutputLifecycle:
 
         captured_callbacks = []
 
-        def fake_set_cb(fn):
+        def fake_reg_cb(tid, fn):
+            # TERM-8: registry takes (tool_call_id, callback).
             captured_callbacks.append(fn)
-            return object()  # token
 
         fake_tui = MagicMock()
         fake_tui.call_from_thread = MagicMock()
 
         with patch.object(_cli_mod, "_hermes_app", fake_tui), \
-             patch("tools.terminal_tool.set_streaming_callback", fake_set_cb):
+             patch("tools.terminal_tool.register_streaming_callback", fake_reg_cb):
             inst = _cli_mod.HermesCLI.__new__(_cli_mod.HermesCLI)
             inst._pending_edit_snapshots = {}
             inst._stream_start_times = {}
             inst._active_stream_tool_ids = set()
             inst._pending_patch_paths = {}
-            inst._stream_callback_tokens = {}
             inst._pending_gen_index = {}
 
             inst._on_tool_start("tid-1", "terminal", {"command": "ls"})

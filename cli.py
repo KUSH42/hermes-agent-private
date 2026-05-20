@@ -3088,8 +3088,6 @@ class HermesCLI:
         # Streaming tool output — tracks in-flight StreamingToolBlocks
         self._active_stream_tool_ids: set[str] = set()
         self._stream_start_times: dict[str, float] = {}
-        # Tokens for reset_streaming_callback, keyed by tool_call_id
-        self._stream_callback_tokens: dict[str, object] = {}
         # TERM-1: per-tool count of stream callback invocations. Used by
         # _on_tool_complete to distinguish "callback registered but never
         # fired" (non-local terminal backends → need blob fallback) from
@@ -12240,13 +12238,13 @@ class HermesCLI:
                 else:
                     self._pending_patch_paths[path] = tool_call_id
 
-        # Register streaming callback for terminal and execute_code
-        # (live per-line streaming via _streaming_line_callback ContextVar;
-        # get_streaming_callback() is the public accessor used by
-        # tools/code_execution_tool.py).
+        # TERM-8: register streaming callback by tool_call_id (per-tool
+        # registry; the legacy single-slot ContextVar collided across
+        # parallel terminal/execute_code calls). cli.py:_on_tool_complete
+        # unregisters by the same id.
         if function_name in ("terminal", "execute_code"):
             try:
-                from tools.terminal_tool import set_streaming_callback as _set_cb
+                from tools.terminal_tool import register_streaming_callback as _reg_cb
 
                 # TERM-1: real function (not lambda) so we can bump a
                 # per-tool fired-line counter. Used in _on_tool_complete
@@ -12261,10 +12259,11 @@ class HermesCLI:
                         self._stream_lines_emitted = emitted
                     emitted[_tid] = emitted.get(_tid, 0) + 1
                     tui.call_from_thread(tui.append_tool_output, _tid, line)
-                token = _set_cb(_cb)
-                self._stream_callback_tokens[tool_call_id] = token
+                _reg_cb(tool_call_id, _cb)
             except Exception:
-                logger.debug("Failed to register streaming callback for %s", function_name, exc_info=True)
+                logger.exception(
+                    "Failed to register streaming callback for %s", function_name
+                )
 
     def _on_tool_complete(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str):
         """Render file edits with inline diff / code preview after tools complete.
@@ -12285,7 +12284,6 @@ class HermesCLI:
             if path and self._pending_patch_paths.get(path) == tool_call_id:
                 del self._pending_patch_paths[path]
         _stream_duration = ""
-        _had_output_stream_cb = tool_call_id in self._stream_callback_tokens
         # TERM-1: real "stream fired" signal — counter is bumped from _cb above
         # on every live line. Pops the counter to keep the dict bounded.
         # getattr fallback keeps tests that mock the CLI (no __init__) happy
@@ -12296,14 +12294,15 @@ class HermesCLI:
             self._stream_lines_emitted = _stream_lines_emitted_dict
         _stream_fired_live = _stream_lines_emitted_dict.pop(tool_call_id, 0) > 0
         if tui is not None and _was_streaming:
-            # Reset the ContextVar callback (only if registered — streaming tools only)
+            # TERM-8: unregister the per-tool-id callback (idempotent).
             try:
-                from tools.terminal_tool import reset_streaming_callback as _reset_cb
-                token = self._stream_callback_tokens.pop(tool_call_id, None)
-                if token is not None:
-                    _reset_cb(token)
+                from tools.terminal_tool import unregister_streaming_callback
+                unregister_streaming_callback(tool_call_id)
             except Exception:
-                pass
+                logger.warning(
+                    "Failed to unregister streaming callback for %s",
+                    tool_call_id, exc_info=True,
+                )
             import time as _t
             start = self._stream_start_times.pop(tool_call_id, None)
             _stream_duration = f"{_t.monotonic() - start:.1f}s" if start is not None else ""
@@ -12603,9 +12602,9 @@ class HermesCLI:
                         # backends (docker/ssh/modal/singularity) register the
                         # callback but it never fires — fall back to parsing
                         # the JSON blob so the TUI body renders. Gate on
-                        # `_stream_fired_live` (real fire), NOT
-                        # `_had_output_stream_cb` (registration), because every
-                        # terminal call registers.
+                        # `_stream_fired_live` (real fire), because every
+                        # terminal call registers a callback regardless of
+                        # whether the backend produces live lines.
                         if not _stream_fired_live:
                             _parsed = _parse_terminal_result(function_result)
                             if _parsed is None and function_result.strip():

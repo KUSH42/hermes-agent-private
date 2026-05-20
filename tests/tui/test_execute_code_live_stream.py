@@ -204,7 +204,10 @@ class TestCliRegistrationAndGate:
                     name = func.id
                 elif isinstance(func, ast.Attribute):
                     name = func.attr
-                if name in ("_set_cb", "set_streaming_callback"):
+                if name in (
+                    "_set_cb", "set_streaming_callback",
+                    "_reg_cb", "register_streaming_callback",
+                ):
                     regs.append(node)
                     break
 

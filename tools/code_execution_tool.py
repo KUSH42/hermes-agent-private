@@ -1338,9 +1338,19 @@ def execute_code(
         # ECO-2-LOCAL-A/B: capture the streaming callback into a local
         # so the reader sub-threads (spawned via plain threading.Thread,
         # which does NOT propagate ContextVars) can call it per line.
-        from tools.terminal_tool import get_streaming_callback
+        # TERM-8: resolve callback via the per-tool-id registry, keyed on
+        # the worker-local _current_tool_call_id ContextVar (set in
+        # agent/tool_executor.py::_run_tool). The single-slot shim is the
+        # fallback for external callers; concurrent execute_code calls each
+        # see their own callback.
+        from tools.terminal_tool import (
+            _current_tool_call_id,
+            get_streaming_callback_for,
+        )
         from tools.redact_stream import make_safe_on_line
-        _on_line = make_safe_on_line(get_streaming_callback())
+        _on_line = make_safe_on_line(
+            get_streaming_callback_for(_current_tool_call_id.get(None))
+        )
 
         stdout_head_chunks: list = []
         stdout_tail_chunks: list = []

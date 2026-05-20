@@ -243,9 +243,74 @@ def _get_sudo_password_callback():
 def _get_approval_callback():
     return getattr(_callback_tls, "approval", None)
 
-# ContextVar for streaming line callback — set per-thread by cli.py before a
-# foreground terminal invocation, cleared after.  ContextVar is used so
-# concurrent tool calls on different threads get independent callbacks.
+# TERM-8: per-tool-id streaming callback registry.
+#
+# The original design used a single-slot ContextVar set by cli._on_tool_start.
+# tool_executor invokes tool_start_callback sequentially for ALL parallel
+# tools on the agent thread BEFORE workers are dispatched — the last
+# set_streaming_callback wins; every worker's copy_context() snapshots the
+# same final callback. Output from all parallel terminal/execute_code calls
+# was routed to the last block.
+#
+# Fix: keep a thread-safe {tool_call_id: callback} dict; threading the
+# tool_call_id through to the consumer sites (foreground terminal and
+# code_execution reader) via a per-worker ContextVar set by _run_tool.
+# The original ContextVar + accessors remain as a deprecated single-slot
+# shim for external callers.
+_streaming_callbacks: "dict[str, Callable[[str], None]]" = {}
+_streaming_callbacks_lock = threading.Lock()
+
+
+def register_streaming_callback(
+    tool_call_id: str,
+    cb: "Callable[[str], None]",
+) -> None:
+    """Register a streaming line callback for a specific tool invocation.
+
+    Thread-safe. Replaces any prior callback for the same id (idempotent
+    on retry). Pair with ``unregister_streaming_callback(tool_call_id)``
+    in tool_complete.
+    """
+    with _streaming_callbacks_lock:
+        _streaming_callbacks[tool_call_id] = cb
+
+
+def unregister_streaming_callback(tool_call_id: str) -> None:
+    """Remove the callback for a tool invocation. Idempotent."""
+    with _streaming_callbacks_lock:
+        _streaming_callbacks.pop(tool_call_id, None)
+
+
+def get_streaming_callback_for(
+    tool_call_id: "str | None",
+) -> "Callable[[str], None] | None":
+    """Return the callback for ``tool_call_id``, falling back to the
+    single-slot ContextVar shim when the id is unknown or ``None``."""
+    if tool_call_id is not None:
+        with _streaming_callbacks_lock:
+            cb = _streaming_callbacks.get(tool_call_id)
+        if cb is not None:
+            return cb
+    # Single-slot fallback routes through the legacy accessor so the
+    # ``_streaming_line_callback.get`` site stays confined to the shim —
+    # invariant gate ``test_streaming_line_callback_get_set_reset_confined_to_shim``.
+    return get_streaming_callback()
+
+
+# Per-worker ContextVar carrying the active tool_call_id, set by
+# agent/tool_executor.py::_run_tool inside each worker's copied Context
+# right before invoking the tool function. Consumers
+# (terminal_tool foreground path, code_execution_tool reader-thread
+# spawner) read this to resolve their own registry entry.
+_current_tool_call_id: contextvars.ContextVar["str | None"] = \
+    contextvars.ContextVar("current_tool_call_id", default=None)
+
+
+# --- Backwards-compat shim — DEPRECATED ----------------------------------
+# Retained so external callers using set_streaming_callback(cb) keep working
+# in single-tool mode. Internal callers must use register_/get_..._for/
+# unregister_streaming_callback instead — see invariant gate
+# ``test_streaming_line_callback_get_set_reset_confined_to_shim``.
 _streaming_line_callback: contextvars.ContextVar[
     "Callable[[str], None] | None"
 ] = contextvars.ContextVar("terminal_streaming_line_callback", default=None)
@@ -254,22 +319,23 @@ _streaming_line_callback: contextvars.ContextVar[
 def set_streaming_callback(
     cb: "Callable[[str], None] | None",
 ) -> "contextvars.Token":
-    """Register a per-invocation streaming line callback. Returns a reset token."""
+    """DEPRECATED — single-slot, collides under parallel tool calls.
+
+    Prefer :func:`register_streaming_callback` keyed on the tool_call_id.
+    Kept for backwards compatibility with external callers.
+    """
     return _streaming_line_callback.set(cb)
 
 
 def reset_streaming_callback(token: "contextvars.Token") -> None:
-    """Restore the streaming callback to its previous value (call after tool)."""
+    """DEPRECATED — see :func:`set_streaming_callback`."""
     _streaming_line_callback.reset(token)
 
 
 def get_streaming_callback() -> "Callable[[str], None] | None":
-    """Return the currently registered streaming line callback, or None.
+    """DEPRECATED — returns the single-slot ContextVar value.
 
-    Callers in worker threads should call this from the thread that
-    inherits the ContextVar (the tool worker thread), capture the
-    return value into a local, then pass that local into reader
-    sub-threads — ``threading.Thread`` does NOT propagate ContextVars.
+    Prefer :func:`get_streaming_callback_for` with a tool_call_id.
     """
     return _streaming_line_callback.get(None)
 
@@ -2038,8 +2104,10 @@ def terminal_tool(
             # mode) and the environment supports real streaming, use it so that
             # output appears incrementally in the StreamingToolBlock.
             from tools.redact_stream import make_safe_on_line
+            # TERM-8: resolve via per-tool-id registry — see
+            # ``get_streaming_callback_for`` / ``_current_tool_call_id``.
             _on_line: "Callable[[str], None] | None" = make_safe_on_line(
-                _streaming_line_callback.get(None)
+                get_streaming_callback_for(_current_tool_call_id.get(None))
             )
             _use_streaming = (
                 _on_line is not None

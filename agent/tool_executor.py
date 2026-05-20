@@ -211,6 +211,19 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
     def _run_tool(index, tool_call, function_name, function_args):
         """Worker function executed in a thread."""
+        # TERM-8: stamp the per-worker tool_call_id ContextVar so the
+        # foreground terminal path and the code_execution reader-spawner
+        # resolve to the correct entry in the streaming-callback registry.
+        # The worker Context is throwaway (one copy_context() per submit),
+        # so the token is intentionally discarded.
+        try:
+            from tools.terminal_tool import _current_tool_call_id
+            _current_tool_call_id.set(tool_call.id)
+        except Exception:
+            logger.warning(
+                "Failed to set _current_tool_call_id for %s",
+                function_name, exc_info=True,
+            )
         # Register this worker tid so the agent can fan out an interrupt
         # to it — see AIAgent.interrupt().  Must happen first thing, and
         # must be paired with discard + clear in the finally block.
