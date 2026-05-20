@@ -503,6 +503,33 @@ def _parse_service_tier_config(raw: str) -> str | None:
     logger.warning("Unknown service_tier '%s', ignoring", raw)
     return None
 
+def _parse_execute_code_result(raw: str) -> "list[str] | None":
+    """Parse an execute_code tool result blob into body lines.
+
+    Strips the optional guardrail warn/halt suffix, decodes the JSON,
+    concatenates ``output`` and ``error``/``stderr``, and returns
+    ``splitlines()`` of the result — or ``None`` when the combined body
+    is empty or the payload is malformed.
+
+    Pure (no I/O, no globals). Tests call this directly; the caller in
+    ``_on_tool_complete`` is one line.
+    """
+    import json as _json
+    from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE
+    try:
+        payload = _GUARDRAIL_SUFFIX_RE.sub("", raw)
+        data = _json.loads(payload)
+    except Exception:
+        # Caller logs; helper stays pure and silent.
+        return None
+    output = (data.get("output") or "").rstrip()
+    error = (data.get("error") or data.get("stderr") or "").rstrip()
+    combined = output + ("\n" + error if error else "")
+    if not combined.strip():
+        return None
+    return combined.splitlines()
+
+
 def load_cli_config() -> Dict[str, Any]:
     """
     Load CLI configuration from config files.
@@ -12176,8 +12203,8 @@ class HermesCLI:
                 else:
                     self._pending_patch_paths[path] = tool_call_id
 
-        # Register streaming callback for terminal/execute_code only
-        if function_name in ("terminal", "execute_code"):
+        # Register streaming callback for terminal only
+        if function_name in ("terminal",):
             try:
                 from tools.terminal_tool import set_streaming_callback as _set_cb
                 token = _set_cb(
@@ -12484,8 +12511,9 @@ class HermesCLI:
                 except Exception:
                     logger.debug("%s highlight failed", function_name, exc_info=True)
 
-            # For SEARCH/WEB tools the result arrives as a single blob (no
-            # streaming callback), so compute result lines before closing.
+            # For tools whose streaming callback never fires per-line
+            # (SEARCH/WEB/MCP/UNKNOWN/execute_code) the result arrives as a
+            # single blob, so compute result lines before closing.
             if _was_streaming and not _diff_display_lines:
                 try:
                     from hermes_cli.tui.tool_category import spec_for as _spec_for_cat, ToolCategory as _TC
@@ -12497,21 +12525,15 @@ class HermesCLI:
                         from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE as _GS_RE2
                         _result_lines = _GS_RE2.sub("", function_result).splitlines()
                     elif function_name == "execute_code" and isinstance(function_result, str):
-                        try:
-                            import json as _json
-                            _exec_data = _json.loads(function_result)
-                            _output = (_exec_data.get("output") or "").rstrip()
-                            _error = (_exec_data.get("error") or _exec_data.get("stderr") or "").rstrip()
-                            # Streaming callback already fed stdout live — only append
-                            # stderr/error that wasn't streamed to avoid duplicating output.
-                            if _had_output_stream_cb:
-                                _combined = _error
-                            else:
-                                _combined = _output + ("\n" + _error if _error else "")
-                            if _combined.strip():
-                                _result_lines = _combined.splitlines()
-                        except Exception:
-                            pass
+                        _parsed = _parse_execute_code_result(function_result)
+                        if _parsed is None and function_result.strip():
+                            # Helper returned None on malformed payload (vs intentional empty).
+                            # Log loudly so a malformed result is diagnosable instead of
+                            # silently producing an empty body widget.
+                            logger.warning(
+                                "execute_code result parse failed for %s", tool_call_id,
+                            )
+                        _result_lines = _parsed
                 except Exception:
                     pass
 
