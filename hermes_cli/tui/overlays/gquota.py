@@ -91,7 +91,7 @@ class GQuotaOverlay(ModalOverlayMixin, Widget):
     def dismiss_overlay(self) -> None:
         """Permanent-widget dismiss: hide without removing from DOM."""
         target = self._restore_focus_to()
-        self.remove_class("--visible", "--modal")
+        self.remove_class("--visible", "--modal")  # il-m1: owned by dismiss_overlay (permanent widget override)
         if self._modal_registered:
             self._modal_registered = False
             try:
@@ -129,7 +129,7 @@ class GQuotaOverlay(ModalOverlayMixin, Widget):
                 self._modal_registered = True
             except AttributeError:  # il-ex-1-exempt: push_modal absent in tests/stub apps — graceful degrade
                 _log.debug("GQuotaOverlay.open_overlay: app has no push_modal")
-        self.add_class("--modal", "--visible")
+        self.add_class("--modal", "--visible")  # il-m1: owned by _show_overlay_chrome (permanent widget override)
         try:
             scroll = self.query_one("#gquota-scroll", Vertical)
             scroll.remove_children()
@@ -147,11 +147,12 @@ class GQuotaOverlay(ModalOverlayMixin, Widget):
 
     # ------------------------------------------------------------- worker
 
+    # il-w1: thread worker; top-level try wraps full body incl. imports + marshalling
     @work(thread=True)
     def _fetch_quota_worker(self) -> None:
         """Off-event-loop quota fetch. MED-1: top-level try/except is mandatory."""
-        from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
         try:
+            from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
             from agent.google_oauth import (
                 get_valid_access_token,
                 load_credentials,
@@ -161,6 +162,7 @@ class GQuotaOverlay(ModalOverlayMixin, Widget):
             try:
                 access_token = get_valid_access_token()
             except GoogleOAuthError as exc:
+                _log.info("GQuotaOverlay: OAuth token unavailable", exc_info=True)
                 _scft(self.app, self._render_error, "auth", exc)
                 return
             creds = load_credentials()
@@ -168,12 +170,17 @@ class GQuotaOverlay(ModalOverlayMixin, Widget):
             try:
                 buckets = retrieve_user_quota(access_token, project_id=project_id)
             except CodeAssistError as exc:
+                _log.info("GQuotaOverlay: Code Assist quota lookup failed", exc_info=True)
                 _scft(self.app, self._render_error, "api", exc)
                 return
             _scft(self.app, self._render_buckets, buckets, project_id)
         except Exception as exc:  # MED-1: catch-all so worker never dies silently
             _log.exception("GQuotaOverlay._fetch_quota_worker: unexpected failure")
-            _scft(self.app, self._render_error, "unknown", exc)
+            try:
+                from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+                _scft(self.app, self._render_error, "unknown", exc)
+            except Exception:
+                _log.exception("GQuotaOverlay._fetch_quota_worker: error-marshal also failed")
 
     # --------------------------------------------------------- render path
 
@@ -234,7 +241,7 @@ class GQuotaOverlay(ModalOverlayMixin, Widget):
         self.dismiss_overlay()
 
         if kind == "auth":
-            msg = f"{exc} — Sign in via /model → Google Gemini (OAuth)"
+            msg = f"{exc} — Sign in via /model → Google Gemini (OAuth)"  # il-glyph-exempt: user-facing OAuth hint copy
             self.app._flash_hint(msg, 3.0, level=_WARN)
         elif kind == "api":
             self.app._flash_hint(f"Quota lookup failed: {exc}", 3.0, level=_WARN)
