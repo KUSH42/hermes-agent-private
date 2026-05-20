@@ -531,6 +531,35 @@ def _parse_execute_code_result(raw: str) -> "list[str] | None":
     return combined.splitlines()
 
 
+def _parse_terminal_result(raw: str) -> "list[str] | None":
+    """Parse a terminal tool result blob into body lines.
+
+    Strips the optional guardrail warn/halt suffix, decodes the JSON,
+    concatenates ``output`` and ``error``, and returns ``splitlines()``
+    of the result — or ``None`` when the combined body is empty or the
+    payload is malformed.
+
+    Pure (no I/O, no globals). Used by the cli.py completion-path elif
+    branch for terminal when the live stream did not fire (non-local
+    backends register the callback but never invoke it).
+    """
+    import json as _json
+    from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE
+    try:
+        payload = _GUARDRAIL_SUFFIX_RE.sub("", raw)
+        data = _json.loads(payload)
+    except Exception:
+        # Caller logs; helper stays pure and silent (mirrors
+        # _parse_execute_code_result above).
+        return None
+    output = (data.get("output") or "").rstrip()
+    error = (data.get("error") or "").rstrip()
+    combined = output + ("\n" + error if error else "")
+    if not combined.strip():
+        return None
+    return combined.splitlines()
+
+
 def load_cli_config() -> Dict[str, Any]:
     """
     Load CLI configuration from config files.
@@ -3061,6 +3090,11 @@ class HermesCLI:
         self._stream_start_times: dict[str, float] = {}
         # Tokens for reset_streaming_callback, keyed by tool_call_id
         self._stream_callback_tokens: dict[str, object] = {}
+        # TERM-1: per-tool count of stream callback invocations. Used by
+        # _on_tool_complete to distinguish "callback registered but never
+        # fired" (non-local terminal backends → need blob fallback) from
+        # "callback fired live" (local backend → body already rendered).
+        self._stream_lines_emitted: "dict[str, int]" = {}
         # Queue correlating gen_start StreamingToolBlocks with tool_start tool_call_ids
         self._pending_gen_queue: list = []
         # Side-channel: gen_index values waiting to be consumed by _on_tool_start, keyed by tool_name
@@ -12213,11 +12247,21 @@ class HermesCLI:
         if function_name in ("terminal", "execute_code"):
             try:
                 from tools.terminal_tool import set_streaming_callback as _set_cb
-                token = _set_cb(
-                    lambda line, _tid=tool_call_id: tui.call_from_thread(
-                        tui.append_tool_output, _tid, line
-                    )
-                )
+
+                # TERM-1: real function (not lambda) so we can bump a
+                # per-tool fired-line counter. Used in _on_tool_complete
+                # to gate the terminal blob-fallback branch.
+                def _cb(line: str, _tid: str = tool_call_id) -> None:
+                    # getattr fallback keeps tests that mock the CLI
+                    # without running __init__ happy — production always
+                    # has the dict set.
+                    emitted = getattr(self, "_stream_lines_emitted", None)
+                    if emitted is None:
+                        emitted = {}
+                        self._stream_lines_emitted = emitted
+                    emitted[_tid] = emitted.get(_tid, 0) + 1
+                    tui.call_from_thread(tui.append_tool_output, _tid, line)
+                token = _set_cb(_cb)
                 self._stream_callback_tokens[tool_call_id] = token
             except Exception:
                 logger.debug("Failed to register streaming callback for %s", function_name, exc_info=True)
@@ -12242,6 +12286,15 @@ class HermesCLI:
                 del self._pending_patch_paths[path]
         _stream_duration = ""
         _had_output_stream_cb = tool_call_id in self._stream_callback_tokens
+        # TERM-1: real "stream fired" signal — counter is bumped from _cb above
+        # on every live line. Pops the counter to keep the dict bounded.
+        # getattr fallback keeps tests that mock the CLI (no __init__) happy
+        # — production always has the dict set in __init__.
+        _stream_lines_emitted_dict = getattr(self, "_stream_lines_emitted", None)
+        if _stream_lines_emitted_dict is None:
+            _stream_lines_emitted_dict = {}
+            self._stream_lines_emitted = _stream_lines_emitted_dict
+        _stream_fired_live = _stream_lines_emitted_dict.pop(tool_call_id, 0) > 0
         if tui is not None and _was_streaming:
             # Reset the ContextVar callback (only if registered — streaming tools only)
             try:
@@ -12522,6 +12575,9 @@ class HermesCLI:
             # so compute result lines before closing. (execute_code now
             # streams live via _streaming_line_callback; the elif branch
             # below is a no-op.)
+            # TERM-1: terminal also has an elif branch — its callback always
+            # registers but only fires for local backends; non-local backends
+            # return a blob that the branch parses via _parse_terminal_result.
             if _was_streaming and not _diff_display_lines:
                 try:
                     from hermes_cli.tui.tool_category import spec_for as _spec_for_cat, ToolCategory as _TC
@@ -12541,6 +12597,25 @@ class HermesCLI:
                         # ECO-1 tests still cover it — but no longer invoked
                         # from this branch.
                         pass
+                    elif function_name == "terminal" and isinstance(function_result, str):
+                        # TERM-1: live stream fires only for local backends with
+                        # execute_streaming (tools/terminal_tool.py). Non-local
+                        # backends (docker/ssh/modal/singularity) register the
+                        # callback but it never fires — fall back to parsing
+                        # the JSON blob so the TUI body renders. Gate on
+                        # `_stream_fired_live` (real fire), NOT
+                        # `_had_output_stream_cb` (registration), because every
+                        # terminal call registers.
+                        if not _stream_fired_live:
+                            _parsed = _parse_terminal_result(function_result)
+                            if _parsed is None and function_result.strip():
+                                logger.warning(
+                                    "terminal result parse failed for %s",
+                                    tool_call_id,
+                                )
+                            _result_lines = _parsed
+                        # When _stream_fired_live is True the live stream already
+                        # covered the body; _result_lines stays None.
                 except Exception:
                     pass
 
