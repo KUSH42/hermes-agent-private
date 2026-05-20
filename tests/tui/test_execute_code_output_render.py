@@ -82,10 +82,14 @@ class TestSourcePins:
                             out.add(comparator.value)
             return out
 
+        # ECO-2: execute_code rejoins the tuple for live streaming.
+        # The stronger gate (uniqueness + exact membership) lives in
+        # tests/tui/test_execute_code_live_stream.py; this test now
+        # only asserts the set is non-empty and contains terminal.
         for reg in regs:
             consts = constants_in_test(reg)
-            assert consts == {"terminal"}, (
-                f"streaming-callback registration tuple must be ('terminal',) only; "
+            assert "terminal" in consts, (
+                f"streaming-callback registration must include 'terminal'; "
                 f"found {consts} at cli.py line {reg.lineno}"
             )
 
@@ -119,11 +123,12 @@ class TestSourcePins:
         assert branch_bodies, "execute_code branch not found"
         for body in branch_bodies:
             body_src = "\n".join(ast.unparse(s) for s in body)
-            assert "_parse_execute_code_result(function_result)" in body_src, (
-                f"execute_code branch must call helper; got:\n{body_src}"
-            )
-            assert "_had_output_stream_cb" not in body_src, (
-                f"dead duplicate-avoidance arm must be removed; got:\n{body_src}"
+            # ECO-2: helper no longer called from the branch (live stream
+            # covers it). The helper module-level function still exists
+            # and is verified by the helper anchor below + Tests 3-8.
+            assert "_parse_execute_code_result" not in body_src, (
+                f"ECO-2: execute_code branch should be a no-op, not "
+                f"call the helper; got:\n{body_src}"
             )
 
         # (b) Helper anchor: find _parse_execute_code_result FunctionDef and
