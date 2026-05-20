@@ -453,6 +453,138 @@ class CommandsService(AppService):
             app._flash_hint("⏹  Stopping processes…", 1.5)
             return False
 
+        # WIRE-1C-VOICE: flash acknowledgement; CLI pipeline is single writer
+        # for app.voice_mode (do not mutate the reactive here — would race the
+        # watcher). Returns False to forward to CLI dispatch.
+        if cmd_parts and cmd_parts[0] == "/voice":
+            sub = cmd_parts[1].lower() if len(cmd_parts) > 1 else ""
+            if sub == "on":
+                app._flash_hint("Voice mode ON", 1.5)
+            elif sub == "off":
+                app._flash_hint("Voice mode OFF", 1.5)
+            elif sub == "status":
+                app._flash_hint(f"Voice: {'on' if app.voice_mode else 'off'}", 2.0)
+            elif sub == "tts":
+                app._flash_hint("Toggling TTS…", 1.5)
+            elif sub == "":
+                app._flash_hint(f"Voice → {'off' if app.voice_mode else 'on'}", 1.5)  # il-glyph-exempt: pre-DSR literal
+            return False
+
+        # WIRE-1C-GOAL: ack flash; CLI pipeline owns the agent state.
+        if cmd_parts and cmd_parts[0] == "/goal":
+            sub = cmd_parts[1].lower() if len(cmd_parts) > 1 else ""
+            rest = " ".join(cmd_parts[1:]).strip()
+            if sub in ("pause", "resume", "clear", "status"):
+                app._flash_hint(f"Goal: {sub}", 2.0)
+            elif rest:
+                app._flash_hint(f"Goal set: {rest[:40]}", 2.5)
+            else:
+                app._flash_hint("Usage: /goal <text | pause | resume | clear | status>", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-SUBGOAL: ack flash; CLI pipeline owns subgoal stack.
+        if cmd_parts and cmd_parts[0] == "/subgoal":
+            sub = cmd_parts[1].lower() if len(cmd_parts) > 1 else ""
+            if sub == "clear":
+                app._flash_hint("Subgoals cleared", 2.0)
+            elif sub == "remove" and len(cmd_parts) >= 3:
+                app._flash_hint(f"Removing subgoal {cmd_parts[2]}", 2.0)
+            elif len(cmd_parts) > 1:
+                app._flash_hint(f"Subgoal added: {' '.join(cmd_parts[1:])[:40]}", 2.5)
+            else:
+                app._flash_hint("Usage: /subgoal <text | remove N | clear>", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-TOPIC: ack flash; CLI pipeline reads/writes topic.
+        if cmd_parts and cmd_parts[0] == "/topic":
+            if len(cmd_parts) > 1:
+                app._flash_hint(f"Topic: {' '.join(cmd_parts[1:])[:40]}", 2.5)
+            else:
+                app._flash_hint("Showing topic…", 1.5)
+            return False
+
+        # WIRE-1C-STEER: ack flash; agent injects after next tool call.
+        if cmd_parts and cmd_parts[0] == "/steer":
+            if len(cmd_parts) > 1:
+                app._flash_hint("Steering queued — will inject after next tool call", 2.5)
+            else:
+                app._flash_hint("Usage: /steer <prompt>", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-BG: /background + /bg + /btw aliases (MED-NORM-1: literal
+        # alias dispatch, no canonicalisation).
+        if cmd_parts and cmd_parts[0] in ("/background", "/bg", "/btw"):
+            if len(cmd_parts) > 1:
+                app._flash_hint("Backgrounding prompt…", 2.0)
+            else:
+                app._flash_hint("Usage: /background <prompt>", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-BG: /queue + /q aliases.
+        if cmd_parts and cmd_parts[0] in ("/queue", "/q"):
+            if len(cmd_parts) > 1:
+                app._flash_hint("Queued for next turn", 2.0)
+            else:
+                app._flash_hint("Usage: /queue <prompt>", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-PERSONALITY: ack flash; CLI pipeline owns persona load.
+        if cmd_parts and cmd_parts[0] == "/personality":
+            if len(cmd_parts) > 1:
+                app._flash_hint(f"Personality: {cmd_parts[1]}", 2.0)
+            else:
+                app._flash_hint("Usage: /personality <name>", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-CODEX: /codex-runtime ack flash; CLI pipeline applies it.
+        # No-arg path is "status" per codex_runtime_switch.py parse_args("").
+        if cmd_parts and cmd_parts[0] == "/codex-runtime":
+            if len(cmd_parts) > 1:
+                app._flash_hint(f"Codex runtime: {cmd_parts[1]}", 2.0)
+            else:
+                app._flash_hint("Codex runtime: status", 1.5)
+            return False
+
+        # WIRE-1C-STATUSBAR: /statusbar + /sb ack flash.
+        if cmd_parts and cmd_parts[0] in ("/statusbar", "/sb"):
+            app._flash_hint("Status bar toggled", 1.5)
+            return False
+
+        # WIRE-1C-BUSY: /busy ack flash; CLI pipeline owns busy-mode policy.
+        if cmd_parts and cmd_parts[0] == "/busy":
+            sub = cmd_parts[1].lower() if len(cmd_parts) > 1 else ""
+            if sub in ("queue", "steer", "interrupt", "status"):
+                app._flash_hint(f"Busy-mode: {sub}", 2.0)
+            else:
+                app._flash_hint("Usage: /busy [queue|steer|interrupt|status]", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-INDICATOR: /indicator ack flash.
+        if cmd_parts and cmd_parts[0] == "/indicator":
+            sub = cmd_parts[1].lower() if len(cmd_parts) > 1 else ""
+            if sub in ("kaomoji", "emoji", "unicode", "ascii"):
+                app._flash_hint(f"Indicator: {sub}", 2.0)
+            else:
+                app._flash_hint("Usage: /indicator [kaomoji|emoji|unicode|ascii]", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-FOOTER: /footer ack flash.
+        if cmd_parts and cmd_parts[0] == "/footer":
+            sub = cmd_parts[1].lower() if len(cmd_parts) > 1 else ""
+            if sub in ("on", "off", "status"):
+                app._flash_hint(f"Footer: {sub}", 2.0)
+            else:
+                app._flash_hint("Usage: /footer [on|off|status]", 2.0, level=_WARN)
+            return False
+
+        # WIRE-1C-EFFECTS: /effects + /easteregg list/named flashes are
+        # handled by the WIRE-13/14/15 three-branch block below (already
+        # merged at line ~625) — that block owns the no-arg overlay-open path
+        # plus the list/named flash paths from this spec. Not duplicated
+        # here. Rule-7: WIRE-15 overlay-open semantics retained (more useful
+        # UX than the spec's bare usage flash); flash semantics match this
+        # spec exactly. See commit body.
+
         # WIRE-1B-REDRAW: TUI-native repaint; do NOT call cli._force_full_redraw
         # (would push raw escapes through StdoutProxy that Textual swallows).
         if stripped == "/redraw":
