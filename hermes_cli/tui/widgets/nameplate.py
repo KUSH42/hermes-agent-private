@@ -189,9 +189,10 @@ class AssistantNameplate(Widget):
             self._idle_color_hex = _lerp_hex(self._text_hex, self._accent_hex, 0.25)
         if not self._effects_enabled:
             return  # effects disabled — skip animation/timer setup
-        if self.styles.display == "none":
-            _log.debug("nameplate on_mount: skipped (display:none)")
-            return  # hidden — skip animation setup; widget is paint-ready if display is later restored
+        # Note: do NOT skip on display:none. AssistantNameplate is intentionally
+        # hidden (hermes.tcss); its render() output is read by TitledRule._nameplate
+        # and embedded into the visible title rules. The timer must run for the
+        # decrypt + idle-beat animations to advance.
         from hermes_cli.tui.services.motion import Channel as _Ch, Tier as _Ti
         _motion = getattr(getattr(self, "app", None), "motion", None)
         if _motion is not None and not _motion.should_animate(_Ch.SHIMMER, _Ti.EXPRESSIVE):
@@ -454,6 +455,18 @@ class AssistantNameplate(Widget):
             except Exception:  # il-ex-1-exempt: swallow
                 # best-effort turn-boundary cleanup; widget may be absent
                 pass
+        # Refresh every TitledRule that embeds this nameplate so the animation
+        # plays on all visible title rules (per-message response rules + the
+        # singleton input-rule). The nameplate widget itself is display:none,
+        # so its own refresh() does not paint; the visible animation lives in
+        # the rules that read self.render() during their own render pass.
+        try:
+            from hermes_cli.tui.widgets.renderers import TitledRule
+            for tr in self.app.query(TitledRule):
+                if getattr(tr, "_nameplate", None) is self and tr.is_mounted:
+                    tr.refresh()
+        except Exception:  # il-ex-1-exempt: best-effort fan-out; app/query may be unavailable in tests
+            _log.debug("nameplate _advance: TitledRule fan-out refresh failed", exc_info=True)
 
     def _tick_startup(self) -> None:
         now = time.monotonic()

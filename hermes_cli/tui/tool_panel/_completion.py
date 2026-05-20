@@ -295,6 +295,15 @@ class _ToolPanelCompletionMixin:
             self._pending_renderer_swap = (new_renderer_cls, payload, cls_result)  # type: ignore[attr-defined]
             _log.debug("_swap_renderer deferred (body_pane not yet mounted)")
             return
+        # ExecuteCodeBlock (and future block-owns-rendering blocks) manage their
+        # own body widgets. Assigning body_pane._renderer here would cause
+        # _mount_body_with_deadline to destroy the block on next apply_density
+        # and mount a bare renderer widget over it (showing "(no output)" when
+        # the block's output is in CodeSection/OutputSection rather than
+        # payload.output_raw).
+        _block_ref = self._block  # type: ignore[attr-defined]
+        if _block_ref is not None and getattr(_block_ref, "_owns_rendering", False):
+            return
         # APV-E-2: thread view_state into renderer so FileRenderer can show
         # the awaiting-approval placeholder instead of proposed file content.
         _lookup = getattr(self, "_lookup_view_state", lambda: None)

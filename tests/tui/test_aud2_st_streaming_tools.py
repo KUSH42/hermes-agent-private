@@ -314,15 +314,21 @@ class TestMSTToolsServiceLeaks:
         try:
             svc.start_tool_call("tcid-preempt", "test_tool", {})
         except Exception:
-            pass  # block mounting may fail without a real app; we only check flash
+            pass  # block mounting may fail without a real app; we only check terminalize
 
-        flash_messages = [
-            c.args[1] if c.args else c.kwargs.get("message", "")
-            for c in svc.app.feedback.flash.call_args_list
-        ]
-        assert "↩ replaced" in flash_messages, f"Expected '↩ replaced' in {flash_messages}"
-        assert "preempted" not in flash_messages, (
-            f"Second 'preempted' flash must be removed; found: {flash_messages}"
+        # Flash now lives inside _terminalize_tool_view (M-TB-7 single source).
+        # Verify that _terminalize_tool_view was called with REMOVED state (which
+        # triggers the "↩ replaced" flash) and that start_tool_call doesn't fire
+        # a second flash directly.
+        svc._terminalize_tool_view.assert_called_once()
+        call_kwargs = svc._terminalize_tool_view.call_args.kwargs
+        assert call_kwargs.get("terminal_state") == ToolCallState.REMOVED, (
+            f"Expected REMOVED terminal_state; got {call_kwargs}"
+        )
+        # No direct flash from start_tool_call itself
+        assert svc.app.feedback.flash.call_count == 0, (
+            f"start_tool_call must not flash directly (delegates to _terminalize_tool_view); "
+            f"got {svc.app.feedback.flash.call_args_list}"
         )
 
     # M-ST-7 + L-ST-1 (same site)
@@ -589,6 +595,7 @@ class TestMSTResponseFlow:
         engine._dup_body_ring_maxlen = 64
         engine._scp2_passthrough_norm = None
         engine._DUP_TRACE_ENABLED = False
+        engine._hr_logical_indices = set()
         prose_log = MagicMock()
         # _apply_write_to_log compares scroll_offset.y < max_scroll_y;
         # give them concrete int values to avoid TypeError.
@@ -897,8 +904,12 @@ class TestMSTSmallFixes:
 
         svc.write_output("hello")
 
-        app._event_loop.call_soon_threadsafe.assert_called_once_with(
-            app._output_queue.put_nowait, "hello"
+        # write_output wraps put_nowait in a _put_or_drop closure so QueueFull
+        # is handled on the event-loop thread (not in the calling worker).
+        app._event_loop.call_soon_threadsafe.assert_called_once()
+        args = app._event_loop.call_soon_threadsafe.call_args.args
+        assert len(args) == 1 and callable(args[0]), (
+            "call_soon_threadsafe must receive exactly one callable (_put_or_drop closure)"
         )
 
     def test_m_st_14_cpython_fast_path_removed(self):
@@ -979,6 +990,7 @@ class TestLSTPolish:
         block._completed = False
         block._stall_frozen = False
         block._is_unmounted = False
+        block._renderer_swapped = False
         block._line_byte_cap = 2000
         block._visible_cap = 200
         block._should_strip_cwd = False
@@ -1024,12 +1036,13 @@ class TestLSTPolish:
         msg = call_args.args[0] if call_args.args else call_args[0][0]
         assert msg.count == 200
 
-    def test_l_st_4_dup_body_ring_cleared_on_flush(self):
-        """ResponseFlowEngine._reset_log_state() clears _dup_body_ring (per-turn reset).
+    def test_l_st_4_dup_body_ring_preserved_across_log_switch(self):
+        """_reset_log_state() must PRESERVE _dup_body_ring across prose-log switches.
 
-        WHY: _dup_body_ring is per-turn (not per-session); without clearing
-        it on turn end, paragraphs from one turn block re-delivery in the next.
-        _reset_log_state is the canonical reset path (called from flush()).
+        Per-turn freshness comes from engine lifetime (new engine per
+        MessagePanel = new turn). Clearing the ring mid-turn on a prose-log
+        switch (tool-block boundary, MEDIA: split) let model-retransmitted
+        blocks bypass CSDP-2 and commit again as fresh.
         """
         from hermes_cli.tui.response_flow import ResponseFlowEngine
 
@@ -1044,11 +1057,13 @@ class TestLSTPolish:
         engine._guard_tracking = False
         engine._section_rule_pending_blank = False
         engine._injecting_section_blank = False
+        engine._hr_logical_indices = set()
+        engine._footnote_divider_indices = set()
 
         engine._reset_log_state()
 
-        assert engine._dup_body_ring == {}, (
-            f"_dup_body_ring should be empty after _reset_log_state(); got {engine._dup_body_ring}"
+        assert engine._dup_body_ring == {"key1": None, "key2": None}, (
+            f"_dup_body_ring must survive _reset_log_state; got {engine._dup_body_ring}"
         )
 
     def test_l_st_5_assert_log_invariant_logs_warning(self):

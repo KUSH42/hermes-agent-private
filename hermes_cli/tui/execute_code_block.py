@@ -97,6 +97,11 @@ class ExecuteCodeBlock(StreamingToolBlock):
 
     DEFAULT_CSS = "ExecuteCodeBlock { height: auto; }"
     _content_type: str = "tool"
+    # Signal that this block owns its body rendering. _swap_renderer must
+    # not assign body_pane._renderer (would cause _mount_body_with_deadline
+    # to destroy the block on next apply_density and mount a generic
+    # FallbackRenderer widget showing "(no output)").
+    _owns_rendering: bool = True
 
     def __init__(self, initial_label: str = "exec", **kwargs: Any) -> None:
         super().__init__(label=initial_label, tool_name="execute_code", **kwargs)
@@ -366,13 +371,18 @@ class ExecuteCodeBlock(StreamingToolBlock):
             if first_line_full:
                 self._header._header_args = {"snippet": first_line_full[:40]}
 
-        # Clear CodeSection and write Syntax renderable for lines 1+
+        # Clear CodeSection and write Syntax renderable for lines 1+.
+        # Guard: when called as the safety-net from complete() with code="",
+        # the streamed per-line content is the only thing we have — clearing
+        # it would leave CodeSection empty. Keep the streamed render in that
+        # case.
         try:
             code_log = self._cached_code_log
             if code_log is None:
                 code_log = self.query_one(CodeSection).query_one(CopyableRichLog)
                 self._cached_code_log = code_log
-            code_log.clear()
+            if code:
+                code_log.clear()
 
             if code and len(self._code_lines) > 1:
                 try:
@@ -519,6 +529,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
         # collapses and hides the image inside the body container.
         has_media = False
         if not is_error:
+            # il-arc-3-exempt: _extract_image_path shared helper from tool_blocks; no circular dep
             from hermes_cli.tui.tool_blocks._shared import _extract_image_path
             for _line in getattr(self, "_all_plain", []) or []:
                 if _extract_image_path(_line):

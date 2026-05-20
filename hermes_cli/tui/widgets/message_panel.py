@@ -173,15 +173,13 @@ class ReasoningPanel(Widget):
 
     def open_box(self, title: str) -> None:
         """Show the reasoning panel."""
-        # D10: deactivate any active ThinkingWidget — spatial handoff via left border
-        try:
-            for tw in self.app.query(ThinkingWidget):
-                if tw.has_class("--active"):
-                    tw.deactivate()
-                    break
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
-            # widget absent during update; skip gracefully
-            pass
+        # Note: previously deactivated any active ThinkingWidget here under
+        # the D10 "spatial handoff" rationale. That made the widget vanish
+        # at the first reasoning/tool-call boundary and never come back
+        # within the same turn, which users found jarring. Keep the
+        # ThinkingWidget alive across reasoning + tool calls; the streaming
+        # path (services/io.py) still deactivates it when prose tokens
+        # start arriving for the user-visible response.
         self._live_buf = ""
         # Only clear the log if no content committed yet.
         # Guard prevents wiping content when open_box fires after early deltas (race).
@@ -331,6 +329,12 @@ class MessagePanel(Widget):
         self._child_buffer: dict[str, list] = {}
         self._flush_scheduled: set[str] = set()
         self._raw_text: str = ""
+        # Path-level dedup at the mount site: defense-in-depth so the same image
+        # cannot be mounted twice regardless of engine-level dedup state. The
+        # engine's _emitted_media_urls handles most cases, but a re-attach or a
+        # path normalisation mismatch (relative vs absolute) would otherwise let
+        # the same chart render twice in the prose section.
+        self._mounted_media_paths: set[str] = set()
 
     def _finish_fade(self) -> None:
         """Stub kept for API compatibility — fade handled by CSS transition on --entering class."""
@@ -386,6 +390,44 @@ class MessagePanel(Widget):
             ResponseFlowEngine(panel=self) if MARKDOWN_ENABLED else None
         )
         if self._response_engine is not None:
+            mount_media = getattr(self.app, "_mount_inline_media_widget", None)
+            if mount_media is not None:
+                self._response_engine._mount_media_callback = mount_media
+            # Wire inline-split callback so MEDIA: image lines are mounted adjacent
+            # to their prose position rather than appended after the whole message.
+            engine = self._response_engine
+            mp = self
+            def _do_inline_media(path: str) -> None:
+                try:
+                    new_log = mp.insert_inline_media(path)
+                except Exception:
+                    _log.warning("insert_inline_media failed: path=%s", path, exc_info=True)
+                    return
+                # Mirror _sync_prose_log switch (response_flow.py:1649-1676):
+                # CHR-1: snapshot frozen reflow so old segment can self-reflow on resize.
+                old_log = engine._prose_log
+                if (engine._hr_logical_indices or engine._footnote_divider_indices) and not getattr(old_log, "_inline_lines", None):
+                    from hermes_cli.tui.response_flow import _FrozenReflowState
+                    old_log._frozen_reflow = _FrozenReflowState(  # type: ignore[attr-defined]
+                        engine._log_texts,
+                        engine._log_plains,
+                        engine._hr_logical_indices,
+                        engine._footnote_divider_indices,
+                    )
+                # Reset tracking state BEFORE pointing at new log.
+                # _reset_log_state preserves engine/turn-relative state (ring,
+                # media, SCP-2 baseline) by design — see its docstring.
+                engine._reset_log_state()
+                # Clear old backref, point engine at new log.
+                if getattr(old_log, "_response_engine", None) is engine:
+                    old_log._response_engine = None
+                engine._tracked_prose_log = new_log
+                engine._prose_log = new_log
+                # Arm new backref and streaming guard.
+                new_log._response_engine = engine  # type: ignore[attr-defined]
+                if hasattr(new_log, "set_streaming"):
+                    new_log.set_streaming(True)
+            engine._inline_media_callback = _do_inline_media
             if self._carry_pending is not None:
                 _log.debug(
                     "MessagePanel.on_mount: replaying carry_pending=%r", self._carry_pending
@@ -563,6 +605,38 @@ class MessagePanel(Widget):
         self._prose_blocks.append(new_prose)
         self._active_prose_block = new_prose
         return new_prose
+
+    def insert_inline_media(self, image_path: str) -> "CopyableRichLog":
+        """Mount image + new trailing prose block inline; return the new block's log.
+
+        The caller (ResponseFlowEngine via _inline_media_callback) must redirect
+        _prose_log to the returned log so subsequent prose writes go to the new block.
+        """
+        from hermes_cli.tui.widgets.inline_media import InlineImage
+        # Normalise so relative vs absolute paths for the same file don't both mount.
+        try:
+            from pathlib import Path as _Path
+            norm = str(_Path(image_path).resolve())
+        except Exception:  # il-ex-1-exempt: best-effort path resolve; fall back to raw path for dedup key
+            norm = image_path
+        mounted = getattr(self, "_mounted_media_paths", None)
+        if mounted is None:
+            mounted = set()
+            self._mounted_media_paths = mounted
+        if norm in mounted:
+            _log.debug("insert_inline_media: skipping duplicate path=%s", image_path)
+            return self._active_prose_block.log
+        mounted.add(norm)
+        img = InlineImage(image=image_path, max_rows=24)
+        self.mount(img)
+        new_block = CopyableBlock(
+            id=f"prose-{self._msg_id}-{len(self._prose_blocks)}",
+            _log_id=f"prose-log-{self._msg_id}-{len(self._prose_blocks)}",
+        )
+        self._prose_blocks.append(new_block)
+        self._active_prose_block = new_block
+        self.mount(new_block)
+        return new_block.log
 
     def open_thinking_block(self, title: str = "Reasoning") -> ReasoningPanel:
         """Open a new thinking block for this message."""

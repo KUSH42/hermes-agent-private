@@ -904,6 +904,7 @@ class ResponseFlowEngine:
         self._cite_order: list[int] = []
         self._citations_enabled: bool = True
         self._mount_media_callback: "Callable[[str, str], None] | None" = None
+        self._inline_media_callback: "Callable[[str], None] | None" = None
         self._emitted_media_urls: set[str] = set()
         self._emoji_registry = None
         self._emoji_images_enabled: bool = True
@@ -976,6 +977,7 @@ class ResponseFlowEngine:
             prev_log._response_engine = None
         self._tracked_prose_log = None
         self._mount_media_callback = None
+        self._inline_media_callback = None
         self._prose_callback = None
         self._emoji_registry = None
         self._pending_heading = None
@@ -1244,18 +1246,22 @@ class ResponseFlowEngine:
         self._assert_log_invariant("_rewrite_prose_at_index")
 
     def _reset_log_state(self) -> None:
-        """Reset R-B1 parallel tracking. Call when _prose_log is replaced."""
+        """Reset R-B1 parallel tracking. Call when _prose_log is replaced.
+
+        Clears only log-relative state — the row arrays and indices that index
+        INTO the old log. Engine/turn-relative state (dedup ring, emitted-media
+        set, SCP-2 baseline) is preserved because the same model output stream
+        continues across prose-log switches; clearing those would let a model
+        retransmit after a section boundary bypass CSDP-2 (manifest as
+        whole-block prose duplication). The ring is initialised empty in
+        _init_fields, so per-turn freshness is guaranteed by engine lifetime.
+        """
         self._logical_index = 0
         self._log_texts.clear()
         self._log_plains.clear()
         self._hr_logical_indices.clear()
         self._footnote_divider_indices.clear()
         self._last_prose_idx = None
-        self._guard_last_plain = None
-        self._guard_tracking = False
-        # L-ST4-6: single ring-reset site. flush() does NOT clear the ring; the next
-        # engine attach triggers _reset_log_state which is the canonical reset.
-        self._dup_body_ring.clear()
         self._section_rule_pending_blank = False
         self._injecting_section_blank = False
 
@@ -1658,6 +1664,8 @@ class ResponseFlowEngine:
                     self._hr_logical_indices,
                     self._footnote_divider_indices,
                 )
+            # _reset_log_state preserves engine/turn-relative state (ring, media,
+            # SCP-2 baseline) by design — see its docstring.
             self._reset_log_state()
         # H-SR-4: arm the streaming guard on first assignment so mid-turn resize does
         # not race the chokepoint (FM-5). set_streaming(True) defers _do_reflow while
@@ -2170,8 +2178,12 @@ class ResponseFlowEngine:
         # so all early-return paths (non-normal dispatch, footnote/citation) also
         # record this line for the next call.
         try:
-            if self._state == "NORMAL" and self._mount_media_callback is not None:
-                self._scan_media_urls(raw)
+            if self._state == "NORMAL" and (
+                self._mount_media_callback is not None
+                or self._inline_media_callback is not None
+            ):
+                if self._scan_media_urls(raw):
+                    return  # MEDIA: image line consumed — suppress from prose
             intro_candidate = _is_code_intro_label(raw)
             if self._state != "NORMAL":
                 if self._dispatch_non_normal_state(raw):
@@ -2193,14 +2205,41 @@ class ResponseFlowEngine:
             if not self._recovery_happened:
                 self._prev_raw = raw
 
-    def _scan_media_urls(self, line: str) -> None:
-        """Scan a NORMAL-state line for media URLs and invoke _mount_media_callback."""
+    def _scan_media_urls(self, line: str) -> bool:
+        """Scan a NORMAL-state line for media URLs; return True if line was consumed.
+
+        A MEDIA: image line is consumed (suppressed from prose) when
+        _inline_media_callback is set — the image is split-mounted inline.
+        YouTube/video/audio URLs are never consumed; they remain in prose as text.
+        """
         from hermes_cli.tui.media_player import (
             _YOUTUBE_RE, _VIDEO_EXT_RE, _AUDIO_EXT_RE, _inline_media_config,
         )
+        # MEDIA: <image-path> emitted in assistant prose (model fallback when the
+        # python tool's auto-capture didn't produce one). Strict prefix only —
+        # bare paths in prose are too noisy ("see foo.png" would match).
+        # il-arc-3-exempt: _MEDIA_EXTRACT_RE/_IMAGE_EXTS shared constants from tool_blocks; no circular dep
+        from hermes_cli.tui.tool_blocks._shared import (
+            _MEDIA_EXTRACT_RE, _IMAGE_EXTS,
+        )
+        from pathlib import Path as _Path
+        m = _MEDIA_EXTRACT_RE.match(line.strip())
+        if m:
+            image_path = m.group(1).strip()
+            if (
+                _Path(image_path).suffix.lower() in _IMAGE_EXTS
+                and image_path not in self._emitted_media_urls
+            ):
+                self._emitted_media_urls.add(image_path)
+                if self._inline_media_callback is not None:
+                    self._inline_media_callback(image_path)
+                    return True  # line consumed — caller skips prose write
+                elif self._mount_media_callback:
+                    self._mount_media_callback("image", image_path)
+                    # fallback: not consumed, line still written to prose
         cfg = _inline_media_config()
         if not cfg.enabled:
-            return
+            return False
         if cfg.youtube:
             for url in _YOUTUBE_RE.findall(line):
                 if url not in self._emitted_media_urls:
@@ -2218,6 +2257,7 @@ class ResponseFlowEngine:
                     self._emitted_media_urls.add(url)
                     if self._mount_media_callback:
                         self._mount_media_callback("audio", url)
+        return False
 
     def _has_image_support(self) -> bool:
         from hermes_cli.tui.kitty_graphics import get_caps, GraphicsCap
