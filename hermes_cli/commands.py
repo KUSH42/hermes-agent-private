@@ -246,7 +246,7 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("bundles", "List skill bundles (aliases /<name> for multiple skills)",
                "Tools & Skills"),
     CommandDef("cron", "Manage scheduled tasks", "Tools & Skills",
-               cli_only=True, args_hint="[subcommand]",
+               args_hint="[subcommand]",
                subcommands=(
                    ("list",   "Show all scheduled tasks"),
                    ("add",    "Add a new scheduled task"),
