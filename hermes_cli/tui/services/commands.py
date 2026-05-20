@@ -156,6 +156,11 @@ class CommandsService(AppService):
             self.open_tools_overlay()
             return True
 
+        # WIRE-4: /cron — overlay + per-job slash dispatch + delegated add/edit
+        if stripped == "/cron" or stripped.startswith("/cron "):
+            if self._handle_cron(stripped):
+                return True
+
         # WIRE-11-SLASH-ENTRY: /paste opens PastePreviewModal unconditionally.
         if stripped == "/paste":
             def _on_clipboard_text(text: str) -> None:
@@ -844,6 +849,126 @@ class CommandsService(AppService):
             return
 
         app._flash_hint(f"Unknown /curator subcommand: {sub}", 2.0, level=_WARN)
+
+    # WIRE-4: /cron slash dispatch
+    _CRON_JOB_VERBS = ("pause", "resume", "run", "remove")
+
+    def _handle_cron(self, stripped: str) -> bool:
+        """Dispatch ``/cron …`` per WIRE-CRON-SLASH-*.
+
+        Returns True if the slash was handled (overlay shown, mutation
+        queued, or hint flashed). Returns False if no recognised subcommand
+        matched so the caller can fall through.
+        """
+        app = self.app
+        from hermes_cli.tui.overlays import CronOverlay as _CO
+
+        # /cron and /cron list → open overlay (mirrors open_tools_overlay).
+        if stripped in ("/cron", "/cron list"):
+            try:
+                app.ctx.dismiss_all_info_overlays()
+            except Exception:
+                _log.debug("/cron: dismiss_all_info_overlays unavailable", exc_info=True)
+            try:
+                app.query_one(_CO).show_overlay()
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                _log.debug("/cron: CronOverlay not mounted")
+            return True
+
+        # /cron add / /cron create / /cron edit <name> → delegate to CLI.
+        if stripped in ("/cron add", "/cron create") or stripped.startswith("/cron edit"):
+            verb = "edit" if "edit" in stripped else "add"
+            app._flash_hint(
+                f"Use `hermes cron {verb}` from the shell — TUI form not implemented",
+                3.0, level=_WARN,
+            )
+            return True
+
+        # /cron <verb> <ref> → resolve + dispatch on a worker thread.
+        m = re.match(r"^/cron\s+(pause|resume|run|remove)\s*(\S*)\s*$", stripped)
+        if m:
+            verb = m.group(1)
+            ref = m.group(2)
+            if not ref:
+                app._flash_hint(f"Usage: /cron {verb} <name-or-id>", 2.0, level=_WARN)
+                return True
+            return self._handle_cron_job_slash(verb, ref)
+
+        # Unknown /cron subcommand — flash and stop.
+        app._flash_hint(f"Unknown /cron subcommand: {stripped[len('/cron '):]}", 2.0, level=_WARN)
+        return True
+
+    def _handle_cron_job_slash(self, verb: str, ref: str) -> bool:
+        """Resolve <ref> and dispatch a single-job verb (pause/resume/run/remove).
+
+        Synchronous path (no overlay required); mirrors cron.jobs public API.
+        """
+        app = self.app
+        try:
+            from cron.jobs import (
+                resolve_job_ref,
+                AmbiguousJobReference,
+                pause_job as _pause_job,
+                resume_job as _resume_job,
+                trigger_job as _trigger_job,
+                remove_job as _remove_job,
+            )
+        except ImportError:  # il-ex-1-exempt: cron module missing in dev env; degrade with a flash
+            _log.debug("/cron: cron.jobs unavailable", exc_info=True)
+            app._flash_hint("Cron subsystem unavailable", 2.0, level=_WARN)
+            return True
+
+        try:
+            job = resolve_job_ref(ref)
+        except AmbiguousJobReference:  # il-ex-1-exempt: user-facing ambiguity surfaced via WARN flash — no traceback needed for expected lookup failure
+            app._flash_hint(f"Ambiguous name '{ref}' — use the job ID", 2.5, level=_WARN)
+            return True
+        except Exception as exc:
+            _log.exception("/cron %s: resolve_job_ref failed", verb)
+            app._flash_hint(f"Cron lookup failed: {exc}", 2.5, level=_WARN)
+            return True
+
+        if job is None:
+            app._flash_hint(f"No cron job matching '{ref}'", 2.5, level=_WARN)
+            return True
+
+        job_id = str(job.get("id", "") or "")
+        name = str(job.get("name") or job_id[:8])
+
+        api_map = {
+            "pause": _pause_job,
+            "resume": _resume_job,
+            "run": _trigger_job,
+            "remove": _remove_job,
+        }
+        try:
+            api_map[verb](job_id)
+        except Exception as exc:
+            _log.exception("/cron %s: api call failed for %r", verb, job_id)
+            app._flash_hint(f"Cron {verb} failed: {exc}", 3.0, level=_WARN)
+            return True
+
+        if verb == "run":
+            msg = f"Queued '{name}' for next scheduler tick"
+        elif verb == "remove":
+            msg = f"Removed '{name}'"
+        elif verb == "pause":
+            msg = f"Paused '{name}'"
+        else:
+            msg = f"Resumed '{name}'"
+        app._flash_hint(msg, 2.0)
+
+        # If the overlay is open, refresh it so the row state reflects reality.
+        try:
+            from hermes_cli.tui.overlays import CronOverlay as _CO
+            overlay = app.query_one(_CO)
+            if overlay.has_class("--visible"):
+                overlay._load_jobs()  # il-w1: re-fires the @work-decorated loader on the open overlay so the row state matches the mutation we just performed
+        except NoMatches:  # il-ex-1-exempt: overlay not mounted; flash already conveyed the outcome
+            pass
+        except Exception:
+            _log.debug("/cron: overlay refresh after slash mutation failed", exc_info=True)
+        return True
 
     def handle_layout_command(self, args: str) -> None:
         """Handle /layout subcommands."""
