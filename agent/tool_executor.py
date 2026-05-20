@@ -155,6 +155,21 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 args_preview = args_str[:agent.log_prefix_chars] + "..." if len(args_str) > agent.log_prefix_chars else args_str
                 print(f"  📞 Tool {i}: {name}({list(args.keys())}) - {args_preview}")
 
+    # WIRE-CB-BATCH — announce full batch to TUI before per-tool starts.
+    # Excludes plugin- and guardrail-blocked tools (parity with the
+    # per-tool start_callback guard below).
+    if getattr(agent, "tool_batch_callback", None):
+        try:
+            batch = [
+                (tc.id, name, args)
+                for tc, name, args, _block, _blocked in parsed_calls
+                if _block is None
+            ]
+            if batch:
+                agent.tool_batch_callback(batch)
+        except Exception:
+            logger.warning("tool_batch_callback raised; ignoring", exc_info=True)
+
     for tc, name, args, block_result, blocked_by_guardrail in parsed_calls:
         if block_result is not None:
             continue
@@ -467,6 +482,29 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
 def execute_tool_calls_sequential(agent, assistant_message, messages: list, effective_task_id: str, api_call_count: int = 0) -> None:
     """Execute tool calls sequentially (original behavior). Used for single calls or interactive tools."""
+    # WIRE-CB-BATCH — announce the (single- or multi-tool) batch to the
+    # TUI for parity with the concurrent path.  Skip on interrupt — the
+    # loop below will no-op and produce skip-result messages instead.
+    if (
+        getattr(agent, "tool_batch_callback", None)
+        and assistant_message.tool_calls
+        and not agent._interrupt_requested
+    ):
+        try:
+            batch = []
+            for _tc in assistant_message.tool_calls:
+                try:
+                    _args = json.loads(_tc.function.arguments) or {}
+                    if not isinstance(_args, dict):
+                        _args = {}
+                except json.JSONDecodeError:
+                    _args = {}
+                batch.append((_tc.id, _tc.function.name, _args))
+            if batch:
+                agent.tool_batch_callback(batch)
+        except Exception:
+            logger.warning("tool_batch_callback raised; ignoring", exc_info=True)
+
     for i, tool_call in enumerate(assistant_message.tool_calls, 1):
         # SAFETY: check interrupt BEFORE starting each tool.
         # If the user sent "stop" during a previous tool's execution,

@@ -110,6 +110,9 @@ def init_agent(
     stream_delta_callback: callable = None,
     interim_assistant_callback: callable = None,
     tool_gen_callback: callable = None,
+    tool_gen_args_delta_callback: callable = None,
+    tool_batch_callback: callable = None,
+    usage_callback: callable = None,
     status_callback: callable = None,
     max_tokens: int = None,
     reasoning_config: Dict[str, Any] = None,
@@ -336,6 +339,9 @@ def init_agent(
     agent.interim_assistant_callback = interim_assistant_callback
     agent.status_callback = status_callback
     agent.tool_gen_callback = tool_gen_callback
+    agent.tool_gen_args_delta_callback = tool_gen_args_delta_callback
+    agent.tool_batch_callback = tool_batch_callback
+    agent.usage_callback = usage_callback
 
     
     # Tool execution state — allows _vprint during tool execution

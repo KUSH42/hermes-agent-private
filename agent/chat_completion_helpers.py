@@ -1227,9 +1227,15 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     agent._fire_stream_delta(text)
                     deltas_were_sent["yes"] = True
 
+                # MED-1: per-turn slot index counter so multi-tool Bedrock
+                # responses don't collide every tool onto slot 0.
+                _bedrock_tool_idx = [0]
+
                 def _on_tool(name):
                     _fire_first()
-                    agent._fire_tool_gen_started(name)
+                    idx = _bedrock_tool_idx[0]
+                    _bedrock_tool_idx[0] += 1
+                    agent._fire_tool_gen_started(idx, name)
 
                 def _on_reasoning(text):
                     _fire_first()
@@ -1467,6 +1473,23 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                             entry["function"]["name"] = tc_delta.function.name
                         if tc_delta.function.arguments:
                             entry["function"]["arguments"] += tc_delta.function.arguments
+                            # WIRE-CB-DELTA — emit token-level arg deltas
+                            # for TUI streaming routing.  Skip when name is
+                            # not yet known (first delta can precede name).
+                            _delta_name = entry["function"]["name"]
+                            if _delta_name:
+                                try:
+                                    agent._fire_tool_gen_args_delta(
+                                        idx,
+                                        _delta_name,
+                                        tc_delta.function.arguments,
+                                        entry["function"]["arguments"],
+                                    )
+                                except Exception:
+                                    logger.warning(
+                                        "tool_gen_args_delta_callback raised; ignoring",
+                                        exc_info=True,
+                                    )
                     extra = getattr(tc_delta, "extra_content", None)
                     if extra is None and hasattr(tc_delta, "model_extra"):
                         extra = (tc_delta.model_extra or {}).get("extra_content")
@@ -1479,7 +1502,7 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     if name and idx not in tool_gen_notified:
                         tool_gen_notified.add(idx)
                         _fire_first_delta()
-                        agent._fire_tool_gen_started(name)
+                        agent._fire_tool_gen_started(idx, name)
                         # Record the partial tool-call name so the outer
                         # stub-builder can surface a user-visible warning
                         # if streaming dies before this tool's arguments
@@ -1618,7 +1641,11 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                         tool_name = getattr(block, "name", None)
                         if tool_name:
                             _fire_first_delta()
-                            agent._fire_tool_gen_started(tool_name)
+                            _ant_idx = getattr(event, "index", 0) or 0
+                            agent._fire_tool_gen_started(_ant_idx, tool_name)
+                            # WIRE-CB-DELTA-ANTHROPIC: deferred —
+                            # Anthropic input_json_delta routing not wired
+                            # in v1. See spec_wave5_callbacks_port.md LOW-4.
 
                 elif event_type == "content_block_delta":
                     delta = getattr(event, "delta", None)

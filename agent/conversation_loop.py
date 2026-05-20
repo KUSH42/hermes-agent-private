@@ -1588,6 +1588,26 @@ def run_conversation(
                     agent.session_cost_status = cost_result.status
                     agent.session_cost_source = cost_result.source
 
+                    # WIRE-CB-USAGE — surface per-API-call usage + cost to
+                    # the TUI.  Fires once per successfully resolved
+                    # response.usage; retries that fail without a usage
+                    # object skip this branch (see MED-4).
+                    if getattr(agent, "usage_callback", None):
+                        try:
+                            _cb_cost = (
+                                float(cost_result.amount_usd)
+                                if cost_result.amount_usd is not None
+                                else 0.0
+                            )
+                            agent.usage_callback(
+                                prompt_tokens, completion_tokens, _cb_cost
+                            )
+                        except Exception:
+                            logger.warning(
+                                "usage_callback raised; ignoring",
+                                exc_info=True,
+                            )
+
                     # Persist token counts to session DB for /insights.
                     # Do this for every platform with a session_id so non-CLI
                     # sessions (gateway, cron, delegated runs) cannot lose
