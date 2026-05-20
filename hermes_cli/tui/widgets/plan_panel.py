@@ -17,13 +17,14 @@ from __future__ import annotations
 import logging
 import os
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 _log = logging.getLogger(__name__)
 
 from rich.text import Text as RichText
 from textual import events
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.css.query import NoMatches
 from textual.reactive import reactive
@@ -95,6 +96,39 @@ def _format_plan_line(call: "PlannedCall", width: int = 60) -> str:
 # _PlanEntry  (focusable plan line — P1-1)
 # ---------------------------------------------------------------------------
 
+class _PlanEntryChannelAdapter:
+    """Minimal ChannelAdapter for _PlanEntry flash channel (WIRE-7).
+
+    Per-entry flash hints appear as a transient suffix on the renderable
+    text; restore reverts to the entry's original text.
+    """
+
+    def __init__(self, entry: "_PlanEntry") -> None:
+        self._entry = entry
+
+    @property
+    def widget(self) -> "Any | None":
+        return self._entry
+
+    def apply(self, state: "Any") -> None:
+        entry = self._entry
+        if not getattr(entry, "is_mounted", False):
+            from hermes_cli.tui.services.feedback import ChannelUnmountedError
+            raise ChannelUnmountedError("_PlanEntry not mounted")
+        base = entry._base_text or str(entry.renderable)
+        entry._base_text = entry._base_text or str(entry.renderable)
+        # Static.update through the widget's own update() so WID2-3 path still applies.
+        entry.update(f"{base}  {state.message}")
+
+    def restore(self) -> None:
+        entry = self._entry
+        if not getattr(entry, "is_mounted", False):
+            return
+        base = entry._base_text or ""
+        if base:
+            entry.update(base)
+
+
 class _PlanEntry(Static, can_focus=True):
     """Focusable plan entry line that links to its ToolPanel."""
 
@@ -110,18 +144,77 @@ class _PlanEntry(Static, can_focus=True):
     }
     """
 
-    def __init__(self, text: str, tool_call_id: str | None = None, **kwargs: object) -> None:
+    BINDINGS: ClassVar[list[Any]] = [
+        Binding("c", "cancel",   "Cancel",   show=False),
+        Binding("x", "dismiss",  "Dismiss",  show=False),
+        Binding("p", "promote",  "Promote",  show=False),
+        Binding("d", "detail",   "Detail",   show=False),
+    ]
+
+    def __init__(
+        self,
+        text: str,
+        tool_call_id: str | None = None,
+        detail_text: str = "",
+        **kwargs: object,
+    ) -> None:
         super().__init__(text, **kwargs)
         self._tool_call_id = tool_call_id
+        # WIRE-7-DETAIL: init-time snapshot of expand-line; static.
+        self._detail_text: str = detail_text
+        # Set on first expand only — used to restore on collapse.
+        self._collapsed_text: str | None = None
+        self._expanded: bool = False
+        # Tracks the "base" entry text so flash restore reverts cleanly.
+        self._base_text: str = text
 
     def update(self, text: str) -> None:  # type: ignore[override]
         """Mutate text in place (WID2-3: avoids async remove+mount race)."""
         super().update(text)
 
+    # il-super-chain-1-exempt: Static has no on_mount; channel registration only
+    def on_mount(self) -> None:
+        if not self._tool_call_id:
+            return
+        try:
+            self.app.feedback.register_channel(
+                self._channel_name(),
+                _PlanEntryChannelAdapter(self),
+            )
+        except Exception:  # il-ex-1-exempt: flash is decorative; fallback is silent if registration fails
+            _log.debug("_PlanEntry.on_mount: register_channel failed", exc_info=True)
+
+    # il-super-chain-1-exempt: Static has no on_unmount; channel deregistration only
+    def on_unmount(self) -> None:
+        if not self._tool_call_id:
+            return
+        try:
+            self.app.feedback.deregister_channel(self._channel_name())
+        except Exception:  # il-ex-1-exempt: deregister failure during teardown is non-fatal; channel may already be gone
+            _log.debug("_PlanEntry.on_unmount: deregister_channel failed", exc_info=True)
+
+    def _channel_name(self) -> str:
+        return f"plan-entry::{self._tool_call_id}"
+
+    def _flash(self, message: str, *, tone: str = "info", duration: float = 1.5) -> None:
+        """Best-effort flash through the registered channel."""
+        if not self._tool_call_id:
+            return
+        try:
+            self.app.feedback.flash(
+                self._channel_name(),
+                message,
+                duration=duration,
+                tone=tone,
+            )
+        except Exception:  # il-ex-1-exempt: flash is decorative; missing channel is silent fallback (no user-visible regression)
+            _log.debug("_PlanEntry._flash failed", exc_info=True)
+
     def on_click(self) -> None:
         self._jump()
 
     def on_key(self, event: events.Key) -> None:
+        # 'c'/'x'/'p'/'d' route via BINDINGS → action_* methods; do not duplicate here.
         if event.key == "enter" and self._tool_call_id:
             self._jump()
             event.stop()
@@ -141,6 +234,94 @@ class _PlanEntry(Static, can_focus=True):
                 svc.scroll_to_tool(self._tool_call_id)
         except Exception:  # il-ex-1-exempt: swallow
             _log.debug("_PlanEntry._jump: scroll_to_tool failed", exc_info=True)  # scroll_to_tool failed; panel remains at current position
+
+    # ------------------------------------------------------------------
+    # WIRE-7 mutation actions (cancel / dismiss / promote / detail)
+    # ------------------------------------------------------------------
+
+    def _broker(self) -> "Any | None":
+        """Return the PlanSyncBroker, or None if the service chain is unavailable."""
+        try:
+            return self.app._svc_tools._plan_broker
+        except Exception:  # il-ex-1-exempt: service chain absent in headless tests; broker None is safe fallback (action becomes no-op)
+            _log.debug("_PlanEntry._broker: lookup failed", exc_info=True)
+            return None
+
+    def action_cancel(self) -> None:
+        """`c` key: cancel via PlanSyncBroker.request_cancel."""
+        if not self._tool_call_id:
+            return
+        broker = self._broker()
+        if broker is None:
+            return
+        try:
+            result = broker.request_cancel(self._tool_call_id)
+        except Exception:
+            _log.warning("_PlanEntry.action_cancel: broker raised", exc_info=True)
+            self._flash("⚠ cancel failed", tone="warn")  # il-glyph-exempt: pre-DSR literal
+            return
+        if result:
+            self._flash("✕ cancelled", tone="info")  # il-glyph-exempt: pre-DSR literal
+        else:
+            # HIGH-3: already-complete race; not an error.
+            self._flash("already complete", tone="info", duration=0.5)
+
+    def action_dismiss(self) -> None:
+        """`x` key: dismiss via broker (UI-only, TODO TUI-WIRE-7)."""
+        if not self._tool_call_id:
+            return
+        broker = self._broker()
+        if broker is None:
+            return
+        broker.request_dismiss(self._tool_call_id)
+        self._flash(
+            "⚠ dismiss: not yet wired (TODO TUI-WIRE-7)", tone="warn",  # il-glyph-exempt: pre-DSR literal
+        )
+
+    def action_promote(self) -> None:
+        """`p` key: promote via broker (UI-only, TODO TUI-WIRE-7)."""
+        if not self._tool_call_id:
+            return
+        broker = self._broker()
+        if broker is None:
+            return
+        try:
+            pending = broker.planned_calls_pending()
+        except Exception:  # il-ex-1-exempt: stub broker without pending helper falls through to single-item check; safe to ignore
+            _log.debug("_PlanEntry.action_promote: planned_calls_pending failed", exc_info=True)
+            pending = []
+        if len(pending) <= 1:
+            self._flash("nothing to promote", tone="info", duration=0.5)
+            return
+        broker.request_promote(self._tool_call_id)
+        self._flash(
+            "⚠ promote: not yet wired (TODO TUI-WIRE-7)", tone="warn",  # il-glyph-exempt: pre-DSR literal
+        )
+
+    def action_detail(self) -> None:
+        """`d` key: toggle in-place expanded view of detail_text."""
+        if not self._detail_text:
+            self._flash("no detail available", tone="info", duration=0.5)
+            return
+        if not self._expanded:
+            # First-expand-time snapshot of the renderable (MED-3 semantics).
+            self._collapsed_text = str(self.renderable)
+            self.update(f"{self._collapsed_text}\n{self._detail_text}")
+            try:
+                self.styles.height = 2
+            except Exception:  # il-ex-1-exempt: styles.height write may fail in stubbed widgets; expand text still visible via update()
+                _log.debug("_PlanEntry.action_detail: styles.height=2 failed", exc_info=True)
+            self._expanded = True
+            self._base_text = f"{self._collapsed_text}\n{self._detail_text}"
+        else:
+            base = self._collapsed_text if self._collapsed_text is not None else ""
+            self.update(base)
+            try:
+                self.styles.height = 1
+            except Exception:  # il-ex-1-exempt: styles.height write may fail in stubbed widgets; collapse text still applied via update()
+                _log.debug("_PlanEntry.action_detail: styles.height=1 failed", exc_info=True)
+            self._expanded = False
+            self._base_text = base
 
 
 # ---------------------------------------------------------------------------
@@ -176,12 +357,14 @@ class _NowSection(Vertical):
         self._base_text = f"{_glyph_running()} {label}"
         elapsed = 0 if _DETERMINISTIC else int(time.monotonic() - self._start_monotonic)
         new_text = self._base_text if elapsed < 3 else f"{self._base_text}  [{elapsed}s]"
+        detail = f"{call.tool_name} {call.args_preview}".strip()
         try:
             existing = self.query_one("#now-line", _PlanEntry)
             existing._tool_call_id = call.tool_call_id
+            existing._detail_text = detail
             existing.update(new_text)
         except NoMatches:  # il-ex-1-swallow: no existing entry; create a new one
-            entry = _PlanEntry(new_text, tool_call_id=call.tool_call_id, id="now-line")
+            entry = _PlanEntry(new_text, tool_call_id=call.tool_call_id, detail_text=detail, id="now-line")
             self.mount(entry)
         self._ensure_timer()
 
@@ -295,6 +478,7 @@ class _NextSection(Vertical):
             new_children.append(_PlanEntry(
                 f"  {indent}{glyph} {label}",
                 tool_call_id=call.tool_call_id,
+                detail_text=f"{call.tool_name} {call.args_preview}".strip(),
                 classes="plan-pending-line",
             ))
 
