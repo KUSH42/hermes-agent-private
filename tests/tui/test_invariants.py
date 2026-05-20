@@ -4605,13 +4605,15 @@ class TestILAPP1:
     direct service-class assignments; ceiling bumped to 2715.
     2026-05-20 TUI-WIRE-3: +2 lines for `_open_skill_picker` focus_name kwarg
     + reuse-path forwarding (WIRE-SKL-1/3); ceiling bumped to 2717.
+    2026-05-20 WIRE-2: +21 lines for _open_mcp_picker (parallels
+    _open_skill_picker at L805); ceiling bumped to 2740.
     """
 
     def test_app_py_loc_under_2500(self):
-        """app.py must be under 2717 lines (2026-05-20 WIRE-SKL ceiling)."""
+        """app.py must be under 2740 lines (2026-05-20 WIRE-2 ceiling)."""
         loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
-        assert loc <= 2717, (
-            f"ILAPP-1: app.py is {loc} LOC, exceeds 2715 ceiling. "
+        assert loc <= 2740, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2740 ceiling. "
             "Run the 5 shrink phases (Spec 04) to reduce boilerplate, or "
             "raise the cap with rationale."
         )
