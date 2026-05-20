@@ -164,8 +164,8 @@ class MCPPickerOverlay(ModalOverlayMixin, Widget):
             # If the lock itself isn't constructed (e.g. import order in tests),
             # fall back to an unsynchronised read. Logged for diagnostics.
             _log.debug("MCPPickerOverlay._refresh_rows: lock acquire failed", exc_info=True)
-            snapshot = list(getattr(_mt, "_servers", {}).items())
-            errors = dict(getattr(_mt, "_server_error_counts", {}))
+            snapshot = list(getattr(_mt, "_servers", {}).items())  # il-gal-exempt: tools.mcp_tool module attribute, owned outside hermes_cli/tui/
+            errors = dict(getattr(_mt, "_server_error_counts", {}))  # il-gal-exempt: tools.mcp_tool module attribute, owned outside hermes_cli/tui/
 
         self._snapshot = snapshot
         self._errors = errors
@@ -179,11 +179,11 @@ class MCPPickerOverlay(ModalOverlayMixin, Widget):
         """
         if self._errors.get(name, 0) > 0:
             return _GLYPH_ERROR
-        ready = getattr(server, "_ready", None)
+        ready = getattr(server, "_ready", None)  # il-gal-exempt: MCP server instance attr from tools.mcp_tool, owned outside tui
         try:
             if ready is not None and ready.is_set():
                 return _GLYPH_CONNECTED
-        except Exception:  # il-ex-1-exempt: swallow — duck-typed stub without is_set
+        except Exception:  # il-ex-1-exempt: swallow safe — stub MCP server in tests lacks is_set; glyph defaults to disconnected which is correct fallback for unknown state
             _log.debug("MCPPickerOverlay._glyph_for: ready.is_set() failed", exc_info=True)
         return _GLYPH_DISCONNECTED
 
@@ -223,7 +223,7 @@ class MCPPickerOverlay(ModalOverlayMixin, Widget):
                 return None
             opt = option_list.get_option_at_index(option_list.highlighted)
             return opt.id
-        except Exception:  # il-ex-1-exempt: swallow — empty/invalid highlight
+        except Exception:  # il-ex-1-exempt: swallow safe — empty/invalid highlight index means no selection; return None drives the detail pane to its empty-state placeholder
             return None
 
     def _render_detail(self, name: str | None) -> None:
@@ -246,12 +246,12 @@ class MCPPickerOverlay(ModalOverlayMixin, Widget):
             detail.mount(Static(f"[dim]{name} not in snapshot[/dim]", markup=True))
             return
         transport = getattr(server, "transport", None) or "unknown"
-        tool_names = getattr(server, "_registered_tool_names", []) or []
+        tool_names = getattr(server, "_registered_tool_names", []) or []  # il-gal-exempt: MCP server instance attr from tools.mcp_tool, owned outside tui
         tool_count = len(tool_names)
-        ready = getattr(server, "_ready", None)
+        ready = getattr(server, "_ready", None)  # il-gal-exempt: MCP server instance attr from tools.mcp_tool, owned outside tui
         try:
             state = "connected" if (ready is not None and ready.is_set()) else "disconnected"
-        except Exception:  # il-ex-1-exempt: swallow — stub without is_set
+        except Exception:  # il-ex-1-exempt: swallow safe — stub MCP server in tests lacks is_set; default to disconnected matches glyph_for fallback for consistency
             state = "disconnected"
         err_count = self._errors.get(name, 0)
 

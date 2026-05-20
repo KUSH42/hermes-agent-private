@@ -369,7 +369,7 @@ class CommandsService(AppService):
         """Dispatch ``cli._reload_mcp()`` on a worker thread, then flash summary."""
         app = self.app
         cli = getattr(app, "cli", None)
-        reload_fn = getattr(cli, "_reload_mcp", None) if cli is not None else None
+        reload_fn = getattr(cli, "_reload_mcp", None) if cli is not None else None  # il-gal-exempt: cli is HermesCLI from hermes_cli/cli.py, owned outside tui
         if not callable(reload_fn):
             app._flash_hint("No active CLI session", 2.0, level=_WARN)
             return
@@ -383,7 +383,7 @@ class CommandsService(AppService):
                 with _mt._lock:
                     new_count = len(_mt._servers)
                     tool_count = sum(
-                        len(getattr(s, "_registered_tool_names", []))
+                        len(getattr(s, "_registered_tool_names", []))  # il-gal-exempt: MCP server instance attr from tools.mcp_tool, owned outside tui
                         for s in _mt._servers.values()
                     )
                 msg = f"MCP reloaded: {new_count} server(s), {tool_count} tool(s)"
