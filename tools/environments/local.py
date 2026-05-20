@@ -649,6 +649,17 @@ class LocalEnvironment(BaseEnvironment):
             if is_interrupted():
                 self._kill_process(proc)
                 reader.join(timeout=2)
+                # TERM-3 Site A: stream the marker live so the TUI body
+                # explains the abort. Best-effort; the JSON-blob path
+                # still carries the same string for the LLM.
+                if on_line is not None:
+                    try:
+                        on_line("[Command interrupted]")
+                    except Exception:
+                        logger.warning(
+                            "execute_streaming interrupted marker stream raised",
+                            exc_info=True,
+                        )
                 result = {
                     "output": "".join(output_chunks) + "\n[Command interrupted]",
                     "returncode": 130,
@@ -658,6 +669,15 @@ class LocalEnvironment(BaseEnvironment):
             if time.monotonic() > deadline:
                 self._kill_process(proc)
                 reader.join(timeout=2)
+                # TERM-3 Site B: stream deadline-timeout marker live.
+                if on_line is not None:
+                    try:
+                        on_line(f"[Command timed out after {effective_timeout}s]")
+                    except Exception:
+                        logger.warning(
+                            "execute_streaming deadline-timeout marker stream raised",
+                            exc_info=True,
+                        )
                 partial = "".join(output_chunks)
                 result = {
                     "output": partial

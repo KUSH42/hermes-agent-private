@@ -2061,6 +2061,19 @@ def terminal_tool(
                 except Exception as e:
                     error_str = str(e).lower()
                     if "timeout" in error_str:
+                        # TERM-3 Site C: emit env-raised timeout marker live
+                        # so the TUI body explains the abort (env.execute_*
+                        # raised before any partial stream could fire it).
+                        if _on_line is not None:
+                            try:
+                                _on_line(
+                                    f"⏰ Command timed out after {effective_timeout} seconds"
+                                )
+                            except Exception:
+                                logger.warning(
+                                    "terminal_tool env-timeout marker stream raised",
+                                    exc_info=True,
+                                )
                         return json.dumps({
                             "output": "",
                             "exit_code": 124,
@@ -2118,6 +2131,9 @@ def terminal_tool(
             # Truncate output if too long, keeping both head and tail
             from tools.tool_output_limits import get_max_bytes
             MAX_OUTPUT_CHARS = get_max_bytes()
+            # TERM-3 Site D: hoist truncated_notice to function scope so
+            # the live-stream marker emit below can see it.
+            truncated_notice = ""
             if len(output) > MAX_OUTPUT_CHARS:
                 head_chars = int(MAX_OUTPUT_CHARS * 0.4)  # 40% head (error messages often appear early)
                 tail_chars = MAX_OUTPUT_CHARS - head_chars  # 60% tail (most recent/relevant output)
@@ -2127,6 +2143,18 @@ def terminal_tool(
                     f"out of {len(output)} total] ...\n\n"
                 )
                 output = output[:head_chars] + truncated_notice + output[-tail_chars:]
+
+            # TERM-3 Site D: stream truncation marker live (after the live
+            # stream completed but before final return; user sees the notice
+            # appended to whatever was streamed).
+            if _on_line is not None and truncated_notice:
+                try:
+                    _on_line(truncated_notice.strip())
+                except Exception:
+                    logger.warning(
+                        "terminal_tool truncation marker stream raised",
+                        exc_info=True,
+                    )
 
             # Strip ANSI escape sequences so the model never sees terminal
             # formatting — prevents it from copying escapes into file writes.
