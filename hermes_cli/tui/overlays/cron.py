@@ -369,7 +369,7 @@ class CronOverlay(ModalOverlayMixin, Widget):
                     msg = f"Unknown action: {verb}"
             except Exception as exc:
                 _log.exception("CronOverlay._do_mutation: %s failed for %r", verb, job_id)
-                _scft(self.app, self.app._flash_hint, f"Cron {verb} failed: {exc}", 3.0, _WARN)
+                _scft(self.app, self.app._flash_hint, f"Cron {verb} failed: {exc}", 3.0, level=_WARN)
                 return
             _scft(self.app, self.app._flash_hint, msg, 2.0)
             # Refresh table after mutation.
