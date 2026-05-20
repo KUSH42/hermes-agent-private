@@ -7664,7 +7664,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/tool_blocks/_shared.py": 2,
     "hermes_cli/tui/tool_blocks/_streaming.py": 6,
     "hermes_cli/tui/tool_group.py": 20,
-    "hermes_cli/tui/tool_panel/_actions.py": 23,
+    "hermes_cli/tui/tool_panel/_actions.py": 22,
     "hermes_cli/tui/tool_panel/_completion.py": 5,
     "hermes_cli/tui/tool_panel/_core.py": 5,
     "hermes_cli/tui/tool_panel/_footer.py": 1,

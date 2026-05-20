@@ -147,7 +147,7 @@ class HelpOverlay(ReferenceModal):
     """Slash command reference. Shown by /help; dismissed with Esc/q."""
 
     _modal_id = "help-overlay"
-    _modal_title = "Commands"
+    _modal_title = "Commands  ·  [Ctrl+K] Keymap"
 
     DEFAULT_CSS = """
     HelpOverlay {
@@ -177,9 +177,15 @@ class HelpOverlay(ReferenceModal):
 
     BINDINGS = [
         Binding("escape", "dismiss", priority=True),
+        Binding("f1", "dismiss", priority=True),
         # priority=False: when #help-search Input has focus, q inserts normally.
         # When the overlay itself has focus, q fires dismiss.
         Binding("q", "dismiss", priority=False),
+        # ctrl+k chosen (not "k", not "f2"/"f3"):
+        #   - "k" would be captured by #help-search Input at priority=False.
+        #   - "f2"/"f3" collide with global show_usage / show_commands.
+        # priority=True so it fires while the Input holds focus.
+        Binding("ctrl+k", "show_keymap", "Keymap", priority=True),
     ]
 
     def compose(self) -> ComposeResult:
@@ -249,6 +255,15 @@ class HelpOverlay(ReferenceModal):
     def action_dismiss(self) -> None:
         """Delegates to dismiss_overlay; inherited by mixin as action_dismiss_modal too."""
         self.dismiss_overlay()
+
+    def action_show_keymap(self) -> None:
+        """Open KeymapOverlay as a sub-view; dismiss self first."""
+        from hermes_cli.tui.widgets.overlays import KeymapOverlay
+        self.dismiss_overlay()
+        try:
+            self.app.query_one(KeymapOverlay).show_overlay()
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query
+            pass
 
 
 # ---------------------------------------------------------------------------

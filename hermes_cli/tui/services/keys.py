@@ -656,7 +656,7 @@ class KeyDispatchService(AppService):
                 inp = None
             is_valid, err_msg = _is_known_slash_command(text, inp) if inp is not None else (True, None)
             if not is_valid:
-                self.app._flash_hint(f"{err_msg}  (F1 for help)", 3.0)
+                self.app._flash_hint(f"{err_msg}  (F1 for help, ? inside tool panels)", 3.0)
                 return
 
         if isinstance(text, str) and text.startswith("$"):

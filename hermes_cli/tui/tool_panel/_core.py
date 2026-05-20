@@ -211,10 +211,10 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         Binding("K",     "scroll_body_page_up",   "↑↑",   show=False),
         Binding("<",     "scroll_body_top",        "Top",  show=False),
         Binding(">",     "scroll_body_bottom",     "End",  show=False),
-        Binding("f1",            "show_help",         "Help",    show=False),
+        Binding("question_mark", "show_help",         "Help",    show=False),
         Binding("P",     "copy_full_path",   "Copy full path",   show=False),
         Binding("x",     "dismiss_error_banner", "Dismiss",      show=False),
-        Binding("question_mark", "show_context_menu", "Menu",    show=False),
+        Binding("ctrl+space",    "show_context_menu", "Menu",    show=False),
     ]
 
     collapsed: reactive[bool] = reactive(False, layout=False)

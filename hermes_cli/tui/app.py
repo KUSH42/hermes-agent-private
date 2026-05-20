@@ -915,6 +915,7 @@ class HermesApp(App):
             yield ConfigOverlay(id="config-overlay")
             # C1: pre-mount ToolPanelHelpOverlay at screen level so layer: overlay
             # resolves against Screen (not a child ToolPanel).
+            # Triggered by `?` inside focused ToolPanel — see tool_panel/_core.py:217.
             from hermes_cli.tui.overlays import ToolPanelHelpOverlay as _TPHO
             yield _TPHO(id="tool-panel-help-overlay")
             from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar as _ILB
@@ -2214,14 +2215,18 @@ class HermesApp(App):
         self._flash_hint(message, 3.0, level=level)
 
     def action_show_help(self) -> None:
-        """Toggle the keyboard-shortcut reference overlay."""
-        # DA-E C2: route through overlay's own show/dismiss, not raw CSS class manipulation.
+        """Toggle the canonical help overlay (HelpOverlay) — WIRE-9."""
         try:
-            overlay = self.query_one(KeymapOverlay)
+            overlay = self.query_one(HelpOverlay)
             if overlay.has_class("--visible"):
                 overlay.dismiss_overlay()
             else:
-                overlay.show()
+                # No dismiss_all_info_overlays() call — the --visible guard
+                # above ensures HelpOverlay is closed at this point; HelpOverlay
+                # is in the floating-panel dismissal set (_dismiss_floating_panels),
+                # so calling dismiss_all_info_overlays() here would
+                # dismiss-then-reshow racily. (spec MED-1 pass-3.)
+                overlay.show_overlay()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
@@ -2335,6 +2340,12 @@ class HermesApp(App):
             ko = self.query_one(KeymapOverlay)
             if ko.has_class("--visible"):
                 ko.dismiss_overlay()
+        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
+            pass
+        try:
+            ho = self.query_one(HelpOverlay)
+            if ho.has_class("--visible"):
+                ho.dismiss_overlay()
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 

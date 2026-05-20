@@ -130,6 +130,13 @@ class CommandsService(AppService):
         )
 
         if stripped == "/help":
+            # WIRE-9 MED-3: no-op if already visible — preserves filter state.
+            try:
+                overlay = app.query_one(HelpOverlay)
+                if overlay.has_class("--visible"):
+                    return True
+            except NoMatches:  # il-ex-1-exempt: best-effort DOM query
+                pass
             app.ctx.dismiss_all_info_overlays()
             try:
                 app.query_one(HelpOverlay).show_overlay()

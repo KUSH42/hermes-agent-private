@@ -316,6 +316,8 @@ _KM_SECTIONS_WIDE: list = [
         ("Usage stats",                 "F2"),
         ("Commands list",               "F3"),
         ("Animation config",            "Ctrl+Shift+A"),
+        ("Help",                        "F1"),
+        ("Keymap",                      "Ctrl+K"),
     ]),
     ("Pane Layout", [
         ("Focus left / center / right", "F5", "F6", "F7"),
@@ -338,7 +340,8 @@ _KM_SECTIONS_WIDE: list = [
         ("Edit cmd / args",             "E", "a"),
         ("Tail follow",                 "f"),
         ("Dismiss error banner",        "x"),
-        ("Context menu  ·  Help",       "?", "F1"),
+        ("Panel help",                  "?"),
+        ("Context menu",                "Ctrl+Space"),
     ]),
     ("Slash Commands  (type / in composer)", [
         ("/clear",                      ),
@@ -365,12 +368,14 @@ _KM_SECTIONS_NARROW: list = [
         ("Browse mode",       "Ctrl+B"),
         ("Sessions",          "Ctrl+J"),
         ("Workspace",         "F4"),
+        ("Help",              "F1"),
+        ("Keymap",            "Ctrl+K"),
     ]),
     ("Tool Panel", [
         ("Toggle collapse",   "Enter"),
         ("Copy / Rerun",      "c", "r"),
-        ("Context menu",      "?"),
-        ("Help",              "F1"),
+        ("Panel help",        "?"),
+        ("Context menu",      "Ctrl+Space"),
     ]),
 ]
 
@@ -463,6 +468,10 @@ class KeymapOverlay(ModalOverlayMixin, Widget):
         self.add_class("--modal", "--visible")  # il-m1: owned by show (permanent widget override)
         self.focus()
         self._update_content()
+
+    def show_overlay(self) -> None:
+        """Canonical modal-stack-aware alias for show() (matches ReferenceModal contract)."""
+        self.show()
 
     def dismiss(self) -> None:
         """Public close helper for widget overlays."""

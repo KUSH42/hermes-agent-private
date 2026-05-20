@@ -643,10 +643,10 @@ class _ToolPanelActionsMixin:
         try:
             overlay = self.app.query_one(ToolPanelHelpOverlay)  # type: ignore[attr-defined]
             if overlay.has_class("--visible"):
-                overlay.remove_class("--visible")
+                overlay.dismiss_overlay()
             else:
-                overlay.add_class("--visible")
-        except (NoMatches, Exception):  # il-ex-1-exempt: overlay may not be mounted; toggle is optional; intentional_fire_and_forget
+                overlay.show_overlay()
+        except NoMatches:  # il-ex-1-exempt: overlay may not be mounted; intentional_fire_and_forget
             pass
 
     def on_focus(self) -> None:
