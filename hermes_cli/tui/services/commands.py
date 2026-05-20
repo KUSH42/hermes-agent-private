@@ -145,6 +145,13 @@ class CommandsService(AppService):
         if stripped.startswith("/gquota "):
             app._flash_hint("/gquota takes no arguments", 1.5)
             return True
+        # WIRE-6: /curator overlay + delegated mutations
+        if stripped == "/curator" or stripped.startswith("/curator "):
+            parts = stripped.split(None, 2)
+            sub = parts[1].lower() if len(parts) >= 2 else ""
+            rest = parts[2] if len(parts) >= 3 else ""
+            self._handle_curator(sub, rest)
+            return True
         if stripped == "/tools":
             self.open_tools_overlay()
             return True
@@ -543,6 +550,65 @@ class CommandsService(AppService):
         except Exception:
             _log.warning("handle_reload_mcp: run_worker failed", exc_info=True)
             app._flash_hint("MCP reload could not start", 2.0, level=_WARN)
+
+    # WIRE-6: /curator slash entries
+    _CURATOR_SUBS = (
+        "status", "run", "pause", "resume",
+        "pin", "unpin", "restore",
+        "archive", "prune", "backup", "rollback", "list-archived",
+    )  # 12 — verified hermes_cli/curator.py:489-565
+    _CURATOR_OPEN_OVERLAY_SUBS = ("", "status")
+    _CURATOR_DELEGATE_NAMED = ("pin", "unpin", "restore")
+    _CURATOR_DELEGATE_BARE = ("run", "pause", "resume")
+    _CURATOR_CLI_ONLY = ("archive", "prune", "backup", "rollback", "list-archived")
+
+    def _handle_curator(self, sub: str, rest: str) -> None:
+        """Dispatch ``/curator [sub] [args]`` per WIRE-C-SLASH."""
+        app = self.app
+        from hermes_cli.tui.overlays import CuratorOverlay as _CO
+        from hermes_cli.tui.overlays.curator import delegate_curator_async
+
+        if sub in self._CURATOR_OPEN_OVERLAY_SUBS:
+            try:
+                app.query_one(_CO).open_overlay()
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                _log.debug("/curator: CuratorOverlay not mounted")
+            return
+
+        if sub in self._CURATOR_DELEGATE_NAMED:
+            name = rest.strip()
+            if not name:
+                app._flash_hint(f"Usage: /curator {sub} <name>", 2.0, level=_WARN)
+                return
+            # LOW-1: validate against cached snapshot before subprocess.
+            try:
+                overlay = app.query_one(_CO)
+                snapshot = list(getattr(overlay, "_last_snapshot", []) or [])
+            except NoMatches:  # il-ex-1-exempt: no overlay mounted yet — skip name-validation, delegate proceeds (CLI will reject unknown names)
+                overlay = None
+                snapshot = []
+            if snapshot:
+                known = {r.get("name") for r in snapshot}
+                if name not in known:
+                    app._flash_hint(f"curator {sub}: skill {name} not found", 2.5, level=_WARN)
+                    return
+            delegate_curator_async(app, [sub, name], overlay=overlay)
+            return
+
+        if sub in self._CURATOR_DELEGATE_BARE:
+            extra = rest.split() if rest else []
+            try:
+                overlay = app.query_one(_CO)
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted; delegate still runs without refresh hook
+                overlay = None
+            delegate_curator_async(app, [sub, *extra], overlay=overlay)
+            return
+
+        if sub in self._CURATOR_CLI_ONLY:
+            app._flash_hint(f"/curator {sub}: use CLI (hermes curator {sub})", 3.0, level=_WARN)
+            return
+
+        app._flash_hint(f"Unknown /curator subcommand: {sub}", 2.0, level=_WARN)
 
     def handle_layout_command(self, args: str) -> None:
         """Handle /layout subcommands."""
