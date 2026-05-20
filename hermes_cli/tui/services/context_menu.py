@@ -209,6 +209,14 @@ class ContextMenuService(AppService):
             except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading HermesInput during context walk; module absent in test harness, walker continues to input-row id fallback
                 pass
 
+            try:
+                # il-arc-3-exempt: context-menu walker must isinstance-check the plan_panel widget; module is the canonical owner — no public alias exists and routing through an indirection layer would add a fragile second source of truth (matches the pre-existing _TB/_TH/_SCB/_UMP/_MP/_HI walk pattern above)
+                from hermes_cli.tui.widgets.plan_panel import _PlanEntry as _PE
+                if isinstance(node, _PE):
+                    return self._build_plan_entry_menu(node)
+            except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading _PlanEntry during context walk; module absent in test harness, walker continues to input-row id fallback
+                pass
+
             if getattr(node, "id", None) == "input-row":
                 return [
                     MenuItem(f"{ICON_COPY}  Paste", "ctrl+v", lambda: self.paste_into_input()),
@@ -349,6 +357,74 @@ class ContextMenuService(AppService):
     def copy_text(self, text: str) -> None:
         """Copy arbitrary text to clipboard and flash hint."""
         self.app._svc_theme.copy_text_with_hint(text)
+
+    # ------------------------------------------------------------------
+    # WIRE-8-CTXMENU: plan-entry context menu
+    # ------------------------------------------------------------------
+
+    def _build_plan_entry_menu(self, entry: Any) -> list:
+        """Build the context menu for a _PlanEntry widget.
+
+        Returns an empty list when the entry has no tool_call_id (LOW-2:
+        nothing actionable). When the live view is gone, falls back to the
+        two history-safe items (detail + copy tool name).
+        """
+        from hermes_cli.tui.context_menu import MenuItem
+        from hermes_cli.tui.constants import ICON_COPY
+
+        tid = entry._tool_call_id
+        if not tid:
+            return []
+
+        live = None
+        try:
+            live = self.app._svc_tools.live_by_id(tid)
+        except Exception:  # il-ex-1-exempt: service may be detached in test harness; treat as no-live-view fallback below
+            _log.debug("_build_plan_entry_menu: live_by_id failed", exc_info=True)
+            live = None
+
+        copy_item = MenuItem(
+            f"{ICON_COPY}  Copy tool name",
+            "",
+            lambda e=entry: self._copy_plan_tool_name(e),
+        )
+        detail_item = MenuItem(
+            "ℹ  View detail", "d", lambda e=entry: e.action_detail(),  # il-glyph-exempt: pre-DSR literal
+        )
+
+        if live is None:
+            # Live view archived — only history-safe actions remain.
+            return [detail_item, copy_item]
+
+        return [
+            MenuItem("→  Jump to tool", "enter", lambda e=entry: e._jump()),  # il-glyph-exempt: pre-DSR literal
+            MenuItem("✕  Cancel", "c", lambda e=entry: e.action_cancel()),  # il-glyph-exempt: pre-DSR literal
+            copy_item,
+            detail_item,
+        ]
+
+    def _copy_plan_tool_name(self, entry: Any) -> None:
+        """Copy the tool name for a plan entry; falls back to a flash on miss."""
+        broker = None
+        try:
+            broker = self.app._svc_tools._plan_broker
+        except Exception:  # il-ex-1-exempt: service chain may be detached; broker None falls through to flash branch below
+            _log.debug("_copy_plan_tool_name: broker lookup failed", exc_info=True)
+            broker = None
+
+        name = ""
+        if broker is not None:
+            try:
+                call = broker.lookup_planned_call(entry._tool_call_id)
+                name = getattr(call, "tool_name", "") if call else ""
+            except Exception:  # il-ex-1-exempt: lookup_planned_call should never raise but defensive path keeps menu click safe
+                _log.debug("_copy_plan_tool_name: lookup_planned_call failed", exc_info=True)
+                name = ""
+
+        if name:
+            self.app._svc_theme.copy_text_with_hint(name)
+        else:
+            entry._flash("no tool name", tone="warn", duration=0.8)
 
     def paste_into_input(self) -> None:
         """Paste into input: app clipboard first, then OS clipboard fallback."""
