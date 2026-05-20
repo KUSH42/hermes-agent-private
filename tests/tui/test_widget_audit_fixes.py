@@ -160,28 +160,29 @@ class TestW4_OutputPanelTrio(unittest.TestCase):
             "ThinkingWidget must appear in output_panel.py",
         )
 
-        # Check that on_mount mounts badge before=anchor (ensuring trio ordering at runtime)
+        # OUT-1 (commit 73594d5c3) moved badge from on_mount imperative mount into compose().
+        # Contract is now: compose() yields the trailing trio in order
+        # [OutputPanelScrollBadge, LiveLineWidget, ThinkingWidget] so mount order is stable by construction.
         import ast
         tree = ast.parse(src)
-        badge_mounted_before_anchor = False
+        compose_yield_names: list[str] = []
         for cls in ast.walk(tree):
             if not isinstance(cls, ast.ClassDef) or cls.name != "OutputPanel":
                 continue
             for fn in cls.body:
-                if not isinstance(fn, ast.FunctionDef) or fn.name != "on_mount":
+                if not isinstance(fn, ast.FunctionDef) or fn.name != "compose":
                     continue
-                # Look for self.mount(badge, before=anchor) or self.mount(badge, before=...)
                 for node in ast.walk(fn):
-                    if isinstance(node, ast.Call):
-                        func = node.func
-                        if isinstance(func, ast.Attribute) and func.attr == "mount":
-                            kwargs = {kw.arg: kw.value for kw in node.keywords}
-                            if "before" in kwargs:
-                                badge_mounted_before_anchor = True
+                    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Yield):
+                        val = node.value.value
+                        if isinstance(val, ast.Call) and isinstance(val.func, ast.Name):
+                            compose_yield_names.append(val.func.id)
 
-        self.assertTrue(
-            badge_mounted_before_anchor,
-            "OutputPanel.on_mount() must call self.mount(badge, before=anchor) for scroll badge",
+        # Trailing trio must be badge → LiveLineWidget → ThinkingWidget, in that order, as last three yields.
+        self.assertEqual(
+            compose_yield_names[-3:],
+            ["OutputPanelScrollBadge", "LiveLineWidget", "ThinkingWidget"],
+            f"OutputPanel.compose() trailing trio order wrong; got {compose_yield_names!r}",
         )
 
 

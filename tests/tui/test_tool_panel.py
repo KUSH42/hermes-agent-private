@@ -1668,17 +1668,25 @@ async def test_hint_max_4_wide_min_2_narrow():
         assert len(bold_narrow) <= 2, f"Narrow should show ≤2 primary hints, got {len(bold_narrow)}"
 
 
-def test_b2_f1_bound_to_show_help():
-    """B2: F1 must be bound to show_help (not show_context_menu)."""
+def test_b2_question_mark_bound_to_show_help():
+    """B2 (post-WIRE-9, commit 57a245003): ? is the ToolPanel help binding.
+
+    F1 was relinquished to the app-level help binding to fix the collision wired by
+    WIRE-9; ToolPanel now uses ? for help and ctrl+space for the context menu.
+    """
     bindings = {b.key: b.action for b in ToolPanel.BINDINGS}
-    assert bindings.get("f1") == "show_help", f"F1 should be show_help, got {bindings.get('f1')}"
+    assert bindings.get("question_mark") == "show_help", (
+        f"? should be show_help, got {bindings.get('question_mark')}"
+    )
+    # F1 must NOT be bound on ToolPanel after WIRE-9 (avoids app-level F1 shadowing).
+    assert bindings.get("f1") is None, f"F1 must be unbound on ToolPanel, got {bindings.get('f1')}"
 
 
-def test_b2_question_mark_bound_to_context_menu():
-    """B2: ? must be bound to show_context_menu (not show_help)."""
+def test_b2_ctrl_space_bound_to_context_menu():
+    """B2 (post-WIRE-9, commit 57a245003): ctrl+space invokes the ToolPanel context menu."""
     bindings = {b.key: b.action for b in ToolPanel.BINDINGS}
-    assert bindings.get("question_mark") == "show_context_menu", (
-        f"? should be show_context_menu, got {bindings.get('question_mark')}"
+    assert bindings.get("ctrl+space") == "show_context_menu", (
+        f"ctrl+space should be show_context_menu, got {bindings.get('ctrl+space')}"
     )
 
 

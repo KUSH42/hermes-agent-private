@@ -202,12 +202,24 @@ class TestPhaseA:
         result = _resolve_color("auto", app)
         assert result == "#ff5500"
 
-    def test_color_auto_fallback_on_error(self):
-        """A2: When get_css_variables raises, fallback to #00d7ff."""
+    def test_color_auto_fallback_on_expected_error(self):
+        """A2: Expected env errors (AttributeError/KeyError) → fallback to #00d7ff.
+
+        Unexpected exceptions propagate per fail-loud policy (AUD4-SK / Spec G);
+        narrow except was introduced in commit f216a64a3.
+        """
+        for exc in (AttributeError("no method"), KeyError("missing")):
+            app = MagicMock()
+            app.get_css_variables.side_effect = exc
+            result = _resolve_color("auto", app)
+            assert result == "#00d7ff", f"expected fallback for {type(exc).__name__}"
+
+    def test_color_auto_propagates_unexpected_error(self):
+        """A2: Unexpected exceptions (RuntimeError, etc.) propagate — no silent swallow."""
         app = MagicMock()
         app.get_css_variables.side_effect = RuntimeError("no vars")
-        result = _resolve_color("auto", app)
-        assert result == "#00d7ff"
+        with pytest.raises(RuntimeError):
+            _resolve_color("auto", app)
 
     def test_fade_out_hides_after_frames(self):
         """A3: hide() with fade_out_frames=3 → display=False after 3 _tick() calls."""

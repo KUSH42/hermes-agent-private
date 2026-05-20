@@ -85,10 +85,13 @@ def test_thumbnail_render_line_returns_strip() -> None:
     assert result is fake_strip
 
 
-def test_thumbnail_strips_populated_after_apply() -> None:
+def test_thumbnail_strips_populated_after_apply(monkeypatch) -> None:
     thumb = InlineThumbnail(path="x.png", index=1)
     strips = [Strip([Segment("a")]), Strip([Segment("b")])]
     thumb._strips = []
+    # _apply_strips guards on is_mounted (added 2026-05-13, commit 8042866cd) to prevent
+    # post-unmount work; bypass that guard for this isolated-widget test.
+    monkeypatch.setattr(type(thumb), "is_mounted", property(lambda self: True))
     thumb._apply_strips(strips)
     assert thumb._strips == strips
 

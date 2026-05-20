@@ -4616,13 +4616,19 @@ class TestILAPP1:
     2026-05-20 base-sync (inline-media + banner + thinking fixes from
     feat/textual-migration); +10 lines absorbed during merge; ceiling
     bumped to 2765.
+    2026-05-20 KB-LP-H1/L1 restore: +5 lines re-adding alt+comma /
+    alt+full_stop / alt+m primaries, alt+1/2/3 focus aliases, and the
+    five named-key compat aliases (ctrl/alt + left/right_square_bracket,
+    ctrl+backslash) that silently regressed during a prior merge. Per
+    spec 09b795b02 (KB-LP-H1) the bindings are required to satisfy the
+    IL-KB-1 layout-parity gate. Ceiling bumped to 2770.
     """
 
     def test_app_py_loc_under_2500(self):
-        """app.py must be under 2765 lines (2026-05-20 base-sync ceiling)."""
+        """app.py must be under 2770 lines (2026-05-20 KB-LP restore ceiling)."""
         loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
-        assert loc <= 2765, (
-            f"ILAPP-1: app.py is {loc} LOC, exceeds 2765 ceiling. "
+        assert loc <= 2770, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2770 ceiling. "
             "Run the 5 shrink phases (Spec 04) to reduce boilerplate, or "
             "raise the cap with rationale."
         )

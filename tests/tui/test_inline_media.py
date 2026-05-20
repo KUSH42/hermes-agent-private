@@ -282,6 +282,7 @@ class TestInlineMediaWidget(unittest.TestCase):
         widget._ctrl = None
         widget._poller = None
         widget._show_timeline = show_timeline
+        widget._playback_active = False  # W-2 guard set by InlineMediaWidget.__init__; mirror for stub
         # Minimal reactive support
         widget.__dict__["state"] = "idle"
         widget.__dict__["title"] = ""
