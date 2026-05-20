@@ -4610,13 +4610,16 @@ class TestILAPP1:
     2026-05-20 WIRE-12: +9 lines for F10 binding, _flash_history deque,
     action_show_errors entrypoint, traceback kwarg on _flash_hint; bulk
     of helper logic lives in _wire12_helpers.py; ceiling bumped to 2752.
+    2026-05-20 WIRE-4+WIRE-5: +1 line net (CronOverlay+KanbanOverlay
+    compose-yield mounts; KanbanOverlay uses lazy local import to keep
+    LOC delta minimal); ceiling bumped to 2755.
     """
 
     def test_app_py_loc_under_2500(self):
-        """app.py must be under 2752 lines (2026-05-20 WIRE-12 ceiling)."""
+        """app.py must be under 2755 lines (2026-05-20 WIRE-4+WIRE-5 ceiling)."""
         loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
-        assert loc <= 2752, (
-            f"ILAPP-1: app.py is {loc} LOC, exceeds 2752 ceiling. "
+        assert loc <= 2755, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2755 ceiling. "
             "Run the 5 shrink phases (Spec 04) to reduce boilerplate, or "
             "raise the cap with rationale."
         )
