@@ -2046,6 +2046,10 @@ def terminal_tool(
                 and env_type == "local"
                 and hasattr(env, "execute_streaming")
             )
+            # TERM-4: gate live callback on retries — the first attempt
+            # already streamed partial output; retrying with the same
+            # callback would duplicate lines in the TUI body.
+            _streamed_once = False
 
             while retry_count <= max_retries:
                 try:
@@ -2053,8 +2057,29 @@ def terminal_tool(
                     if workdir:
                         execute_kwargs["cwd"] = workdir
                     if _use_streaming:
+                        # Pass on_line only on the first attempt.
+                        cb = _on_line if not _streamed_once else None
+                        if _on_line is not None and _streamed_once:
+                            # Surface that retry output is suppressed from TUI.
+                            try:
+                                _on_line(
+                                    f"[retry {retry_count}: streaming suppressed; "
+                                    f"LLM-bound output below]"
+                                )
+                            except Exception:
+                                # Broad catch: _on_line is a user-installed
+                                # callback that may raise anything; a faulty
+                                # notice must not crash the retry path.
+                                logger.debug(
+                                    "terminal_tool retry-suppress notice raised",
+                                    exc_info=True,
+                                )
+                        # Set flag BEFORE the call so a raising attempt still
+                        # counts as "streamed once" — otherwise the next retry
+                        # would re-pass _on_line and the user sees duplicates.
+                        _streamed_once = True
                         result = env.execute_streaming(
-                            command, **execute_kwargs, on_line=_on_line
+                            command, **execute_kwargs, on_line=cb
                         )
                     else:
                         result = env.execute(command, **execute_kwargs)
@@ -2126,7 +2151,13 @@ def terminal_tool(
                         output = hook_result
                         break
             except Exception:
-                pass
+                # TERM-5: transform_terminal_output is a fail-open seam
+                # (a broken plugin must not crash terminal_tool), but a
+                # silent swallow hides plugin bugs from the operator.
+                logger.warning(
+                    "transform_terminal_output hook raised; using untransformed output",
+                    exc_info=True,
+                )
             
             # Truncate output if too long, keeping both head and tail
             from tools.tool_output_limits import get_max_bytes
