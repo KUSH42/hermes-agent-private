@@ -354,12 +354,91 @@ class CommandsService(AppService):
             app._flash_hint("✨  New session started", 2.0)
             return False
 
+        # WIRE-1A-TITLE: /title persists to SessionDB + updates statusbar
         if cmd_parts and cmd_parts[0] == "/title":
-            if len(cmd_parts) > 1:
-                app._flash_hint(f"✓  Title: {' '.join(cmd_parts[1:])}", 2.5)  # il-glyph-exempt: pre-DSR literal
-            else:
+            if len(cmd_parts) <= 1:
                 app._flash_hint("Usage: /title <name>", 2.0, level=_WARN)
-            return False
+                return True
+            new_title = " ".join(cmd_parts[1:]).strip()
+            if not new_title:
+                app._flash_hint("Usage: /title <name>", 2.0, level=_WARN)
+                return True
+            svc_sessions = getattr(app, "_svc_sessions", None)
+            session_id = svc_sessions.get_active_session_id() if svc_sessions is not None else None
+            if not session_id:
+                app._flash_hint("No active session to title", 2.0, level=_WARN)
+                return True
+            self._dispatch_title_worker(session_id, new_title)
+            return True
+
+        # WIRE-1A-WHOAMI: /whoami and /profile flash active profile summary
+        if stripped in ("/whoami", "/profile"):
+            self._handle_whoami()
+            return True
+
+        # WIRE-1A-AGENTS: /agents (alias /tasks) flash bash count + placeholder
+        if stripped in ("/agents", "/tasks"):
+            svc_bash = getattr(app, "_svc_bash", None)
+            bash_running = 1 if bool(getattr(svc_bash, "is_running", False)) else 0
+            app._flash_hint(
+                f"Bash: {bash_running} active  •  Sub-agents / queue: not tracked "
+                f"in TUI yet (see logs for agent activity).",
+                4.0,
+            )
+            return True
+
+        # WIRE-1A-INSIGHTS: /insights [days] — worker thread DB read, flash summary
+        if stripped == "/insights" or stripped.startswith("/insights "):
+            parts = stripped.split()
+            try:
+                days = int(parts[1]) if len(parts) > 1 else 7
+            except ValueError:  # il-ex-1-exempt: swallow ValueError from non-integer days arg; usage hint flashed, command returns early without scheduling worker
+                app._flash_hint("Usage: /insights [days]", 2.0, level=_WARN)
+                return True
+            self._dispatch_insights_worker(days)
+            return True
+
+        # WIRE-1A-HISTORY: /history opens HistorySearchOverlay (toggle)
+        if stripped == "/history":
+            app.action_open_history_search()
+            return True
+
+        # WIRE-1A-SAVE: /save flashes pointer to /rollback + /snapshot (no in-TUI save backend)
+        if stripped == "/save":
+            app._flash_hint(
+                "Sessions auto-save every turn. Use /rollback for filesystem checkpoints "
+                "or /snapshot to snapshot config/state.",
+                4.0,
+            )
+            return True
+
+        # WIRE-1A-HANDOFF: /handoff warns gateway-only
+        if stripped == "/handoff" or stripped.startswith("/handoff "):
+            app._flash_hint(
+                "Handoff is CLI-only — exit TUI and run `hermes /handoff <platform>`.",
+                4.0,
+                level=_WARN,
+            )
+            return True
+
+        # WIRE-1A-BRANCH: /branch (alias /fork) opens new-session overlay
+        if stripped in ("/branch", "/fork") or stripped.startswith(("/branch ", "/fork ")):
+            parts = stripped.split(maxsplit=1)
+            arg = parts[1].strip() if len(parts) > 1 else ""
+            svc_sessions = getattr(app, "_svc_sessions", None)
+            if svc_sessions is not None:
+                svc_sessions.open_new_session_overlay()
+            if arg:
+                # MED-4: surface that the arg was dropped; overlay does not accept prefill in WIRE-1A scope
+                app._flash_hint(
+                    f"Branch name '{arg}' ignored — type it in the overlay",
+                    3.0, level=_WARN,
+                )
+            else:
+                app._flash_hint(
+                    "Opening new-session overlay — pick branch + base", 2.0,
+                )
+            return True
 
         if cmd_parts and cmd_parts[0] == "/stop":
             app._flash_hint("⏹  Stopping processes…", 1.5)
@@ -478,6 +557,142 @@ class CommandsService(AppService):
             detail = "unknown error"
         safe_call_from_thread(
             app, app._flash_hint, f"Install failed: {detail}", 3.0, level=_WARN,
+        )
+
+    # --- WIRE-1A: status/info slash helpers ---
+
+    def _handle_whoami(self) -> None:
+        """WIRE-1A-WHOAMI: flash active profile + home + model summary.
+
+        Guards `get_active_profile_name()` because it reads
+        ``active_profile`` pointer file and may raise OSError, ValueError,
+        or a profiles-module ConfigError. Logs with full traceback and
+        surfaces a WARN flash — slash command is non-critical UX.
+        """
+        app = self.app
+        try:
+            from hermes_cli.profiles import get_active_profile_name
+            profile = get_active_profile_name() or "default"
+        except Exception as exc:  # il-ex-1-exempt: get_active_profile_name reads the active_profile pointer file and can raise OSError/ValueError/ConfigError; we log with traceback and flash WARN because slash command is non-critical UX
+            _log.warning(
+                "/whoami: get_active_profile_name failed: %s", exc, exc_info=True
+            )
+            app._flash_hint(
+                "Profile info unavailable — see log", 3.0, level=_WARN,
+            )
+            return
+        try:
+            from hermes_constants import display_hermes_home
+            home = display_hermes_home()
+        except Exception:  # il-ex-1-exempt: display_hermes_home reads HERMES_HOME env + tilde-expansion path resolution and may raise OSError; we log and fall back to placeholder home string because slash command is non-critical UX
+            _log.warning("/whoami: display_hermes_home failed", exc_info=True)
+            home = "?"
+        model = str(
+            getattr(app, "active_model", None)
+            or getattr(app, "status_model", "")
+            or "—"
+        )
+        app._flash_hint(
+            f"Profile: {profile}  •  Home: {home}  •  Model: {model}",
+            4.0,
+        )
+
+    def _dispatch_insights_worker(self, days: int) -> None:
+        """WIRE-1A-INSIGHTS: schedule InsightsEngine.generate on a worker thread."""
+        app = self.app
+
+        def _worker() -> None:
+            try:
+                # MED-3: reuse app.cli._session_db when available so /insights
+                # and /title share one connection; only construct fresh when None.
+                owns_db = False
+                db = getattr(getattr(app, "cli", None), "_session_db", None)
+                if db is None:
+                    from hermes_state import SessionDB
+                    db = SessionDB()
+                    owns_db = True
+                from agent.insights import InsightsEngine
+                try:
+                    report = InsightsEngine(db).generate(days=days)
+                finally:
+                    if owns_db:
+                        db.close()
+            except Exception:  # il-ex-1-exempt: InsightsEngine.generate may raise OperationalError from sqlite, KeyError from malformed schema rows, or RuntimeError from corrupt manifest; logged with traceback and flashed WARN because slash command is non-critical UX
+                _log.warning("/insights: generate failed", exc_info=True)
+                safe_call_from_thread(
+                    app, app._flash_hint,
+                    "Insights unavailable — see log", 3.0, level=_WARN,
+                )
+                return
+            # InsightsEngine.generate() puts headline counts under report["overview"]
+            overview = report.get("overview") or {}
+            sessions = int(overview.get("total_sessions") or 0)
+            messages = int(overview.get("total_messages") or 0)
+            tokens = int(overview.get("total_tokens") or 0)
+            tool_calls = int(overview.get("total_tool_calls") or 0)
+            empty = bool(report.get("empty"))
+            if empty or sessions == 0:
+                text = f"Last {days}d: no sessions recorded"
+            else:
+                text = (
+                    f"Last {days}d: {sessions} sessions • {messages} messages "
+                    f"• {tool_calls} tool calls • {tokens:,} tokens"
+                )
+            safe_call_from_thread(app, app._flash_hint, text, 5.0)
+
+        app.run_worker(
+            _worker,  # il-w1: worker wraps top-level logic in try/except that logs with exc_info=True and marshals errors via safe_call_from_thread
+            thread=True,
+            group="insights",
+        )
+
+    def _dispatch_title_worker(self, session_id: str, new_title: str) -> None:
+        """WIRE-1A-TITLE: schedule SessionDB.set_session_title on a worker thread."""
+        app = self.app
+
+        def _apply_title_to_statusbar(t: str) -> None:
+            # reactive write → triggers statusbar refresh via existing watcher
+            app.session_label = t
+
+        def _worker() -> None:
+            try:
+                db = getattr(getattr(app, "cli", None), "_session_db", None)
+                if db is None:
+                    # LOW-1: _session_db may not be present during very early startup;
+                    # flash a recoverable hint instead of raising (raised exceptions in
+                    # @work(thread=True) bodies are silently swallowed by the event loop).
+                    safe_call_from_thread(
+                        app, app._flash_hint,
+                        "Session DB not ready — try again in a moment",
+                        2.5, level=_WARN, key="title",
+                    )
+                    return
+                try:
+                    ok = bool(db.set_session_title(session_id, new_title))
+                except Exception:  # il-ex-1-exempt: set_session_title may raise sqlite OperationalError (DB locked) or IntegrityError (constraint violation); logged with traceback, flashed WARN because slash command is non-critical UX
+                    _log.warning("/title: set_session_title failed", exc_info=True)
+                    safe_call_from_thread(
+                        app, app._flash_hint,
+                        "Title save failed — see log", 3.0, level=_WARN, key="title",
+                    )
+                    return
+                if ok:
+                    safe_call_from_thread(app, _apply_title_to_statusbar, new_title)
+                    safe_call_from_thread(
+                        app, app._flash_hint, f"Title: {new_title}", 2.0, key="title",
+                    )
+                else:
+                    safe_call_from_thread(
+                        app, app._flash_hint,
+                        "Title save failed — db rejected", 3.0, level=_WARN, key="title",
+                    )
+            except Exception:  # il-ex-1-exempt: defensive outer guard — worker top-level body must not let exceptions escape into the event loop where they are silently swallowed
+                _log.warning("/title: worker crashed unexpectedly", exc_info=True)
+
+        app.run_worker(
+            _worker,  # il-w1: worker wraps top-level logic in try/except that logs with exc_info=True and marshals errors via safe_call_from_thread
+            thread=True,
+            group="title",
         )
 
     def has_rollback_checkpoint(self) -> bool:
