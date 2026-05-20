@@ -4613,13 +4613,16 @@ class TestILAPP1:
     2026-05-20 WIRE-4+WIRE-5: +1 line net (CronOverlay+KanbanOverlay
     compose-yield mounts; KanbanOverlay uses lazy local import to keep
     LOC delta minimal); ceiling bumped to 2755.
+    2026-05-20 base-sync (inline-media + banner + thinking fixes from
+    feat/textual-migration); +10 lines absorbed during merge; ceiling
+    bumped to 2765.
     """
 
     def test_app_py_loc_under_2500(self):
-        """app.py must be under 2755 lines (2026-05-20 WIRE-4+WIRE-5 ceiling)."""
+        """app.py must be under 2765 lines (2026-05-20 base-sync ceiling)."""
         loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
-        assert loc <= 2755, (
-            f"ILAPP-1: app.py is {loc} LOC, exceeds 2755 ceiling. "
+        assert loc <= 2765, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2765 ceiling. "
             "Run the 5 shrink phases (Spec 04) to reduce boilerplate, or "
             "raise the cap with rationale."
         )
