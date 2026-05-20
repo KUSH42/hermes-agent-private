@@ -264,11 +264,13 @@ class SessionsService(AppService):
                         _dt_ms,
                     )
         except (RuntimeError, AttributeError, OSError) as exc:
+            import traceback as _tb_mod
             _log.error("switch_to_session: failed to update active_session_id", exc_info=True)
             self.app._flash_hint(
                 "Session switch failed — index write error. See log.",
                 3.0,
                 level=_FLASH_ERROR,
+                traceback=_tb_mod.format_exc(),  # WIRE-12: surface traceback in ErrorDetailModal
             )
             return  # do NOT proceed to exit() or on_session_switch
         if self.app._notify_listener:

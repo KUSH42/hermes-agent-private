@@ -388,6 +388,25 @@ class HintBar(Widget):
     def on_unmount(self) -> None:
         self._shimmer_stop()
 
+    def on_mouse_down(self, event: "Any") -> None:
+        """WIRE-12-RIGHTCLICK: right-click on a red HintBar opens ErrorDetailModal.
+
+        Gated on the most-recent _flash_history entry being at ERROR level
+        (matches the F10 binding policy in HermesApp.action_show_errors).
+        """
+        if getattr(event, "button", None) != 3:
+            return
+        history = getattr(self.app, "_flash_history", None)
+        if not history:
+            return
+        last = history[-1]
+        if getattr(last, "level", 0) != 30:
+            return
+        action = getattr(self.app, "action_show_errors", None)
+        if action is None:
+            return
+        action()
+
     def _should_shimmer(self) -> bool:
         """Return True if shimmer should be active (running + animations enabled)."""
         running = (

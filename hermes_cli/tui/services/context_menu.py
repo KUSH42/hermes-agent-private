@@ -18,6 +18,12 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
+# WIRE-11-PASTE-GATE: clipboard payloads longer than this are routed through
+# the PastePreviewModal so the user can confirm before commit. 8000 chars
+# (~100 lines of 80-col code) is the empirical inflection where a preview
+# starts adding value; flagged for tuning post-merge.
+_PASTE_PREVIEW_THRESHOLD: int = 8000
+
 
 class ContextMenuService(AppService):
     """
@@ -369,8 +375,16 @@ class ContextMenuService(AppService):
         self.app._track_timer(0.05, _show_checking, name="context_menu.checking_hint")
         self.app._svc_clipboard.read_text(self._paste_text_into_input)
 
-    def _paste_text_into_input(self, text: str) -> None:
-        """Insert text at cursor and flash hint; focus input even on empty."""
+    def _paste_text_into_input(self, text: str, *, force_preview: bool = False) -> None:
+        """Insert text at cursor and flash hint; focus input even on empty.
+
+        WIRE-11-PASTE-GATE: when ``force_preview`` is True (slash entry) or
+        ``len(text) > _PASTE_PREVIEW_THRESHOLD``, the text is routed through
+        ``PastePreviewModal`` instead of being committed directly. The
+        ``force_preview`` kwarg is keyword-only and defaults False so existing
+        callbacks that pass the bound method positionally remain source-
+        compatible.
+        """
         self._paste_done = True
         if not text:
             try:
@@ -379,6 +393,17 @@ class ContextMenuService(AppService):
                 pass
             self.app._flash_hint("clipboard empty", 1.5)
             return
+        if force_preview or len(text) > _PASTE_PREVIEW_THRESHOLD:
+            from hermes_cli.tui.overlays.paste_preview import PastePreviewModal
+            self.app.push_screen(
+                PastePreviewModal(text=text),
+                self._on_paste_preview_result,
+            )
+            return
+        self._insert_text_into_input(text)
+
+    def _insert_text_into_input(self, text: str) -> None:
+        """Direct commit path — insert text into the input widget and flash."""
         try:
             inp = self.app.query_one("#input-area")
         except NoMatches:  # il-ex-1-exempt: swallow
@@ -389,6 +414,13 @@ class ContextMenuService(AppService):
             inp.value = f"{getattr(inp, 'value', '')}{text}"
         inp.focus()
         self.app._flash_hint(f"⎘  {len(text)} chars pasted", 1.2)
+
+    def _on_paste_preview_result(self, result: "str | None") -> None:
+        """WIRE-11-PASTE-GATE: dispatch the modal's dismiss result."""
+        if result is None:
+            self.app._flash_hint("paste cancelled", 1.5)
+            return
+        self._insert_text_into_input(result)
 
     def clear_input(self) -> None:
         """Clear the input content."""

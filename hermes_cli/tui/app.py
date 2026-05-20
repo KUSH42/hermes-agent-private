@@ -306,6 +306,7 @@ class HermesApp(App):
         Binding("f3", "show_commands", "Commands", show=False),
         Binding("f4", "toggle_workspace", "Workspace", show=False),
         Binding("f8", "toggle_fps_hud", "FPS HUD", show=False),
+        Binding("f10", "show_errors", "Errors", show=False),  # WIRE-12-F-KEY-BINDING
         Binding("f12", "debug_hooks_snapshot", "Hooks debug", show=False),
         Binding("alt+up",   "jump_turn_prev", "Previous turn", show=False),
         Binding("alt+down", "jump_turn_next", "Next turn",     show=False),
@@ -528,6 +529,8 @@ class HermesApp(App):
         # DA-I M5: memoised result of get_css_variables(); invalidated on skin change.
         self._css_variables_cache: dict | None = None  # il-growth-exempt: bounded singleton reset on every skin change
 
+        from collections import deque as _deque
+        self._flash_history = _deque(maxlen=20)  # WIRE-12 il-growth-exempt: bounded maxlen=20
         # Active StreamingToolBlocks keyed by tool_call_id
         self._active_streaming_blocks: dict[str, Any] = {}
         # TH-2: turn-scoped hallucination warning banner state
@@ -2232,6 +2235,11 @@ class HermesApp(App):
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
+    def action_show_errors(self) -> None:
+        """WIRE-12: open ErrorDetailModal when last flash is ERROR."""
+        from hermes_cli.tui._wire12_helpers import open_error_detail_if_error as _f
+        _f(self)
+
     def action_show_toast(self, message: str, severity: str = "warning") -> None:
         """Surface a user-visible toast via the hint bar. Called via call_from_thread."""
         level = _FLASH_ERROR if severity == "error" else _FLASH_WARN
@@ -2609,11 +2617,14 @@ class HermesApp(App):
         level: int = 0,
         key: "str | None" = None,
         priority: int = 0,
+        traceback: "str | None" = None,
     ) -> None:
         # VOC-1: level parameter maps to glyph prefix; INFO=0 (no prefix), WARN=20, ERROR=30
         _PREFIXES: dict[int, str] = {0: "", 20: "⚠ ", 30: "✗ "}  # il-glyph-exempt: VOC-1 toast level prefixes; intentional literals
         prefix = _PREFIXES.get(level, "")
         full_text = f"{prefix}{text}"
+        from hermes_cli.tui._wire12_helpers import record_flash as _rf  # WIRE-12
+        _rf(self._flash_history, text, level, traceback)
         kwargs: dict = {"duration": duration}
         if key is not None:
             kwargs["key"] = key

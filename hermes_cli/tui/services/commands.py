@@ -149,6 +149,26 @@ class CommandsService(AppService):
             self.open_tools_overlay()
             return True
 
+        # WIRE-11-SLASH-ENTRY: /paste opens PastePreviewModal unconditionally.
+        if stripped == "/paste":
+            def _on_clipboard_text(text: str) -> None:
+                if not text:
+                    app._flash_hint("clipboard empty", 1.5)
+                    return
+                app._svc_context._paste_text_into_input(text, force_preview=True)
+            app._svc_clipboard.read_text(_on_clipboard_text)
+            return True
+
+        # WIRE-12-SLASH-ENTRY: /errors opens ErrorDetailModal (or flashes if empty).
+        if stripped == "/errors":
+            history = list(getattr(app, "_flash_history", []) or [])
+            if not history:
+                app._flash_hint("no errors recorded", 1.5)
+                return True
+            from hermes_cli.tui.overlays.error_detail import ErrorDetailModal
+            app.push_screen(ErrorDetailModal(history))
+            return True
+
         # --- WIRE-SKL-1/2/3/4: /skills slash entry ---
         if stripped == "/skills" or stripped.startswith("/skills "):
             # MED-1: lower-case the subcommand token; preserve args case verbatim
