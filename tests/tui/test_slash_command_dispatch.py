@@ -56,12 +56,12 @@ def _call_handle(app, text: str):
 def test_registry_command_no_unknown_flash():
     """Commands in COMMAND_REGISTRY that aren't TUI-handled must not flash."""
     app = _make_app()
-    # /profile, /skin, /config, /voice, /effects, /reload-mcp, /browser, /plugins,
+    # /profile, /skin, /config, /voice, /effects, /browser, /plugins,
     # /paste, /insights, /skills, /update, /quit are in the registry but have no special
     # branch in _handle_tui_command — they fall through to CLI.
-    # (/verbose, /yolo, /skin, /reasoning are TUI-handled and return True; excluded here)
+    # (/verbose, /yolo, /skin, /reasoning, /reload-mcp are TUI-handled and return True; excluded here)
     for cmd in ("/voice", "/profile", "/config",
-                "/effects", "/reload-mcp", "/browser", "/plugins", "/paste",
+                "/effects", "/browser", "/plugins", "/paste",
                 "/skills",
                 "/insights", "/update", "/quit"):
         result, flashes = _call_handle(app, cmd)
@@ -127,7 +127,7 @@ def test_registry_aliases_no_unknown_flash():
     app = _make_app()
     # /reset is alias for /new; /exit is alias for /quit; /bg is alias for /background
     for cmd in ("/reset", "/exit", "/bg", "/fork", "/sb",
-                "/gateway", "/reload_mcp", "/set-home", "/easteregg"):
+                "/gateway", "/set-home", "/easteregg"):
         result, flashes = _call_handle(app, cmd)
         assert result is False, f"alias {cmd} should return False"
         assert not any("Unknown command" in f for f in flashes), (

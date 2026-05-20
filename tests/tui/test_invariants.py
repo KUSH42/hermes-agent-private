@@ -4603,13 +4603,15 @@ class TestILAPP1:
     for refactor — splitting app.py was deferred in Spec 04 review.
     2026-05-16 Spec 39 B8: +12 lines for il-service-exempt: annotations on
     direct service-class assignments; ceiling bumped to 2715.
+    2026-05-20 WIRE-2: +21 lines for _open_mcp_picker (parallels
+    _open_skill_picker at L805); ceiling bumped to 2736.
     """
 
     def test_app_py_loc_under_2500(self):
-        """app.py must be under 2715 lines (2026-05-16 Spec39-B8 ceiling)."""
+        """app.py must be under 2736 lines (2026-05-20 WIRE-2 ceiling)."""
         loc = len(_APP_PY.read_text(encoding="utf-8").splitlines())
-        assert loc <= 2715, (
-            f"ILAPP-1: app.py is {loc} LOC, exceeds 2715 ceiling. "
+        assert loc <= 2736, (
+            f"ILAPP-1: app.py is {loc} LOC, exceeds 2736 ceiling. "
             "Run the 5 shrink phases (Spec 04) to reduce boilerplate, or "
             "raise the cap with rationale."
         )

@@ -119,6 +119,20 @@ class CommandsService(AppService):
             self.open_tools_overlay()
             return True
 
+        # WIRE-2: /mcp opens MCPPickerOverlay; subcommands flash hint
+        if stripped == "/mcp":
+            self.open_mcp_picker()
+            return True
+        if stripped.startswith("/mcp "):
+            args = stripped[len("/mcp "):].strip().split()
+            self.handle_mcp_subcommand(args)
+            return True
+
+        # WIRE-2: /reload-mcp + alias /reload_mcp dispatch to cli._reload_mcp
+        if stripped in ("/reload-mcp", "/reload_mcp"):
+            self.handle_reload_mcp()
+            return True
+
         if stripped.startswith("/layout"):
             args = stripped[len("/layout"):].strip()
             self.handle_layout_command(args)
@@ -315,6 +329,74 @@ class CommandsService(AppService):
             return
         from hermes_cli.tui.tools_overlay import ToolsScreen
         app.push_screen(ToolsScreen(snapshot))
+
+    # --- WIRE-2: MCP overlay + reload ---
+
+    def open_mcp_picker(self) -> None:
+        """Open MCPPickerOverlay (or refresh if already open)."""
+        app = self.app
+        app.ctx.dismiss_all_info_overlays()
+        opener = getattr(app, "_open_mcp_picker", None)
+        if not callable(opener):
+            app._flash_hint("MCP picker unavailable", 2.0, level=_WARN)
+            return
+        opener()
+
+    def handle_mcp_subcommand(self, args: list) -> None:
+        """Handle ``/mcp <sub>``. Only ``list`` opens overlay; rest flashes hint."""
+        app = self.app
+        if not args:
+            self.open_mcp_picker()
+            return
+        sub = args[0].lower()
+        if sub == "list":
+            self.open_mcp_picker()
+            return
+        if sub in ("connect", "disconnect"):
+            app._flash_hint(
+                "Per-server connect/disconnect not implemented; use /reload-mcp",
+                3.0,
+                level=_WARN,
+            )
+            return
+        app._flash_hint(
+            "Usage: /mcp [list]  (use /reload-mcp to reload all)",
+            2.5,
+            level=_WARN,
+        )
+
+    def handle_reload_mcp(self) -> None:
+        """Dispatch ``cli._reload_mcp()`` on a worker thread, then flash summary."""
+        app = self.app
+        cli = getattr(app, "cli", None)
+        reload_fn = getattr(cli, "_reload_mcp", None) if cli is not None else None
+        if not callable(reload_fn):
+            app._flash_hint("No active CLI session", 2.0, level=_WARN)
+            return
+
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread as _scft
+
+        def _do_reload() -> None:
+            try:
+                reload_fn()
+                from tools import mcp_tool as _mt
+                with _mt._lock:
+                    new_count = len(_mt._servers)
+                    tool_count = sum(
+                        len(getattr(s, "_registered_tool_names", []))
+                        for s in _mt._servers.values()
+                    )
+                msg = f"MCP reloaded: {new_count} server(s), {tool_count} tool(s)"
+                _scft(app, app._flash_hint, msg, 2.0)
+            except Exception:
+                _log.warning("handle_reload_mcp: reload failed", exc_info=True)
+                _scft(app, app._flash_hint, "MCP reload failed (see logs)", 3.0, _WARN)
+
+        try:
+            app.run_worker(_do_reload, thread=True, group="mcp-reload")
+        except Exception:
+            _log.warning("handle_reload_mcp: run_worker failed", exc_info=True)
+            app._flash_hint("MCP reload could not start", 2.0, level=_WARN)
 
     def handle_layout_command(self, args: str) -> None:
         """Handle /layout subcommands."""

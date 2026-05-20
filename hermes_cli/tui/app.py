@@ -859,6 +859,27 @@ class HermesApp(App):
             logger.exception("_open_skill_picker: mount failed")
             return False
 
+    # --- MCP picker (WIRE-2) ---
+
+    def _open_mcp_picker(self) -> bool:
+        """Idempotently mount MCPPickerOverlay; refresh if already present."""
+        from hermes_cli.tui.overlays.mcp_picker import MCPPickerOverlay
+        try:
+            results = self.query(MCPPickerOverlay)
+            if len(results):
+                picker = results.first()
+                picker._refresh_rows()
+                picker._refresh_detail()
+                picker.show_overlay()
+                return True
+            overlay = MCPPickerOverlay()
+            self.mount(overlay)
+            overlay.show_overlay()
+            return True
+        except Exception:
+            logger.exception("_open_mcp_picker: mount failed")
+            return False
+
     # --- Compose ---
 
     def compose(self) -> ComposeResult:
