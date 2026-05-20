@@ -134,7 +134,7 @@ from hermes_cli.tui.widgets import (
 
 from hermes_cli.tui.overlays import (
     CommandsOverlay,
-    ConfigOverlay,
+    ConfigOverlay, GQuotaOverlay,
     HelpOverlay,
     SessionOverlay,
     UsageOverlay,
@@ -911,7 +911,7 @@ class HermesApp(App):
             yield UsageOverlay(id="usage-overlay")
             yield CommandsOverlay(id="commands-overlay")
             yield WorkspaceOverlay(id="workspace-overlay")
-            yield SessionOverlay(id="session-overlay")
+            yield SessionOverlay(id="session-overlay"); yield GQuotaOverlay(id="gquota-overlay")  # WIRE-13b
             yield ConfigOverlay(id="config-overlay")
             # C1: pre-mount ToolPanelHelpOverlay at screen level so layer: overlay
             # resolves against Screen (not a child ToolPanel).
