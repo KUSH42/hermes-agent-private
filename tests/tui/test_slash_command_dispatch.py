@@ -60,9 +60,9 @@ def test_registry_command_no_unknown_flash():
     # /paste, /insights, /skills, /update, /quit are in the registry but have no special
     # branch in _handle_tui_command — they fall through to CLI.
     # (/verbose, /yolo, /skin, /reasoning are TUI-handled and return True; excluded here)
+    # WIRE-SKL-1: /skills is now TUI-handled (returns True). Excluded from this list.
     for cmd in ("/voice", "/profile", "/config",
                 "/effects", "/reload-mcp", "/browser", "/plugins", "/paste",
-                "/skills",
                 "/insights", "/update", "/quit"):
         result, flashes = _call_handle(app, cmd)
         assert result is False, f"{cmd} should return False (forward to agent)"

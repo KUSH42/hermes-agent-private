@@ -802,7 +802,7 @@ class HermesApp(App):
 
     # --- Skill picker (MOD-R2) ---
 
-    def _open_skill_picker(self, *, seed_filter: str = "", trigger_source: str = "") -> bool:
+    def _open_skill_picker(self, *, seed_filter: str = "", trigger_source: str = "", focus_name: str | None = None) -> bool:
         """Idempotently mount a SkillPickerOverlay.
 
         If one is already mounted, calls ``set_filter()`` and returns True.
@@ -852,8 +852,10 @@ class HermesApp(App):
                 except Exception:
                     logger.debug("_open_skill_picker: _capture_focus_caller failed on reuse", exc_info=True)
                 picker.set_filter(seed_filter)
+                picker._focus_name = focus_name  # WIRE-SKL-3: reuse path
+                picker._focus_named_row()
                 return True
-            self.mount(SkillPickerOverlay(seed_filter=seed_filter, trigger_source=trigger_source))
+            self.mount(SkillPickerOverlay(seed_filter=seed_filter, trigger_source=trigger_source or "slash", focus_name=focus_name))
             return True
         except Exception:
             logger.exception("_open_skill_picker: mount failed")
