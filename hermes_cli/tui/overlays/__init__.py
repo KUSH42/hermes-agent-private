@@ -55,6 +55,9 @@ from hermes_cli.tui.overlays.cron import CronOverlay  # noqa: E402  WIRE-4
 from hermes_cli.tui.overlays.kanban import KanbanOverlay  # noqa: E402  WIRE-5
 from hermes_cli.tui.overlays.paste_preview import PastePreviewModal  # noqa: E402  WIRE-11
 from hermes_cli.tui.overlays.error_detail import ErrorDetailModal  # noqa: E402  WIRE-12
+from hermes_cli.tui.overlays.plugins import PluginsOverlay  # noqa: E402  WIRE-14
+from hermes_cli.tui.overlays.toolsets import ToolsetsOverlay  # noqa: E402  WIRE-14
+from hermes_cli.tui.overlays.effects import EffectsOverlay  # noqa: E402  WIRE-15
 
 # Aliases — these take precedence over the same-named classes in _legacy.
 # Importers like `from hermes_cli.tui.overlays import ModelPickerOverlay`
@@ -83,8 +86,11 @@ __all__ = [
     "ConfigOverlay",
     "CronOverlay",
     "CuratorOverlay",
+    "EffectsOverlay",
     "ErrorDetailModal",
     "GQuotaOverlay",
+    "PluginsOverlay",
+    "ToolsetsOverlay",
     "HelpOverlay",
     "InputSpec",
     "InterruptChoice",
