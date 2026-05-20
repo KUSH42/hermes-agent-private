@@ -453,6 +453,44 @@ class CommandsService(AppService):
             app._flash_hint("⏹  Stopping processes…", 1.5)
             return False
 
+        # WIRE-13/14/15: settings / plugins / toolsets / effects + easteregg alias.
+        if cmd_parts and cmd_parts[0] == "/config":
+            from hermes_cli.tui.overlays import ConfigOverlay as _CO
+            try:
+                overlay = app.query_one(_CO)
+                overlay.show_overlay(tab="settings")
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                _log.debug("/config: ConfigOverlay not mounted")
+            return True
+        if cmd_parts and cmd_parts[0] == "/plugins":
+            from hermes_cli.tui.overlays import PluginsOverlay as _PO
+            try:
+                app.query_one(_PO).show_overlay()
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                _log.debug("/plugins: PluginsOverlay not mounted")
+            return True
+        if cmd_parts and cmd_parts[0] == "/toolsets":
+            from hermes_cli.tui.overlays import ToolsetsOverlay as _TSO
+            try:
+                app.query_one(_TSO).show_overlay()
+            except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                _log.debug("/toolsets: ToolsetsOverlay not mounted")
+            return True
+        if cmd_parts and cmd_parts[0] in ("/effects", "/easteregg"):
+            # WIRE-15 owns the no-arg branch; WIRE-1C-EFFECTS owns list/named flashes.
+            # Ships full three-branch block per spec HIGH-4 fallback (WIRE-1C not yet merged).
+            if len(cmd_parts) > 1 and cmd_parts[1].lower() == "list":
+                app._flash_hint("Listing effects…", 1.5)
+            elif len(cmd_parts) > 1:
+                app._flash_hint(f"Effect: {cmd_parts[1]}", 2.0)
+            else:
+                from hermes_cli.tui.overlays import EffectsOverlay as _EO
+                try:
+                    app.query_one(_EO).show_overlay()
+                except NoMatches:  # il-ex-1-exempt: overlay not mounted in this app instance — silent skip
+                    _log.debug("/effects: EffectsOverlay not mounted")
+            return True
+
         # WIRE-UNK-A: unknown-slash UX is owned by the caller site
         # (services/keys.py:dispatch_input_submitted), which has the cmd
         # name, the widget oracle, and the duration policy. handle_tui_command

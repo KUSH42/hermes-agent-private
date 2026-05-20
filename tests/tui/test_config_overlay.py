@@ -119,7 +119,8 @@ async def test_shift_tab_cycles_backward():
         ov.show_overlay(tab="model")
         ov.focus()
         await pilot.press("shift+tab")
-        assert ov.active_tab == "yolo"
+        # WIRE-13 added "settings" as the last tab; shift+tab from "model" wraps to it.
+        assert ov.active_tab == "settings"
 
 
 @pytest.mark.asyncio
@@ -127,7 +128,8 @@ async def test_tab_cycle_wraps_around():
     app = await _app_with_overlay()
     async with app.run_test() as pilot:
         ov = app.query_one(ConfigOverlay)
-        ov.show_overlay(tab="yolo")
+        # WIRE-13 added "settings" as the last tab; wrap-around now starts there.
+        ov.show_overlay(tab="settings")
         ov.focus()
         await pilot.press("tab")
         assert ov.active_tab == "model"
@@ -140,7 +142,7 @@ async def test_only_active_tab_body_visible():
         ov = app.query_one(ConfigOverlay)
         ov.show_overlay(tab="reasoning")
         from textual.containers import Vertical
-        for key in ("model", "skin", "syntax", "reasoning", "verbose", "yolo"):
+        for key in ("model", "skin", "syntax", "reasoning", "verbose", "yolo", "settings"):
             body = ov.query_one(f"#co-body-{key}", Vertical)
             if key == "reasoning":
                 assert body.display

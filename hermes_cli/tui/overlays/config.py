@@ -55,6 +55,7 @@ _TABS: list[tuple[str, str, str]] = [
     ("reasoning", "4", "Reasoning"),
     ("verbose",   "5", "Verbose"),
     ("yolo",      "6", "YOLO"),
+    ("settings",  "7", "Settings"),  # WIRE-13: runtime knobs + action buttons
 ]
 
 _TAB_KEYS: list[str] = [t[0] for t in _TABS]
@@ -192,6 +193,12 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 yield Button("Disable", id="co-yolo-disable", variant="success", classes="co-btn")
                 yield Button("Cancel",  id="co-yolo-cancel",  variant="default", classes="co-btn")
             yield Static("[dim]Space · Esc close[/dim]", classes="co-footer")
+
+        # ── Tab: settings ────────────────────────────────────────────────
+        # WIRE-13-SETTINGS-TAB: runtime knobs + action buttons.
+        from hermes_cli.tui.overlays._settings_tab import SettingsTabBody
+        with Vertical(id="co-body-settings"):
+            yield SettingsTabBody(id="co-settings-body")
 
     def on_mount(self) -> None:
         # Permanent widget: do NOT call ModalOverlayMixin.on_mount().
@@ -337,6 +344,14 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             self._refresh_verbose_tab()
         elif tab == "yolo":
             self._refresh_yolo_tab()
+        elif tab == "settings":
+            # WIRE-13: SettingsTabBody is self-refreshing; nothing to wire here
+            # but route the call so future row additions can pick it up.
+            try:
+                from hermes_cli.tui.overlays._settings_tab import SettingsTabBody
+                self.query_one(SettingsTabBody).refresh_rows()
+            except NoMatches:  # il-ex-1-exempt: body not yet composed when tab activated pre-mount
+                _log.debug("ConfigOverlay._refresh_active_tab: settings body missing")
 
     # ── Bindings ──────────────────────────────────────────────────────────
 
@@ -855,6 +870,23 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             self._set_yolo(False)
         elif bid == "co-yolo-cancel":
             self.dismiss_overlay()
+        elif bid == "settings-edit-codex":
+            # WIRE-13: hand off to WIRE-1C-CODEX dispatcher.
+            self.dismiss_overlay()
+            try:
+                handler = getattr(self.app, "_dispatch_slash", None)  # il-gal-exempt: WIRE-1C-CODEX dispatcher hook; not yet defined in this tree
+                if callable(handler):
+                    handler("/codex-runtime")
+                else:
+                    self.app._flash_hint("/codex-runtime not wired yet", 2.0)
+            except Exception:  # il-ex-1-exempt: dispatcher absent in stub apps fall back to flash so the button does not crash the overlay
+                _log.debug("ConfigOverlay: /codex-runtime dispatch failed", exc_info=True)
+        elif bid == "settings-refresh":
+            try:
+                from hermes_cli.tui.overlays._settings_tab import SettingsTabBody
+                self.query_one(SettingsTabBody).refresh_rows()
+            except NoMatches:  # il-ex-1-exempt: body not yet composed during refresh race
+                _log.debug("ConfigOverlay: settings body missing on refresh")
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         event.stop()

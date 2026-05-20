@@ -134,8 +134,8 @@ from hermes_cli.tui.widgets import (
 
 from hermes_cli.tui.overlays import (
     CommandsOverlay,
-    ConfigOverlay, CronOverlay, CuratorOverlay, GQuotaOverlay,
-    HelpOverlay,
+    ConfigOverlay, CronOverlay, CuratorOverlay, EffectsOverlay, GQuotaOverlay,
+    HelpOverlay, PluginsOverlay, ToolsetsOverlay,
     SessionOverlay,
     UsageOverlay,
     WorkspaceOverlay,
@@ -942,7 +942,7 @@ class HermesApp(App):
             yield CronOverlay(id="cron-overlay")  # WIRE-4
             from hermes_cli.tui.overlays import KanbanOverlay as _KO
             yield _KO(id="kanban-overlay")  # WIRE-5
-            yield ConfigOverlay(id="config-overlay")
+            yield ConfigOverlay(id="config-overlay"); yield PluginsOverlay(id="plugins-overlay"); yield ToolsetsOverlay(id="toolsets-overlay"); yield EffectsOverlay(id="effects-overlay")  # WIRE-14/15
             # C1: pre-mount ToolPanelHelpOverlay at screen level so layer: overlay
             # resolves against Screen (not a child ToolPanel).
             # Triggered by `?` inside focused ToolPanel — see tool_panel/_core.py:217.
