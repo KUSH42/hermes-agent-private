@@ -243,7 +243,7 @@ class ReasoningPanel(Widget):
             else:
                 self._reasoning_log.write(self._gutter_line(line), expand=True)
                 self._plain_lines.append(line)
-        if self._reasoning_log._deferred_renders:
+        if self.current_prose_log()._deferred_renders:
             self.call_after_refresh(self.refresh, layout=True)
         if self._live_buf:
             self._live_line.update(self._gutter_line(self._live_buf))
@@ -251,7 +251,7 @@ class ReasoningPanel(Widget):
         else:
             self._live_line.styles.display = "none"
             self._live_line.update("")
-        if self._reasoning_log._deferred_renders:
+        if self.current_prose_log()._deferred_renders:
             self.refresh(layout=True)
         else:
             self.refresh()
@@ -273,7 +273,7 @@ class ReasoningPanel(Widget):
                 self._plain_lines.append(buf)
         elif self._reasoning_engine is not None:
             self._reasoning_engine.flush()
-        if self._reasoning_log._deferred_renders:
+        if self.current_prose_log()._deferred_renders:
             self.call_after_refresh(self.refresh, layout=True)
         self._is_closed = True
         self.add_class("visible")
@@ -668,6 +668,7 @@ class MessagePanel(Widget):
             and not prev._plain_lines
             and not prev._live_buf
             and not prev._reasoning_log.lines
+            and len(prev._prose_logs) == 1  # a code block adds a section; never reuse it
         ):
             block = prev
         else:
