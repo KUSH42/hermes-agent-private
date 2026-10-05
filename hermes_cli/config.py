@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
 
+from tools.output_interceptor import INTERCEPTOR_DEFAULTS, INTERCEPTOR_ENV_MAP
+
 logger = logging.getLogger(__name__)
 
 # Track which (config_path, mtime_ns, size) tuples we've already warned about
@@ -595,6 +597,7 @@ DEFAULT_CONFIG = {
     },
     
     "terminal": {
+        **INTERCEPTOR_DEFAULTS,
         "backend": "local",
         "modal_mode": "auto",
         "cwd": ".",  # Use current directory
@@ -5484,6 +5487,7 @@ def set_config_value(key: str, value: str):
     # Keep .env in sync for keys that terminal_tool reads directly from env vars.
     # config.yaml is authoritative, but terminal_tool only reads TERMINAL_ENV etc.
     _config_to_env_sync = {
+        **{f"terminal.{key}": value for key, value in INTERCEPTOR_ENV_MAP.items()},
         "terminal.backend": "TERMINAL_ENV",
         "terminal.modal_mode": "TERMINAL_MODAL_MODE",
         "terminal.docker_image": "TERMINAL_DOCKER_IMAGE",

@@ -612,7 +612,10 @@ if _config_path.exists():
         # config.yaml overrides .env for these since it's the documented config path.
         _terminal_cfg = _cfg.get("terminal", {})
         if _terminal_cfg and isinstance(_terminal_cfg, dict):
+            from tools.output_interceptor import INTERCEPTOR_ENV_MAP
+
             _terminal_env_map = {
+                **INTERCEPTOR_ENV_MAP,
                 "backend": "TERMINAL_ENV",
                 "cwd": "TERMINAL_CWD",
                 "timeout": "TERMINAL_TIMEOUT",

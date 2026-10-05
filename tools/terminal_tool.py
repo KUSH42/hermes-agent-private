@@ -68,6 +68,14 @@ from tools.interrupt import is_interrupted, _interrupt_event  # noqa: F401 — r
 
 # Singularity helpers (scratch dir, SIF cache) now live in tools/environments/singularity.py
 from tools.environments.singularity import _get_scratch_dir
+from tools.output_interceptor import (
+    OUTPUT_VERBOSITIES,
+    CommandExecutionResult,
+    InterceptorRequest,
+    intercept_output,
+    resolve_output_verbosity,
+    result_to_json_dict,
+)
 from tools.tool_backend_helpers import (
     coerce_modal_mode,
     has_direct_modal_credentials,
@@ -1732,6 +1740,7 @@ def terminal_tool(
     pty: bool = False,
     notify_on_complete: bool = False,
     watch_patterns: Optional[List[str]] = None,
+    verbosity: Optional[str] = None,
 ) -> str:
     """
     Execute a command in the configured terminal environment.
@@ -1746,6 +1755,7 @@ def terminal_tool(
         pty: If True, use pseudo-terminal for interactive CLI tools (local backend only)
         notify_on_complete: If True and background=True, you'll be notified exactly once when the process exits. The right choice for almost every long task. MUTUALLY EXCLUSIVE with watch_patterns.
         watch_patterns: List of strings to watch for in background output. HARD rate limit: 1 notification per 15s per process. After 3 strike windows in a row, watch_patterns is disabled and the session is auto-promoted to notify_on_complete. Use ONLY for rare, one-shot mid-process signals on long-lived processes (server readiness, migration-done markers). NEVER use in loops/batch jobs — error patterns there will hit the strike limit and get disabled. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both.
+        verbosity: summary, medium, or full output shaping for foreground commands
 
     Returns:
         str: JSON string with output, exit_code, and error fields
@@ -2194,11 +2204,11 @@ def terminal_tool(
                 break
             
             # Extract output
-            output = result.get("output", "")
+            raw_output = result.get("output", "")
             returncode = result.get("returncode", 0)
 
             # Add helpful message for sudo failures in messaging context
-            output = _handle_sudo_failure(output, env_type)
+            output = _handle_sudo_failure(raw_output, env_type)
 
             # Foreground terminal output canonicalization seam: plugins receive
             # the full output string before default truncation and may only
@@ -2227,6 +2237,8 @@ def terminal_tool(
                     exc_info=True,
                 )
             
+            interceptor_output = output
+
             # Truncate output if too long, keeping both head and tail
             from tools.tool_output_limits import get_max_bytes
             MAX_OUTPUT_CHARS = get_max_bytes()
@@ -2268,15 +2280,30 @@ def terminal_tool(
             # (e.g. grep=1 means "no matches", diff=1 means "files differ")
             exit_note = _interpret_exit_code(command, returncode)
 
+            effective_verbosity = resolve_output_verbosity(verbosity)
+            intercepted = intercept_output(
+                InterceptorRequest(
+                    execution=CommandExecutionResult(
+                        command=command,
+                        cwd=workdir or config["cwd"],
+                        exit_code=returncode,
+                        stdout=result.get("stdout", "") or output,
+                        stderr=result.get("stderr", ""),
+                        combined_output=interceptor_output,
+                        source="terminal",
+                    ),
+                    verbosity=effective_verbosity,
+                    task_id=effective_task_id,
+                ),
+                exit_code_meaning=exit_note,
+            )
             result_dict = {
-                "output": output,
                 "exit_code": returncode,
                 "error": None,
+                **result_to_json_dict(intercepted, effective_verbosity),
             }
             if approval_note:
                 result_dict["approval"] = approval_note
-            if exit_note:
-                result_dict["exit_code_meaning"] = exit_note
 
             return json.dumps(result_dict, ensure_ascii=False)
 
@@ -2491,6 +2518,12 @@ TERMINAL_SCHEMA = {
                 "type": "array",
                 "items": {"type": "string"},
                 "description": "Strings to watch for in background process output. HARD RATE LIMIT: at most 1 notification per 15 seconds per process — matches arriving inside the cooldown are dropped. After 3 consecutive 15-second windows with dropped matches, watch_patterns is automatically disabled for that process and promoted to notify_on_complete behavior (one notification on exit, no more mid-process spam). USE ONLY for truly rare, one-shot mid-process signals on LONG-LIVED processes that will never exit on their own — e.g. ['Application startup complete'] on a server so you know when to hit its endpoint, or ['migration done'] on a daemon. DO NOT use for: (1) end-of-run markers like 'DONE'/'PASS' — use notify_on_complete instead; (2) error patterns like 'ERROR'/'Traceback' in loops or multi-item batch jobs — they fire on every iteration and you'll hit the strike limit fast; (3) anything you'd ever combine with notify_on_complete. When in doubt, choose notify_on_complete. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both."
+            },
+            "verbosity": {
+                "type": "string",
+                "enum": list(OUTPUT_VERBOSITIES),
+                "description": "How much terminal output to return. summary is cheapest, medium adds targeted details, full returns sanitized raw output.",
+                "default": "summary",
             }
         },
         "required": ["command"]
@@ -2508,6 +2541,7 @@ def _handle_terminal(args, **kw):
         pty=args.get("pty", False),
         notify_on_complete=args.get("notify_on_complete", False),
         watch_patterns=args.get("watch_patterns"),
+        verbosity=args.get("verbosity"),
     )
 
 

@@ -811,7 +811,10 @@ def load_cli_config() -> Dict[str, Any]:
                 # Remove so TERMINAL_CWD stays unset → tool picks backend default
                 terminal_config.pop("cwd", None)
     
+    from tools.output_interceptor import INTERCEPTOR_ENV_MAP
+
     env_mappings = {
+        **INTERCEPTOR_ENV_MAP,
         "env_type": "TERMINAL_ENV",
         "cwd": "TERMINAL_CWD",
         "timeout": "TERMINAL_TIMEOUT",
