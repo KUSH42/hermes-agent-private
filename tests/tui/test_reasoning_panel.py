@@ -706,3 +706,32 @@ async def test_close_box_with_no_engine_fallback(monkeypatch):
         await pilot.pause()
         assert rp._live_buf == ""
         assert "partial no newline" in rp._plain_lines
+
+
+@pytest.mark.asyncio
+async def test_reasoning_prose_after_code_block_renders_below_block():
+    """Prose written after a fenced block must sit below it, or the model's
+    narration reads out of order (text that follows the block appears above it)."""
+    from hermes_cli.tui.widgets.prose import InlineProseLog
+
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        msg = _ensure_message(app)
+        rp = msg.reasoning
+        await pilot.pause()
+        rp.open_box("Reasoning")
+        rp.append_delta("before\n```python\ny = 2\n```\nafter\n")
+        rp.close_box()
+        await pilot.pause()
+        order = []
+        for child in rp.children:
+            if isinstance(child, StreamingCodeBlock):
+                order.append("code")
+            elif isinstance(child, InlineProseLog):
+                plain = " ".join(child._plain_lines)
+                if "before" in plain:
+                    order.append("before")
+                if "after" in plain:
+                    order.append("after")
+        assert order == ["before", "code", "after"]

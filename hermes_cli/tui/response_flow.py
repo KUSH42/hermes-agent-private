@@ -3067,11 +3067,23 @@ class ReasoningFlowEngine(ResponseFlowEngine):
         self._flush_block_buf()
 
     def _sync_prose_log(self) -> None:
-        """No-op — proxy is stable; ReasoningPanel has one log section."""
-        pass
+        """Follow the panel's current prose section, keeping the dim-italic proxy.
+
+        The panel adds a section after each code block so later prose renders
+        below the block. The base sync swaps in the raw log; rewrap it.
+        """
+        if not callable(getattr(type(self._panel), "current_prose_log", None)):
+            return  # panel without sections: single stable log, as before
+        proxy = self._prose_log
+        super()._sync_prose_log()
+        log = self._tracked_prose_log
+        if getattr(proxy, "_log", None) is log:
+            self._prose_log = proxy
+        else:
+            self._prose_log = _DimRichLogProxy(log, self._panel._plain_lines)
 
     def _mount_code_block(self, block: "StreamingCodeBlock") -> None:
-        """Mount dim code block inside ReasoningPanel, above the live line."""
+        """Mount dim code block inside ReasoningPanel, then a new prose section below it."""
         if not getattr(self._panel, "is_mounted", False):
             _log.debug(
                 "ReasoningFlowEngine._mount_code_block: panel unmounted, skipping block mount"
@@ -3080,6 +3092,7 @@ class ReasoningFlowEngine(ResponseFlowEngine):
             return
         block.add_class("reasoning-code-block")
         self._panel.mount(block, before=self._panel._live_line)
+        self._panel.add_prose_section()
 
     def _render_footnote_section(self) -> None:
         _app = getattr(self._panel, "app", None)

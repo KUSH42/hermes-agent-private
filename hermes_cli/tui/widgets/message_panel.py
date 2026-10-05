@@ -81,6 +81,8 @@ class ReasoningPanel(Widget):
         _boost_layout_caches(self)
         from hermes_cli.tui.widgets.prose import InlineProseLog
         self._reasoning_log = InlineProseLog(markup=False, highlight=False, wrap=True, id="reasoning-log")
+        # Prose sections in timeline order; a code block ends one and starts the next.
+        self._prose_logs: list[Any] = [self._reasoning_log]
         self._live_line = Static("", id="reasoning-live")
         self._collapsed_stub = Static("", id="reasoning-collapsed")
         self._live_buf = ""
@@ -154,8 +156,21 @@ class ReasoningPanel(Widget):
         t.append_text(tail)
         self._collapsed_stub.update(t)
 
+    def current_prose_log(self) -> Any:
+        return self._prose_logs[-1]
+
+    def add_prose_section(self) -> Any:
+        """Mount a new prose log below the last child so later prose follows a code block."""
+        from hermes_cli.tui.widgets.prose import InlineProseLog
+        log = InlineProseLog(markup=False, highlight=False, wrap=True)
+        log.styles.display = "none" if self._body_collapsed else "block"
+        self.mount(log, before=self._live_line)
+        self._prose_logs.append(log)
+        return log
+
     def _sync_collapsed_state(self) -> None:
-        self._reasoning_log.styles.display = "none" if self._body_collapsed else "block"
+        for log in self._prose_logs:
+            log.styles.display = "none" if self._body_collapsed else "block"
         self.set_class(self._body_collapsed, "--collapsed")
         if self._body_collapsed:
             self._update_collapsed_stub()
@@ -205,7 +220,8 @@ class ReasoningPanel(Widget):
             self._reasoning_engine._fence_char = "`"
             self._reasoning_engine._fence_depth = 3
         # Gate reflow so it does not fire while reasoning tokens are arriving (REFLOW-M1)
-        self._reasoning_log.set_streaming(True)
+        for log in self._prose_logs:
+            log.set_streaming(True)
         # Force a layout refresh so the RichLog receives a Resize event and
         # sets _size_known=True, enabling deferred writes to be committed.
         self.call_after_refresh(self.refresh, layout=True)
@@ -264,7 +280,8 @@ class ReasoningPanel(Widget):
         self.add_class("--closeable")
         self._sync_collapsed_state()
         # Release reflow gate — reasoning stream is complete (REFLOW-M1)
-        self._reasoning_log.set_streaming(False)
+        for log in self._prose_logs:
+            log.set_streaming(False)
         # Don't remove "visible" — reasoning stays shown as part of the
         # message so it isn't lost when tool output or the next response
         # pushes new content into the same MessagePanel.
