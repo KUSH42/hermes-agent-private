@@ -655,12 +655,20 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
             t.append("▌", style="dim")
         return t
 
+    def _write_raw_line(self, rl: "CopyableRichLog", committed: str) -> None:
+        """HERMES_MARKDOWN=0 kill switch: write the raw line now.
+
+        No engine attaches in this mode, so no replay can deliver the line twice.
+        """
+        rl.write_with_source(Text.from_ansi(committed), _strip_ansi(committed))
+
     def _commit_lines(self) -> None:
         """Commit all complete lines in _buf to the current MessagePanel's RichLog."""
         if "\n" not in self._buf:
             return
         lines = self._buf.split("\n")
         try:
+            from hermes_cli.tui.response_flow import MARKDOWN_ENABLED
             from hermes_cli.tui.widgets import OutputPanel
             panel = self.app.query_one(OutputPanel)
             msg = panel.current_message
@@ -675,6 +683,9 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                     continue
                 self._last_committed_blank = is_blank
                 engine = getattr(msg, "_response_engine", None)
+                if engine is None and not MARKDOWN_ENABLED:
+                    self._write_raw_line(rl, committed)
+                    continue
                 if engine is None:
                     # EOPD-1: no direct write — line is buffered for replay when engine attaches.
                     # Prose rendering is deferred; structural routing (Code/Markdown mounts) is preserved.

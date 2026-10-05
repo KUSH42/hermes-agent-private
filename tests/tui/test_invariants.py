@@ -7953,6 +7953,7 @@ _EOPD_CHOKEPOINT_ALLOWLIST: frozenset[tuple[str, str]] = frozenset({
     ("hermes_cli/tui/response_flow.py", "_replay_log_no_inline"), # CHR-1 factored helper
     ("hermes_cli/tui/response_flow.py", "reflow"),               # _FrozenReflowState post-teardown replay
     ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),        # renderers reflow
+    ("hermes_cli/tui/widgets/renderers.py", "_write_raw_line"),   # HERMES_MARKDOWN=0 kill switch
     ("hermes_cli/tui/widgets/prose.py", "write_inline"),          # InlineProseLog's own write
     ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),            # prose reflow
     ("hermes_cli/tui/widgets/prose.py", "_replay_inline_op"),     # replay delegate

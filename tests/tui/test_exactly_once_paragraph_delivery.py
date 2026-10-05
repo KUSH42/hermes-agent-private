@@ -414,14 +414,16 @@ class TestEOPD4InvariantGate:
             inv_mod._EOPD_FILES = original_files
 
     def test_eopd_allowlist_exact(self):
-        """_EOPD_CHOKEPOINT_ALLOWLIST has exactly 9 entries."""
+        """Every chokepoint bypass is reviewed: a new one fails here until listed."""
         import tests.tui.test_invariants as inv_mod
         expected = {
             ("hermes_cli/tui/response_flow.py", "write_inline"),
             ("hermes_cli/tui/response_flow.py", "_commit_to_log_inline"),
             ("hermes_cli/tui/response_flow.py", "_apply_write_to_log"),
             ("hermes_cli/tui/response_flow.py", "_replay_log_no_inline"),
+            ("hermes_cli/tui/response_flow.py", "reflow"),
             ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),
+            ("hermes_cli/tui/widgets/renderers.py", "_write_raw_line"),
             ("hermes_cli/tui/widgets/prose.py", "write_inline"),
             ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),
             ("hermes_cli/tui/widgets/prose.py", "_replay_inline_op"),
