@@ -16,6 +16,7 @@ import concurrent.futures
 import contextvars
 import json
 import logging
+import math
 import os
 import random
 import threading
@@ -60,6 +61,21 @@ def _ra():
     """Lazy reference to ``run_agent`` so patches like ``run_agent._set_interrupt`` work."""
     import run_agent
     return run_agent
+
+
+def _get_tool_call_timeout() -> Optional[float]:
+    """Read the optional batch deadline; running tools can finish afterward."""
+    from hermes_cli.config import read_raw_config
+
+    tools_config = read_raw_config().get("tools")
+    if not isinstance(tools_config, dict):
+        return None
+    value = tools_config.get("call_timeout")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not math.isfinite(value) or value <= 0:
+        return None
+    return float(value)
 
 
 def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effective_task_id: str, api_call_count: int = 0) -> None:
@@ -192,6 +208,8 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
     # ── Concurrent execution ─────────────────────────────────────────
     # Each slot holds (function_name, function_args, function_result, duration, error_flag, blocked_flag)
     results = [None] * num_tools
+    results_lock = threading.Lock()
+    expired_indices = set()
     for i, (tc, name, args, block_result, blocked_by_guardrail) in enumerate(parsed_calls):
         if block_result is not None:
             results[i] = (name, args, block_result, 0.0, True, True)
@@ -211,6 +229,9 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
     def _run_tool(index, tool_call, function_name, function_args):
         """Worker function executed in a thread."""
+        with results_lock:
+            if index in expired_indices:
+                return
         # TERM-8: stamp the per-worker tool_call_id ContextVar so the
         # foreground terminal path and the code_execution reader-spawner
         # resolve to the correct entry in the streaming-callback registry.
@@ -260,7 +281,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 _set_sudo_password_callback(_parent_sudo_cb)
             except Exception:
                 pass
-        start = time.time()
+        start = time.monotonic()
         try:
             result = agent._invoke_tool(
                 function_name,
@@ -273,13 +294,15 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         except Exception as tool_error:
             result = f"Error executing tool '{function_name}': {tool_error}"
             logger.error("_invoke_tool raised for %s: %s", function_name, tool_error, exc_info=True)
-        duration = time.time() - start
+        duration = time.monotonic() - start
         is_error, _ = _detect_tool_failure(function_name, result)
         if is_error:
             logger.info("tool %s failed (%.2fs): %s", function_name, duration, result[:200])
         else:
             logger.info("tool %s completed (%.2fs, %d chars)", function_name, duration, len(result))
-        results[index] = (function_name, function_args, result, duration, is_error, False)
+        with results_lock:
+            if index not in expired_indices:
+                results[index] = (function_name, function_args, result, duration, is_error, False)
         # Tear down worker-tid tracking.  Clear any interrupt bit we may
         # have set so the next task scheduled onto this recycled tid
         # starts with a clean slate.
@@ -313,25 +336,51 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         futures = []
         if runnable_calls:
             max_workers = min(len(runnable_calls), _MAX_TOOL_WORKERS)
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+            call_timeout = _get_tool_call_timeout()
+            batch_start = time.monotonic()
+            deadline = batch_start + call_timeout if call_timeout is not None else None
+            timed_out = False
+            future_indices = {}
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+            try:
                 for i, tc, name, args in runnable_calls:
                     # Propagate ContextVars (e.g. _approval_session_key); mirrors asyncio.to_thread.
                     ctx = contextvars.copy_context()
                     f = executor.submit(ctx.run, _run_tool, i, tc, name, args)
                     futures.append(f)
+                    future_indices[f] = i
 
                 # Wait for all to complete with periodic heartbeats so the
                 # gateway's inactivity monitor doesn't kill us during long
                 # concurrent tool batches. Also check for user interrupts
                 # so we don't block indefinitely when the user sends /stop
                 # or a new message during concurrent tool execution.
-                _conc_start = time.time()
+                _conc_start = batch_start
                 _interrupt_logged = False
                 while True:
+                    remaining = deadline - time.monotonic() if deadline is not None else None
                     done, not_done = concurrent.futures.wait(
-                        futures, timeout=5.0,
+                        futures, timeout=min(5.0, max(0.0, remaining)) if remaining is not None else 5.0,
                     )
                     if not not_done:
+                        break
+
+                    if deadline is not None and time.monotonic() >= deadline:
+                        timed_out = True
+                        with results_lock:
+                            for f in not_done:
+                                index = future_indices[f]
+                                if results[index] is not None:
+                                    continue
+                                expired_indices.add(index)
+                                _, name, args, _, _ = parsed_calls[index]
+                                results[index] = (
+                                    name, args, f"[Tool timed out after {call_timeout:g}s]",
+                                    call_timeout, True, False,
+                                )
+                                logger.warning("tool %s exceeded call_timeout (%gs)", name, call_timeout)
+                        for f in not_done:
+                            f.cancel()
                         break
 
                     # Check for interrupt — the per-thread interrupt signal
@@ -354,11 +403,11 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                         concurrent.futures.wait(not_done, timeout=3.0)
                         break
 
-                    _conc_elapsed = int(time.time() - _conc_start)
+                    _conc_elapsed = int(time.monotonic() - _conc_start)
                     # Heartbeat every ~30s (6 × 5s poll intervals)
                     if _conc_elapsed > 0 and _conc_elapsed % 30 < 6:
                         _still_running = [
-                            parsed_calls[futures.index(f)][1]
+                            parsed_calls[future_indices[f]][1]
                             for f in not_done
                             if f in futures
                         ]
@@ -366,6 +415,9 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                             f"concurrent tools running ({_conc_elapsed}s, "
                             f"{len(not_done)} remaining: {', '.join(_still_running[:3])})"
                         )
+            finally:
+                # A configured deadline returns without waiting for running tools.
+                executor.shutdown(wait=not timed_out, cancel_futures=timed_out)
     finally:
         if spinner:
             # Build a summary message for the spinner stop

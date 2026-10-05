@@ -5,6 +5,11 @@
 # =============================================================================
 # Model Configuration
 # =============================================================================
+# Optional concurrent tool batch timeout. Owner: agent.tool_executor._get_tool_call_timeout.
+# Omit call_timeout to wait for all tool results. Running tools can finish afterward.
+# tools:
+#   call_timeout: 120  # Positive, finite seconds.
+
 model:
   # Default model to use (can be overridden with --model flag)
   # Both "default" and "model" work as the key name here.
