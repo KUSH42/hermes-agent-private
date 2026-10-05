@@ -2404,6 +2404,20 @@ class TestMcpParallelToolBatch:
 
 
 class TestHandleMaxIterations:
+    def test_summary_keeps_one_system_prompt_to_preserve_cache_identity(self, agent):
+        agent._cached_system_prompt = "Canonical synthetic system prompt."
+        agent.client.chat.completions.create.return_value = _mock_response(content="Summary")
+        messages = [
+            {"role": "system", "content": "Historical synthetic system prompt."},
+            {"role": "user", "content": "Summarize the synthetic task."},
+        ]
+
+        agent._handle_max_iterations(messages, 60)
+
+        sent = agent.client.chat.completions.create.call_args.kwargs["messages"]
+        systems = [message for message in sent if message["role"] == "system"]
+        assert systems == [{"role": "system", "content": agent._cached_system_prompt}]
+
     def test_returns_summary(self, agent):
         resp = _mock_response(content="Here is a summary of what I did.")
         agent.client.chat.completions.create.return_value = resp
@@ -2609,6 +2623,20 @@ class TestRunConversation:
             result = agent.run_conversation("hello")
         assert result["final_response"] == "Final answer"
         assert result["completed"] is True
+
+    def test_main_request_keeps_one_system_prompt_to_preserve_cache_identity(self, agent):
+        self._setup_agent(agent)
+        agent.client.chat.completions.create.return_value = _mock_response(content="Synthetic answer")
+        with (
+            patch.object(agent, "_persist_session"),
+            patch.object(agent, "_save_trajectory"),
+            patch.object(agent, "_cleanup_task_resources"),
+        ):
+            agent.run_conversation("Synthetic request")
+
+        sent = agent.client.chat.completions.create.call_args.kwargs["messages"]
+        systems = [message for message in sent if message["role"] == "system"]
+        assert systems == [{"role": "system", "content": agent._cached_system_prompt}]
 
     def test_tool_calls_then_stop(self, agent):
         self._setup_agent(agent)
