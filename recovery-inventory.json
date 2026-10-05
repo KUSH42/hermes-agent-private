@@ -1,0 +1,204 @@
+{
+  "base": "99721dca80a58830a7b04b954fa5cb58ccb51a4a",
+  "private_remote_head": "bebc54d6aa1e9eb4d2abdbd96a92fe75eed8ff41",
+  "upstream_latest_local": "99721dca80a58830a7b04b954fa5cb58ccb51a4a",
+  "sources": [
+    {
+      "id": "source-00",
+      "source": "~/.hermes (copy)/worktrees/textual-suite-fix-20260502",
+      "head": null,
+      "files": 3611,
+      "variants": 1726,
+      "excluded_count": 31
+    },
+    {
+      "id": "source-01",
+      "source": "~/.hermes (copy)/worktrees/textual-fix-20260503-032218",
+      "head": null,
+      "files": 3643,
+      "variants": 1721,
+      "excluded_count": 29
+    },
+    {
+      "id": "source-02",
+      "source": "~/.hermes (copy)/hermes-agent",
+      "head": "76fedfa100e4e97eb3a57bd3918dafd79487dcd5",
+      "history_imported": true,
+      "files": 3898,
+      "variants": 1934,
+      "excluded_count": 82
+    },
+    {
+      "id": "source-03",
+      "source": "~/.hermes (copy)/hermes-agent/.claude/worktrees/anim-audit",
+      "head": null,
+      "files": 2184,
+      "variants": 1378,
+      "excluded_count": 1
+    },
+    {
+      "id": "source-04",
+      "source": "~/.hermes (another copy)/hermes-agent",
+      "head": "85d2ec3a0bb62c634467557961c6d7adcdc8ac56",
+      "history_imported": true,
+      "files": 4910,
+      "variants": 175,
+      "excluded_count": 91
+    },
+    {
+      "id": "source-05",
+      "source": "~/.hermes (another copy)/hermes-agent/.claude/worktrees/sync-main-and-wiring-specs",
+      "head": "a7df9d4482c0967b6b4764eda939f1e40c6a8593",
+      "history_imported": true,
+      "files": 4729,
+      "variants": 93,
+      "excluded_count": 80
+    },
+    {
+      "id": "source-06",
+      "source": "~/Untitled Folder/hermes-agent",
+      "head": "99721dca80a58830a7b04b954fa5cb58ccb51a4a",
+      "history_imported": true,
+      "files": 16805,
+      "variants": 16178,
+      "excluded_count": 1
+    },
+    {
+      "id": "source-07",
+      "source": "~/hermes-agent",
+      "head": "42ad1d06457a17a8bc563ce061311d82397dac34",
+      "history_imported": true,
+      "files": 4225,
+      "variants": 1636,
+      "excluded_count": 70
+    },
+    {
+      "id": "source-08",
+      "source": "~/hermes-agent/.claude/worktrees/tcs-hint-row-polish",
+      "head": "205787f2fc0ecb48d0e3409c96bf847ab5f86679",
+      "history_imported": true,
+      "files": 2003,
+      "variants": 1292,
+      "excluded_count": 20
+    },
+    {
+      "id": "source-09",
+      "source": "~/.hermes/hermes-agent",
+      "head": "85d2ec3a0bb62c634467557961c6d7adcdc8ac56",
+      "history_imported": true,
+      "files": 4910,
+      "variants": 175,
+      "excluded_count": 91
+    },
+    {
+      "id": "source-10",
+      "source": "~/.hermes/hermes-agent/.claude/worktrees/sync-main-and-wiring-specs",
+      "head": "a7df9d4482c0967b6b4764eda939f1e40c6a8593",
+      "history_imported": true,
+      "files": 4729,
+      "variants": 93,
+      "excluded_count": 80
+    },
+    {
+      "id": "source-11",
+      "source": "~/prog/hermes-agent",
+      "head": "9e232aaa8a0af3b76f35a21b72c9b8d7fb9685a8",
+      "history_imported": true,
+      "files": 2240,
+      "variants": 1529,
+      "excluded_count": 75
+    },
+    {
+      "id": "source-12",
+      "source": "~/prog/hermes-agent/.claude/worktrees/tcs-hint-row-polish",
+      "head": "205787f2fc0ecb48d0e3409c96bf847ab5f86679",
+      "history_imported": true,
+      "files": 2003,
+      "variants": 1292,
+      "excluded_count": 20
+    },
+    {
+      "id": "source-13",
+      "source": "~/main-clone",
+      "head": "268ee6bdce013c74c9a8dfbb13fd850423189322",
+      "history_imported": true,
+      "files": 1505,
+      "variants": 927,
+      "excluded_count": 1
+    }
+  ],
+  "storage": "blobs/<sha256>; source-XX.json maps paths, modes, and symlinks; source-XX-git.tar preserves original Git metadata",
+  "tests": "Not run: source consolidation only; no implementation changes. UI recovery remains unverified.",
+  "working_branch": "recovery/latest-september29",
+  "custom_ui_branch": "recovery/custom-textual-may20",
+  "verified": {
+    "source_trees": 14,
+    "file_entries": 61395,
+    "unique_file_contents": 24471,
+    "sha256_verified": true,
+    "git_archives": [
+      {
+        "file": "source-02-git.tar",
+        "members": 8179,
+        "bytes": 1360588800
+      },
+      {
+        "file": "source-04-git.tar",
+        "members": 5748,
+        "bytes": 406446080
+      },
+      {
+        "file": "source-05-git.tar",
+        "members": 5762,
+        "bytes": 659548160
+      },
+      {
+        "file": "source-06-git.tar",
+        "members": 45,
+        "bytes": 1144207360
+      },
+      {
+        "file": "source-07-git.tar",
+        "members": 3954,
+        "bytes": 297830400
+      },
+      {
+        "file": "source-08-git.tar",
+        "members": 3964,
+        "bytes": 298076160
+      },
+      {
+        "file": "source-09-git.tar",
+        "members": 5751,
+        "bytes": 658851840
+      },
+      {
+        "file": "source-10-git.tar",
+        "members": 5762,
+        "bytes": 659548160
+      },
+      {
+        "file": "source-11-git.tar",
+        "members": 3934,
+        "bytes": 297564160
+      },
+      {
+        "file": "source-12-git.tar",
+        "members": 3964,
+        "bytes": 298076160
+      },
+      {
+        "file": "source-13-git.tar",
+        "members": 46,
+        "bytes": 9492480
+      }
+    ],
+    "git_fsck": "passed"
+  },
+  "created_at": "2026-10-05T19:14:19Z",
+  "recovery_directory": ".git/recovery",
+  "originals": "unchanged",
+  "scope": "Preserve source variants and Git history; do not merge conflicting implementations or repair UI behavior.",
+  "hygiene": "Skill and memory updates skipped: no qualifying user-authored domain skill; findings are recorded in this inventory; no new feedback correction.",
+  "variant_comparison_base": "85d2ec3a0bb62c634467557961c6d7adcdc8ac56"
+}
