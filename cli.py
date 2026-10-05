@@ -1945,67 +1945,6 @@ def _add_to_write_allowlist(abs_path: str) -> None:
         save_config(CLI_CONFIG)
 
 
-def _cprint(text: str) -> None:
-    """Route ANSI text to Textual output panel from any thread.
-
-    When the Textual TUI is running, text is enqueued to a bounded
-    asyncio.Queue consumed by HermesApp._consume_output. When no TUI
-    is active (single-query mode or before/after app lifecycle), falls
-    through to prompt_toolkit's renderer (and ultimately stdout).
-    """
-    import asyncio as _asyncio
-
-    app = _hermes_app
-    if app is not None and app._event_loop is not None:
-        # prompt_toolkit's print_formatted_text appends \n by default.
-        # Ensure TUI queue receives the same trailing \n so
-        # LiveLineWidget.append() commits complete lines to the RichLog
-        # instead of buffering them indefinitely.
-        normalized = _normalize_ansi_c1(text)
-        if not normalized.endswith("\n"):
-            normalized += "\n"
-        try:
-            app._event_loop.call_soon_threadsafe(
-                app._output_queue.put_nowait, normalized
-            )
-        except _asyncio.QueueFull:
-            # Backpressure: UI is 4096 chunks behind — drop rather than OOM.
-            pass
-        except RuntimeError:
-            # Event loop closed or not yet started — fall through to stdout
-            try:
-                _pt_print(_PT_ANSI(_normalize_ansi_c1(text)))
-            except ValueError:
-                # stdout closed (e.g. test environment)
-                pass
-    else:
-        # Single-query / no-TUI mode: use prompt_toolkit renderer.
-        # But prompt_toolkit's AppSession caches sys.stdout at import time.
-        # When sys.stdout is redirected (pytest capsys, pipes, etc.),
-        # _pt_print writes to the original fd, bypassing capture.
-        # Detect this and fall back to plain print().
-        import sys as _sys
-        try:
-            from prompt_toolkit.application.current import get_app_session as _gas
-            _session_stdout = _gas().output.stdout
-            _stdout_redirected = _session_stdout is not _sys.stdout
-        except Exception:
-            # Module not available or mock-corrupted — assume redirected
-            _stdout_redirected = True
-
-        if _stdout_redirected:
-            # stdout was redirected — use plain print() for capture compat
-            try:
-                print(text)
-            except ValueError:
-                pass
-        else:
-            try:
-                _pt_print(_PT_ANSI(_normalize_ansi_c1(text)))
-            except ValueError:
-                pass
-
-
 _REASONING_GUTTER = "▌ "
 
 def _dim_lines(text: str) -> list[str]:
@@ -2148,8 +2087,8 @@ def _replay_output_history() -> None:
         _OUTPUT_HISTORY_REPLAYING = False
 
 
-def _cprint(text: str):
-    """Print ANSI-colored text through prompt_toolkit's native renderer.
+def _cprint(text: str) -> None:
+    """Route complete lines to Textual or the prompt_toolkit renderer.
 
     Raw ANSI escapes written via print() are swallowed by patch_stdout's
     StdoutProxy.  Routing through print_formatted_text(ANSI(...)) lets
@@ -2165,6 +2104,14 @@ def _cprint(text: str):
     the line above it, and redraws the prompt cleanly.
     """
     _record_output_history(text)
+
+    app = _hermes_app
+    if app is not None and app._event_loop is not None:
+        normalized = _normalize_ansi_c1(text)
+        if not normalized.endswith("\n"):
+            normalized += "\n"
+        app.io.write_output(normalized)
+        return
 
     try:
         from prompt_toolkit.application import get_app_or_none, run_in_terminal
