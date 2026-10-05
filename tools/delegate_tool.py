@@ -320,7 +320,7 @@ def _normalize_role(r: Optional[str]) -> str:
     if r is None or not r:
         return "leaf"
     r_norm = str(r).strip().lower()
-    if r_norm in {"leaf", "orchestrator"}:
+    if r_norm in ("leaf", "orchestrator"):
         return r_norm
     logger.warning("Unknown delegate_task role=%r, coercing to 'leaf'", r)
     return "leaf"
@@ -442,7 +442,7 @@ def _get_orchestrator_enabled() -> bool:
         return val
     # Accept "true"/"false" strings from YAML that doesn't auto-coerce.
     if isinstance(val, str):
-        return val.strip().lower() in {"true", "1", "yes", "on"}
+        return val.strip().lower() in ("true", "1", "yes", "on")
     return True
 
 
@@ -721,6 +721,9 @@ def _build_child_progress_callback(
     _BATCH_SIZE = 5
     _batch: List[str] = []
     _tool_count = [0]  # per-subagent running counter (list for closure mutation)
+    # SAEV-3: reasoning-span open flag (list-of-one for closure mutation).
+    # True between subagent.reasoning_open and subagent.reasoning_close relays.
+    _reasoning_open = [False]
 
     def _identity_kwargs() -> Dict[str, Any]:
         kw: Dict[str, Any] = {
@@ -753,6 +756,17 @@ def _build_child_progress_callback(
         except Exception as e:
             logger.debug("Parent callback failed: %s", e)
 
+    def _close_reasoning_span_if_open() -> None:
+        """SAEV-3: relay reasoning_close + flip flag back to False.
+
+        Invoked at the top of every non-reasoning branch so a subsequent
+        TASK_THINKING re-opens cleanly. No try/except — `_relay` swallows
+        callback exceptions with logger.debug.
+        """
+        if _reasoning_open[0]:
+            _reasoning_open[0] = False
+            _relay("subagent.reasoning_close")
+
     def _callback(
         event_type, tool_name: str = None, preview: str = None, args=None, **kwargs
     ):
@@ -771,6 +785,7 @@ def _build_child_progress_callback(
             return
 
         if event_type == "subagent.complete":
+            _close_reasoning_span_if_open()
             _relay("subagent.complete", preview=preview, **kwargs)
             return
 
@@ -790,19 +805,34 @@ def _build_child_progress_callback(
 
         if event == DelegateEvent.TASK_THINKING:
             text = preview or tool_name or ""
+            # SAEV-3: dual-emit legacy `subagent.thinking` AND new
+            # reasoning_open/_delta envelope. `subagent.thinking` is kept
+            # to satisfy tests/agent/test_subagent_progress.py::160.
+            _relay("subagent.thinking", preview=text)
+            # Spinner behaviour preserved (per-delta, not gated on span)
+            # to avoid CLI UX regression.
             if spinner:
                 short = (text[:55] + "...") if len(text) > 55 else text
                 try:
                     spinner.print_above(f' {prefix}├─ 💭 "{short}"')
                 except Exception as e:
                     logger.debug("Spinner print_above failed: %s", e)
-            _relay("subagent.thinking", preview=text)
+            if not _reasoning_open[0]:
+                _reasoning_open[0] = True
+                _relay("subagent.reasoning_open")
+            _relay("subagent.reasoning_delta", preview=text)
             return
 
         if event == DelegateEvent.TASK_TOOL_COMPLETED:
+            # SAEV-1: relay completion upstream (was previously dropped).
+            # SAEV-3 helper closes any in-flight reasoning span before the
+            # terminal tool event.
+            _close_reasoning_span_if_open()
+            _relay("subagent.tool_complete", tool_name, preview, args, **kwargs)
             return
 
         if event == DelegateEvent.TASK_PROGRESS:
+            _close_reasoning_span_if_open()  # SAEV-3
             # Pre-batched progress summary relayed from a nested
             # orchestrator's grandchild (upstream emits as
             # parent_cb("subagent_progress", summary_string) where the
@@ -824,6 +854,7 @@ def _build_child_progress_callback(
             return
 
         # TASK_TOOL_STARTED — display and batch for parent relay
+        _close_reasoning_span_if_open()  # SAEV-3
         _tool_count[0] += 1
         if subagent_id is not None:
             with _active_subagents_lock:
@@ -832,15 +863,10 @@ def _build_child_progress_callback(
                     rec["tool_count"] = _tool_count[0]
                     rec["last_tool"] = tool_name or ""
         if spinner:
-            short = (
-                (preview[:35] + "...")
-                if preview and len(preview) > 35
-                else (preview or "")
-            )
-            from agent.display import get_tool_emoji
-
-            emoji = get_tool_emoji(tool_name or "")
-            line = f" {prefix}├─ {emoji} {tool_name}"
+            short = (preview[:35] + "...") if preview and len(preview) > 35 else (preview or "")
+            from agent.display import get_tool_icon
+            icon = get_tool_icon(tool_name or "")
+            line = f" {prefix}├─ {icon} {tool_name}"
             if short:
                 line += f'  "{short}"'
             try:
@@ -1022,18 +1048,7 @@ def _build_child_agent(
     effective_provider = override_provider or getattr(parent_agent, "provider", None)
     effective_base_url = override_base_url or parent_agent.base_url
     effective_api_key = override_api_key or parent_api_key
-    # Bug #20558 / PR #20563: api_mode must NOT be inherited when the child uses a
-    # different provider than the parent — each provider has its own API surface
-    # (e.g. MiniMax uses anthropic_messages, DeepSeek uses chat_completions).
-    # Inheriting the parent's mode causes 404 errors when the child routes to the
-    # wrong endpoint.  Derive the mode from the target provider when it differs.
-    _parent_provider = getattr(parent_agent, "provider", None) or ""
-    if override_api_mode is not None:
-        effective_api_mode = override_api_mode
-    elif effective_provider != _parent_provider:
-        effective_api_mode = None  # force re-derivation from provider's defaults
-    else:
-        effective_api_mode = getattr(parent_agent, "api_mode", None)
+    effective_api_mode = override_api_mode or getattr(parent_agent, "api_mode", None)
     effective_acp_command = override_acp_command or getattr(
         parent_agent, "acp_command", None
     )
@@ -1093,15 +1108,11 @@ def _build_child_agent(
     child_providers_ignored = getattr(parent_agent, "providers_ignored", None)
     child_providers_order = getattr(parent_agent, "providers_order", None)
     child_provider_sort = getattr(parent_agent, "provider_sort", None)
-    child_openrouter_min_coding_score = getattr(parent_agent, "openrouter_min_coding_score", None)
     if override_provider:
         child_providers_allowed = None
         child_providers_ignored = None
         child_providers_order = None
         child_provider_sort = None
-        # Note: openrouter_min_coding_score is model-gated (only emitted on
-        # openrouter/pareto-code), so we keep it inherited even when the
-        # provider is overridden — it's a no-op on any other model.
 
     child = AIAgent(
         base_url=effective_base_url,
@@ -1131,7 +1142,6 @@ def _build_child_agent(
         providers_ignored=child_providers_ignored,
         providers_order=child_providers_order,
         provider_sort=child_provider_sort,
-        openrouter_min_coding_score=child_openrouter_min_coding_score,
         tool_progress_callback=child_progress_cb,
         iteration_budget=None,  # fresh budget per subagent
     )
@@ -1255,7 +1265,7 @@ def _dump_subagent_timeout_diagnostic(
         if tool_names:
             _w(f"  loaded tool count: {len(tool_names)}")
             try:
-                _w(f"  loaded tools:      {sorted(tool_names)}")
+                _w(f"  loaded tools:      {sorted(list(tool_names))}")
             except Exception:
                 pass
         _w("")
@@ -1436,6 +1446,7 @@ def _run_single_child(
                 pass
 
     _heartbeat_thread = threading.Thread(target=_heartbeat_loop, daemon=True)
+    _heartbeat_thread.start()
 
     # Register the live agent in the module-level registry so the TUI can
     # target it by subagent_id (kill, pause, status queries).  Unregistered
@@ -1466,7 +1477,6 @@ def _run_single_child(
         )
 
     try:
-        _heartbeat_thread.start()
         if child_progress_cb:
             try:
                 child_progress_cb("subagent.start", preview=goal)
@@ -1841,13 +1851,9 @@ def _run_single_child(
 
     finally:
         # Stop the heartbeat thread so it doesn't keep touching parent activity
-        # after the child has finished (or failed).  Guard the join: .start()
-        # now lives inside the try block, so if it raised (OS thread
-        # exhaustion) the thread was never started and Thread.join() would
-        # raise RuntimeError.  ident is None until start() succeeds.
+        # after the child has finished (or failed).
         _heartbeat_stop.set()
-        if _heartbeat_thread.ident is not None:
-            _heartbeat_thread.join(timeout=5)
+        _heartbeat_thread.join(timeout=5)
 
         # Drop the TUI-facing registry entry.  Safe to call even if the
         # child was never registered (e.g. ID missing on test doubles).
@@ -2291,9 +2297,9 @@ def delegate_task(
             # total as "none" when the parent itself hadn't billed any calls
             # yet (rare but possible when the parent's only action this turn
             # was delegate_task).
-            if getattr(parent_agent, "session_cost_source", "none") in {None, "", "none"}:
+            if getattr(parent_agent, "session_cost_source", "none") in (None, "", "none"):
                 parent_agent.session_cost_source = "subagent"
-            if getattr(parent_agent, "session_cost_status", "unknown") in {None, "", "unknown"}:
+            if getattr(parent_agent, "session_cost_status", "unknown") in (None, "", "unknown"):
                 parent_agent.session_cost_status = "estimated"
         except Exception:
             logger.debug("Subagent cost rollup failed", exc_info=True)
@@ -2720,16 +2726,12 @@ DELEGATE_TASK_SCHEMA = {
                         },
                         "acp_command": {
                             "type": "string",
-                            "description": (
-                                "Per-task ACP command override (e.g. 'copilot'). "
-                                "Overrides the top-level acp_command for this task only. "
-                                "Do NOT set unless the user explicitly told you an ACP CLI is installed."
-                            ),
+                            "description": "Per-task ACP command override (e.g. 'copilot'). Overrides the top-level acp_command for this task only.",
                         },
                         "acp_args": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Per-task ACP args override. Leave empty unless acp_command is set.",
+                            "description": "Per-task ACP args override.",
                         },
                         "role": {
                             "type": "string",
@@ -2756,10 +2758,7 @@ DELEGATE_TASK_SCHEMA = {
                     "When set, children use ACP subprocess transport instead of inheriting "
                     "the parent's transport. Requires an ACP-compatible CLI "
                     "(currently GitHub Copilot CLI via 'copilot --acp --stdio'). "
-                    "See agent/copilot_acp_client.py for the implementation. "
-                    "IMPORTANT: Do NOT set this unless the user has explicitly told you "
-                    "a specific ACP-compatible CLI is installed and configured. "
-                    "Leave empty to use the parent's default transport (Hermes subagents)."
+                    "See agent/copilot_acp_client.py for the implementation."
                 ),
             },
             "acp_args": {
@@ -2767,8 +2766,7 @@ DELEGATE_TASK_SCHEMA = {
                 "items": {"type": "string"},
                 "description": (
                     "Arguments for the ACP command (default: ['--acp', '--stdio']). "
-                    "Only used when acp_command is set. "
-                    "Leave empty unless acp_command is explicitly provided."
+                    "Only used when acp_command is set."
                 ),
             },
         },

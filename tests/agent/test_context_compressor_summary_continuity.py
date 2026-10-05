@@ -2,6 +2,8 @@
 
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from agent.context_compressor import ContextCompressor, SUMMARY_PREFIX
 
 
@@ -67,3 +69,22 @@ def test_resume_rehydrates_previous_summary_from_handoff_message():
     assert "TURNS TO SUMMARIZE:" not in prompt
     assert prompt.count(old_summary) == 1
     assert f"[USER]: {SUMMARY_PREFIX}" not in prompt
+
+
+@pytest.mark.parametrize("system_content", [
+    "Synthetic system prompt.",
+    [{"type": "text", "text": "Synthetic multimodal system prompt."}],
+])
+def test_compaction_preserves_system_content_for_cached_prefix_reuse(system_content):
+    compressor = _compressor()
+    messages = _messages_with_handoff("Synthetic previous summary.")
+    messages[0]["content"] = system_content
+
+    with patch("agent.context_compressor.call_llm", return_value=_response("Synthetic updated summary.")):
+        compressed = compressor.compress(messages)
+
+    assert compressed[0] == messages[0]
+    assert any(
+        isinstance(message.get("content"), str) and SUMMARY_PREFIX in message["content"]
+        for message in compressed[1:]
+    )

@@ -885,7 +885,7 @@ class TestSummaryPrefixNormalization:
 
 
 class TestCompressWithClient:
-    def test_system_content_list_gets_compression_note_without_crashing(self):
+    def test_compaction_preserves_multimodal_system_content_for_cache_reuse(self):
         mock_response = MagicMock()
         mock_response.choices = [MagicMock()]
         mock_response.choices[0].message.content = "summary text"
@@ -907,11 +907,10 @@ class TestCompressWithClient:
         with patch("agent.context_compressor.call_llm", return_value=mock_response):
             result = c.compress(msgs)
 
-        assert isinstance(result[0]["content"], list)
+        assert result[0] == msgs[0]
         assert any(
-            isinstance(block, dict)
-            and "compacted into a handoff summary" in block.get("text", "")
-            for block in result[0]["content"]
+            isinstance(message.get("content"), str) and SUMMARY_PREFIX in message["content"]
+            for message in result[1:]
         )
 
     def test_summarization_path(self):

@@ -2071,6 +2071,53 @@ class TestConcurrentToolExecution:
         assert "beta" in messages[1]["content"]
         assert "gamma" in messages[2]["content"]
 
+    def test_call_timeout_keeps_fast_results_without_waiting_for_slow_tools(self, agent):
+        """A slow tool must not prevent the agent from returning completed results."""
+        import threading
+        import time
+
+        release = threading.Event()
+        finished = threading.Event()
+        calls = [
+            _mock_tool_call(name="web_search", arguments='{"q":"slow"}', call_id="slow"),
+            _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="fast"),
+        ]
+        messages = []
+
+        def invoke(name, args, *unused, **kwargs):
+            if args["q"] == "slow":
+                try:
+                    release.wait(5)
+                    return "late result"
+                finally:
+                    finished.set()
+            return "fast result"
+
+        with patch("hermes_cli.config.read_raw_config", return_value={"tools": {"call_timeout": 0.1}}):
+            with patch.object(agent, "_invoke_tool", side_effect=invoke):
+                try:
+                    start = time.monotonic()
+                    agent._execute_tool_calls_concurrent(
+                        _mock_assistant_msg(content="", tool_calls=calls), messages, "task-1",
+                    )
+                    assert time.monotonic() - start < 2
+                    assert "timed out after 0.1s" in messages[0]["content"]
+                    assert "fast result" in messages[1]["content"]
+                    release.set()
+                    assert finished.wait(2)
+                    assert "timed out" in messages[0]["content"]
+                finally:
+                    release.set()
+                    finished.wait(2)
+
+    @pytest.mark.parametrize("value", [None, False, True, 0, -1, "2", float("nan"), float("inf")])
+    def test_invalid_call_timeout_keeps_deadline_disabled(self, value):
+        """Invalid configuration must not abandon tool results."""
+        from agent.tool_executor import _get_tool_call_timeout
+
+        with patch("hermes_cli.config.read_raw_config", return_value={"tools": {"call_timeout": value}}):
+            assert _get_tool_call_timeout() is None
+
     def test_concurrent_preserves_order_despite_timing(self, agent):
         """Even if tools finish in different order, messages should be in original order."""
         import time as _time
@@ -2404,6 +2451,20 @@ class TestMcpParallelToolBatch:
 
 
 class TestHandleMaxIterations:
+    def test_summary_keeps_one_system_prompt_to_preserve_cache_identity(self, agent):
+        agent._cached_system_prompt = "Canonical synthetic system prompt."
+        agent.client.chat.completions.create.return_value = _mock_response(content="Summary")
+        messages = [
+            {"role": "system", "content": "Historical synthetic system prompt."},
+            {"role": "user", "content": "Summarize the synthetic task."},
+        ]
+
+        agent._handle_max_iterations(messages, 60)
+
+        sent = agent.client.chat.completions.create.call_args.kwargs["messages"]
+        systems = [message for message in sent if message["role"] == "system"]
+        assert systems == [{"role": "system", "content": agent._cached_system_prompt}]
+
     def test_returns_summary(self, agent):
         resp = _mock_response(content="Here is a summary of what I did.")
         agent.client.chat.completions.create.return_value = resp
@@ -2609,6 +2670,20 @@ class TestRunConversation:
             result = agent.run_conversation("hello")
         assert result["final_response"] == "Final answer"
         assert result["completed"] is True
+
+    def test_main_request_keeps_one_system_prompt_to_preserve_cache_identity(self, agent):
+        self._setup_agent(agent)
+        agent.client.chat.completions.create.return_value = _mock_response(content="Synthetic answer")
+        with (
+            patch.object(agent, "_persist_session"),
+            patch.object(agent, "_save_trajectory"),
+            patch.object(agent, "_cleanup_task_resources"),
+        ):
+            agent.run_conversation("Synthetic request")
+
+        sent = agent.client.chat.completions.create.call_args.kwargs["messages"]
+        systems = [message for message in sent if message["role"] == "system"]
+        assert systems == [{"role": "system", "content": agent._cached_system_prompt}]
 
     def test_tool_calls_then_stop(self, agent):
         self._setup_agent(agent)

@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
 
+from tools.output_interceptor import INTERCEPTOR_DEFAULTS, INTERCEPTOR_ENV_MAP
+
 logger = logging.getLogger(__name__)
 
 # Track which (config_path, mtime_ns, size) tuples we've already warned about
@@ -543,6 +545,12 @@ DEFAULT_CONFIG = {
         # threshold before escalating to a full timeout.  The warning fires
         # once per run and does not interrupt the agent.  0 = disable warning.
         "gateway_timeout_warning": 900,
+        # DRP-4: number of turns a denied tool call is suppressed from retrying.
+        # 0 = suppression disabled. Negative values are clamped to 0.
+        "denial_window": 3,
+        # Soul persona overlay — appended to SOUL.md identity when active.
+        # "default" = base identity only; "brainrot" = zoomer persona overlay.
+        "persona": "default",
         # Maximum time (seconds) the gateway will block an agent waiting for
         # a clarify-tool response from the user.  Hit this and the agent
         # unblocks with "[user did not respond within Xm]" so it can adapt
@@ -589,6 +597,7 @@ DEFAULT_CONFIG = {
     },
     
     "terminal": {
+        **INTERCEPTOR_DEFAULTS,
         "backend": "local",
         "modal_mode": "auto",
         "cwd": ".",  # Use current directory
@@ -667,6 +676,25 @@ DEFAULT_CONFIG = {
         # Enabled by default for non-local backends (SSH); local is always opt-in
         # via TERMINAL_LOCAL_PERSISTENT env var.
         "persistent_shell": True,
+        "stream_effect": {
+            "enabled": "none",       # none | flash | gradient_tail | glow_settle | decrypt
+            "color": "",             # accent override hex (empty = use skin accent)
+            "length": 16,            # gradient_tail: tail length in chars
+            "speed": 1.0,            # terminal mode delay multiplier
+            "settle_frames": 6,      # glow_settle: frames to fade to text color
+            "scramble_frames": 14,   # decrypt: frames before word resolves
+            "period": 0.75,          # breathe: oscillation period in seconds
+        },
+        "typewriter": {
+            "enabled": True,           # character-by-character reveal during streaming
+            "speed": 60,               # chars per second
+            "burst_threshold": 128,    # chars before skipping to flush
+            "cursor": True,            # show blinking cursor at write head
+        },
+        # Lines scrolled per mouse wheel tick (valid range 1–20; default 3).
+        "scroll_lines": 3,
+        # Directories to skip during path completion (@file / ./path triggers).
+        "path_search_ignore": [".git", "node_modules", "__pycache__", ".venv", "dist", "build"],
     },
 
     "web": {
@@ -746,6 +774,16 @@ DEFAULT_CONFIG = {
         "retention_days": 7,
         "delete_orphans": True,
         "min_interval_hours": 24,
+    },
+
+    # Parallel worktree sessions — run multiple agent branches simultaneously.
+    "sessions": {
+        "enabled": True,
+        "session_dir": "/tmp/hermes-sessions",
+        "max_sessions": 8,
+        "output_buffer_lines": 2000,
+        "auto_prune_orphans": False,
+        "default_merge_strategy": "squash",
     },
 
     # Maximum characters returned by a single read_file call.  Reads that
@@ -1016,7 +1054,8 @@ DEFAULT_CONFIG = {
         "tui_auto_resume_recent": False,
         "bell_on_complete": False,
         "show_reasoning": False,
-        "streaming": False,
+        "rich_reasoning": True,
+        "streaming": True,
         "timestamps": False,      # Show [HH:MM] on user and assistant labels
         "final_response_markdown": "strip",  # render | strip | raw
         # Preserve recent classic CLI output across Ctrl+L, /redraw, and
@@ -1025,6 +1064,67 @@ DEFAULT_CONFIG = {
         "persistent_output": True,
         "persistent_output_max_lines": 200,
         "inline_diffs": True,     # Show inline diff previews for write actions (write_file, patch, skill_manage)
+        "diff_max_lines": 80,     # Max rendered lines shown per inline diff (excess → "… omitted N lines" summary)
+        "diff_max_files": 6,      # Max file sections shown per inline diff (excess files omitted)
+        "preview_max_lines": 40,  # Max lines shown in read_file / execute_code / terminal previews
+        "code_highlight": True,   # Highlight source-like tool output previews and fenced code blocks
+        "syntax_bold": True,      # Keep bold emphasis on syntax-highlighted token styles
+        "spinner_style": "",      # TUI spinner animation: dots|bounce|grow|arrows|star|moon|pulse|clock|none (empty = skin default)
+        "show_cost": False,       # Show $ cost in the status bar (off by default)
+        "feedback": {
+            "bell_on_preempt": False,
+        },
+        "inline_media": {
+            "enabled": False,
+            "audio": True,
+            "video_thumbs": True,
+            "show_timeline": True,
+            "timeline_auto_s": 30,
+            "player": "mpv",
+            "player_extra_args": [],
+            "youtube": True,
+            "max_concurrent": 2,
+        },
+        "inline_images": "auto",  # auto | on | off — inline image rendering in TUI
+        "halfblock_dark_threshold": 0.1,   # WCAG luminance < this → dark cell in halfblock art
+        "image_bar": True,        # Show InlineImageBar thumbnail strip for inline images
+        "image_bar_thumbnails": True,  # Show halfblock thumbnail previews inside attachment chips
+        "math": "auto",           # auto|on|off — render LaTeX block math as images
+        "math_renderer": "auto",  # auto|image|unicode — image uses matplotlib; unicode always uses symbol table
+        "mermaid": "auto",        # auto|on|off — render mermaid fences via mmdc if available
+        "math_dpi": 150,          # DPI for math PNG rendering
+        "math_max_rows": 12,      # max height in terminal rows for math images
+        "citations": True,             # Show clickable source chips from [CITE:N ...] tags
+        "reasoning_rich_prose": True,  # Enable footnotes + citations inside the reasoning panel
+        "custom_emojis": "auto",       # auto|on|off — load custom emoji images from $HERMES_HOME/emojis/
+        "emoji": {
+            "max_cell_width": 4,       # max terminal cell columns per emoji image
+            "disk_cache": True,        # cache normalized PNGs to emojis/.cache/
+            "reasoning": True,         # resolve :name: inside the reasoning panel
+        },
+        "skin": "hermes",
+        "skin_overrides": {      # per-user overrides merged on top of every skin load
+            "vars": {},
+            "component_vars": {},
+        },
+        "tool_icon_mode": "auto",  # auto|nerdfont|emoji|ascii
+        "tool_gutter": True,       # Show ┊/┃ gutter symbols on tool call blocks
+        "startup_text_effect": {
+            "enabled": False,
+            "effect": "matrix",
+            "max_wall_s": 30.0,
+            "max_frames": 3000,
+            "fps": 60,
+            "params": {},
+        },
+        "startup_logo_text_effect": {
+            "enabled": True,
+            "effect": "highlight",
+            "max_wall_s": 5.0,
+            "max_frames": 300,
+            "fps": 60,
+            "params": {},
+        },
         # File-mutation verifier footer.  When true (default), the agent
         # appends a one-line advisory to its final response whenever a
         # write_file / patch call failed during the turn and was never
@@ -1033,8 +1133,6 @@ DEFAULT_CONFIG = {
         # class of over-claim that otherwise forces users to run
         # `git status` to verify edits landed.  Set false to suppress.
         "file_mutation_verifier": True,
-        "show_cost": False,       # Show $ cost in the status bar (off by default)
-        "skin": "default",
         # UI language for static user-facing messages (approval prompts, a
         # handful of gateway slash-command replies).  Does NOT affect agent
         # responses, log lines, tool outputs, or slash-command descriptions.
@@ -1051,6 +1149,97 @@ DEFAULT_CONFIG = {
         "tool_progress_command": False,  # Enable /verbose command in messaging gateway
         "tool_progress_overrides": {},  # DEPRECATED — use display.platforms instead
         "tool_preview_length": 0,  # Max chars for tool call previews (0 = no limit, show full paths/commands)
+        # B4: configurable tool body display limits
+        "tool_visible_cap": 200,           # max lines shown in tool RichLog
+        "tool_line_byte_cap": 2000,        # max bytes per line before truncation
+        "tool_page_size": 50,              # lines per OmissionBar page step
+        "tool_collapse_thresholds": {      # per-tier auto-collapse line counts
+            "verbose": 15,
+            "normal": 10,
+            "compact": 6,
+        },
+        "mcp_microcopy": True,   # show "▸ mcp · <server>" provenance line
+        "tools_overlay": True,   # /tools timeline overlay + T browse key
+        # P2-4: configurable shell pipeline grouping window (ms)
+        "shell_pipeline_ms": 500,
+        # P2-5: configurable diff-to-file-write attachment window (seconds)
+        "diff_attach_window_s": 15.0,
+        # Crush easy-wins features
+        "osc_progress": True,          # OSC 9;4 indeterminate progress bar in terminal tab/dock
+        "context_pct": True,           # context-window % meter in StatusBar
+        "context_pct_mode": "overflow",  # "compaction" = % toward compaction trigger; "overflow" = % of full ctx window
+        "desktop_notify": False,       # desktop notification when long turn completes (opt-in)
+        "history_search_max_results": 50,  # max results shown in history search overlay
+        "notify_min_seconds": 10.0,    # minimum turn duration (s) before notify fires
+        "notify_sound": False,         # play a sound alongside the notification
+        "notify_sound_name": "Glass",  # macOS sound name (ignored on Linux)
+        "drawbraille_overlay": {
+            "enabled": True,
+            "animation": "neural_pulse",
+            "trigger": "agent_running",
+            "fps": 20,
+            "position": "top-right",
+            "size": "small",
+            "color": "auto",
+            "gradient": False,
+            "color_secondary": "$primary",
+            "dim_background": False,
+            "show_border": False,
+            "border_style": "round",
+            "border_color": "$accent",
+            "auto_hide_delay": 0,
+            "fade_in_frames": 3,
+            "fade_out_frames": 8,
+            "multi_color": [],
+            "hue_shift_speed": 0.3,
+            # SDF morph engine settings
+            "sdf_text": "",
+            "sdf_hold_ms": 900,
+            "sdf_morph_ms": 400,
+            "sdf_render_mode": "dissolve",
+            "sdf_outline_width": 0.08,
+            "sdf_dissolve_spread": 0.15,
+            "sdf_font_size": 96,
+            "sdf_crossfade_speed": 0.045,
+            "sdf_bake_timeout_s": 5.0,
+        },
+        "startup_sdf_splash": {
+            "enabled": False,
+            "text": "HERMES",
+            "morph_ms": 600,
+            "hold_ms": 400,
+            "render_mode": "dissolve",
+            "color": "#00ff66",
+            "total_duration_s": 5.0,
+        },
+        "nameplate_effects": True,           # master switch for AssistantNameplate animations
+        "nameplate_idle_effect": "shimmer",  # idle animation: any VALID_EFFECTS value
+        "nameplate_morph_speed": 1.0,        # morph transition speed multiplier
+        "nameplate_glitch": True,            # glitch spike on tool-call transitions
+        "nameplate_name": "Hermes",          # display name
+        "layout": "v1",
+        "layout_v2": {
+            "panes_off_cols": 120,
+            "panes_wide_cols": 160,
+            "default_left_w": 22,
+            "default_right_w": 24,
+            "default_left_wide_w": 28,
+            "default_right_wide_w": 32,
+            "start_collapsed_left": False,
+            "start_collapsed_right": False,
+            "center_split_enabled": False,
+        },
+        "browse_markers": {
+            "enabled": True,              # gutter pips + corner badges
+            "reasoning": True,            # apply pips/badges inside ReasoningPanel
+            "turn_boundary_always": True, # subtle rule above UserMessagePanel even outside browse mode
+            "minimap_default": True,      # \ toggles; this controls initial state
+            "minimap_viewport_rect": True, # show viewport-position tint band on the minimap
+            "streaming_flash": True,      # CSS class flash on STREAMING -> ready transition
+        },
+        # Skill namespace migration phase: 1=no warning, 2=deprecation warning for /skill-name,
+        # 3=reject /skill-name (Phase 3). Rollback: set to 1 to restore Phase 1 behaviour.
+        "skill_namespace_phase": 2,
         # Auto-delete system-notice replies (e.g. "✨ New session started!",
         # "♻ Restarting gateway…", "⚡ Stopped…") after N seconds on platforms
         # that support message deletion (currently Telegram; other platforms
@@ -1447,6 +1636,8 @@ DEFAULT_CONFIG = {
 
     # Permanently allowed dangerous command patterns (added via "always" approval)
     "command_allowlist": [],
+    # Abs paths permanently approved for write without prompt (added via "always" write approval)
+    "write_allowlist": [],
     # User-defined quick commands that bypass the agent loop (type: exec only)
     "quick_commands": {},
 
@@ -3274,6 +3465,18 @@ _CUSTOM_PROVIDER_LIKE_FIELDS = {"base_url", "api_key", "rate_limit_delay", "api_
 
 
 @dataclass
+class SdfSplashConfig:
+    """Configuration for the startup SDF splash animation."""
+    enabled: bool = False
+    text: str = "HERMES"
+    morph_ms: int = 600
+    hold_ms: int = 400
+    render_mode: str = "dissolve"
+    color: str = "#00ff66"
+    total_duration_s: float = 5.0
+
+
+@dataclass
 class ConfigIssue:
     """A detected config structure problem."""
 
@@ -4284,6 +4487,32 @@ def cfg_get(cfg: Optional[Dict[str, Any]], *keys: str, default: Any = None) -> A
 
 
 
+_MODEL_CONTEXT_WINDOW: dict[str, int] = {
+    "claude-opus-4":     200_000,
+    "claude-sonnet-4":   200_000,
+    "claude-haiku-4":    200_000,
+    "claude-3-5-sonnet": 200_000,
+    "claude-3-5-haiku":  200_000,
+    "claude-3-opus":     200_000,
+    "claude-3-sonnet":   200_000,
+    "claude-3-haiku":    200_000,
+}
+
+
+def model_context_window(model: str) -> int:
+    """Return context window size for a model name.
+
+    Returns 200_000 for unknown claude-* models, 0 for non-claude models.
+    """
+    m = (model or "").lower()
+    for prefix, size in _MODEL_CONTEXT_WINDOW.items():
+        if m.startswith(prefix):
+            return size
+    if "claude" in m:
+        return 200_000
+    return 0
+
+
 def read_raw_config() -> Dict[str, Any]:
     """Read ~/.hermes/config.yaml as-is, without merging defaults or migrating.
 
@@ -4538,6 +4767,25 @@ def save_config(config: Dict[str, Any]):
         )
         _secure_file(config_path)
         _LAST_EXPANDED_CONFIG_BY_PATH[str(config_path)] = copy.deepcopy(current_normalized)
+
+
+def read_skin_overrides() -> Dict[str, Any]:
+    """Read display.skin_overrides from config; return {} if absent."""
+    cfg = read_raw_config()
+    return cfg.get("display", {}).get("skin_overrides", {})
+
+
+def save_skin_override(key_path: str, value: str) -> None:
+    """Persist a nested key into display.skin_overrides.
+
+    key_path: dot-separated e.g. "vars.preview-syntax-theme"
+    Not thread-safe — all callers are single-threaded UI events.
+    """
+    cfg = read_raw_config()
+    overrides = cfg.setdefault("display", {}).setdefault("skin_overrides", {})
+    _set_nested(overrides, key_path, value)
+    _set_nested(cfg, "display.skin_overrides", overrides)
+    save_config(cfg)
 
 
 def load_env() -> Dict[str, str]:
@@ -5239,6 +5487,7 @@ def set_config_value(key: str, value: str):
     # Keep .env in sync for keys that terminal_tool reads directly from env vars.
     # config.yaml is authoritative, but terminal_tool only reads TERMINAL_ENV etc.
     _config_to_env_sync = {
+        **{f"terminal.{key}": value for key, value in INTERCEPTOR_ENV_MAP.items()},
         "terminal.backend": "TERMINAL_ENV",
         "terminal.modal_mode": "TERMINAL_MODAL_MODE",
         "terminal.docker_image": "TERMINAL_DOCKER_IMAGE",

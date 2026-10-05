@@ -2,6 +2,81 @@
 
 Instructions for AI coding assistants and developers working on the hermes-agent codebase.
 
+## Local project rules
+
+These rules define this fork's intent. Apply them before conflicting upstream
+product descriptions in this file. Follow system and developer instructions,
+then the user's current request, then applicable project instructions.
+External skills provide guidance; they do not override the user's request.
+
+### Primary UI: Textual
+
+**Textual is the primary terminal UI for this project.** Do not use Ink for
+new work, fixes, acceptance evidence, or a replacement for Textual. The
+upstream `ui-tui/` tree is not this fork's UI. Its presence does not authorize
+work on Ink. Do not delete that tree without a task that authorizes deletion.
+
+Read the `tui-development` skill when working on Textual. Locate the skill
+before using it. Check its module paths and framework version against the
+checkout; a skill changelog is not proof of current behavior. If Textual
+source or its tests are missing, report the gap. Do not substitute Ink.
+The [spec workflow](specs/WORKFLOW.md) defines Textual acceptance checks.
+`tui_gateway/` remains a backend area; its guide does not select the UI.
+
+### Work and evidence
+
+State the success criteria before changing files. Read the relevant area
+guide, callers, shared utilities, and owning spec before implementation.
+State assumptions and unresolved behavior. Ask before a wrong reading would
+make the work unsafe or useless. Keep changes within the requested scope.
+
+Each behavior contract has one owning spec. Each runtime value has one code
+owner. Cite or import those owners; do not copy definitions into other specs.
+Use short, direct English. Distinguish facts, assumptions, and unverified
+results. Record checkpoints after edits and verification. Name skipped checks
+and the reason. Do not claim acceptance from test counts or code coverage.
+
+Use the [spec index](specs/INDEX.md) to find contracts and the
+[open-work register](specs/OPEN-WORK.md) to find incomplete acceptance.
+Follow [WORKFLOW.md](specs/WORKFLOW.md) when drafting, reviewing, or implementing
+specs. Use [TEMPLATE.md](specs/TEMPLATE.md) for new contracts. A spec review
+request authorizes specification edits, not production code or tests.
+Start a review loop only when the user requests one. Start other subagents
+only when the user or an explicitly invoked skill requests them.
+
+For code changes, record the default suite baseline before edits and run the
+suite once after edits. Run an added or changed test separately between those
+runs. Use `scripts/run_tests.sh` for Python. Follow the owning area's runner
+for other languages. If the full suite cannot run, run the largest available
+subset and list blocked checks. Documentation-only work skips code suites;
+check links, Markdown, and `git diff --check` instead.
+
+Use Conventional Commits: `type(scope): summary`, with an imperative summary
+and a subject of at most 72 characters. Use a fitting scope from git history.
+Commit verified work at a natural stopping point. Create a branch first if
+on the default branch. Push only when the user asks. Preserve unrelated edits.
+Ask before destructive actions, history rewrites, or shared-system changes.
+Never commit credentials or personal data. Review the diff before committing.
+
+## Project memory
+
+For durable project-specific context that should survive across sessions, use
+`~/.hermes/project-memory.md` as the primary memory file.
+
+Keep `docs/project-memory.md` as the repo-local mirror for important project
+context that should travel with the repository.
+
+For Codex sessions, also keep
+`~/.codex/memories/hermes-agent-project-memory.md` synchronized with the same
+project-memory index so the same durable context is available outside this
+repository checkout.
+
+## Project Directory
+
+```bash
+cd ~/.hermes/hermes-agent
+```
+
 ## Development Environment
 
 ```bash
@@ -12,6 +87,185 @@ source .venv/bin/activate   # or: source venv/bin/activate
 `scripts/run_tests.sh` probes `.venv` first, then `venv`, then
 `$HOME/.hermes/hermes-agent/venv` (for worktrees that share a venv with the
 main checkout).
+
+## Additional workflow rules
+
+### Commit and PR language
+
+- Never mention `Claude` or `Claude Code` in git commit messages or pull
+  request text.
+
+### Skills
+
+- Before installing any Claude-oriented skill from an external source, scan it
+  with Snyk Agent Scan first. Do not install it unless the scan returns safe.
+- After every implementation that touches TUI code, update the
+  `tui-development` skill files before closing the task:
+  `skills/tui-development/SKILL.md` and any relevant reference files inside
+  that skill directory. When syncing from the source skill, copy-replace from
+  `~/.claude/skills/tui-development/` into the repo-local skill directory.
+- TUI skill updates must capture reusable details such as new APIs or methods,
+  changed behavior, gotchas hit during implementation, non-obvious test
+  patterns, module-level constants or maps, changed dispatch logic,
+  Rich/Textual API quirks, and mocking patterns.
+- Update memory files under `~/.claude/projects/.../memory/` when a TUI change
+  creates durable project context, including spec entries and reusable feedback
+  entries. Mirror the resulting memory index into `~/.hermes/project-memory.md`,
+  `docs/project-memory.md`, and
+  `~/.codex/memories/hermes-agent-project-memory.md`.
+
+### Agents / subagents
+
+- Do not spawn Agent tool subagents unless the user explicitly approves it in
+  the current turn. Describe the plan and ask first.
+- If subagents are approved, keep each delegated task concrete and scoped to a
+  disjoint file or responsibility. Prefer inheriting the current model unless a
+  stronger model is explicitly requested or clearly needed.
+- Do not carry over more permissive subagent policies from other agent-specific
+  instruction files into Codex sessions.
+
+### Specs
+
+- Spec template: `~/.hermes/spec-template.md`
+- Specs live in `~/.hermes/`
+- Every spec header must include `**Status:** DRAFT | APPROVED | IMPLEMENTED`
+- Update the spec header when a lifecycle transition completes. Do not leave a
+  reviewed spec at `DRAFT`, or an implemented spec at `APPROVED`.
+- During "review spec / fix spec / loop" work, edit the spec only. Do not
+  write production code or tests until the user explicitly asks for
+  implementation.
+- In a spec review loop, fix all HIGH issues before MEDIUM before LOW, and stop
+  only when the reviewer reports zero remaining issues.
+- If a spec is still `DRAFT` in a later session, confirm with the user before
+  implementing it.
+- Split a spec before writing the body if it touches more than two independent
+  subsystems, if it likely needs more than about 35 tests, or if it contains a
+  risky phase that may need independent rollback.
+- Spec issue sections must stay concrete: include the problem with file and
+  line, the exact fix, behavior tables when needed, named tests with expected
+  assertions, and an implementation order section when issues depend on each
+  other.
+- Spec issue sections must avoid vague language such as "handle X" or
+  "improve Y"; each fix must be precise enough to implement without guessing.
+- Add an implementation order section when spec issues depend on each other.
+
+### Testing workflow
+
+- Never run `python -m pytest tests/tui/` as a full suite. It times out in this
+  repo. Run only targeted TUI test files relevant to the changed modules.
+- Example TUI test targets: changes to `drawbraille_overlay.py` should use
+  `test_anim_overlay.py` and `test_drawille_v2.py`; changes to `tool_blocks/`
+  should use `test_tool_blocks.py`, `test_tool_panel.py`, and
+  `test_invariants.py`; changes to `tool_panel/` should use
+  `test_tool_panel.py`, `test_density_resolver.py`, and `test_invariants.py`;
+  changes to `body_renderers/` should use
+  `test_tool_body_renderer_regression.py`,
+  `test_renderer_registry_streaming.py`, and `test_invariants.py`; changes to
+  `services/tools.py`, `services/plan_sync.py`, or `services/feedback.py`
+  should use `test_tool_call_state_machine.py`,
+  `test_tool_call_lifecycle_regression.py`, and `test_invariants.py`; changes
+  to `app.py` should use `test_app.py` if it exists, not the whole TUI suite.
+- If no relevant test file exists yet, use an import check as the fallback:
+  `python3 -c "from hermes_cli.tui.xxx import Foo; print('OK')"`
+- Use `pytest path/to/test.py::TestClass::test_name` to verify an individual
+  fix.
+- If a non-TUI full suite is truly needed, use a timeout of at least 1200000 ms
+  and run it in the background.
+- Use one discovery run to collect failures, fix the full batch, then run one
+  verification pass. Use targeted single-test runs between those passes instead
+  of rerunning whole suites repeatedly.
+
+### Tool call system
+
+`docs/concept.md` is the canonical concept note for the tool call system:
+PHASE x KIND x DENSITY, plus surrounding surfaces such as PHASE transitions,
+ToolGroup/PlanSyncBroker, feedback contract, error recovery, hint pipeline, and
+user overrides.
+
+- Always read `docs/concept.md` before working on `tool_blocks/`,
+  `tool_panel/`, `body_renderers/`, `services/tools.py`,
+  `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
+- Use the frame's vocabulary in specs and reviews, including questions such as
+  which axis a change touches and whether the change is vocabulary or resolver
+  work.
+- Suggest `docs/concept.md` updates when implementation drifts from the doc,
+  when a new surface needs naming, or when the frame stops fitting cleanly.
+  Flag drift to the user; do not edit the concept doc silently.
+
+#### Concept doc freeze
+
+`docs/concept.md` is frozen at v3.6 through May 11, 2026. During the freeze:
+
+- Allowed: typo fixes, broken cross-reference fixes, factual corrections, and
+  changelog entries that describe implementation work closing existing clauses.
+- Rejected: new clauses, new contract surfaces, new perception budgets, new
+  channel rules, new axis values, new role catalogue entries, new redundant
+  signal rows, or a version bump to v3.7 or higher.
+- Redirect new clause requests to
+  `/home/xush/.hermes/tool_block_convergence_plan.md`.
+
+#### Tool block definition of done
+
+The tool block subsystem is done, and auditing should stop, only when all four
+conditions hold simultaneously for 14 consecutive days:
+
+- `tests/tui/test_invariants.py` passes on every PR touching `tool_blocks/`,
+  `tool_panel/`, `body_renderers/`, `services/tools.py`,
+  `services/plan_sync.py`, or `services/feedback.py`.
+- `docs/concept.md` has no edits other than typo fixes and changelog entries.
+- Targeted tests for the owner paths are green on every PR, with no skipped or
+  xfail-tagged tests.
+- Audit produces at most 3 MED issues and 0 HIGH issues against the frozen
+  concept.
+
+When all four hold, close `/home/xush/.hermes/tool_block_convergence_plan.md`.
+Re-open only when targeted tests fail or the concept intentionally bumps to
+v3.7.
+
+#### UX audit freeze
+
+As of April 28, 2026, UX audit Specs A, B, D, E, and F are
+`IMPLEMENTED`. Their soft freezes are lifted. Spec C
+(`/home/xush/.hermes/2026-04-28-ux-audit-C-affordance-discoverability-spec.md`)
+is still `DRAFT`, so only its owned surface remains soft-frozen; unrelated PRs
+touching it are review blocks:
+
+| Surface | Owner spec | Lift freeze when |
+|---|---|---|
+| `_remediation_hint` field on `ToolHeader` and remediation lookup table | C (C1) | Spec C is IMPLEMENTED |
+
+Allowed during the freeze: bug fixes inside Spec C's scope, read-only
+references to the frozen surface, and tests that exercise it.
+
+Rejected during the freeze: unrelated `_remediation_hint` behavior changes or a
+new remediation lookup shape outside Spec C.
+
+### Code quality
+
+- Every `except` block must re-raise, log with `exc_info=True`, or include an
+  explicit comment explaining why swallowing the exception is correct.
+- `except Exception: pass` is always wrong. Narrow `except SomeType: pass` is
+  acceptable only when that type is the only expected failure mode and
+  swallowing is genuinely correct.
+- `@work(thread=True)` bodies must wrap top-level logic in a `try`/`except`
+  that logs, because worker exceptions are otherwise easy to miss.
+- User-facing "see log for details" messages require the enclosing exception
+  path to call `_log.exception(...)` or an equivalent full-traceback log.
+- Every module that catches recoverable exceptions must define
+  `import logging` and `_log = logging.getLogger(__name__)` at module top.
+- Use `_log.exception(...)` or `_log.error(..., exc_info=True)` for unexpected
+  errors, `_log.warning(...)` for expected-but-recoverable failures that leave
+  inconsistent state, and `_log.debug(...)` for teardown or best-effort
+  failures where partial failure is acceptable.
+
+### Quality bar
+
+- Each spec issue section must include the problem with file and line, the
+  exact fix, a behavior table when multiple cases exist, and named tests with
+  expected assertions.
+- Avoid vague language such as "handle X" or "improve Y"; each fix must be
+  precise enough to implement without guessing.
+- Add an implementation order section when issues depend on each other.
 
 ## Project Structure
 

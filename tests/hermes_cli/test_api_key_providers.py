@@ -768,16 +768,22 @@ class TestHasAnyProviderConfigured:
         monkeypatch.setattr(config_module, "get_env_path", lambda: hermes_home / ".env")
         monkeypatch.setattr(config_module, "get_hermes_home", lambda: hermes_home)
         monkeypatch.setattr("hermes_cli.copilot_auth.resolve_copilot_token", lambda: ("", ""))
-        # Clear all provider env vars so earlier checks don't short-circuit
-        _all_vars = {"OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
-                      "ANTHROPIC_TOKEN", "OPENAI_BASE_URL"}
+        # Clear ALL provider env vars (standard + registry extras) so no key
+        # set on the test machine leaks into this isolation test.
+        standard_vars = {"OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
+                         "ANTHROPIC_TOKEN", "OPENAI_BASE_URL"}
+        registry_vars: set[str] = set()
         for pconfig in PROVIDER_REGISTRY.values():
             if pconfig.auth_type == "api_key":
-                _all_vars.update(pconfig.api_key_env_vars)
-        for var in _all_vars:
+                registry_vars.update(pconfig.api_key_env_vars)
+        for var in standard_vars | registry_vars:
             monkeypatch.delenv(var, raising=False)
-        # Prevent gh-cli / copilot auth fallback from leaking in
-        monkeypatch.setattr("hermes_cli.auth.get_auth_status", lambda _pid: {})
+        # Patch get_auth_status so live machine credentials (e.g. gh/Copilot)
+        # don't short-circuit the check before we reach the Claude Code gate.
+        monkeypatch.setattr(
+            "hermes_cli.auth.get_auth_status",
+            lambda _pid: {"logged_in": False},
+        )
         # Simulate valid Claude Code credentials
         monkeypatch.setattr(
             "agent.anthropic_adapter.read_claude_code_credentials",
@@ -863,15 +869,18 @@ class TestHasAnyProviderConfigured:
         monkeypatch.setattr(config_module, "get_hermes_home", lambda: hermes_home)
         monkeypatch.setenv("HERMES_HOME", str(hermes_home))
         monkeypatch.setattr("hermes_cli.copilot_auth.resolve_copilot_token", lambda: ("", ""))
-        _all_vars = {"OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
-                      "ANTHROPIC_TOKEN", "OPENAI_BASE_URL"}
+        standard_vars = {"OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
+                         "ANTHROPIC_TOKEN", "OPENAI_BASE_URL"}
+        registry_vars: set[str] = set()
         for pconfig in PROVIDER_REGISTRY.values():
             if pconfig.auth_type == "api_key":
-                _all_vars.update(pconfig.api_key_env_vars)
-        for var in _all_vars:
+                registry_vars.update(pconfig.api_key_env_vars)
+        for var in standard_vars | registry_vars:
             monkeypatch.delenv(var, raising=False)
-        # Prevent gh-cli / copilot auth fallback from leaking in
-        monkeypatch.setattr("hermes_cli.auth.get_auth_status", lambda _pid: {})
+        monkeypatch.setattr(
+            "hermes_cli.auth.get_auth_status",
+            lambda _pid: {"logged_in": False},
+        )
         from hermes_cli.main import _has_any_provider_configured
         assert _has_any_provider_configured() is False
 

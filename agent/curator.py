@@ -126,6 +126,163 @@ def is_paused() -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Skill status (WIRE-C-READ-API)
+# ---------------------------------------------------------------------------
+
+def _skills_root() -> Path:
+    """Root of curator-managed skills tree (~/.hermes/skills/)."""
+    return get_hermes_home() / "skills"
+
+
+def _archive_root() -> Path:
+    """Archive subdirectory under the skills root."""
+    return _skills_root() / ".archive"
+
+
+def list_skills_status() -> List[Dict[str, Any]]:
+    """Enumerate skills under ~/.hermes/skills/ with curator-relevant metadata.
+
+    Pure read. Composes ``tools.skill_usage.agent_created_report()`` with a
+    filesystem walk of ``_skills_root()`` and ``_archive_root()`` for orphan
+    / archived entries.
+
+    Returns a list of dicts with keys: name, kind ("agent"|"external"|
+    "archived"), pinned, state, last_activity_at, last_used_at,
+    last_patched_at, path, size_bytes. Live agent skills sort first
+    (alphabetical), then external, then archived. Missing roots return [].
+    """
+    # Lazy import keeps agent/curator.py import-light for callers that only
+    # need load_state() / maybe_run_curator().
+    from tools import skill_usage as _su
+
+    rows: List[Dict[str, Any]] = []
+    skills_root = _skills_root()
+    archive_root = _archive_root()
+
+    # 1) Agent-created skills from the usage report.
+    try:
+        report = _su.agent_created_report()
+    except Exception:  # il-ex-1-exempt: defensive guard — report read failures degrade to empty list so overlay still renders external/archived rows
+        logger.debug("list_skills_status: agent_created_report failed", exc_info=True)
+        report = []
+
+    agent_names: Set[str] = set()
+    for rec in report:
+        name = rec.get("name")
+        if not name:
+            continue
+        agent_names.add(name)
+        skill_md = skills_root / name / "SKILL.md"
+        size_bytes = 0
+        try:
+            if skill_md.exists():
+                size_bytes = skill_md.stat().st_size
+        except OSError:  # il-ex-1-exempt: stat() may fail on permission errors; degrade to size=0 rather than dropping the row
+            size_bytes = 0
+        rows.append({
+            "name": name,
+            "kind": "agent",
+            "pinned": bool(rec.get("pinned", False)),
+            "state": rec.get("state"),
+            "last_activity_at": rec.get("last_activity_at"),
+            "last_used_at": rec.get("last_used_at"),
+            "last_patched_at": rec.get("last_patched_at"),
+            "path": str(skill_md),
+            "size_bytes": size_bytes,
+        })
+
+    # 2) Walk skills_root for orphans (external / hub-installed).
+    external_rows: List[Dict[str, Any]] = []
+    if skills_root.exists():
+        try:
+            entries = sorted(p for p in skills_root.iterdir() if p.is_dir())
+        except OSError:  # il-ex-1-exempt: iterdir() can fail under permission errors; degrade to empty external list, agent + archived rows still rendered
+            entries = []
+        for entry in entries:
+            name = entry.name
+            if name.startswith("."):
+                continue  # Skip hidden dirs incl. .archive/
+            if name in agent_names:
+                continue
+            skill_md = entry / "SKILL.md"
+            if not skill_md.exists():
+                continue
+            size_bytes = 0
+            try:
+                size_bytes = skill_md.stat().st_size
+            except OSError:  # il-ex-1-exempt: stat() may fail on permission errors; degrade to size=0 rather than dropping the orphan row
+                size_bytes = 0
+            external_rows.append({
+                "name": name,
+                "kind": "external",
+                "pinned": False,
+                "state": None,
+                "last_activity_at": None,
+                "last_used_at": None,
+                "last_patched_at": None,
+                "path": str(skill_md),
+                "size_bytes": size_bytes,
+            })
+
+    # 3) Walk archive_root for archived skills.
+    archived_rows: List[Dict[str, Any]] = []
+    archived_in_report: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        if r.get("state") == _su.STATE_ARCHIVED:
+            archived_in_report[r["name"]] = r
+    if archive_root.exists():
+        try:
+            entries = sorted(p for p in archive_root.iterdir() if p.is_dir())
+        except OSError:  # il-ex-1-exempt: iterdir() can fail under permission errors; degrade to empty archived list rather than raising to overlay
+            entries = []
+        for entry in entries:
+            name = entry.name
+            skill_md = entry / "SKILL.md"
+            if not skill_md.exists():
+                continue
+            size_bytes = 0
+            try:
+                size_bytes = skill_md.stat().st_size
+            except OSError:  # il-ex-1-exempt: stat() may fail on permission errors; degrade to size=0 rather than dropping the archived row
+                size_bytes = 0
+            if name in archived_in_report:
+                # Prefer report row's metadata; just re-tag the kind.
+                src = archived_in_report[name]
+                archived_rows.append({
+                    "name": name,
+                    "kind": "archived",
+                    "pinned": src["pinned"],
+                    "state": src["state"],
+                    "last_activity_at": src["last_activity_at"],
+                    "last_used_at": src["last_used_at"],
+                    "last_patched_at": src["last_patched_at"],
+                    "path": str(skill_md),
+                    "size_bytes": size_bytes,
+                })
+            else:
+                archived_rows.append({
+                    "name": name,
+                    "kind": "archived",
+                    "pinned": False,
+                    "state": _su.STATE_ARCHIVED,
+                    "last_activity_at": None,
+                    "last_used_at": None,
+                    "last_patched_at": None,
+                    "path": str(skill_md),
+                    "size_bytes": size_bytes,
+                })
+
+    # Drop archived-state agent rows from the agent section (re-emitted under
+    # "archived" with matching metadata).
+    live_agent_rows = [r for r in rows if r["name"] not in {a["name"] for a in archived_rows}]
+    live_agent_rows.sort(key=lambda r: r["name"])
+    external_rows.sort(key=lambda r: r["name"])
+    archived_rows.sort(key=lambda r: r["name"])
+
+    return live_agent_rows + external_rows + archived_rows
+
+
+# ---------------------------------------------------------------------------
 # Config access
 # ---------------------------------------------------------------------------
 

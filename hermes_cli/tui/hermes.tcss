@@ -1,0 +1,1288 @@
+/*
+ * hermes_cli/tui/hermes.tcss
+ *
+ * VISUAL properties (colours, margins, padding) only.
+ * Structural properties (height, overflow, display, dock) belong in
+ * each widget's DEFAULT_CSS — see CSS precedence rule in spec §4.13.
+ *
+ * Precedence: DEFAULT_CSS < CSS class var < external .tcss < inline styles.
+ * Keep structural properties in DEFAULT_CSS and visual properties here
+ * to avoid precedence surprises.
+ *
+ * Component Part variables — ThemeManager overrides at runtime via
+ * App.get_css_variables().  Defaults here are authoritative for first render.
+ * Override in your skin file's component_vars section:
+ *
+ *   component_vars:
+ *     cursor-color:        "#FFD700"
+ *     cursor-selection-bg: "#1E4080"
+ *     cursor-placeholder:  "#666666"
+ */
+/* All $var defaults live in COMPONENT_VAR_DEFAULTS (theme_manager.py).
+   Local declarations here block runtime skin overrides. */
+
+/* Component variable declarations — must be present for Textual to parse $var refs */
+/* @skin-optional */
+$panel-border: #333333;
+/* Pane layout variables — v2 three-pane layout */
+/* @skin-optional */
+$pane-border: #333333;
+/* @skin-optional */
+$pane-border-focused: #5f87d7;
+$footnote-ref-color: #888888;
+/* Citation chip colors */
+/* @skin-optional */
+$cite-chip-bg: #1a2030;
+/* @skin-optional */
+$cite-chip-fg: #8899bb;
+/* @skin-optional */
+$tool-mcp-accent: #9b59b6;
+/* @skin-optional */
+$tool-vision-accent: #00bcd4;
+/* @skin-optional */
+$tool-unknown-accent: #888888;
+/* A-6 / DA-D: tier accent tokens — file/agent/exec/query */
+/* @skin-optional */
+$tool-tier-file-accent:  #4DB6AC;
+/* @skin-optional */
+$tool-tier-agent-accent: #CE93D8;
+/* @skin-optional */
+$tool-tier-exec-accent:  #81C784;
+/* @skin-optional */
+$tool-tier-query-accent: #64B5F6;
+/* DA-D: icon/separator dim tokens */
+/* @skin-optional */
+$icon-dim: #6e6e6e;
+/* @skin-optional */
+$separator-dim: #555555;
+/* DA-D: drawbraille-fg TCSS declaration — removed from _PYTHON_ONLY_COMPONENT_VARS */
+/* @skin-optional */
+$drawbraille-fg: #00d7ff;
+/* SC-1: dim tone variants for exit-code, accessible markers, remediation hints */
+/* @skin-optional */
+$error-dim: #8B2020;
+/* @skin-optional */
+$success-dim: #1E5C1E;
+/* @skin-optional */
+$warning-dim: #5C4A00;
+/* SC-3: double-dim muted for parse-failure / meta contexts */
+/* @skin-optional */
+$text-muted-dim: #3A3A3A;
+/* User message rail accent — used by UserMessagePanel border-left vkey; skins override */
+/* @skin-required */
+$user-accent: #D4A017;
+$error-timeout: #f59e0b;
+/* Browse mode visual marker colors */
+$browse-turn: #d4a017;
+$browse-code: #4caf50;
+$browse-tool: #2196f3;
+$browse-diff: #e040fb;
+$browse-media: #00bcd4;
+$browse-subagent: #9c27b0;
+$error-critical: #ef4444;
+$error-auth: #eab308;
+$error-network: #f97316;
+/* RX3 drift cleanup — $-referenced defaults now declared here to satisfy
+   Textual parse-time variable resolution. Values mirror COMPONENT_VAR_DEFAULTS. */
+$app-bg: #1e1e1e;
+$cursor-color: #FFF8DC;
+$cursor-selection-bg: #3A5A8C;
+$cursor-placeholder: #8a8a8a;
+$ghost-text-color: #555555;
+$overlay-selection-bg: #333399;
+$chevron-base: #FFF8DC;
+$chevron-file: #FFBF00;
+$chevron-stream: #6EA8D4;
+$chevron-shell: #A8D46E;
+$chevron-done: #4CAF50;
+$chevron-error: #E06C75;
+$chevron-rev-search: #FFBF00;
+$chevron-completion: #5F9FD7;
+$chevron-locked: #666666;
+/* @skin-required */
+$sub-agent-border: #666666;
+/* @skin-optional */
+$sub-agent-connector: $text-muted;
+/* @skin-optional */
+$sub-agent-reasoning-text-color: #888888;
+/* @skin-optional */
+$sub-agent-response-text-color: #d8d8d8;
+$fuzzy-match-color: #FFD866;
+$fps-hud-bg: #1a1a2e;
+$scrollbar: #5f87d7;
+$drawbraille-canvas-color: #00d7ff;
+/* @skin-required */
+$rule-streaming-color: #5f87d7;
+/* @skin-required */
+$rule-settled-color: #4a7aaa;
+$brand-glyph-color: #FFD700;
+$status-error-color: #ef5350;
+$status-running-color: #FFBF00;
+$status-warn-color: #FFA726;
+$status-context-color: #5f87d7;
+$shimmer-dim: #555555;
+/* DEPRECATED: remove in next release */
+$running-indicator-dim-color: #6e6e6e;
+/* @skin-optional */
+$running-indicator-hi-color: #FFA726;
+$spinner-shimmer-peak: #d8d8d8;
+$thinking-spinner-dim: #4a4a4a;
+$thinking-spinner-peak: #d8d8d8;
+/* @skin-required */
+$thinking-chroma-a: #7b68ee;
+/* @skin-required */
+$thinking-chroma-b: #00bcd4;
+$thinking-hue-shift-speed: 0.15;
+/* Body renderer visual grammar vars */
+$diff-add-bg: #1a3a1a;
+$diff-del-bg: #3a1a1a;
+$info: #58A6FF;
+$rule-dim-color: #888888;
+$rule-bg-color: #1e1e1e;
+$rule-accent-color: #FFD700;
+/* @skin-optional */
+$tooltip-bg: #242F38;
+/* @skin-optional */
+$tooltip-fg: #cccccc;
+/* @skin-optional */
+$tooltip-border: #45505A;
+/* @skin-optional */
+$fps-hud-fg: #d8d8d8;
+/* @skin-optional */
+$fps-hud-fg-dim: #888888;
+/* @skin-optional */
+$yolo-fg: #000000;
+/* SKN2-3: attachment chip skin tokens (consumed via widget DEFAULT_CSS) */
+/* @skin-optional */
+$attachment-chip-fg: #a0a0a0;
+/* @skin-optional */
+$attachment-chip-bg: #1e1e2e;
+/* @skin-optional */
+$attachment-chip-shimmer-dim: #6e6e6e;
+/* @skin-optional */
+$attachment-chip-shimmer-peak: #cccccc;
+/* @skin-optional */
+$attachment-chip-remove-fg: #ef5350;
+/* SK-2: PlanPanel foreground tokens */
+$plan-now-fg: #ffb454;
+$plan-pending-fg: #888888;
+/* --- Python-only component vars (no $var: declaration by design) ---
+ * These are injected at runtime by ThemeManager.css_variables() but are
+ * consumed exclusively from Python (not referenced in any selector):
+ *   nameplate-idle-color   — AssistantNameplate idle animation color
+ *   nameplate-active-color — AssistantNameplate active/decrypt animation color
+ *   completion-empty-bg    — VirtualCompletionList empty-state background (Python css.get)
+ *   user-echo-bullet-color — UserEchoPanel bullet color (Python css.get)
+ */
+
+/*
+ * Textual built-in CSS variables used (no declaration needed):
+ *   $accent, $background, $boost, $error, $panel, $panel-lighten-1,
+ *   $primary, $success, $surface, $surface-darken-1, $surface-darken-2,
+ *   $surface-lighten-1, $text, $text-disabled, $text-muted, $warning
+ *
+ * The authoritative built-in list lives in
+ * hermes_cli/tui/build_skin_vars.py::TEXTUAL_BUILTIN_VARS_FALLBACK.
+ *
+ * Hermes-specific component vars are declared in
+ * hermes_cli/tui/theme_manager.py::COMPONENT_VAR_DEFAULTS and resolved
+ * at app boot via App.get_css_variables(). They are also re-declared
+ * literally in this file (top of file) so Textual can resolve $var
+ * references at parse time — see reference_tcss_variable_gotcha.md.
+ */
+
+/* Screen is the actual DOM root — transparent widgets inherit from it, not from
+ * HermesApp. Both must be set so every widget in the tree shows $app-bg. */
+Screen {
+    background: $app-bg;
+    layers: base dim overlay interrupt tooltip;
+}
+
+HermesApp {
+    background: $app-bg;
+}
+
+* {
+    scrollbar-size-vertical: 0;
+    scrollbar-size-horizontal: 0;
+    scrollbar-background: $app-bg;
+    scrollbar-background-hover: $app-bg;
+    scrollbar-background-active: $app-bg;
+    scrollbar-corner-color: $app-bg;
+}
+
+OutputPanel {
+    scrollbar-size-vertical: 1;
+    scrollbar-color: $scrollbar 60%;
+}
+
+/* F2: restore slim scrollbars on overlay scroll areas so users can tell
+   they contain more content than is currently visible. */
+HelpOverlay > #help-content,
+SessionOverlay > #sess-scroll,
+WorkspaceOverlay > #ws-scroll,
+CommandsOverlay > #commands-content {
+    scrollbar-size-vertical: 1;
+    scrollbar-color: $text-muted 30%;
+}
+
+/* --- Message turns --- */
+
+MessagePanel {
+    margin: 0;             /* trailing gap owned by margin-bottom: 1 rule (LP-RHYTHM-1) */
+    transition: opacity 0.3s in_out_cubic;
+}
+
+/* RichLog.DEFAULT_CSS sets background: $surface.  Override both response-text
+ * and reasoning log to $app-bg so all content areas share the same background
+ * as the chrome widgets above (HermesApp, StatusBar, #input-row, HermesInput).
+ * Users can shift the whole-app tone by setting app-bg in component_vars. */
+CopyableRichLog {
+    background: $app-bg;
+}
+
+ToolBodyContainer .--microcopy.--secondary-args {
+    display: block;
+    color: $text-muted;
+    opacity: 0.6;
+}
+
+BodyPane.--body-degraded {
+    border-left: solid $warning;
+}
+
+StreamingCodeBlock {
+    background: $app-bg;
+}
+
+CodeBlockFooter {
+    color: $text-muted;
+    background: $app-bg;
+}
+
+CodeBlockFooter:hover {
+    color: $accent;
+    background: $accent 8%;
+}
+
+
+MessagePanel.--entering {
+    opacity: 0.0;
+}
+
+/* --- Reasoning panel ---
+ * border-left: vkey draws the vertical gutter character on EVERY visual row
+ * (including line-wrap continuations), fixing the alignment bug that text-
+ * prepended ▌ had — it only appeared on the first row of wrapped lines. */
+
+ReasoningPanel {
+    padding: 0 1;           /* mirrors DEFAULT_CSS; tcss wins on specificity */
+    /* 60% = Primary tier — see category accent opacity rule */
+    border-left: vkey $tool-tier-agent-accent 60%;
+    /* margin: 0 2 removed — DEFAULT_CSS now declares margin: 0 (LP-GUTTER-3) */
+}
+
+/* Hover affordance on closeable reasoning panels */
+ReasoningPanel.--closeable:hover {
+    background: $accent 5%;
+}
+
+/* Reasoning panel code blocks — dimmed to match reasoning prose */
+ReasoningPanel StreamingCodeBlock {
+    opacity: 0.7;
+    border-left: vkey $surface-darken-2;
+    margin: 0 0 1 2;
+}
+
+ReasoningPanel StreamingCodeBlock .code-block-footer {
+    color: $text-muted;
+}
+
+/* --- Input rule separator ---
+ * TitledRule manages all its own colors via _live_colors() + inline Rich styles.
+ * No CSS color override needed here — it would conflict with the inline styles. */
+
+/* --- Hint bar ---
+ * Always 1 line tall (no display:none toggling) to prevent layout reflow
+ * jitter when hints appear/disappear during streaming.  Empty hint renders
+ * as a blank line — visually invisible, zero layout cost to show/hide.
+ */
+HintBar {
+    color: $text-muted;
+    padding: 0 1;
+}
+
+/* --- SessionBar hidden (BD-2): indicator folded into StatusBar; use S key for session panel --- */
+SessionBar { display: none !important; }
+
+/* --- Status bar --- */
+
+StatusBar {
+    background: $app-bg;
+    color: $text-muted;
+    padding: 0 1;
+}
+
+/* --- PlanPanel (R1) --- */
+
+PlanPanel {
+    background: $app-bg;
+    color: $text-muted;
+    padding: 0 1;
+    border-top: solid $panel-border;
+}
+
+PlanPanel.--collapsed {
+    height: 1;
+    max-height: 1;
+    overflow: hidden;
+}
+
+/* PlanPanel _NowSection and _NextSection colors moved to PlanPanel.DEFAULT_CSS (TOK-10) */
+
+PlanPanel _BudgetSection {
+    color: $text-muted;
+}
+
+/* Base: hidden when inactive. Heights for --active set per mode below.
+ * App CSS beats DEFAULT_CSS in Textual regardless of specificity, so the
+ * mode height rules MUST live here, not in widgets/thinking.py DEFAULT_CSS. */
+ThinkingWidget {
+    height: 0;
+    display: none;
+    background: $app-bg;
+}
+
+/* When the app has an active plan, force ThinkingWidget to LINE mode */
+HermesApp.plan-active ThinkingWidget.--active {
+    height: 1;
+}
+
+/* D-3: fade-out transition — opacity start state declared so Textual can animate */
+ThinkingWidget.--active {
+    display: block;
+    opacity: 1;
+}
+ThinkingWidget.--active.--mode-line    { height: 1; }
+ThinkingWidget.--active.--mode-compact { height: 2; }
+ThinkingWidget.--active.--mode-default { height: 3; }
+ThinkingWidget.--active.--mode-deep    { height: 5; }
+ThinkingWidget.--fading {
+    display: block;
+    opacity: 0.0;
+    transition: opacity 150ms in_out_cubic;
+}
+
+/* D-4: layout reserve row — holds 1 row while first live token arrives */
+ThinkingWidget.--reserved {
+    height: 1;
+    display: block;
+    opacity: 0;
+}
+
+/* --- Overlay widgets --- */
+
+ClarifyWidget,
+ApprovalWidget,
+SudoWidget,
+SecretWidget,
+UndoConfirmOverlay {
+    margin: 0 1;
+    padding: 1 2;
+}
+
+/* --- Input area --- */
+
+#input-row {
+    height: auto;
+    padding: 0 1;
+    background: $app-bg;
+}
+
+#input-chevron {
+    color: $chevron-base;
+    opacity: 0.55;
+    width: 2;
+    height: auto;
+    min-height: 1;
+    content-align: left top;
+    transition: color 200ms in_out_cubic, opacity 200ms in_out_cubic;
+}
+
+/* Chevron phase colours + opacity — set by _set_chevron_phase() */
+#input-chevron.--phase-file   { color: $chevron-file;   opacity: 0.85; }
+#input-chevron.--phase-stream { color: $chevron-stream; opacity: 0.85; }
+#input-chevron.--phase-shell  { color: $chevron-shell;  opacity: 0.85; }
+#input-chevron.--phase-done   { color: $chevron-done;   opacity: 0.55; }
+#input-chevron.--phase-error  { color: $chevron-error;  opacity: 1.0; }
+/* Yolo mode — persistent warning tint; coexists with phase classes */
+#input-chevron.--yolo-active  { color: $chevron-error; }
+/* Bash-passthrough mode indicator */
+HermesInput.--bash-mode #input-chevron { color: $chevron-shell; }
+HermesInput.--bash-mode { outline: tall $chevron-shell 40%; }
+HermesInput.--bash-mode:focus { outline: tall $chevron-shell 70%; }
+HermesInput.--rev-search { border-left: wide white; }
+HermesInput.--error { border-left: wide red; }
+
+HermesInput.--locked {
+    outline: tall $panel-lighten-1 30%;
+    color: $text-muted 60%;
+}
+HermesInput.--locked:focus {
+    outline: tall $panel-lighten-1 40%;
+}
+.density-compact InputLegendBar.--legend-ghost {
+    display: none;
+}
+
+#spinner-overlay {
+    display: none;
+    height: 1;
+    width: auto;
+    color: $text-muted;
+}
+
+HermesInput {
+    background: $app-bg;
+    border: none;
+    padding: 0;
+    height: auto;
+    max-height: 3;
+    width: 1fr;
+    scrollbar-size: 1 1;
+}
+
+/* Prevent Textual's TextArea:focus tint from creating a contrast stripe */
+HermesInput:focus {
+    background: $surface 20%;
+    outline: none;
+}
+
+/* Component Part variables — themed via ThemeManager.component_vars.
+ * Defaults are defined in theme_manager.COMPONENT_VAR_DEFAULTS and
+ * injected through HermesApp.get_css_variables().  Override by adding
+ * a component_vars section to your skin JSON/YAML:
+ *
+ *   component_vars:
+ *     cursor-color:        "#FFD700"
+ *     cursor-selection-bg: "#1E4080"
+ *     cursor-placeholder:  "#666666"
+ */
+HermesInput > .text-area--cursor {
+    color: $cursor-color;
+    background: $cursor-color;
+}
+
+HermesInput > .text-area--selection {
+    background: $cursor-selection-bg;
+}
+
+HermesInput > .text-area--placeholder {
+    color: $cursor-placeholder;
+    text-style: italic;
+}
+
+/* Ghost text styling — scoped to HermesInput only.
+ * $ghost-text-color (#555555) gives ~2.5:1 contrast — dim but readable. */
+HermesInput > .text-area--suggestion {
+    color: $ghost-text-color;
+    text-style: italic;
+}
+
+/* --- Image bar --- */
+
+ImageBar {
+    color: $text-muted;
+    padding: 0 1;
+}
+
+/* --- TTE startup effect widget ---
+ * Structural CSS (height, display) is in TTEWidget.DEFAULT_CSS.
+ * Only visual overrides here. */
+
+TTEWidget {
+    background: $app-bg;
+}
+
+/* --- Voice status bar --- */
+
+VoiceStatusBar {
+    padding: 0 1;
+}
+
+/* --- Completion overlay: elevated panel design ---
+ *
+ * Depth is achieved through brightness hierarchy, not alpha:
+ *   $app-bg  #1e1e1e  output pane (deepest)
+ *   $panel   #252526  preview panel (mid)
+ *   $surface #2D2D30  list panel (closest, brightest)
+ *
+ * The accent top stripe spans the full overlay width and acts as the
+ * primary elevation signal — like a light catch on a raised surface.
+ * No opacity hacks; Textual composites against parent bg, not content. */
+
+CompletionOverlay {
+    border-top: hkey $accent 60%;
+}
+
+/* E1: Hide preview and expand list when nothing is highlighted */
+CompletionOverlay.--no-preview PreviewPanel {
+    display: none;
+}
+CompletionOverlay.--no-preview VirtualCompletionList {
+    width: 1fr;
+}
+
+VirtualCompletionList {
+    background: $surface-lighten-1;
+    color: $text;
+}
+
+/* Preview panel — one step darker than list, reads as "behind" */
+PreviewPanel {
+    border-left: vkey $primary 40%;
+    background: $surface;
+    padding: 0 1;
+}
+
+/* --- Clipboard warning indicator --- */
+
+#status-clipboard-warning {
+    color: $warning;
+    background: transparent;
+    display: none;
+}
+
+#status-clipboard-warning.--active {
+    display: block;
+}
+
+/* --- ToolBlock widgets --- */
+
+/* ToolHeader: structural height:1 is in DEFAULT_CSS */
+ToolHeader {
+    margin-left: 0;
+    transition: background 0.4s in_out_cubic;
+}
+
+/* ToolHeader — hover affordance */
+ToolHeader:hover {
+    background: $accent 8%;
+}
+
+ToolHeader.--flash-success {
+    background: $success 35%;
+    transition: background 400ms out_cubic;
+}
+ToolHeader.--flash-error {
+    background: $error 35%;
+    transition: background 400ms out_cubic;
+}
+
+/* Browse mode — unified anchor highlight */
+.--browse-focused {
+    border: tall $accent 40%;
+    background: $accent 8%;
+}
+StreamingCodeBlock.--browse-focused {
+    border: tall $success 40%;
+    background: $success 8%;
+}
+UserMessagePanel.--browse-focused {
+    border: tall $warning 40%;
+    background: $warning 8%;
+}
+
+/* Turn boundary — accent rail ties top+left visually into one speaker block */
+UserMessagePanel {
+    border-top: hkey $accent 60%;
+}
+/* Browse-mode promotion */
+HermesApp.--browse-active UserMessagePanel {
+    border-top: hkey $browse-turn;
+}
+/* Config: turn_boundary_always=False — suppress both rules */
+HermesApp.--no-turn-boundary UserMessagePanel {
+    border-top: none;
+}
+HermesApp.--no-turn-boundary.--browse-active UserMessagePanel {
+    border-top: none;
+}
+
+
+/* Browse mode — streaming→ready flash */
+StreamingCodeBlock.--browse-newly-anchored {
+    border: tall $browse-code 60%;
+    background: $browse-code 15%;
+}
+
+/* D5: 80ms fence-open entrance cue. No transition — Textual 8.x does
+ * not animate borders. Class is removed by a set_timer(0.08, ...). */
+StreamingCodeBlock.streaming-fence-just-opened {
+    border-top: heavy $accent;
+}
+
+/* ToolBodyContainer inside ToolPanel is always visible — ToolPanel's
+ * watch_collapsed controls BodyPane visibility, not ToolBodyContainer directly.
+ * App TCSS overrides widget DEFAULT_CSS (display:none), so STB inner collapse
+ * assignments have no visual effect and are cleaned up in Phase B. */
+ToolPanel ToolBodyContainer {
+    display: block;
+}
+
+/* ToolBodyContainer body lines — no individual scroll.
+ * Content flows into OutputPanel (the single scroll container).
+ * overflow: hidden prevents nested scroll from creating stale offsets
+ * that corrupt dirty-rect renders when the mouse moves after scrolling. */
+ToolBodyContainer CopyableRichLog {
+    padding-left: 0;
+    height: auto;
+    overflow-y: hidden;
+    overflow-x: hidden;
+}
+
+/* --- ExecuteCodeBlock layout ---
+ * LP-COL-4: CodeSection and OutputSection now align to the canonical body
+ * column (body-indent = 2) carried by BodyPane's accumulated padding-left.
+ * The former 6-col header-label alignment is achieved by the header's internal
+ * layout, not by indenting body content under it. Was: padding-left: 6. */
+CodeSection { padding-left: 0; }     /* was: 6 — body now aligns with BodyPane col 2 */
+OutputSection { padding-left: 0; }   /* was: 6 — body now aligns with BodyPane col 2 */
+
+OutputSeparator .output-sep-label {
+    color: $text-muted;
+}
+
+/* --- Context menu ---
+ * Hover uses $accent at low opacity — $primary can be near-black in dark
+ * themes, making $primary 30% nearly invisible against $panel background. */
+ContextMenu { background: $panel; }
+ContextMenu > _ContextItem:hover { background: $accent 15%; }
+ContextMenu > _ContextSep { color: $text-muted; }
+
+/* --- History search overlay (SPEC-B) --- */
+
+#history-search-input {
+    border: none;
+    background: $surface;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+#history-result-list {
+    height: auto;
+    max-height: 1fr;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+#history-status {
+    color: $text-muted;
+    text-align: right;
+    padding: 0 1;
+}
+
+TurnResultItem {
+    height: auto;
+    min-height: 2;
+    max-height: 4;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+/* Use $cursor-selection-bg for consistent selection style with VirtualCompletionList
+ * and HermesInput text selection — all three represent "selected item". */
+TurnResultItem.--selected {
+    background: $cursor-selection-bg;
+}
+
+TurnResultItem:hover {
+    background: $accent 10%;
+}
+
+/* History jump highlight — 0.5s is fast enough for expert users who chain
+ * multiple jumps; was 1.5s which caused visible lag between jumps. */
+MessagePanel.--highlighted {
+    background: $accent 15%;
+    transition: background 0.5s in_out_cubic;
+}
+
+/* --- Overlay focus rings (§2.6) --- */
+
+/* Z-1 carve-out (concept v0.7 FA-3): inline-modal prompts paint a localised focus outline. */
+/* focus-ring contract: ClarifyWidget/ApprovalWidget use outline + tinted bg; ToolPanel:focus uses outline only (H-GUT-1) */
+ClarifyWidget:focus,
+ApprovalWidget:focus {
+    outline: tall $accent 60%;
+    background: $accent 8%;
+}
+
+/* --- Write-approval diff panel (M3) --- */
+
+ApprovalWidget > CopyableRichLog#approval-diff {
+    display: none;
+    max-height: 60%;
+    min-height: 6;
+    overflow-y: auto;
+    border: hkey $panel-lighten-1 20%;
+    margin: 0 2;
+}
+
+/* --- Reduced motion (HERMES_REDUCED_MOTION=1) --- */
+
+HermesApp.reduced-motion MessagePanel           { transition: none; }
+HermesApp.reduced-motion MessagePanel.--highlighted { transition: none; }
+HermesApp.reduced-motion #input-chevron         { transition: none; }
+HermesApp.reduced-motion ToolHeader             { transition: none; }
+
+/* P0-A: Disable transitions on all overlay widgets under reduced-motion.
+ * Countdown color lerp continues (color change, not positional motion). */
+HermesApp.reduced-motion ClarifyWidget,
+HermesApp.reduced-motion ApprovalWidget,
+HermesApp.reduced-motion SudoWidget,
+HermesApp.reduced-motion SecretWidget,
+HermesApp.reduced-motion UndoConfirmOverlay,
+HermesApp.reduced-motion KeymapOverlay,
+HermesApp.reduced-motion HistorySearchOverlay   { transition: none; }
+
+/* --- FPS HUD overlay --- */
+
+FPSCounter {
+    background: $fps-hud-bg;
+    color: $accent;
+    padding: 0 1;
+}
+
+/* --- Density: compact mode (§2.9) --- */
+
+HermesApp.density-compact MessagePanel          { margin: 0; }
+HermesApp.density-compact ReasoningPanel        { margin: 0; }
+HermesApp.density-compact CopyableBlock         { margin: 0; }
+/* Compact-density override of base UserMessagePanel padding (0 2 → 0 1).
+ * Pairs with LP-COL-2 canonical indent (body-indent: 2 → 1 in compact).
+ * When changing body-indent, also update this rule. */
+HermesApp.density-compact UserMessagePanel         { margin: 0; padding: 0 1; }
+HermesApp.density-compact StatusBar             { padding: 0 1; }
+HermesApp.density-compact HintBar               { padding: 0 1; }
+HermesApp.density-compact ImageBar              { padding: 0 1; }
+HermesApp.density-compact VoiceStatusBar        { padding: 0 1; }
+HermesApp.density-compact #input-row            { padding: 0; }
+/* Overlays: trim extra padding to match standard 0 1 in compact mode */
+HermesApp.density-compact ClarifyWidget,
+HermesApp.density-compact ApprovalWidget,
+HermesApp.density-compact SudoWidget,
+HermesApp.density-compact SecretWidget          { padding: 0 1; }
+HermesApp.density-compact UndoConfirmOverlay    { padding: 0 1; }
+
+/* Phase B1: hide non-critical chrome */
+/* AssistantNameplate is always hidden — animation state drives TitledRule via link_to_rule() */
+AssistantNameplate { display: none; }
+HermesApp.density-compact AssistantNameplate   { display: none; }
+HermesApp.density-compact SourcesBar           { display: none; }
+HermesApp.density-compact BrowseMinimap        { display: none; }
+
+
+
+/* Phase B2: input area tightening */
+HermesApp.density-compact HermesInput          { max-height: 3; }
+HermesApp.density-compact HermesInput:focus    { outline: none; }
+HermesApp.density-compact #input-chevron       { width: 1; }
+
+/* Phase B3: tool panel / header tightening */
+/* A1: ToolHeaderBar deleted — duration/line-count compact rules removed */
+HermesApp.density-compact ToolPanel FooterPane                   { display: none; }
+HermesApp.density-compact ToolPanel:focus-within FooterPane      { display: block; }
+HermesApp.density-compact ToolPanel.tool-panel--error FooterPane { display: block; }
+
+/* A1: ToolHeaderBar deleted — compact label rules moved to density-compact selectors above */
+
+/* ── Drawbraille Overlay ──────────────────────────────────────── */
+/* layer: overlay lives here (not DEFAULT_CSS) to avoid CSS parse issues
+   when drawbraille_overlay.py is imported before HermesApp CSS loads. */
+
+DrawbrailleOverlay {
+    layer: overlay;
+    position: absolute;
+    background: $surface 0%;
+}
+
+DrawbrailleOverlay.-show-border {
+    border: round $accent;
+}
+
+/* Declaration required at parse time so ThemeManager injection works. */
+DrawbrailleOverlay > .drawbraille-overlay--canvas {
+    color: $drawbraille-canvas-color;
+}
+
+
+/* ── OmissionBar — dual top/bottom scroll controls for line cap ───────── */
+
+OmissionBar .--ob-label {
+    width: 1fr;
+    color: $text-muted;
+}
+
+OmissionBar Button {
+    height: 1;
+    min-height: 1;
+    width: auto;
+    padding: 0 1;
+    background: transparent;
+    border: none;
+    color: $primary;
+}
+
+OmissionBar Button:hover { background: $primary 20%; }
+OmissionBar Button:disabled { color: $text-disabled; }
+/* E-1: [reset] at default state — dim but still clickable (never disabled) */
+OmissionBar Button.--at-default { color: $text-muted 70%; }
+
+.--omission-bar-top {
+    margin-bottom: 0;
+    border-bottom: dashed $accent 20%;
+}
+
+.--omission-bar-bottom {
+    margin-top: 0;
+    border-top: dashed $accent 20%;
+}
+
+/* --- Tool panel accent contract ---
+ * ToolPanel uses one class-driven border-left accent.
+ * Do not add a separate accent rail widget; category-* and tool-panel--error are
+ * the single visual state source for category and error emphasis. */
+
+/*
+ * Category accent opacity is tiered by user-action criticality:
+ *   80%  Critical paths — file write/read, shell exec, vision
+ *   60%  Primary work — web/mcp tool calls, code edits
+ *   40%  Utility surfaces — search lookups, agent dispatches
+ * Error state uses tool-panel--error (not a category). New category?
+ * Match the action's blast radius, not its frequency.
+ */
+/* GUT-D M-GUT-8: base rule removed — every ToolPanel with tool-panel--accent gets a
+ * category-* class before first paint; bare base rule caused a teal flash on streaming
+ * start. If no category class, no accent rail (acceptable; panel will not be accent-less
+ * in production). Invariant: test_tool_panel_always_has_category_class. */
+ToolPanel.category-file.tool-panel--accent   { border-left: vkey $accent 80%; }
+ToolPanel.category-shell.tool-panel--accent  { border-left: vkey $warning 80%; }
+ToolPanel.category-code.tool-panel--accent   { border-left: vkey $primary 60%; }
+ToolPanel.category-search.tool-panel--accent { border-left: vkey $primary 40%; }
+ToolPanel.category-web.tool-panel--accent    { border-left: vkey $success 60%; }
+ToolPanel.category-agent.tool-panel--accent  { border-left: vkey $accent 40%; }
+ToolPanel.category-mcp.tool-panel--accent    { border-left: vkey $tool-mcp-accent 60%; }
+ToolPanel.category-vision.tool-panel--accent { border-left: vkey $tool-vision-accent 80%; }
+ToolPanel.category-unknown.tool-panel--accent { border-left: vkey $tool-unknown-accent 60%; }
+ToolPanel.tool-panel--error                  { border-left: vkey $error 80%; }
+/* --completed overrides category accent with success green; must come after category rules */
+ToolPanel.--completed.tool-panel--accent     { border-left: vkey $success 80%; }
+
+/* Browse mode — anchor gutter pips (vkey = visual-only, no layout shift).
+ * GUT-D: ToolPanel.tool-panel--accent anchors give specificity 0,2,1 matching
+ * category rules; declared after category block so pip wins cascade tie.
+ * StreamingCodeBlock keeps element selector; border-top removed (L-GUT-2). */
+ToolPanel.tool-panel--accent.--anchor-pip-turn     { border-left: vkey $browse-turn; }
+ToolPanel.tool-panel--accent.--anchor-pip-code     { border-left: vkey $browse-code; }
+ToolPanel.tool-panel--accent.--anchor-pip-tool     { border-left: vkey $browse-tool; }
+ToolPanel.tool-panel--accent.--anchor-pip-diff     { border-left: vkey $browse-diff; }
+ToolPanel.tool-panel--accent.--anchor-pip-media    { border-left: vkey $browse-media; }
+ToolPanel.tool-panel--accent.--anchor-pip-subagent { border-left: vkey $browse-subagent; }
+StreamingCodeBlock.--anchor-pip-code               { border-left: vkey $browse-code; }
+
+/* LP-COL-2: canonical body indent for ToolPanel.
+ * border-left: vkey is visual-only (no layout space). Explicit padding-left
+ * values ensure the rendered text column matches UserMessagePanel (padding: 0 2).
+ * ToolPanel padding-left (1) + BodyPane padding-left (1) = body-indent (2).
+ * Do not merge into a single rule — FooterPane sibling also needs the parent's 1
+ * (see LP-COL-3 comment in _footer.py FooterPane.DEFAULT_CSS). */
+ToolPanel {
+    height: auto;
+    padding-left: 1;          /* half of body-indent; vkey rail is visual-only */
+}
+ToolPanel BodyPane {
+    padding-left: 1;          /* + parent padding-left 1 = body-indent (2) total */
+}
+
+/* LP-RHYTHM-1: Uniform inter-block rhythm.
+   Top-level blocks own their trailing gap (margin-bottom: 1).
+   Density compression moves inside the panel (body height, line clamps,
+   footer toggle) — never to inter-block whitespace.
+   Tier classes (tool-panel--tier-*) still drive internal layout via body
+   renderers; they no longer control inter-block spacing. */
+ToolPanel,
+MessagePanel,
+UserMessagePanel {
+    margin-bottom: 1;
+}
+/* Group children pack tight — ChildPanel has no trailing gap.
+   Error tier accent stays via border/color, not extra margin. */
+ChildPanel { margin-bottom: 0; }
+
+/* TB-12: ERR phase always earns rest gap (concept §Multi-block rhythm).
+   Applies regardless of tier; specificity higher than tier classes. */
+ToolPanel.tool-panel--phase-err { margin-bottom: 1; }
+
+/* QW-03: collapsed strip always visible when collapsed; dimmer when unfocused */
+_CollapsedActionStrip { color: $text-muted 50%; }
+ToolPanel:focus _CollapsedActionStrip { color: $text-muted 85%; }
+/* VN-1: action chips visible only when ToolPanel or any descendant has focus.
+ * focus-within MUST appear before :focus so :focus (equal specificity, later =
+ * wins) can override the background.  Without the empty-effect sentinel Textual
+ * only refreshes the focused widget's ancestors, so the .action-row (a
+ * descendant) never re-applies on panel.focus().  `offset: 0 0` is the panel's
+ * default — visually no-op.  The 5% background gives a visible affordance when
+ * a child widget (e.g. VirtualSearchList, _HunkHeader) holds focus inside the
+ * panel but the panel itself does not. */
+ToolPanel:focus-within { offset: 0 0; background: $accent 5%; }
+ToolPanel:focus-within FooterPane.has-actions > .action-row { display: block; }
+/* D2: direct focus; H-GUT-1: 2 channels only (outline + bold glyph); background/border-left removed */
+ToolPanel:focus {
+    outline: tall $accent 60%;   /* match ClarifyWidget/ApprovalWidget focus contract */
+}
+ToolPanel:hover                              { background: $accent 5%; }
+/* A6: first-in-turn correlation badge */
+ToolPanel.first-in-turn                      { border-top: solid $accent 30%; }
+/* E1: empty result header — italic + dimmed to distinguish from normal muted status */
+ToolHeader.result-empty                      { color: $text-muted 70%; text-style: italic; }
+/* B3: cap label hidden by default, shown when --visible class added */
+OmissionBar .--cap-label                     { color: $warning; display: none; }
+OmissionBar .--cap-label.--visible           { display: block; }
+/* B4: narrow mode — abbreviated label uses auto width instead of 1fr */
+OmissionBar.--narrow .--ob-label            { width: auto; }
+
+/* A1: ToolHeaderBar deleted — rules removed */
+/* E2: --minified shows 1-line stub (not hidden) */
+ToolPanel.--minified { height: 1; }
+ToolPanel.--minified BodyPane,
+ToolPanel.--minified FooterPane,
+ToolPanel.--minified .hint-row { display: none; }
+/* E2: errored blocks must always show ERR cell + remediation hint even when minified */
+ToolPanel.--minified.tool-panel--error { height: auto; }
+ToolPanel.--minified.tool-panel--error .--focus-hint { display: block; }
+/* E2: ToolPanelMini deleted */
+
+/* --- Tool grouping --- */
+/* H1: v2 CSS classes (tool-panel--grouped, group-id-*) removed; v4 ToolGroup widget is the sole path */
+ToolPanel.tool-panel--child-diff { margin-left: 2; }
+
+/* --- MathBlockWidget (math_renderer.py) --- */
+MathBlockWidget {
+    width: 100%;
+    height: auto;
+    padding: 0 1;
+    border-left: vkey $accent 40%;
+    margin: 1 0;
+}
+MathBlockWidget .--math-label {
+    color: $text-muted;
+}
+
+/* M-GUT-4: MathBlockWidget nested rail inherits parent ToolPanel category */
+ToolPanel.category-shell  MathBlockWidget { border-left: vkey $warning 40%; }
+ToolPanel.category-file   MathBlockWidget { border-left: vkey $accent 40%; }
+ToolPanel.category-code   MathBlockWidget { border-left: vkey $primary 40%; }
+ToolPanel.category-search MathBlockWidget { border-left: vkey $primary 40%; }
+ToolPanel.category-web    MathBlockWidget { border-left: vkey $success 40%; }
+ToolPanel.category-agent  MathBlockWidget { border-left: vkey $accent 40%; }
+ToolPanel.category-mcp    MathBlockWidget { border-left: vkey $tool-mcp-accent 40%; }
+ToolPanel.category-vision MathBlockWidget { border-left: vkey $tool-vision-accent 40%; }
+
+/* M-GUT-4: InlineCodeFence nested rail inherits parent ToolPanel category */
+ToolPanel.category-shell  InlineCodeFence { border-left: vkey $warning 30%; }
+ToolPanel.category-file   InlineCodeFence { border-left: vkey $accent 30%; }
+ToolPanel.category-code   InlineCodeFence { border-left: vkey $primary 30%; }
+ToolPanel.category-search InlineCodeFence { border-left: vkey $primary 30%; }
+ToolPanel.category-web    InlineCodeFence { border-left: vkey $success 30%; }
+ToolPanel.category-agent  InlineCodeFence { border-left: vkey $accent 30%; }
+ToolPanel.category-mcp    InlineCodeFence { border-left: vkey $tool-mcp-accent 30%; }
+ToolPanel.category-vision InlineCodeFence { border-left: vkey $tool-vision-accent 30%; }
+
+/* --- ToolGroup widget (v4) --- */
+ToolGroup {
+    height: auto;
+    layout: vertical;
+    margin: 0 0 1 0;
+    border-left: vkey $accent 20%;
+}
+ToolGroup.--group-done  { border-left: vkey $success 60%; }
+ToolGroup.--group-error { border-left: vkey $error 60%; }
+/* M-GUT-5: inner ToolPanel rail suppressed — ToolGroup rail is the parent signal */
+ToolGroup > ToolPanel { border-left: none; }
+/* H1/D2: ToolPanel inside SubAgentBody ToolGroup gets no extra left padding */
+SubAgentBody ToolGroup > ToolPanel { padding-left: 0; }
+
+ToolGroup:focus-within {
+    background: $accent 6%;
+}
+
+ToolGroup.--collapsed GroupBody {
+    display: none;
+}
+
+ToolGroup.--narrow GroupBody {
+    padding-left: 0;
+}
+
+GroupHeader {
+    height: 1;
+    color: $text-muted;
+    background: $surface;
+    padding: 0 1 0 0;
+}
+
+GroupHeader:hover {
+    background: $boost;
+}
+
+ToolGroup:focus-within GroupHeader { background: $boost; }
+
+/* E4: group header with one or more child errors */
+GroupHeader.--group-has-error {
+    color: $error;
+    background: $error 10%;
+}
+
+GroupBody {
+    height: auto;
+    padding-left: 2;
+    layout: vertical;
+}
+
+/* --- P6 focused-panel hint row --- */
+ToolPanel .--focus-hint {
+    height: auto;
+    color: $text-muted;
+    padding: 0 2;
+}
+
+ToolPanel > .--focus-hint {
+    /* D1: no border-top unless --has-hint class present; avoids phantom line on unfocused panels */
+    padding: 0 2;
+    color: $text-muted;
+}
+
+ToolPanel > .--focus-hint.--has-hint {
+    border-top: solid $boost;
+}
+
+/* --- P7 /tools timeline overlay (ToolsScreen CSS also embedded in DEFAULT_CSS) --- */
+ToolsScreen {
+    layout: vertical;
+    background: $surface;
+}
+ToolsScreen > #tools-header {
+    height: 1;
+    background: $primary 20%;
+    padding: 0 1;
+}
+ToolsScreen > #tools-list {
+    height: 1fr;
+    scrollbar-size: 1 1;
+}
+ToolsScreen > #filter-row {
+    height: 1;
+    padding: 0 1;
+    background: $surface-darken-1;
+}
+ToolsScreen > #filter-row > #filter-input {
+    width: 1fr;
+    border: none;
+    background: transparent;
+}
+ToolsScreen > #tools-footer {
+    height: 1;
+    padding: 0 1;
+    background: $primary 10%;
+    color: $text-muted;
+}
+
+SourcesBar {
+    margin-top: 1;
+}
+
+AssistantNameplate {
+    height: 1;
+    width: 1fr;
+    padding: 0 1;
+    background: transparent;
+}
+
+AssistantNameplate.--error {
+    color: $status-error-color;
+}
+
+/* MinSizeBackdrop — full-screen dim shown when terminal is too small */
+MinSizeBackdrop {
+    layer: overlay;
+    width: 100%;
+    height: 100%;
+    background: $surface 70%;
+    align: center middle;
+}
+
+MinSizeBackdrop MinSizeBox {
+    width: auto;
+    height: auto;
+    min-width: 26;
+    min-height: 4;
+    border: round $warning;
+    padding: 0 2;
+    background: $surface;
+}
+
+MinSizeBackdrop .min-size-warning {
+    color: $warning;
+    text-style: bold;
+}
+
+MinSizeBackdrop .min-size-hint {
+    color: $text-muted;
+}
+
+/* --- v3-C: body renderers --- */
+.empty-state { color: $text-muted; padding: 0 2; height: 1; }
+InlineCodeFence { padding: 0 0 0 2; border-left: vkey $primary 30%; margin: 0 0 1 0; height: auto; }
+VirtualSearchList {
+    scrollbar-size-vertical: 1;
+    scrollbar-color: $text-muted 30%;
+    height: 1fr;
+    overflow-y: auto;
+}
+
+/* --- v3-D: detail level tint --- */
+ToolPanel.-l3 { background: $accent 8%; }
+/* H-GUT-1: ToolPanel:focus uses outline only (no background override).
+   A border: tall rule here would add 2 rows of structural height and break
+   sibling click hit-testing in async pilot tests. */
+
+/* === Nested Agent Tool Tree === */
+
+SubAgentPanel { margin-bottom: 1; height: auto; }
+
+SubAgentPanel.--depth-1 { padding-left: 2; }
+SubAgentPanel.--depth-2 { padding-left: 4; }
+SubAgentPanel.--depth-3 { padding-left: 6; }
+
+/* NOTE: the following two rules have equal specificity (0,1,1).
+   CSS ordering is load-bearing: --collapsed MUST appear AFTER --has-children. */
+SubAgentBody {
+    border-left: vkey $sub-agent-border 60%;
+    margin-left: 2;
+    padding-left: 1;
+    display: none;
+}
+SubAgentPanel.--has-children SubAgentBody { display: block; }
+SubAgentPanel.--collapsed SubAgentBody    { display: none; }
+
+/* Child compact: hide body */
+ChildPanel.--compact ToolBodyContainer { display: none; }
+
+/* Accessibility: replace border with padding */
+SubAgentBody.-accessible {
+    border-left: none;
+    padding-left: 2;
+}
+
+/* Spec C SANR-3/4: SubAgentPanel body content surfaces (concept v3.8). */
+SubAgentReasoningRegion { height: auto; }
+SubAgentReasoningRegion .--reasoning-text {
+    color: $sub-agent-reasoning-text-color;
+    text-style: italic;
+}
+SubAgentResponseRegion { height: auto; }
+SubAgentResponseRegion .--response-text {
+    color: $sub-agent-response-text-color;
+}
+
+/* Badges hidden until first child */
+SubAgentHeader .--badges { display: none; }
+SubAgentPanel.--has-children SubAgentHeader .--badges { display: block; }
+
+/* Error/done badge coloring */
+SubAgentHeader .--badges.--has-errors { color: $error; }
+SubAgentPanel.--has-children SubAgentHeader .--badges.--done { color: $success; }
+
+/* Depth warning */
+.--depth-warning { color: $text-muted; padding-left: 4; }
+
+/* Focus styling */
+/* Z-1 child cue (concept v0.7 FA-2) — uses $boost (non-focus-channel) intentionally. */
+SubAgentPanel:focus SubAgentHeader { background: $boost; }
+
+/* ── R2 pane layout ───────────────────────────────────────────── */
+#pane-row {
+    display: none;
+}
+HermesApp.layout-v2 #pane-row {
+    display: block;
+    layout: horizontal;
+    height: 1fr;
+}
+HermesApp.layout-v2 #input-row {
+    dock: bottom;
+}
+HermesApp.layout-v2 #input-rule-bottom {
+    dock: bottom;
+}
+HermesApp.layout-v2 VoiceStatusBar {
+    dock: bottom;
+}
+HermesApp.layout-v2 StatusBar {
+    dock: bottom;
+}
+/* Center pane split: 2/3 top (OutputPanel), 1/3 bottom (SplitTargetStub) */
+HermesApp.layout-v2 PaneContainer#pane-center.--split {
+    layout: vertical;
+}
+HermesApp.layout-v2 PaneContainer#pane-center.--split OutputPanel {
+    height: 2fr;
+}
+HermesApp.layout-v2 PaneContainer#pane-center.--split SplitTargetStub {
+    display: block;
+    height: 1fr;
+}
+HermesApp.layout-v2 #pane-left PlanPanel {
+    dock: none;
+    height: 1fr;
+    max-height: 100%;
+}
+/* SplitTargetStub hidden by default outside split context */
+SplitTargetStub {
+    display: none;
+}
+
+
+/* S0-E: calm during streaming — HintBar dims via supported color alpha (opacity unsupported in Textual 8.x) */
+HintBar.--streaming {
+    color: $text-muted 55%;
+}
+
+/* SK-1: pre-first-chunk skeleton row in StreamingToolBlock.
+   .tool-skeleton--dim is toggled by a 400ms set_interval on the block;
+   reduced-motion path leaves the class permanently set so the row stays dim. */
+.tool-skeleton {
+    color: $text-muted;
+    height: 1;
+    padding: 0 1;
+}
+.tool-skeleton--dim {
+    opacity: 0.5;
+}
+
+/* W-6: modal trap marker — overlay captures all keys and dismisses explicitly */
+.--modal { /* trap marker: overlay captures all keys and dismisses explicitly */ }
+
+/* W-11: scroll-state badge — anchored/jumped indicator docked to OutputPanel bottom */
+OutputPanelScrollBadge {
+    dock: bottom;
+    text-align: right;             /* L-SCROLL-1: indicator on right side of panel */
+    background: $surface;          /* LP-RHYTHM-3: fully opaque — hides rather than blurs last row */
+    color: $text-muted;
+    padding: 0 1;
+    height: 1;
+    display: none;
+}
+OutputPanelScrollBadge.--visible {
+    display: block;
+}

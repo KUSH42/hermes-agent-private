@@ -10,7 +10,6 @@ To add an alias: set ``aliases=("short",)`` on the existing ``CommandDef``.
 
 from __future__ import annotations
 
-import logging
 import os
 import re
 import shutil
@@ -21,8 +20,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from utils import is_truthy_value
-
-logger = logging.getLogger(__name__)
 
 # prompt_toolkit is an optional CLI dependency — only needed for
 # SlashCommandCompleter and SlashCommandAutoSuggest.  Gateway and test
@@ -42,6 +39,25 @@ except ImportError:  # pragma: no cover
 # CommandDef dataclass
 # ---------------------------------------------------------------------------
 
+
+class _SubcommandTuple(tuple):
+    """Tuple subclass for ``CommandDef.subcommands`` that supports string
+    membership testing even when entries are ``(name, description)`` pairs.
+
+    ``"name" in cmd.subcommands`` returns True if *any* entry equals ``"name"``
+    or is a tuple whose first element equals ``"name"``.
+    """
+
+    def __contains__(self, item: object) -> bool:  # type: ignore[override]
+        for entry in self:
+            if isinstance(entry, tuple):
+                if entry[0] == item:
+                    return True
+            elif entry == item:
+                return True
+        return False
+
+
 @dataclass(frozen=True)
 class CommandDef:
     """Definition of a single slash command."""
@@ -51,10 +67,19 @@ class CommandDef:
     category: str                      # "Session", "Configuration", etc.
     aliases: tuple[str, ...] = ()      # alternative names: ("bg",)
     args_hint: str = ""                # argument placeholder: "<prompt>", "[name]"
-    subcommands: tuple[str, ...] = ()  # tab-completable subcommands
+    subcommands: tuple[str | tuple[str, str], ...] = ()  # tab-completable subcommands; each entry may be "name" or ("name", "description")
     cli_only: bool = False             # only available in CLI
     gateway_only: bool = False         # only available in gateway/messaging
     gateway_config_gate: str | None = None  # config dotpath; when truthy, overrides cli_only for gateway
+    tui_only: bool = False             # only meaningful in the Textual TUI (implies cli_only for gateway)
+    keybind_hint: str = ""             # keyboard shortcut shown in SlashDescPanel, e.g. "Ctrl+Shift+H"
+
+    def __post_init__(self) -> None:
+        # Wrap subcommands in _SubcommandTuple so ``name in cmd.subcommands``
+        # works even when entries are (name, description) pairs.
+        if not isinstance(self.subcommands, _SubcommandTuple):
+            object.__setattr__(self, "subcommands", _SubcommandTuple(self.subcommands))
+
 
 
 # ---------------------------------------------------------------------------
@@ -64,25 +89,23 @@ class CommandDef:
 COMMAND_REGISTRY: list[CommandDef] = [
     # Session
     CommandDef("new", "Start a new session (fresh session ID + history)", "Session",
-               aliases=("reset",), args_hint="[name]"),
-    CommandDef("topic", "Enable or inspect Telegram DM topic sessions", "Session",
-               gateway_only=True, args_hint="[off|help|session-id]"),
+               aliases=("reset",)),
     CommandDef("clear", "Clear screen and start a new session", "Session",
                cli_only=True),
     CommandDef("redraw", "Force a full UI repaint (recovers from terminal drift)", "Session",
                cli_only=True),
-    CommandDef("history", "Show conversation history", "Session",
-               cli_only=True),
-    CommandDef("save", "Save the current conversation", "Session",
+    CommandDef("history", "Search conversation history (fuzzy)", "Info",
+               tui_only=True, keybind_hint="Ctrl+F"),
+    CommandDef("save", "Sessions auto-save every turn (alias /rollback)", "Session",
                cli_only=True),
     CommandDef("retry", "Retry the last message (resend to agent)", "Session"),
     CommandDef("undo", "Remove the last user/assistant exchange", "Session"),
     CommandDef("title", "Set a title for the current session", "Session",
                args_hint="[name]"),
-    CommandDef("handoff", "Hand off this session to a messaging platform (Telegram, Discord, etc.)", "Session",
-               args_hint="<platform>", cli_only=True),
     CommandDef("branch", "Branch the current session (explore a different path)", "Session",
                aliases=("fork",), args_hint="[name]"),
+    CommandDef("handoff", "Hand off this session to a messaging platform (Telegram, Discord, etc.)", "Session",
+               args_hint="<platform>", cli_only=True),
     CommandDef("compress", "Manually compress conversation context", "Session",
                args_hint="[focus topic]"),
     CommandDef("rollback", "List or restore filesystem checkpoints", "Session",
@@ -107,15 +130,13 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("subgoal", "Add or manage extra criteria on the active goal", "Session",
                args_hint="[text | remove N | clear]"),
     CommandDef("status", "Show session info", "Session"),
+    CommandDef("topic", "Set or show the current conversation topic", "Session"),
     CommandDef("whoami", "Show your slash command access (admin / user)", "Info"),
     CommandDef("profile", "Show active profile name and home directory", "Info"),
     CommandDef("sethome", "Set this chat as the home channel", "Session",
                gateway_only=True, aliases=("set-home",)),
     CommandDef("resume", "Resume a previously-named session", "Session",
                args_hint="[name]"),
-
-    # Configuration
-    CommandDef("sessions", "Browse and resume previous sessions", "Session"),
 
     # Configuration
     CommandDef("config", "Show current configuration", "Configuration",
@@ -125,8 +146,7 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("codex-runtime", "Toggle codex app-server runtime for OpenAI/Codex models",
                "Configuration", aliases=("codex_runtime",),
                args_hint="[auto|codex_app_server]"),
-    CommandDef("gquota", "Show Google Gemini Code Assist quota usage", "Info",
-               cli_only=True),
+    CommandDef("gquota", "Show Google Gemini Code Assist quota usage", "Info"),
 
     CommandDef("personality", "Set a predefined personality", "Configuration",
                args_hint="[name]"),
@@ -148,6 +168,59 @@ COMMAND_REGISTRY: list[CommandDef] = [
                subcommands=("normal", "fast", "status", "on", "off")),
     CommandDef("skin", "Show or change the display skin/theme", "Configuration",
                cli_only=True, args_hint="[name]"),
+    CommandDef("anim", "Control animation overlay — engines, speed, color, position", "Configuration",
+               tui_only=True,
+               args_hint="[on|off|toggle|config|list|speed|ambient|color|gradient|hue|size|preset|sdf|status|budget|motion]",
+               subcommands=(
+                   ("on",        "Enable the animation overlay"),
+                   ("off",       "Disable the animation overlay"),
+                   ("toggle",    "Toggle the animation overlay"),
+                   ("config",    "Open the live tuning panel"),
+                   ("list",      "Show available engines and presets"),
+                   ("preset",    "Apply a named preset (minimal/balanced/immersive/hacker/zen)"),
+                   ("minimal",   "Apply the minimal preset"),
+                   ("balanced",  "Apply the balanced preset"),
+                   ("immersive", "Apply the immersive preset"),
+                   ("hacker",    "Apply the hacker preset"),
+                   ("zen",       "Apply the zen preset"),
+                   ("sdf",       "Switch to SDF rendering"),
+                   ("speed",     "Adjust animation speed"),
+                   ("ambient",   "Toggle ambient motion"),
+                   ("color",     "Set primary color"),
+                   ("gradient",  "Toggle gradient fill"),
+                   ("hue",       "Rotate hue"),
+                   ("size",      "Resize overlay"),
+                   ("status",    "Show active channels, budget, and reduced-motion state"),
+                   ("budget",    "Set max concurrent non-essential animation channels (1..10)"),
+                   ("motion",    "Toggle reduced-motion preference [on|off|toggle]"),
+               )),
+    CommandDef("workspace", "Toggle the workspace overlay", "Configuration",
+               cli_only=True, tui_only=True),
+    CommandDef("density", "Toggle compact density layout", "Configuration",
+               tui_only=True),
+    CommandDef("sessions", "Browse and resume recent sessions", "Session",
+               tui_only=True, keybind_hint="Ctrl+J"),
+    CommandDef("effects", "Play a terminal text animation (TerminalTextEffects)", "Configuration",
+               cli_only=True, aliases=("easteregg",),
+               args_hint="[effect] [text] | list",
+               subcommands=(
+                   ("beams",      "Sweeping beams"),
+                   ("binarypath", "Binary-stream path"),
+                   ("blackhole",  "Blackhole gravity collapse"),
+                   ("decrypt",    "Decryption sweep"),
+                   ("highlight",  "Highlight pulse"),
+                   ("laseretch",  "Laser etching"),
+                   ("matrix",     "Matrix rain"),
+                   ("overflow",   "Overflow cascade"),
+                   ("print",      "Typewriter print"),
+                   ("rain",       "Rainfall"),
+                   ("slide",      "Slide-in entrance"),
+                   ("sweep",      "Sweep transition"),
+                   ("synthgrid",  "Synthwave grid"),
+                   ("waves",      "Wave distortion"),
+                   ("wipe",       "Edge wipe"),
+                   ("list",       "Show all effects"),
+               )),
     CommandDef("indicator", "Pick the TUI busy-indicator style", "Configuration",
                cli_only=True, args_hint="[kaomoji|emoji|unicode|ascii]",
                subcommands=("kaomoji", "emoji", "unicode", "ascii")),
@@ -164,23 +237,77 @@ COMMAND_REGISTRY: list[CommandDef] = [
                cli_only=True),
     CommandDef("skills", "Search, install, inspect, or manage skills",
                "Tools & Skills", cli_only=True,
-               subcommands=("search", "browse", "inspect", "install")),
+               subcommands=(
+                   ("search",  "Search the catalogue for installable skills"),
+                   ("browse",  "Open the catalogue browser overlay"),
+                   ("inspect", "Show full SKILL.md metadata for a skill"),
+                   ("install", "Install a skill from the catalogue"),
+               )),
     CommandDef("bundles", "List skill bundles (aliases /<name> for multiple skills)",
                "Tools & Skills"),
     CommandDef("cron", "Manage scheduled tasks", "Tools & Skills",
-               cli_only=True, args_hint="[subcommand]",
-               subcommands=("list", "add", "create", "edit", "pause", "resume", "run", "remove")),
-    CommandDef("curator", "Background skill maintenance (status, run, pin, archive, list-archived)",
+               args_hint="[subcommand]",
+               subcommands=(
+                   ("list",   "Show all scheduled tasks"),
+                   ("add",    "Add a new scheduled task"),
+                   ("create", "Create a new schedule (alias of add)"),
+                   ("edit",   "Edit an existing schedule"),
+                   ("pause",  "Pause a schedule without removing it"),
+                   ("resume", "Resume a paused schedule"),
+                   ("run",    "Run a schedule immediately"),
+                   ("remove", "Delete a schedule"),
+               )),
+    CommandDef("schedule", "Schedule a recurring task (handled by agent + cron tools)",
+               "Tools & Skills",
+               args_hint="<description>"),
+    CommandDef("curator", "Background skill maintenance (status, run, pin, archive)",
                "Tools & Skills", args_hint="[subcommand]",
-               subcommands=("status", "run", "pause", "resume", "pin", "unpin", "restore", "list-archived")),
+               subcommands=(
+                   ("status",  "Show curator status"),
+                   ("run",     "Run curator pass now"),
+                   ("pause",   "Pause background curator runs"),
+                   ("resume",  "Resume background curator runs"),
+                   ("pin",     "Pin a skill so it is never archived"),
+                   ("unpin",   "Remove the pin from a skill"),
+                   ("restore", "Restore an archived skill"),
+               )),
     CommandDef("kanban", "Multi-profile collaboration board (tasks, links, comments)",
                "Tools & Skills", args_hint="[subcommand]",
-               subcommands=("init", "boards", "create", "list", "ls", "show", "assign",
-                            "reclaim", "reassign", "diagnostics", "diag", "link", "unlink",
-                            "claim", "comment", "complete", "edit", "block", "unblock",
-                            "archive", "tail", "dispatch", "stats", "notify-subscribe",
-                            "notify-list", "notify-unsubscribe", "log", "runs",
-                            "heartbeat", "assignees", "context", "specify", "gc")),
+               subcommands=(
+                   ("init",                "Initialise a new kanban board"),
+                   ("boards",              "List all kanban boards"),
+                   ("create",              "Create a new task"),
+                   ("list",                "List tasks on the active board"),
+                   ("ls",                  "Alias of list"),
+                   ("show",                "Show full details for a task"),
+                   ("assign",              "Assign a task to a profile"),
+                   ("reclaim",             "Reclaim a stale task"),
+                   ("reassign",            "Reassign a task to another profile"),
+                   ("diagnostics",         "Run kanban diagnostics"),
+                   ("diag",                "Alias of diagnostics"),
+                   ("link",                "Link two tasks together"),
+                   ("unlink",              "Remove a task link"),
+                   ("claim",               "Claim a task for yourself"),
+                   ("comment",             "Add a comment to a task"),
+                   ("complete",            "Mark a task complete"),
+                   ("edit",                "Edit a task"),
+                   ("block",               "Block a task on another"),
+                   ("unblock",             "Remove a task block"),
+                   ("archive",             "Archive a completed task"),
+                   ("tail",                "Tail recent board activity"),
+                   ("dispatch",            "Dispatch a task to an agent"),
+                   ("stats",               "Show board statistics"),
+                   ("notify-subscribe",    "Subscribe to board notifications"),
+                   ("notify-list",         "List notification subscriptions"),
+                   ("notify-unsubscribe",  "Unsubscribe from board notifications"),
+                   ("log",                 "Show task log entries"),
+                   ("runs",                "List task dispatch runs"),
+                   ("heartbeat",           "Send heartbeat for a running task"),
+                   ("assignees",           "List task assignees"),
+                   ("context",             "Show full task context"),
+                   ("specify",             "Specify task details"),
+                   ("gc",                  "Garbage-collect archived tasks"),
+               )),
     CommandDef("reload", "Reload .env variables into the running session", "Tools & Skills",
                cli_only=True),
     CommandDef("reload-mcp", "Reload MCP servers from config", "Tools & Skills",
@@ -200,6 +327,8 @@ COMMAND_REGISTRY: list[CommandDef] = [
     CommandDef("restart", "Gracefully restart the gateway after draining active runs", "Session",
                gateway_only=True),
     CommandDef("usage", "Show token usage and rate limits for the current session", "Info"),
+    CommandDef("dismiss", "Dismiss the update-available banner for this version", "Session",
+               cli_only=True),
     CommandDef("insights", "Show usage insights and analytics", "Info",
                args_hint="[days]"),
     CommandDef("platforms", "Show gateway/messaging platform status", "Info",
@@ -246,6 +375,64 @@ def resolve_command(name: str) -> CommandDef | None:
     return _COMMAND_LOOKUP.get(name.lower().lstrip("/"))
 
 
+def register_plugin_command(cmd: CommandDef) -> None:
+    """Append a plugin-defined command to the registry and refresh lookups."""
+    COMMAND_REGISTRY.append(cmd)
+    rebuild_lookups()
+
+
+def rebuild_lookups() -> None:
+    """Rebuild all derived lookup dicts from the current COMMAND_REGISTRY.
+
+    Called after plugin commands are registered so they appear in help,
+    autocomplete, gateway dispatch, Telegram menu, and Slack mapping.
+    """
+    global GATEWAY_KNOWN_COMMANDS
+
+    _COMMAND_LOOKUP.clear()
+    _COMMAND_LOOKUP.update(_build_command_lookup())
+
+    COMMANDS.clear()
+    for cmd in COMMAND_REGISTRY:
+        if not cmd.gateway_only:
+            COMMANDS[f"/{cmd.name}"] = _build_description(cmd)
+            for alias in cmd.aliases:
+                COMMANDS[f"/{alias}"] = f"{cmd.description} (alias for /{cmd.name})"
+
+    COMMANDS_BY_CATEGORY.clear()
+    for cmd in COMMAND_REGISTRY:
+        if not cmd.gateway_only:
+            cat = COMMANDS_BY_CATEGORY.setdefault(cmd.category, {})
+            cat[f"/{cmd.name}"] = COMMANDS[f"/{cmd.name}"]
+            for alias in cmd.aliases:
+                cat[f"/{alias}"] = COMMANDS[f"/{alias}"]
+
+    SUBCOMMANDS.clear()
+    SUBCOMMAND_DESCRIPTIONS.clear()
+    for cmd in COMMAND_REGISTRY:
+        if cmd.subcommands:
+            _norm = [_normalize_sub(s) for s in cmd.subcommands]
+            _k = f"/{cmd.name}"
+            SUBCOMMANDS[_k] = [n for n, _ in _norm]
+            _d = {n: d for n, d in _norm if d}
+            if _d:
+                SUBCOMMAND_DESCRIPTIONS[_k] = _d
+    for cmd in COMMAND_REGISTRY:
+        key = f"/{cmd.name}"
+        if key in SUBCOMMANDS or not cmd.args_hint:
+            continue
+        m = _PIPE_SUBS_RE.search(cmd.args_hint)
+        if m:
+            SUBCOMMANDS[key] = m.group(0).split("|")
+
+    GATEWAY_KNOWN_COMMANDS = frozenset(
+        name
+        for cmd in COMMAND_REGISTRY
+        if (not cmd.cli_only or cmd.gateway_config_gate) and not cmd.tui_only
+        for name in (cmd.name, *cmd.aliases)
+    )
+
+
 def _build_description(cmd: CommandDef) -> str:
     """Build a CLI-facing description string including usage hint."""
     if cmd.args_hint:
@@ -271,11 +458,25 @@ for _cmd in COMMAND_REGISTRY:
             _cat[f"/{_alias}"] = COMMANDS[f"/{_alias}"]
 
 
+def _normalize_sub(item: "str | tuple[str, str]") -> "tuple[str, str]":
+    """Return (name, description) — bare strings get an empty description."""
+    if isinstance(item, tuple):
+        return item
+    return (item, "")
+
+
 # Subcommands lookup: "/cmd" -> ["sub1", "sub2", ...]
 SUBCOMMANDS: dict[str, list[str]] = {}
+# Per-subcommand descriptions: "/cmd" -> {"sub": "description", ...} (only non-empty entries)
+SUBCOMMAND_DESCRIPTIONS: dict[str, dict[str, str]] = {}
 for _cmd in COMMAND_REGISTRY:
     if _cmd.subcommands:
-        SUBCOMMANDS[f"/{_cmd.name}"] = list(_cmd.subcommands)
+        _normalized = [_normalize_sub(s) for s in _cmd.subcommands]
+        _key = f"/{_cmd.name}"
+        SUBCOMMANDS[_key] = [n for n, _ in _normalized]
+        _descs = {n: d for n, d in _normalized if d}
+        if _descs:
+            SUBCOMMAND_DESCRIPTIONS[_key] = _descs
 
 # Also extract subcommands hinted in args_hint via pipe-separated patterns
 # e.g. args_hint="[on|off|tts|status]" for commands that don't have explicit subcommands.
@@ -301,7 +502,7 @@ for _cmd in COMMAND_REGISTRY:
 GATEWAY_KNOWN_COMMANDS: frozenset[str] = frozenset(
     name
     for cmd in COMMAND_REGISTRY
-    if not cmd.cli_only or cmd.gateway_config_gate
+    if (not cmd.cli_only or cmd.gateway_config_gate) and not cmd.tui_only
     for name in (cmd.name, *cmd.aliases)
 )
 
@@ -409,7 +610,11 @@ def _is_gateway_available(cmd: CommandDef, config_overrides: set[str] | None = N
     is True but ``gateway_config_gate`` is set, the command is available only
     when the config value is truthy.  Pass *config_overrides* (from
     ``_resolve_config_gates()``) to avoid re-reading config for every command.
+
+    ``tui_only=True`` commands are never available on gateway surfaces.
     """
+    if cmd.tui_only:
+        return False
     if not cmd.cli_only:
         return True
     if cmd.gateway_config_gate:
@@ -418,17 +623,36 @@ def _is_gateway_available(cmd: CommandDef, config_overrides: set[str] | None = N
     return False
 
 
-def _requires_argument(args_hint: str) -> bool:
-    """Return True when selecting a command without text would be incomplete."""
-    return args_hint.strip().startswith("<")
-
-
 def gateway_help_lines() -> list[str]:
     """Generate gateway help text lines from the registry."""
     overrides = _resolve_config_gates()
     lines: list[str] = []
     for cmd in COMMAND_REGISTRY:
         if not _is_gateway_available(cmd, overrides):
+            continue
+        args = f" {cmd.args_hint}" if cmd.args_hint else ""
+        alias_parts: list[str] = []
+        for a in cmd.aliases:
+            # Skip internal aliases like reload_mcp (underscore variant)
+            if a.replace("-", "_") == cmd.name.replace("-", "_") and a != cmd.name:
+                continue
+            alias_parts.append(f"`/{a}`")
+        alias_note = f" (alias: {', '.join(alias_parts)})" if alias_parts else ""
+        lines.append(f"`/{cmd.name}{args}` -- {cmd.description}{alias_note}")
+    return lines
+
+
+def tui_help_lines() -> list[str]:
+    """Generate TUI help text lines from the registry.
+
+    Unlike ``gateway_help_lines()``, this includes all non-gateway-only
+    commands: CLI-only, TUI-only, and shared commands are all shown.
+    Gateway-only commands (Telegram/Discord-specific) are excluded since
+    they are not actionable in the TUI.
+    """
+    lines: list[str] = []
+    for cmd in COMMAND_REGISTRY:
+        if cmd.gateway_only:
             continue
         args = f" {cmd.args_hint}" if cmd.args_hint else ""
         alias_parts: list[str] = []
@@ -474,6 +698,10 @@ def _iter_plugin_command_entries() -> list[tuple[str, str, str]]:
     return entries
 
 
+_TG_REQUIRED_ARG_RE = re.compile(r"<[^>]+>")
+"""Regex that matches required argument placeholders like ``<prompt>``."""
+
+
 def telegram_bot_commands() -> list[tuple[str, str]]:
     """Return (command_name, description) pairs for Telegram setMyCommands.
 
@@ -481,26 +709,25 @@ def telegram_bot_commands() -> list[tuple[str, str]]:
     underscores.  Aliases are skipped -- Telegram shows one menu entry per
     canonical command.
 
-    Built-in commands that require arguments (e.g. /queue, /steer, /background)
-    are **included** because their handlers return usage text when selected
-    without a payload, making them discoverable via autocomplete.
+    Commands with required arguments (``<...>`` in args_hint) are excluded:
+    Telegram's command menu sends the bare slash with no args, so commands
+    that *require* an argument would always fail if triggered from the menu.
 
-    Plugin-registered slash commands that require arguments are **excluded**
-    because plugins may not provide a no-arg usage fallback.
+    Plugin-registered slash commands are included so plugins get native
+    autocomplete in Telegram without touching core code.
     """
     overrides = _resolve_config_gates()
     result: list[tuple[str, str]] = []
     for cmd in COMMAND_REGISTRY:
         if not _is_gateway_available(cmd, overrides):
             continue
-        # Built-in arg-taking commands are included — their handlers show
-        # usage text when invoked without arguments, and hiding them from
-        # the menu hurts discoverability (issue #24312).
+        if _TG_REQUIRED_ARG_RE.search(cmd.args_hint):
+            continue
         tg_name = _sanitize_telegram_name(cmd.name)
         if tg_name:
             result.append((tg_name, cmd.description))
     for name, description, args_hint in _iter_plugin_command_entries():
-        if _requires_argument(args_hint):
+        if _TG_REQUIRED_ARG_RE.search(args_hint):
             continue
         tg_name = _sanitize_telegram_name(name)
         if tg_name:
@@ -535,9 +762,9 @@ def _sanitize_telegram_name(raw: str) -> str:
 
 
 def _clamp_command_names(
-    entries: list[tuple[str, ...]],
-    reserved: set[str],
-) -> list[tuple[str, ...]]:
+    entries: "list[tuple[str, str]] | list[tuple[str, str, str]]",
+    reserved: "set[str]",
+) -> "list":
     """Enforce 32-char command name limit with collision avoidance.
 
     Both Telegram and Discord cap slash command names at 32 characters.
@@ -546,14 +773,15 @@ def _clamp_command_names(
     shortened to 31 chars and a digit ``0``-``9`` is appended to differentiate.
     If all 10 digit slots are taken the entry is silently dropped.
 
-    Accepts tuples of any length >= 2.  Extra elements beyond ``(name, desc)``
-    (e.g. ``cmd_key``) are passed through unchanged, so callers can attach
-    metadata that survives the rename.
+    Accepts both 2-tuples ``(name, desc)`` and 3-tuples ``(name, desc, cmd_key)``.
+    The third element (``cmd_key``) is preserved unchanged through name clamping.
     """
     used: set[str] = set(reserved)
-    result: list[tuple] = []
+    result: list = []
     for entry in entries:
-        name, desc, *extra = entry
+        name = entry[0]
+        desc = entry[1]
+        extra = entry[2:] if len(entry) > 2 else ()
         if len(name) > _CMD_NAME_LIMIT:
             candidate = name[:_CMD_NAME_LIMIT]
             if candidate in used:
@@ -569,7 +797,7 @@ def _clamp_command_names(
         if name in used:
             continue
         used.add(name)
-        result.append((name, desc, *extra))
+        result.append((name, desc) + extra if extra else (name, desc))
     return result
 
 
@@ -652,26 +880,31 @@ def _collect_gateway_skill_entries(
     try:
         from agent.skill_commands import get_skill_commands
         from tools.skills_tool import SKILLS_DIR
-        from agent.skill_utils import get_external_skills_dirs
         _skills_dir = str(SKILLS_DIR.resolve())
-        _hub_dir = str((SKILLS_DIR / ".hub").resolve()).rstrip("/") + "/"
-        # Build set of allowed directory prefixes: local skills dir + any
-        # user-configured ``skills.external_dirs``. Ensure each prefix ends
-        # with ``/`` so ``/my-skills`` does not also match ``/my-skills-extra``.
-        # Without this widening, external skills are visible in
-        # ``hermes skills list`` and the agent's ``/skill-name`` dispatch but
-        # silently excluded from gateway slash menus (#8110).
-        _allowed_prefixes = [_skills_dir.rstrip("/") + "/"]
-        _allowed_prefixes.extend(
-            str(d).rstrip("/") + "/" for d in get_external_skills_dirs()
-        )
+        _hub_dir = str((SKILLS_DIR / ".hub").resolve())
+        # Collect external dirs — skills there are also eligible.
+        _external_dirs: list[str] = []
+        try:
+            from agent.skill_utils import get_external_skills_dirs
+            _external_dirs = [
+                str(p.resolve()) if hasattr(p, "resolve") else str(p)
+                for p in get_external_skills_dirs()
+            ]
+        except Exception:
+            pass
         skill_cmds = get_skill_commands()
         for cmd_key in sorted(skill_cmds):
             info = skill_cmds[cmd_key]
             skill_path = info.get("skill_md_path", "")
-            if not skill_path:
-                continue
-            if not any(skill_path.startswith(prefix) for prefix in _allowed_prefixes):
+            # Accept skills under SKILLS_DIR or any configured external dir.
+            # Use path + separator to avoid false prefix matches.
+            _sep_path = skill_path if skill_path.endswith("/") else skill_path + "/"
+            _is_local = skill_path.startswith(_skills_dir)
+            _is_external = any(
+                _sep_path.startswith(ext.rstrip("/") + "/")
+                for ext in _external_dirs
+            )
+            if not (_is_local or _is_external):
                 continue
             if skill_path.startswith(_hub_dir):
                 continue
@@ -689,15 +922,14 @@ def _collect_gateway_skill_entries(
     except Exception:
         pass
 
-    # Clamp names; cmd_key is passed through as extra payload so it survives
-    # any clamp-induced renames.
-    skill_triples = _clamp_command_names(skill_triples, reserved_names)
+    # Clamp names — _clamp_command_names preserves the cmd_key third element.
+    clamped_triples = _clamp_command_names(skill_triples, reserved_names)
 
     # Skills fill remaining slots — only tier that gets trimmed
     remaining = max(0, max_slots - len(all_entries))
-    hidden_count = max(0, len(skill_triples) - remaining)
-    for n, d, k in skill_triples[:remaining]:
-        all_entries.append((n, d, k))
+    hidden_count = max(0, len(clamped_triples) - remaining)
+    for entry in clamped_triples[:remaining]:
+        all_entries.append(entry)
 
     return all_entries[:max_slots], hidden_count
 
@@ -773,40 +1005,24 @@ def discord_skill_commands(
 def discord_skill_commands_by_category(
     reserved_names: set[str],
 ) -> tuple[dict[str, list[tuple[str, str, str]]], list[tuple[str, str, str]], int]:
-    """Return skill entries organized by category for Discord ``/skill`` autocomplete.
+    """Return skill entries organized by category for Discord ``/skill`` subcommand groups.
 
-    Skills whose directory is nested at least 2 levels under a scan root
+    Skills whose directory is nested at least 2 levels under ``SKILLS_DIR``
     (e.g. ``creative/ascii-art/SKILL.md``) are grouped by their top-level
     category.  Root-level skills (e.g. ``dogfood/SKILL.md``) are returned as
-    *uncategorized*.
+    *uncategorized* — the caller should register them as direct subcommands
+    of the ``/skill`` group.
 
-    Scan roots include the local ``SKILLS_DIR`` **and** any configured
-    ``skills.external_dirs`` — matching the widened filter applied to the
-    flat ``discord_skill_commands()`` collector in #18741. Without this
-    parity, external-dir skills are visible via ``hermes skills list`` and
-    the agent's ``/skill-name`` dispatch but silently absent from Discord's
-    ``/skill`` autocomplete.
-
-    Filtering mirrors :func:`discord_skill_commands`: hub skills excluded,
-    per-platform disabled excluded, names clamped to 32 chars, descriptions
-    clamped to 100 chars.
-
-    The legacy 25-group × 25-subcommand caps (from the old nested
-    ``/skill <cat> <name>`` layout) are **not** applied — the live caller
-    (``_register_skill_group`` in ``gateway/platforms/discord.py``, refactored
-    in PR #11580) flattens these results and feeds them into a single
-    autocomplete callback, which scales to thousands of entries without any
-    per-command payload concerns. ``hidden_count`` is retained in the return
-    tuple for backward compatibility and still reports skills dropped for
-    other reasons (32-char clamp collision vs a reserved name).
+    The same filtering as :func:`discord_skill_commands` is applied: hub
+    skills excluded, per-platform disabled excluded, names clamped.
 
     Returns:
         ``(categories, uncategorized, hidden_count)``
 
         - *categories*: ``{category_name: [(name, description, cmd_key), ...]}``
         - *uncategorized*: ``[(name, description, cmd_key), ...]``
-        - *hidden_count*: skills dropped due to name clamp collisions
-          against already-registered command names.
+        - *hidden_count*: skills dropped due to Discord group limits
+          (25 subcommand groups, 25 subcommands per group)
     """
     from pathlib import Path as _P
 
@@ -820,31 +1036,22 @@ def discord_skill_commands_by_category(
     # Collect raw skill data --------------------------------------------------
     categories: dict[str, list[tuple[str, str, str]]] = {}
     uncategorized: list[tuple[str, str, str]] = []
-    # Map clamped-32-char-name → what it came from, so we can emit an
-    # actionable warning on collision. Reserved (gateway-builtin) command
-    # names are marked with a sentinel so the warning distinguishes
-    # "skill collided with a reserved command" from "two skills collided
-    # on the 32-char clamp" — the latter is the rename-worthy case.
-    _names_used: dict[str, str] = dict.fromkeys(reserved_names, "<reserved>")
+    _names_used: set[str] = set(reserved_names)
     hidden = 0
 
     try:
         from agent.skill_commands import get_skill_commands
-        from agent.skill_utils import get_external_skills_dirs
         from tools.skills_tool import SKILLS_DIR
-
         _skills_dir = SKILLS_DIR.resolve()
         _hub_dir = (SKILLS_DIR / ".hub").resolve()
-        # Build list of (resolved_root, is_local) tuples. Each external dir
-        # becomes its own scan root for category derivation — a skill at
-        # ``<external>/mlops/foo/SKILL.md`` is still categorized as "mlops".
-        _scan_roots: list[_P] = [_skills_dir]
+        # Collect external dirs — skills there are also eligible.
+        _external_dirs: list["_P"] = []
         try:
-            for ext in get_external_skills_dirs():
-                try:
-                    _scan_roots.append(_P(ext).resolve())
-                except Exception:
-                    continue
+            from agent.skill_utils import get_external_skills_dirs
+            _external_dirs = [
+                p.resolve() if hasattr(p, "resolve") else _P(str(p)).resolve()
+                for p in get_external_skills_dirs()
+            ]
         except Exception:
             pass
         skill_cmds = get_skill_commands()
@@ -855,21 +1062,15 @@ def discord_skill_commands_by_category(
             if not skill_path:
                 continue
             sp = _P(skill_path).resolve()
-            # Hub skills are loaded via the skill hub, not surfaced as
-            # slash commands.
-            if str(sp).startswith(str(_hub_dir)):
+            # Accept skills under SKILLS_DIR or any configured external dir.
+            _is_local = str(sp).startswith(str(_skills_dir))
+            _is_external = any(
+                str(sp).startswith(str(ext))
+                for ext in _external_dirs
+            )
+            if not (_is_local or _is_external):
                 continue
-            # Accept skill if it lives under any scan root; record the
-            # matching root so we can derive the category correctly.
-            matched_root: _P | None = None
-            for root in _scan_roots:
-                try:
-                    sp.relative_to(root)
-                except ValueError:
-                    continue
-                matched_root = root
-                break
-            if matched_root is None:
+            if str(sp).startswith(str(_hub_dir)):
                 continue
 
             skill_name = info.get("name", "")
@@ -877,50 +1078,28 @@ def discord_skill_commands_by_category(
                 continue
 
             raw_name = cmd_key.lstrip("/")
-            # Clamp to 32 chars (Discord per-command name limit)
+            # Clamp to 32 chars (Discord limit)
             discord_name = raw_name[:32]
             if discord_name in _names_used:
-                # Two skills whose first 32 chars are identical. One wins
-                # (the first one seen, which is alphabetical because the
-                # caller iterates ``sorted(skill_cmds)``); the other is
-                # dropped from Discord's /skill autocomplete.
-                #
-                # Silently counting this as ``hidden`` (the old behavior)
-                # meant skill authors had no way to discover the drop —
-                # their skill just didn't appear in the picker. Emit a
-                # WARNING naming both sides so the author can rename the
-                # losing skill's frontmatter name to something with a
-                # distinct 32-char prefix.
-                prior = _names_used[discord_name]
-                if prior == "<reserved>":
-                    logger.warning(
-                        "Discord /skill: %r (from %r) collides on its 32-char "
-                        "clamp with a reserved gateway command name %r — the "
-                        "skill will not appear in the /skill autocomplete. "
-                        "Rename the skill's frontmatter ``name:`` to differ "
-                        "in its first 32 chars.",
-                        discord_name, cmd_key, discord_name,
-                    )
-                else:
-                    logger.warning(
-                        "Discord /skill: %r and %r both clamp to %r on "
-                        "Discord's 32-char command-name limit — only %r "
-                        "will appear in the /skill autocomplete. Rename "
-                        "one skill's frontmatter ``name:`` to differ in "
-                        "its first 32 chars.",
-                        prior, cmd_key, discord_name, prior,
-                    )
-                hidden += 1
                 continue
-            _names_used[discord_name] = cmd_key
+            _names_used.add(discord_name)
 
             desc = info.get("description", "")
             if len(desc) > 100:
                 desc = desc[:97] + "..."
 
-            # Determine category from the relative path within the matched
-            # scan root. e.g. creative/ascii-art/SKILL.md → ("creative", ...)
-            rel = sp.parent.relative_to(matched_root)
+            # Determine category from the relative path.
+            # Try SKILLS_DIR first, then each external dir.
+            # e.g. creative/ascii-art/SKILL.md → parts = ("creative", "ascii-art")
+            rel = None
+            for base_dir in [_skills_dir] + _external_dirs:
+                try:
+                    rel = sp.parent.relative_to(base_dir)
+                    break
+                except ValueError:
+                    continue
+            if rel is None:
+                continue
             parts = rel.parts
             if len(parts) >= 2:
                 cat = parts[0]
@@ -930,7 +1109,10 @@ def discord_skill_commands_by_category(
     except Exception:
         pass
 
-    return categories, uncategorized, hidden
+    # Return all categories without artificial group/per-group caps.
+    # The live caller (Discord's /skill autocomplete) fetches dynamically
+    # and is not limited by the old nested-layout payload concern.
+    return dict(sorted(categories.items())), uncategorized, hidden
 
 
 # ---------------------------------------------------------------------------
@@ -943,13 +1125,31 @@ def discord_skill_commands_by_category(
 _SLACK_MAX_SLASH_COMMANDS = 50
 _SLACK_NAME_LIMIT = 32
 _SLACK_INVALID_CHARS = re.compile(r"[^a-z0-9_\-]")
-_SLACK_RESERVED_COMMANDS = frozenset({
-    # Built-in Slack slash commands that cannot be registered by apps.
-    # https://slack.com/help/articles/201259356-Use-built-in-slash-commands
-    "me", "status", "away", "dnd", "shrug", "remind", "msg", "feed",
-    "who", "collapse", "expand", "leave", "join", "open", "search",
-    "topic", "mute", "pro", "shortcuts",
-})
+
+# Slack built-in slash commands that cannot be registered by apps.
+# https://api.slack.com/interactivity/slash-commands#built_in_commands
+_SLACK_RESERVED_COMMANDS: frozenset[str] = frozenset(
+    {
+        "dnd",
+        "collapse",
+        "expand",
+        "feed",
+        "invite",
+        "join",
+        "kick",
+        "leave",
+        "me",
+        "mute",
+        "open",
+        "remind",
+        "remove",
+        "rename",
+        "shrug",
+        "status",
+        "topic",
+        "who",
+    }
+)
 
 
 def _sanitize_slack_name(raw: str) -> str:
@@ -976,10 +1176,6 @@ def slack_native_slashes() -> list[tuple[str, str, str]]:
     documented form (e.g. ``/background``, ``/bg``, and ``/btw`` all work).
     Plugin-registered slash commands are included too.
 
-    Commands whose sanitized name collides with a Slack built-in
-    (e.g. ``/status``, ``/me``, ``/join``) are silently skipped.  Users
-    can still reach them via ``/hermes <command>``.
-
     Results are clamped to Slack's 50-command limit with duplicate-name
     avoidance. ``/hermes`` is always reserved as the first entry so the
     legacy ``/hermes <subcommand>`` form keeps working for anything that
@@ -997,6 +1193,7 @@ def slack_native_slashes() -> list[tuple[str, str, str]]:
         slack_name = _sanitize_slack_name(name)
         if not slack_name or slack_name in seen:
             return
+        # Skip Slack built-in commands — apps cannot register them.
         if slack_name in _SLACK_RESERVED_COMMANDS:
             return
         if len(entries) >= _SLACK_MAX_SLASH_COMMANDS:
@@ -1158,10 +1355,6 @@ class SlashCommandCompleter(Completer):
         except Exception:
             return {}
 
-    # Commands that open pickers when run without arguments.
-    # These should NOT receive a trailing space in completions because:
-    # - The TUI's submit handler applies completions on Enter if input differs
-    # - Adding space makes "/model" → "/model " which blocks picker execution
     _PICKER_COMMANDS = frozenset({"model", "skin", "personality"})
 
     @staticmethod
@@ -1172,17 +1365,8 @@ class SlashCommandCompleter(Completer):
         returning ``help`` would be a no-op and prompt_toolkit suppresses the
         menu. Appending a trailing space keeps the dropdown visible and makes
         backspacing retrigger it naturally.
-
-        However, commands that open pickers (model, skin, personality) should
-        NOT get a trailing space — the TUI would apply the completion on Enter
-        and block the picker from opening.
         """
-        if cmd_name != word:
-            return cmd_name
-        # Don't add space for picker commands — allows Enter to execute them
-        if cmd_name in SlashCommandCompleter._PICKER_COMMANDS:
-            return cmd_name
-        return f"{cmd_name} "
+        return f"{cmd_name} " if cmd_name == word else cmd_name
 
     @staticmethod
     def _extract_path_word(text: str) -> str | None:
@@ -1383,9 +1567,9 @@ class SlashCommandCompleter(Completer):
             try:
                 proc = subprocess.run(
                     cmd, capture_output=True, text=True, timeout=2,
-                    cwd=cwd, encoding="utf-8", errors="replace",
+                    cwd=cwd,
                 )
-                if proc.returncode == 0 and proc.stdout and proc.stdout.strip():
+                if proc.returncode == 0 and proc.stdout.strip():
                     raw = proc.stdout.strip().split("\n")
                     # Store relative paths
                     for p in raw[:5000]:
