@@ -693,10 +693,23 @@ class _DimRichLogProxy:
         self._log = real_log
         self._plain_list = plain_list
 
-    def write_with_source(self, text: "Text", plain: str) -> None:
+    @staticmethod
+    def _dim_italic(text: "Text") -> "Text":
+        """Wrap text in dim italic; bold spans get 'not dim' so they stay readable."""
+        from rich.style import Style
         from rich.text import Text as RichText
         wrapped = RichText(style="dim italic")
         wrapped.append_text(text)
+        for span in list(wrapped.spans):
+            style = span.style
+            if isinstance(style, str):
+                style = Style.parse(style)
+            if style.bold:
+                wrapped.spans.append(type(span)(span.start, span.end, Style(dim=False)))
+        return wrapped
+
+    def write_with_source(self, text: "Text", plain: str) -> None:
+        wrapped = self._dim_italic(text)
         self._log.write(wrapped, expand=True)
         self._plain_list.append(plain)
 
@@ -713,15 +726,12 @@ class _DimRichLogProxy:
         _plain_list so copy buffer stays consistent.
         """
         from hermes_cli.tui.inline_prose import ImageSpan, TextSpan
-        from rich.text import Text as RichText
 
         wrapped: list[object] = []
         plain_parts: list[str] = []
         for span in spans:
             if isinstance(span, TextSpan):
-                new_text = RichText(style="dim italic")
-                new_text.append_text(span.text)
-                wrapped.append(TextSpan(text=new_text))
+                wrapped.append(TextSpan(text=self._dim_italic(span.text)))
                 plain_parts.append(span.text.plain)
             elif isinstance(span, ImageSpan):
                 wrapped.append(span)

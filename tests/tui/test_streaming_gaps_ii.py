@@ -658,3 +658,26 @@ class TestSTR220CachedClassifyNoInnerSlice:
                 )
                 return
         pytest.fail("_cached_classify not found in content_classifier.py")
+
+
+# ---------------------------------------------------------------------------
+# Reasoning block: bold must not be faint
+# ---------------------------------------------------------------------------
+
+class TestDimProxyBoldNotFaint:
+    def test_bold_span_overrides_dim(self):
+        """Bold in the reasoning block must render at normal intensity, else emphasis is unreadable."""
+        from hermes_cli.tui.response_flow import _DimRichLogProxy
+        from rich.text import Text
+
+        real_log = MagicMock()
+        proxy = _DimRichLogProxy(real_log, [])
+        text = Text("a bold b")
+        text.stylize("bold", 2, 6)
+
+        proxy.write_with_source(text, "a bold b")
+
+        wrapped = real_log.write.call_args[0][0]
+        assert wrapped.style == "dim italic"
+        bold_end = [s for s in wrapped.spans if s.start == 2 and s.end == 6]
+        assert bold_end[-1].style.dim is False
