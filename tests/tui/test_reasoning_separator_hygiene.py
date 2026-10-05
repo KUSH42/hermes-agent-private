@@ -118,6 +118,8 @@ class TestApvD2HeaderHint:
 
         mock_block = MagicMock()
         mock_block._header = header
+        # A bare MagicMock attr is truthy; _swap_renderer skips blocks that own rendering.
+        mock_block._owns_rendering = False
         body_lines: list[str] = []
 
         def _replace_body(widget, plain_text=""):

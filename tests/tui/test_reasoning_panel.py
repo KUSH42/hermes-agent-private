@@ -362,7 +362,12 @@ async def test_titled_rule_shows_timestamp():
 
 @pytest.mark.asyncio
 async def test_titled_rule_shows_response_metrics_before_timestamp():
-    """Per-turn TitledRule shows tok/s + elapsed left of timestamp."""
+    """Per-turn TitledRule shows tok/s + elapsed left of timestamp.
+
+    Elapsed uses the shared format_elapsed_compact so the rule matches tool headers.
+    """
+    from hermes_cli.tui.widgets.utils import format_elapsed_compact
+
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -376,13 +381,17 @@ async def test_titled_rule_shows_response_metrics_before_timestamp():
         rendered = str(rule.render())
         ts = rule._created_at.strftime("%H:%M")
         assert "42 tok/s" in rendered
-        assert "2.4s" in rendered
+        assert format_elapsed_compact(2.4) in rendered
         assert rendered.index("42 tok/s") < rendered.index(ts)
 
 
 @pytest.mark.asyncio
 async def test_titled_rule_uses_brand_glyph_color_with_leading_space_label():
-    """Leading-space labels should still color the first non-space glyph."""
+    """Leading-space labels should still color the first non-space glyph.
+
+    The rule strips the label glyph and renders its own glyph in cell 0, so the
+    brand color must land there and not on the label text.
+    """
     from hermes_cli.tui.widgets import TitledRule
 
     app = HermesApp(cli=MagicMock())
@@ -404,8 +413,8 @@ async def test_titled_rule_uses_brand_glyph_color_with_leading_space_label():
 
         rendered = rule.render()
         console = Console(force_terminal=True, color_system="truecolor", width=80)
-        glyph_style = rendered.get_style_at_offset(console, 1)
-        text_style = rendered.get_style_at_offset(console, 3)
+        glyph_style = rendered.get_style_at_offset(console, 0)
+        text_style = rendered.get_style_at_offset(console, rendered.plain.index("Matrix"))
 
         assert glyph_style.color is not None
         assert text_style.color is not None
@@ -492,7 +501,11 @@ async def test_inline_code_in_reasoning():
 
 @pytest.mark.asyncio
 async def test_heading_in_reasoning():
-    """Heading ## stripped from plain_lines by markdown processing."""
+    """Heading ## stripped from plain_lines by markdown processing.
+
+    The engine holds an ATX heading until the next line (R-A1 heading+rule
+    merge), so a following prose line releases it.
+    """
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -500,9 +513,10 @@ async def test_heading_in_reasoning():
         rp = msg.reasoning  # trigger lazy mount
         await pilot.pause()  # let on_mount fire
         rp.open_box("Reasoning")
-        rp.append_delta("## My Heading\n")
+        rp.append_delta("## My Heading\nbody\n")
         await pilot.pause()
         assert len(rp._plain_lines) >= 1
+        assert "My Heading" in rp._plain_lines[0]
         assert not rp._plain_lines[0].startswith("##")
 
 
@@ -735,3 +749,4 @@ async def test_reasoning_prose_after_code_block_renders_below_block():
                 if "after" in plain:
                     order.append("after")
         assert order == ["before", "code", "after"]
+
