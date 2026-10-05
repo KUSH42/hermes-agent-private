@@ -2,6 +2,62 @@
 
 Instructions for AI coding assistants and developers working on the hermes-agent codebase.
 
+## Local project rules
+
+These rules define this fork's intent. Apply them before conflicting upstream
+product descriptions in this file. Follow system and developer instructions,
+then the user's current request, then applicable project instructions.
+External skills provide guidance; they do not override the user's request.
+
+### Primary UI: Textual
+
+**Textual is the primary terminal UI for this project.** Do not use Ink for
+new work, fixes, acceptance evidence, or a replacement for Textual. The
+upstream `ui-tui/` tree is not this fork's UI. Its presence does not authorize
+work on Ink. Do not delete that tree without a task that authorizes deletion.
+
+Read the `tui-development` skill when working on Textual. Locate the skill
+before using it. Check its module paths and framework version against the
+checkout; a skill changelog is not proof of current behavior. If Textual
+source or its tests are missing, report the gap. Do not substitute Ink.
+The [spec workflow](specs/WORKFLOW.md) defines Textual acceptance checks.
+`tui_gateway/` remains a backend area; its guide does not select the UI.
+
+### Work and evidence
+
+State the success criteria before changing files. Read the relevant area
+guide, callers, shared utilities, and owning spec before implementation.
+State assumptions and unresolved behavior. Ask before a wrong reading would
+make the work unsafe or useless. Keep changes within the requested scope.
+
+Each behavior contract has one owning spec. Each runtime value has one code
+owner. Cite or import those owners; do not copy definitions into other specs.
+Use short, direct English. Distinguish facts, assumptions, and unverified
+results. Record checkpoints after edits and verification. Name skipped checks
+and the reason. Do not claim acceptance from test counts or code coverage.
+
+Use the [spec index](specs/INDEX.md) to find contracts and the
+[open-work register](specs/OPEN-WORK.md) to find incomplete acceptance.
+Follow [WORKFLOW.md](specs/WORKFLOW.md) when drafting, reviewing, or implementing
+specs. Use [TEMPLATE.md](specs/TEMPLATE.md) for new contracts. A spec review
+request authorizes specification edits, not production code or tests.
+Start a review loop only when the user requests one. Start other subagents
+only when the user or an explicitly invoked skill requests them.
+
+For code changes, record the default suite baseline before edits and run the
+suite once after edits. Run an added or changed test separately between those
+runs. Use `scripts/run_tests.sh` for Python. Follow the owning area's runner
+for other languages. If the full suite cannot run, run the largest available
+subset and list blocked checks. Documentation-only work skips code suites;
+check links, Markdown, and `git diff --check` instead.
+
+Use Conventional Commits: `type(scope): summary`, with an imperative summary
+and a subject of at most 72 characters. Use a fitting scope from git history.
+Commit verified work at a natural stopping point. Create a branch first if
+on the default branch. Push only when the user asks. Preserve unrelated edits.
+Ask before destructive actions, history rewrites, or shared-system changes.
+Never commit credentials or personal data. Review the diff before committing.
+
 ## Project memory
 
 For durable project-specific context that should survive across sessions, use
