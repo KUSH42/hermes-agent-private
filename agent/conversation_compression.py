@@ -333,6 +333,10 @@ def compress_context(
                 "No messages were dropped — conversation continues unchanged. "
                 "Run /compress to retry, or /new to start a fresh session."
             )
+        logger.warning(
+            "context compression aborted: session=%s messages=%d error=%s",
+            agent.session_id or "none", _pre_msg_count, _err,
+        )
         _existing_sp = getattr(agent, "_cached_system_prompt", None)
         if not _existing_sp:
             _existing_sp = agent._build_system_prompt(system_message)
@@ -476,11 +480,19 @@ def compress_context(
     except Exception:
         pass
 
-    logger.info(
-        "context compression done: session=%s messages=%d->%d tokens=~%s",
-        agent.session_id or "none", _pre_msg_count, len(compressed),
-        f"{_compressed_est:,}",
-    )
+    if summary_error:
+        logger.warning(
+            "context compression failed (fallback marker inserted): "
+            "session=%s messages=%d->%d tokens=~%s error=%s",
+            agent.session_id or "none", _pre_msg_count, len(compressed),
+            f"{_compressed_est:,}", summary_error,
+        )
+    else:
+        logger.info(
+            "context compression done: session=%s messages=%d->%d tokens=~%s",
+            agent.session_id or "none", _pre_msg_count, len(compressed),
+            f"{_compressed_est:,}",
+        )
     return compressed, new_system_prompt
 
 
