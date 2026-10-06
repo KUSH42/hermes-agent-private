@@ -20,6 +20,14 @@ _HELIX_MIN_CELLS = 6
 _LAG_HANDLER: "logging.FileHandler | None" = None
 _LAG_HANDLER_LOCK = threading.Lock()
 _lag_logger = logging.getLogger("hermes.lag")
+_log = logging.getLogger(__name__)
+
+
+def log_app_failure(app) -> None:
+    """Preserve Textual's fatal exception when the terminal screen closes."""
+    error = getattr(app, "_exception", None)
+    if error is not None:
+        _log.error("Fatal TUI error", exc_info=(type(error), error, error.__traceback__))
 
 
 def _log_lag(msg: str) -> None:

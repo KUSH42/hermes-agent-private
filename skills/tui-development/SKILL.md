@@ -2084,3 +2084,12 @@ heat = 2.0 * self.progress - 1.0
   Test gotchas: a bare `MagicMock` attribute is truthy, so a fake block
   passed to `_swap_renderer` needs `_owns_rendering = False`; an ATX
   heading line stays in `_pending_heading` until the next line arrives.
+
+## Changelog
+
+- 2026-10-06: StreamingToolBlock reads caps from `app.cli.config`, because
+  HermesApp has no `cfg` attribute. Input teardown tolerates `NoMatches`
+  when PathSearchProvider unmounts first. HermesApp logs fatal exceptions
+  through `app_utils.log_app_failure` during `on_unmount`. CLI
+  shutdown also interrupts the active agent; an interrupt flag does not
+  prove a user action. Use the neutral `interrupted` turn reason.

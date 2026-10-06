@@ -16822,6 +16822,8 @@ class HermesCLI:
                 _schedule_banner_refresh()  # refreshes cache for next startup; daemon, off critical path
                 # Textual path — _hermes_app is already set above; Textual owns the loop
                 _tui_app.run()
+                if _tui_app.return_code:
+                    logger.error("TUI exited with return_code=%s", _tui_app.return_code)
             else:
                 # Fallback: prompt_toolkit Application (Textual not installed)
                 with patch_stdout():
@@ -16867,9 +16869,10 @@ class HermesCLI:
             # avoids wasted API calls and lets run_conversation clean up).
             if self.agent and getattr(self, '_agent_running', False):
                 try:
-                    self.agent.interrupt()
+                    logger.info("Stopping active agent because the CLI is shutting down")
+                    self.agent.interrupt("CLI shutdown")
                 except Exception:
-                    pass
+                    logger.exception("Failed to interrupt active agent during CLI shutdown")
             # Shut down voice recorder (release persistent audio stream)
             if hasattr(self, '_voice_recorder') and self._voice_recorder:
                 try:

@@ -1094,7 +1094,7 @@ class HermesApp(App):
             pass
         # Wire slash commands from COMMAND_REGISTRY into the autocomplete engine
         if self._use_hermes_input:
-            self.theming.populate_slash_commands()
+            self._svc_input_population.populate_slash_commands()
         # Initialize hint bar to idle phase — shows key-badge hints immediately
         self._svc_spinner.set_hint_phase("idle")
         # Apply InlineImageBar enabled state from config
@@ -1251,11 +1251,11 @@ class HermesApp(App):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_unmount(self) -> None:
-        """Stop background helpers tied to app lifetime."""
+        from hermes_cli.tui.app_utils import shutdown_lag_logger, log_app_failure
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
         self._lifecycle_hooks_wired = False
-        from hermes_cli.tui.app_utils import shutdown_lag_logger
+        log_app_failure(self)
         shutdown_lag_logger()
         self._pending_resize = None
         from hermes_cli.tui.io_boundary import cancel_all

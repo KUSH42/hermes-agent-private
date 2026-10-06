@@ -293,11 +293,12 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         # L-ST-3: batch StreamingLineAppended posts at 0.1s intervals.
         self._line_msg_timer = self._register_timer(self.set_interval(0.1, self._flush_line_messages))
         try:
-            display_cfg = self.app.cfg.get("display", {})  # type: ignore[attr-defined]
+            config = getattr(getattr(self.app, "cli", None), "config", {})
+            display_cfg = config.get("display", {}) if isinstance(config, dict) else {}
             self._visible_cap: int = int(display_cfg.get("tool_visible_cap", _VISIBLE_CAP))
             self._line_byte_cap: int = int(display_cfg.get("tool_line_byte_cap", _LINE_BYTE_CAP))
         except Exception:  # il-ex-1-exempt: config unavailable on test mount; safe default used
-            logger.debug("tool_blocks._streaming:272: swallowed", exc_info=True)
+            logger.warning("Invalid streaming tool caps; using defaults", exc_info=True)
             self._visible_cap = _VISIBLE_CAP
             self._line_byte_cap = _LINE_BYTE_CAP
         try:

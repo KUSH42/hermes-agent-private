@@ -358,8 +358,11 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             from hermes_cli.tui.path_search import PathSearchProvider
             provider = self.app.query_one(PathSearchProvider)
             provider.workers.cancel_group(provider, "path-search")
+        except NoMatches:  # il-ex-1-exempt: expected provider removal before input during app shutdown
+            # The provider can unmount before the input during app shutdown.
+            pass
         except Exception:
-            _log.debug("HermesInput.on_unmount: PathSearchProvider not found", exc_info=True)
+            _log.warning("HermesInput.on_unmount: path-search cancellation failed", exc_info=True)
         # CMO5-7: chain super for ILSUPER-CHAIN-1 compliance
         _super_unmount = getattr(super(), "on_unmount", None)
         if callable(_super_unmount):

@@ -602,7 +602,7 @@ def run_conversation(
         # Check for interrupt request (e.g., user sent new message)
         if agent._interrupt_requested:
             interrupted = True
-            _turn_exit_reason = "interrupted_by_user"
+            _turn_exit_reason = "interrupted"
             if not agent.quiet_mode:
                 agent._safe_print("\n⚡ Breaking out of tool loop due to interrupt...")
             break

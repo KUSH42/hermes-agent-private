@@ -7207,3 +7207,15 @@ Extracted shared worker pattern from `delegate_kanban_async` (overlays/kanban.py
 - **ARC-3 cross-subpkg import exempt.** Both `overlays/kanban.py:463` and `overlays/curator.py:314` need `# il-arc-3-exempt:` on the line ABOVE the `from hermes_cli.tui.services._async_delegate import _async_delegate` to satisfy `TestNoCrossPackagePrivateImports`.
 
 **Tests:** 13 in `tests/tui/test_async_delegate_helper.py`. Plus 44 pre-existing wire5/wire6 + 257 invariants all green.
+
+## 2026-10-06 — TUI mount and shutdown diagnostics
+
+Tool caps use `cli.config`, which HermesCLI owns. Bare Textual apps use
+`_VISIBLE_CAP` and `_LINE_BYTE_CAP` from `tool_blocks/_shared.py`.
+`InputPopulationService` owns autocomplete initialization.
+
+`app_utils.log_app_failure` logs Textual's stored exception tuple during
+`HermesApp.on_unmount`. Trigger Textual's handler inside `run_test` and
+assert both the raised error and its log traceback. PathSearchProvider can
+disappear before HermesInput; only `NoMatches` is expected, while other failures retain a
+traceback. `tests/tui/test_crash_diagnostics.py` covers these cases.
