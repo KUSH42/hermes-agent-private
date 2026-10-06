@@ -7,6 +7,7 @@ clipboard daemon timer, teardown loop, notify daemon executor, orphan kill,
 assert→raise, name= sweep, rotate lock, RLock comment.
 """
 from __future__ import annotations
+from tests.tui._inline_app import InlineCallApp
 
 import ast
 import asyncio
@@ -219,7 +220,7 @@ class TestSVC43NotifyListener:
         from hermes_cli.tui.session_manager import _NotifyListener
         sock_path = tempfile.mktemp(suffix=".sock")
         try:
-            nl = _NotifyListener(sock_path, lambda ev: None, app=None)
+            nl = _NotifyListener(sock_path, lambda ev: None, app=InlineCallApp())
             # Check the source code structure: _sock = srv comes before srv.listen(4)
             import inspect, textwrap
             src = textwrap.dedent(inspect.getsource(nl._run))
@@ -241,7 +242,7 @@ class TestSVC43NotifyListener:
         from hermes_cli.tui.session_manager import _NotifyListener
         sock_path = tempfile.mktemp(suffix=".sock2")
         try:
-            nl = _NotifyListener(sock_path, lambda ev: None, app=None)
+            nl = _NotifyListener(sock_path, lambda ev: None, app=InlineCallApp())
             nl.start()
             time.sleep(0.05)
             nl.stop()
@@ -430,6 +431,8 @@ class TestSVC46SessionIndexWriteLock:
             return m
 
         app._track_timer.side_effect = mock_track_timer
+        # CORE-18: write() from a worker thread schedules via call_from_thread.
+        app.call_from_thread.side_effect = lambda fn, *a, **k: fn(*a, **k)
 
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
             path = pathlib.Path(f.name)
@@ -533,45 +536,48 @@ class TestSVC49ClipboardDaemonTimer:
 # ---------------------------------------------------------------------------
 
 class TestSVC410ServicesTeardownLoop:
+    # ILSERVICE-1 replaced the hardcoded self._services list with
+    # register_service() + _service_registry; shutdown_services() tears down
+    # every registry entry, so a service that bypasses the registry leaks.
+
     def test_all_svc_attrs_in_services_list(self):
-        """ILTIMER-2 sister gate: every _svc_* attr assigned in HermesApp is in _services."""
+        """Every _svc_* attr is registered, or is an alias of a registered one, so teardown reaches it."""
         src = (_TUI_ROOT / "app.py").read_text()
         tree = ast.parse(src)
-        assigned: set[str] = set()
+        unregistered: list[str] = []
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef) and node.name == "HermesApp":
                 for sub in ast.walk(node):
-                    if isinstance(sub, ast.Assign):
-                        for tgt in sub.targets:
-                            if (
-                                isinstance(tgt, ast.Attribute)
-                                and isinstance(tgt.value, ast.Name)
-                                and tgt.value.id == "self"
-                                and tgt.attr.startswith("_svc_")
-                            ):
-                                assigned.add(tgt.attr)
-        registered: set[str] = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Assign):
-                for tgt in node.targets:
-                    if (
-                        isinstance(tgt, ast.Attribute)
-                        and isinstance(tgt.value, ast.Name)
-                        and tgt.value.id == "self"
-                        and tgt.attr == "_services"
-                        and isinstance(node.value, ast.List)
-                    ):
-                        for elt in node.value.elts:
-                            if isinstance(elt, ast.Constant) and isinstance(elt.value, str):
-                                registered.add(elt.value)
-        missing = assigned - registered
-        assert not missing, f"_svc_* attrs not in self._services: {sorted(missing)}"
+                    if not isinstance(sub, ast.Assign):
+                        continue
+                    for tgt in sub.targets:
+                        if (
+                            isinstance(tgt, ast.Attribute)
+                            and isinstance(tgt.value, ast.Name)
+                            and tgt.value.id == "self"
+                            and tgt.attr.startswith("_svc_")
+                        ):
+                            v = sub.value
+                            is_alias = (
+                                isinstance(v, ast.Attribute)
+                                and isinstance(v.value, ast.Name)
+                                and v.value.id == "self"
+                                and v.attr.startswith("_svc_")
+                            )
+                            if not is_alias:
+                                unregistered.append(f"{tgt.attr} (line {sub.lineno})")
+        assert not unregistered, (
+            f"_svc_* attrs assigned outside register_service(): {unregistered}"
+        )
 
     def test_feedback_clipboard_torn_down_via_services(self):
-        """_svc_feedback and _svc_clipboard appear in _services list in app.py."""
-        src = (_TUI_ROOT / "app.py").read_text()
-        assert '"_svc_feedback"' in src, "_svc_feedback must be in _services"
-        assert '"_svc_clipboard"' in src, "_svc_clipboard must be in _services"
+        """feedback and _svc_clipboard are in TEARDOWN_ORDER, with feedback last."""
+        from hermes_cli.tui.services.lifecycle_hooks import TEARDOWN_ORDER
+
+        assert "_svc_clipboard" in TEARDOWN_ORDER
+        assert TEARDOWN_ORDER[-1] == "feedback", (
+            "feedback must tear down last so other services can flash during shutdown"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -588,11 +594,7 @@ class TestSVC411NotifyDaemonExecutor:
         import socket
         from hermes_cli.tui import session_manager as sm
 
-        class _InlineApp:
-            def call_from_thread(self, fn, *a, **k):
-                return fn(*a, **k)
-
-        nl = sm._NotifyListener("/unused.sock", lambda ev: None, app=_InlineApp())
+        nl = sm._NotifyListener("/unused.sock", lambda ev: None, app=InlineCallApp())
         server_end, client_end = socket.socketpair()
         try:
             with patch.object(sm, "_NOTIFY_CONN_TIMEOUT_S", 0.2):
@@ -608,11 +610,7 @@ class TestSVC411NotifyDaemonExecutor:
         """The pool must start workers: a daemon-setting initializer breaks it."""
         from hermes_cli.tui.session_manager import _NotifyListener
 
-        class _InlineApp:
-            def call_from_thread(self, fn, *a, **k):
-                return fn(*a, **k)
-
-        nl = _NotifyListener("/unused.sock", lambda ev: None, app=_InlineApp())
+        nl = _NotifyListener("/unused.sock", lambda ev: None, app=InlineCallApp())
         try:
             assert nl._executor.submit(lambda: 42).result(timeout=2.0) == 42
         finally:

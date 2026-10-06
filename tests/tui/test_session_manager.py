@@ -24,6 +24,7 @@ Phase A — session_manager.py + OutputJSONLWriter ring-cap.
 """
 
 from __future__ import annotations
+from tests.tui._inline_app import InlineCallApp
 
 import json
 import os
@@ -265,7 +266,7 @@ def test_session_manager_kill_session_sends_sigterm(tmp_session_dir: Path):
 def test_notify_listener_start_creates_socket(tmp_session_dir: Path):
     sock_path = str(tmp_session_dir / "test.sock")
     events = []
-    listener = _NotifyListener(sock_path, events.append)
+    listener = _NotifyListener(sock_path, events.append, InlineCallApp())
     listener.start()
     # Give the thread a moment to bind
     time.sleep(0.1)
@@ -279,7 +280,7 @@ def test_notify_listener_start_creates_socket(tmp_session_dir: Path):
 
 def test_notify_listener_stop_cleans_up(tmp_session_dir: Path):
     sock_path = str(tmp_session_dir / "cleanup.sock")
-    listener = _NotifyListener(sock_path, lambda e: None)
+    listener = _NotifyListener(sock_path, lambda e: None, InlineCallApp())
     listener.start()
     time.sleep(0.1)
     listener.stop()
@@ -304,7 +305,7 @@ def test_send_notification_success(tmp_session_dir: Path):
     def on_event(e):
         received.append(e)
 
-    listener = _NotifyListener(sock_path, on_event)
+    listener = _NotifyListener(sock_path, on_event, InlineCallApp())
     listener.start()
     time.sleep(0.1)
 

@@ -399,8 +399,7 @@ class TestPRF22SessionIndexDebounce:
         from hermes_cli.tui.session_manager import SessionIndex
 
         app = MagicMock()
-        timer_mock = MagicMock()
-        app.set_timer.return_value = timer_mock
+        app._unmounting = False  # SVC3-4: a truthy mock attr would force the sync shutdown path
 
         idx = SessionIndex(tmp_path / "sessions.json", app=app)
 
@@ -410,8 +409,8 @@ class TestPRF22SessionIndexDebounce:
 
         # json.dump not called yet (deferred)
         mock_dump.assert_not_called()
-        # set_timer called exactly once (second write skips because timer is pending)
-        assert app.set_timer.call_count == 1
+        # TM-1: one tracked timer (second write skips because timer is pending)
+        assert app._track_timer.call_count == 1
 
 
 # ---------------------------------------------------------------------------

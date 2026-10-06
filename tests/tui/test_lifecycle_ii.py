@@ -440,17 +440,6 @@ class TestNotifyListenerAppWrapping:
         listener3._on_event({"type": "test"})
         app2.call_from_thread.assert_called_once()
 
-    def test_without_app_calls_directly(self):
-        """Without app=, on_event is called directly (legacy contract)."""
-        from hermes_cli.tui.session_manager import _NotifyListener
-
-        handler = MagicMock()
-        listener = _NotifyListener("/tmp/test.sock", handler)
-
-        listener._on_event({"type": "direct"})
-        handler.assert_called_once_with({"type": "direct"})
-
-
 # ---------------------------------------------------------------------------
 # TestClipboardCancelLock (THR2-6)
 # ---------------------------------------------------------------------------

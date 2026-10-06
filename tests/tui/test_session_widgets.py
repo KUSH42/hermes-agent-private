@@ -34,6 +34,7 @@ Phase C — session_widgets.py + app.py session attrs.
 """
 
 from __future__ import annotations
+from tests.tui._inline_app import InlineCallApp
 
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch, call
@@ -914,17 +915,6 @@ async def test_merge_overlay_dismiss():
 # Phase F — Cross-process notification tests (43-50)
 # ===========================================================================
 
-class _InlineApp:
-    """Stand-in app whose call_from_thread runs the callback at once.
-
-    _NotifyListener requires an app (THR2-12/H-AL-3) to marshal events onto
-    the event loop; these tests only check socket delivery and parsing.
-    """
-
-    def call_from_thread(self, fn, *args, **kwargs):
-        return fn(*args, **kwargs)
-
-
 # ---------------------------------------------------------------------------
 # 43. _NotifyListener delivers event to callback
 # ---------------------------------------------------------------------------
@@ -938,7 +928,7 @@ def test_notify_listener_delivers_to_callback():
     with tempfile.TemporaryDirectory() as tmpdir:
         sock_path = str(Path(tmpdir) / "test.sock")
         received = []
-        listener = _NotifyListener(sock_path, received.append, _InlineApp())
+        listener = _NotifyListener(sock_path, received.append, InlineCallApp())
         listener.start()
         time.sleep(0.15)
         send_notification(sock_path, {"type": "test", "val": 42})
@@ -962,7 +952,7 @@ def test_notify_listener_handles_corrupt_json():
     with tempfile.TemporaryDirectory() as tmpdir:
         sock_path = str(Path(tmpdir) / "corrupt.sock")
         errors = []
-        listener = _NotifyListener(sock_path, lambda e: None, _InlineApp())
+        listener = _NotifyListener(sock_path, lambda e: None, InlineCallApp())
         listener.start()
         time.sleep(0.15)
         # Send corrupt data

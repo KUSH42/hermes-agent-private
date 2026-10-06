@@ -7,6 +7,7 @@
 """
 
 from __future__ import annotations
+from tests.tui._inline_app import InlineCallApp
 
 import json
 import os
@@ -39,7 +40,7 @@ def tmp_dir(tmp_path: Path) -> Path:
 
 def _make_listener(tmp_dir: Path, on_event=None) -> tuple[_NotifyListener, str]:
     sock_path = str(tmp_dir / "test.sock")
-    listener = _NotifyListener(sock_path, on_event or (lambda e: None))
+    listener = _NotifyListener(sock_path, on_event or (lambda e: None), InlineCallApp())
     return listener, sock_path
 
 
@@ -126,7 +127,7 @@ class TestNotifyListenerLock:
         def bad_on_event(e):
             raise RuntimeError("boom")
 
-        listener = _NotifyListener(sock_path, bad_on_event)
+        listener = _NotifyListener(sock_path, bad_on_event, InlineCallApp())
         listener.start()
         time.sleep(0.1)
 
@@ -151,7 +152,7 @@ class TestNotifyListenerLock:
     def test_handle_silently_skips_json_decode_error(self, tmp_dir: Path):
         sock_path = str(tmp_dir / "bad.sock")
         called = []
-        listener = _NotifyListener(sock_path, lambda e: called.append(e))
+        listener = _NotifyListener(sock_path, lambda e: called.append(e), InlineCallApp())
         listener.start()
         time.sleep(0.1)
 
