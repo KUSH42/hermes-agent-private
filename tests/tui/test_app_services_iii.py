@@ -8,6 +8,7 @@ LRU eviction, desktop_notify sweep, headless buffering,
 active media mutation, init_sessions path validation.
 """
 from __future__ import annotations
+from tests.tui._inline_app import InlineCallApp
 
 import ast
 import asyncio
@@ -167,6 +168,7 @@ class TestSVC33TrackTimer:
         # Don't instantiate the full app; use MagicMock with the real method bound
         app = MagicMock()
         app._app_timers = []
+        app._unmounting = False  # TimerHandle refuses to schedule once the app is unmounting
         # Bind the real _track_timer to the mock
         app._track_timer = HermesApp._track_timer.__get__(app, type(app))
         mock_timer = MagicMock()
@@ -538,7 +540,7 @@ class TestSVC310NotifyListener:
                     except Exception:
                         pass
 
-        listener = PatchedListener("/tmp/fake.sock", lambda e: None)
+        listener = PatchedListener("/tmp/fake.sock", lambda e: None, InlineCallApp())  # H-AL-3: app required
         t = threading.Thread(target=listener._run, daemon=True)
         t.start()
         stop_event.wait(timeout=2.0)
@@ -743,44 +745,8 @@ class TestSVC314LRUEviction:
         assert info2.hits > info.hits, "Entry 0 should still be in LRU cache"
 
 
-# ---------------------------------------------------------------------------
-# SVC3-15: desktop_notify sweep skipped under 32 entries
-# ---------------------------------------------------------------------------
-
-class TestSVC315DesktopNotifySweep:
-    """SVC3-15: cutoff sweep is only triggered when len(_last_fired) >= 32."""
-
-    def test_desktop_notify_sweep_skipped_under_threshold(self):
-        """With < 32 entries, dedup sweep dict deletions do not run."""
-        import hermes_cli.tui.desktop_notify as dn
-        original = dict(dn._last_fired)
-        try:
-            dn._last_fired.clear()
-            # Add 5 stale entries (well below 32 threshold)
-            old_time = 0.0
-            for i in range(5):
-                dn._last_fired[(f"title{i}", "body")] = old_time
-
-            len_before = len(dn._last_fired)
-
-            # Trigger a notification (should not sweep since len < 32)
-            with patch("sys.platform", "linux"), \
-                 patch("hermes_cli.tui.desktop_notify._notify_linux"):
-                dn.notify("new_title", "new_body", caller=MagicMock())
-
-            # With < 32 entries the sweep branch does not run;
-            # only the new entry is added (len should be len_before + 1 or unchanged
-            # if dedup fires) — but NO stale entries should be deleted by the sweep.
-            # The sweep guard is `if len(_last_fired) >= 32` so it never fires here.
-            # Verify by checking that the pre-existing stale keys still exist.
-            for i in range(5):
-                key = (f"title{i}", "body")
-                assert key in dn._last_fired, (
-                    f"Key {key} was unexpectedly deleted — sweep fired under threshold"
-                )
-        finally:
-            dn._last_fired.clear()
-            dn._last_fired.update(original)
+# SVC3-15 (sweep only at >= 32 entries) was superseded by L-SV-8, which sweeps on
+# every call; see test_aud2_sv_services_misc.py::test_l_sv_8_expired_entries_swept_below_32.
 
 
 # ---------------------------------------------------------------------------

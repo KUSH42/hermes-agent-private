@@ -125,7 +125,8 @@ class TestNotifyListenerLock:
         sock_path = str(tmp_dir / "err.sock")
 
         def bad_on_event(e):
-            raise RuntimeError("boom")
+            # Not RuntimeError: safe_call_from_thread logs that type itself.
+            raise ValueError("boom")
 
         listener = _NotifyListener(sock_path, bad_on_event, InlineCallApp())
         listener.start()

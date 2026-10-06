@@ -192,7 +192,7 @@ class TestShutdownRaceDebug:
         stub = object.__new__(BodyPane)
         stub._slow_worker_active = True
         mock_app = MagicMock()
-        mock_app.call_from_thread = MagicMock(side_effect=RuntimeError("no loop"))
+        mock_app.call_from_thread = MagicMock(side_effect=RuntimeError("App is not running"))  # Textual shutdown message
         mock_app._is_running = False  # simulate shutdown
 
         with patch.object(type(stub), "app", new_callable=PropertyMock, return_value=mock_app):
@@ -275,12 +275,8 @@ class TestClipboardJoin:
     def test_rapid_spawn_bounds_threads(self):
         from hermes_cli.tui.services.clipboard import ClipboardService
 
-        svc = object.__new__(ClipboardService)
-        svc._cancel_event = threading.Event()
-        svc._in_flight = None
-        svc._cancel_evt = threading.Event()
-        svc._probe_timer = None
-        svc._cancel_lock = threading.Lock()  # THR2-6: added to ClipboardService.__init__
+        # Real __init__: hand-built instances broke each time a field was added.
+        svc = ClipboardService()
 
         call_count = [0]
 
@@ -298,6 +294,7 @@ class TestClipboardJoin:
         svc._spawn(slow_work, lambda r: None, timeout=5.0)
         # After second spawn, first thread should no longer be _in_flight
         assert svc._in_flight is not first_thread
+        svc._probe_executor.shutdown(wait=False)
 
 
 class TestClearSlowPlaceholder:

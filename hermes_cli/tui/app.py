@@ -1386,16 +1386,14 @@ class HermesApp(App):
 
     def _inc_active_media(self) -> None:
         """Increment _active_media_count (SVC3-17). Must only be called from the event loop."""
-        assert threading.current_thread() is threading.main_thread(), (
-            "_active_media_count must only be mutated on the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("_active_media_count: event-loop only (SVC4-13)")
         self._active_media_count += 1
 
     def _dec_active_media(self) -> None:
         """Decrement _active_media_count (SVC3-17). Must only be called from the event loop."""
-        assert threading.current_thread() is threading.main_thread(), (
-            "_active_media_count must only be mutated on the event loop thread"
-        )
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("_active_media_count: event-loop only (SVC4-13)")
         self._active_media_count = max(0, self._active_media_count - 1)
 
     # ILSERVICE-1: service registry

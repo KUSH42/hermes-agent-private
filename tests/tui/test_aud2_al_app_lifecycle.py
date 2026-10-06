@@ -70,6 +70,7 @@ class TestHAL2WorkspaceUpdatedOvLocals:
 
     def _make_app(self):
         app = MagicMock()
+        app._unmounting = False  # a truthy mock attr makes on_workspace_updated return early
         app._workspace_apply_perf_alarm = MagicMock()
         app._workspace_hint_shown = True
         app._svc_watchers = MagicMock()
@@ -145,7 +146,7 @@ class TestHAL3NotifyListenerAppRequired:
         with patch("hermes_cli.tui.services._thread_utils.safe_call_from_thread") as mock_scft:
             listener = _NotifyListener("/tmp/test.sock", on_event, app=app)
             # The wrapper should call safe_call_from_thread when invoked
-            listener._on_event({"type": "test"})
+            listener._dispatch_batch([{"type": "test"}])  # AUD3-AL: events dispatch in batches
             mock_scft.assert_called_once()
             args = mock_scft.call_args[0]
             assert args[0] is app

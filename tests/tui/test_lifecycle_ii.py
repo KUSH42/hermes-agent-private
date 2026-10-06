@@ -33,7 +33,7 @@ class TestSafeCallFromThread:
         from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 
         app = MagicMock()
-        app.call_from_thread.side_effect = RuntimeError("loop closed")
+        app.call_from_thread.side_effect = RuntimeError("App is not running")  # Textual shutdown message
         fn = MagicMock()
         # must not raise
         safe_call_from_thread(app, fn)
@@ -50,7 +50,7 @@ class TestSafeCallFromThread:
         from hermes_cli.tui.services._thread_utils import safe_call_from_thread
 
         app = MagicMock()
-        app.call_from_thread.side_effect = RuntimeError("loop closed")
+        app.call_from_thread.side_effect = RuntimeError("App is not running")  # Textual shutdown message
 
         def my_fn():
             pass
@@ -125,7 +125,8 @@ class TestAnimatedEmojiTimerRegistration:
              patch.object(cls, "is_mounted", new_callable=PropertyMock, return_value=True):
             from hermes_cli.tui.kitty_graphics import GraphicsCap
             mock_caps.return_value = GraphicsCap.TGP  # not HALFBLOCK/NONE
-            widget._start_animation()
+            # M-SV-4: frames/delays are passed in and assigned on the main thread.
+            widget._start_animation(["frameA", "frameB"], [0.05, 0.05])
 
         assert len(widget._managed_timers) >= 1
         assert widget._managed_timers[0]["timer"] is timer_handle
@@ -151,7 +152,7 @@ class TestAnimatedEmojiWorkerShutdown:
         widget._managed_timers = []
 
         with patch.object(cls, "is_mounted", new_callable=PropertyMock, return_value=False):
-            widget._start_animation()
+            widget._start_animation(["frame1", "frame2"], [0.1, 0.1])  # M-SV-4 signature
 
         widget.set_timer.assert_not_called()
 
@@ -267,6 +268,7 @@ class TestThemeManagerSwapSource:
         mgr._source_path = None
         mgr._source_mtime = 0.0
         mgr._source_mtime_ns = 0
+        mgr._source_lock = threading.Lock()  # _swap_source writes the fingerprint under this lock
         mgr._source_digest = b""
         mgr._watcher_thread = None
         mgr._watcher_stop = threading.Event()
@@ -437,7 +439,7 @@ class TestNotifyListenerAppWrapping:
         app2 = MagicMock()
         handler2 = MagicMock()
         listener3 = _NotifyListener("/tmp/test.sock", handler2, app=app2)
-        listener3._on_event({"type": "test"})
+        listener3._dispatch_batch([{"type": "test"}])  # AUD3-AL: events dispatch in batches
         app2.call_from_thread.assert_called_once()
 
 # ---------------------------------------------------------------------------

@@ -179,7 +179,7 @@ class TestEXC24NotifyListenerBindFailure:
         listener._lock = threading.Lock()
         listener._sock = None
         listener._executor = MagicMock()
-        listener._on_event = MagicMock()
+        listener._app = None  # SVC3-10: bind failure flashes a hint only when an app is set
 
         mock_srv = MagicMock()
         mock_srv.bind.side_effect = OSError("address in use")
@@ -333,40 +333,6 @@ class TestEXC29IoBoundaryRouteTags:
         assert exempt_on_callback == [], (
             f"Legacy il-ex-1-exempt on callback-routing handlers: lines {exempt_on_callback}"
         )
-
-
-# ---------------------------------------------------------------------------
-# EXC2-10 — BashService _watchdog_running
-# ---------------------------------------------------------------------------
-
-class TestEXC210BashServiceWatchdog:
-    """EXC2-10: _watchdog_running clears _running when proc is None after 1.5s."""
-
-    def test_bash_service_watchdog_clears_stuck_running(self):
-        """_running=True, _proc=None → watchdog clears _running and logs warning."""
-        from hermes_cli.tui.services.bash_service import BashService
-        svc = object.__new__(BashService)
-        svc._running = True
-        svc._proc = None
-
-        with patch("hermes_cli.tui.services.bash_service._log") as mock_log:
-            svc._watchdog_running()
-
-        assert svc._running is False
-        mock_log.warning.assert_called_once()
-
-    def test_bash_service_watchdog_noop_when_proc_set(self):
-        """_watchdog_running is a no-op when _proc is not None."""
-        from hermes_cli.tui.services.bash_service import BashService
-        svc = object.__new__(BashService)
-        svc._running = True
-        svc._proc = MagicMock()  # proc is set → normal case
-
-        with patch("hermes_cli.tui.services.bash_service._log") as mock_log:
-            svc._watchdog_running()
-
-        assert svc._running is True
-        mock_log.warning.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

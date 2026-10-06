@@ -218,11 +218,18 @@ def test_session_manager_new_id(tmp_session_dir: Path):
 # 12. SessionManager.validate_socket_path() passes for normal path
 # ---------------------------------------------------------------------------
 
-def test_session_manager_validate_socket_path_normal(tmp_session_dir: Path):
-    mgr = SessionManager(tmp_session_dir)
-    # /tmp/sessions/<12-char-id>/notify.sock = well under 104/108
-    path = mgr.validate_socket_path("abc123def456")
-    assert path.endswith("notify.sock")
+def test_session_manager_validate_socket_path_normal():
+    import shutil
+    import tempfile
+    # Short base dir: pytest's tmp_path under xdist exceeds the socket limit on its own.
+    base = Path(tempfile.mkdtemp(prefix="hs-", dir="/tmp"))
+    try:
+        mgr = SessionManager(base / "sessions")
+        # /tmp/hs-XXXX/sessions/<12-char-id>/notify.sock = well under 104/108
+        path = mgr.validate_socket_path("abc123def456")
+        assert path.endswith("notify.sock")
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
 
 
 # ---------------------------------------------------------------------------

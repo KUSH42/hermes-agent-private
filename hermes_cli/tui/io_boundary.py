@@ -335,7 +335,7 @@ def safe_run(
                 stdout_b, stderr_b = proc.communicate(
                     input=input_bytes, timeout=float(timeout)
                 )
-            except subprocess.TimeoutExpired as exc_te:  # il-ex-1-exempt: on_timeout callback fires; route not swallow
+            except subprocess.TimeoutExpired as exc_te:  # il-ex-1-route: on_timeout callback fires; route not swallow
                 proc.kill()
                 proc.communicate()
                 elapsed = float(timeout)
@@ -345,7 +345,7 @@ def safe_run(
             finally:
                 with _pids_lock:
                     _live_child_pids.discard(proc.pid)
-        except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-exempt: on_error callback fires; route not swallow
+        except (OSError, subprocess.SubprocessError) as exc_os:  # il-ex-1-route: on_error callback fires; route not swallow
             _safe_callback(app, on_error, exc_os, "")
             return
 

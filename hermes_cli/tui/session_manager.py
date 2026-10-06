@@ -479,7 +479,13 @@ class _NotifyListener:
                 )
                 events_batch = events_batch[:_NOTIFY_BATCH_CAP]
             if events_batch:
-                self._dispatch_batch(events_batch)
+                try:
+                    self._dispatch_batch(events_batch)
+                except Exception:
+                    logger.warning(
+                        "_NotifyListener._handle: on_event dispatch raised",
+                        exc_info=True,
+                    )
         except OSError:  # il-ex-1-exempt: expected OSError on conn.recv(); client disconnected mid-read, connection handler exits safely, remaining listeners unaffected
             pass
         finally:

@@ -34,11 +34,13 @@ def safe_call_from_thread(app: object, fn: object, *args: object, **kwargs: obje
         msg = str(exc)
         if any(s in msg for s in ("is not running", "has no active app")):
             _log.debug(
-                "safe_call_from_thread: app shut down; dropping call",
+                "safe_call_from_thread: app shut down; dropping %s",
+                getattr(fn, "__name__", repr(fn)),
                 exc_info=True,
             )
         else:
             _log.warning(
-                "safe_call_from_thread: unexpected RuntimeError; dropping call",
+                "safe_call_from_thread: unexpected RuntimeError; dropping %s",
+                getattr(fn, "__name__", repr(fn)),
                 exc_info=True,
             )
