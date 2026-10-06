@@ -187,8 +187,9 @@ class TestGuardrailBannerCoalesce:
 
 class TestGuardrailBannerDismiss:
     def test_dismiss_on_turn_end(self):
-        """_lc_dismiss_turn_warning_banner clears guardrail banners and keys."""
-        from hermes_cli.tui.app import HermesApp
+        """FeedbackService.lc_dismiss_turn_warning_banner clears guardrail banners and keys."""
+        from hermes_cli.tui.services.feedback import FeedbackService
+        from types import SimpleNamespace
 
         b1 = MagicMock(spec=TurnWarningBanner)
         b2 = MagicMock(spec=TurnWarningBanner)
@@ -199,8 +200,7 @@ class TestGuardrailBannerDismiss:
         }
         app._emitted_guardrail_keys = {("code_a", "tc1"), ("code_b", "tc2")}
 
-        # Call the dismiss method directly (unbound, pass app as self)
-        HermesApp._lc_dismiss_turn_warning_banner(app)
+        FeedbackService.lc_dismiss_turn_warning_banner(SimpleNamespace(app=app))
 
         b1.remove.assert_called_once()
         b2.remove.assert_called_once()
@@ -209,7 +209,8 @@ class TestGuardrailBannerDismiss:
 
     def test_no_reemit_within_turn_same_key(self):
         """Within same turn, second show_guardrail_banner call for same key is a no-op."""
-        from hermes_cli.tui.app import HermesApp
+        from hermes_cli.tui.services.feedback import FeedbackService
+        from types import SimpleNamespace
 
         app, op = _make_app()
         w = _warn()
@@ -225,5 +226,5 @@ class TestGuardrailBannerDismiss:
         assert key in app._emitted_guardrail_keys
 
         # After dismiss, key is cleared → can re-emit
-        HermesApp._lc_dismiss_turn_warning_banner(app)
+        FeedbackService.lc_dismiss_turn_warning_banner(SimpleNamespace(app=app))
         assert key not in app._emitted_guardrail_keys

@@ -33,6 +33,11 @@ BODY_RENDERER_PATHS = sorted(
 PYTHON_CONSUMED_VARS: frozenset[str] = frozenset(
     {
         "accent-interactive",
+        "icon-dim",  # _grammar.py reads via _get()
+        "plan-now-fg",  # theme_manager.py defaults
+        "plan-pending-fg",  # theme_manager.py defaults
+        "separator-dim",  # _grammar.py reads via _get()
+        "sub-agent-connector",  # _grammar.py reads via _get()
         "attachment-chip-bg",
         "attachment-chip-fg",
         "attachment-chip-remove-fg",
@@ -202,12 +207,12 @@ class TestTBG3InvariantGate:
 # ---------------------------------------------------------------------------
 
 
-class TestTBM5BinaryRemoved:
-    def test_resultkind_binary_removed(self):
-        """ResultKind.BINARY was removed (ARC2-9); binary content falls through to FallbackRenderer as TEXT."""
+class TestTBM5BinaryRestored:
+    def test_resultkind_binary_restored(self):
+        """ResultKind.BINARY was re-added by L-TB-8 so BinaryRenderer can claim non-printable payloads."""
         from hermes_cli.tui.tool_payload import ResultKind
-        assert not hasattr(ResultKind, "BINARY"), (
-            "ResultKind.BINARY must NOT exist — ARC2-9 retired it; binary falls through to TEXT"
+        assert hasattr(ResultKind, "BINARY"), (
+            "ResultKind.BINARY missing — L-TB-8 requires it for BinaryRenderer routing"
         )
 
 
