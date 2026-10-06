@@ -706,3 +706,111 @@ async def test_close_box_with_no_engine_fallback(monkeypatch):
         await pilot.pause()
         assert rp._live_buf == ""
         assert "partial no newline" in rp._plain_lines
+
+
+@pytest.mark.asyncio
+async def test_reasoning_prose_and_code_keep_stream_order_across_multiple_fences():
+    """Lists and later prose must stay below the code that precedes them."""
+    from hermes_cli.tui.widgets.prose import InlineProseLog
+
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(100, 30)) as pilot:
+        await pilot.pause()
+        rp = _ensure_message(app).reasoning
+        await pilot.pause()
+        rp.open_box("Reasoning")
+        rp.append_delta("Before code\n```python\nfirst = 1\n```\n- After first\n```python\nsecond = 2\n```\nAfter second\n")
+        rp.close_box()
+        await pilot.pause()
+        content = [child for child in rp.children
+                   if isinstance(child, (InlineProseLog, StreamingCodeBlock))]
+        assert [type(child) for child in content] == [
+            InlineProseLog, StreamingCodeBlock, InlineProseLog,
+            StreamingCodeBlock, InlineProseLog,
+        ]
+        assert content[0].copy_content() == "Before code"
+        assert content[1]._code_lines == ["first = 1"]
+        assert "After first" in content[2].copy_content()
+        assert content[3]._code_lines == ["second = 2"]
+        assert content[4].copy_content() == "After second"
+        retained = [child.copy_content() for child in content if isinstance(child, InlineProseLog)]
+        await pilot.resize_terminal(70, 30)
+        await pilot.pause()
+        assert [child.copy_content() for child in content if isinstance(child, InlineProseLog)] == retained
+        rp.on_click()
+        assert all(child.styles.display == "none" for child in content)
+        rp.on_click()
+        assert all(child.styles.display == "block" for child in content)
+        assert [child.copy_content() for child in content if isinstance(child, InlineProseLog)] == retained
+
+
+@pytest.mark.asyncio
+async def test_late_reasoning_open_preserves_early_prose_and_partial_text():
+    """An open notification arriving after deltas must not discard text."""
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        rp = _ensure_message(app).reasoning
+        await pilot.pause()
+        rp.append_delta("Early line\npartial")
+        rp.open_box("Reasoning")
+        rp.append_delta(" tail\n")
+        rp.close_box()
+        await pilot.pause()
+        assert rp._plain_lines == ["Early line", "partial tail"]
+
+
+@pytest.mark.asyncio
+async def test_late_reasoning_open_preserves_active_fence_and_partial_code():
+    """A late open notification must not turn buffered code into prose."""
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        rp = _ensure_message(app).reasoning
+        await pilot.pause()
+        rp.append_delta("```python\nvalue = ")
+        rp.open_box("Reasoning")
+        rp.append_delta("7\n```\nAfter code\n")
+        rp.close_box()
+        await pilot.pause()
+        blocks = list(rp.query(StreamingCodeBlock))
+        assert len(blocks) == 1
+        assert blocks[0]._code_lines == ["value = 7"]
+        assert rp._plain_lines == ["After code"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fault, reason", [
+    ("detached", "detached engine would discard incoming reasoning"),
+    ("wrong_panel", "engine belongs to another reasoning panel"),
+    ("stale_log", "engine targets a stale prose section"),
+])
+async def test_reasoning_fault_raises_and_logs_owner_without_discarding_input(caplog, fault, reason):
+    """Broken destinations must raise with a stack and retain unconsumed input."""
+    import logging
+
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        rp = _ensure_message(app).reasoning
+        await pilot.pause()
+        engine = rp._reasoning_engine
+        if fault == "detached":
+            engine._detached = True
+        elif fault == "wrong_panel":
+            engine._panel = object()
+        else:
+            engine._tracked_prose_log = object()
+        with caplog.at_level(logging.ERROR), pytest.raises(RuntimeError, match=reason):
+            rp.append_delta("synthetic diagnostic input\n")
+        record = next(record for record in caplog.records if reason in record.getMessage())
+        assert "ReasoningPanel.append_delta" in record.getMessage()
+        assert "owner=ReasoningFlowEngine" in record.getMessage()
+        assert "incoming_chars=" in record.getMessage()
+        assert record.stack_info
+        assert "synthetic diagnostic input" not in record.getMessage()
+        assert rp._live_buf == "synthetic diagnostic input\n"
+        assert rp._plain_lines == []
+        # Restore ownership so teardown can release the real log.
+        engine._panel = rp
+        engine._tracked_prose_log = rp._reasoning_log

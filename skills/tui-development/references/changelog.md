@@ -1,3 +1,24 @@
+## 2026-10-06 — Reasoning ordering, retention, and error diagnostics
+
+One shared prose log puts all later prose above separately mounted code blocks.
+Mount each reasoning code block with a new `InlineProseLog` before the live
+line. Retarget the dim proxy using the response engine's section-switch logic
+to preserve frozen separator reflow for earlier sections.
+
+Collapse all content sections together. Release every section's streaming
+guard on close. Preserve early deltas, partial text, and active fences when
+`open_box()` arrives after content.
+
+`ReasoningPanel.append_delta` buffers input before checking engine ownership.
+A detached engine, wrong panel owner, or stale section raises `RuntimeError`.
+The ERROR record includes the method, engine class, thread, parser state,
+character counts, section count, and stack information. The input stays
+buffered; the added log records contain no response text. `REASONING-SECTION`
+records new sections at DEBUG level.
+
+Test multiple fences with intervening lists, resize, collapse/expand, late
+open notifications, and injected ownership faults with a mounted app.
+
 ## 2026-10-06 — Separator width and stream diagnostics
 
 Strip ANSI with the shared `strip_ansi` helper before detecting standalone

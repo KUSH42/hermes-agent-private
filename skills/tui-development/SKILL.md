@@ -340,6 +340,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-06: Reasoning code blocks split prose into ordered `InlineProseLog`
+  sections. `ReasoningPanel.current_prose_log()` returns the active section;
+  `ReasoningFlowEngine._sync_prose_log()` reuses response reflow tracking and
+  wraps the destination in `_DimRichLogProxy`. Late `open_box()` calls preserve
+  deltas and active fences. Invalid destinations raise with stack diagnostics.
+
 - 2026-10-06: Committed separator sizing uses `CopyableRichLog._render_width`
   before region geometry. The writer owns the render width during layout reflow.
   Unwrap `_DimRichLogProxy` for reasoning separators. Stream diagnostics now

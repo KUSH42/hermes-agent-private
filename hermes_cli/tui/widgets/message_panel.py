@@ -81,6 +81,7 @@ class ReasoningPanel(Widget):
         _boost_layout_caches(self)
         from hermes_cli.tui.widgets.prose import InlineProseLog
         self._reasoning_log = InlineProseLog(markup=False, highlight=False, wrap=True, id="reasoning-log")
+        self._reasoning_logs = [self._reasoning_log]
         self._live_line = Static("", id="reasoning-live")
         self._collapsed_stub = Static("", id="reasoning-collapsed")
         self._live_buf = ""
@@ -117,6 +118,21 @@ class ReasoningPanel(Widget):
         yield self._collapsed_stub
         yield self._reasoning_log
         yield self._live_line
+
+    def current_prose_log(self) -> CopyableRichLog:
+        """Return the prose section after the most recent reasoning code block."""
+        return self._reasoning_log
+
+    def _mount_reasoning_code_block(self, block: Widget) -> None:
+        """Mount code and a new prose section in stream order."""
+        from hermes_cli.tui.widgets.prose import InlineProseLog
+
+        log = InlineProseLog(markup=False, highlight=False, wrap=True)
+        log.set_streaming(True)
+        self.mount(block, log, before=self._live_line)
+        self._reasoning_logs.append(log)
+        self._reasoning_log = log
+        _log.debug("[REASONING-SECTION] sections=%d", len(self._reasoning_logs))
 
     def _gutter_line(self, content: str) -> Text:
         """Build a dim italic line for the reasoning log.
@@ -155,7 +171,9 @@ class ReasoningPanel(Widget):
         self._collapsed_stub.update(t)
 
     def _sync_collapsed_state(self) -> None:
-        self._reasoning_log.styles.display = "none" if self._body_collapsed else "block"
+        for child in self.children:
+            if child is not self._collapsed_stub and child is not self._live_line:
+                child.styles.display = "none" if self._body_collapsed else "block"
         self.set_class(self._body_collapsed, "--collapsed")
         if self._body_collapsed:
             self._update_collapsed_stub()
@@ -180,21 +198,21 @@ class ReasoningPanel(Widget):
         # ThinkingWidget alive across reasoning + tool calls; the streaming
         # path (services/io.py) still deactivates it when prose tokens
         # start arriving for the user-visible response.
-        self._live_buf = ""
+        has_content = bool(self._plain_lines or self._live_buf or len(self._reasoning_logs) > 1)
         # Only clear the log if no content committed yet.
         # Guard prevents wiping content when open_box fires after early deltas (race).
-        if not self._plain_lines:
+        if not has_content:
             self._reasoning_log.clear()
-        self._plain_lines.clear()
         self._is_closed = False
         self._body_collapsed = False
-        self._live_line.styles.display = "none"
-        self._live_line.update("")
+        if not has_content:
+            self._live_line.styles.display = "none"
+            self._live_line.update("")
         self.remove_class("--closeable")
         self.remove_class("--collapsed")
         self._sync_collapsed_state()
         self.add_class("visible")
-        if self._reasoning_engine is not None:
+        if self._reasoning_engine is not None and not has_content:
             from agent.rich_output import StreamingBlockBuffer
             self._reasoning_engine._block_buf = StreamingBlockBuffer()
             self._reasoning_engine._state = "NORMAL"
@@ -220,6 +238,24 @@ class ReasoningPanel(Widget):
         # Ensure panel stays visible even if open_box raced with first delta
         self.add_class("visible")
         self._live_buf += text
+        engine = self._reasoning_engine
+        if engine is not None:
+            reason = None
+            if engine._detached:
+                reason = "detached engine would discard incoming reasoning"
+            elif engine._panel is not self:
+                reason = "engine belongs to another reasoning panel"
+            elif engine._tracked_prose_log is not self._reasoning_log:
+                reason = "engine targets a stale prose section"
+            if reason is not None:
+                message = f"ReasoningPanel.append_delta: {reason}"
+                _log.error(
+                    "%s owner=%s thread=%s state=%s incoming_chars=%d buffered_chars=%d sections=%d",
+                    message, type(engine).__name__, threading.current_thread().name,
+                    engine._state, len(text), len(self._live_buf), len(self._reasoning_logs),
+                    stack_info=True,
+                )
+                raise RuntimeError(message)
         while "\n" in self._live_buf:
             line, self._live_buf = self._live_buf.split("\n", 1)
             if self._reasoning_engine is not None:
@@ -264,7 +300,8 @@ class ReasoningPanel(Widget):
         self.add_class("--closeable")
         self._sync_collapsed_state()
         # Release reflow gate — reasoning stream is complete (REFLOW-M1)
-        self._reasoning_log.set_streaming(False)
+        for log in self._reasoning_logs:
+            log.set_streaming(False)
         # Don't remove "visible" — reasoning stays shown as part of the
         # message so it isn't lost when tool output or the next response
         # pushes new content into the same MessagePanel.

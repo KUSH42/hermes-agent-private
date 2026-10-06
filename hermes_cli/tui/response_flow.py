@@ -3027,7 +3027,7 @@ class ReasoningFlowEngine(ResponseFlowEngine):
 
     Key differences vs ResponseFlowEngine:
     - _prose_log is a _DimRichLogProxy — all prose writes get dim italic
-    - _sync_prose_log is a no-op (proxy is stable; no section switching)
+    - _sync_prose_log wraps each prose section with a dim proxy
     - Code blocks mounted inside ReasoningPanel, not MessagePanel
     - _emit_rule writes directly to _reasoning_log (no _plain_lines proxy needed)
     """
@@ -3086,8 +3086,11 @@ class ReasoningFlowEngine(ResponseFlowEngine):
         self._flush_block_buf()
 
     def _sync_prose_log(self) -> None:
-        """No-op — proxy is stable; ReasoningPanel has one log section."""
-        pass
+        """Retarget dim prose after code, preserving the old section's reflow state."""
+        if self._panel._reasoning_log is self._tracked_prose_log:
+            return
+        super()._sync_prose_log()
+        self._prose_log = _DimRichLogProxy(self._tracked_prose_log, self._panel._plain_lines)
 
     def _mount_code_block(self, block: "StreamingCodeBlock") -> None:
         """Mount dim code block inside ReasoningPanel, above the live line."""
@@ -3098,7 +3101,7 @@ class ReasoningFlowEngine(ResponseFlowEngine):
             self._detached = True
             return
         block.add_class("reasoning-code-block")
-        self._panel.mount(block, before=self._panel._live_line)
+        self._panel._mount_reasoning_code_block(block)
 
     def _render_footnote_section(self) -> None:
         _app = getattr(self._panel, "app", None)
