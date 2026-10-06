@@ -16345,13 +16345,17 @@ class HermesCLI:
         app._on_resize = _resize_clear_ghosts
 
         def _set_terminal_title(title: str) -> None:
-            """Emit OSC 0 to update the terminal tab/window title."""
+            """Emit OSC 0 to update the terminal tab/window title.
+
+            Written directly to fd 1 (atomic os.write) rather than through
+            prompt_toolkit's shared output buffer, which would race with the
+            main render thread (or Textual's writer thread) and corrupt
+            escape-sequence framing.
+            """
             try:
-                if self._app:
-                    self._app.output.write_raw(f"\033]0;{title}\007")
-                    self._app.output.flush()
-            except Exception:
-                pass
+                os.write(1, f"\033]0;{title}\007".encode())
+            except OSError:
+                pass  # title is cosmetic; a closed/redirected stdout is safe to skip
 
         def spinner_loop():
             import time as _time
