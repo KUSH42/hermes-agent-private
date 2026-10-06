@@ -201,8 +201,6 @@ from hermes_cli.tui._osc_writer import write_osc as _write_osc_canonical
 # CSS file path — relative to this module
 _CSS_PATH = Path(__file__).parent / "hermes.tcss"
 
-# L-TITLE-1: spinner frames cycled in the OS titlebar during active streaming turns
-_TITLE_SPINNER_FRAMES = "◐◓◑◒"
 
 
 class _HermesScreen(Screen):
@@ -505,10 +503,6 @@ class HermesApp(App):
         # Spinner frames — read from module-level _COMMAND_SPINNER_FRAMES in cli.py
         self._spinner_frames: tuple[str, ...] = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
         self._helix_frame_cache: dict[int, tuple[str, ...]] = {}
-
-        # L-TITLE-1: OS titlebar spinner — active only during streaming turns
-        self._title_timer: "object | None" = None  # textual Timer; type kept as object to avoid import
-        self._title_spinner_idx: int = 0
 
         # Elapsed time for the current tool call — reset whenever spinner_label changes
         self._tool_start_time: float = 0.0
@@ -1266,7 +1260,7 @@ class HermesApp(App):
         self.shutdown_services()
         for _attr in ("_anim_clock_h", "_spinner_h", "_fps_h", "_duration_h",
                       "_resize_timer",
-                      "_metrics_h", "_status_error_timer", "_title_timer"):
+                      "_metrics_h", "_status_error_timer"):
             _h = getattr(self, _attr, None)
             if _h is not None:
                 try:
@@ -1989,24 +1983,12 @@ class HermesApp(App):
     def _on_streaming_start(self, **_: object) -> None:
         """S0-D: mark that assistant tokens are actively flowing."""
         self.status_streaming = True
-        # L-TITLE-1: start OS titlebar spinner
-        self._title_spinner_idx = 0
-        self._title_timer = self.set_interval(0.25, self._tick_title_spinner)  # il-timer-exempt: stored in handle
+        # The OS titlebar spinner is owned by the cli.py spinner thread
+        # (display.title_spinner_style); Textual never emits OSC titles.
 
     def _on_streaming_end(self, **_: object) -> None:
         """S0-D: clear streaming flag when tokens stop (or turn ends)."""
         self.status_streaming = False
-        # L-TITLE-1: stop OS titlebar spinner and restore plain title
-        if timer := self._title_timer:
-            timer.stop()
-            self._title_timer = None
-        self.title = "Hermes"
-
-    def _tick_title_spinner(self) -> None:
-        """L-TITLE-1: advance the OS titlebar spinner by one frame."""
-        frame = _TITLE_SPINNER_FRAMES[self._title_spinner_idx % 4]
-        self.title = f"{frame} Hermes"
-        self._title_spinner_idx += 1
 
     def action_debug_hooks_snapshot(self) -> None:
         """Log lifecycle hook registrations for debugging (F12)."""

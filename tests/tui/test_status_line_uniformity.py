@@ -1,7 +1,7 @@
 """Tests for Status Line Uniformity spec (M-CTX-1, L-TITLE-1, L-TOK-1).
 
 M-CTX-1: status_context_tokens not reset at stream start.
-L-TITLE-1: OS titlebar spinner during active streaming turns.
+L-TITLE-1: OS titlebar spinner is owned by cli.py, not HermesApp.
 L-TOK-1: first tick before chunks shows None (em-dash) not 0.
 """
 from __future__ import annotations
@@ -95,125 +95,6 @@ class TestContextCounter:
         assert found_zero_default, (
             "status_context_tokens must have reactive(0) as its class-level default "
             "(fresh session shows 0 until first snapshot)"
-        )
-
-
-# ---------------------------------------------------------------------------
-# TestTitleGlyph — L-TITLE-1
-# ---------------------------------------------------------------------------
-
-class TestTitleGlyph:
-    """L-TITLE-1: OS titlebar spinner during streaming turns."""
-
-    def _make_app_stub(self) -> types.SimpleNamespace:
-        """Stub that replays _on_streaming_start / _on_streaming_end logic."""
-        from hermes_cli.tui.app import _TITLE_SPINNER_FRAMES
-
-        stub = types.SimpleNamespace(
-            title="Hermes",
-            status_streaming=False,
-            _title_spinner_idx=0,
-            _title_timer=None,
-            _FRAMES=_TITLE_SPINNER_FRAMES,
-        )
-
-        def set_interval(interval, callback):  # noqa: ARG001
-            timer = MagicMock()
-            timer.stop = MagicMock()
-            return timer
-
-        stub.set_interval = set_interval
-
-        def _on_streaming_start(**_):
-            stub.status_streaming = True
-            stub._title_spinner_idx = 0
-            stub._title_timer = stub.set_interval(0.25, stub._tick_title_spinner)
-
-        def _on_streaming_end(**_):
-            stub.status_streaming = False
-            if timer := stub._title_timer:
-                timer.stop()
-                stub._title_timer = None
-            stub.title = "Hermes"
-
-        def _tick_title_spinner():
-            frame = stub._FRAMES[stub._title_spinner_idx % 4]
-            stub.title = f"{frame} Hermes"
-            stub._title_spinner_idx += 1
-
-        stub._on_streaming_start = _on_streaming_start
-        stub._on_streaming_end = _on_streaming_end
-        stub._tick_title_spinner = _tick_title_spinner
-        return stub
-
-    def test_title_idle_no_glyph(self) -> None:
-        """L-TITLE-1: when not streaming, title is plain 'Hermes' with no spinner glyph."""
-        stub = self._make_app_stub()
-        assert stub.title == "Hermes", (
-            "idle title must be 'Hermes' without any spinner prefix"
-        )
-        # After stream end, title resets to "Hermes"
-        stub._on_streaming_start()
-        stub._tick_title_spinner()  # advance once to change title
-        stub._on_streaming_end()
-        assert stub.title == "Hermes", (
-            "_on_streaming_end must restore title to 'Hermes'"
-        )
-
-    def test_title_glyph_cycles_during_stream(self) -> None:
-        """L-TITLE-1: successive timer ticks produce different title values."""
-        stub = self._make_app_stub()
-        stub._on_streaming_start()
-        stub._tick_title_spinner()
-        title_tick1 = stub.title
-        stub._tick_title_spinner()
-        title_tick2 = stub.title
-        assert title_tick1 != "Hermes", "title must change from idle after first tick"
-        assert title_tick2 != "Hermes", "title must still have spinner after second tick"
-        # The two ticks should produce different frames
-        assert title_tick1 != title_tick2, (
-            "successive ticks must advance the spinner frame"
-        )
-
-    def test_title_glyph_from_known_set(self) -> None:
-        """L-TITLE-1: every spinner frame character must be one of '◐◓◑◒'."""
-        from hermes_cli.tui.app import _TITLE_SPINNER_FRAMES
-
-        stub = self._make_app_stub()
-        stub._on_streaming_start()
-        for _ in range(8):  # two full cycles
-            stub._tick_title_spinner()
-            # title format is "<frame> Hermes"
-            assert stub.title != "Hermes", "spinner title must differ from idle"
-            leading_char = stub.title[0]
-            assert leading_char in _TITLE_SPINNER_FRAMES, (
-                f"leading char {leading_char!r} is not in spinner frame set {_TITLE_SPINNER_FRAMES!r}"
-            )
-
-    def test_streaming_end_stops_timer(self) -> None:
-        """L-TITLE-1: _on_streaming_end must call timer.stop() and clear _title_timer."""
-        stub = self._make_app_stub()
-        stub._on_streaming_start()
-        timer = stub._title_timer
-        assert timer is not None, "_title_timer must be set after streaming start"
-        stub._on_streaming_end()
-        timer.stop.assert_called_once()
-        assert stub._title_timer is None, "_title_timer must be cleared after streaming end"
-
-    def test_title_timer_in_unmount_sweep(self) -> None:
-        """L-TITLE-1: _title_timer must appear in the on_unmount timer-stop sweep."""
-        import ast, inspect, textwrap
-        from hermes_cli.tui.app import HermesApp
-
-        src = textwrap.dedent(inspect.getsource(HermesApp.on_unmount))
-        tree = ast.parse(src)
-        consts = {
-            node.value
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Constant) and isinstance(node.value, str)
-        }
-        assert "_title_timer" in consts, (
-            "_title_timer must be in the on_unmount timer sweep tuple"
         )
 
 
@@ -323,56 +204,18 @@ class TestTokRate:
             "_refresh_live_response_metrics must NOT initialise live_tok_s to 0.0"
         )
 
-    def test_title_spinner_constant_has_four_frames(self) -> None:
-        """L-TITLE-1: _TITLE_SPINNER_FRAMES must contain exactly 4 distinct characters."""
-        from hermes_cli.tui.app import _TITLE_SPINNER_FRAMES
-
-        assert len(_TITLE_SPINNER_FRAMES) == 4, (
-            f"_TITLE_SPINNER_FRAMES must have 4 frames, got {len(_TITLE_SPINNER_FRAMES)}"
-        )
-        assert len(set(_TITLE_SPINNER_FRAMES)) == 4, (
-            "_TITLE_SPINNER_FRAMES must contain 4 distinct characters"
-        )
-
-    def test_streaming_start_sets_title_timer_attr(self) -> None:
-        """L-TITLE-1: _on_streaming_start must set _title_timer via set_interval."""
-        import ast, inspect, textwrap
+    def test_hermes_app_does_not_run_a_second_title_spinner(self) -> None:
+        """L-TITLE-1 (revised): the OS titlebar spinner has one owner, the
+        cli.py spinner thread, which honours display.title_spinner_style.
+        Textual never emits OSC titles, so a HermesApp timer that sets
+        self.title only duplicates the frames and ignores the config."""
+        import inspect, textwrap
+        from hermes_cli.tui import app as app_mod
         from hermes_cli.tui.app import HermesApp
 
-        src = textwrap.dedent(inspect.getsource(HermesApp._on_streaming_start))
-        # Must reference _title_timer and set_interval
-        assert "_title_timer" in src, (
-            "_on_streaming_start must assign self._title_timer"
-        )
-        assert "set_interval" in src, (
-            "_on_streaming_start must call self.set_interval to start the spinner"
-        )
-
-    def test_streaming_end_clears_title_timer_attr(self) -> None:
-        """L-TITLE-1: _on_streaming_end must stop the timer and reset _title_timer to None."""
-        import ast, inspect, textwrap
-        from hermes_cli.tui.app import HermesApp
-
-        src = textwrap.dedent(inspect.getsource(HermesApp._on_streaming_end))
-        assert "_title_timer" in src, (
-            "_on_streaming_end must reference _title_timer"
-        )
-        assert "timer.stop()" in src or ".stop()" in src, (
-            "_on_streaming_end must call stop() on the timer"
-        )
-        assert "self.title" in src, (
-            "_on_streaming_end must reset self.title"
-        )
-
-    def test_tick_title_spinner_uses_modulo(self) -> None:
-        """L-TITLE-1: _tick_title_spinner must use % 4 to cycle through frames."""
-        import inspect
-        from hermes_cli.tui.app import HermesApp
-
-        src = inspect.getsource(HermesApp._tick_title_spinner)
-        assert "% 4" in src, (
-            "_tick_title_spinner must use '% 4' to wrap the frame index"
-        )
-        assert "self.title" in src, (
-            "_tick_title_spinner must assign self.title"
-        )
+        assert not hasattr(app_mod, "_TITLE_SPINNER_FRAMES")
+        assert not hasattr(HermesApp, "_tick_title_spinner")
+        for hook in (HermesApp._on_streaming_start, HermesApp._on_streaming_end):
+            src = textwrap.dedent(inspect.getsource(hook))
+            assert "set_interval" not in src
+            assert "self.title" not in src
