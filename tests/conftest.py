@@ -20,9 +20,11 @@ test runner at ``scripts/run_tests.sh``.
 """
 
 import asyncio
+import atexit
 import logging
 import os
 import re
+import shutil
 import signal
 import sys
 import tempfile
@@ -30,6 +32,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+
+# Sandbox HERMES_HOME before any test module is imported. `cli.py` calls
+# `setup_logging()` at module scope; the handlers resolve `get_hermes_home()`
+# once and keep that absolute path. Fixtures run after collection imports the
+# test modules, so the per-test HERMES_HOME in `_hermetic_environment` is too
+# late: without this block the whole session logs into the real
+# ~/.hermes/logs/agent.log and errors.log. Ported from upstream ef1b06d853.
+if not os.environ.get("HERMES_HOME"):
+    _SESSION_HERMES_HOME = tempfile.mkdtemp(prefix="hermes-test-home-")
+    os.environ["HERMES_HOME"] = _SESSION_HERMES_HOME
+    atexit.register(shutil.rmtree, _SESSION_HERMES_HOME, True)
+
+#: HERMES_HOME when conftest loaded, before any test module could configure
+#: logging. tests/test_log_isolation.py asserts on this value; reading
+#: os.environ inside a test passes even without the block above.
+HERMES_HOME_AT_CONFTEST_IMPORT = os.environ.get("HERMES_HOME", "")
 
 
 @pytest.fixture(autouse=True)
