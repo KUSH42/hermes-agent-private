@@ -3560,7 +3560,11 @@ class HermesCLI:
 
         compressor = getattr(agent, "context_compressor", None)
         if compressor:
-            context_tokens = getattr(compressor, "last_prompt_tokens", 0) or 0
+            context_tokens = (
+                getattr(compressor, "estimated_prompt_tokens", 0)
+                or getattr(compressor, "last_prompt_tokens", 0)
+                or 0
+            )
             context_length = getattr(compressor, "context_length", 0) or 0
             snapshot["context_tokens"] = context_tokens
             snapshot["context_length"] = context_length or None
@@ -3594,7 +3598,7 @@ class HermesCLI:
         agent = getattr(self, "agent", None)
         compressor = getattr(agent, "context_compressor", None) if agent else None
         if compressor and getattr(compressor, "threshold_tokens", 0) > 0:
-            progress = min(1.0, (getattr(compressor, "last_prompt_tokens", 0) or 0) / compressor.threshold_tokens)
+            progress = min(1.0, snapshot["context_tokens"] / compressor.threshold_tokens)
         else:
             progress = 0.0
         compaction_enabled = getattr(self, "compression_enabled", True) if agent else True

@@ -21,7 +21,7 @@ import json
 import logging
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from agent.auxiliary_client import call_llm, _is_connection_error
 from agent.context_engine import ContextEngine
@@ -469,6 +469,7 @@ class ContextCompressor(ContextEngine):
     def on_session_reset(self) -> None:
         """Reset all per-session state for /new or /reset."""
         super().on_session_reset()
+        self.estimated_prompt_tokens = 0
         self._context_probed = False
         self._context_probe_persistable = False
         self._previous_summary = None
@@ -577,6 +578,11 @@ class ContextCompressor(ContextEngine):
 
         self.last_prompt_tokens = 0
         self.last_completion_tokens = 0
+        # Display-only rough estimate, set between API responses (user send,
+        # tool-call boundary). A real API usage value replaces it.
+        self.estimated_prompt_tokens = 0
+        # Optional UI hook, called after every change to the displayed value.
+        self.on_usage_update: Optional[Callable[[], None]] = None
 
         self.summary_model = summary_model_override or ""
 
@@ -609,6 +615,22 @@ class ContextCompressor(ContextEngine):
         """Update tracked token usage from API response."""
         self.last_prompt_tokens = usage.get("prompt_tokens", 0)
         self.last_completion_tokens = usage.get("completion_tokens", 0)
+        self.estimated_prompt_tokens = 0
+        self._notify_usage_update()
+
+    def note_estimated_tokens(self, tokens: int) -> None:
+        """Record a rough context size for display until the next API usage."""
+        self.estimated_prompt_tokens = max(0, int(tokens or 0))
+        self._notify_usage_update()
+
+    def _notify_usage_update(self) -> None:
+        cb = self.on_usage_update
+        if cb is None:
+            return
+        try:
+            cb()
+        except Exception:
+            logger.warning("on_usage_update callback failed", exc_info=True)
 
     def should_compress(self, prompt_tokens: int = None) -> bool:
         """Check if context exceeds the compression threshold.

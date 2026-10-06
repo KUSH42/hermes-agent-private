@@ -82,6 +82,19 @@ def _ra():
     return run_agent
 
 
+def _note_context_estimate(agent, messages, system_prompt) -> None:
+    """Show a rough context size in the UI between API responses.
+
+    Real usage from the next API response replaces the estimate.
+    """
+    note = getattr(agent.context_compressor, "note_estimated_tokens", None)
+    if note is None:
+        return  # plugin context engine without display support
+    note(estimate_request_tokens_rough(
+        messages, system_prompt=system_prompt or "", tools=agent.tools or None,
+    ))
+
+
 def _restore_or_build_system_prompt(agent, system_message, conversation_history):
     """Restore the cached system prompt from the session DB or build it fresh.
 
@@ -486,6 +499,9 @@ def run_conversation(
                 )
                 if _preflight_tokens < agent.context_compressor.threshold_tokens:
                     break  # Under threshold
+
+    # The user's request is now part of the context: refresh the bottom bar.
+    _note_context_estimate(agent, messages, active_system_prompt)
 
     # Plugin hook: pre_llm_call
     # Fired once per turn before the tool-calling loop.  Plugins can
@@ -3435,6 +3451,10 @@ def run_conversation(
                     # _flush_messages_to_session_db writes compressed messages
                     # to the new session (see preflight compression comment).
                     conversation_history = None
+
+                # Tool results are in the context: refresh the bottom bar
+                # before the next API call reports real usage.
+                _note_context_estimate(agent, messages, active_system_prompt)
                 
                 # Save session log incrementally (so progress is visible even if interrupted)
                 agent._session_messages = messages
