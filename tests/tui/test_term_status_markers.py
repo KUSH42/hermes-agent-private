@@ -199,6 +199,9 @@ class TestTerminalToolMarkers:
         # to the function body — patch the source module).
         from tools import tool_output_limits as _lim
         monkeypatch.setattr(_lim, "get_max_bytes", lambda: 100)
+        # `import cli` at collection exports terminal.* config to os.environ;
+        # an explicit interceptor threshold there would override max_bytes.
+        monkeypatch.delenv("TERMINAL_INTERCEPTOR_PERSIST_THRESHOLD_CHARS", raising=False)
 
         recorder: list[str] = []
         token = tt._streaming_line_callback.set(recorder.append)

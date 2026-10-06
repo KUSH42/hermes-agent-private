@@ -68,6 +68,14 @@ from tools.interrupt import is_interrupted, _interrupt_event  # noqa: F401 — r
 
 # Singularity helpers (scratch dir, SIF cache) now live in tools/environments/singularity.py
 from tools.environments.singularity import _get_scratch_dir
+from tools.output_interceptor import (
+    TRUNCATION_NOTICE_RE,
+    CommandExecutionResult,
+    InterceptorRequest,
+    intercept_output,
+    resolve_output_verbosity,
+    result_to_json_dict,
+)
 from tools.tool_backend_helpers import (
     coerce_modal_mode,
     has_direct_modal_credentials,
@@ -1732,6 +1740,7 @@ def terminal_tool(
     pty: bool = False,
     notify_on_complete: bool = False,
     watch_patterns: Optional[List[str]] = None,
+    verbosity: Optional[str] = None,
 ) -> str:
     """
     Execute a command in the configured terminal environment.
@@ -1746,6 +1755,7 @@ def terminal_tool(
         pty: If True, use pseudo-terminal for interactive CLI tools (local backend only)
         notify_on_complete: If True and background=True, you'll be notified exactly once when the process exits. The right choice for almost every long task. MUTUALLY EXCLUSIVE with watch_patterns.
         watch_patterns: List of strings to watch for in background output. HARD rate limit: 1 notification per 15s per process. After 3 strike windows in a row, watch_patterns is disabled and the session is auto-promoted to notify_on_complete. Use ONLY for rare, one-shot mid-process signals on long-lived processes (server readiness, migration-done markers). NEVER use in loops/batch jobs — error patterns there will hit the strike limit and get disabled. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both.
+        verbosity: summary, medium, or full output shaping for foreground commands
 
     Returns:
         str: JSON string with output, exit_code, and error fields
@@ -2194,11 +2204,11 @@ def terminal_tool(
                 break
             
             # Extract output
-            output = result.get("output", "")
+            raw_output = result.get("output", "")
             returncode = result.get("returncode", 0)
 
             # Add helpful message for sudo failures in messaging context
-            output = _handle_sudo_failure(output, env_type)
+            output = _handle_sudo_failure(raw_output, env_type)
 
             # Foreground terminal output canonicalization seam: plugins receive
             # the full output string before default truncation and may only
@@ -2226,57 +2236,48 @@ def terminal_tool(
                     "transform_terminal_output hook raised; using untransformed output",
                     exc_info=True,
                 )
-            
-            # Truncate output if too long, keeping both head and tail
-            from tools.tool_output_limits import get_max_bytes
-            MAX_OUTPUT_CHARS = get_max_bytes()
-            # TERM-3 Site D: hoist truncated_notice to function scope so
-            # the live-stream marker emit below can see it.
-            truncated_notice = ""
-            if len(output) > MAX_OUTPUT_CHARS:
-                head_chars = int(MAX_OUTPUT_CHARS * 0.4)  # 40% head (error messages often appear early)
-                tail_chars = MAX_OUTPUT_CHARS - head_chars  # 60% tail (most recent/relevant output)
-                omitted = len(output) - head_chars - tail_chars
-                truncated_notice = (
-                    f"\n\n... [OUTPUT TRUNCATED - {omitted} chars omitted "
-                    f"out of {len(output)} total] ...\n\n"
-                )
-                output = output[:head_chars] + truncated_notice + output[-tail_chars:]
-
-            # TERM-3 Site D: stream truncation marker live (after the live
-            # stream completed but before final return; user sees the notice
-            # appended to whatever was streamed).
-            if _on_line is not None and truncated_notice:
-                try:
-                    _on_line(truncated_notice.strip())
-                except Exception:
-                    logger.warning(
-                        "terminal_tool truncation marker stream raised",
-                        exc_info=True,
-                    )
-
-            # Strip ANSI escape sequences so the model never sees terminal
-            # formatting — prevents it from copying escapes into file writes.
-            from tools.ansi_strip import strip_ansi
-            output = strip_ansi(output)
-
-            # Redact secrets from command output (catches env/printenv leaking keys)
-            from agent.redact import redact_sensitive_text
-            output = redact_sensitive_text(output.strip()) if output else ""
 
             # Interpret non-zero exit codes that aren't real errors
             # (e.g. grep=1 means "no matches", diff=1 means "files differ")
             exit_note = _interpret_exit_code(command, returncode)
 
+            effective_verbosity = resolve_output_verbosity(verbosity)
+            intercepted = intercept_output(
+                InterceptorRequest(
+                    execution=CommandExecutionResult(
+                        command=command,
+                        cwd=workdir or config["cwd"],
+                        exit_code=returncode,
+                        stdout=result.get("stdout", "") or output,
+                        stderr=result.get("stderr", ""),
+                        combined_output=output,
+                        source="terminal",
+                    ),
+                    verbosity=effective_verbosity,
+                    task_id=effective_task_id,
+                ),
+                exit_code_meaning=exit_note,
+            )
+            # TERM-3 Site D: stream the truncation notice live so the user
+            # sees that the model got a truncated view of the streamed output.
+            if _on_line is not None and intercepted.truncated:
+                _notice = TRUNCATION_NOTICE_RE.search(intercepted.output or "")
+                if _notice:
+                    try:
+                        _on_line(_notice.group(0))
+                    except Exception:
+                        logger.warning(
+                            "terminal_tool truncation marker stream raised",
+                            exc_info=True,
+                        )
+
             result_dict = {
-                "output": output,
                 "exit_code": returncode,
                 "error": None,
+                **result_to_json_dict(intercepted, effective_verbosity),
             }
             if approval_note:
                 result_dict["approval"] = approval_note
-            if exit_note:
-                result_dict["exit_code_meaning"] = exit_note
 
             return json.dumps(result_dict, ensure_ascii=False)
 
@@ -2491,6 +2492,12 @@ TERMINAL_SCHEMA = {
                 "type": "array",
                 "items": {"type": "string"},
                 "description": "Strings to watch for in background process output. HARD RATE LIMIT: at most 1 notification per 15 seconds per process — matches arriving inside the cooldown are dropped. After 3 consecutive 15-second windows with dropped matches, watch_patterns is automatically disabled for that process and promoted to notify_on_complete behavior (one notification on exit, no more mid-process spam). USE ONLY for truly rare, one-shot mid-process signals on LONG-LIVED processes that will never exit on their own — e.g. ['Application startup complete'] on a server so you know when to hit its endpoint, or ['migration done'] on a daemon. DO NOT use for: (1) end-of-run markers like 'DONE'/'PASS' — use notify_on_complete instead; (2) error patterns like 'ERROR'/'Traceback' in loops or multi-item batch jobs — they fire on every iteration and you'll hit the strike limit fast; (3) anything you'd ever combine with notify_on_complete. When in doubt, choose notify_on_complete. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both."
+            },
+            "verbosity": {
+                "type": "string",
+                "enum": ["summary", "medium", "full"],
+                "description": "How much terminal output to return. summary is cheapest, medium adds targeted details, full returns sanitized raw output.",
+                "default": "summary",
             }
         },
         "required": ["command"]
@@ -2508,6 +2515,7 @@ def _handle_terminal(args, **kw):
         pty=args.get("pty", False),
         notify_on_complete=args.get("notify_on_complete", False),
         watch_patterns=args.get("watch_patterns"),
+        verbosity=args.get("verbosity"),
     )
 
 
