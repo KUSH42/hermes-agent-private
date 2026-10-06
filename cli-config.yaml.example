@@ -103,6 +103,17 @@ model:
 #     models:
 #       gpt-5.4:
 #         stale_timeout_seconds: 1800  # Longer non-stream stale timeout for slow large-context turns
+#
+# Per-model sampling values for a custom OpenAI-compatible provider (main chat
+# calls only; auxiliary calls keep the server default).  Keys: temperature,
+# top_p, presence_penalty, frequency_penalty, top_k, min_p, repetition_penalty,
+# chat_template_kwargs.  A per-turn override (fast mode) wins over these.
+#   runpod-a40:
+#     models:
+#       qwen3.8-27b:
+#         request_params:
+#           top_p: 0.95
+#           top_k: 20
 
 # =============================================================================
 # OpenRouter Provider Routing (only applies when using OpenRouter)

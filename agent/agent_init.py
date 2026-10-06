@@ -1215,6 +1215,19 @@ def init_agent(
     # compression model context-length detection needs the same list).
     agent._custom_providers = _custom_providers
 
+    # Per-model request_params (sampling values) for custom providers; merged
+    # into request overrides by chat_completion_helpers._effective_request_overrides.
+    try:
+        from hermes_cli.config import get_custom_provider_request_params
+        agent._config_request_params = get_custom_provider_request_params(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=_custom_providers,
+        )
+    except Exception:
+        logger.warning("request_params lookup failed at init", exc_info=True)
+        agent._config_request_params = {}
+
     # Check custom_providers per-model context_length
     if _config_context_length is None and _custom_providers:
         try:

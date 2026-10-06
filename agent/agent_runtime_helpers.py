@@ -651,6 +651,24 @@ def recover_with_credential_pool(
 
 
 
+def refresh_config_request_params(agent, custom_providers=None) -> None:
+    """Recompute ``agent._config_request_params`` for the current model/base_url.
+
+    Production callers pass ``custom_providers=None`` so the lookup loads the
+    live config.  Sets ``{}`` and logs on failure.
+    """
+    try:
+        from hermes_cli.config import get_custom_provider_request_params
+        agent._config_request_params = get_custom_provider_request_params(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=custom_providers,
+        )
+    except Exception:
+        logger.warning("request_params refresh failed", exc_info=True)
+        agent._config_request_params = {}
+
+
 def try_recover_primary_transport(
     agent, api_error: Exception, *, retry_count: int, max_retries: int,
 ) -> bool:
@@ -697,6 +715,7 @@ def try_recover_primary_transport(
         agent.model = rt["model"]
         agent.provider = rt["provider"]
         agent.base_url = rt["base_url"]
+        refresh_config_request_params(agent)
         agent.api_mode = rt["api_mode"]
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -852,6 +871,7 @@ def restore_primary_runtime(agent) -> bool:
         agent.model = rt["model"]
         agent.provider = rt["provider"]
         agent.base_url = rt["base_url"]           # setter updates _base_url_lower
+        refresh_config_request_params(agent)
         agent.api_mode = rt["api_mode"]
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -1333,6 +1353,7 @@ def switch_model(agent, new_model, new_provider, api_key='', base_url='', api_mo
     # that returns an empty base_url string.
     if base_url:
         agent.base_url = base_url
+    refresh_config_request_params(agent, custom_providers=None)
     agent.api_mode = api_mode
     # Invalidate transport cache — new api_mode may need a different transport
     if hasattr(agent, "_transport_cache"):

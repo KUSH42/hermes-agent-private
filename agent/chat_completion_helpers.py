@@ -230,6 +230,21 @@ def interruptible_api_call(agent, api_kwargs: dict):
 
 
 
+def _effective_request_overrides(agent) -> dict:
+    """Merge per-model config ``request_params`` under ``agent.request_overrides``.
+
+    Per-turn overrides (fast mode) win.  ``extra_body`` merges one level deep.
+    """
+    merged = dict(getattr(agent, "_config_request_params", None) or {})
+    for key, value in (getattr(agent, "request_overrides", None) or {}).items():
+        if key == "extra_body" and isinstance(value, dict):
+            base = merged.get("extra_body")
+            merged["extra_body"] = {**(base if isinstance(base, dict) else {}), **value}
+        else:
+            merged[key] = value
+    return merged
+
+
 def build_api_kwargs(agent, api_messages: list) -> dict:
     """Build the keyword arguments dict for the active API mode."""
     tools_for_api = agent.tools
@@ -414,7 +429,7 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
             ephemeral_max_output_tokens=_ephemeral_out,
             max_tokens_param_fn=agent._max_tokens_param,
             reasoning_config=agent.reasoning_config,
-            request_overrides=agent.request_overrides,
+            request_overrides=_effective_request_overrides(agent),
             session_id=getattr(agent, "session_id", None),
             provider_profile=_profile,
             ollama_num_ctx=agent._ollama_num_ctx,
@@ -446,7 +461,7 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
         ephemeral_max_output_tokens=_ephemeral_out,
         max_tokens_param_fn=agent._max_tokens_param,
         reasoning_config=agent.reasoning_config,
-        request_overrides=agent.request_overrides,
+        request_overrides=_effective_request_overrides(agent),
         session_id=getattr(agent, "session_id", None),
         model_lower=(agent.model or "").lower(),
         is_openrouter=_is_or,
@@ -801,6 +816,8 @@ def try_activate_fallback(agent, reason: "FailoverReason | None" = None) -> bool
         agent.model = fb_model
         agent.provider = fb_provider
         agent.base_url = fb_base_url
+        from agent.agent_runtime_helpers import refresh_config_request_params
+        refresh_config_request_params(agent)
         agent.api_mode = fb_api_mode
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()

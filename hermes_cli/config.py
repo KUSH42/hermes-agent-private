@@ -3375,6 +3375,50 @@ def get_compatible_custom_providers(
     return compatible
 
 
+def _iter_custom_provider_model_cfgs(
+    model: str,
+    base_url: str,
+    custom_providers: Optional[List[Dict[str, Any]]] = None,
+    config: Optional[Dict[str, Any]] = None,
+):
+    """Yield each ``models.<model>`` dict whose entry ``base_url`` matches.
+
+    Match is trailing-slash insensitive, in config order.  When
+    ``custom_providers`` is ``None`` it is loaded from ``config`` (or the real
+    config when ``config`` is also ``None``).
+    """
+    if not model or not base_url:
+        return
+    if custom_providers is None:
+        try:
+            custom_providers = get_compatible_custom_providers(config)
+        except Exception:
+            if config is None:
+                return
+            raw = config.get("custom_providers")
+            custom_providers = raw if isinstance(raw, list) else []
+    if not isinstance(custom_providers, list):
+        return
+
+    target_url = (base_url or "").rstrip("/")
+    if not target_url:
+        return
+
+    for entry in custom_providers:
+        if not isinstance(entry, dict):
+            continue
+        entry_url = (entry.get("base_url") or "").rstrip("/")
+        if not entry_url or entry_url != target_url:
+            continue
+        models = entry.get("models")
+        if not isinstance(models, dict):
+            continue
+        model_cfg = models.get(model)
+        if not isinstance(model_cfg, dict):
+            continue
+        yield model_cfg
+
+
 def get_custom_provider_context_length(
     model: str,
     base_url: str,
@@ -3399,35 +3443,9 @@ def get_custom_provider_context_length(
     startup path only; every other path (notably ``/model`` switch) fell back
     to the 128K default.  See #15779.
     """
-    if not model or not base_url:
-        return None
-    if custom_providers is None:
-        try:
-            custom_providers = get_compatible_custom_providers(config)
-        except Exception:
-            if config is None:
-                return None
-            raw = config.get("custom_providers")
-            custom_providers = raw if isinstance(raw, list) else []
-    if not isinstance(custom_providers, list):
-        return None
-
-    target_url = (base_url or "").rstrip("/")
-    if not target_url:
-        return None
-
-    for entry in custom_providers:
-        if not isinstance(entry, dict):
-            continue
-        entry_url = (entry.get("base_url") or "").rstrip("/")
-        if not entry_url or entry_url != target_url:
-            continue
-        models = entry.get("models")
-        if not isinstance(models, dict):
-            continue
-        model_cfg = models.get(model)
-        if not isinstance(model_cfg, dict):
-            continue
+    for model_cfg in _iter_custom_provider_model_cfgs(
+        model, base_url, custom_providers, config
+    ):
         raw_ctx = model_cfg.get("context_length")
         if raw_ctx is None:
             continue
@@ -3438,6 +3456,82 @@ def get_custom_provider_context_length(
         if ctx > 0:
             return ctx
     return None
+
+
+# Keys a per-model ``request_params`` block may carry.  Standard chat-completions
+# keys go top level; the rest go under ``extra_body`` (the OpenAI SDK rejects
+# unknown top-level keyword arguments).
+_REQUEST_PARAMS_TOP_LEVEL = {"temperature", "top_p", "presence_penalty", "frequency_penalty"}
+_REQUEST_PARAMS_EXTRA_BODY = {"top_k", "min_p", "repetition_penalty", "chat_template_kwargs"}
+
+
+def get_custom_provider_request_params(
+    model: str,
+    base_url: str,
+    custom_providers: Optional[List[Dict[str, Any]]] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Return validated per-model ``request_params`` in request-override shape.
+
+    Uses the same ``base_url`` match as ``get_custom_provider_context_length``.
+    The first matching ``models.<model>`` dict that has a ``request_params`` key
+    holding a ``dict`` wins.  Standard keys land top level, the rest under
+    ``"extra_body"`` (omitted when empty).  Invalid values are dropped with a
+    warning.  Never raises.
+    """
+    import math
+
+    if not model or not base_url:
+        return {}
+    try:
+        for model_cfg in _iter_custom_provider_model_cfgs(
+            model, base_url, custom_providers, config
+        ):
+            if "request_params" not in model_cfg:
+                continue
+            raw = model_cfg["request_params"]
+            if not isinstance(raw, dict):
+                logger.warning(
+                    "custom provider model %r: request_params is not a mapping; ignored",
+                    model,
+                )
+                continue
+            top: Dict[str, Any] = {}
+            extra: Dict[str, Any] = {}
+            for key, value in raw.items():
+                if key == "chat_template_kwargs":
+                    if isinstance(value, dict):
+                        extra[key] = value
+                    else:
+                        logger.warning(
+                            "custom provider model %r: request_params.%s must be a mapping; dropped (%r)",
+                            model, key, value,
+                        )
+                    continue
+                if key not in _REQUEST_PARAMS_TOP_LEVEL and key not in _REQUEST_PARAMS_EXTRA_BODY:
+                    logger.warning(
+                        "custom provider model %r: unknown request_params key %r; dropped",
+                        model, key,
+                    )
+                    continue
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or (isinstance(value, float) and not math.isfinite(value))
+                ):
+                    logger.warning(
+                        "custom provider model %r: request_params.%s must be a finite number; dropped (%r)",
+                        model, key, value,
+                    )
+                    continue
+                (top if key in _REQUEST_PARAMS_TOP_LEVEL else extra)[key] = value
+            result = dict(top)
+            if extra:
+                result["extra_body"] = extra
+            return result
+    except Exception:
+        logger.warning("request_params lookup failed", exc_info=True)
+    return {}
 
 
 def check_config_version() -> Tuple[int, int]:
