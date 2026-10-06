@@ -414,10 +414,10 @@ class TestCallSiteMigration:
         assert isinstance(result, Text)
 
     def test_block_render_diff_line_logs_on_failure(self):
-        """_render_diff_line logs when renderer map lookup raises."""
+        """A failed static diff render must log the error and permit raw fallback."""
         from hermes_cli.tui.tool_blocks._block import ToolBlock
 
-        with patch("hermes_cli.tui.tool_blocks._block._get_streaming_renderer_map", side_effect=RuntimeError("boom")):
+        with patch("hermes_cli.tui.body_renderers.diff.DiffRenderer.render_diff_line_static", side_effect=RuntimeError("boom")):
             with patch("hermes_cli.tui.tool_blocks._block._log") as mock_log:
                 obj = object.__new__(ToolBlock)
                 result = ToolBlock._render_diff_line(obj, "+ foo")

@@ -2124,3 +2124,12 @@ heat = 2.0 * self.progress - 1.0
   strips because Textual terminal filters require non-null segment styles.
   WatchersService owns workspace state and polling; do not restore the
   deleted WorkspaceService for stale tests.
+
+- 2026-10-06: Renderer regression checks: `ToolBlock._render_diff_line` calls
+  `DiffRenderer.render_diff_line_static`; patch that method to verify error
+  logging and raw fallback. JSON theme mocks must set `app.cli._cfg = {}`
+  because `_get_collapse_threshold` reads that configuration; an unset
+  `MagicMock` produces a threshold of 1. Diff bodies show hidden line counts;
+  the global hint row owns key hints (TBV-10). `_detect_lang_from_fence`
+  rejects a closing fence inside the captured body, so trailing prose and
+  multiple blocks stay unchanged. The check preserves linear scanning.

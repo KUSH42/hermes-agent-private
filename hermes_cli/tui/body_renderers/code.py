@@ -44,7 +44,7 @@ def _detect_lang_from_path(path: str) -> str:
 def _detect_lang_from_fence(text: str) -> tuple[str, str]:
     """If text is a single fenced code block, return (lang, body). Otherwise ("", text)."""
     m = _FENCE_RE.match(text)
-    if not m:
+    if not m or any(line.strip() == "```" for line in m.group(2).splitlines()):
         return "", text
     return m.group(1), m.group(2)
 

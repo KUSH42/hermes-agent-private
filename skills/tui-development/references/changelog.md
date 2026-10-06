@@ -1,3 +1,13 @@
+## 2026-10-06 — Renderer regression fixes
+
+`code.py::_detect_lang_from_fence` rejects an earlier closing fence inside
+the captured body. Trailing prose and multiple blocks remain unchanged.
+
+Regression tests patch `DiffRenderer.render_diff_line_static` for static
+render failures and set `app.cli._cfg = {}` in JSON theme mocks. Collapsed
+diff tests verify line counts without a body key hint; TBV-10 assigns
+key hints to the global hint row.
+
 ## 2026-10-06 — Reasoning ordering, retention, and error diagnostics
 
 One shared prose log puts all later prose above separately mounted code blocks.

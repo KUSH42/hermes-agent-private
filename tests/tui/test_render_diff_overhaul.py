@@ -75,7 +75,8 @@ class TestCollapseAffordance:
         children = list(getattr(widget, "_pending_children", ()))
         assert sum(isinstance(child, _HunkHeader) for child in children) == 3
 
-    def test_collapse_text_path_has_expand_hint(self):
+    def test_collapse_text_path_leaves_key_hints_to_footer(self):
+        """Show hidden line counts without duplicating the footer's key hints."""
         body = "\n".join(
             [
                 "--- a/foo.py",
@@ -100,7 +101,7 @@ class TestCollapseAffordance:
             ]
         ) + "\n"
         plain = _renderer(body).build().plain
-        assert "space to expand" in plain
+        assert "space to expand" not in plain
         assert "+7 lines" in plain
 
     def test_hunk_header_toggle_expand_and_collapse(self):

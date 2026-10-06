@@ -65,8 +65,8 @@ def _make_json_renderer(output_raw="", app=None):
 def _make_app_with_theme(theme="dracula"):
     app = MagicMock()
     app.get_css_variables.return_value = {"syntax-theme": theme}
-    # Prevent MagicMock from making config look like a real dict with threshold=1
-    app.config = {}
+    # JsonRenderer reads app.cli._cfg; keep mock values out of the threshold.
+    app.cli._cfg = {}
     return app
 
 
@@ -182,6 +182,7 @@ class TestCodeFenceDetection:
         assert body == "x   "
 
     def test_fence_mid_string_not_matched(self):
+        """Do not strip fences when trailing prose follows an earlier closing fence."""
         text = "```py\nx\n```\nmore\n```"
         lang, body = self._detect(text)
         assert lang == ""
