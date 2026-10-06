@@ -885,34 +885,73 @@ class TestSummaryPrefixNormalization:
 
 
 class TestCompressWithClient:
-    def test_system_content_list_gets_compression_note_without_crashing(self):
+    @staticmethod
+    def _compress(msgs, protect_first_n=2):
         mock_response = MagicMock()
         mock_response.choices = [MagicMock()]
         mock_response.choices[0].message.content = "summary text"
-
         with patch("agent.context_compressor.get_model_context_length", return_value=100000):
-            c = ContextCompressor(model="test", quiet_mode=True, protect_first_n=2, protect_last_n=2)
-
-        msgs = [
-            {"role": "system", "content": [{"type": "text", "text": "system prompt"}]},
-            {"role": "user", "content": "msg 1"},
-            {"role": "assistant", "content": "msg 2"},
-            {"role": "user", "content": "msg 3"},
-            {"role": "assistant", "content": "msg 4"},
-            {"role": "user", "content": "msg 5"},
-            {"role": "assistant", "content": "msg 6"},
-            {"role": "user", "content": "msg 7"},
-        ]
-
+            c = ContextCompressor(
+                model="test", quiet_mode=True,
+                protect_first_n=protect_first_n, protect_last_n=2,
+            )
         with patch("agent.context_compressor.call_llm", return_value=mock_response):
-            result = c.compress(msgs)
+            return c.compress(msgs)
 
-        assert isinstance(result[0]["content"], list)
-        assert any(
-            isinstance(block, dict)
-            and "compacted into a handoff summary" in block.get("text", "")
-            for block in result[0]["content"]
+    @staticmethod
+    def _note_count(messages):
+        return sum(
+            "compacted into a handoff summary" in str(m.get("content")) for m in messages
         )
+
+    def test_system_prompt_left_byte_identical_so_prompt_cache_survives_compaction(self):
+        """Local servers and Anthropic's prompt cache reuse only an identical
+        system prefix; the note must go next to the prompt, not into it."""
+        system = {"role": "system", "content": [{"type": "text", "text": "system prompt"}]}
+        msgs = [system] + [
+            {"role": "user" if i % 2 else "assistant", "content": f"msg {i}"}
+            for i in range(1, 8)
+        ]
+        result = self._compress(msgs)
+
+        assert result[0] == system
+        assert self._note_count(result) == 1
+        # Note rides on the first head user message, so roles still alternate.
+        assert result[1]["role"] == "user"
+        assert "compacted into a handoff summary" in str(result[1]["content"])
+        assert "msg 1" in str(result[1]["content"])
+
+    def test_note_standalone_after_system_keeps_roles_alternating(self):
+        """With no head user message the note is its own user turn; strict
+        alternation chat templates (common on local models) must not see two
+        same-role messages in a row."""
+        msgs = [{"role": "system", "content": "system prompt"}] + [
+            {"role": "user" if i % 2 else "assistant", "content": f"msg {i}"}
+            for i in range(1, 8)
+        ]
+        result = self._compress(msgs, protect_first_n=1)
+
+        assert result[0]["content"] == "system prompt"
+        assert result[1]["role"] == "user"
+        assert self._note_count(result) == 1
+        roles = [m["role"] for m in result[1:]]
+        assert all(a != b for a, b in zip(roles, roles[1:])), roles
+
+    def test_repeated_compaction_does_not_stack_notes(self):
+        """Every compaction re-runs head assembly; the note must appear once."""
+        msgs = [{"role": "system", "content": "system prompt"}] + [
+            {"role": "user" if i % 2 else "assistant", "content": f"msg {i}"}
+            for i in range(1, 8)
+        ]
+        once = self._compress(msgs)
+        tail = [
+            {"role": "assistant" if i % 2 else "user", "content": f"more {i}"}
+            for i in range(1, 8)
+        ]
+        twice = self._compress(once + tail)
+
+        assert twice[0]["content"] == "system prompt"
+        assert self._note_count(twice) == 1
 
     def test_summarization_path(self):
         mock_client = MagicMock()

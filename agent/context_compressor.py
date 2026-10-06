@@ -1629,18 +1629,31 @@ The user has requested that this compaction PRIORITISE preserving all informatio
             return messages
 
         # Phase 4: Assemble compressed message list
+        # The compression note never goes into the system message: mutating it
+        # breaks KV-cache prefix reuse on local servers (llama.cpp, vLLM) and
+        # Anthropic's prompt cache, which need a byte-identical system prompt.
+        # It is prepended to the first head user message instead, or inserted
+        # as a standalone user message when no head user message follows, so
+        # strict-alternation chat templates still see alternating roles.
+        _compression_note = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) remains fully authoritative regardless of compaction.]"
+        _has_system = bool(messages) and messages[0].get("role") == "system"
+        _note_in_head_user = (
+            _has_system and compress_start > 1 and messages[1].get("role") == "user"
+        )
         compressed = []
         for i in range(compress_start):
             msg = messages[i].copy()
-            if i == 0 and msg.get("role") == "system":
+            if i == 1 and _note_in_head_user:
                 existing = msg.get("content")
-                _compression_note = "[Note: Some earlier conversation turns have been compacted into a handoff summary to preserve context space. The current session state may still reflect earlier work, so build on that summary and state rather than re-doing work. Your persistent memory (MEMORY.md, USER.md) remains fully authoritative regardless of compaction.]"
                 if _compression_note not in _content_text_for_contains(existing):
                     msg["content"] = _append_text_to_content(
                         existing,
-                        "\n\n" + _compression_note if isinstance(existing, str) and existing else _compression_note,
+                        _compression_note + "\n\n" if isinstance(existing, str) and existing else _compression_note,
+                        prepend=True,
                     )
             compressed.append(msg)
+            if i == 0 and _has_system and not _note_in_head_user:
+                compressed.append({"role": "user", "content": _compression_note})
 
         # Legacy fallback path: LLM summary failed and abort_on_summary_failure
         # is False (the default).  Insert a static placeholder so the model
