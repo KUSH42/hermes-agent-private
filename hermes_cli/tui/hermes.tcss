@@ -755,7 +755,6 @@ FPSCounter {
 
 /* --- Density: compact mode (§2.9) --- */
 
-HermesApp.density-compact MessagePanel          { margin: 0; }
 HermesApp.density-compact ReasoningPanel        { margin: 0; }
 HermesApp.density-compact CopyableBlock         { margin: 0; }
 /* Compact-density override of base UserMessagePanel padding (0 2 → 0 1).
