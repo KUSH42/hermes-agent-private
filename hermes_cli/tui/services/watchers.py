@@ -509,6 +509,7 @@ class WatchersService(AppService):
 
         cwd = self.app.io.get_working_directory()
         link_tokens: list[str] = []
+        link_paths: list[Path] = []
         image_paths: list[Path] = []
         rejected: list[str] = []
 
@@ -518,6 +519,7 @@ class WatchersService(AppService):
                 image_paths.append(path)
             elif dropped.kind in ("linkable_text", "directory"):
                 link_tokens.append(format_link_token(path, cwd))
+                link_paths.append(path)
             elif dropped.kind == "unsupported_binary":
                 rejected.append(dropped.reason or "unsupported file type")
             else:
@@ -527,6 +529,12 @@ class WatchersService(AppService):
             self.append_attached_images(image_paths)
         if link_tokens:
             self.insert_link_tokens(link_tokens)
+            # The input re-detects a re-inserted absolute path as a typed drop;
+            # mark it so the drop does not repeat on every change.
+            try:
+                self.app.query_one("#input-area")._drop_echo_path = link_paths[0]
+            except NoMatches:  # il-ex-1-exempt: input not mounted; nothing was inserted, safe to skip
+                pass
 
         hint_parts: list[str] = []
         if link_tokens:

@@ -192,6 +192,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         # Invariant: no watch_* method on HermesInput calls load_text(); if one ever does,
         # it must guard with `if self._handling_file_drop: return` to avoid re-entrant drops.
         self._handling_file_drop: bool = False
+        # Path that the drop service last re-inserted as a link token. Drop detection
+        # skips it, or the re-inserted absolute path is detected as a new drop forever.
+        self._drop_echo_path: "Path | None" = None
         self._last_slash_hint_fragment: str = ""
         self._last_slash_hint_time: float = 0.0
         self._dym_timer: "Timer | None" = None  # CMP-7: debounced did-you-mean hint timer
@@ -731,7 +734,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             if raw:
                 try:
                     drop_match = detect_file_drop_text(raw)
-                    if drop_match is not None:
+                    if drop_match is not None and drop_match.path != self._drop_echo_path:
                         self._clear_assist_for_drop()  # CMO3-5: clear ghost before drop
                         self._handling_file_drop = True
                         try:
@@ -959,13 +962,15 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self._draft_stash = None
         if not self._handling_file_drop:
             raw_text = self.text.strip()
+            if not raw_text:
+                self._drop_echo_path = None  # input cleared; the next drop of that path is new
             if raw_text and "\n" not in raw_text:
                 stripped = raw_text
                 if stripped and stripped[0] in ('"', "'") and len(stripped) >= 3:
                     stripped = stripped[1:-1]
                 if len(stripped) > 1 and stripped.startswith(("/", "~", "file://")):
                     match = detect_file_drop_text(raw_text)
-                    if match is not None:
+                    if match is not None and match.path != self._drop_echo_path:
                         self._handling_file_drop = True
                         try:
                             self._clear_assist_for_drop()  # CMO3-5: clear ghost before drop

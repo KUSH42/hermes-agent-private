@@ -225,3 +225,44 @@ async def test_input_paste_intercepts_dragged_directory_path(tmp_path, monkeypat
         assert inp.value == ""
         hint = app.query_one("#hint-bar").hint
         assert "skipped" in hint or "unsupported" in hint
+
+
+@pytest.mark.asyncio
+async def test_regression_drop_echo_absolute_path_not_redropped(tmp_path, monkeypatch) -> None:
+    """A re-inserted absolute link token must not count as a new drop.
+
+    The token for a file outside cwd is the absolute path. Before the fix the
+    input detected it again, cleared it and re-inserted it on every change, so
+    the input flickered and could not be edited.
+    """
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    target = tmp_path / "other" / "REPORT.md"
+    target.parent.mkdir()
+    target.write_text("x\n")
+    monkeypatch.chdir(cwd)
+    monkeypatch.delenv("TERMINAL_CWD", raising=False)
+    app = HermesApp(cli=_make_cli())
+    drops: list[list[Path]] = []
+
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        original = app._svc_watchers.handle_file_drop
+        monkeypatch.setattr(
+            app._svc_watchers, "handle_file_drop",
+            lambda paths: (drops.append(paths), original(paths)),
+        )
+        inp = app.query_one(HermesInput)
+        inp.focus()
+        inp.insert(str(target))
+        for _ in range(10):
+            await pilot.pause()
+
+        assert len(drops) == 1
+        assert inp.value == str(target)
+
+        inp.insert(" now")
+        for _ in range(5):
+            await pilot.pause()
+        assert len(drops) == 1
+        assert inp.value == f"{target} now"
