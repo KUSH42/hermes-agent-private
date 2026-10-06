@@ -741,6 +741,13 @@ def run_conversation(
 
         api_messages = []
         for idx, msg in enumerate(messages):
+            # The system prompt always comes from the effective_system prepend
+            # below. Copying a stored role=system entry too would send two
+            # system messages: the stale history copy and the clean cached
+            # prompt. Anthropic conversion is last-write-wins, so the stale
+            # copy would win; local endpoints get both and lose KV-cache reuse.
+            if msg.get("role") == "system":
+                continue
             api_msg = msg.copy()
 
             # Inject ephemeral context into the current turn's user message.

@@ -2610,6 +2610,28 @@ class TestRunConversation:
         assert result["final_response"] == "Final answer"
         assert result["completed"] is True
 
+    def test_stored_system_message_not_sent_twice_so_cached_prompt_wins(self, agent):
+        """A role=system entry in history must not reach the API beside the
+        cached prompt: Anthropic conversion is last-write-wins (stale copy
+        would replace the real prompt) and local servers lose KV-cache reuse."""
+        self._setup_agent(agent)
+        agent.client.chat.completions.create.return_value = _mock_response(content="ok")
+        history = [
+            {"role": "system", "content": "STALE historical system prompt"},
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "earlier reply"},
+        ]
+        with (
+            patch.object(agent, "_persist_session"),
+            patch.object(agent, "_save_trajectory"),
+            patch.object(agent, "_cleanup_task_resources"),
+        ):
+            agent.run_conversation("hello", conversation_history=history)
+        sent = agent.client.chat.completions.create.call_args.kwargs["messages"]
+        system_msgs = [m for m in sent if m.get("role") == "system"]
+        assert len(system_msgs) == 1
+        assert "STALE" not in str(system_msgs[0]["content"])
+
     def test_tool_calls_then_stop(self, agent):
         self._setup_agent(agent)
         tc = _mock_tool_call(name="web_search", arguments="{}", call_id="c1")
