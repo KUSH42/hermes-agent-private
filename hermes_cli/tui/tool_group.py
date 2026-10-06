@@ -538,6 +538,12 @@ class ToolGroup(Widget):
         self._group_swept: bool = False
         # THR2-8: handle for the 2s sweep timer (cancelled on unmount via explicit stop)
         self._sweep_timer: object | None = None
+        # TB-MED-2: group density tier (pressure-resolved); _user_hero locks HERO
+        from hermes_cli.tui.tool_panel.density import DensityTier as _DT
+        from hermes_cli.tui.tool_panel.layout_resolver import ToolBlockLayoutResolver as _R
+        self._group_tier = _DT.DEFAULT
+        self._user_hero: bool = False
+        self._resolver = _R()
 
     def compose(self) -> ComposeResult:
         header = GroupHeader()
@@ -773,8 +779,7 @@ class ToolGroup(Widget):
                     pass
 
         # Determine cap from current density tier
-        view = getattr(self, "_view_state", None)
-        tier = getattr(view, "density", DensityTier.DEFAULT) if view is not None else DensityTier.DEFAULT
+        tier = self._group_tier
         if tier == DensityTier.HERO:
             cap = None  # HERO = unbounded
         elif tier == DensityTier.DEFAULT:
@@ -826,6 +831,45 @@ class ToolGroup(Widget):
             except Exception:  # il-ex-1-exempt: chip mount failure is cosmetic
                 _log.debug("GroupOverflowChip mount failed", exc_info=True)
 
+    def _resolve_group_tier(
+        self, *, pressure: float, viewport_rows: int, is_offscreen: bool,
+    ) -> None:
+        """Resolve group tier from viewport pressure; no-op when HERO is user-locked.
+
+        kind=None makes HERO ineligible for auto-resolve.
+        """
+        if self._user_hero:
+            return
+        from hermes_cli.tui.tool_panel.layout_resolver import LayoutInputs, THRESHOLDS
+        phase = {
+            ToolGroupState.PENDING: ToolCallState.STARTED,
+            ToolGroupState.RUNNING: ToolCallState.STREAMING,
+            ToolGroupState.ERR: ToolCallState.ERROR,
+        }.get(self._group_state, ToolCallState.DONE)
+        inputs = LayoutInputs(
+            phase=phase,
+            is_error=(self._group_state == ToolGroupState.ERR),
+            has_focus=bool(getattr(self, "has_focus", False)),
+            user_scrolled_up=False,
+            user_override=False,
+            user_override_tier=None,
+            body_line_count=len(self._body.children) if self._body is not None else 0,
+            threshold=THRESHOLDS["GROUP_CAP_DEFAULT"],
+            kind=None,
+            parent_clamp=None,
+            width=getattr(getattr(self, "size", None), "width", 0),
+            user_collapsed=bool(getattr(self, "collapsed", False)),
+            has_footer_content=False,
+            is_streaming=(phase in (ToolCallState.STARTED, ToolCallState.STREAMING)),
+            pressure=pressure,
+            viewport_rows=viewport_rows,
+            is_offscreen=is_offscreen,
+        )
+        new_tier = self._resolver.resolve(inputs)
+        if new_tier != self._group_tier:
+            self._group_tier = new_tier
+            self._apply_overflow_cap()
+
     def expand_to_hero(self) -> None:
         """M-8: expand this group to HERO tier and re-apply overflow cap.
 
@@ -834,10 +878,8 @@ class ToolGroup(Widget):
         """
         try:
             from hermes_cli.tui.tool_panel.density import DensityTier
-            view = getattr(self, "_view_state", None)
-            if view is not None:
-                from hermes_cli.tui.services.tools import set_axis
-                set_axis(view, "density", DensityTier.HERO)
+            self._user_hero = True
+            self._group_tier = DensityTier.HERO
             self._apply_overflow_cap()
         except Exception:  # il-ex-1-exempt: expansion is best-effort; group may be detached
             _log.debug("ToolGroup.expand_to_hero failed", exc_info=True)
