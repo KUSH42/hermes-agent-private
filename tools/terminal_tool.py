@@ -1356,7 +1356,7 @@ def _cleanup_inactive_envs(lifetime_seconds: int = 300):
             if process_registry.has_active_processes(task_id):
                 _last_activity[task_id] = current_time  # Keep sandbox alive
     except ImportError:
-        pass
+        logger.error("_cleanup_inactive_envs cleanup failed", exc_info=True)
 
     # Phase 1: collect stale entries and remove them from tracking dicts while
     # holding the lock.  Do NOT call env.cleanup() inside the lock -- Modal and
@@ -1386,7 +1386,7 @@ def _cleanup_inactive_envs(lifetime_seconds: int = 300):
             from tools.file_tools import clear_file_ops_cache
             clear_file_ops_cache(task_id)
         except ImportError:
-            pass
+            logger.error("_cleanup_inactive_envs cleanup failed", exc_info=True)
 
         try:
             if hasattr(env, 'cleanup'):
@@ -1401,9 +1401,9 @@ def _cleanup_inactive_envs(lifetime_seconds: int = 300):
         except Exception as e:
             error_str = str(e)
             if "404" in error_str or "not found" in error_str.lower():
-                logger.info("Environment for task %s already cleaned up", task_id)
+                logger.info("Environment for task %s already cleaned up", task_id, exc_info=True)
             else:
-                logger.warning("Error cleaning up environment for task %s: %s", task_id, e)
+                logger.warning("Error cleaning up environment for task %s: %s", task_id, e, exc_info=True)
 
 
 def _cleanup_thread_worker():
@@ -1440,7 +1440,7 @@ def _stop_cleanup_thread():
         try:
             _cleanup_thread.join(timeout=5)
         except (SystemExit, KeyboardInterrupt):
-            pass
+            logger.debug("_stop_cleanup_thread cleanup failed", exc_info=True)
 
 
 def get_active_env(task_id: str):
@@ -1486,10 +1486,10 @@ def cleanup_all_environments():
     import glob
     for path in glob.glob(str(scratch_dir / "hermes-*")):
         try:
-            shutil.rmtree(path, ignore_errors=True)
+            shutil.rmtree(path)
             logger.info("Removed orphaned: %s", path)
         except OSError as e:
-            logger.debug("Failed to remove orphaned path %s: %s", path, e)
+            logger.warning("Failed to remove orphaned path %s: %s", path, e, exc_info=True)
     
     if cleaned > 0:
         logger.info("Cleaned %d environments", cleaned)
@@ -1515,7 +1515,7 @@ def cleanup_vm(task_id: str):
         from tools.file_tools import clear_file_ops_cache
         clear_file_ops_cache(task_id)
     except ImportError:
-        pass
+        logger.error("cleanup_vm cleanup failed", exc_info=True)
 
     if env is None:
         return
@@ -1533,9 +1533,9 @@ def cleanup_vm(task_id: str):
     except Exception as e:
         error_str = str(e)
         if "404" in error_str or "not found" in error_str.lower():
-            logger.info("Environment for task %s already cleaned up", task_id)
+            logger.info("Environment for task %s already cleaned up", task_id, exc_info=True)
         else:
-            logger.warning("Error cleaning up environment for task %s: %s", task_id, e)
+            logger.warning("Error cleaning up environment for task %s: %s", task_id, e, exc_info=True)
 
 
 def _atexit_cleanup():

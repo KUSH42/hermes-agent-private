@@ -44,7 +44,7 @@ async def test_ctrl_r_enters_rev_mode():
 
 @pytest.mark.asyncio
 async def test_rev_mode_finds_most_recent_match():
-    """Rev-search with query 'foo' finds most recent matching history entry."""
+    """Reverse search preserves the query while previewing the newest match."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -58,13 +58,15 @@ async def test_rev_mode_finds_most_recent_match():
         inp.action_rev_search()
         await pilot.pause()
 
-        # Should match "foobar latest" (most recent match for "foo", index 2)
-        assert inp.value == "foobar latest"
+        assert inp.value == "foo"
+        assert inp.suggestion_prefix == ""
+        assert inp.suggestion == "bar latest"
+        assert inp._rev_match_idx == 2
 
 
 @pytest.mark.asyncio
 async def test_ctrl_r_again_cycles_older():
-    """Calling action_rev_search again in rev mode finds the next older match."""
+    """Cycling previews older matches without replacing the editable query."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -76,20 +78,22 @@ async def test_ctrl_r_again_cycles_older():
         await pilot.pause()
         inp.action_rev_search()
         await pilot.pause()
-        assert inp.value == "foobar latest"
+        assert inp.value == "foo"
+        assert inp.suggestion == "bar latest"
         assert inp._rev_match_idx == 2
 
         # Call action_rev_search again (still in rev mode) to cycle to older match
         inp.action_rev_search()
         await pilot.pause()
 
-        # Should now be "foo first" (idx=0)
-        assert inp.value == "foo first"
+        assert inp.value == "foo"
+        assert inp.suggestion == " first"
+        assert inp._rev_match_idx == 0
 
 
 @pytest.mark.asyncio
 async def test_escape_cancels_rev_search():
-    """Escaping rev-mode restores _rev_saved_value."""
+    """Aborting a match preview preserves the draft saved before search."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
@@ -98,12 +102,14 @@ async def test_escape_cancels_rev_search():
         inp._history = ["something else"]
 
         inp.action_rev_search()
+        inp.load_text("something")
         inp._rev_query = "something"
+        inp._rev_match_idx = len(inp._history)
         inp._rev_search_find(direction=-1)
         await pilot.pause()
 
-        # Value should now be "something else"
-        assert inp.value == "something else"
+        assert inp.value == "something"
+        assert inp.suggestion == " else"
 
         # Cancel
         inp._exit_rev_mode(accept=False)
@@ -111,29 +117,34 @@ async def test_escape_cancels_rev_search():
 
         assert inp._rev_mode is False
         assert inp.value == "original value"
+        assert inp.suggestion == ""
 
 
 @pytest.mark.asyncio
 async def test_enter_accepts_and_exits_mode():
-    """Exiting rev-mode with accept=True keeps the matched value."""
+    """Accepting a preview materializes the full command and clears its ghost."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         inp = app.query_one(HermesInput)
         inp._history = ["matched command"]
 
+        inp.load_text("matched")
         inp.action_rev_search()
         inp._rev_query = "matched"
+        inp._rev_match_idx = len(inp._history)
         inp._rev_search_find(direction=-1)
         await pilot.pause()
 
-        assert inp.value == "matched command"
+        assert inp.value == "matched"
+        assert inp.suggestion == " command"
 
         inp._exit_rev_mode(accept=True)
         await pilot.pause()
 
         assert inp._rev_mode is False
         assert inp.value == "matched command"
+        assert inp.suggestion == ""
 
 
 # ===========================================================================

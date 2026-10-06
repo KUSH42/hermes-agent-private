@@ -4111,7 +4111,7 @@ def _force_close_async_httpx(client: Any) -> None:
         if inner is not None and not getattr(inner, "is_closed", True):
             inner._state = ClientState.CLOSED
     except Exception:
-        pass
+        logger.error("_force_close_async_httpx cleanup failed", exc_info=True)
 
 
 def shutdown_cached_clients() -> None:
@@ -4137,7 +4137,7 @@ def shutdown_cached_clients() -> None:
                 if close_fn and not inspect.iscoroutinefunction(close_fn):
                     close_fn()
             except Exception:
-                pass
+                logger.error("shutdown_cached_clients cleanup failed", exc_info=True)
         _client_cache.clear()
 
 

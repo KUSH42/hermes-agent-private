@@ -266,7 +266,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             # Pure prefix row
             raw = prefix_lines[absolute_y]
             seg = RichText(raw, style=dim)
-            return Strip(seg.render(self.app.console), cell_len(raw))
+            return Strip(seg.render(self.app.console), cell_len(raw)).apply_style(self.rich_style)
 
         if absolute_y == P:
             # Query row: dim prefix-last + real query + dim suffix-first
@@ -283,14 +283,14 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 suf_seg = RichText(suf, style=dim)
                 suf_strip = Strip(suf_seg.render(self.app.console), cell_len(suf))
                 query_strip = Strip.join([query_strip, suf_strip])
-            return query_strip
+            return query_strip.apply_style(self.rich_style)
 
         # Suffix rows below query
         suf_row = absolute_y - P  # index into suffix_lines
         if suf_row < len(suffix_lines):
             raw = suffix_lines[suf_row]
             seg = RichText(raw, style=dim)
-            return Strip(seg.render(self.app.console), cell_len(raw))
+            return Strip(seg.render(self.app.console), cell_len(raw)).apply_style(self.rich_style)
 
         return Strip.blank(self.size.width, self.rich_style)
 

@@ -2093,3 +2093,12 @@ heat = 2.0 * self.progress - 1.0
   through `app_utils.log_app_failure` during `on_unmount`. CLI
   shutdown also interrupts the active agent; an interrupt flag does not
   prove a user action. Use the neutral `interrupted` turn reason.
+
+- 2026-10-06: Cleanup catches in CLI and its terminal, browser, MCP, and
+  auxiliary-client backends retain tracebacks. The TUI log truncator sends
+  failure records to a separate stderr handler to avoid recursive emit.
+  Reverse-search previews keep the query in the input; prefix/suffix
+  ghosts change until acceptance. Apply `self.rich_style` to preview
+  strips because Textual terminal filters require non-null segment styles.
+  WatchersService owns workspace state and polling; do not restore the
+  deleted WorkspaceService for stale tests.

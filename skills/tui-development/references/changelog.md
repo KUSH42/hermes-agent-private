@@ -7219,3 +7219,29 @@ Tool caps use `cli.config`, which HermesCLI owns. Bare Textual apps use
 assert both the raised error and its log traceback. PathSearchProvider can
 disappear before HermesInput; only `NoMatches` is expected, while other failures retain a
 traceback. `tests/tui/test_crash_diagnostics.py` covers these cases.
+
+## 2026-10-06 — Cleanup evidence and current reverse-search tests
+
+Cleanup stages log tracebacks and continue independent releases.
+`_run_cleanup` also catches a second KeyboardInterrupt. Failed worktree
+removal preserves branch and retry state. Failed ownership queries stop
+branch pruning. Browser directory removal logs errors instead of using
+`ignore_errors=True`. Gathered MCP errors log their stored exception tuple.
+
+The capped log handler must not call the root logger from its truncation
+error path. A separate StreamHandler writes the error record to stderr.
+`tests/cli/test_cleanup_failures.py` covers this recursion constraint and
+guards cleanup handlers in the CLI and its four backend modules.
+
+Reverse-search tests must assert the query plus ghost preview before
+acceptance, then the complete history entry after acceptance. Workspace
+tests use WatchersService. Preview strips apply the widget base style
+before Textual filters run, because an unstyled segment causes an
+AttributeError in the terminal filter. Auxiliary tests isolate the
+provider-health maps to prevent cross-test fallback failures.
+
+The auxiliary test module previously declared `_clean_env` twice. The
+later definition replaced the first fixture. Health isolation now uses
+the unique `_isolate_provider_health` fixture; credential cleanup retains
+its existing owner. Use `--dist=loadscope` with named tests to verify that
+a provider-failure test cannot disable the next fallback test.

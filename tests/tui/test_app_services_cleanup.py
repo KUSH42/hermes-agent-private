@@ -110,40 +110,36 @@ class TestA4_KeysNarrowExcept:
 # ---------------------------------------------------------------------------
 
 class TestA5_WorkspaceService:
-    """A-5: WorkspaceService exists and provides the expected forwarder surface."""
+    """Workspace state and polling belong to the active WatchersService."""
 
     def test_workspace_service_exists(self) -> None:
-        """WorkspaceService must be importable from services.workspace."""
-        from hermes_cli.tui.services.workspace import WorkspaceService  # noqa: F401
+        """The active service owns workspace state so app cleanup can stop polling."""
+        from hermes_cli.tui.services.watchers import WatchersService
+        svc = WatchersService(MagicMock())
+        assert svc._workspace_tracker is None
+        assert svc._git_poller is None
+        assert svc._git_poll_h is None
 
     def test_workspace_service_has_expected_methods(self) -> None:
-        """WorkspaceService must expose the documented forwarding methods."""
-        from hermes_cli.tui.services.workspace import WorkspaceService
+        """The active service exposes the workspace methods used by HermesApp."""
+        from hermes_cli.tui.services.watchers import WatchersService
 
-        expected = {"init_tracker", "run_git_poll", "analyze_complexity",
-                    "sync_polling_state", "refresh_overlay"}
-        missing = expected - set(dir(WorkspaceService))
-        assert not missing, f"WorkspaceService missing methods: {missing}"
+        expected = {"start_workspace_tracker", "_run_git_poll_body", "_analyze_complexity_body",
+                    "_sync_workspace_polling_state", "_refresh_workspace_overlay"}
+        missing = expected - set(dir(WatchersService))
+        assert not missing, f"WatchersService missing methods: {missing}"
 
-    def test_app_workspace_methods_raise_not_implemented(self) -> None:
-        """WorkspaceService forwarders must raise NotImplementedError (WS-2b: deprecated shim).
-
-        After the WS-1/WS-2 migration the shim methods no longer forward to app —
-        they raise loudly so accidental callers are caught immediately.
-        """
-        from hermes_cli.tui.services.workspace import WorkspaceService
+    def test_workspace_polling_stops_when_no_longer_needed(self) -> None:
+        """An inactive workspace must release its polling timer during cleanup."""
+        from hermes_cli.tui.services.watchers import WatchersService
 
         app = MagicMock()
-        svc = WorkspaceService(app)
-
-        with pytest.raises(NotImplementedError):
-            svc.init_tracker()
-
-        with pytest.raises(NotImplementedError):
-            svc.sync_polling_state()
-
-        with pytest.raises(NotImplementedError):
-            svc.refresh_overlay()
+        svc = WatchersService(app)
+        timer = MagicMock()
+        svc._git_poll_h = timer
+        svc._sync_workspace_polling_state()
+        timer.stop.assert_called_once_with()
+        assert svc._git_poll_h is None
 
 
 # ---------------------------------------------------------------------------

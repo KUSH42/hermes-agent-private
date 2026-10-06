@@ -7,12 +7,14 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch, PropertyMock
 import pytest
+from hermes_cli.tui.input._history import _HistoryMixin
+from hermes_cli.tui.services import feedback as _fb
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-class _FakeInput:
+class _FakeInput(_HistoryMixin):
     """Plain Python fake for HermesInput — no Textual reactives."""
 
     def __init__(self, text="", history=None):
@@ -175,8 +177,8 @@ class TestRevSearchCorrectness:
         assert saved == ["hello"]
         assert posted == ["hello"]
 
-    def test_ghost_text_cleared_on_rev_search_entry(self):
-        """suggestion is cleared when rev-search starts."""
+    def test_search_entry_replaces_stale_ghost_with_latest_match(self):
+        """Search replaces a stale completion with a preview from history."""
         from hermes_cli.tui.input._history import _HistoryMixin
         inp = _make_input(history=["hello world", "foo bar"])
         inp.suggestion = "some ghost"
@@ -184,10 +186,11 @@ class TestRevSearchCorrectness:
 
         _HistoryMixin.action_rev_search(inp)
 
-        assert inp.suggestion == ""
+        assert inp.suggestion == "foo bar"
+        assert inp._rev_match_idx == 1
 
-    def test_ghost_text_suppressed_during_rev_mode(self):
-        """update_suggestion is a no-op when _rev_mode is True."""
+    def test_search_query_edit_recomputes_history_preview(self):
+        """Editing the query must replace a stale preview with the current match."""
         from hermes_cli.tui.input._history import _HistoryMixin
         inp = _make_input(text="hel", history=["hello"])
         inp._rev_mode = True
@@ -195,7 +198,8 @@ class TestRevSearchCorrectness:
 
         _HistoryMixin.update_suggestion(inp)
 
-        assert inp.suggestion == "sentinel", "Should not be modified in rev-mode"
+        assert inp.suggestion == "lo"
+        assert inp._rev_query == "hel"
 
     def test_ctrl_g_aborts_rev_search(self):
         """Ctrl+G calls _exit_rev_mode(accept=False) and sets _rev_mode=False."""
@@ -247,15 +251,15 @@ class TestRevSearchCorrectness:
         assert exited_with == [True]
 
     def test_rev_search_hint_shown(self):
-        """feedback.flash called with duration=9999 when rev-search starts."""
+        """Search controls stay visible while a separate hint shows match status."""
         from hermes_cli.tui.input._history import _HistoryMixin
         inp = _make_input(history=["hello"])
         inp._rev_mode = False
 
         _HistoryMixin.action_rev_search(inp)
 
-        inp.app.feedback.flash.assert_called_once()
-        call_args = inp.app.feedback.flash.call_args
+        call_args = next(call for call in inp.app.feedback.flash.call_args_list
+                         if call.kwargs.get("key") == _fb.HINT_KEY_REV_SEARCH)
         assert call_args[0][0] == "hint-bar"
         assert call_args[1].get("duration") == 9999
 
@@ -269,7 +273,8 @@ class TestRevSearchCorrectness:
 
         _HistoryMixin._exit_rev_mode(inp, accept=True)
 
-        inp.app.feedback.cancel.assert_called_with("hint-bar", key="rev-search")
+        inp.app.feedback.cancel.assert_any_call("hint-bar", key=_fb.HINT_KEY_REV_SEARCH)
+        inp.app.feedback.cancel.assert_any_call("hint-bar", key=_fb.HINT_KEY_REV_SEARCH_STATUS)
 
     def test_rev_search_hint_cleared_on_abort(self):
         """feedback.cancel("hint-bar") called when aborting rev-search."""
@@ -282,7 +287,8 @@ class TestRevSearchCorrectness:
 
         _HistoryMixin._exit_rev_mode(inp, accept=False)
 
-        inp.app.feedback.cancel.assert_called_with("hint-bar", key="rev-search")
+        inp.app.feedback.cancel.assert_any_call("hint-bar", key=_fb.HINT_KEY_REV_SEARCH)
+        inp.app.feedback.cancel.assert_any_call("hint-bar", key=_fb.HINT_KEY_REV_SEARCH_STATUS)
 
     def test_history_idx_synced_after_rev_accept(self):
         """After rev-search accept, _history_idx equals matched entry index."""

@@ -229,7 +229,7 @@ class TestRsg1RenderLine:
 
     @pytest.mark.asyncio
     async def test_line_cache_invalidates_on_prefix_change(self):
-        """Setting suggestion_prefix clears _line_cache so next render is fresh."""
+        """Prefix changes must refresh the preview and keep terminal filter styles valid."""
         from hermes_cli.tui.app import HermesApp
         from hermes_cli.tui.input import HermesInput
         app = HermesApp(cli=MagicMock())
@@ -249,6 +249,7 @@ class TestRsg1RenderLine:
             text_a = "".join(seg.text for seg in strip_a._segments if seg.text)
             text_b = "".join(seg.text for seg in strip_b._segments if seg.text)
             assert text_a != text_b
+            assert all(segment.style is not None for segment in strip_b._segments)
 
     @pytest.mark.asyncio
     async def test_render_line_normal_suffix_still_works(self):

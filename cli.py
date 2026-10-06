@@ -1079,32 +1079,32 @@ def _run_cleanup():
     _cleanup_done = True
     try:
         _cleanup_all_terminals()
-    except Exception:
-        pass
+    except (Exception, KeyboardInterrupt):
+        logger.error("Terminal cleanup failed", exc_info=True)
     try:
         _cleanup_all_browsers()
-    except Exception:
-        pass
+    except (Exception, KeyboardInterrupt):
+        logger.error("Browser cleanup failed", exc_info=True)
     try:
         from tools.mcp_tool import shutdown_mcp_servers
         shutdown_mcp_servers()
-    except Exception:
-        pass
+    except (Exception, KeyboardInterrupt):
+        logger.error("MCP server shutdown failed", exc_info=True)
     # Close cached auxiliary LLM clients (sync + async) so that
     # AsyncHttpxClientWrapper.__del__ doesn't fire on a closed event loop
     # and trigger prompt_toolkit's "Press ENTER to continue..." handler.
     try:
         from agent.auxiliary_client import shutdown_cached_clients
         shutdown_cached_clients()
-    except Exception:
-        pass
+    except (Exception, KeyboardInterrupt):
+        logger.error("Auxiliary client shutdown failed", exc_info=True)
     # Shut down memory provider (on_session_end + shutdown_all) at actual
     # session boundary — NOT per-turn inside run_conversation().
     try:
         from hermes_cli.plugins import invoke_hook as _invoke_hook
         _invoke_hook("on_session_finalize", session_id=_active_agent_ref.session_id if _active_agent_ref else None, platform="cli")
-    except Exception:
-        pass
+    except (Exception, KeyboardInterrupt):
+        logger.error("Session finalize hook failed", exc_info=True)
     try:
         if _active_agent_ref and hasattr(_active_agent_ref, 'shutdown_memory_provider'):
             # Forward the agent's own transcript so memory providers'
@@ -1118,8 +1118,8 @@ def _run_cleanup():
                 _active_agent_ref.shutdown_memory_provider(_session_msgs)
             else:
                 _active_agent_ref.shutdown_memory_provider()
-    except Exception:
-        pass
+    except (Exception, KeyboardInterrupt):
+        logger.error("Memory provider shutdown failed", exc_info=True)
 
 
 # =============================================================================
@@ -1319,19 +1319,21 @@ def _cleanup_worktree(info: Dict[str, str] = None) -> None:
     try:
         subprocess.run(
             ["git", "worktree", "remove", wt_path, "--force"],
-            capture_output=True, text=True, timeout=15, cwd=repo_root,
+            capture_output=True, text=True, timeout=15, cwd=repo_root, check=True,
         )
     except Exception as e:
-        logger.debug("Failed to remove worktree: %s", e)
+        logger.error("Failed to remove worktree: %s", e, exc_info=True)
+        return
 
     # Delete the branch
     try:
         subprocess.run(
             ["git", "branch", "-D", branch],
-            capture_output=True, text=True, timeout=10, cwd=repo_root,
+            capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
         )
     except Exception as e:
-        logger.debug("Failed to delete branch %s: %s", branch, e)
+        logger.error("Failed to delete branch %s: %s", branch, e, exc_info=True)
+        return
 
     _active_worktree = None
     print(f"\033[32m✓ Worktree cleaned up: {wt_path}\033[0m")
@@ -1362,7 +1364,7 @@ def _run_state_db_auto_maintenance(session_db) -> None:
             sessions_dir=_get_hermes_home() / "sessions",
         )
     except Exception as exc:
-        logger.debug("state.db auto-maintenance skipped: %s", exc)
+        logger.debug("state.db auto-maintenance skipped: %s", exc, exc_info=True)
 
 
 def _run_checkpoint_auto_maintenance() -> None:
@@ -1385,7 +1387,7 @@ def _run_checkpoint_auto_maintenance() -> None:
             delete_orphans=bool(cfg.get("delete_orphans", True)),
         )
     except Exception as exc:
-        logger.debug("checkpoint auto-maintenance skipped: %s", exc)
+        logger.debug("checkpoint auto-maintenance skipped: %s", exc, exc_info=True)
 
 
 def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
@@ -1421,6 +1423,7 @@ def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
             if mtime > soft_cutoff:
                 continue  # Too recent — skip
         except Exception:
+            logger.error("_prune_stale_worktrees cleanup failed", exc_info=True)
             continue
 
         force = mtime <= hard_cutoff  # Over 72h — force remove
@@ -1440,16 +1443,16 @@ def _prune_stale_worktrees(repo_root: str, max_age_hours: int = 24) -> None:
 
             subprocess.run(
                 ["git", "worktree", "remove", str(entry), "--force"],
-                capture_output=True, text=True, timeout=15, cwd=repo_root,
+                capture_output=True, text=True, timeout=15, cwd=repo_root, check=True,
             )
             if branch:
                 subprocess.run(
                     ["git", "branch", "-D", branch],
-                    capture_output=True, text=True, timeout=10, cwd=repo_root,
+                    capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
                 )
             logger.debug("Pruned stale worktree: %s (force=%s)", entry.name, force)
         except Exception as e:
-            logger.debug("Failed to prune worktree %s: %s", entry.name, e)
+            logger.debug("Failed to prune worktree %s: %s", entry.name, e, exc_info=True)
 
     _prune_orphaned_branches(repo_root)
 
@@ -1466,12 +1469,13 @@ def _prune_orphaned_branches(repo_root: str) -> None:
     try:
         result = subprocess.run(
             ["git", "branch", "--format=%(refname:short)"],
-            capture_output=True, text=True, timeout=10, cwd=repo_root,
+            capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
         )
         if result.returncode != 0:
             return
         all_branches = [b.strip() for b in result.stdout.strip().split("\n") if b.strip()]
     except Exception:
+        logger.error("_prune_orphaned_branches cleanup failed", exc_info=True)
         return
 
     # Collect branches that are actively checked out in a worktree
@@ -1479,25 +1483,27 @@ def _prune_orphaned_branches(repo_root: str) -> None:
     try:
         wt_result = subprocess.run(
             ["git", "worktree", "list", "--porcelain"],
-            capture_output=True, text=True, timeout=10, cwd=repo_root,
+            capture_output=True, text=True, timeout=10, cwd=repo_root, check=True,
         )
         for line in wt_result.stdout.split("\n"):
             if line.startswith("branch refs/heads/"):
                 active_branches.add(line.split("branch refs/heads/", 1)[-1].strip())
     except Exception:
+        logger.error("_prune_orphaned_branches cleanup failed", exc_info=True)
         return  # Can't determine active branches — bail
 
     # Also protect the currently checked-out branch and main
     try:
         head_result = subprocess.run(
             ["git", "branch", "--show-current"],
-            capture_output=True, text=True, timeout=5, cwd=repo_root,
+            capture_output=True, text=True, timeout=5, cwd=repo_root, check=True,
         )
         current = head_result.stdout.strip()
         if current:
             active_branches.add(current)
     except Exception:
-        pass
+        logger.error("_prune_orphaned_branches cleanup failed", exc_info=True)
+        return
     active_branches.add("main")
 
     orphaned = [
@@ -1510,17 +1516,19 @@ def _prune_orphaned_branches(repo_root: str) -> None:
         return
 
     # Delete in batches
+    pruned = 0
     for i in range(0, len(orphaned), 50):
         batch = orphaned[i:i + 50]
         try:
             subprocess.run(
                 ["git", "branch", "-D"] + batch,
-                capture_output=True, text=True, timeout=30, cwd=repo_root,
+                capture_output=True, text=True, timeout=30, cwd=repo_root, check=True,
             )
+            pruned += len(batch)
         except Exception as e:
-            logger.debug("Failed to prune orphaned branches: %s", e)
+            logger.error("Failed to prune orphaned branches: %s", e, exc_info=True)
 
-    logger.debug("Pruned %d orphaned branches", len(orphaned))
+    logger.debug("Pruned %d orphaned branches", pruned)
 
 # ============================================================================
 # ASCII Art & Branding
@@ -13043,7 +13051,7 @@ class HermesCLI:
                 try:
                     rec.shutdown()
                 except Exception:
-                    pass
+                    logger.error("Voice recorder shutdown failed", exc_info=True)
             threading.Thread(target=_bg_shutdown, daemon=True).start()
             self._voice_recorder = None
 
@@ -13052,7 +13060,7 @@ class HermesCLI:
             from tools.voice_mode import stop_playback
             stop_playback()
         except Exception:
-            pass
+            logger.error("Voice playback stop failed", exc_info=True)
         self._voice_tts_done.set()
 
         _cprint(f"\n{_DIM}Voice mode disabled.{_RST}")
@@ -16654,11 +16662,12 @@ class HermesCLI:
                     try:
                         _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
                     except (TypeError, ValueError):
+                        logger.debug("Invalid signal cleanup grace; using default", exc_info=True)
                         _grace = 1.5
                     if _grace > 0:
                         time.sleep(_grace)
             except Exception:
-                pass  # never block signal handling
+                logger.error("Signal cleanup failed", exc_info=True)
             # Prefer a clean prompt_toolkit exit over `raise KeyboardInterrupt()`.
             # Raising KBI from a signal handler unwinds into whatever Python
             # frame the interpreter happens to be running — typically an
@@ -16682,7 +16691,7 @@ class HermesCLI:
                         _loop.call_soon_threadsafe(_app.exit)
                         return  # clean unwind — no traceback, no ENTER pause
             except Exception:
-                pass
+                logger.error("Event-loop exit scheduling failed", exc_info=True)
             raise KeyboardInterrupt()  # fallback for non-prompt_toolkit contexts
         
         try:
@@ -16691,7 +16700,7 @@ class HermesCLI:
             if hasattr(_signal, 'SIGHUP'):
                 _signal.signal(_signal.SIGHUP, _signal_handler)
         except Exception:
-            pass  # Signal handlers may fail in restricted environments
+            logger.error("Signal handler registration failed", exc_info=True)
         
         # Install a custom asyncio exception handler that suppresses the
         # "Event loop is closed" RuntimeError from httpx transport cleanup
@@ -16839,8 +16848,9 @@ class HermesCLI:
                         _log_pt_clipboard.warning("ClipboardService init failed; paste will be synchronous", exc_info=True)
                     app.run()
         except (EOFError, KeyboardInterrupt, BrokenPipeError):
-            pass
+            logger.debug("CLI input loop closed", exc_info=True)
         except (KeyError, OSError) as _stdin_err:
+            logger.debug("CLI stdin or stdout failed during shutdown", exc_info=True)
             # Catch selector registration failures from broken stdin (#6393)
             # and I/O errors from broken stdout during interrupt (#13710).
             _errno = getattr(_stdin_err, "errno", None) if isinstance(_stdin_err, OSError) else None
@@ -16878,14 +16888,14 @@ class HermesCLI:
                 try:
                     self._voice_recorder.shutdown()
                 except Exception:
-                    pass
+                    logger.error("Voice recorder shutdown failed during CLI exit", exc_info=True)
                 self._voice_recorder = None
             # Clean up old temp voice recordings
             try:
                 from tools.voice_mode import cleanup_temp_recordings
                 cleanup_temp_recordings()
             except Exception:
-                pass
+                logger.error("Temporary voice recording cleanup failed", exc_info=True)
             # Unregister callbacks to avoid dangling references
             set_sudo_password_callback(None)
             set_approval_callback(None)
@@ -16894,13 +16904,13 @@ class HermesCLI:
                 from tools.file_tools import set_write_approval_callback as _set_wac
                 _set_wac(None)
             except ImportError:
-                pass
+                logger.error("Write approval callback cleanup failed", exc_info=True)
             # Close session in SQLite
             if hasattr(self, '_session_db') and self._session_db and self.agent:
                 try:
                     self._session_db.end_session(self.agent.session_id, "cli_close")
                 except (Exception, KeyboardInterrupt) as e:
-                    logger.debug("Could not close session in DB: %s", e)
+                    logger.error("Could not close session in DB: %s", e, exc_info=True)
                 # /exit --delete: also remove the current session's transcripts
                 # and SQLite history. Ported from google-gemini/gemini-cli#19332.
                 if getattr(self, '_delete_session_on_exit', False):
@@ -16913,7 +16923,7 @@ class HermesCLI:
                         else:
                             _cprint(f"  {_DIM}✗ Session {_escape(_sid)} not found for deletion{_RST}")
                     except (Exception, KeyboardInterrupt) as e:
-                        logger.debug("Could not delete session on exit: %s", e)
+                        logger.error("Could not delete session on exit: %s", e, exc_info=True)
             # Plugin hook: on_session_end — safety net for interrupted exits.
             # run_conversation() already fires this per-turn on normal completion,
             # so only fire here if the agent was mid-turn (_agent_running) when
@@ -16930,7 +16940,7 @@ class HermesCLI:
                         platform=getattr(self.agent, 'platform', None) or "cli",
                     )
                 except Exception:
-                    pass
+                    logger.error("Session end hook failed during CLI exit", exc_info=True)
             _run_cleanup()
             self._print_exit_summary()
 
@@ -16980,6 +16990,7 @@ def _install_tui_file_log() -> None:
     try:
         _TUI_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     except Exception:
+        logger.error("TUI log directory creation failed", exc_info=True)
         return
 
     try:
@@ -17002,7 +17013,10 @@ def _install_tui_file_log() -> None:
                 if _TUI_LOG_PATH.stat().st_size >= _TUI_LOG_MAX_BYTES:
                     _TUI_LOG_PATH.write_text("")
             except Exception:
-                pass
+                # Use stderr directly because the root handler would recurse into emit.
+                record = logger.makeRecord(__name__, logging.ERROR, __file__, 0,
+                                          "TUI log truncation failed", (), sys.exc_info())
+                logging.StreamHandler().handle(record)
 
         _orig_emit = handler.emit
 
@@ -17012,7 +17026,7 @@ def _install_tui_file_log() -> None:
 
         handler.emit = _emit_with_cap  # type: ignore[method-assign]
     except Exception:
-        pass
+        logger.error("TUI log handler installation failed", exc_info=True)
 
 
 # ============================================================================
@@ -17344,11 +17358,12 @@ def main(
                 try:
                     _grace = float(os.getenv("HERMES_SIGTERM_GRACE", "1.5"))
                 except (TypeError, ValueError):
+                    logger.debug("Invalid signal cleanup grace; using default", exc_info=True)
                     _grace = 1.5
                 if _grace > 0:
                     time.sleep(_grace)
         except Exception:
-            pass  # never block signal handling
+            logger.error("Single-query signal cleanup failed", exc_info=True)
         raise KeyboardInterrupt()
     try:
         import signal as _signal
@@ -17356,7 +17371,7 @@ def main(
         if hasattr(_signal, "SIGHUP"):
             _signal.signal(_signal.SIGHUP, _signal_handler_q)
     except Exception:
-        pass  # signal handler may fail in restricted environments
+        logger.error("Single-query signal handler registration failed", exc_info=True)
     
     # Handle single query mode
     if query or image:
