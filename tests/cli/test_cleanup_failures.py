@@ -188,7 +188,11 @@ def test_cleanup_handlers_cannot_drop_errors_without_tracebacks():
                                      and node.func.attr == "exc_info" for node in nodes)
                              and any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                                      and node.func.attr == "handle" for node in nodes))
-            if not (logs_trace or stderr_record):
+            # traceback.print_exc() keeps the evidence where logging itself
+            # is unsafe (the signal handler, #13710).
+            prints_trace = any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                               and node.func.attr == "print_exc" for node in nodes)
+            if not (logs_trace or stderr_record or prints_trace):
                 failures.append((module_name, handler.lineno))
     assert not failures, f"Cleanup loses error tracebacks at {sorted(set(failures))}"
 

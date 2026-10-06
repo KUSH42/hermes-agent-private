@@ -29,6 +29,7 @@ import tempfile
 import time
 import uuid
 import textwrap
+import traceback
 from urllib.parse import unquote, urlparse
 from contextlib import contextmanager
 from pathlib import Path
@@ -16863,12 +16864,15 @@ class HermesCLI:
             before ``raise KeyboardInterrupt()`` can fire, which bypasses
             prompt_toolkit's normal interrupt unwind and surfaces as the
             EIO cascade from issue #13710.  Wrap the log in a bare
-            ``try/except`` so the handler can never raise through it.
+            ``try/except`` so the handler can never raise through it; the
+            traceback goes to stderr instead of the logger.
             """
             try:
                 logger.debug("Received signal %s, triggering graceful shutdown", signum)
             except Exception:
-                pass  # never let logging raise from a signal handler (#13710 regression)
+                # Logging is not reentrant-safe here (#13710); keep the
+                # traceback without going back through the logging module.
+                traceback.print_exc()
             try:
                 if getattr(self, "agent", None) and getattr(self, "_agent_running", False):
                     self.agent.interrupt(f"received signal {signum}")
