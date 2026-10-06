@@ -15,8 +15,9 @@ class ToolGuardrailWarning:
 
 
 # Matches the suffix appended by append_toolguard_guidance (warn/halt path).
+# Group 1 is the guardrail code, group 2 the count (None if absent).
 _GUARDRAIL_SUFFIX_RE = re.compile(
-    r"\n\n\[Tool loop (?:warning|hard stop): [^\]]+\]\s*\Z"
+    r"\n\n\[Tool loop (?:warning|hard stop): ([^;\]]+)(?:; count=(\d+);)?[^\]]*\]\s*\Z"
 )
 
 

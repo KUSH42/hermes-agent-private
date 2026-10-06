@@ -12450,15 +12450,14 @@ class HermesCLI:
                 from hermes_cli.tui.guardrail_signal import (
                     ToolGuardrailWarning as _TGW,
                     _GUARDRAIL_SUFFIX_RE as _GS_RE,
-                    _GW_META_RE as _GW_RE,
                 )
                 import json as _json_gw
                 _gw: "_TGW | None" = None
                 # warn/halt path: suffix appended by append_toolguard_guidance
-                _gw_m = _GW_RE.search(function_result)
+                _gw_m = _GS_RE.search(function_result)
                 if _gw_m:
                     _gw_code = _gw_m.group(1).strip()
-                    _gw_count = int(_gw_m.group(2))
+                    _gw_count = int(_gw_m.group(2) or 0)
                     _label_is_halt = "[Tool loop hard stop:" in function_result
                     _gw = _TGW(
                         code=_gw_code,

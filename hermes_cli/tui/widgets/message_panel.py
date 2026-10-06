@@ -260,6 +260,11 @@ class ReasoningPanel(Widget):
             line, self._live_buf = self._live_buf.split("\n", 1)
             if self._reasoning_engine is not None:
                 self._reasoning_engine.process_line(line)
+                _log.debug(
+                    "reasoning commit line=%r plain_lines=%d log_rows=%d log_h=%d deferred=%d",
+                    line[:60], len(self._plain_lines), len(self._reasoning_log.lines),
+                    self._reasoning_log.size.height, len(self._reasoning_log._deferred_renders),
+                )
             else:
                 self._reasoning_log.write(self._gutter_line(line), expand=True)
                 self._plain_lines.append(line)
