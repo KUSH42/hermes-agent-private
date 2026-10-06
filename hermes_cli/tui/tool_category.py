@@ -551,7 +551,7 @@ _SEED_SPECS: list[ToolSpec] = [
     ToolSpec(name="str_replace_editor", category=_FILE,   primary_arg="path",        primary_result="diff",    streaming=False),
     ToolSpec(name="patch",              category=_FILE,   primary_arg="path",        primary_result="diff",    streaming=False),
     ToolSpec(name="view",               category=_FILE,   primary_arg="path",        primary_result="lines",   streaming=False),
-    ToolSpec(name="terminal",           category=_SHELL,  primary_arg="command",     primary_result="lines",   streaming=True,  render_header=False, terminal_inline=True),  # header: terminal_inline renders its own chrome
+    ToolSpec(name="terminal",           category=_SHELL,  primary_arg="command",     primary_result="lines",   streaming=True,  render_header=True, terminal_inline=True),
     ToolSpec(name="bash",               category=_SHELL,  primary_arg="command",     primary_result="lines",   streaming=True,  render_header=True),
     ToolSpec(name="execute_code",       category=_CODE,   primary_arg="code",        primary_result="lines",   streaming=True),
     ToolSpec(name="web_search",         category=_SEARCH, primary_arg="query",       primary_result="results", streaming=False),

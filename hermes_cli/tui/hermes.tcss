@@ -761,7 +761,7 @@ HermesApp.density-compact CopyableBlock         { margin: 0; }
 /* Compact-density override of base UserMessagePanel padding (0 2 → 0 1).
  * Pairs with LP-COL-2 canonical indent (body-indent: 2 → 1 in compact).
  * When changing body-indent, also update this rule. */
-HermesApp.density-compact UserMessagePanel         { margin: 0; padding: 0 1; }
+HermesApp.density-compact UserMessagePanel         { padding: 0 1; }
 HermesApp.density-compact StatusBar             { padding: 0 1; }
 HermesApp.density-compact HintBar               { padding: 0 1; }
 HermesApp.density-compact ImageBar              { padding: 0 1; }

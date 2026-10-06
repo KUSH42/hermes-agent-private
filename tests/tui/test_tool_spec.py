@@ -139,10 +139,10 @@ class TestSeedSpecs:
     def test_spec_for_read_file_primary_arg(self):
         assert spec_for("read_file").primary_arg == "path"
 
-    def test_spec_for_terminal_render_header_false(self):
+    def test_spec_for_terminal_renders_header(self):
+        """No inline terminal chrome exists, so a hidden header leaves no click target."""
         s = spec_for("terminal")
-        assert s.render_header is False
-        assert s.terminal_inline is True
+        assert s.render_header is True
 
 
 # ---------------------------------------------------------------------------

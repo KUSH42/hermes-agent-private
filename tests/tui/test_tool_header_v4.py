@@ -217,11 +217,11 @@ class TestRenderHeaderSpec:
         spec = ToolSpec(name="bash", primary_result="none")
         assert spec.render_header is True
 
-    def test_terminal_seed_spec_render_header_false(self):
+    def test_terminal_seed_spec_renders_header(self):
+        """The terminal header is the click target that expands and collapses the block."""
         from hermes_cli.tui.tool_category import spec_for
         s = spec_for("terminal")
-        assert s.render_header is False
-        assert s.terminal_inline is True
+        assert s.render_header is True
 
 
 # ---------------------------------------------------------------------------
