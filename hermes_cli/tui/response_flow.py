@@ -356,11 +356,16 @@ class InlineCodeFence(Widget):
 # ---------------------------------------------------------------------------
 
 def _is_horizontal_rule(line: str) -> bool:
-    return bool(_HR_RE.match(line.strip()))
+    return bool(_HR_RE.match(strip_ansi(line).strip()))
 
 
 def _resolve_log_width(log_widget: "Any") -> int:
-    """Resolve the visual width a log write should target."""
+    """Resolve the width used by CopyableRichLog.write(), including layout chrome."""
+    if isinstance(log_widget, _DimRichLogProxy):
+        log_widget = log_widget._log
+    render_width = getattr(log_widget, "_render_width", None)
+    if isinstance(render_width, int) and render_width > 0:
+        return render_width
     try:
         region_w = log_widget.scrollable_content_region.width
     except Exception:  # il-ex-1-exempt: swallow
@@ -409,6 +414,8 @@ def _make_rule(log_widget: "Any") -> "Text":
         w = min(w, app_cap)
     except Exception:  # il-ex-1-exempt: swallow
         pass  # app size unavailable; skip cap — rule may overflow by ≤6 cells
+    _log.debug("[STREAM-RULE] width=%d writer_width=%s",
+               w, getattr(log_widget, "_render_width", None))
     return _make_rule_cached(w)
 
 
@@ -2508,6 +2515,8 @@ class ResponseFlowEngine:
         if self._detached:
             # Panel is gone; discard any pending partial — no widget to write to
             return
+        _log.debug("[STREAM-FLUSH] engine=%s state=%s partial_chars=%d committed_lines=%d",
+                   type(self).__name__, self._state, len(self._partial), len(self._log_texts))
         if self._partial:
             pending = self._partial
             self._clear_partial_preview()

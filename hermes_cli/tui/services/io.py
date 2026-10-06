@@ -5,6 +5,7 @@ import asyncio
 import concurrent.futures
 import enum
 import threading
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -132,7 +133,9 @@ class IOService(AppService):
                         pass
                 _seq = getattr(app, "_perf_chunk_seq", 0) + 1
                 app._perf_chunk_seq = _seq
-                logger.debug("[STREAM-SEQ] seq=%d size=%d", _seq, len(chunk))
+                _dispatch_start = time.monotonic()
+                logger.debug("[STREAM-SEQ] seq=%d size=%d queued=%d",
+                             _seq, len(chunk), app._output_queue.qsize())
                 with measure("io.consume_chunk", budget_ms=8.0, silent=True):
                     try:
                         panel = app._output_panel
@@ -167,6 +170,9 @@ class IOService(AppService):
                     except NoMatches:  # il-ex-1-exempt: swallow
                         # NoMatches expected during teardown; panel may unmount mid-chunk
                         pass
+                logger.debug("[STREAM-DISPATCH] seq=%d elapsed_ms=%.3f queued=%d",
+                             _seq, (time.monotonic() - _dispatch_start) * 1000,
+                             app._output_queue.qsize())
                 # M-AS-9: yield every 4 chunks instead of every chunk. Under burst
                 # (50+ chunks/frame) this cuts event-loop overhead 4x. The trailing
                 # 1–3 chunks are bounded by the next queue.get() which always yields.
@@ -199,6 +205,8 @@ class IOService(AppService):
         if app._event_loop is None:
             return
 
+        _submitted_at = time.monotonic()
+
         def _put_or_drop() -> None:
             """Runs on the event loop thread. put_nowait + drop accounting."""
             try:
@@ -206,6 +214,8 @@ class IOService(AppService):
                 if app._io_dropped_event.is_set():
                     app.status_output_dropped = False
                 qsize = app._output_queue.qsize()
+                logger.debug("[STREAM-ENQUEUE] size=%d scheduled_ms=%.3f queued=%d",
+                             len(text), (time.monotonic() - _submitted_at) * 1000, qsize)
                 maxsize = app._output_queue.maxsize
                 if not app._io_pressure_event.is_set() and qsize >= maxsize * 3 // 4:
                     app.status_output_pressure = True

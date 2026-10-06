@@ -202,3 +202,52 @@ class TestLMDR3ASTGate:
         # Arm A allows exactly 1 hit inside apply_block_line.
         in_apply = [h for h in v.hits if h[1] == "apply_block_line"]
         assert len(in_apply) == 1
+
+
+class TestCommittedRuleFitsWriter:
+    @pytest.mark.asyncio
+    async def test_rule_uses_writer_width_to_prevent_wrapped_separator_tails(self):
+        """A stale region width must not wrap a rule into a second row."""
+        from textual.app import App, ComposeResult
+        from hermes_cli.tui.widgets.renderers import CopyableRichLog
+        from hermes_cli.tui.response_flow import _make_rule
+
+        class RuleApp(App):
+            CSS = "CopyableRichLog { padding: 0 2; margin: 0 3; }"
+
+            def compose(self) -> ComposeResult:
+                yield CopyableRichLog(wrap=True)
+
+        app = RuleApp()
+        async with app.run_test(size=(100, 20)) as pilot:
+            await pilot.pause()
+            log = app.query_one(CopyableRichLog)
+            # Reproduce layout reflow: the writer has a narrower width than
+            # the region currently reported to the rule builder.
+            log._render_width = log.scrollable_content_region.width - 3
+            rule = _make_rule(log)
+            assert rule.cell_len == log._render_width
+            log.write(rule)
+            await pilot.pause()
+            assert len(log.lines) == 1
+
+    def test_reasoning_proxy_uses_writer_width_to_keep_rules_inside_panel(self):
+        from types import SimpleNamespace
+        from hermes_cli.tui.response_flow import _DimRichLogProxy, _resolve_log_width
+
+        log = SimpleNamespace(_render_width=57)
+        proxy = _DimRichLogProxy(log, [])
+        assert _resolve_log_width(proxy) == 57
+
+    def test_cli_styled_rules_are_resized_instead_of_wrapping_terminal_width(self):
+        """Complete CLI replies carry ANSI rules sized for the whole terminal."""
+        from rich.text import Text
+        from tests.tui.test_committed_hr_resize import _make_engine
+
+        engine, log, _ = _make_engine(width=57)
+        engine.process_line("\x1b[2m" + "─" * 100 + "\x1b[0m")
+        engine.flush()
+        rules = [text for text, _ in log.writes if isinstance(text, Text)]
+        assert len(rules) == 1
+        assert rules[0].plain == "─" * 57
+        assert engine._hr_logical_indices == {0}

@@ -1,3 +1,20 @@
+## 2026-10-06 — Separator width and stream diagnostics
+
+Strip ANSI with the shared `strip_ansi` helper before detecting standalone
+rules. Complete CLI replies can contain ANSI rules already sized for the
+terminal; route those rules through `_emit_rule` for sizing and resize tracking.
+
+`_resolve_log_width` uses the writer's cached `_render_width` before region
+geometry. During reflow, region geometry can exceed the width used by
+`CopyableRichLog.write`, producing wrapped separator tails. Test with a mounted
+log, padding, margins, and a narrower cached writer width.
+
+DEBUG markers: `STREAM-ENQUEUE` records scheduling delay and queue depth;
+`STREAM-SEQ` records consumed chunk size; `STREAM-DISPATCH` records dispatch
+duration; `STREAM-FLUSH` records engine state and pending character count;
+`STREAM-RULE` records separator and writer widths. Timing uses monotonic clocks.
+The added markers contain no response text.
+
 ## 2026-05-20 — ECO-2-LOCAL execute_code live per-line streaming
 
 **Branch:** `feat/textual-migration` (merged on top of ECO-1)

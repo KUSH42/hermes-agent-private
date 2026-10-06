@@ -340,6 +340,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-06: Committed separator sizing uses `CopyableRichLog._render_width`
+  before region geometry. The writer owns the render width during layout reflow.
+  Unwrap `_DimRichLogProxy` for reasoning separators. Stream diagnostics now
+  record queue depth, scheduling delay, dispatch duration, and flush state.
+
 - 2026-10-06: `_stream_effect_cfg` uses `skin_engine._parse_frontmatter`
   for DESIGN.md skins. Parse only YAML front matter; Markdown bodies are
   not YAML. `x-hermes.stream_effect` takes precedence over the legacy
