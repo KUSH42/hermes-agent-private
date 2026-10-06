@@ -73,6 +73,7 @@ class SessionsService(AppService):
         self.app._session_records_cache = self.app._session_mgr.index.get_sessions()
         self.app._session_active_id = self.app._session_mgr.index.get_active_id()
         self.app.session_count = len(self.app._session_records_cache)  # S1-D
+        self._update_session_label()
         self.app._svc_watchers.sync_compact_visibility()
         try:
             bar = self.app.query_one(SessionBar)
@@ -150,6 +151,7 @@ class SessionsService(AppService):
         from hermes_cli.tui.session_widgets import SessionBar
         if not self._sessions_enabled:
             return
+        self._update_session_label()
         try:
             bar = self.app.query_one(SessionBar)
             max_s = self.app._session_mgr._max_sessions if self.app._session_mgr else 8
@@ -160,6 +162,23 @@ class SessionsService(AppService):
             )
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
+
+    def _update_session_label(self) -> None:
+        """Show "[active/total]" in the StatusBar when more than one session exists.
+
+        BD-2 hides SessionBar, so this label is the only on-screen session
+        indicator. Event-loop only.
+        """
+        records = self.app._session_records_cache
+        session_count = len(records)
+        if session_count > 1:
+            active_idx = next(
+                (i + 1 for i, r in enumerate(records) if getattr(r, "id", None) == self.app._session_active_id),
+                1,
+            )
+            self.app.session_label = f"[{active_idx}/{session_count}]"
+        else:
+            self.app.session_label = ""
 
     def _update_session_bar_safe(self) -> None:
         """M-AS-11: deferred session bar update — swallows NoMatches if bar still absent."""

@@ -18,6 +18,7 @@ from typing import Callable, Optional
 logger = logging.getLogger(__name__)
 
 _NOTIFY_BATCH_CAP: int = 100
+_NOTIFY_CONN_TIMEOUT_S: float = 2.0  # per-connection read timeout in _NotifyListener._handle
 
 
 @dataclass
@@ -379,14 +380,14 @@ class _NotifyListener:
         self._stop_event = threading.Event()
         self._sock: Optional[socket.socket] = None
         self._lock = threading.Lock()
-        # SVC4-11: initializer marks worker threads as daemon so shutdown(wait=False)
-        # does not block process exit on in-flight handlers.
-        def _make_daemon() -> None:
-            threading.current_thread().daemon = True
+        # SVC4-11: in-flight handlers must not block process exit for long.
+        # Pool workers are joined at exit and cannot be made daemon (setting
+        # .daemon on a running thread raises RuntimeError, which broke the
+        # pool and dropped every notification). _handle's per-connection read
+        # timeout bounds the wait instead.
         self._executor = ThreadPoolExecutor(
             max_workers=4,
             thread_name_prefix="notify-",
-            initializer=_make_daemon,
         )
         self._app = app  # SVC3-10: stored for bind-failure UI surface in _run()
 
@@ -455,6 +456,7 @@ class _NotifyListener:
 
     def _handle(self, conn: socket.socket) -> None:
         try:
+            conn.settimeout(_NOTIFY_CONN_TIMEOUT_S)  # a client that never closes cannot pin a worker
             buf = b""
             while True:
                 chunk = conn.recv(4096)

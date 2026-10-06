@@ -381,7 +381,8 @@ async def test_flash_sessions_max():
         await pilot.pause()
         app._sessions_enabled = True
         flashed = []
-        app._flash_hint = lambda msg, duration=1.5: flashed.append(msg)
+        # Spec 04 routes the max-sessions hint through app.feedback.flash.
+        app.feedback.flash = lambda channel, msg, **kw: flashed.append(msg)
         app._svc_sessions.flash_sessions_max()
         await pilot.pause()
     assert any("Max sessions" in m for m in flashed)
@@ -807,7 +808,8 @@ async def test_flash_sessions_max_message():
     async with app.run_test(size=(120, 24)) as pilot:
         await pilot.pause()
         flashed = []
-        app._flash_hint = lambda msg, duration=1.5: flashed.append(msg)
+        # Spec 04 routes the max-sessions hint through app.feedback.flash.
+        app.feedback.flash = lambda channel, msg, **kw: flashed.append(msg)
         app._svc_sessions.flash_sessions_max()
     assert any("Max" in m for m in flashed)
 
@@ -912,6 +914,17 @@ async def test_merge_overlay_dismiss():
 # Phase F — Cross-process notification tests (43-50)
 # ===========================================================================
 
+class _InlineApp:
+    """Stand-in app whose call_from_thread runs the callback at once.
+
+    _NotifyListener requires an app (THR2-12/H-AL-3) to marshal events onto
+    the event loop; these tests only check socket delivery and parsing.
+    """
+
+    def call_from_thread(self, fn, *args, **kwargs):
+        return fn(*args, **kwargs)
+
+
 # ---------------------------------------------------------------------------
 # 43. _NotifyListener delivers event to callback
 # ---------------------------------------------------------------------------
@@ -925,7 +938,7 @@ def test_notify_listener_delivers_to_callback():
     with tempfile.TemporaryDirectory() as tmpdir:
         sock_path = str(Path(tmpdir) / "test.sock")
         received = []
-        listener = _NotifyListener(sock_path, received.append)
+        listener = _NotifyListener(sock_path, received.append, _InlineApp())
         listener.start()
         time.sleep(0.15)
         send_notification(sock_path, {"type": "test", "val": 42})
@@ -949,7 +962,7 @@ def test_notify_listener_handles_corrupt_json():
     with tempfile.TemporaryDirectory() as tmpdir:
         sock_path = str(Path(tmpdir) / "corrupt.sock")
         errors = []
-        listener = _NotifyListener(sock_path, lambda e: None)
+        listener = _NotifyListener(sock_path, lambda e: None, _InlineApp())
         listener.start()
         time.sleep(0.15)
         # Send corrupt data
@@ -1044,14 +1057,19 @@ async def test_session_notification_multiple_queue():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_poll_session_index_refreshes_on_change():
+async def test_poll_session_index_refreshes_on_change(tmp_path):
     app = _make_app()
     async with app.run_test(size=(120, 24)) as pilot:
         await pilot.pause()
         app._sessions_enabled = True
         rec = _make_record()
+        index_file = tmp_path / "sessions.json"
+        index_file.write_text("{}")
 
         class FakeIndex:
+            # poll_session_index stats this path and skips work when mtime is unchanged.
+            _path = index_file
+
             def get_sessions(self):
                 return [rec]
             def get_active_id(self):

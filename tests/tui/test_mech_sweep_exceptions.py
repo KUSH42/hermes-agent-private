@@ -283,7 +283,9 @@ class TestSpotLogging:
         pm = pane_manager.PaneManager(cfg={"layout": "v2"})
         assert pm.enabled
         mock_app = mock.MagicMock()
-        mock_app.query_one.side_effect = Exception("not mounted")
+        from textual.css.query import NoMatches
+        # M-AL-11 narrowed the handler to NoMatches, the only error query_one raises here.
+        mock_app.query_one.side_effect = NoMatches("not mounted")
         mock_app.size.width = 120
         mock_app.size.height = 40
 
@@ -413,11 +415,14 @@ class TestWorkerWrappers:
 
     def test_workers_have_logging_or_raise(self) -> None:
         """AST check: each of the 3 EXC-2 workers has a log call in every ExceptHandler."""
+        # WS-1 moved _init_workspace_tracker to WatchersService.start_workspace_tracker,
+        # which app.py starts with run_worker(thread=True) instead of @work.
         workers = [
             ("hermes_cli/tui/emoji_registry.py", "on_mount"),
             ("hermes_cli/tui/overlays/_legacy.py", "_load_sessions"),
-            ("hermes_cli/tui/app.py", "_init_workspace_tracker"),
+            ("hermes_cli/tui/services/watchers.py", "start_workspace_tracker"),
         ]
+        run_worker_bodies = {"start_workspace_tracker"}
 
         for rel, func_name in workers:
             p = _TUI.parent.parent / rel
@@ -429,6 +434,9 @@ class TestWorkerWrappers:
             target_fn: ast.FunctionDef | None = None
             for node in ast.walk(tree):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == func_name:
+                    if func_name in run_worker_bodies:
+                        target_fn = node
+                        break
                     # Check decorator list for @work(thread=True)
                     for deco in node.decorator_list:
                         kws = []

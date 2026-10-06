@@ -69,6 +69,10 @@ class WatchersService(AppService):
                     ).decode().strip()
                     is_git_repo = True
                 except (_sp.CalledProcessError, _sp.TimeoutExpired, FileNotFoundError):  # il-ex-1-exempt: expected failure modes when git is absent or slow; safe to ignore
+                    _log.debug(
+                        "_init_workspace_tracker: git rev-parse failed; falling back to cwd",
+                        exc_info=True,
+                    )
                     root = _os.getcwd()
                     is_git_repo = False
                 tracker = WorkspaceTracker(root, is_git_repo=is_git_repo)

@@ -579,37 +579,44 @@ class TestSVC410ServicesTeardownLoop:
 # ---------------------------------------------------------------------------
 
 class TestSVC411NotifyDaemonExecutor:
-    def test_notify_listener_workers_daemon(self):
-        """All threads in the notify executor must be daemon threads."""
-        from hermes_cli.tui.session_manager import _NotifyListener
-        sock_path = tempfile.mktemp(suffix=".sock_d")
+    def test_stalled_client_cannot_pin_a_handler_past_the_timeout(self):
+        """A client that connects and never closes must not hold a worker forever.
+
+        Pool workers are joined at process exit, so an unbounded recv() would
+        hang shutdown. The per-connection timeout bounds that wait.
+        """
+        import socket
+        from hermes_cli.tui import session_manager as sm
+
+        class _InlineApp:
+            def call_from_thread(self, fn, *a, **k):
+                return fn(*a, **k)
+
+        nl = sm._NotifyListener("/unused.sock", lambda ev: None, app=_InlineApp())
+        server_end, client_end = socket.socketpair()
         try:
-            nl = _NotifyListener(sock_path, lambda ev: None, app=None)
-            # Submit a quick task to warm up a worker thread
-            ready = threading.Event()
-            done = threading.Event()
+            with patch.object(sm, "_NOTIFY_CONN_TIMEOUT_S", 0.2):
+                t = threading.Thread(target=nl._handle, args=(server_end,), daemon=True)
+                t.start()
+                t.join(timeout=2.0)
+            assert not t.is_alive(), "_handle blocked on a client that never closed"
+        finally:
+            client_end.close()
+            nl._executor.shutdown(wait=False)
 
-            def _warm():
-                ready.set()
-                done.wait(timeout=1.0)
+    def test_executor_has_no_daemon_initializer(self):
+        """The pool must start workers: a daemon-setting initializer breaks it."""
+        from hermes_cli.tui.session_manager import _NotifyListener
 
-            nl._executor.submit(_warm)
-            ready.wait(timeout=1.0)
+        class _InlineApp:
+            def call_from_thread(self, fn, *a, **k):
+                return fn(*a, **k)
 
-            # Check that all notify-* threads are daemon
-            notify_threads = [
-                t for t in threading.enumerate()
-                if t.name.startswith("notify-")
-            ]
-            non_daemon = [t for t in notify_threads if not t.daemon]
-            done.set()
-            assert not non_daemon, f"Non-daemon notify threads found: {non_daemon}"
+        nl = _NotifyListener("/unused.sock", lambda ev: None, app=_InlineApp())
+        try:
+            assert nl._executor.submit(lambda: 42).result(timeout=2.0) == 42
         finally:
             nl._executor.shutdown(wait=False)
-            try:
-                os.unlink(sock_path)
-            except OSError:
-                pass
 
 
 # ---------------------------------------------------------------------------

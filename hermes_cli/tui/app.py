@@ -310,6 +310,7 @@ class HermesApp(App):
         Binding("alt+down", "jump_turn_next", "Next turn",     show=False),
         Binding("ctrl+shift+a", "open_anim_config", "Animation config", show=True, priority=True),
         Binding("ctrl+b", "toggle_browse_mode", "Browse", show=True, priority=True),
+        Binding("ctrl+j", "open_sessions", show=False),
         Binding("ctrl+shift+h", "open_sessions", show=False),
         Binding("ctrl+w+n", "new_worktree_session", show=False),
         Binding("o", "focus_output", "Output", show=False),

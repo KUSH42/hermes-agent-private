@@ -410,6 +410,7 @@ class TestLSVPolish(unittest.TestCase):
         svc._in_flight = old_fut
         svc._cancel_lock = threading.Lock()
         svc._cancel_evt = threading.Event()
+        svc._closed = False  # H-SV-3: _spawn drops calls on a closed service
 
         # cancel_in_flight resets _in_flight — stub it to only reset
         def fake_cancel_in_flight() -> None:
