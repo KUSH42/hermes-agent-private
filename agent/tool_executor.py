@@ -313,7 +313,13 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         futures = []
         if runnable_calls:
             max_workers = min(len(runnable_calls), _MAX_TOOL_WORKERS)
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+            _call_timeout = agent._tool_call_timeout
+            _batch_deadline = (
+                time.monotonic() + _call_timeout if _call_timeout is not None else None
+            )
+            _batch_timed_out = False
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+            try:
                 for i, tc, name, args in runnable_calls:
                     # Propagate ContextVars (e.g. _approval_session_key); mirrors asyncio.to_thread.
                     ctx = contextvars.copy_context()
@@ -328,10 +334,35 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 _conc_start = time.time()
                 _interrupt_logged = False
                 while True:
+                    _poll = 5.0
+                    if _batch_deadline is not None:
+                        _poll = max(0.0, min(_poll, _batch_deadline - time.monotonic()))
                     done, not_done = concurrent.futures.wait(
-                        futures, timeout=5.0,
+                        futures, timeout=_poll,
                     )
                     if not not_done:
+                        break
+
+                    # agent.tool_call_timeout: give unfinished tools an error
+                    # result and move on.  Their threads keep running in the
+                    # background.  A late write to ``results`` either replaces
+                    # the timeout result with the real one before the loop
+                    # below reads it, or lands afterwards and is ignored.
+                    if _batch_deadline is not None and time.monotonic() >= _batch_deadline:
+                        _batch_timed_out = True
+                        for k, f in enumerate(futures):
+                            if f in not_done:
+                                f.cancel()
+                                _i, _tc, _name, _args = runnable_calls[k]
+                                logger.warning(
+                                    "tool %s exceeded agent.tool_call_timeout (%.1fs); marking as timed out",
+                                    _name, _call_timeout,
+                                )
+                                results[_i] = (
+                                    _name, _args,
+                                    f"[Tool timed out after {_call_timeout:.0f}s; agent.tool_call_timeout]",
+                                    _call_timeout, True, False,
+                                )
                         break
 
                     # Check for interrupt — the per-thread interrupt signal
@@ -366,6 +397,9 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                             f"concurrent tools running ({_conc_elapsed}s, "
                             f"{len(not_done)} remaining: {', '.join(_still_running[:3])})"
                         )
+            finally:
+                # After a timeout, do not block on the still-running threads.
+                executor.shutdown(wait=not _batch_timed_out, cancel_futures=_batch_timed_out)
     finally:
         if spinner:
             # Build a summary message for the spinner stop

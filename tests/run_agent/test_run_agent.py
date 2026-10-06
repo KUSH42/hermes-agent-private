@@ -2094,7 +2094,46 @@ class TestConcurrentToolExecution:
         assert messages[1]["tool_call_id"] == "c2"
         assert "result_fast" in messages[1]["content"]
 
-    def test_concurrent_handles_tool_error(self, agent):
+    def test_tool_call_timeout_unblocks_turn_when_one_tool_hangs(self, agent):
+        """agent.tool_call_timeout exists so one hung tool cannot pin the whole
+        turn: the slow slot gets a timeout error, the fast result is kept, and
+        the call returns without waiting for the hung thread."""
+        import threading
+        import time as _time
+
+        release = threading.Event()
+        tc1 = _mock_tool_call(name="web_search", arguments='{"q":"hang"}', call_id="c1")
+        tc2 = _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="c2")
+        mock_msg = _mock_assistant_msg(content="", tool_calls=[tc1, tc2])
+        messages = []
+
+        def fake_handle(name, args, task_id, **kwargs):
+            if args.get("q") == "hang":
+                release.wait(10)
+            return f"result_{args.get('q')}"
+
+        agent._tool_call_timeout = 0.3
+        start = _time.monotonic()
+        try:
+            with patch("run_agent.handle_function_call", side_effect=fake_handle):
+                agent._execute_tool_calls_concurrent(mock_msg, messages, "task-1")
+            elapsed = _time.monotonic() - start
+        finally:
+            release.set()
+
+        assert elapsed < 5, f"turn blocked on hung tool for {elapsed:.1f}s"
+        assert "timed out" in messages[0]["content"]
+        assert "result_fast" in messages[1]["content"]
+
+    def test_tool_call_timeout_default_is_no_limit(self, agent):
+        """The shipped default (0) must keep the old wait-for-all behaviour:
+        slow but legitimate tools (long builds, crawls) must not be cut off
+        unless the user opts in."""
+        from hermes_cli.config import DEFAULT_CONFIG
+
+        assert DEFAULT_CONFIG["agent"]["tool_call_timeout"] == 0
+        assert agent._tool_call_timeout is None
+
         """If one tool raises, others should still complete."""
         tc1 = _mock_tool_call(name="web_search", arguments='{}', call_id="c1")
         tc2 = _mock_tool_call(name="web_search", arguments='{}', call_id="c2")

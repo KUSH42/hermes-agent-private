@@ -555,6 +555,10 @@ DEFAULT_CONFIG = {
         # rather than pinning the running-agent guard forever.  CLI clarify
         # blocks indefinitely (input() is synchronous) and ignores this.
         "clarify_timeout": 600,
+        # Wall-clock limit (seconds) for one batch of concurrent tool calls.
+        # Tools still running at the limit get a timeout error result and the
+        # agent moves on; their threads finish in the background.  0 = no limit.
+        "tool_call_timeout": 0,
         # Periodic "still working" notification interval (seconds).
         # Sends a status message every N seconds so the user knows the
         # agent hasn't died during long tasks.  0 = disable notifications.

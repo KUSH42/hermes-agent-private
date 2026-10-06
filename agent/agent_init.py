@@ -1095,6 +1095,13 @@ def init_agent(
         _api_retries = 3
     agent._api_max_retries = _api_retries
 
+    # agent.tool_call_timeout: limit for a concurrent tool batch (0 = none).
+    try:
+        _tool_call_timeout = float(_agent_section.get("tool_call_timeout") or 0)
+    except (TypeError, ValueError):
+        _tool_call_timeout = 0.0
+    agent._tool_call_timeout = _tool_call_timeout if _tool_call_timeout > 0 else None
+
     # Initialize context compressor for automatic context management
     # Compresses conversation when approaching model's context limit
     # Configuration via config.yaml (compression section)
