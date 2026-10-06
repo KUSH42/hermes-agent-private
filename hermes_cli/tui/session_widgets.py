@@ -98,23 +98,20 @@ class SessionBar(Widget):
         add_label = " [dim]+[/dim] " if at_max else " + "
         add_css = "--add-btn-disabled" if at_max else "--add-btn"
         widgets.append(Button(add_label, id="sess-add-btn", classes=add_css))
-        # Remove existing children individually to avoid async-removal vs sync-mount race.
-        for child in list(inner.children):
-            child.remove()
-        if widgets:
-            self._rebuild_gen += 1
-            my_gen = self._rebuild_gen
-            _w = widgets
+        self._rebuild_gen += 1
+        my_gen = self._rebuild_gen
 
-            def _mount_if_current() -> None:
-                if self._rebuild_gen != my_gen:
-                    return  # superseded by a newer rebuild — no-op
-                # Defensive: clear any children left by an interleaving fast path.
-                for c in list(inner.children):
-                    c.remove()
-                inner.mount(*_w)
+        async def _mount_if_current() -> None:
+            if self._rebuild_gen != my_gen:
+                return  # superseded by a newer rebuild — no-op
+            # remove() only schedules removal; an old button keeps its ID until
+            # its message loop exits. Mounting before that raises DuplicateIds.
+            await inner.remove_children()
+            if self._rebuild_gen != my_gen:
+                return  # a newer rebuild started while we waited
+            await inner.mount(*widgets)
 
-            inner.call_after_refresh(_mount_if_current)
+        inner.call_after_refresh(_mount_if_current)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         btn_id = event.button.id or ""

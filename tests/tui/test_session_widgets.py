@@ -1090,3 +1090,32 @@ async def test_poll_session_index_no_manager():
         app._svc_sessions.poll_session_index()
         await pilot.pause()
     assert len(refreshed) == 0
+
+
+@pytest.mark.asyncio
+async def test_regression_session_bar_rebuild_waits_for_old_buttons_before_mount():
+    """A rebuild must not crash the app with DuplicateIds.
+
+    Button.remove() only schedules the removal; the old button stays registered
+    until its message loop exits. During a busy startup that takes longer than
+    one refresh. If _rebuild mounts the new buttons first, the old
+    'sess-add-btn' is still registered and mount() raises DuplicateIds, which
+    kills the whole Textual app. A slow message-loop exit makes this certain.
+    """
+    import asyncio
+    from textual.widgets import Button
+
+    real_exit = Button._message_loop_exit
+
+    async def slow_exit(self):
+        await asyncio.sleep(0.2)
+        await real_exit(self)
+
+    app = _make_app()
+    async with app.run_test(size=(120, 24)) as pilot:
+        await pilot.pause()
+        bar = app.query_one(SessionBar)
+        with patch.object(Button, "_message_loop_exit", slow_exit):
+            bar.update_sessions([], active_id="")
+            await pilot.pause(0.5)
+        assert [b.id for b in bar.query(Button)] == ["sess-add-btn"]
