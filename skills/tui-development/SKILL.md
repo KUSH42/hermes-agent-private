@@ -355,6 +355,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-06: Colored patch output can hide unified diff markers before
+  classification. Use `hermes_cli.tui.ansi.strip_ansi` for diff recognition
+  and before CodeRenderer or DiffRenderer parses output. Clean diff statistics
+  and both rendering paths; preserve `ToolPayload.output_raw`. Regression
+  tests cover truecolor ANSI sequences and orphaned CSI fragments. Textual
+  `Static.render()` needs an active app, including in pure widget tests.
+
 - 2026-10-06: Reasoning code blocks split prose into ordered `InlineProseLog`
   sections. `ReasoningPanel.current_prose_log()` returns the active section;
   `ReasoningFlowEngine._sync_prose_log()` reuses response reflow tracking and

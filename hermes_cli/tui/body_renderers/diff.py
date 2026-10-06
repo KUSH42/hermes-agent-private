@@ -28,6 +28,7 @@ from hermes_cli.tui.body_renderers._grammar import (
 )
 from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.ansi import strip_ansi
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ClassificationResult, ToolPayload
@@ -403,7 +404,7 @@ class DiffRenderer(BodyRenderer):
         return list(getattr(self, "_diff_lines", []))
 
     def build(self):
-        raw = self.payload.output_raw or ""
+        raw = strip_ansi(self.payload.output_raw or "")
         lines = raw.splitlines()
         self._diff_lines: "list[str]" = list(lines)
         total_lines = len(lines)
@@ -539,7 +540,7 @@ class DiffRenderer(BodyRenderer):
         return _DiffContainer(*children)
 
     def _diff_stats(self) -> "tuple[int, int, int]":
-        stats = _parse_file_stats((self.payload.output_raw or "").splitlines())
+        stats = _parse_file_stats(strip_ansi(self.payload.output_raw or "").splitlines())
         files = len(stats)
         plus  = sum(s[1] for s in stats)
         minus = sum(s[2] for s in stats)
@@ -553,7 +554,7 @@ class DiffRenderer(BodyRenderer):
     def build_widget(self, density=None, clamp_rows=None) -> Widget:
         from hermes_cli.tui.body_renderers._frame import BodyFrame
 
-        raw = self.payload.output_raw or ""
+        raw = strip_ansi(self.payload.output_raw or "")
         lines = raw.splitlines()
         total_lines = len(lines)
         hunk_count = sum(1 for line in lines if line.startswith("@@"))

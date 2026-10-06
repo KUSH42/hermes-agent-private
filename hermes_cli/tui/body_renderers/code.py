@@ -10,6 +10,7 @@ import re
 from typing import TYPE_CHECKING, ClassVar
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.ansi import strip_ansi
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
@@ -63,7 +64,7 @@ class CodeRenderer(BodyRenderer):
         """Return (code, lexer, origin_path, start_line, show_line_numbers)."""
         from rich.syntax import Syntax
 
-        raw = self.payload.output_raw or ""
+        raw = strip_ansi(self.payload.output_raw or "")
         fence_lang, code = _detect_lang_from_fence(raw)
 
         if fence_lang:

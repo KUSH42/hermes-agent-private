@@ -15,6 +15,7 @@ from functools import lru_cache
 _classify_thread_local = threading.local()
 
 from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
+from hermes_cli.tui.ansi import strip_ansi
 
 _log = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ def _classify_uncached(output_raw: str, tool_name: str, arg_query: str | None) -
         return ClassificationResult(ResultKind.BINARY, 0.95)
 
     # Diff: unified diff markers at line start
-    if re.search(r"^(---|\+\+\+|@@)", text, re.MULTILINE):
+    if re.search(r"^(---|\+\+\+|@@)", strip_ansi(text), re.MULTILINE):
         return ClassificationResult(ResultKind.DIFF, 0.9)
 
     # Deadline check before heavy regex (M-ST-9: also check cancel_event)
