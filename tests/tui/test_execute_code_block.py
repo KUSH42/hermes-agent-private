@@ -463,12 +463,15 @@ def test_pacer_passthrough():
 
 
 def test_pacer_buffered():
-    """cps>0 → CharacterPacer.feed() buffers characters."""
+    """cps>0 with an app → feed() buffers until the timer ticks, so execute_code
+    output is typed out instead of dumped. (app=None passes through: FCR-4.)"""
     received = []
     from hermes_cli.tui.character_pacer import CharacterPacer
-    pacer = CharacterPacer(cps=60, on_reveal=lambda s: received.append(s), app=None)
+    app = MagicMock()
+    pacer = CharacterPacer(cps=60, on_reveal=lambda s: received.append(s), app=app)
     pacer.feed("hello")
-    # With no app/timer, nothing is revealed yet
+    # The timer is scheduled but has not ticked, so nothing is revealed yet
+    app.set_interval.assert_called_once()
     assert received == []
     # flush() drains immediately
     pacer.flush()

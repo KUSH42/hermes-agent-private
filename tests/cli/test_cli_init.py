@@ -1,6 +1,7 @@
 """Tests for HermesCLI initialization -- catches configuration bugs
 that only manifest at runtime (not in mocked unit tests)."""
 
+import importlib.util
 import os
 import sys
 from types import SimpleNamespace
@@ -19,7 +20,10 @@ for _mod in [
     "prompt_toolkit.formatted_text", "prompt_toolkit.auto_suggest",
     "fire",
 ]:
-    if _mod not in sys.modules:
+    # Stub only when the package is really missing. Stubbing an installed
+    # prompt_toolkit poisons every later real import (KeyBindings becomes a
+    # MagicMock), so key-binding tests here and in other files see nothing.
+    if _mod not in sys.modules and importlib.util.find_spec(_mod.split(".")[0]) is None:
         sys.modules[_mod] = MagicMock()
 
 
@@ -261,8 +265,19 @@ class TestSingleQueryState:
 
 
 class TestHistoryDisplay:
-    def test_history_numbers_only_visible_messages_and_summarizes_tools(self, capsys):
+    """History/session listings go through cli._cprint so they reach the
+    Textual output pane. _make_cli stubs prompt_toolkit, which swallows
+    _cprint, so these tests route it to stdout to read what was rendered."""
+
+    @staticmethod
+    def _route_cprint_to_stdout(monkeypatch, cli):
+        # _make_cli drops the reloaded module from sys.modules; patch the
+        # globals the HermesCLI methods actually resolve _cprint from.
+        monkeypatch.setitem(type(cli).show_history.__globals__, "_cprint", print)
+
+    def test_history_numbers_only_visible_messages_and_summarizes_tools(self, capsys, monkeypatch):
         cli = _make_cli()
+        self._route_cprint_to_stdout(monkeypatch, cli)
         cli.conversation_history = [
             {"role": "system", "content": "system prompt"},
             {"role": "user", "content": "Hello"},
@@ -291,8 +306,9 @@ class TestHistoryDisplay:
         assert "A" * 250 in output
         assert "A" * 250 + "..." not in output
 
-    def test_history_shows_recent_sessions_when_current_chat_is_empty(self, capsys):
+    def test_history_shows_recent_sessions_when_current_chat_is_empty(self, capsys, monkeypatch):
         cli = _make_cli()
+        self._route_cprint_to_stdout(monkeypatch, cli)
         cli.session_id = "current"
         cli._session_db = MagicMock()
         cli._session_db.list_sessions_rich.return_value = [
@@ -319,8 +335,9 @@ class TestHistoryDisplay:
         assert "/resume" in output
         assert "Current preview" not in output
 
-    def test_resume_without_target_lists_recent_sessions(self, capsys):
+    def test_resume_without_target_lists_recent_sessions(self, capsys, monkeypatch):
         cli = _make_cli()
+        self._route_cprint_to_stdout(monkeypatch, cli)
         cli.session_id = "current"
         cli._session_db = MagicMock()
         cli._session_db.list_sessions_rich.return_value = [
@@ -345,7 +362,7 @@ class TestHistoryDisplay:
         assert "Checking Running Hermes Agent" in output
         assert "Use /resume <session id or title> to continue" in output
 
-    def test_sessions_command_no_args_lists_recent_sessions(self, capsys):
+    def test_sessions_command_no_args_lists_recent_sessions(self, capsys, monkeypatch):
         """/sessions with no args prints the recent-sessions table (TUI parity).
 
         Regression test: `sessions` was registered in the central command
@@ -354,6 +371,7 @@ class TestHistoryDisplay:
         through and printed `Unknown command: sessions`.
         """
         cli = _make_cli()
+        self._route_cprint_to_stdout(monkeypatch, cli)
         cli.session_id = "current"
         cli._session_db = MagicMock()
         cli._session_db.list_sessions_rich.return_value = [
@@ -375,9 +393,10 @@ class TestHistoryDisplay:
         assert "Checking Running Hermes Agent" in output
         assert "20260401_201329_d85961" in output
 
-    def test_sessions_list_subcommand_lists_recent_sessions(self, capsys):
+    def test_sessions_list_subcommand_lists_recent_sessions(self, capsys, monkeypatch):
         """/sessions list is an explicit alias for the no-arg list view."""
         cli = _make_cli()
+        self._route_cprint_to_stdout(monkeypatch, cli)
         cli.session_id = "current"
         cli._session_db = MagicMock()
         cli._session_db.list_sessions_rich.return_value = [
