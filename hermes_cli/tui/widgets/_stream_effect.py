@@ -38,16 +38,24 @@ def _stream_effect_cfg() -> dict:
     if skin_path:
         try:
             import yaml
-            with open(skin_path) as fh:  # allow-sync-io: skin init, one-shot at startup
-                skin = yaml.safe_load(fh) or {}
-            se_skin = skin.get("stream_effect")
+            with open(skin_path, encoding="utf-8") as fh:  # allow-sync-io: skin init, one-shot at startup
+                if skin_path.name == "DESIGN.md":
+                    from hermes_cli.skin_engine import _parse_frontmatter
+                    skin = _parse_frontmatter(fh.read(), str(skin_path))
+                else:
+                    skin = yaml.safe_load(fh) or {}
+            extensions = skin.get("x-hermes", {})
+            se_skin = (
+                extensions.get("stream_effect", skin.get("stream_effect"))
+                if isinstance(extensions, dict) else skin.get("stream_effect")
+            )
             if isinstance(se_skin, str):
                 effect_name = se_skin
             elif isinstance(se_skin, dict):
                 effect_name = se_skin.get("enabled", effect_name)
                 skin_se_cfg = {k: v for k, v in se_skin.items() if k != "enabled"}
         except Exception:  # il-ex-1-exempt: swallow
-            # YAML parse or file-open failed (yaml.safe_load / open(skin_path)); skip gracefully
+            # Invalid or unreadable skins must preserve the config.yaml fallback.
             _log.warning("_stream_effect_cfg: failed to load skin from %r", skin_path, exc_info=True)
             pass
     merged_se_cfg = {**se_cfg, **skin_se_cfg} if isinstance(se_cfg, dict) else skin_se_cfg

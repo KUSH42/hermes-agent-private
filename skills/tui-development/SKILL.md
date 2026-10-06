@@ -340,6 +340,11 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-06: `_stream_effect_cfg` uses `skin_engine._parse_frontmatter`
+  for DESIGN.md skins. Parse only YAML front matter; Markdown bodies are
+  not YAML. `x-hermes.stream_effect` takes precedence over the legacy
+  top-level key. Test the helper through `widgets._stream_effect`.
+
 ### 2026-05-09 — Stream content R-B1 (response_flow.py)
 
 Added parallel-tracking for committed prose lines so late-arriving `call_from_thread` writes can update lines in place rather than appending duplicates.
@@ -2043,3 +2048,28 @@ heat = 2.0 * self.progress - 1.0
 - **IL-8 baseline drift**: adding the `_do_inline_media` closure with a well-formed `except` block (has `_log.warning(..., exc_info=True)`) reduced `message_panel.py` specificity from 10 to 9. Updated baseline in `test_invariants.py`.
 - **`insert_inline_media` vs `ensure_prose_block`**: `insert_inline_media` always mounts an image + new block unconditionally. `ensure_prose_block` only creates a new block if the current one is no longer the last child. Don't confuse them — inline media always needs a fresh block AFTER the image.
 - **`_do_inline_media` wiring happens before carry_pending replay**: the closure must be registered before replaying buffered lines so any `MEDIA:` tags in the buffer are handled by the inline path.
+
+- 2026-10-05: Textual 8.2.8 traps found in tod-dl speed views. (1) An App
+  `Binding("tab", ..., priority=True)` did not fire on a pushed Screen;
+  Textual's own `focus_next` took Tab and also focused `VerticalScroll`
+  containers. Bind Tab on the Screen and set `can_focus = False` on the
+  scroll containers. (2) `App.export_screenshot()` ignores the `NO_COLOR`
+  line filters; to test monochrome output, pass
+  `screen._compositor.render_strips()` through `app.get_line_filters()`.
+  `NO_COLOR` is read in `App.__init__`, so patch the environment before
+  the app is built. (3) `Binding.make_bindings()` returns a generator;
+  wrap it in `list()` before a second pass. (4) A `Static` queried right
+  after `push_screen()` may not exist yet; wait for `screen.query(...)`.
+
+- 2026-10-06: `ReasoningPanel` holds prose sections in `_prose_logs`;
+  `add_prose_section()` mounts a new `InlineProseLog` after each reasoning
+  code block. Use `current_prose_log()` for the live section. A check that
+  reads only `_reasoning_log` misses text after a block; for example,
+  `open_thinking_block` reuse must also require `len(_prose_logs) == 1`.
+  `LiveLineWidget._commit_lines` buffers lines in `_pre_engine_lines` when
+  no engine exists (EOPD-1). With `HERMES_MARKDOWN=0` no engine attaches,
+  so `_write_raw_line` writes them; it is on the EOPD-4 allowlist
+  (`_EOPD_CHOKEPOINT_ALLOWLIST`, pinned by `test_eopd_allowlist_exact`).
+  Test gotchas: a bare `MagicMock` attribute is truthy, so a fake block
+  passed to `_swap_renderer` needs `_owns_rendering = False`; an ATX
+  heading line stays in `_pending_heading` until the next line arrives.
