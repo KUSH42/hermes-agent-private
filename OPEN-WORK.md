@@ -5,7 +5,7 @@ Items here are not scheduled. Move an item to its own spec when work starts.
 ## OW-1: Sampling parameters from config.yaml to the model
 
 **Status:** BACKBURNER (2026-10-06). Specs drafted, not reviewed:
-`~/.hermes/2026-10-06-custom-provider-request-params-spec.md` (16 tests) and
+`~/.hermes/2026-10-06-custom-provider-request-params-spec.md` (24 tests) and
 `~/.hermes/2026-10-06-custom-provider-thinking-controls-spec.md` (8 tests).
 
 **Problem:** Hermes sends no sampling values to a custom `openai_chat` provider.
