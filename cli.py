@@ -8532,6 +8532,9 @@ class HermesCLI:
             _tui_app.call_from_thread(
                 _tui_app.handle_session_resume, target_id, _title, _turn_count
             )
+            # handle_session_resume clears the output panel, so the recap of
+            # prior messages must print after it (call_from_thread blocks).
+            self._display_resumed_history()
 
         # Notify memory providers that session_id rotated to a resumed
         # session. reset=False — the provider's accumulated state is

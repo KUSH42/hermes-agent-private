@@ -1,11 +1,11 @@
 """Parallel sessions orchestration service extracted from _app_sessions.py."""
 from __future__ import annotations
 
+import functools
 import logging
 import time as _time   # M-AS-6: wall-clock measurement around sync _rmw
 from typing import TYPE_CHECKING, Any
 
-from textual import work
 from textual.css.query import NoMatches
 
 from .base import AppService
@@ -19,6 +19,22 @@ if TYPE_CHECKING:
 _FLASH_ERROR: int = 30
 
 _log = logging.getLogger(__name__)
+
+
+def _thread_worker(fn):
+    """Run a service method in a thread worker via ``app.run_worker``.
+
+    Textual's ``@work`` asserts ``self`` is a DOMNode; SessionsService is a
+    plain object, so every call raised AssertionError (Enter in the session
+    overlay did nothing).
+    """
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        return self.app.run_worker(
+            functools.partial(fn, self, *args, **kwargs),
+            thread=True, name=fn.__name__, group=fn.__name__,
+        )
+    return wrapper
 
 
 class SessionsService(AppService):
@@ -343,7 +359,7 @@ class SessionsService(AppService):
             pass
         self.refresh_session_records_from_index()
 
-    @work(thread=True)
+    @_thread_worker
     def create_new_session(self, branch: str, base: str, overlay: object) -> None:
         """Worker: git worktree add + spawn headless process + register in index."""
         try:
@@ -454,7 +470,7 @@ class SessionsService(AppService):
         except Exception:
             _log.warning("session state may have diverged: index.remove_session failed", exc_info=True)
 
-    @work(thread=True)
+    @_thread_worker
     def kill_session_prompt(self, session_id: str) -> None:
         """Worker: find record and kill the session process."""
         try:
@@ -475,7 +491,7 @@ class SessionsService(AppService):
         except Exception:
             _log.exception("kill_session_prompt worker crashed")
 
-    @work(thread=True)
+    @_thread_worker
     def open_merge_overlay(self, session_id: str) -> None:
         """Worker: fetch diff stat then show MergeConfirmOverlay."""
         try:
@@ -509,7 +525,7 @@ class SessionsService(AppService):
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
-    @work(thread=True)
+    @_thread_worker
     def run_merge(
         self,
         session_id: str,
@@ -563,7 +579,7 @@ class SessionsService(AppService):
         except Exception:
             _log.exception("run_merge worker crashed")
 
-    @work(thread=True)
+    @_thread_worker
     def reopen_orphan_session(self, session_id: str) -> None:
         """Worker: spawn new headless process in an orphan worktree."""
         try:
@@ -602,7 +618,7 @@ class SessionsService(AppService):
         except Exception:
             _log.exception("reopen_orphan_session worker crashed")
 
-    @work(thread=True)
+    @_thread_worker
     def delete_orphan_session(self, session_id: str) -> None:
         """Worker: remove worktree dir and session index entry."""
         try:
@@ -627,27 +643,17 @@ class SessionsService(AppService):
         except Exception:
             _log.exception("delete_orphan_session worker crashed")
 
-    @work(thread=True)
+    @_thread_worker
     def resume_session(self, session_id: str) -> None:
         """Resume a session by ID (runs in worker thread)."""
         # il-w1: cli bind precedes try; outer crash logged + toasted — see below
         cli = self.app.cli
         try:
             if hasattr(cli, "_handle_resume_command"):
+                # _handle_resume_command notifies the TUI itself (clear panel,
+                # banner, recap). A second handle_session_resume here would wipe
+                # the recap and also fire when the resume failed.
                 cli._handle_resume_command(f"/resume {session_id}")
-                db = getattr(cli, "_session_db", None)
-                session_meta: dict = {}
-                if db is not None:
-                    try:
-                        session_meta = db.get_session(session_id) or {}
-                    except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                        pass
-                title = session_meta.get("title") or ""
-                msgs = getattr(cli, "conversation_history", []) or []
-                turn_count = len([m for m in msgs if m.get("role") in ("user", "assistant")])
-                safe_call_from_thread(
-                    self.app, self.app.handle_session_resume, session_id, title, turn_count
-                )
         except Exception:
             _log.exception("resume_session worker crashed")
             safe_call_from_thread(

@@ -148,3 +148,29 @@ async def test_resume_sets_session_label_short_id_when_no_title():
         await pilot.pause()
 
         assert app.session_label == session_id[-8:]
+
+
+@pytest.mark.asyncio
+async def test_regression_resume_keeps_live_line_and_thinking_for_recap_output():
+    """After /resume the recap and later turns need #live-line/#thinking; wiping them lost all output."""
+    import asyncio
+    from hermes_cli.tui.widgets import LiveLineWidget
+
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        app.handle_session_resume("sess-abc12345", "my session", 5)
+        await pilot.pause()
+        output = app.query_one(OutputPanel)
+        assert output.query(LiveLineWidget)
+        assert output.query(ThinkingWidget)
+
+        app.io.write_output("RECAP-LINE-XYZ\n")
+        await pilot.pause()
+        await asyncio.sleep(0.5)
+        await pilot.pause()
+        texts = ""
+        for w in output.query("*"):
+            for attr in ("lines", "_plain_lines", "_source_ops", "_pre_engine_lines"):
+                texts += str(getattr(w, attr, ""))
+        assert "RECAP-LINE-XYZ" in texts

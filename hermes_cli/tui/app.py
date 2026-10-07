@@ -2388,9 +2388,15 @@ class HermesApp(App):
             panel = self.query_one(OutputPanel)
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
-        panel.remove_children()
+        # Keep the permanent suffix (scroll badge, #live-line, #thinking): printed
+        # output (recap, status lines) and later turns need them.
+        from hermes_cli.tui.widgets import LiveLineWidget, OutputPanelScrollBadge, ThinkingWidget
+        keep = (OutputPanelScrollBadge, LiveLineWidget, ThinkingWidget)
+        for child in list(panel.children):
+            if not isinstance(child, keep):
+                child.remove()
         banner = _SessionResumedBanner(session_title or session_id[-8:], turn_count)
-        panel.mount(banner)
+        panel.mount(banner, before=panel._live_anchor())
         self.session_label = session_title or session_id[-8:]
         self._auto_title_done = False
         # D3: reset browse anchor state so old indices do not point to removed widgets
