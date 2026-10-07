@@ -7309,6 +7309,10 @@ class HermesCLI:
             style=_history_text_c,
         )
         self._console_print(panel)
+        # Printed lines pass through the live-line typewriter; the flush sentinel
+        # drains it so the recap appears at once instead of line by line.
+        if _hermes_app is not None:
+            _hermes_app.io.flush_output()
 
     def _tui_startup_display(self) -> None:
         """Display the startup banner and welcome text inside the Textual TUI.

@@ -36,3 +36,30 @@ def test_regression_sessions_service_workers_dispatch_without_domnode():
     svc.resume_session("sess-1")
     app.run_worker.assert_called_once()
     assert app.run_worker.call_args.kwargs["thread"] is True
+
+
+def test_regression_resume_recap_flushes_typewriter():
+    """Recap lines typed out one by one on resume; the flush sentinel must follow the print."""
+    order = []
+    fake = MagicMock()
+    fake.conversation_history = [
+        {"role": "user", "content": "hi"},
+        {"role": "assistant", "content": "hello"},
+    ]
+    fake.resume_display = "full"
+    fake._console_print.side_effect = lambda *a, **k: order.append("print")
+    tui = MagicMock()
+    tui.io.flush_output.side_effect = lambda: order.append("flush")
+    with patch.object(cli_mod, "_hermes_app", tui):
+        cli_mod.HermesCLI._display_resumed_history(fake)
+    assert order == ["print", "flush"]
+
+
+def test_regression_resume_recap_without_tui_skips_flush():
+    """Classic CLI has no TUI app; recap must not touch it."""
+    fake = MagicMock()
+    fake.conversation_history = [{"role": "user", "content": "hi"}]
+    fake.resume_display = "full"
+    with patch.object(cli_mod, "_hermes_app", None):
+        cli_mod.HermesCLI._display_resumed_history(fake)
+    fake._console_print.assert_called_once()
