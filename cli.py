@@ -5198,6 +5198,7 @@ class HermesCLI:
                 tool_gen_args_delta_callback=self._on_tool_gen_args_delta,
                 tool_batch_callback=self._on_tool_batch,
                 usage_callback=self._on_usage,
+                status_callback=self._on_agent_status,
             )
             # Store reference for atexit memory provider shutdown
             global _active_agent_ref
@@ -12015,6 +12016,24 @@ class HermesCLI:
             for tool_call_id, function_name, function_args in batch
         ]
         tui.call_from_thread(tui.set_plan_batch, four_tuples)
+
+    def _on_agent_status(self, kind: str, message: str) -> None:
+        """Show agent lifecycle/warn status (retry, rate limit) in the TUI hint bar.
+
+        Runs on the agent thread. Without this, retry progress reaches only the
+        log, so a failing endpoint looks like a hung "streaming" turn.
+        """
+        tui = _hermes_app
+        if tui is None:
+            return
+        from hermes_cli.tui.app import _FLASH_WARN
+        try:
+            tui.call_from_thread(
+                tui._flash_hint, message, 15.0,
+                level=_FLASH_WARN if kind == "warn" else 0, key="agent-status",
+            )
+        except Exception:
+            logger.debug("agent status flash failed", exc_info=True)
 
     def _on_usage(self, prompt_tokens: int, completion_tokens: int, cost_usd: float) -> None:
         """Accumulate per-turn token/cost totals. Runs on the agent thread."""
