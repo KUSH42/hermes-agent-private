@@ -15,14 +15,14 @@ stage evidence in the stage log rather than repeating it here.
 
 | Field | Current value |
 | --- | --- |
-| Next stage | 2 — lifecycle actions |
+| Next stage | 3 — classify the 20 recorded failures |
 | Active stage | None |
-| Blocker | None for stage 2 |
+| Blocker | None for stage 3 |
 | Implementation authorization | Not granted |
 | Approved specs | None |
 | Baseline evidence | Assessment commit `3a2c2a3bd55`; source revision and dirty-copy limits are in the assessment |
-| Preserved user changes | No initial dirty paths at stage 1; check again at session start |
-| Last completed stage | 1 — observed CLI result boundary; see stage log |
+| Preserved user changes | No initial dirty paths at stage 2; check again at session start |
+| Last completed stage | 2 — observed lifecycle actions; see stage log |
 | Next user message | Use the continuation prompt below |
 
 ## Reusable continuation prompt
@@ -104,7 +104,7 @@ Lifecycle probes determine what retry and approval actually do through the UI.
 Use stage-1 infrastructure when suitable; do not introduce a second harness
 without a stated reason.
 
-**Status:** PENDING
+**Status:** DONE
 
 Exercise ERROR completion followed by the block's retry action, call-ID reuse
 and late output, and approval preview through the real UI handlers. Record
@@ -313,8 +313,7 @@ evidence note owns callback details and candidate regression assertions.
   skill exists in the checked locations. Memory updates skipped because the
   linked note and plan record the findings and handoff. Full-suite and
   changed-test runs skipped because production code and tests are unchanged.
-- Commit: recorded in this session's final message; the next session must add
-  the hash here. Plan creation commit is now recorded above.
+- Commit: `341798397b9`.
 - Next stage: 2; replay ERROR completion and the block retry action through
   the real UI handler with a recording runtime stub.
 - Next prompt:
@@ -328,4 +327,50 @@ Preserve existing changes. Update the handoff and stage log with evidence.
 Record the stage-1 commit from the preceding session.
 Commit verified task-owned changes. Do not push or start subagents.
 Do not implement production fixes.
+```
+
+### Stage 2 — DONE
+
+Lifecycle actions have observed traces. The
+[stage-2 note](2026-10-08-tool-rendering-stage-2.md) owns the findings,
+source-only limits, policy choices, and candidate regression assertions.
+
+- Updated: `2026-10-08T21:04:09Z`.
+- Source: `341798397b9f9b1a11fb2d0d7628be675f427f5a`; initial working tree
+  clean. Stage-1 commit is now recorded above.
+- Changes: this plan, the stage-2 note, and its
+  [probe and traces](assets/2026-10-08-tool-rendering-stage-2/probe.py).
+  Two SVG exports capture the opened approval overlays.
+- Evidence: four headless replays and trace checks pass. The existing
+  `TestLiveOutputLifecycle::test_append_tool_output_terminal_state_noops`
+  check passes through `scripts/run_tests.sh`: `1 passed in 0.99s`.
+  The note records the corrected error fixture and retry-route assertion.
+- Decisions: block retry reaches the session fallback because the panel lacks
+  its view binding. The separate service diagnostic rejects the archived ID.
+  Stale events affect a replacement after ID reuse. Approval overlays open,
+  but preview is unavailable; `o` resolves `once` and returns `allow`.
+  No runtime request, implementation, or policy approval occurs.
+- Remaining: none for stage 2. Actual retry execution, successful preview,
+  retention policy, baseline classification, and physical acceptance remain
+  outside this stage's evidence-gathering completion.
+- Hygiene: skill updates skipped because no qualifying user-authored domain
+  skill exists in the checked locations; project `.codex` is a file.
+  Memory updates skipped because the note and plan record the findings in git.
+  Full-suite and changed-test runs skipped because production code and tests
+  are unchanged. No npm check, push, or subagent is used.
+- Commit: recorded in this session's final message; the next session must add
+  the hash here.
+- Next stage: 3; read the assessment's linked failure log and classify all
+  20 node IDs using targeted diagnosis.
+- Next prompt:
+
+```text
+Continue docs/reports/2026-10-08-tool-rendering-follow-up-plan.md.
+Execute stage 3 only. Classify the assessment's 20 recorded failures.
+Reproduce one representative mounted search-list failure.
+Use targeted single-test commands; do not rerun the whole TUI suite.
+Preserve existing changes. Update the handoff and stage log with evidence.
+Record the stage-2 commit from the preceding session.
+Commit verified task-owned changes. Do not push or start subagents.
+Do not implement production fixes or weaken tests.
 ```
