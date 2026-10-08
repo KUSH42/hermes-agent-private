@@ -175,7 +175,7 @@ delegate_task(
 
 ## Child Timeout
 
-Subagents are killed as stuck if they go quiet for more than `delegation.child_timeout_seconds` wall-clock seconds. The default is **600** (10 minutes) — bumped up from 300s in earlier releases because high-reasoning models on non-trivial research tasks were getting killed mid-think. Tune it per-install:
+Subagents are killed as stuck if they go idle (no API call, stream chunk, or tool event) for more than `delegation.child_timeout_seconds` seconds. The default is **600** (10 minutes) — bumped up from 300s in earlier releases because high-reasoning models on non-trivial research tasks were getting killed mid-think. Tune it per-install:
 
 ```yaml
 delegation:

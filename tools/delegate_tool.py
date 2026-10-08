@@ -367,8 +367,8 @@ def _get_max_concurrent_children() -> int:
 def _get_child_timeout() -> float:
     """Read delegation.child_timeout_seconds from config.
 
-    Returns the number of seconds a single child agent is allowed to run
-    before being considered stuck.  Default: 600 s (10 minutes).
+    Returns the number of seconds a single child agent may stay idle (no
+    API call, stream chunk, or tool event) before being considered stuck.  Default: 600 s (10 minutes).
     """
     cfg = _load_config()
     val = cfg.get("child_timeout_seconds")
@@ -389,6 +389,39 @@ def _get_child_timeout() -> float:
         except (TypeError, ValueError):
             pass
     return float(DEFAULT_CHILD_TIMEOUT)
+
+
+_CHILD_WAIT_POLL_SECONDS = 1.0
+
+
+def _wait_for_child_idle_timeout(future, child, idle_timeout: float):
+    """Wait for a child future; raise TimeoutError only after it goes idle.
+
+    ``idle_timeout`` limits the time since the child's last activity
+    (API call, stream chunk, tool start or end), not the total run time.
+    A child that keeps streaming or calling tools runs until it finishes.
+    While a tool runs the child sends no activity, so the limit rises to
+    the in-tool ceiling used by the heartbeat.
+    """
+    in_tool_limit = max(
+        idle_timeout, float(_HEARTBEAT_STALE_CYCLES_IN_TOOL * _HEARTBEAT_INTERVAL)
+    )
+    while True:
+        try:
+            return future.result(timeout=_CHILD_WAIT_POLL_SECONDS)
+        except FuturesTimeoutError:
+            pass
+        try:
+            summary = child.get_activity_summary()
+            idle = float(summary.get("seconds_since_activity", 0) or 0)
+            limit = in_tool_limit if summary.get("current_tool") else idle_timeout
+        except Exception:
+            logger.warning(
+                "Cannot read child activity; using wall-clock timeout", exc_info=True
+            )
+            raise
+        if idle >= limit:
+            raise FuturesTimeoutError()
 
 
 def _get_max_spawn_depth() -> int:
@@ -510,7 +543,7 @@ def _preserve_parent_mcp_toolsets(
 
 
 DEFAULT_MAX_ITERATIONS = 50
-DEFAULT_CHILD_TIMEOUT = 600  # seconds before a child agent is considered stuck
+DEFAULT_CHILD_TIMEOUT = 600  # idle seconds (no activity) before a child agent is considered stuck
 _HEARTBEAT_INTERVAL = 30  # seconds between parent activity heartbeats during delegation
 # Stale-heartbeat thresholds. A child with no API-call progress is either:
 #   - idle between turns (no current_tool) — probably stuck on a slow API call
@@ -518,7 +551,7 @@ _HEARTBEAT_INTERVAL = 30  # seconds between parent activity heartbeats during de
 #     operation (terminal command, web fetch, large file read)
 # The idle ceiling stays tight so genuinely stuck children don't mask the gateway
 # timeout. The in-tool ceiling is much higher so legit long-running tools get
-# time to finish; child_timeout_seconds (default 600s) is still the hard cap.
+# time to finish; child_timeout_seconds (default 600s) limits idle time, not total run time.
 _HEARTBEAT_STALE_CYCLES_IDLE = 15  # 15 * 30s = 450s idle between turns → stale
 _HEARTBEAT_STALE_CYCLES_IN_TOOL = 40  # 40 * 30s = 1200s stuck on same tool → stale
 DEFAULT_TOOLSETS = ["terminal", "file", "web"]
@@ -1532,7 +1565,9 @@ def _run_single_child(
 
         _child_future = _timeout_executor.submit(_run_with_thread_capture)
         try:
-            result = _child_future.result(timeout=child_timeout)
+            result = _wait_for_child_idle_timeout(
+                _child_future, child, child_timeout
+            )
         except Exception as _timeout_exc:
             # Signal the child to stop so its thread can exit cleanly.
             try:
