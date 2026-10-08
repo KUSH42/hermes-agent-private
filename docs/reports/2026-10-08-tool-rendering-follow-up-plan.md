@@ -15,14 +15,14 @@ stage evidence in the stage log rather than repeating it here.
 
 | Field | Current value |
 | --- | --- |
-| Next stage | 3 — classify the 20 recorded failures |
+| Next stage | 4 — draft and review bounded fix specs |
 | Active stage | None |
-| Blocker | None for stage 3 |
+| Blocker | None for Stage 4 drafting; policy choices must remain explicit |
 | Implementation authorization | Not granted |
 | Approved specs | None |
 | Baseline evidence | Assessment commit `3a2c2a3bd55`; source revision and dirty-copy limits are in the assessment |
-| Preserved user changes | No initial dirty paths at stage 2; check again at session start |
-| Last completed stage | 2 — observed lifecycle actions; see stage log |
+| Preserved user changes | No initial dirty paths at stage 3; check again at session start |
+| Last completed stage | 3 — classified all 20 failures; see stage log |
 | Next user message | Use the continuation prompt below |
 
 ## Reusable continuation prompt
@@ -124,7 +124,7 @@ stage to 3. Do not rewrite lifecycle contracts or production behavior.
 Classify the recorded failures before changing tests or treating the baseline
 as an accepted contract. The assessment's failure record owns the exact node IDs.
 
-**Status:** PENDING
+**Status:** DONE
 
 Use the assessment's linked `test-results.txt`. Trace the seven search-list,
 one URL-action, two recovery, three motion, and seven theme failures. Reproduce
@@ -358,8 +358,7 @@ source-only limits, policy choices, and candidate regression assertions.
   Memory updates skipped because the note and plan record the findings in git.
   Full-suite and changed-test runs skipped because production code and tests
   are unchanged. No npm check, push, or subagent is used.
-- Commit: recorded in this session's final message; the next session must add
-  the hash here.
+- Commit: `250de6d71d6`.
 - Next stage: 3; read the assessment's linked failure log and classify all
   20 node IDs using targeted diagnosis.
 - Next prompt:
@@ -373,4 +372,46 @@ Preserve existing changes. Update the handoff and stage log with evidence.
 Record the stage-2 commit from the preceding session.
 Commit verified task-owned changes. Do not push or start subagents.
 Do not implement production fixes or weaken tests.
+```
+
+### Stage 3 — DONE
+
+The [failure ledger](2026-10-08-tool-rendering-stage-3.md) classifies all
+20 historical node IDs. Stage 4 can draft bounded specs from the evidence.
+
+- Updated: `2026-10-08T21:12:17Z`.
+- Source: `250de6d71d6dcb13b3b499ed7a7fb4f53c3fd47f`; initial working tree
+  clean. Stage-2 commit is now recorded above.
+- Changes: this plan, the failure ledger, and four diagnostic/probe assets.
+- Evidence: 20 isolated wrapper single-test commands reproduce 20 failures.
+  The mounted search-list failure reproduces before editor/footer/sticky
+  assertions. Supplemental synthetic probes observe URL dispatch, the motion
+  service setter, valid theme loading, fallback, polling, and worker reload.
+- Decisions: 8 behavior defects and 12 stale fixtures; no environment failures
+  or unresolved classifications. Preserve each test's acceptance intent.
+  Keep monochrome rendering enabled and retain the remediation restriction.
+- Remaining: none for Stage 3 classification. Corrected test acceptance,
+  startup motion integration, raw browser URL policy, physical appearance,
+  and actual retry execution remain open. No implementation is authorized.
+- Hygiene: skill updates skipped because no qualifying user-authored domain
+  skill exists in the checked locations. Memory updates skipped because git
+  records the findings. Full-suite and changed-test runs skipped because
+  production code and tests are unchanged. The whole TUI suite is prohibited.
+  No npm check, push, or subagent is used.
+- Commit: recorded in this session's final message; the next session must add
+  the hash here.
+- Next stage: 4; compare Stage 1–3 evidence with existing drafts and draft
+  separate normalization, lifecycle, and baseline-correction specs.
+- Next prompt:
+
+```text
+Continue docs/reports/2026-10-08-tool-rendering-follow-up-plan.md.
+Execute stage 4 only. Use Stage 1–3 evidence to draft bounded fix specs.
+Read the spec template and status convention. Keep normalization, lifecycle,
+and baseline corrections separate. Preserve the remediation restriction.
+Review each spec once in the current session. Do not start a review loop.
+Record policy choices and blocked scope explicitly. Update the handoff and
+stage log, including the preceding Stage 3 commit. Commit verified task-owned
+changes. Do not implement production fixes, change tests, push, or start
+subagents. Set Stage 5 to BLOCKED until implementation is explicitly authorized.
 ```

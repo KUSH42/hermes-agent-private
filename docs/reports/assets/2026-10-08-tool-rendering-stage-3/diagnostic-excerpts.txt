@@ -1,0 +1,206 @@
+Selected exact diagnostic lines; local path prefixes are redacted.
+Full transient logs are omitted. results.json owns commands and exit codes.
+
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/11.txt:17:E   AttributeError: type object 'HermesApp' has no attribute '_resolve_reduced_motion'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/06.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/13.txt:14:E   AttributeError: type object 'HermesApp' has no attribute 'set_reduced_motion'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/15.txt:19:E   hermes_cli.tui.theme_manager.SkinValidationError: <dict>.component_vars.cursor-color: expected #RRGGBB or #RRGGBBAA hex color, got '#gold'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/03.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/18.txt:13:E   AssertionError: assert False is True
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/18.txt:14:E    +  where False = load([PosixPath('<pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/missing.json'), PosixPath('<pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/skin.json')])
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/18.txt:15:E    +    where load = <hermes_cli.tui.theme_manager.ThemeManager object at 0x74e73ec55050>.load
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/18.txt:40:WARNING  hermes_cli.tui.skin_loader:skin_loader.py:37 skin_loader: key 'accent' has malformed hex colour '#bbb' — expected #RRGGBB or #RRGGBBAA; value will propagate as-is
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/18.txt:41:WARNING  hermes_cli.tui.theme_manager:theme_manager.py:623 [THEME] SKIN_LOAD_FAILED: <pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/skin.json: <pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/skin.json.vars.primary: expected #RRGGBB or #RRGGBBAA hex color, got '#bbb'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/10.txt:13:E   AssertionError: retry hint appeared even though footer chip is visible: 'Enter collap  r retry  a edit-args  D density↓  +1 more  F1'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/10.txt:14:E   assert 'retry' not in 'Enter colla... +1 more  F1'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/10.txt:15:E
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/10.txt:16:E     'retry' is contained here:
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/10.txt:17:E       Enter collap  r retry  a edit-args  D density↓  +1 more  F1
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/10.txt:18:E     ?                 +++++
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/20.txt:13:E   AssertionError: assert False
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/20.txt:14:E    +  where False = <MagicMock name='mock.refresh_css' id='136149563023952'>.called
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/20.txt:15:E    +    where <MagicMock name='mock.refresh_css' id='136149563023952'> = <MagicMock id='136149563019984'>.refresh_css
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/20.txt:19:WARNING  hermes_cli.tui.skin_loader:skin_loader.py:37 skin_loader: key 'accent' has malformed hex colour '#aaa' — expected #RRGGBB or #RRGGBBAA; value will propagate as-is
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/20.txt:20:WARNING  hermes_cli.tui.theme_manager:theme_manager.py:623 [THEME] SKIN_LOAD_FAILED: <pytest-temp>/pytest-65/popen-gw0/test_background_watcher_reload0/skin.json: <pytest-temp>/pytest-65/popen-gw0/test_background_watcher_reload0/skin.json.vars.primary: expected #RRGGBB or #RRGGBBAA hex color, got '#aaa'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/07.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/01.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/09.txt:13:E   AssertionError: remediation segment construction still present: ['tail_segments.append(\n                    ("remediation"']
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/09.txt:14:E   assert not ['tail_segments.append(\n                    ("remediation"']
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/04.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/08.txt:13:E   AssertionError: assert 'open_url' in {'copy_body'}
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/19.txt:13:E   assert False is True
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/19.txt:14:E    +  where False = check_for_changes()
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/19.txt:15:E    +    where check_for_changes = <hermes_cli.tui.theme_manager.ThemeManager object at 0x7bf210354550>.check_for_changes
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/19.txt:19:WARNING  hermes_cli.tui.skin_loader:skin_loader.py:37 skin_loader: key 'accent' has malformed hex colour '#aaa' — expected #RRGGBB or #RRGGBBAA; value will propagate as-is
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/19.txt:20:WARNING  hermes_cli.tui.theme_manager:theme_manager.py:623 [THEME] SKIN_LOAD_FAILED: <pytest-temp>/pytest-64/popen-gw0/test_reload_when_mtime_increas0/skin.json: <pytest-temp>/pytest-64/popen-gw0/test_reload_when_mtime_increas0/skin.json.vars.primary: expected #RRGGBB or #RRGGBBAA hex color, got '#aaa'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/02.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/17.txt:13:E   AssertionError: assert False is True
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/17.txt:14:E    +  where False = load([PosixPath('<pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/skin.json'), PosixPath('<pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/missing.json')])
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/17.txt:15:E    +    where load = <hermes_cli.tui.theme_manager.ThemeManager object at 0x74251b6cc790>.load
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/17.txt:20:WARNING  hermes_cli.tui.skin_loader:skin_loader.py:37 skin_loader: key 'accent' has malformed hex colour '#aaa' — expected #RRGGBB or #RRGGBBAA; value will propagate as-is
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/17.txt:21:WARNING  hermes_cli.tui.theme_manager:theme_manager.py:623 [THEME] SKIN_LOAD_FAILED: <pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/skin.json: <pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/skin.json.vars.primary: expected #RRGGBB or #RRGGBBAA hex color, got '#aaa'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/12.txt:17:E   AttributeError: type object 'HermesApp' has no attribute '_resolve_reduced_motion'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/14.txt:13:E   ImportError: cannot import name 'load_skin' from 'hermes_cli.tui.skin_loader' (<repo>/hermes_cli/tui/skin_loader.py)
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:14:venv/lib/python3.11/site-packages/textual/dom.py:1533: in query_one
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:16:E   textual.css.query.NoMatches: No nodes match 'VirtualSearchList' on Screen(id='_default')
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:23:venv/lib/python3.11/site-packages/textual/app.py:2218: in run_test
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:25:venv/lib/python3.11/site-packages/textual/message_pump.py:663: in _process_messages_loop
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:27:venv/lib/python3.11/site-packages/textual/message_pump.py:727: in _dispatch_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:29:venv/lib/python3.11/site-packages/textual/message_pump.py:808: in on_event
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:31:venv/lib/python3.11/site-packages/textual/message_pump.py:829: in _on_message
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:33:venv/lib/python3.11/site-packages/textual/_callback.py:96: in invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:36:venv/lib/python3.11/site-packages/textual/_callback.py:56: in _invoke
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:39:venv/lib/python3.11/site-packages/textual/screen.py:1482: in _on_screen_resume
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:41:venv/lib/python3.11/site-packages/textual/screen.py:1390: in _refresh_layout
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:43:venv/lib/python3.11/site-packages/textual/screen.py:1221: in _compositor_refresh
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:45:venv/lib/python3.11/site-packages/textual/_compositor.py:1116: in render_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:48:venv/lib/python3.11/site-packages/textual/_compositor.py:1152: in render_full_update
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:51:venv/lib/python3.11/site-packages/textual/_compositor.py:1225: in _render_chops
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:53:venv/lib/python3.11/site-packages/textual/_compositor.py:1071: in _get_renders
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:55:venv/lib/python3.11/site-packages/textual/widget.py:4285: in render_lines
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:58:venv/lib/python3.11/site-packages/textual/_styles_cache.py:116: in render_widget
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:60:venv/lib/python3.11/site-packages/textual/_styles_cache.py:241: in render
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:63:venv/lib/python3.11/site-packages/textual/strip.py:466: in apply_filter
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:66:venv/lib/python3.11/site-packages/textual/filter.py:92: in apply
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:68:venv/lib/python3.11/site-packages/textual/filter.py:93: in <listcomp>
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:71:venv/lib/python3.11/site-packages/textual/filter.py:62: in monochrome_style
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/05.txt:74:E   AttributeError: 'NoneType' object has no attribute 'color'
+docs/reports/assets/2026-10-08-tool-rendering-stage-3/16.txt:19:E   hermes_cli.tui.theme_manager.SkinValidationError: <dict>.component_vars.cursor-color: expected #RRGGBB or #RRGGBBAA hex color, got '#abc'
