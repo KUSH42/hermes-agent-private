@@ -948,6 +948,12 @@ class TestBuildSystemPrompt:
         prompt = agent._build_system_prompt()
         assert DEFAULT_AGENT_IDENTITY in prompt
 
+    def test_always_warns_that_masks_are_not_values(self, agent):
+        """Without this line a model may write a mask like [REDACTED] into a
+        command or config as if it were the real secret."""
+        from agent.prompt_builder import SECRET_MASK_GUIDANCE
+        assert SECRET_MASK_GUIDANCE in agent._build_system_prompt()
+
     def test_can_use_soul_identity_even_when_context_files_are_skipped(self):
         with (
             patch("run_agent.get_tool_definitions", return_value=_make_tool_defs("terminal")),

@@ -12,6 +12,7 @@ import threading
 from collections import OrderedDict
 from pathlib import Path
 
+from agent.redact import REDACTED_PLACEHOLDER
 from hermes_constants import get_hermes_home, get_skills_dir, is_wsl
 from typing import Optional
 
@@ -145,6 +146,13 @@ HERMES_AGENT_HELP_GUIDANCE = (
     "If the user asks about configuring, setting up, or using Hermes Agent "
     "itself, load the `hermes-agent` skill with skill_view(name='hermes-agent') "
     "before answering. Docs: https://hermes-agent.nousresearch.com/docs"
+)
+
+SECRET_MASK_GUIDANCE = (
+    f"Tool output may show a secret as {REDACTED_PLACEHOLDER} or as abc...xyz. "
+    "A mask is not the real value. Never put a mask in a command, file, or "
+    "config as if it were the value. Read the real value from its source, "
+    "such as an environment variable."
 )
 
 MEMORY_GUIDANCE = (
