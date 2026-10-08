@@ -76,15 +76,16 @@ def _make_web_ctx(raw, name="browser_scroll"):
 def test_web_result_open_url_hidden_when_no_url_in_body():
     """open_url action must not appear when body has no http(s):// token."""
     from hermes_cli.tui.tool_result_parse import web_result_v4
-    ctx = _make_web_ctx('{"success":true}')
+    ctx = _make_web_ctx('{"success":true}', name="web_extract")
     summary = web_result_v4(ctx)
     assert "open_url" not in {a.kind for a in summary.actions}
+    assert "copy_body" in {a.kind for a in summary.actions}
 
 
 def test_web_result_open_url_shown_when_url_present():
     """open_url action must appear when body contains a URL."""
     from hermes_cli.tui.tool_result_parse import web_result_v4
-    ctx = _make_web_ctx('loaded https://example.com')
+    ctx = _make_web_ctx('loaded https://example.invalid/page', name="web_extract")
     summary = web_result_v4(ctx)
     assert "open_url" in {a.kind for a in summary.actions}
 
@@ -95,3 +96,24 @@ def test_web_result_copy_body_always_present():
     ctx = _make_web_ctx('')
     summary = web_result_v4(ctx)
     assert "copy_body" in {a.kind for a in summary.actions}
+
+
+def test_structured_browser_url_remains_openable():
+    """Users must be able to open a page a browser tool reports, via the structured url branch."""
+    from hermes_cli.tui.tool_result_parse import web_result_v4
+    ctx = _make_web_ctx('{"url": "https://example.invalid/page"}')
+    summary = web_result_v4(ctx)
+    assert [(a.path_or_url, a.kind) for a in summary.artifacts] == [
+        ("https://example.invalid/page", "url")
+    ]
+    assert "open_first" in {a.kind for a in summary.actions}
+
+
+def test_browser_raw_text_keeps_current_action_contract():
+    """Raw browser text must not gain URL actions until the deferred policy is approved."""
+    from hermes_cli.tui.tool_result_parse import web_result_v4
+    ctx = _make_web_ctx("loaded https://example.invalid/page")
+    summary = web_result_v4(ctx)
+    kinds = {a.kind for a in summary.actions}
+    assert kinds == {"copy_body"}
+    assert summary.artifacts == ()
