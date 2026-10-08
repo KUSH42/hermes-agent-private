@@ -17082,17 +17082,23 @@ class HermesCLI:
             else:
                 # Fallback: prompt_toolkit Application (Textual not installed)
                 with patch_stdout():
-                    try:
-                        import asyncio as _aio
-                        _loop = _aio.get_event_loop()
-                        _loop.set_exception_handler(_suppress_closed_loop_errors)
-                        # PS-NB-1: init non-blocking clipboard service with this loop
-                        from hermes_cli.tui.services.clipboard import PromptToolkitClipboardService
-                        self._clipboard_svc = PromptToolkitClipboardService(_loop)
-                    except Exception:
-                        _log_pt_clipboard = logging.getLogger(__name__)
-                        _log_pt_clipboard.warning("ClipboardService init failed; paste will be synchronous", exc_info=True)
-                    app.run()
+                    def _pt_pre_run():
+                        # app.run() makes a fresh loop via asyncio.run(), so the
+                        # handler and clipboard service must bind to the running
+                        # loop here, not to get_event_loop() (#13710).
+                        try:
+                            import asyncio as _aio
+                            _loop = _aio.get_running_loop()
+                            _loop.set_exception_handler(_suppress_closed_loop_errors)
+                            # PS-NB-1: init non-blocking clipboard service with this loop
+                            from hermes_cli.tui.services.clipboard import PromptToolkitClipboardService
+                            self._clipboard_svc = PromptToolkitClipboardService(_loop)
+                        except Exception:
+                            _log_pt_clipboard = logging.getLogger(__name__)
+                            _log_pt_clipboard.warning("ClipboardService init failed; paste will be synchronous", exc_info=True)
+                    # set_exception_handler=False keeps prompt_toolkit from
+                    # replacing our handler with its own.
+                    app.run(pre_run=_pt_pre_run, set_exception_handler=False)
         except (EOFError, KeyboardInterrupt, BrokenPipeError):
             logger.debug("CLI input loop closed", exc_info=True)
         except (KeyError, OSError) as _stdin_err:

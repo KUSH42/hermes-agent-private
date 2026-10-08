@@ -1923,7 +1923,7 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                             )
                         logger.info(
                             "Streaming failed before delivery: %s",
-                            e,
+                            agent._summarize_api_error(e),
                         )
 
                     # Propagate the error to the main retry loop instead of

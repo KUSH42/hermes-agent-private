@@ -72,6 +72,9 @@ from utils import base_url_host_matches, env_var_enabled
 
 logger = logging.getLogger(__name__)
 
+# Retry cap for a generic HTTP 404 (see error_classifier: unknown, retryable).
+_MAX_GENERIC_404_RETRIES = 3
+
 
 def _ra():
     """Lazy reference to ``run_agent`` so callers can patch
@@ -2801,6 +2804,11 @@ def run_conversation(
                         "error": str(api_error),
                     }
 
+                # A generic 404 stays retryable (proxy restarts can be brief),
+                # but a long backoff chain on a dead endpoint wastes minutes.
+                if status_code == 404 and retry_count >= _MAX_GENERIC_404_RETRIES:
+                    retry_count = max_retries
+
                 if retry_count >= max_retries:
                     # Before falling back, try rebuilding the primary
                     # client once for transient transport errors (stale
@@ -2906,7 +2914,7 @@ def run_conversation(
                     retry_count,
                     max_retries,
                     agent._client_log_context(),
-                    api_error,
+                    _error_summary,
                 )
                 # Sleep in small increments so we can respond to interrupts quickly
                 # instead of blocking the entire wait_time in one sleep() call
