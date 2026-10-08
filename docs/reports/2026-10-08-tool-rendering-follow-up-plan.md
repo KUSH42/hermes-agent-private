@@ -20,6 +20,7 @@ stage evidence in the stage log rather than repeating it here.
 | Blocker | None for Stage 4 drafting; policy choices must remain explicit |
 | Implementation authorization | Not granted |
 | Approved specs | None |
+| Stage 4 review method | Lifecycle: fresh-reviewer fix/review loop; normalization and baseline corrections: one review each |
 | Baseline evidence | Assessment commit `3a2c2a3bd55`; source revision and dirty-copy limits are in the assessment |
 | Preserved user changes | No initial dirty paths at stage 3; check again at session start |
 | Last completed stage | 3 — classified all 20 failures; see stage log |
@@ -35,7 +36,10 @@ Continue docs/reports/2026-10-08-tool-rendering-follow-up-plan.md.
 Read the current handoff, applicable instructions, and the selected stage.
 Execute only the next eligible stage. Preserve existing user changes.
 Update the plan with evidence, remaining work, and the next exact prompt.
-Commit verified task-owned changes. Do not push or start subagents.
+Commit verified task-owned changes. Do not push.
+Use the selected stage's review method. Before the lifecycle review loop,
+obtain explicit approval for reviewer subagents in the execution turn.
+Do not start other subagents.
 If approval or physical-terminal evidence is required, finish independent
 work first and return one concrete request that explains the requirement.
 ```
@@ -161,11 +165,30 @@ Each issue must name current file/line references, the exact change, behavior
 cases, tests with expected assertions, and dependencies. Name one owner for each
 rule. Record policy questions with a recommendation and the evidence behind it.
 
-Perform a single review in the current session; do not start a review loop or
-subagents. During each spec's review/fix work, edit that spec only. After the
-spec work ends, update this plan with the result. Follow the project's status
-rule when the review finds zero remaining issues. An APPROVED spec status alone
-does not grant this plan permission to implement.
+Review normalization and baseline-correction specs once in the current session.
+Fix findings or record blockers before reporting either spec as reviewed.
+
+Use a fix/review loop for lifecycle specs covering retry, stale events, and
+approval preview. Each pass must use a fresh reviewer subagent with no context
+from earlier passes. The reviewer reads the current spec and required references,
+returns HIGH, MEDIUM, and LOW findings, and edits no files. The current session
+fixes all HIGH findings, then MEDIUM, then LOW. Record each rejected finding
+with a one-sentence reason. A rejected finding does not count as remaining.
+
+Stop the loop when a reviewer reports zero remaining issues of every severity,
+or after five passes per spec. At five passes, report remaining issues and keep
+the spec unapproved. Unresolved policy choices must remain explicit blockers;
+a reviewer must not supply approval by choosing a policy.
+
+Repository instructions require explicit subagent approval in the execution
+turn. The Stage 4 continuation prompt below supplies that approval when the user
+sends it. This handoff update does not start a loop or authorize other subagents.
+
+During each spec's review/fix work, edit that spec only. After the spec work
+ends, update this plan with pass findings, fixes, rejected findings, remaining
+issues, and blockers. Set the spec to APPROVED only after zero remaining issues
+and no unresolved approval blocker. An APPROVED spec status alone does not
+grant this plan permission to implement.
 
 **Success:** Each proposed implementation has a precise reviewed spec, or a
 recorded blocker. No production code or tests change in this stage.
@@ -398,8 +421,7 @@ The [failure ledger](2026-10-08-tool-rendering-stage-3.md) classifies all
   records the findings. Full-suite and changed-test runs skipped because
   production code and tests are unchanged. The whole TUI suite is prohibited.
   No npm check, push, or subagent is used.
-- Commit: recorded in this session's final message; the next session must add
-  the hash here.
+- Commit: `ed28379f64e`.
 - Next stage: 4; compare Stage 1–3 evidence with existing drafts and draft
   separate normalization, lifecycle, and baseline-correction specs.
 - Next prompt:
@@ -409,9 +431,32 @@ Continue docs/reports/2026-10-08-tool-rendering-follow-up-plan.md.
 Execute stage 4 only. Use Stage 1–3 evidence to draft bounded fix specs.
 Read the spec template and status convention. Keep normalization, lifecycle,
 and baseline corrections separate. Preserve the remediation restriction.
-Review each spec once in the current session. Do not start a review loop.
+Review normalization and baseline-correction specs once in the current session.
+Run a fix/review loop for each lifecycle spec. I explicitly approve reviewer
+subagents for those loops in this turn. Use a fresh reviewer with no context
+from earlier passes. Reviewers report findings only; the current session fixes
+HIGH, then MEDIUM, then LOW. Record rejected findings with reasons.
+Stop at zero remaining issues of every severity or after five passes per spec.
+At five passes, report remaining issues and keep the spec unapproved.
 Record policy choices and blocked scope explicitly. Update the handoff and
-stage log, including the preceding Stage 3 commit. Commit verified task-owned
-changes. Do not implement production fixes, change tests, push, or start
-subagents. Set Stage 5 to BLOCKED until implementation is explicitly authorized.
+stage log with review results. Commit verified task-owned changes.
+Do not implement production fixes, change tests, push, or start other subagents.
+Set Stage 5 to BLOCKED until implementation is explicitly authorized.
 ```
+
+### Stage 4 handoff review-method update
+
+Stage 4 remains PENDING. The user requests the recommended review-method change.
+
+- Updated: `2026-10-08T21:17:03Z`.
+- Changes: this plan only; Stage 3 commit `ed28379f64e` is recorded above.
+- Decisions: lifecycle specs use fresh-reviewer fix/review loops, stopping at
+  zero remaining issues or five passes per spec. Normalization and baseline
+  corrections keep one review each. Reviewer approval must be explicit in the
+  execution turn; the updated continuation prompt supplies that wording.
+- Evidence: checked the Stage 4 instructions, current handoff, continuation
+  prompts, and whitespace. No spec review or subagent starts in this update.
+- Hygiene: skill and memory updates skipped because this plan records the
+  task-specific workflow and no reusable domain fact requires another file.
+  Tests are skipped for prose only. No production or test files change.
+- Next stage: 4; use the updated continuation prompt above.
