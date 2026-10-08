@@ -190,6 +190,71 @@ class TestQueryHighlight:
                 ), "bold ANSI must survive Strip conversion"
 
 
+class TestSearchStyleSafety:
+    """B-S: every search segment carries a Rich style so Textual's filters never see None."""
+
+    @pytest.mark.asyncio
+    async def test_plain_search_rows_survive_supported_monochrome_filter(self):
+        """Monochrome mode is a supported display filter; a None style aborted mounting."""
+        from textual.app import App, ComposeResult
+        from textual.color import Color
+        from textual.filter import Monochrome
+
+        lines = [("plain row", "hit", "f.py", i) for i in range(5)]
+
+        class _App(App):
+            def compose(self) -> ComposeResult:
+                yield VirtualSearchList(lines=lines)
+
+        app = _App()
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            widget = app.query_one(VirtualSearchList)
+            for y in range(1, len(lines)):  # row 0 is the cursor row
+                segs = list(widget.render_line(y))
+                assert segs and all(s.style is not None for s in segs)
+                out = Monochrome().apply(segs, Color(0, 0, 0))
+                assert "plain row" in "".join(s.text for s in out)
+
+    @pytest.mark.asyncio
+    async def test_search_style_normalization_preserves_color_and_cursor_selection(self):
+        """Normalising None styles must not drop color or control data, nor spread reversal."""
+        from rich.segment import Segment
+        from rich.style import Style
+        from rich.text import Text
+        from rich.control import ControlType
+        from textual.app import App, ComposeResult
+
+        red = Style(color="red")
+        ctrl = [(ControlType.BELL,)]
+        rendered = [
+            Segment("red", red),
+            Segment("plain", None),
+            Segment("", None, ctrl),
+        ]
+        fake = MagicMock()
+        fake.render.return_value = rendered
+        lines = [("x", "hit", "f.py", i) for i in range(3)]
+
+        class _App(App):
+            def compose(self) -> ComposeResult:
+                yield VirtualSearchList(lines=lines)
+
+        app = _App()
+        with patch.object(Text, "from_ansi", return_value=fake):
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                widget = app.query_one(VirtualSearchList)
+                plain = list(widget.render_line(1))
+                assert plain[0].style == red
+                assert plain[1].style == Style()
+                assert plain[2].control == ctrl
+                cursor = list(widget.render_line(0))
+                assert all(s.style.reverse for s in cursor if not s.control)
+                assert plain[0].style.reverse is None
+                assert plain[1].style.reverse is None
+
+
 # ---------------------------------------------------------------------------
 # TestVirtualListNav — R-Sr4 (6 pure unit + 4 async)
 # ---------------------------------------------------------------------------

@@ -293,10 +293,16 @@ class VirtualSearchList(Widget, can_focus=True):
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
+        from rich.segment import Segment
+        from rich.style import Style
         from rich.text import Text
         self._viewport_height = self.size.height
+        # Plain text renders with style=None; Textual's Monochrome filter dereferences it.
         self._strips = [
-            Strip(list(Text.from_ansi(entry[0]).render(self.app.console)))
+            Strip([
+                Segment(seg.text, seg.style or Style(), seg.control)
+                for seg in Text.from_ansi(entry[0]).render(self.app.console)
+            ])
             for entry in self._lines
         ]
         self._line_kinds = [entry[1] for entry in self._lines]
