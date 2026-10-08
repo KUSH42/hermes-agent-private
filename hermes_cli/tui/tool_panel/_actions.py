@@ -829,6 +829,8 @@ class _ToolPanelActionsMixin:
             _log.debug("_collect_hints: _allowed_recovery import failed", exc_info=True)
             _allowed = frozenset({"retry", "edit_args"})
 
+        visible_action_kinds = self._visible_footer_action_kinds()
+
         primary: list[tuple[str, str]] = []
         if _block_streaming:
             primary.append(("Enter", "follow"))
@@ -837,12 +839,10 @@ class _ToolPanelActionsMixin:
             enter_label = "expand" if getattr(self, "collapsed", False) else "collap"
             primary.append(("Enter", enter_label))
             if self._is_error():
-                if "retry" in _allowed:
+                if "retry" in _allowed and "retry" not in visible_action_kinds:
                     primary.append(("r", "retry"))
             else:
                 primary.append(("c", "copy"))
-
-        visible_action_kinds = self._visible_footer_action_kinds()
 
         contextual: list[tuple[str, str]] = []
         bar = self._get_omission_bar()

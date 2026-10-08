@@ -175,13 +175,43 @@ class TestHeaderNoStderrwarnRemediation:
             "stderrwarn segment construction still present in _render_v4"
         )
 
-    def test_header_no_remediation_segment(self):
-        """No tail_segments.append(\"remediation\", ...) in ToolHeader._render_v4 source."""
-        src = self._header_source()
-        # Use targeted check: 'tail_segments' + '"remediation"' in same expression
-        import re
-        hits = re.findall(r'tail_segments[^"]*"remediation"', src)
-        assert not hits, f"remediation segment construction still present: {hits}"
+    @pytest.mark.parametrize(
+        "collapsed,is_error,category,expects_hint",
+        [
+            (True, True, "TIMEOUT", True),
+            (False, True, "TIMEOUT", False),
+            (True, False, "TIMEOUT", False),
+            (True, True, None, False),
+        ],
+        ids=["collapsed-known", "expanded", "non-error", "unknown-category"],
+    )
+    def test_restricted_remediation_remains_available_only_for_collapsed_known_errors(
+        self, collapsed, is_error, category, expects_hint
+    ):
+        """The restricted header owner shows remediation only for collapsed known errors;
+        a source-text ban would pass while this user-visible behavior broke."""
+        from types import SimpleNamespace
+        from hermes_cli.tui.services.error_taxonomy import ErrorCategory
+        from hermes_cli.tui.tool_blocks._header import (
+            ToolHeader,
+            _REMEDIATION_BY_CATEGORY,
+        )
+
+        class _Header(ToolHeader):
+            # Plain property: Textual's reactive raises on object.__new__ instances.
+            @property
+            def collapsed(self):
+                return self.__dict__["_test_collapsed"]
+
+        ec = ErrorCategory[category] if category else None
+        h = object.__new__(_Header)
+        h.__dict__["_test_collapsed"] = collapsed
+        h.__dict__["_panel"] = SimpleNamespace(
+            _view_state=SimpleNamespace(is_error=is_error, error_category=ec)
+        )
+        h._refresh_remediation_hint()
+        expected = _REMEDIATION_BY_CATEGORY[ec] if expects_hint else None
+        assert h._remediation_hint == expected
 
     def test_header_keeps_exit_chip(self):
         """`exit` segment construction must still exist in _render_v4 source."""
@@ -365,6 +395,30 @@ class TestHintRowDefersToFooter:
         assert "stderr" not in hint_str, (
             f"stderr hint appeared even though footer chip is visible: {hint_str!r}"
         )
+
+    def test_hidden_footer_keeps_error_recovery_discoverable(self):
+        """With the footer hidden, the hint row is the only recovery path for a user."""
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        from hermes_cli.tui.services.error_taxonomy import ErrorCategory
+
+        panel, _ = self._make_panel_with_summary(footer_visible=False, footer_action_kinds=set())
+        panel._view_state = types.SimpleNamespace(error_category=ErrorCategory.TIMEOUT)
+        panel._visible_footer_action_kinds.return_value = frozenset()
+        hint_str = _ToolPanelActionsMixin._build_hint_text(panel).plain
+        assert "retry" in hint_str
+        assert "stderr" in hint_str
+
+    def test_forbidden_retry_stays_hidden_when_footer_disappears(self):
+        """A category that forbids retry must not gain a retry hint when the footer hides."""
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        from hermes_cli.tui.services.error_taxonomy import ErrorCategory
+
+        panel, _ = self._make_panel_with_summary(footer_visible=False, footer_action_kinds=set())
+        panel._view_state = types.SimpleNamespace(error_category=ErrorCategory.EINVAL)
+        for kinds in (frozenset(), frozenset({"retry", "copy_err"})):
+            panel._visible_footer_action_kinds.return_value = kinds
+            hint_str = _ToolPanelActionsMixin._build_hint_text(panel).plain
+            assert "retry" not in hint_str, (kinds, hint_str)
 
     def test_recovery_hint_present_when_footer_hidden_in_hero(self):
         """When footer is hidden (HERO), hint row provides the recovery keyboard hint."""
