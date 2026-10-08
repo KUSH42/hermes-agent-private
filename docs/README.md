@@ -11,6 +11,7 @@ The following documents have separate responsibilities.
 | Need | Start here | Purpose |
 | --- | --- | --- |
 | Custom tool rendering and visual style | [Tool rendering](tool-rendering.md) | Source map, contract owners, checks, and first work items |
+| Start the whole-pipeline assessment | [Assessment handover](plans/2026-10-08-tool-rendering-assessment-handover.md) | Sol evidence collection, scope, and deliverables |
 | Write or maintain a spec | [Spec workflow](spec-workflow.md) | Separate lasting contracts, change specs, and evidence |
 | Find an existing spec | [Spec catalog](spec-catalog.md) | Searchable filename and status-header snapshot |
 | Tool block behavior | [Tool block concept](concept.md) | PHASE × KIND × DENSITY and surrounding channels |
