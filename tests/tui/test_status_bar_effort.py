@@ -43,3 +43,23 @@ def test_effort_is_alias_of_reasoning_command() -> None:
     from hermes_cli.commands import resolve_command
     cmd = resolve_command("effort")
     assert cmd is not None and cmd.name == "reasoning"
+
+
+def test_push_tui_status_sets_context_pct_from_ctx_over_max() -> None:
+    """Bar and percent must track current ctx / max ctx, not the compaction trigger."""
+    import cli as cli_mod
+    app = MagicMock()
+    app._thread_id = __import__("threading").get_ident()
+    fake = MagicMock()
+    fake.reasoning_config = None
+    fake.agent = None
+    fake._get_status_bar_snapshot.return_value = {
+        "model_short": "m", "context_tokens": 50_000, "context_length": 200_000,
+    }
+    old = cli_mod._hermes_app
+    cli_mod._hermes_app = app
+    try:
+        cli_mod.HermesCLI._push_tui_status(fake)
+    finally:
+        cli_mod._hermes_app = old
+    assert app.context_pct == 25.0

@@ -929,7 +929,7 @@ class StatusBar(PulseMixin, Widget):
             # app may expose _cfg directly (test helpers)
             _display_cfg = getattr(app, "_cfg", {}).get("display", {})
         _pct_enabled = _display_cfg.get("context_pct", True)
-        _pct_mode = _display_cfg.get("context_pct_mode", "compaction")
+        _pct_mode = _display_cfg.get("context_pct_mode", "overflow")
         _compact_warn = float(_display_cfg.get("compact_warn_threshold",  _COMPACT_COLOR_WARN))
         _compact_crit = float(_display_cfg.get("compact_badge_threshold", _COMPACT_BADGE_CRIT))
         if _pct_mode == "overflow" and _pct_enabled:

@@ -3602,6 +3602,8 @@ class HermesCLI:
         else:
             progress = 0.0
         compaction_enabled = getattr(self, "compression_enabled", True) if agent else True
+        ctx_len = snapshot["context_length"] or 0
+        ctx_pct = min(100.0, snapshot["context_tokens"] / ctx_len * 100.0) if ctx_len > 0 else 0.0
         rc = self.reasoning_config
         if rc is None:
             effort_label = "medium"
@@ -3615,6 +3617,7 @@ class HermesCLI:
             tui.status_reasoning_effort = effort_label
             tui.status_context_tokens = snapshot["context_tokens"]
             tui.status_context_max = snapshot["context_length"] or 0
+            tui.context_pct = ctx_pct
             tui.status_compaction_progress = progress
             tui.status_compaction_enabled = compaction_enabled
 
