@@ -492,8 +492,8 @@ class TestSTR315ApplyContIndentCellLen:
 class TestSTR316SupAlpha:
     def test_render_unicode_preserves_sup_alpha(self):
         """x^\\alpha must not render as plain 'xα' — the caret or symbol must survive."""
-        from hermes_cli.tui.math_renderer import MathRenderer
-        result = MathRenderer().render_unicode(r"x^\alpha")
+        from hermes_cli.tui.math_renderer import render_unicode_math
+        result = render_unicode_math(r"x^\alpha")
         assert "α" in result
         assert result != "xα", (
             f"'xα' means the caret was silently dropped; got: {result!r}"

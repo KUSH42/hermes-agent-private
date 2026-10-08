@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 import pytest
 
 from hermes_cli.tui.app import HermesApp
-from hermes_cli.tui.math_renderer import MathRenderer, render_mermaid, _SYMBOL_TABLE
+from hermes_cli.tui.math_renderer import _MathRendererShim as MathRenderer, render_mermaid, _SYMBOL_TABLE
 from hermes_cli.tui.response_flow import (
     ResponseFlowEngine,
     _BLOCK_MATH_OPEN_RE,
@@ -413,7 +413,11 @@ class TestMermaidRendering:
         app_mock = MagicMock()
         app_mock.call_from_thread = fake_call_from_thread
 
-        with patch("hermes_cli.tui.math_renderer.render_mermaid", fake_render):
+        # mmdc absent -> _build_mermaid_cmd is None -> render_mermaid runs inline;
+        # the block must also be mounted or the method returns early.
+        with patch("hermes_cli.tui.math_renderer.render_mermaid", fake_render), \
+                patch("hermes_cli.tui.math_renderer._build_mermaid_cmd", return_value=None), \
+                patch.object(type(scb), "is_mounted", new_callable=PropertyMock, return_value=True):
             with patch.object(type(scb), "app", new_callable=PropertyMock, return_value=app_mock):
                 scb._try_render_mermaid_async()
                 # give the daemon thread time to run

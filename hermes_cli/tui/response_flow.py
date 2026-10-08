@@ -1224,7 +1224,7 @@ class ResponseFlowEngine:
 
     # EOPD-1: backwards-compat alias; keeps existing call sites in tests etc.
     # Must NOT be decorated (decorator changes identity; ILSTREAM-1 gate checks by name).
-    # L-ST4-1: alias kept for test imports only; production code calls commit_paragraph.
+    # L-ST4-1: DEPRECATED alias kept for test imports only; production code calls commit_paragraph.
     _commit_with_ring = commit_paragraph
 
     def _ring_add(self, norm: str) -> None:
