@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import contextvars
+import inspect
 import json
 import logging
 import os
@@ -50,6 +51,27 @@ from tools.tool_result_storage import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _declares_attempt(callback: Any) -> bool:
+    """True if ``callback`` has a keyword-only parameter named exactly ``attempt``.
+
+    A ``**kwargs`` parameter does not count.
+    """
+    try:
+        param = inspect.signature(callback).parameters.get("attempt")
+    except (ValueError, TypeError):
+        logger.debug("cannot inspect tool callback signature; calling without attempt", exc_info=True)
+        return False
+    return param is not None and param.kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def _invoke_tool_callback(callback: Any, *args: Any, attempt: Optional[str]) -> None:
+    """Call a tool start/complete callback, passing the attempt token only if it declares ``attempt``."""
+    if attempt is not None and _declares_attempt(callback):
+        callback(*args, attempt=attempt)
+    else:
+        callback(*args)
 
 # Maximum number of concurrent worker threads for parallel tool execution.
 # Mirrors the constant in ``run_agent`` for tests/imports that look here.
@@ -180,12 +202,17 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
             except Exception as cb_err:
                 logging.debug(f"Tool progress callback error: {cb_err}")
 
-    for tc, name, args, block_result, blocked_by_guardrail in parsed_calls:
+    # One attempt token per call that the start loop does not skip, indexed by position
+    # in parsed_calls (one batch can repeat an ID). A skipped call gets None.
+    from agent.attempt_token import new_attempt_token
+    attempt_tokens = [None if pc[3] is not None else new_attempt_token() for pc in parsed_calls]
+
+    for idx, (tc, name, args, block_result, blocked_by_guardrail) in enumerate(parsed_calls):
         if block_result is not None:
             continue
         if agent.tool_start_callback:
             try:
-                agent.tool_start_callback(tc.id, name, args)
+                _invoke_tool_callback(agent.tool_start_callback, tc.id, name, args, attempt=attempt_tokens[idx])
             except Exception as cb_err:
                 logging.debug(f"Tool start callback error: {cb_err}")
 
@@ -476,7 +503,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
         if not blocked and agent.tool_complete_callback:
             try:
-                agent.tool_complete_callback(tc.id, name, args, function_result)
+                _invoke_tool_callback(agent.tool_complete_callback, tc.id, name, args, function_result, attempt=attempt_tokens[i])
             except Exception as cb_err:
                 logging.debug(f"Tool complete callback error: {cb_err}")
 
@@ -639,9 +666,11 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
             except Exception as cb_err:
                 logging.debug(f"Tool progress callback error: {cb_err}")
 
+        from agent.attempt_token import new_attempt_token
+        _attempt = None if _execution_blocked else new_attempt_token()
         if not _execution_blocked and agent.tool_start_callback:
             try:
-                agent.tool_start_callback(tool_call.id, function_name, function_args)
+                _invoke_tool_callback(agent.tool_start_callback, tool_call.id, function_name, function_args, attempt=_attempt)
             except Exception as cb_err:
                 logging.debug(f"Tool start callback error: {cb_err}")
 
@@ -921,7 +950,7 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
 
         if not _execution_blocked and agent.tool_complete_callback:
             try:
-                agent.tool_complete_callback(tool_call.id, function_name, function_args, function_result)
+                _invoke_tool_callback(agent.tool_complete_callback, tool_call.id, function_name, function_args, function_result, attempt=_attempt)
             except Exception as cb_err:
                 logging.debug(f"Tool complete callback error: {cb_err}")
 
