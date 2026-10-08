@@ -252,6 +252,9 @@ STREAM_MODES: Dict[str, Literal["delta", "cumulative"]] = {
     "ollama-cloud":        "delta",
     "azure-foundry":       "delta",
     "bedrock":             "delta",
+    # "custom" is the user-defined OpenAI-compatible endpoint (llama.cpp, vLLM, ...);
+    # it has no overlay entry but is a valid provider id. OpenAI-style streams send deltas.
+    "custom":              "delta",
 }
 
 

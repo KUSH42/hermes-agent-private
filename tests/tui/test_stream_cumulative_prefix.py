@@ -142,6 +142,19 @@ class TestAdapterNormalization:
             cli2._get_or_create_collapser()
         assert not any("not in STREAM_MODES" in r.message for r in caplog.records)
 
+    def test_custom_provider_is_known_delta_and_does_not_warn(self, caplog) -> None:
+        """'custom' (user OpenAI-compatible endpoint) must be listed, or every
+        stream logs a misleading 'not in STREAM_MODES' warning."""
+        from cli import HermesCLI
+        from hermes_cli.providers import STREAM_MODES
+        assert STREAM_MODES["custom"] == "delta"
+        cli = HermesCLI.__new__(HermesCLI)
+        cli.provider = "custom"
+        cli._collapser = None
+        with caplog.at_level(logging.WARNING):
+            cli._get_or_create_collapser()
+        assert not any("not in STREAM_MODES" in r.message for r in caplog.records)
+
     def test_reset_stream_state_resets_collapser(self) -> None:
         """After accumulating cumulative state, _reset_stream_state clears _collapser._last_emit."""
         from cli import _CumulativeCollapser, HermesCLI
