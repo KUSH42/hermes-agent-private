@@ -579,3 +579,20 @@ class TestILRING2ASTGate:
         assert not violators, (
             f"ILRING-2: _dup_body_ring.append found outside allowed chokepoints: {violators}"
         )
+
+
+class TestSkinColorsAutoValueIsQuiet:
+    def test_auto_percent_falls_back_without_debug_log(self, caplog):
+        """Textual's default 'auto 60%' for text-muted is expected when no skin
+        sets it; logging it per call floods the debug log and hides real
+        skin typos."""
+        import logging
+        from unittest.mock import MagicMock
+        from hermes_cli.tui.body_renderers._grammar import SkinColors
+        app = MagicMock()
+        app.get_css_variables.return_value = {"text-muted": "auto 60%", "primary": "zzz"}
+        with caplog.at_level(logging.DEBUG, logger="hermes_cli.tui.body_renderers._grammar"):
+            colors = SkinColors.from_app(app)
+        assert colors.muted == SkinColors._fallback().muted
+        assert "text-muted" not in caplog.text   # auto value is silent
+        assert "primary" in caplog.text           # real typo still logged

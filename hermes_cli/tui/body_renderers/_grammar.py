@@ -172,6 +172,7 @@ class SkinColors:
         d = cls._fallback()
 
         _hex_re = __import__("re").compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+        _auto_re = __import__("re").compile(r"^auto(?:\s+\d+%)?$")
         _NON_HEX_KEYS = {"syntax-theme", "syntax-scheme"}
 
         def _get(key: str, fallback: str) -> str:
@@ -182,6 +183,10 @@ class SkinColors:
                 return v
             if _hex_re.match(v):
                 return v
+            # Textual-native "auto N%" is the default when no skin sets the key;
+            # the fallback is the expected result, so do not log it.
+            if _auto_re.match(v):
+                return fallback
             # STR3-8: surface silent fallback so skin-author typos are debuggable.
             _log.debug("SkinColors: rejected non-hex value for %s: %r", key, v)
             return fallback
