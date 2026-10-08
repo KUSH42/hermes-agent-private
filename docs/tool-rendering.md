@@ -5,8 +5,9 @@ Textual is the only supported TUI in this fork. Ink is prohibited. Existing
 `ui-tui/` and `tui_gateway/` files do not establish a supported development path.
 
 This guide maps existing owners. It does not introduce a rendering contract or
-approve a redesign. Source checks were made on 2026-10-08; runtime rendering
-and test results were not checked in this documentation task.
+approve a redesign. The [2026-10-08 assessment](reports/2026-10-08-tool-rendering-assessment.md)
+records whole-pipeline source traces, headless captures, 745 passing tests,
+20 failing tests, and the remaining verification gaps.
 
 ## Read the owners in order
 
