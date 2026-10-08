@@ -188,6 +188,9 @@ class ToolCallViewState:
     previewable_renderer: bool = False
     # APV-DM-1: True once the user has denied this tool call. NOT in _AXIS_FIELDS.
     denied: bool = False
+    # Attempt token the view was started with (None for producers outside the executor).
+    # Late output/completion events carry the same token; a mismatch means a stale attempt.
+    attempt: "str | None" = None
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -1287,7 +1290,7 @@ class ToolRenderingService(AppService):
             return parent
         return None
 
-    def append_tool_output(self, tool_call_id: str, line: str) -> None:
+    def append_tool_output(self, tool_call_id: str, line: str, *, attempt: "str | None" = None) -> None:
         """Append a line to a streaming block; transition STARTED→STREAMING on first call."""  # il-glyph-exempt: pre-DSR literal
         # TLW-1: strip guardrail marker lines unconditionally — banner is canonical surface.
         if _GUARDRAIL_LINE_RE.match(line):
@@ -1300,6 +1303,9 @@ class ToolRenderingService(AppService):
         # falling through to append_streaming_line on an untracked block.
         if view is None:
             logger.debug("append_tool_output orphan: %s; dropping line", tool_call_id)
+            return
+        if attempt != view.attempt:
+            logger.debug("append_tool_output: stale attempt for %s; dropped", tool_call_id)
             return
         if view.state in _TERMINAL_STATES:
             logger.debug("append_tool_output: late chunk on terminal view %s state=%s; dropped",
@@ -1483,10 +1489,18 @@ class ToolRenderingService(AppService):
     def start_tool_call(
         self, tool_call_id: str, tool_name: str, args: "dict[str, Any]",
         gen_index: int | None = None,
+        *,
+        attempt: "str | None" = None,
     ) -> None:
         """Adopt a GENERATED view or open a new block; transition to STARTED. Event-loop only."""
-        # Preemption: existing live view for same id → archive it
         existing = self._tool_views_by_id.get(tool_call_id)
+        # Late duplicate start: its token already belongs to the live view or a history view.
+        if attempt is not None:
+            known = ([existing] if existing is not None else []) + self.history_by_id(tool_call_id)
+            if any(v.attempt == attempt for v in known):
+                logger.debug("start_tool_call: late duplicate start for %s; dropped", tool_call_id)
+                return
+        # Preemption: existing live view for same id → archive it
         if existing is not None:
             # M-TB-7: flash is now in _terminalize_tool_view (REMOVED branch) — single source.
             self._terminalize_tool_view(
@@ -1586,6 +1600,7 @@ class ToolRenderingService(AppService):
         if view.panel is not None and hasattr(view.panel, "_plan_tool_call_id"):
             view.panel._plan_tool_call_id = tool_call_id
 
+        view.attempt = attempt
         self._tool_views_by_id[tool_call_id] = view
         # PG-1: route through _set_view_state so broker fires mark_plan_running
         self._set_view_state(view, ToolCallState.STARTED)
@@ -1603,9 +1618,17 @@ class ToolRenderingService(AppService):
         header_stats: "Any | None" = None,
         result_lines: "list[str] | None" = None,
         duration: "str | None" = None,
+        attempt: "str | None" = None,
     ) -> None:
         """Transition a tool call to DONE/ERROR; close its block. Event-loop only."""
         view = self._tool_views_by_id.get(tool_call_id)
+        if view is None and self.history_by_id(tool_call_id):
+            # Late completion for an archived attempt: no live view, no plan mutation (concept rule 4).
+            logger.debug("complete_tool_call: late event for archived %s; dropped", tool_call_id)
+            return
+        if view is not None and attempt != view.attempt:
+            logger.debug("complete_tool_call: stale attempt for %s; dropped", tool_call_id)
+            return
         if view is None:
             logger.warning("complete_tool_call: no view for %s; recording dur=0 on plan",
                          tool_call_id)
