@@ -4,9 +4,9 @@ This plan turns the assessment into bounded verification, fix specs, and
 acceptance checks. Execute one stage per agent session. Update this file before
 stopping so the next session can continue without another explanation.
 
-The user requests planning only. This file does not approve production changes
-or draft specs. Physical-terminal appearance and complete CLI behavior remain
-unverified. The assessment records 745 passing tests and 20 failing tests.
+Stages 1–4 complete evidence gathering and specification review. Production
+implementation requires a separate explicit user instruction. Physical-terminal
+appearance and complete CLI behavior remain unverified. The assessment records 745 passing tests and 20 failing tests.
 
 ## Current handoff
 
@@ -15,16 +15,16 @@ stage evidence in the stage log rather than repeating it here.
 
 | Field | Current value |
 | --- | --- |
-| Next stage | 4 — draft and review bounded fix specs |
+| Next stage | 5 — BLOCKED until explicit implementation authorization |
 | Active stage | None |
-| Blocker | None for Stage 4 drafting; policy choices must remain explicit |
+| Blocker | Implementation authorization; lifecycle runtime/identity/body ownership and policy decisions |
 | Implementation authorization | Not granted |
-| Approved specs | None |
+| Approved specs | Normalization; baseline search, recovery, URL, and motion/theme; links below |
 | Stage 4 review method | Lifecycle: fresh-reviewer fix/review loop; normalization and baseline corrections: one review each |
 | Baseline evidence | Assessment commit `3a2c2a3bd55`; source revision and dirty-copy limits are in the assessment |
-| Preserved user changes | No initial dirty paths at stage 3; check again at session start |
-| Last completed stage | 3 — classified all 20 failures; see stage log |
-| Next user message | Use the continuation prompt below |
+| Preserved user changes | Stage 4 starts clean at `10bfb2a8546`; only task-owned specification paths change |
+| Last completed stage | 4 — five approved bounded specs; three reviewed blocked drafts |
+| Next user message | Select implementation scope using the Stage 4 decision prompt below |
 
 ## Reusable continuation prompt
 
@@ -154,7 +154,7 @@ Otherwise update next stage to 4.
 Draft only fixes supported by stages 1–3. Existing drafts, including the envelope
 draft named in the assessment, need comparison with current evidence before use.
 
-**Status:** PENDING
+**Status:** DONE — reviewed scopes and explicit lifecycle blockers recorded
 
 Use `~/.hermes/spec-template.md` and the project's spec location and
 status convention. Separate normalization, lifecycle, and baseline corrections.
@@ -460,3 +460,125 @@ Stage 4 remains PENDING. The user requests the recommended review-method change.
   task-specific workflow and no reusable domain fact requires another file.
   Tests are skipped for prose only. No production or test files change.
 - Next stage: 4; use the updated continuation prompt above.
+
+### Stage 4 — DONE
+
+Five bounded specs are APPROVED. Three lifecycle drafts reach zero review
+findings but remain DRAFT because approval blockers remain. No production code
+or tests change. Physical appearance and real retry/preview execution remain
+unverified. Stage 5 stays BLOCKED pending explicit implementation authorization.
+
+The canonical working specs live under `~/.hermes/`. The linked repository
+copies are immutable snapshots for this handoff commit, not second contract
+owners. Future implementation must check the canonical spec against the snapshot
+and record any subsequent revision. Byte-for-byte comparison verifies these
+snapshots before commit.
+
+| Scope and snapshot | Status | Review result |
+| --- | --- | --- |
+| [Normalization](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-normalization-spec.md) | APPROVED | One current-session review; 1 HIGH, 1 MEDIUM, 1 LOW fixed; zero remaining |
+| [Search baseline](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-baseline-search-spec.md) | APPROVED | One current-session review; zero findings |
+| [Recovery baseline](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-baseline-recovery-spec.md) | APPROVED | One current-session review; 1 MEDIUM fixed; zero remaining |
+| [URL baseline](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-baseline-url-spec.md) | APPROVED | One current-session review; zero findings |
+| [Motion/theme baseline](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-baseline-motion-theme-spec.md) | APPROVED | One current-session review; 1 MEDIUM fixed; zero remaining |
+| [Lifecycle retry](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-lifecycle-retry-spec.md) | DRAFT / BLOCKED | Four fresh passes; zero remaining findings; runtime/identity/retention/terminal policy open |
+| [Lifecycle stale events](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-lifecycle-stale-events-spec.md) | DRAFT / BLOCKED | Two fresh passes; zero remaining findings; producer inventory and identity contract open |
+| [Lifecycle approval](assets/2026-10-08-tool-rendering-stage-4/2026-10-08-tool-rendering-lifecycle-approval-spec.md) | DRAFT / BLOCKED | Five fresh passes; zero remaining findings in blocker record; installed-body contract and key policy open |
+
+#### Lifecycle pass findings and dispositions
+
+Fresh reviewers read current specs and required references without earlier
+conversation context. Reviewers edit no files. The user explicitly approves
+lifecycle reviewer subagents in this execution turn. No other subagents run.
+All findings are accepted; no finding is rejected.
+
+| Spec/pass | Findings | Disposition | Remaining after later review |
+| --- | --- | --- | --- |
+| Retry 1 | 3 HIGH, 1 MEDIUM: ancestor ownership, mount timing, watcher/layout replay, call-ID versus attempt assertion | Fix association owner and binding points; scope routing assertion to call ID | Superseded by pass 2 |
+| Retry 2 | 1 HIGH, 2 MEDIUM, 1 LOW: SubAgentPanel, deferred args, initial footer state, case count | Guard ToolPanel type; sync args/current footer; add regression and exact count | Superseded by pass 3 |
+| Retry 3 | 1 MEDIUM: panel owner verification missing | Add panel/density owner files and single-test check | Superseded by pass 4 |
+| Retry 4 | 0 HIGH, 0 MEDIUM, 0 LOW | Stop loop; retain approval blockers and DRAFT | Zero quality findings |
+| Stale 1 | 1 HIGH, 2 MEDIUM: summary implied implementation, unbounded inventory, late-terminal acceptance | Make blocker-only scope explicit; name investigation roots/table and terminal test | Superseded by pass 2 |
+| Stale 2 | 0 HIGH, 0 MEDIUM, 0 LOW | Stop loop; retain identity blockers and DRAFT | Zero quality findings |
+| Approval 1 | 3 HIGH, 2 MEDIUM: ordering, effective renderer, payload limits, test owners/count | Specify initial proposal and exact tests | Superseded by later passes |
+| Approval 2 | 1 HIGH, 1 MEDIUM: absent overlay and direct cleanup | Add missing publication guard and cleanup refresh | Superseded by later passes |
+| Approval 3 | 1 HIGH: candidate renderer published before body installation | Add guarded installation proposal and failure case | Superseded by pass 4 |
+| Approval 4 | 2 HIGH: streaming clear and density/worker fallbacks invalidate renderer ownership | Withdraw unverified implementation proposal; record bounded installed-body investigation and acceptance | Superseded by pass 5 |
+| Approval 5 | 0 HIGH, 0 MEDIUM, 0 LOW in blocker record | Stop at five passes; retain approval blockers and DRAFT | Zero quality findings; no implementable preview fix |
+
+#### Bounded implementation and deferred decisions
+
+The five approved scopes cover read forwarding/search summary pagination, seven
+mounted-search failures, duplicate recovery hints/restricted header fixtures,
+HTTP/browser fixture ownership, and motion/theme fixtures. The Stage 3 ledger
+owns all 20 historical node IDs. Approval does not mean those tests now pass;
+implementation and acceptance have not run.
+
+Read metric/copy, search files/count/empty mounted presentation, truncated search
+body recognition, static completion-only preview, and raw-browser URL extraction
+remain deferred. The October 6 envelope draft stays DRAFT; its producer mutation
+and new read renderer are not adopted. Normalization approval covers only N1/N2.
+Do not present pagination-action availability as actual runtime pagination.
+
+Lifecycle recommendations remain proposals: stable runtime attempt identity;
+retry the explicitly bound ERROR attempt, preserving evidence and mounting below;
+keep retention unchanged pending a user choice; reserve o for preview and use
+explicit selection for once. Inventory producers/runtime dispatch and installed
+body mutation paths before presenting final compatible identity/preview designs.
+The body investigation may require its own renderer spec. No reviewer selects
+these policies. The concept/header freeze conflicts and duplicate constant
+owners listed in the assessment remain unchanged and open.
+
+One bundled user decision is required for implementation scope and policies.
+Recommend authorizing the five approved scopes one per session, starting with
+search baseline. Keep all lifecycle policies unresolved until the bounded
+runtime/identity/body investigations establish compatible choices. A user may
+select fewer approved scopes. Do not implement a DRAFT lifecycle spec.
+
+- Updated: `2026-10-08T21:38:00Z`.
+- Source: `10bfb2a85466ce9b59fbfffdea258657dc75492e`; initial tree clean.
+  Source code remains unchanged throughout this stage.
+- Changes: this handoff, eight canonical local specs, and eight tracked snapshots.
+- Evidence: five single current-session reviews and eleven fresh lifecycle
+  reviewer passes; byte comparisons, local Markdown-link checks, and staged
+  whitespace checks. No production or test-file changes.
+- Decisions: five bounded scopes APPROVED; three lifecycle drafts reviewed but
+  blocked; one spec per implementation session; implementation unauthorized.
+- Remaining: none for Stage 4's reviewed-spec-or-blocker success criterion.
+  Lifecycle design/policy, implementation, and terminal acceptance remain open.
+- Hygiene: checked skill ownership again before commit. No qualifying
+  user-authored TUI domain skill exists in the checked Codex trees; project
+  `.codex` is a file. Skill updates skipped because no TUI implementation occurs.
+  Memory updates skipped because specs and git record the findings and decisions;
+  no additional durable fact requires a memory or mirror update.
+  Baseline, verification, and changed-test runs skipped because only prose changes.
+  No whole-TUI suite, npm check, production edit, test edit, or push occurs.
+- Commit: recorded by the next session; the final response owns this commit hash.
+- Next stage: 5 / BLOCKED until the user explicitly authorizes implementation.
+- Next prompt: use the concrete authorization below, or select a smaller scope.
+
+```text
+Implement these APPROVED canonical specs from the Stage 4 handoff, in order:
+1. ~/.hermes/2026-10-08-tool-rendering-baseline-search-spec.md
+2. ~/.hermes/2026-10-08-tool-rendering-baseline-recovery-spec.md
+3. ~/.hermes/2026-10-08-tool-rendering-baseline-url-spec.md
+4. ~/.hermes/2026-10-08-tool-rendering-baseline-motion-theme-spec.md
+5. ~/.hermes/2026-10-08-tool-rendering-normalization-spec.md
+Complete only the first eligible spec in this session. Check its canonical copy
+against the tracked snapshot. Use required baseline/single-test/verification
+checks, preserve unrelated failures, update the handoff and required hygiene,
+and commit verified task-owned changes. Do not push or start subagents.
+No lifecycle policy is approved. Do not implement DRAFT lifecycle specs or
+normalization's deferred scope. Keep physical acceptance open.
+```
+
+A separate lifecycle continuation, if selected instead of implementation, is:
+
+```text
+Continue Stage 4's blocked lifecycle design only. Investigate runtime retry
+entry points, callback identity compatibility, and installed-body ownership
+using the exact roots and deliverables in the three DRAFT lifecycle specs.
+Preserve current policies and production code. Do not change tests or start
+subagents. Record supported policy choices and blockers before proposing fixes.
+Do not implement or approve a lifecycle fix without the required decisions.
+```
