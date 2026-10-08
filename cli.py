@@ -12752,7 +12752,22 @@ class HermesCLI:
                     _cat = _spec_for_cat(function_name, args=_fa or None).category
                     # Include MCP/UNKNOWN: web/extract MCP tools return JSON blobs that
                     # are never streamed line-by-line, so _all_plain is empty without this.
-                    if _cat in (_TC.SEARCH, _TC.WEB, _TC.MCP, _TC.UNKNOWN) and isinstance(function_result, str):
+                    if function_name == "read_file" and isinstance(function_result, str) and not _is_tool_error:
+                        # N1: read_file wire format is a JSON envelope owned by
+                        # tools/file_tools.py; forward only its string `content`.
+                        # Any other shape keeps the previous behavior (no lines).
+                        import json as _json_rf
+                        try:
+                            _read_env = _json_rf.loads(function_result)
+                        except ValueError:
+                            logger.debug(
+                                "read_file result is not JSON for %s",
+                                tool_call_id, exc_info=True,
+                            )
+                            _read_env = None
+                        if isinstance(_read_env, dict) and isinstance(_read_env.get("content"), str):
+                            _result_lines = _read_env["content"].splitlines()
+                    elif _cat in (_TC.SEARCH, _TC.WEB, _TC.MCP, _TC.UNKNOWN) and isinstance(function_result, str):
                         from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE as _GS_RE2
                         _result_lines = _GS_RE2.sub("", function_result).splitlines()
                     elif function_name == "execute_code" and isinstance(function_result, str):
@@ -12784,7 +12799,9 @@ class HermesCLI:
                         # When _stream_fired_live is True the live stream already
                         # covered the body; _result_lines stays None.
                 except Exception:
-                    pass
+                    logger.debug(
+                        "result-line forwarding failed for %s", tool_call_id, exc_info=True,
+                    )
 
             # SM-HIGH-01: single terminal transition through the state machine
             tui.call_from_thread(

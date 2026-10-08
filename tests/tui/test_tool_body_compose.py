@@ -242,14 +242,14 @@ class TestB5TruncationHintExtraction:
         assert cleaned == text
 
     def test_search_parser_emits_truncated_chip(self):
-        """Input with hint → ResultSummaryV4.chips includes '+50 more' warning chip."""
+        """Input with hint → ResultSummaryV4.chips includes a 'truncated' warning chip."""
         from hermes_cli.tui.tool_result_parse import search_result_v4, ParseContext
         raw = "file.py:10: match\n[Hint: Results truncated. Use offset=50 to see more]"
         ctx = _make_parse_ctx(raw)
         result = search_result_v4(ctx)
         chip_texts = [c.text for c in result.chips]
-        assert "+50 more" in chip_texts
-        trunc_chip = next(c for c in result.chips if c.text == "+50 more")
+        assert "truncated" in chip_texts
+        trunc_chip = next(c for c in result.chips if c.text == "truncated")
         assert trunc_chip.tone == "warning"
         assert trunc_chip.kind == "status"
 

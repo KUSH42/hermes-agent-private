@@ -559,3 +559,103 @@ class TestPhaseCorrectnessRegressions:
         assert view.error_category is not None, (
             "error_category must be set for error completions even when stderr is empty"
         )
+
+
+# ---------------------------------------------------------------------------
+# N1: read_file completion forwards decoded content into the started block
+# ---------------------------------------------------------------------------
+
+class _RecordingBlock:
+    """Stands in for a started StreamingToolBlock; records the mounted body."""
+
+    def __init__(self):
+        self._bytes_received = 0
+        self._content_lines: list[str] = []
+
+    def append_line(self, line: str) -> None:
+        self._content_lines.append(line)
+        self._bytes_received += len(line)
+
+    def complete(self, duration, is_error=False) -> None:
+        pass
+
+
+def _complete_started_read(result: str, mode: str):
+    """Run real _on_tool_complete into a real service; return (kwargs, block)."""
+    import cli as _cli_mod
+
+    svc = _make_service()
+    view = _started_view("tid-read", "read_file")
+    view.state = ToolCallState.STREAMING
+    svc._tool_views_by_id["tid-read"] = view
+    block = _RecordingBlock()
+    svc.app._active_streaming_blocks["tid-read"] = block
+
+    fake_tui = MagicMock()
+    kwargs: dict = {}
+
+    def _run(fn, *a, **kw):
+        if getattr(fn, "__name__", "") == "complete_tool_call":
+            kwargs.update(kw)
+            fn(*a, **kw)
+
+    fake_tui.call_from_thread.side_effect = _run
+    fake_tui.complete_tool_call = svc.complete_tool_call
+
+    with patch.object(_cli_mod, "_hermes_app", fake_tui), \
+         patch("agent.display.extract_edit_diff", return_value=None), \
+         patch("agent.display.render_captured_diff_preview", return_value=None), \
+         patch.object(svc, "_get_output_panel", return_value=None), \
+         patch.object(svc, "current_message_panel", return_value=None), \
+         patch.object(svc, "mark_plan_done"):
+        inst = _cli_mod.HermesCLI.__new__(_cli_mod.HermesCLI)
+        inst._pending_edit_snapshots = {}
+        inst._stream_start_times = {"tid-read": time.monotonic() - 0.5}
+        inst._active_stream_tool_ids = {"tid-read"}
+        inst._pending_patch_paths = {}
+        inst._stream_callback_tokens = {}
+        inst.tool_progress_mode = mode
+        inst._code_highlight_enabled = mode == "verbose"
+        inst._on_tool_complete("tid-read", "read_file", {"path": "/x.txt"}, result)
+    return kwargs, block
+
+
+class TestReadForwarding:
+    @pytest.mark.parametrize("mode", ["normal", "verbose"])
+    def test_started_read_keeps_content_available_for_inspection(self, mode):
+        """A successful read must show file text in the started block, else the body stays empty."""
+        import json
+
+        envelope = json.dumps({"content": "alpha\nbeta", "total_lines": 2})
+        kwargs, block = _complete_started_read(envelope, mode)
+
+        assert kwargs["result_lines"] == ["alpha", "beta"]
+        assert block._content_lines == ["alpha", "beta"]
+
+    def test_empty_read_does_not_expose_its_transport_envelope(self):
+        """An empty file must render an empty body, not the JSON wrapper the user never wrote."""
+        import json
+
+        kwargs, block = _complete_started_read(json.dumps({"content": "", "total_lines": 0}), "normal")
+
+        assert kwargs["result_lines"] == []
+        assert block._content_lines == []
+        assert "total_lines" not in "\n".join(block._content_lines)
+
+    @pytest.mark.parametrize(
+        "result,is_error",
+        [
+            ("{not json", False),
+            ('{"total_lines": 3}', False),
+            ('{"content": 42}', False),
+            ('{"error": "File not found", "content": "stale"}', True),
+        ],
+        ids=["malformed", "missing-content", "non-string-content", "error-result"],
+    )
+    def test_invalid_read_envelope_preserves_existing_error_behavior(self, result, is_error):
+        """Bad envelopes must not leak as file text, and error results must stay errors."""
+        kwargs, block = _complete_started_read(result, "normal")
+
+        assert kwargs["result_lines"] is None
+        assert block._content_lines == []
+        assert kwargs["is_error"] is is_error

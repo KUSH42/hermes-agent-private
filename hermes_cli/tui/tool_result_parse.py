@@ -690,7 +690,7 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         chips = [] if match_count == 0 else [Chip(f"{match_count} matches", "count", "neutral")]
 
     if trunc_offset is not None:
-        chips.append(Chip(f"+{trunc_offset} more", "status", "warning"))
+        chips.append(Chip("truncated", "status", "warning"))
 
     query = str(ctx.start.args.get("query") or ctx.start.args.get("pattern") or "")
     file_paths = "\n".join(a.path_or_url for a in artifacts if a.kind == "file")
@@ -1237,15 +1237,18 @@ def unknown_result(ctx: ParseContext) -> ResultSummaryV4:
 
 def parse(ctx: ParseContext) -> ResultSummaryV4:
     """Dispatch to the correct v4 parser based on spec.category."""
-    # TB3-17: strip truncation hint from raw_result before any per-category parser sees it.
-    if ctx.complete is not None and ctx.complete.raw_result:
-        cleaned, _ = _strip_truncation_hint(_raw_str(ctx.complete.raw_result))
-        ctx = dataclasses.replace(ctx, complete=dataclasses.replace(ctx.complete, raw_result=cleaned))
     try:
-        cat = ctx.spec.category.value
+        category = ctx.spec.category
+        cat = category.value
     except Exception:
         _log.warning("tool_result_parse.parse: spec.category.value failed", exc_info=True)
         return unknown_result(ctx)
+    # TB3-17: strip truncation hint from raw_result before any per-category parser sees it.
+    # N2: SEARCH keeps the hint; search_result_v4 owns trailer cleaning and the
+    # offset, which feeds the truncation chip and the next-page action.
+    if category != _TC.SEARCH and ctx.complete is not None and ctx.complete.raw_result:
+        cleaned, _ = _strip_truncation_hint(_raw_str(ctx.complete.raw_result))
+        ctx = dataclasses.replace(ctx, complete=dataclasses.replace(ctx.complete, raw_result=cleaned))
     parsers = _get_v4_parsers()
     parser_fn = parsers.get(cat)
     if parser_fn is None:
