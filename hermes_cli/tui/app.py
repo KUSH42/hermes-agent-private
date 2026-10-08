@@ -357,6 +357,7 @@ class HermesApp(App):
 
     # Status bar data — display-only, read directly by StatusBar (no watcher needed)
     status_model: reactive[str] = reactive("")
+    status_reasoning_effort: reactive[str] = reactive("")
     status_context_tokens: reactive[int] = reactive(0)
     status_context_max: reactive[int] = reactive(0)
 

@@ -3602,9 +3602,17 @@ class HermesCLI:
         else:
             progress = 0.0
         compaction_enabled = getattr(self, "compression_enabled", True) if agent else True
+        rc = self.reasoning_config
+        if rc is None:
+            effort_label = "medium"
+        elif rc.get("enabled") is False:
+            effort_label = "none"
+        else:
+            effort_label = rc.get("effort", "medium")
 
         def _apply() -> None:
             tui.status_model = snapshot["model_short"]
+            tui.status_reasoning_effort = effort_label
             tui.status_context_tokens = snapshot["context_tokens"]
             tui.status_context_max = snapshot["context_length"] or 0
             tui.status_compaction_progress = progress
@@ -11298,6 +11306,7 @@ class HermesCLI:
 
         self.reasoning_config = parsed
         self.agent = None  # Force agent re-init with new reasoning config
+        self._push_tui_status()
 
         if save_config_value("agent.reasoning_effort", arg):
             _cprint(f"  {_ACCENT}✓ Reasoning effort set to '{arg}' (saved to config){_RST}")

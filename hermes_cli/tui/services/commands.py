@@ -312,6 +312,7 @@ class CommandsService(AppService):
             "/verbose":   "verbose",
             "/yolo":      "yolo",
             "/reasoning": "reasoning",
+            "/effort":    "reasoning",
             "/skin":      "skin",
             "/syntax":    "syntax",
         }

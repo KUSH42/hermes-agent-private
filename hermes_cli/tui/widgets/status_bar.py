@@ -711,7 +711,8 @@ class StatusBar(PulseMixin, Widget):
         # each watcher via a helper that records it in self._tracked_watches
         # and call .stop() on each in on_unmount.
         for attr in (
-            "status_model", "status_context_tokens", "status_context_max",
+            "status_model", "status_reasoning_effort",
+            "status_context_tokens", "status_context_max",
             "status_compaction_progress", "status_compaction_enabled",
             "command_running",
             "browse_mode", "browse_index", "_browse_total",
@@ -896,6 +897,8 @@ class StatusBar(PulseMixin, Widget):
 
         _vars    = getattr(app, "get_css_variables", lambda: {})()
         model    = str(getattr(app, "status_model", ""))
+        _effort = str(getattr(app, "status_reasoning_effort", "") or "")
+        effort_label = f"effort {_effort}" if _effort else ""
         ctx_tokens = getattr(app, "status_context_tokens", 0)
         ctx_max    = getattr(app, "status_context_max", 0)
         progress = getattr(app, "status_compaction_progress", 0.0)
@@ -1012,6 +1015,8 @@ class StatusBar(PulseMixin, Widget):
                 t.append("connecting\u2026", style="dim")
             else:
                 _append_status_segment(t, model, _model_style, streaming=_status_streaming)  # S1-C
+                if _effort:
+                    t.append(f" \u00b7 {_effort}", style="dim")
                 if session_label:
                     t.append(f" \u00b7 {session_label}", style="dim")
             if enabled:
@@ -1031,6 +1036,9 @@ class StatusBar(PulseMixin, Widget):
                 t.append("connecting\u2026", style="dim")
             else:
                 _append_status_segment(t, model, _model_style, streaming=_status_streaming)  # A11/S1-C
+                if effort_label:
+                    t.append(" \u00b7 ", style="dim")
+                    t.append(effort_label, style="dim")
                 if enabled:
                     pct_int = min(100, max(0, int(round(progress * 100))))
                     show_zero_verbose = pct_int == 0 and bool(getattr(app, "status_verbose", False))
