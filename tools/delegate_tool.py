@@ -1418,6 +1418,7 @@ def _run_single_child(
     # Different thresholds for idle vs in-tool (see _HEARTBEAT_STALE_CYCLES_*).
     _last_seen_iter = [0]
     _last_seen_tool = [None]  # type: list
+    _last_seen_ts = [0.0]
     _stale_count = [0]
 
     def _heartbeat_loop():
@@ -1443,7 +1444,17 @@ def _run_single_child(
                 # idle threshold.
                 iter_advanced = child_iter > _last_seen_iter[0]
                 tool_changed = child_tool != _last_seen_tool[0]
-                if iter_advanced or tool_changed:
+                # A child streaming one long response advances neither the
+                # iteration nor the tool, but it keeps touching its activity
+                # timestamp. Count that as progress.
+                child_ts = child_summary.get("last_activity_ts")
+                ts_advanced = (
+                    isinstance(child_ts, (int, float))
+                    and child_ts > _last_seen_ts[0]
+                )
+                if ts_advanced:
+                    _last_seen_ts[0] = child_ts
+                if iter_advanced or tool_changed or ts_advanced:
                     _last_seen_iter[0] = child_iter
                     _last_seen_tool[0] = child_tool
                     _stale_count[0] = 0

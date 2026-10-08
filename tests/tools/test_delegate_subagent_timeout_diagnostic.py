@@ -313,3 +313,34 @@ class TestChildTimeoutIsIdleBased:
         )
         assert result["status"] == "completed"
         assert result["summary"] == "done"
+
+
+class TestHeartbeatCountsStreamingActivity:
+    def test_regression_streaming_child_is_not_stale(self, hermes_home, monkeypatch):
+        """A child streaming one long response must keep the parent heartbeat
+        alive, or the gateway kills the parent and the child result is lost."""
+        from tools import delegate_tool
+        monkeypatch.setattr(delegate_tool, "_HEARTBEAT_INTERVAL", 0.02)
+        monkeypatch.setattr(delegate_tool, "_HEARTBEAT_STALE_CYCLES_IDLE", 3)
+
+        class _StreamChild(_StubChild):
+            def get_activity_summary(self):
+                return {
+                    "api_call_count": 1, "max_iterations": 30,
+                    "current_tool": None, "seconds_since_activity": 0.0,
+                    "last_activity_ts": time.time(),
+                }
+
+            def run_conversation(self, user_message, task_id=None):
+                time.sleep(0.5)
+                return {"final_response": "ok", "completed": True, "api_calls": 1}
+
+        parent = MagicMock()
+        parent._current_task_id = None
+        touches = []
+        parent._touch_activity = lambda d: touches.append(time.monotonic())
+        result = delegate_tool._run_single_child(
+            task_index=0, goal="g", child=_StreamChild(), parent_agent=parent,
+        )
+        assert result["status"] == "completed"
+        assert len(touches) > 10  # heartbeat never stopped (stale limit is 3)
