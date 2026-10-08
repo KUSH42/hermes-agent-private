@@ -424,6 +424,23 @@ def _wait_for_child_idle_timeout(future, child, idle_timeout: float):
             raise FuturesTimeoutError()
 
 
+def _salvage_partial_output(child) -> Optional[str]:
+    """Return the child's last non-empty assistant text, or None.
+
+    Used when a child is stopped for idleness, so work it already
+    produced reaches the parent instead of being discarded.
+    """
+    messages = getattr(child, "_session_messages", None)
+    if not isinstance(messages, list):
+        return None
+    for msg in reversed(list(messages)):
+        if isinstance(msg, dict) and msg.get("role") == "assistant":
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                return content.strip()
+    return None
+
+
 def _get_max_spawn_depth() -> int:
     """Read delegation.max_spawn_depth from config, clamped to [1, 3].
 
@@ -1659,10 +1676,13 @@ def _run_single_child(
             else:
                 _err = str(_timeout_exc)
 
+            _partial = _salvage_partial_output(child)
+            if _partial:
+                _err += " Partial output from the subagent is in 'summary'."
             return {
                 "task_index": task_index,
                 "status": "timeout" if is_timeout else "error",
-                "summary": None,
+                "summary": _partial,
                 "error": _err,
                 "exit_reason": "timeout" if is_timeout else "error",
                 "api_calls": child_api_calls,

@@ -344,3 +344,25 @@ class TestHeartbeatCountsStreamingActivity:
         )
         assert result["status"] == "completed"
         assert len(touches) > 10  # heartbeat never stopped (stale limit is 3)
+
+
+class TestTimeoutSalvagesPartialOutput:
+    def test_regression_idle_timeout_keeps_partial_assistant_output(self, hermes_home, monkeypatch):
+        """An idle-timeout must hand the parent the child's last assistant
+        text; discarding it loses work the child already finished."""
+        from tools import delegate_tool
+        monkeypatch.setattr(delegate_tool, "_get_child_timeout", lambda: 0.3)
+        child = _StubChild(api_call_count=3, hang_seconds=10.0)
+        child._session_messages = [
+            {"role": "user", "content": "go"},
+            {"role": "assistant", "content": "found X and Y"},
+            {"role": "tool", "content": "raw"},
+            {"role": "assistant", "content": ""},
+        ]
+        parent = MagicMock()
+        parent._current_task_id = None
+        result = delegate_tool._run_single_child(
+            task_index=0, goal="g", child=child, parent_agent=parent,
+        )
+        assert result["status"] == "timeout"
+        assert result["summary"] == "found X and Y"
