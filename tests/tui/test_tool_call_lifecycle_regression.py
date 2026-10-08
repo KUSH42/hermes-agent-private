@@ -659,3 +659,203 @@ class TestReadForwarding:
         assert kwargs["result_lines"] is None
         assert block._content_lines == []
         assert kwargs["is_error"] is is_error
+
+
+# ---------------------------------------------------------------------------
+# Stale-event spec: attempt identity (2026-10-08-tool-rendering-lifecycle-stale-events)
+# ---------------------------------------------------------------------------
+
+def _new_token() -> str:
+    from agent.attempt_token import new_attempt_token
+    return new_attempt_token()
+
+
+def _svc_start(svc, tid, attempt=None, name="web_search"):
+    with patch.object(svc, "open_streaming_tool_block"), \
+         patch.object(svc, "mark_plan_running"), \
+         patch.object(svc, "_compute_parent_depth", return_value=(None, 0)):
+        svc.start_tool_call(tid, name, {}, attempt=attempt)
+
+
+class TestAttemptIdentityService:
+    def test_old_attempt_cannot_write_or_finish_its_replacement(self):
+        """A replayed old output/completion must not corrupt a reused call ID (stale-event spec C6)."""
+        svc = _make_service()
+        old, new = _new_token(), _new_token()
+        _svc_start(svc, "tid-r", old)
+        _svc_start(svc, "tid-r", new)
+        live = svc.live_by_id("tid-r")
+        assert live is not None and live.attempt == new
+        state_before = live.state
+        with patch.object(svc, "append_streaming_line") as app_line, \
+             patch.object(svc, "mark_plan_done") as plan_done, \
+             patch.object(svc, "close_streaming_tool_block") as close_blk:
+            svc.append_tool_output("tid-r", "stale line", attempt=old)
+            svc.complete_tool_call("tid-r", "web_search", {}, "r", is_error=False,
+                                   summary=None, attempt=old)
+        app_line.assert_not_called()
+        plan_done.assert_not_called()
+        close_blk.assert_not_called()
+        assert svc.live_by_id("tid-r") is live
+        assert live.state == state_before
+
+    def test_current_attempt_still_completes_after_stale_events(self):
+        """Dropping stale events must not block the current attempt from finishing."""
+        svc = _make_service()
+        old, new = _new_token(), _new_token()
+        _svc_start(svc, "tid-c", old)
+        _svc_start(svc, "tid-c", new)
+        svc.app._active_streaming_blocks["tid-c"] = MagicMock()
+        svc.app.query_one = MagicMock(return_value=MagicMock(_user_scrolled_up=False))
+        view = svc.live_by_id("tid-c")
+        with patch.object(svc, "_get_output_panel", return_value=None), \
+             patch.object(svc, "mark_plan_done"):
+            svc.complete_tool_call("tid-c", "web_search", {}, "r", is_error=False,
+                                   summary=None, attempt=old)
+            assert view.state != ToolCallState.DONE
+            svc.complete_tool_call("tid-c", "web_search", {}, "r", is_error=False,
+                                   summary=None, attempt=new)
+        assert view.state == ToolCallState.DONE
+
+    def test_missing_attempt_identity_never_mutates_a_reused_call(self):
+        """A tokenless output/completion against a tokened view is dropped (legacy producers keep first-use only)."""
+        svc = _make_service()
+        _svc_start(svc, "tid-m", _new_token())
+        view = svc.live_by_id("tid-m")
+        with patch.object(svc, "append_streaming_line") as app_line, \
+             patch.object(svc, "mark_plan_done") as plan_done:
+            svc.append_tool_output("tid-m", "x")
+            svc.complete_tool_call("tid-m", "web_search", {}, "r", is_error=False, summary=None)
+        app_line.assert_not_called()
+        plan_done.assert_not_called()
+        assert svc.live_by_id("tid-m") is view
+
+    def test_first_use_id_accepts_missing_token(self):
+        """Q3: producers outside the executor never send tokens; first use must still work."""
+        svc = _make_service()
+        _svc_start(svc, "tid-f")
+        view = svc.live_by_id("tid-f")
+        assert view is not None and view.attempt is None
+        with patch.object(svc, "mark_plan_done") as plan_done:
+            svc.complete_tool_call("never-started", "web_search", {}, "r", is_error=False, summary=None)
+        plan_done.assert_called_once()
+
+    def test_service_drops_start_matching_live_or_history_token(self):
+        """A replayed old start must not preempt the replacement (C6 late-duplicate rule)."""
+        svc = _make_service()
+        old, new = _new_token(), _new_token()
+        _svc_start(svc, "tid-d", old)
+        _svc_start(svc, "tid-d", new)
+        live = svc.live_by_id("tid-d")
+        _svc_start(svc, "tid-d", old)   # old token sits in history
+        assert svc.live_by_id("tid-d") is live
+        _svc_start(svc, "tid-d", new)   # live token
+        assert svc.live_by_id("tid-d") is live
+
+
+def _cli_inst():
+    import cli as _cli_mod
+    inst = _cli_mod.HermesCLI.__new__(_cli_mod.HermesCLI)
+    inst._pending_edit_snapshots = {}
+    inst._stream_start_times = {}
+    inst._active_stream_tool_ids = set()
+    inst._pending_patch_paths = {}
+    inst._pending_gen_index = {}
+    inst.tool_progress_mode = "off"
+    return inst
+
+
+class TestAttemptIdentityCli:
+    def _run(self, fn):
+        import cli as _cli_mod
+        fake_tui = MagicMock()
+        fake_tui.call_from_thread = MagicMock()
+        with patch.object(_cli_mod, "_hermes_app", fake_tui):
+            fn()
+        return fake_tui
+
+    def test_stale_start_does_not_replace_cli_record(self):
+        """A replayed old start must leave the replacement's record and closure alone."""
+        inst = _cli_inst()
+        old, new = _new_token(), _new_token()
+        reg = {}
+        with patch("tools.terminal_tool.register_streaming_callback", lambda t, f: reg.__setitem__(t, f)):
+            self._run(lambda: inst._on_tool_start("t1", "terminal", {"command": "x"}, attempt=old))
+            self._run(lambda: inst._on_tool_start("t1", "terminal", {"command": "x"}, attempt=new))
+            rec = inst._tool_attempts["t1"]
+            tui = self._run(lambda: inst._on_tool_start("t1", "terminal", {"command": "x"}, attempt=old))
+        assert inst._tool_attempts["t1"] is rec
+        assert rec[0] == new and rec[1] is reg["t1"]
+        tui.call_from_thread.assert_not_called()
+
+    def test_duplicate_completion_after_retire_is_dropped(self):
+        """A second completion with a retired token must not render or reach the service."""
+        inst = _cli_inst()
+        tok = _new_token()
+        with patch("tools.terminal_tool.register_streaming_callback", lambda t, f: None):
+            self._run(lambda: inst._on_tool_start("t2", "terminal", {}, attempt=tok))
+            self._run(lambda: inst._on_tool_complete("t2", "terminal", {}, "ok", attempt=tok))
+            tui = self._run(lambda: inst._on_tool_complete("t2", "terminal", {}, "ok", attempt=tok))
+        assert "t2" not in inst._tool_attempts
+        assert tok in inst._retired_attempts
+        tui.call_from_thread.assert_not_called()
+
+    def test_progress_mode_off_completion_forwards_attempt(self):
+        """The 'off' branch must pass the token, or the service drops the completion."""
+        inst = _cli_inst()
+        tok = _new_token()
+        with patch("tools.terminal_tool.register_streaming_callback", lambda t, f: None):
+            self._run(lambda: inst._on_tool_start("t3", "terminal", {}, attempt=tok))
+            tui = self._run(lambda: inst._on_tool_complete("t3", "terminal", {}, "ok", attempt=tok))
+        calls = [c for c in tui.call_from_thread.call_args_list if c.args and c.args[0] is tui.complete_tool_call]
+        assert calls and calls[0].kwargs.get("attempt") == tok
+
+    def test_cb_orphan_line_dropped_after_retire(self):
+        """A late streamed line from a completed attempt must be dropped (C4 _cb rule)."""
+        inst = _cli_inst()
+        tok = _new_token()
+        reg = {}
+        with patch("tools.terminal_tool.register_streaming_callback", lambda t, f: reg.__setitem__(t, f)):
+            self._run(lambda: inst._on_tool_start("t4", "terminal", {}, attempt=tok))
+            cb = reg["t4"]
+            self._run(lambda: inst._on_tool_complete("t4", "terminal", {}, "ok", attempt=tok))
+            tui = self._run(lambda: cb("late"))
+        tui.call_from_thread.assert_not_called()
+        assert not inst._stream_lines_emitted.get("t4")
+
+    def test_start_rewrite_is_compare_and_set(self):
+        """A later start must keep its record when the earlier start's closure rewrite runs late."""
+        inst = _cli_inst()
+        old, new = _new_token(), _new_token()
+        reg = {}
+        unregistered = []
+
+        fired = []
+
+        def late_reg(tid, fn):
+            reg[tid] = fn
+            if not fired:
+                fired.append(True)
+                # Simulate the later start landing between register and rewrite.
+                inst._on_tool_start("t5", "terminal", {}, attempt=new)
+
+        with patch("tools.terminal_tool.register_streaming_callback", late_reg), \
+             patch("tools.terminal_tool.unregister_streaming_callback",
+                   lambda t, expected=None: unregistered.append(expected)):
+            self._run(lambda: inst._on_tool_start("t5", "terminal", {}, attempt=old))
+        assert inst._tool_attempts["t5"][0] == new
+        assert unregistered, "earlier closure must be unregistered with expected="
+
+    def test_retired_token_eviction_accepts_first_use(self):
+        """Q4: CLI-level residual risk — a token evicted from the retired deque is accepted as first use."""
+        from hermes_cli.tui.services.tools import _HISTORY_MAX_IDS
+        inst = _cli_inst()
+        first = _new_token()
+        with patch("tools.terminal_tool.register_streaming_callback", lambda t, f: None):
+            self._run(lambda: inst._on_tool_start("t6", "terminal", {}, attempt=first))
+            self._run(lambda: inst._on_tool_complete("t6", "terminal", {}, "ok", attempt=first))
+            for i in range(_HISTORY_MAX_IDS):
+                inst._retired_attempts.append(_new_token())
+            assert first not in inst._retired_attempts
+            tui = self._run(lambda: inst._on_tool_start("t6", "terminal", {}, attempt=first))
+        assert tui.call_from_thread.called

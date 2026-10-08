@@ -85,8 +85,8 @@ class TestSourcePins:
         `_parse_terminal_result(function_result)` inside that If.
         """
         tree = _cli_tree()
-        fn = _find_funcdef(tree, "_on_tool_complete")
-        assert fn is not None, "_on_tool_complete FunctionDef missing"
+        fn = _find_funcdef(tree, "_on_tool_complete_body")
+        assert fn is not None, "_on_tool_complete_body FunctionDef missing"
 
         # Find the If whose test is `function_name == "terminal" and isinstance(...)`
         # (AND of two clauses; first clause is the equality)

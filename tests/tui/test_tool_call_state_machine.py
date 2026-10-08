@@ -1383,3 +1383,28 @@ class TestTDBF:
              patch.object(svc, "open_streaming_tool_block"):
             # Must not raise — flash failure is swallowed
             svc.start_tool_call("tc-f3", "bash", {})
+
+
+class TestTerminalAttemptCallbacks:
+    @pytest.mark.parametrize("terminal", [
+        ToolCallState.DONE, ToolCallState.ERROR, ToolCallState.CANCELLED, ToolCallState.REMOVED,
+    ])
+    def test_terminal_attempt_callbacks_preserve_view_and_plan(self, terminal):
+        """Concept rule 4: a late event on an archived attempt must not touch the view or the plan,
+        or a finished call would flip its plan row twice."""
+        svc = _make_service()
+        view = _make_view("tid-term", terminal)
+        view.attempt = "tok-1"
+        svc._tool_views_history_by_id["tid-term"] = [view]
+        with patch.object(svc, "mark_plan_done") as plan_done, \
+             patch.object(svc, "append_streaming_line") as app_line, \
+             patch.object(svc, "close_streaming_tool_block") as close_blk:
+            for tok in ("tok-1", "tok-other", None):
+                svc.complete_tool_call("tid-term", "terminal", {}, "r", is_error=False,
+                                       summary=None, attempt=tok)
+                svc.append_tool_output("tid-term", "late", attempt=tok)
+        plan_done.assert_not_called()
+        app_line.assert_not_called()
+        close_blk.assert_not_called()
+        assert view.state == terminal
+        assert svc.live_by_id("tid-term") is None

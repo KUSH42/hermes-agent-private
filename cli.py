@@ -2925,6 +2925,25 @@ class _CumulativeCollapser:
         self._last_emit = ""
 
 
+
+def _cli_attempt_state(self):
+    """Return (lock, records, retired) for the stale-event guard.
+
+    getattr fallbacks keep tests that mock the CLI without running __init__ happy.
+    """
+    lock = getattr(self, "_tool_attempts_lock", None)
+    if lock is None:
+        lock = self._tool_attempts_lock = threading.Lock()
+    records = getattr(self, "_tool_attempts", None)
+    if records is None:
+        records = self._tool_attempts = {}
+    retired = getattr(self, "_retired_attempts", None)
+    if retired is None:
+        from hermes_cli.tui.services.tools import _HISTORY_MAX_IDS
+        retired = self._retired_attempts = collections.deque(maxlen=_HISTORY_MAX_IDS)
+    return lock, records, retired
+
+
 class HermesCLI:
     """
     Interactive CLI for the Hermes Agent.
@@ -3122,6 +3141,13 @@ class HermesCLI:
         # fired" (non-local terminal backends → need blob fallback) from
         # "callback fired live" (local backend → body already rendered).
         self._stream_lines_emitted: "dict[str, int]" = {}
+        # Stale-event guard: per call ID, (attempt token, streaming closure or None).
+        # _retired_attempts holds tokens whose attempt completed or was replaced.
+        # Both are guarded by _tool_attempts_lock.
+        from hermes_cli.tui.services.tools import _HISTORY_MAX_IDS
+        self._tool_attempts: "dict[str, tuple[str | None, Any]]" = {}
+        self._retired_attempts: "collections.deque[str]" = collections.deque(maxlen=_HISTORY_MAX_IDS)
+        self._tool_attempts_lock = threading.Lock()
         # Queue correlating gen_start StreamingToolBlocks with tool_start tool_call_ids
         self._pending_gen_queue: list = []
         # Side-channel: gen_index values waiting to be consumed by _on_tool_start, keyed by tool_name
@@ -12357,13 +12383,26 @@ class HermesCLI:
         except Exception:
             pass
 
-    def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict):
+    def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict, *, attempt: "str | None" = None):
         """Capture local before-state for write-capable tools, then delegate UI to service.
 
         Non-UI concerns (edit snapshots, streaming callbacks, voice) remain here.
         All DOM creation, plan transitions, phase tracking, and active-block
         indexing are handled by ToolRenderingService.start_tool_call().
         """
+        # Stale-event guard: drop a late duplicate start before any mutation, else
+        # record this attempt (replacing and retiring any earlier one).
+        _lock, _records, _retired = _cli_attempt_state(self)
+        with _lock:
+            _old = _records.get(tool_call_id)
+            if attempt is not None and ((_old is not None and _old[0] == attempt) or attempt in _retired):
+                logger.debug("_on_tool_start: late duplicate start for %s; dropped", tool_call_id)
+                return
+            if _old is not None and _old[0] is not None:
+                _retired.append(_old[0])
+            _rec = (attempt, None)
+            _records[tool_call_id] = _rec
+        _kw = {"attempt": attempt} if attempt is not None else {}
         # Edit snapshot capture — local before-state for diff rendering
         try:
             from agent.display import capture_local_edit_snapshot
@@ -12386,7 +12425,7 @@ class HermesCLI:
             gen_idx = queue.popleft()
             if not queue:
                 del self._pending_gen_index[function_name]
-        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx)
+        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx, **_kw)
 
         # Background terminal exits after delegating cancel to the service
         if function_name == "terminal" and args_dict.get("background"):
@@ -12418,7 +12457,14 @@ class HermesCLI:
                 # TERM-1: real function (not lambda) so we can bump a
                 # per-tool fired-line counter. Used in _on_tool_complete
                 # to gate the terminal blob-fallback branch.
-                def _cb(line: str, _tid: str = tool_call_id) -> None:
+                def _cb(line: str, _tid: str = tool_call_id, _tok: "str | None" = attempt) -> None:
+                    # Drop lines from a replaced or retired attempt. The lock covers
+                    # the compare only; call_from_thread below runs without it.
+                    with _lock:
+                        _cur = _records.get(_tid)
+                        _live = (_cur[0] == _tok) if _cur is not None else (_tok is None)
+                    if not _live:
+                        return
                     # getattr fallback keeps tests that mock the CLI
                     # without running __init__ happy — production always
                     # has the dict set.
@@ -12427,14 +12473,59 @@ class HermesCLI:
                         emitted = {}
                         self._stream_lines_emitted = emitted
                     emitted[_tid] = emitted.get(_tid, 0) + 1
-                    tui.call_from_thread(tui.append_tool_output, _tid, line)
+                    tui.call_from_thread(tui.append_tool_output, _tid, line, **_kw)
                 _reg_cb(tool_call_id, _cb)
+                # Compare-and-set by record identity: skip if a completion deleted the
+                # record or a later start replaced it.
+                with _lock:
+                    _owned = _records.get(tool_call_id) is _rec
+                    if _owned:
+                        _records[tool_call_id] = (attempt, _cb)
+                if not _owned:
+                    from tools.terminal_tool import unregister_streaming_callback as _unreg_cb
+                    _unreg_cb(tool_call_id, expected=_cb)
             except Exception:
                 logger.exception(
                     "Failed to register streaming callback for %s", function_name
                 )
 
-    def _on_tool_complete(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str):
+    def _on_tool_complete(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str, *, attempt: "str | None" = None):
+        """Drop stale or duplicate completions, then run the completion body.
+
+        A completion whose token differs from the recorded attempt, or repeats a
+        retired token, changes nothing. A matching completion retires its token
+        even if the body raises.
+        """
+        _lock, _records, _retired = _cli_attempt_state(self)
+        with _lock:
+            _rec = _records.get(tool_call_id)
+            if _rec is None:
+                if attempt is not None and attempt in _retired:
+                    logger.debug("_on_tool_complete: duplicate completion for %s; dropped", tool_call_id)
+                    return
+                _closure = None
+            elif _rec[0] != attempt:
+                logger.debug(
+                    "_on_tool_complete: stale completion for %s (event token %s, record token %s); dropped",
+                    tool_call_id, attempt, _rec[0],
+                )
+                return
+            else:
+                _closure = _rec[1]
+        try:
+            self._on_tool_complete_body(
+                tool_call_id, function_name, function_args, function_result,
+                attempt=attempt, expected_cb=_closure,
+            )
+        finally:
+            if _rec is not None:
+                with _lock:
+                    if _records.get(tool_call_id) is _rec:
+                        del _records[tool_call_id]
+                    if attempt is not None:
+                        _retired.append(attempt)
+
+    def _on_tool_complete_body(self, tool_call_id: str, function_name: str, function_args: dict, function_result: str, *, attempt: "str | None" = None, expected_cb=None):
         """Render file edits with inline diff / code preview after tools complete.
 
         Edit diffs are suppressed only in "off" mode.
@@ -12466,7 +12557,10 @@ class HermesCLI:
             # TERM-8: unregister the per-tool-id callback (idempotent).
             try:
                 from tools.terminal_tool import unregister_streaming_callback
-                unregister_streaming_callback(tool_call_id)
+                if expected_cb is not None:
+                    unregister_streaming_callback(tool_call_id, expected=expected_cb)
+                else:
+                    unregister_streaming_callback(tool_call_id)
             except Exception:
                 logger.warning(
                     "Failed to unregister streaming callback for %s",
@@ -12572,6 +12666,7 @@ class HermesCLI:
                     is_error=_is_tool_error,
                     summary=_summary,
                     duration=_stream_duration,
+                    **({"attempt": attempt} if attempt is not None else {}),
                 )
             return
 
@@ -12816,6 +12911,7 @@ class HermesCLI:
                 header_stats=header_stats,
                 result_lines=_result_lines,
                 duration=_stream_duration,
+                **({"attempt": attempt} if attempt is not None else {}),
             )
 
             # Workspace tracking — record writes for file-mutating tools
