@@ -283,9 +283,15 @@ def register_streaming_callback(
         _streaming_callbacks[tool_call_id] = cb
 
 
-def unregister_streaming_callback(tool_call_id: str) -> None:
-    """Remove the callback for a tool invocation. Idempotent."""
+def unregister_streaming_callback(tool_call_id: str, *, expected: "Callable[[str], None] | None" = None) -> None:
+    """Remove the callback for a tool invocation. Idempotent.
+
+    With ``expected``, remove the entry only if it ``is`` that closure, so a
+    stale attempt cannot drop the callback of a replacement attempt.
+    """
     with _streaming_callbacks_lock:
+        if expected is not None and _streaming_callbacks.get(tool_call_id) is not expected:
+            return
         _streaming_callbacks.pop(tool_call_id, None)
 
 

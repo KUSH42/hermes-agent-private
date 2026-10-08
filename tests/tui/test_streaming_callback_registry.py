@@ -67,6 +67,21 @@ def _clean_registry():
 
 
 class TestRegistryMechanics:
+    def test_registry_unregister_expected_keeps_replacement_closure(self):
+        """A stale attempt must not drop the callback of its replacement (stale-events spec C5)."""
+        def old(line: str) -> None:
+            pass
+        def new(line: str) -> None:
+            pass
+        register_streaming_callback("tid-exp", new)
+        unregister_streaming_callback("tid-exp", expected=old)
+        assert get_streaming_callback_for("tid-exp") is new
+        unregister_streaming_callback("tid-exp", expected=new)
+        assert get_streaming_callback_for("tid-exp") is None
+        register_streaming_callback("tid-exp", new)
+        unregister_streaming_callback("tid-exp")
+        assert get_streaming_callback_for("tid-exp") is None
+
     def test_register_and_get_returns_callback(self):
         def cb(line: str) -> None:
             pass
