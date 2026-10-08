@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import os
+import queue
+import threading
 import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hermes_cli.tui.skin_loader import SkinError, load_skin_full
+from hermes_cli.tui.skin_loader import _SEMANTIC_MAP, SkinError, load_skin_full
 from hermes_cli.tui.theme_manager import COMPONENT_VAR_DEFAULTS, ThemeManager
 
 
@@ -43,13 +47,27 @@ class TestLoadSkinFull:
         result = load_skin_full(p)
         assert isinstance(result, tuple) and len(result) == 2
 
-    def test_css_vars_matches_load_skin(self, tmp_path: Path) -> None:
-        """CSS var output is identical to the original load_skin()."""
-        from hermes_cli.tui.skin_loader import load_skin
-        data = {"fg": "#aabbcc", "accent": "#ff0000"}
-        p = _json(tmp_path, data)
-        css_vars, _ = load_skin_full(p)
-        assert css_vars == load_skin(p)
+    def test_semantic_skin_values_reach_all_current_css_consumers(self, tmp_path: Path) -> None:
+        """Skin authors set one semantic key; every CSS consumer in _SEMANTIC_MAP must see it.
+
+        Component variables must stay separate so they cannot overwrite semantic vars.
+        """
+        p = _json(tmp_path, {
+            "fg": "#aabbcc",
+            "accent": "#ff0000",
+            "component_vars": {"cursor-color": "#112233"},
+        })
+        css_vars, comp_vars = load_skin_full(p)
+        assert css_vars["primary"] == "#ff0000"
+        assert css_vars["accent"] == "#ff0000"
+        assert css_vars["foreground"] == "#aabbcc"
+        assert css_vars["text"] == "#aabbcc"
+        for target in _SEMANTIC_MAP["accent"]:
+            assert css_vars[target] == "#ff0000"
+        for target in _SEMANTIC_MAP["fg"]:
+            assert css_vars[target] == "#aabbcc"
+        assert comp_vars == {"cursor-color": "#112233"}
+        assert "cursor-color" not in css_vars
 
     def test_component_vars_extracted(self, tmp_path: Path) -> None:
         p = _json(tmp_path, {
@@ -114,24 +132,27 @@ class TestThemeManagerLoad:
         assert "cursor-color" in tm.css_variables
 
     def test_load_dict_component_vars(self) -> None:
+        """A valid component override must apply without replacing the primary color."""
         app = _mock_app()
         tm = ThemeManager(app)
         tm.load_dict({
             "primary": "#ff0000",
-            "component_vars": {"cursor-color": "#gold"},
+            "component_vars": {"cursor-color": "#aabbcc"},
         })
-        assert tm.css_variables["cursor-color"] == "#gold"
+        assert tm.css_variables["cursor-color"] == "#aabbcc"
         # Primary was not popped as component_var
         assert tm.css_variables["primary"] == "#ff0000"
 
     def test_load_dict_does_not_mutate_caller(self) -> None:
+        """Callers reuse their skin dicts; load_dict must not pop or edit nested data."""
         app = _mock_app()
         tm = ThemeManager(app)
-        original = {"primary": "#fff", "component_vars": {"cursor-color": "#abc"}}
-        copy = dict(original)
+        original = {"primary": "#ffffff", "component_vars": {"cursor-color": "#aabbcc"}}
+        before = copy.deepcopy(original)
         tm.load_dict(original)
-        # Original dict must not be mutated
-        assert original == copy
+        assert tm.css_variables["primary"] == "#ffffff"
+        assert tm.css_variables["cursor-color"] == "#aabbcc"
+        assert original == before
 
     def test_component_var_defaults_preserved_without_skin(self) -> None:
         app = _mock_app()
@@ -155,19 +176,24 @@ class TestThemeManagerLoad:
         assert tm.css_variables["cursor-selection-bg"] == COMPONENT_VAR_DEFAULTS["cursor-selection-bg"]
 
     def test_fallback_chain_first_wins(self, tmp_path: Path) -> None:
-        good = _json(tmp_path, {"accent": "#aaa"})
+        """The first valid skin path must win so a later fallback cannot override the user's choice."""
+        good = _json(tmp_path, {"accent": "#aaaaaa"})
         bad = tmp_path / "missing.json"
         app = _mock_app()
         tm = ThemeManager(app)
-        assert tm.load([good, bad]) is True
-        assert "primary" in tm.css_variables
+        with patch.object(tm, "_load_path", wraps=tm._load_path) as spy:
+            assert tm.load([good, bad]) is True
+        assert tm.css_variables["primary"] == "#aaaaaa"
+        spy.assert_called_once_with(good)
 
     def test_fallback_chain_second_wins(self, tmp_path: Path) -> None:
+        """A missing first path must fall through to the next valid skin."""
         bad = tmp_path / "missing.json"
-        good = _json(tmp_path, {"accent": "#bbb"})
+        good = _json(tmp_path, {"accent": "#bbbbbb"})
         app = _mock_app()
         tm = ThemeManager(app)
         assert tm.load([bad, good]) is True
+        assert tm.css_variables["primary"] == "#bbbbbb"
 
     def test_fallback_chain_all_fail(self, tmp_path: Path) -> None:
         app = _mock_app()
@@ -248,21 +274,22 @@ class TestThemeManagerHotReload:
         app.refresh_css.assert_not_called()
 
     def test_reload_when_mtime_increases(self, tmp_path: Path) -> None:
-        p = _json(tmp_path, {"accent": "#aaa"})
+        """An edited skin file must reload once its real mtime advances, so users see edits."""
+        p = _json(tmp_path, {"accent": "#aaaaaa"})
         app = _mock_app()
         tm = ThemeManager(app)
-        tm.load(p)
+        assert tm.load(p) is True
+        assert tm.css_variables["primary"] == "#aaaaaa"
         app.refresh_css.reset_mock()
 
-        # Bump mtime by rewriting the file
-        time.sleep(0.01)
-        p.write_text(json.dumps({"accent": "#bbb"}), encoding="utf-8")
-        # Manually set mtime to "old" so check detects the change
-        tm._source_mtime = 0.0
+        recorded_ns = p.stat().st_mtime_ns
+        p.write_text(json.dumps({"accent": "#bbbbbb"}), encoding="utf-8")
+        new_ns = recorded_ns + 1_000_000_000
+        os.utime(p, ns=(new_ns, new_ns))
 
         assert tm.check_for_changes() is True
         app.refresh_css.assert_called_once()
-        assert tm.css_variables["primary"] == "#bbb"
+        assert tm.css_variables["primary"] == "#bbbbbb"
 
     def test_reload_missing_file_returns_false(self, tmp_path: Path) -> None:
         p = _json(tmp_path, {"accent": "#aaa"})
@@ -275,25 +302,52 @@ class TestThemeManagerHotReload:
         assert tm.check_for_changes() is False
 
     def test_background_watcher_reloads_off_thread(self, tmp_path: Path) -> None:
-        p = _json(tmp_path, {"accent": "#aaa"})
+        """Disk reads must stay off the UI thread; CSS apply must run on it."""
+        import hermes_cli.tui.theme_manager as tm_mod
+
+        main_id = threading.get_ident()
+        p = _json(tmp_path, {"accent": "#aaaaaa"})
         app = _mock_app()
-        app.call_from_thread = lambda fn, *args: fn(*args)
+        calls: queue.Queue = queue.Queue()
+        app.call_from_thread = lambda fn, *args, **kw: calls.put((fn, args, kw))
+        refresh_threads: list[int] = []
+        app.refresh_css.side_effect = lambda *a, **k: refresh_threads.append(threading.get_ident())
+        read_threads: list[int] = []
+        real_load = tm_mod.load_skin_full
+
+        def _recording_load(path):
+            read_threads.append(threading.get_ident())
+            return real_load(path)
+
         tm = ThemeManager(app)
-        tm.load(p)
+        assert tm.load(p) is True
+        assert tm.css_variables["primary"] == "#aaaaaa"
         app.refresh_css.reset_mock()
-        tm.start_hot_reload(0.01)
-        try:
-            time.sleep(0.02)
-            p.write_text(json.dumps({"accent": "#bbb"}), encoding="utf-8")
-            deadline = time.time() + 1.0
-            while time.time() < deadline:
-                if app.refresh_css.called:
-                    break
-                time.sleep(0.02)
-            assert app.refresh_css.called
-            assert tm.css_variables["primary"] == "#bbb"
-        finally:
-            tm.stop_hot_reload()
+        refresh_threads.clear()
+        read_threads.clear()
+
+        recorded_ns = p.stat().st_mtime_ns
+        p.write_text(json.dumps({"accent": "#bbbbbb"}), encoding="utf-8")
+        new_ns = recorded_ns + 1_000_000_000
+        os.utime(p, ns=(new_ns, new_ns))
+
+        with patch.object(tm_mod, "load_skin_full", _recording_load):
+            tm.start_hot_reload(0.1)
+            try:
+                deadline = time.monotonic() + 3.0
+                while time.monotonic() < deadline and not app.refresh_css.called:
+                    try:
+                        fn, args, kw = calls.get(timeout=0.05)
+                    except queue.Empty:
+                        continue
+                    fn(*args, **kw)  # drain on the test's main thread
+            finally:
+                tm.stop_hot_reload()
+
+        assert tm.css_variables["primary"] == "#bbbbbb"
+        assert app.refresh_css.called
+        assert read_threads and all(t != main_id for t in read_threads)
+        assert refresh_threads and all(t == main_id for t in refresh_threads)
 
 
 # ---------------------------------------------------------------------------

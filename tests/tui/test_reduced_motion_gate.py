@@ -29,85 +29,57 @@ def _make_app_stub(is_reduced: bool = False) -> MagicMock:
 # ---------------------------------------------------------------------------
 
 class TestL8ResolverAndAPI:
-    """Resolver precedence + public API on HermesApp."""
+    """Startup reduced-motion resolution + MotionService notification."""
 
-    def _make_resolver_target(self):
-        """Return a minimal object with just _resolve_reduced_motion bound."""
+    @staticmethod
+    async def _start_app(monkeypatch, tmp_path, env, config):
+        """Mount HermesApp with isolated HOME/HERMES_HOME and stubbed config."""
         from hermes_cli.tui.app import HermesApp
-        import types
 
-        obj = object.__new__(HermesApp)
-        # Bind the method without __init__
-        obj._resolve_reduced_motion = types.MethodType(
-            HermesApp._resolve_reduced_motion, obj
+        monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
+        monkeypatch.setenv("HERMES_REDUCED_MOTION", env)
+        app = HermesApp(cli=MagicMock())
+        with patch("hermes_cli.config.read_raw_config", return_value=config):
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                return (
+                    app._svc_motion._reduced_motion,
+                    app._reduced_motion,
+                    app.has_class("reduced-motion"),
+                )
+
+    @pytest.mark.asyncio
+    async def test_startup_config_true_keeps_motion_reduced_with_env_zero(
+        self, monkeypatch, tmp_path
+    ):
+        """A user who sets tui.reduced_motion must get reduced motion even if the env var says 0."""
+        state = await self._start_app(
+            monkeypatch, tmp_path, "0", {"tui": {"reduced_motion": True}}
         )
-        return obj
+        assert state == (True, True, True)
 
-    def test_resolve_precedence_config_wins(self, monkeypatch):
-        """Config True beats env=0."""
-        monkeypatch.setenv("HERMES_REDUCED_MOTION", "0")
-        with patch(
-            "hermes_cli.tui.app.read_raw_config",
-            return_value={"tui": {"reduced_motion": True}},
-            create=True,
-        ):
-            # Patch inside the method's local import
-            with patch.dict("sys.modules", {}):
-                import sys
-                import types
+    @pytest.mark.asyncio
+    async def test_startup_env_true_keeps_motion_reduced_without_config(
+        self, monkeypatch, tmp_path
+    ):
+        """A user who sets only the env var must still get reduced motion."""
+        state = await self._start_app(monkeypatch, tmp_path, "true", {})
+        assert state == (True, True, True)
 
-                fake_config_mod = types.ModuleType("hermes_cli.config")
-                fake_config_mod.read_raw_config = lambda: {"tui": {"reduced_motion": True}}
-                orig = sys.modules.get("hermes_cli.config")
-                sys.modules["hermes_cli.config"] = fake_config_mod
-                try:
-                    obj = self._make_resolver_target()
-                    result = obj._resolve_reduced_motion()
-                finally:
-                    if orig is None:
-                        del sys.modules["hermes_cli.config"]
-                    else:
-                        sys.modules["hermes_cli.config"] = orig
-        assert result is True
+    def test_motion_service_notifies_consumers_when_motion_is_reduced(self):
+        """Widgets react to motion changes only if flag, CSS class, and message agree."""
+        from hermes_cli.tui.services.motion import MotionService
 
-    def test_resolve_precedence_env_used_when_no_config(self, monkeypatch):
-        """Env=true is used when config returns {}."""
-        import sys, types
-
-        monkeypatch.setenv("HERMES_REDUCED_MOTION", "true")
-        fake_config_mod = types.ModuleType("hermes_cli.config")
-        fake_config_mod.read_raw_config = lambda: {}
-        orig = sys.modules.get("hermes_cli.config")
-        sys.modules["hermes_cli.config"] = fake_config_mod
-        try:
-            obj = self._make_resolver_target()
-            result = obj._resolve_reduced_motion()
-        finally:
-            if orig is None:
-                del sys.modules["hermes_cli.config"]
-            else:
-                sys.modules["hermes_cli.config"] = orig
-        assert result is True
-
-    def test_set_reduced_motion_posts_message(self):
-        """set_reduced_motion(True) adds CSS class and posts ReducedMotionChanged."""
-        from unittest.mock import MagicMock, patch
-        from hermes_cli.tui.app import HermesApp
-        import types
-
-        obj = object.__new__(HermesApp)
-        obj._reduced_motion = False
-
+        app_stub = MagicMock()
+        app_stub._reduced_motion = False
         posted = []
-        obj.post_message = lambda msg: posted.append(msg)
-        obj.add_class = MagicMock()
-        obj.remove_class = MagicMock()
+        app_stub.post_message = lambda msg: posted.append(msg)
 
-        obj.set_reduced_motion = types.MethodType(HermesApp.set_reduced_motion, obj)
-        obj.set_reduced_motion(True)
+        MotionService(app_stub).set_reduced_motion(True)
 
-        obj.add_class.assert_called_once_with("reduced-motion")
-        assert obj._reduced_motion is True
+        app_stub.add_class.assert_called_once_with("reduced-motion")
+        assert app_stub._reduced_motion is True
         assert len(posted) == 1
         assert isinstance(posted[0], ReducedMotionChanged)
         assert posted[0].enabled is True
