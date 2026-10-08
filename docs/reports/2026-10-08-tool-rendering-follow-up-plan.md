@@ -15,14 +15,14 @@ stage evidence in the stage log rather than repeating it here.
 
 | Field | Current value |
 | --- | --- |
-| Next stage | 1 — CLI result boundary |
+| Next stage | 2 — lifecycle actions |
 | Active stage | None |
-| Blocker | None for stage 1 |
+| Blocker | None for stage 2 |
 | Implementation authorization | Not granted |
 | Approved specs | None |
 | Baseline evidence | Assessment commit `3a2c2a3bd55`; source revision and dirty-copy limits are in the assessment |
-| Preserved user changes | `agent/chat_completion_helpers.py`, `agent/conversation_loop.py`, `cli.py`; check again at session start |
-| Last completed stage | Plan creation only |
+| Preserved user changes | No initial dirty paths at stage 1; check again at session start |
+| Last completed stage | 1 — observed CLI result boundary; see stage log |
 | Next user message | Use the continuation prompt below |
 
 ## Reusable continuation prompt
@@ -77,7 +77,7 @@ exact conflict and request a decision only when that conflict blocks the stage.
 The result boundary determines whether summary parsing and body classification
 receive equivalent content. Start here before specifying normalization.
 
-**Status:** PENDING
+**Status:** DONE
 
 Replay `read_file`, truncated `search_files`, files-mode search, count-mode
 search, and exact empty search through the current CLI completion callbacks.
@@ -282,6 +282,50 @@ The plan is ready for stage 1. No investigation or implementation stage has run.
   skill exists in the checked locations. Project `.codex` is a file, so it has
   no skill directory. Memory updates skipped because this plan records the
   handoff and no additional durable fact needs a separate copy.
-- Commit: recorded in the creation session's final message.
+- Commit: `7f0123e0af7`.
 - Next stage: 1; trace the current CLI result boundary with synthetic data.
 - Next prompt: use the reusable continuation prompt above.
+
+### Stage 1 — DONE
+
+The CLI result boundary has observed traces for every required case. The
+evidence note owns callback details and candidate regression assertions.
+
+- Updated: `2026-10-08T20:48:59Z`.
+- Source: `73f91c366208289b929ff7412794394e5b885689`; initial working tree clean.
+  Callbacks exercise committed source. Assessment dirty-copy claims were
+  compared with the current callback region.
+- Changes: this plan, the [stage-1 note](2026-10-08-tool-rendering-stage-1.md),
+  and its [probe and traces](assets/2026-10-08-tool-rendering-stage-1/probe.py).
+  Seven SVG exports record headless text and geometry.
+- Evidence: seven callback replays complete; five required cases plus verbose
+  read and completion-only preview diagnostics. The existing
+  `TestCompletionLifecycle::test_cli_completion_search_web_passes_result_lines`
+  check passes through `scripts/run_tests.sh`: `1 passed in 1.07s`.
+  The note records the initial setup error and incorrect test class command.
+- Decisions: started reads receive no body content; truncated searches lose
+  summary offset metadata; files/count modes report zero and mount JSON; exact
+  empty search mounts its raw envelope. Normalization alone does not repair
+  forwarding or mounted-body behavior. No implementation or policy is approved.
+- Remaining: none for stage 1. Lifecycle actions, baseline classification,
+  implementation, and physical acceptance remain outside this stage.
+- Hygiene: skill updates skipped because no qualifying user-authored domain
+  skill exists in the checked locations. Memory updates skipped because the
+  linked note and plan record the findings and handoff. Full-suite and
+  changed-test runs skipped because production code and tests are unchanged.
+- Commit: recorded in this session's final message; the next session must add
+  the hash here. Plan creation commit is now recorded above.
+- Next stage: 2; replay ERROR completion and the block retry action through
+  the real UI handler with a recording runtime stub.
+- Next prompt:
+
+```text
+Continue docs/reports/2026-10-08-tool-rendering-follow-up-plan.md.
+Execute stage 2 only. Reuse the stage-1 callback probe where suitable.
+Verify retry, call-ID reuse and late output, and approval preview through
+real UI handlers with recording runtime stubs. Open the approval overlay.
+Preserve existing changes. Update the handoff and stage log with evidence.
+Record the stage-1 commit from the preceding session.
+Commit verified task-owned changes. Do not push or start subagents.
+Do not implement production fixes.
+```
