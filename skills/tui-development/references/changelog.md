@@ -7255,3 +7255,17 @@ later definition replaced the first fixture. Health isolation now uses
 the unique `_isolate_provider_health` fixture; credential cleanup retains
 its existing owner. Use `--dist=loadscope` with named tests to verify that
 a provider-failure test cannot disable the next fallback test.
+
+### 2026-10-09: Path completion batch sequence
+
+`PathSearchProvider._walk` owns the zero-based batch sequence. Initialize
+`batch_index` before the scan, including empty scans. Increment the counter
+only after an intermediate batch. The final batch carries the next index.
+`_PathCompletionMixin.on_path_search_provider_batch` clears accumulated
+candidates for index zero; later batches must preserve those candidates.
+
+`test_batch_sequence_preserves_all_completion_results` runs the undecorated
+worker with a non-cancelled worker stub and captures `post_message` calls.
+The test scans a dedicated child directory to exclude fixture log files.
+It checks contiguous indices, exactly one final batch, and complete results
+for empty, short, exact-boundary, and multi-batch scans.

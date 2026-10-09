@@ -2133,3 +2133,10 @@ heat = 2.0 * self.progress - 1.0
   the global hint row owns key hints (TBV-10). `_detect_lang_from_fence`
   rejects a closing fence inside the captured body, so trailing prose and
   multiple blocks stay unchanged. The check preserves linear scanning.
+
+- 2026-10-09: `PathSearchProvider._walk` initializes `batch_index` once
+  before scanning and increments the index after each intermediate batch.
+  The completion handler clears candidates only for index zero. Resetting
+  the index per batch discards earlier results. Regression tests cover empty,
+  short, exact-boundary, and multi-batch searches. Scan a dedicated child
+  directory because pytest fixtures can create log files in `tmp_path`.

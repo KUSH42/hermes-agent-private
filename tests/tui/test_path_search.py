@@ -21,6 +21,31 @@ def _make_tree(root: Path, n: int) -> None:
         (subdir / f"file_{i:04d}.txt").write_text("x", encoding="utf-8")
 
 
+@pytest.mark.parametrize("file_count", [0, 1, 512, 513, 1024, 1025])
+def test_batch_sequence_preserves_all_completion_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, file_count: int,
+) -> None:
+    """Only the first batch clears results; every search must finish."""
+    root = tmp_path / "search-root"
+    root.mkdir()
+    _make_tree(root, file_count)
+    provider = PathSearchProvider()
+    received: list[PathSearchProvider.Batch] = []
+    monkeypatch.setattr(provider, "post_message", received.append)
+    monkeypatch.setattr(
+        "hermes_cli.tui.path_search.get_current_worker",
+        lambda: MagicMock(is_cancelled=False),
+    )
+
+    PathSearchProvider._walk.__wrapped__(provider, "", root, "", "")
+
+    assert received, "Every search must emit a final batch, including empty searches"
+    assert [batch.batch_index for batch in received] == list(range(len(received)))
+    assert [batch.final for batch in received] == [False] * (len(received) - 1) + [True]
+    assert sum(len(batch.batch) for batch in received) == file_count
+    assert len({candidate.abs_path for batch in received for candidate in batch.batch}) == file_count
+
+
 @pytest.mark.asyncio
 async def test_walker_finds_known_files(tmp_path: Path) -> None:
     """All files in a tmp tree appear in the batches."""

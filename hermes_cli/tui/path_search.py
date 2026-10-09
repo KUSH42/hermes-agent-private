@@ -141,6 +141,7 @@ class PathSearchProvider(Widget):
                 ".git", "node_modules", "__pycache__", ".venv", "dist", "build"
             })
             buf: list[PathCandidate] = []
+            batch_index = 0  # M-CMP-7: track batch sequence
             q_lower = match_query.lower()
             root_str = str(root)
             worker = get_current_worker()  # correct API; WorkerManager has no .current
@@ -179,7 +180,6 @@ class PathSearchProvider(Widget):
                         self.post_message(self.Batch(query, buf, final=False, batch_index=batch_index))  # M-CMP-7
                         batch_index += 1  # M-CMP-7
                         buf = []
-                        batch_index = 0  # M-CMP-7: track batch sequence
 
             # Final batch (may be smaller than BATCH)
             if not first_batch_sent:
