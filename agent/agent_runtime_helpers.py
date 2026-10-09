@@ -1511,7 +1511,8 @@ def retry_tool(agent, function_name: str, function_args: dict, tool_call_id: str
     """Re-run one tool outside a turn and return its result string.
 
     Fires the start and complete callbacks with ``attempt``. Writes nothing
-    to ``messages`` or session history. The caller (TUI) guarantees idleness.
+    to ``messages`` or session history. The caller (TUI) narrows, but does not
+    guarantee, that no turn runs on the agent.
     """
     from agent.tool_executor import _invoke_tool_callback
     from tools import terminal_tool

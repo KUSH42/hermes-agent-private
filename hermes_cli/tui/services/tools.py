@@ -1899,8 +1899,9 @@ class ToolRenderingService(AppService):
             self._retry_flash(tool_call_id, "retry already running")
             return
         self._retry_inflight.add(tool_call_id)
-        attempt = new_attempt_token()
+        attempt = None
         try:
+            attempt = new_attempt_token()
             # 5-6. Record the bound view; capture thread-local callbacks; start the worker.
             self._pending_retry[attempt] = view
             approval_callback = cli._approval_callback

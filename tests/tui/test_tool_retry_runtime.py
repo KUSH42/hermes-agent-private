@@ -139,6 +139,16 @@ def test_retry_missing_agent_and_start_failure_flash_and_clean_up():
     assert flashes[-1] == "Retry failed to start"
 
 
+def test_retry_token_failure_clears_inflight():
+    """If token creation raises, the call ID must not stay in flight, or every later retry would flash 'retry already running'."""
+    svc, prior, agent, workers, flashes = _setup()
+    with patch("agent.attempt_token.new_attempt_token", side_effect=RuntimeError("no token")):
+        svc.retry_tool_call("tc-1", view=prior)
+    assert flashes == ["Retry failed: no token"]
+    assert svc._retry_inflight == set() and svc._pending_retry == {}
+    assert workers == []
+
+
 def test_turn_start_waits_while_retry_inflight():
     """A turn must not start beside a retry that shares the agent; the CLI waits instead of dropping input."""
     from hermes_cli.tui.app import HermesApp

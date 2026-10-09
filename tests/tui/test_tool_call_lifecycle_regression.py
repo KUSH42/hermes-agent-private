@@ -918,7 +918,7 @@ def test_error_retry_targets_its_tool_instead_of_the_turn():
     ui.app._svc_commands.initiate_retry.assert_not_called()
 
 
-def test_error_retry_without_runtime_dispatch_flashes_unavailable():
+def test_error_retry_routes_view_to_runtime_or_falls_back_to_turn_retry():
     """L-R2: r on an archived ERROR view must reach the route (which owns the flash); no-ID panels still fall back to the turn retry."""
     # case 1: archived view (no live view) with a call ID reaches the route with its view
     view = _lr1_view()
