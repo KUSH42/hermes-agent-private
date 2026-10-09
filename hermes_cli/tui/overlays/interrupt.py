@@ -539,9 +539,13 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         # M-OV-3: guard deferred focus — if overlay is torn down before the refresh
         # fires (rapid present+dismiss), self.focus() must not run on an unmounted widget.
         def _safe_focus() -> None:
-            if self.is_mounted and self.display:
+            if self.is_mounted and self.display and self._current_payload is payload:
                 try:
-                    self.focus()
+                    if payload.kind in (InterruptKind.SUDO, InterruptKind.SECRET):
+                        prefix = "sudo" if payload.kind == InterruptKind.SUDO else "secret"
+                        self.query_one(f"#{prefix}-input", Input).focus()
+                    else:
+                        self.focus()
                 except Exception:  # il-ex-1-exempt: non-critical deferred focus call; safe to ignore when overlay already unmounted
                     _log.debug("InterruptOverlay._activate: deferred focus failed", exc_info=True)
         try:
@@ -749,12 +753,6 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             body = self.query_one("#interrupt-body", Vertical)
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             return
-        # Clear body.
-        for child in list(body.children):
-            try:
-                child.remove()
-            except Exception:  # il-ex-1-exempt: non-critical; failure is safe to ignore, intentional_fire_and_forget
-                pass
         kind = payload.kind
         renderer = {
             InterruptKind.CLARIFY: self._render_clarify,
@@ -766,7 +764,20 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             InterruptKind.MERGE_CONFIRM: self._render_merge_confirm,
         }.get(kind)
         if renderer is not None:
-            renderer(body, payload)
+            if body.children:
+                async def _replace_body() -> None:
+                    try:
+                        if self._current_payload is not payload:
+                            return
+                        # Removal is asynchronous; reused IDs must wait for it.
+                        await body.remove_children()
+                        if self._current_payload is payload:
+                            renderer(body, payload)
+                    except Exception:
+                        _log.exception("InterruptOverlay: replacement body render failed")
+                self.call_next(_replace_body)
+            else:
+                renderer(body, payload)
 
     def _render_choice_row(self, payload: "InterruptPayload") -> str:
         parts: list[str] = []
@@ -868,7 +879,6 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
             id=f"{prefix}-input",
         )
         body.mount(inp)
-        self.call_after_refresh(inp.focus)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         payload = self._current_payload

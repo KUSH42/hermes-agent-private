@@ -2109,6 +2109,12 @@ heat = 2.0 * self.progress - 1.0
 
 ## Changelog
 
+- 2026-10-09: InterruptOverlay activation owns sudo/secret input focus.
+  The deferred callback checks payload identity so stale prompts cannot
+  steal focus. Replacement rendering awaits `body.remove_children()` before
+  mounting children with reused IDs. Test both prompt kinds with real
+  HermesApp pilot typing, submission, and a one-input check after replacement.
+
 - 2026-10-06: StreamingToolBlock reads caps from `app.cli.config`, because
   HermesApp has no `cfg` attribute. Input teardown tolerates `NoMatches`
   when PathSearchProvider unmounts first. HermesApp logs fatal exceptions

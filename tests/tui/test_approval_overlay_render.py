@@ -18,13 +18,42 @@ from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.overlays import InterruptOverlay
 from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptPayload, InterruptChoice
 from hermes_cli.tui.state import ChoiceOverlayState
-from textual.widgets import Static
+from textual.widgets import Input, Static
 
 
 # ─── helpers ─────────────────────────────────────────────────────────────────
 
 def _make_app() -> HermesApp:
     return HermesApp(cli=MagicMock())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", [InterruptKind.SUDO, InterruptKind.SECRET])
+async def test_masked_prompt_accepts_typing_without_clicking(kind):
+    """A password prompt must receive typing immediately and keep one input."""
+    app = _make_app()
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.pause()
+        ov = app.query_one(InterruptOverlay)
+        resolved = []
+        for _ in range(2):
+            ov.present(
+                InterruptPayload(
+                    kind=kind, title="Enter password", on_resolve=resolved.append,
+                ),
+                replace=True,
+            )
+            await pilot.pause()
+            inputs = list(ov.query(Input))
+            assert len(inputs) == 1
+            assert app.focused is inputs[0]
+        await pilot.press("s", "y", "n", "t", "h", "e", "t", "i", "c")
+        assert inputs[0].value == "synthetic"
+        assert inputs[0].password is True
+        await pilot.press("enter")
+        await pilot.pause()
+        assert resolved == ["synthetic"]
+        assert ov.current_kind is None
 
 
 def _make_approval_state(**kwargs) -> ChoiceOverlayState:
