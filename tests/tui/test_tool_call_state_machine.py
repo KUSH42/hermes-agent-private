@@ -525,6 +525,9 @@ class TestWriteFallbacks:
         msg = MagicMock()
         output.current_message = msg
         svc._get_output_panel = MagicMock(return_value=output)
+        # These tests patch ToolPanel with a MagicMock, which isinstance rejects;
+        # association is covered in test_tool_call_lifecycle_regression.py.
+        svc._associate_tool_panel = MagicMock()
         return svc, output, msg
 
     def test_write_file_start_without_gen_creates_write_block(self):

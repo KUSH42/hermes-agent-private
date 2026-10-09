@@ -351,6 +351,14 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         if self._result_summary_v4 is not None:
             self._apply_complete_auto_collapse()
 
+        # L-R1: bind this panel to its own view (concrete binding wins over block attribute).
+        try:
+            vs = self._view_state or getattr(self._block, "_tool_call_view_state", None)
+            if vs is not None:
+                self.app._svc_tools._associate_tool_panel(vs, panel=self)
+        except Exception:
+            _log.warning("L-R1: on_mount association failed", exc_info=True)
+
         # STR-2: notify OutputPanel of new content arrival for badge counting.
         try:
             from textual.css.query import NoMatches
@@ -409,17 +417,22 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         except Exception:  # il-ex-1-exempt: best-effort; axis watcher is an enhancement; intentional_fire_and_forget
             pass
 
+    def _sync_footer_streaming(self, view: "Any") -> None:
+        """Own the footer streaming rule: true only for STARTED or STREAMING."""
+        footer = self._footer_pane  # type: ignore[attr-defined]
+        if footer is None:
+            return
+        from hermes_cli.tui.services.tools import ToolCallState
+        footer._is_streaming = view.state in (ToolCallState.STARTED, ToolCallState.STREAMING)
+        footer._refresh_visibility()
+
     def _on_view_axis_change(self, view: "Any", axis: str, old: "Any", new: "Any") -> None:
         """TB4-2 / TB4-14: react to view-state axis changes."""
         if axis != "state":
             return
         from hermes_cli.tui.services.tools import ToolCallState
         # TB4-14: set/clear _is_streaming on FooterPane.
-        if self._footer_pane is not None:  # type: ignore[attr-defined]
-            self._footer_pane._is_streaming = new in (  # type: ignore[attr-defined]
-                ToolCallState.STARTED, ToolCallState.STREAMING,
-            )
-            self._footer_pane._refresh_visibility()
+        self._sync_footer_streaming(view)
         # TB4-2: ERROR → any other state must unlock the err-body pane.
         if old == ToolCallState.ERROR and new != ToolCallState.ERROR:
             body_pane = self._body_pane  # type: ignore[attr-defined]

@@ -362,19 +362,20 @@ class TestPanelArgumentWiring:
         call_args = mock_panel.set_tool_args.call_args[0][0]
         assert call_args.get("query") == "world"
 
-    def test_panel_for_block_traverses_parent_chain(self):
-        """_panel_for_block returns parent when _tool_panel attr is absent."""
+    @pytest.mark.parametrize("panel_cls_name", ["ToolPanel", "ChildPanel"])
+    def test_panel_for_block_traverses_parent_chain(self, panel_cls_name):
+        """_panel_for_block finds ToolPanel and ChildPanel ancestors so generated blocks bind to their panel."""
+        from hermes_cli.tui.tool_panel import ToolPanel
+        from hermes_cli.tui.tool_panel._child import ChildPanel
+        cls = {"ToolPanel": ToolPanel, "ChildPanel": ChildPanel}[panel_cls_name]
         svc = _make_service()
 
-        mock_panel = MagicMock()
-        type(mock_panel).__name__ = "ToolPanel"
+        real_panel = cls.__new__(cls)  # isinstance needs a real type; skip Widget init
 
         mock_block = MagicMock(spec=[])  # no _tool_panel attr
-        mock_block.parent = mock_panel
+        mock_block.parent = real_panel
 
-        result = svc._panel_for_block(mock_block)
-
-        assert result is mock_panel
+        assert svc._panel_for_block(mock_block) is real_panel
 
     def test_panel_for_block_handles_unmounted_block_without_warning(self, caplog):
         """_panel_for_block returns None for unmounted block and logs no warning."""
@@ -859,3 +860,163 @@ class TestAttemptIdentityCli:
             assert first not in inst._retired_attempts
             tui = self._run(lambda: inst._on_tool_start("t6", "terminal", {}, attempt=first))
         assert tui.call_from_thread.called
+
+
+# ---------------------------------------------------------------------------
+# L-R1: bind an error panel to its own view
+# ---------------------------------------------------------------------------
+
+def _bare_panel(cls=None):
+    """A real ToolPanel/ChildPanel instance with Widget init skipped (isinstance-safe)."""
+    from hermes_cli.tui.tool_panel import ToolPanel
+    cls = cls or ToolPanel
+    panel = cls.__new__(cls)
+    panel._view_state = None
+    panel._footer_pane = MagicMock()
+    panel._pending_layout_decisions = []
+    panel._axis_watcher_registered = False
+    panel.set_tool_args = MagicMock()
+    panel._attach_axis_watcher = MagicMock()
+    return panel
+
+
+def _lr1_view(tool_call_id="tc-1", block=None, state=ToolCallState.STARTED, args=None):
+    view = _started_view(tool_call_id)
+    view.block = block
+    view.state = state
+    view.args = args if args is not None else {"path": "a.txt"}
+    return view
+
+
+def _action_retry_panel(view, live_view):
+    """Panel stub for action_retry: real mixin method, recording app services."""
+    from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+    panel = MagicMock()
+    panel._result_summary_v4 = MagicMock(is_error=True)
+    panel._view_state = view
+    panel.app._svc_tools.live_by_id.return_value = live_view
+    panel._flash_header = MagicMock()
+    return panel, lambda: _ToolPanelActionsMixin.action_retry(panel)
+
+
+def test_error_retry_targets_its_tool_instead_of_the_turn():
+    """r on a failed tool must retry that tool by call ID; a session-turn retry reruns unrelated work."""
+    svc = _make_service()
+    block = MagicMock(spec=[])
+    panel = _bare_panel()
+    block.parent = panel
+    view = _lr1_view(block=block, state=ToolCallState.ERROR)
+    svc._associate_tool_panel(view)
+    assert panel._view_state is view and view.panel is panel
+
+    ui, press = _action_retry_panel(view, live_view=view)
+    press()
+    ui.app._svc_tools.retry_tool_call.assert_called_once_with("tc-1")
+    ui.app._svc_commands.initiate_retry.assert_not_called()
+
+
+def test_error_retry_without_runtime_dispatch_flashes_unavailable():
+    """Until L-R2 adds runtime dispatch, r must say so instead of silently retrying the turn."""
+    # case 1: archived view (no live view) with a call ID
+    ui, press = _action_retry_panel(_lr1_view(), live_view=None)
+    press()
+    ui._flash_header.assert_called_once_with("per-tool retry unavailable", tone="error")
+    ui.app._svc_tools.retry_tool_call.assert_not_called()
+    ui.app._svc_commands.initiate_retry.assert_not_called()
+
+    # case 2: bound view without a call ID falls back to the turn retry
+    ui, press = _action_retry_panel(_lr1_view(tool_call_id=None), live_view=None)
+    press()
+    ui.app._svc_commands.initiate_retry.assert_called_once_with()
+
+    # case 3: panel with no view falls back to the turn retry
+    ui, press = _action_retry_panel(None, live_view=None)
+    press()
+    ui.app._svc_commands.initiate_retry.assert_called_once_with()
+
+
+def test_reused_id_keeps_prior_panel_bound_to_retained_evidence():
+    """A reused call ID must not rebind the earlier panel, or its retained error evidence is lost."""
+    svc = _make_service()
+    b1, b2 = MagicMock(spec=[]), MagicMock(spec=[])
+    p1, p2 = _bare_panel(), _bare_panel()
+    b1.parent, b2.parent = p1, p2
+    v1 = _lr1_view(block=b1, state=ToolCallState.ERROR)
+    v2 = _lr1_view(block=b2)
+    svc._associate_tool_panel(v1)
+    svc._associate_tool_panel(v2)
+    assert p1._view_state is v1 and p2._view_state is v2 and v1 is not v2
+    # a stray association of the old panel with the new view is rejected
+    svc._associate_tool_panel(v2, panel=p1)
+    assert p1._view_state is v1 and v2.panel is p2
+
+
+@pytest.mark.parametrize("panel_cls_name", ["ToolPanel", "ChildPanel"])
+def test_generated_write_and_code_bind_their_own_mounted_panel(panel_cls_name):
+    """Generated blocks sit inside BodyPane; the adopted view must still bind its panel or r retries the turn."""
+    from hermes_cli.tui.tool_panel._child import ChildPanel
+    from hermes_cli.tui.tool_panel import ToolPanel
+    panel = _bare_panel({"ToolPanel": ToolPanel, "ChildPanel": ChildPanel}[panel_cls_name])
+    panel._pending_layout_decisions = []
+    panel._replay_pending_layout = MagicMock()
+    body_pane = MagicMock(spec=[])
+    body_pane.parent = panel
+    block = MagicMock(spec=[])
+    block.parent = body_pane
+    svc = _make_service()
+    view = _lr1_view(block=block, state=ToolCallState.STARTED, args={"path": "x"})
+    svc._associate_tool_panel(view)
+    svc._associate_tool_panel(view)  # idempotent
+    assert panel._view_state is view and view.panel is panel
+    panel.set_tool_args.assert_called_with({"path": "x"})
+    assert panel._plan_tool_call_id == "tc-1"
+    panel._replay_pending_layout.assert_called_with(view)
+    assert panel._footer_pane._is_streaming is True
+
+
+def test_adoption_before_mount_keeps_the_same_view_binding():
+    """Association before mount must survive later mount and reused IDs, or the panel binds the wrong attempt."""
+    svc = _make_service()
+    block = MagicMock(spec=[])  # unmounted: no parent yet
+    view = _lr1_view(block=block, state=ToolCallState.GENERATED)
+    svc._bind_block_view(block, view)
+    svc._associate_tool_panel(view)  # no panel yet: no-op
+    assert view.panel is None
+    # adoption moves to STARTED; a reused ID gets a different block/view
+    view.state = ToolCallState.STARTED
+    other = _lr1_view(block=MagicMock(spec=[]))
+    svc._bind_block_view(block, other)  # rejected: block keeps its first view
+    assert block._tool_call_view_state is view
+    # mount: panel reads the block attribute and binds the original view
+    panel = _bare_panel()
+    block.parent = panel
+    panel._replay_pending_layout = MagicMock()
+    svc._associate_tool_panel(block._tool_call_view_state, panel=panel)
+    assert panel._view_state is view
+    assert panel._footer_pane._is_streaming is True
+    # axis change routes through the single footer rule
+    from hermes_cli.tui.tool_panel import ToolPanel
+    with patch.object(ToolPanel, "_sync_footer_streaming") as sync:
+        ToolPanel._on_view_axis_change(panel, view, "state", ToolCallState.STARTED, ToolCallState.STREAMING)
+    sync.assert_called_once_with(view)
+
+
+@pytest.mark.parametrize("path", ["direct", "adopted"])
+def test_agent_panel_start_and_adoption_keep_their_existing_panel_api(path):
+    """SubAgentPanel is not a ToolPanel; ToolPanel-only hooks on it would raise AttributeError mid-turn."""
+    from hermes_cli.tui.sub_agent_panel import SubAgentPanel
+    agent_panel = SubAgentPanel.__new__(SubAgentPanel)
+    agent_panel.set_tool_args = MagicMock()
+    for name in ("_attach_axis_watcher", "_replay_pending_layout", "_sync_footer_streaming"):
+        setattr(agent_panel, name, MagicMock())
+    block = MagicMock(spec=[])
+    block.parent = agent_panel
+    svc = _make_service()
+    view = _lr1_view(block=block)
+    if path == "adopted":
+        view.state = ToolCallState.GENERATED
+    svc._associate_tool_panel(view)
+    svc._associate_tool_panel(view, panel=agent_panel)
+    assert view.panel is None
+    for name in ("set_tool_args", "_attach_axis_watcher", "_replay_pending_layout", "_sync_footer_streaming"):
+        getattr(agent_panel, name).assert_not_called()

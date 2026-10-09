@@ -1282,13 +1282,56 @@ class ToolRenderingService(AppService):
         panel = getattr(block, "_tool_panel", None)
         if panel is not None:
             return panel
+        # Lazy imports avoid a circular import with tool_panel.
+        from hermes_cli.tui.tool_panel import ToolPanel
+        from hermes_cli.tui.sub_agent_panel import SubAgentPanel
         parent = getattr(block, "parent", None)
-        if parent is None:
-            return None
-        # Check parent looks like a ToolPanel (best-effort; avoids hard import)
-        if type(parent).__name__ == "ToolPanel":
-            return parent
+        while parent is not None:
+            if isinstance(parent, ToolPanel):  # also matches ChildPanel
+                return parent
+            if isinstance(parent, SubAgentPanel):
+                return None
+            parent = getattr(parent, "parent", None)
         return None
+
+    def _bind_block_view(self, block: "Any", view: "ToolCallViewState") -> None:
+        """Record the concrete view on its block for ToolPanel.on_mount (L-R1)."""
+        if block is None:
+            return
+        current = getattr(block, "_tool_call_view_state", None)
+        if current is None or current is view:
+            block._tool_call_view_state = view
+        else:
+            logger.warning(
+                "L-R1: block already bound to another view; keeping it (call %s)",
+                view.tool_call_id,
+            )
+
+    def _associate_tool_panel(self, view: "ToolCallViewState", panel: "Any | None" = None) -> None:
+        """Single association operation between a view and its ToolPanel (L-R1)."""
+        from hermes_cli.tui.tool_panel import ToolPanel
+        if panel is None and view.block is not None:
+            panel = self._panel_for_block(view.block)
+        if not isinstance(panel, ToolPanel):
+            return  # no mounted panel yet, or SubAgentPanel: leave existing behaviour
+        bound = getattr(panel, "_view_state", None)
+        if bound is not None and bound is not view:
+            logger.warning("L-R1: panel already bound to another view (call %s)", view.tool_call_id)
+            return
+        if view.panel is not None and view.panel is not panel:
+            logger.warning("L-R1: view already bound to another panel (call %s)", view.tool_call_id)
+            return
+        view.panel = panel
+        panel._view_state = view
+        if view.tool_call_id:
+            panel._plan_tool_call_id = view.tool_call_id
+        try:
+            panel.set_tool_args(dict(view.args))
+        except Exception:
+            logger.warning("L-R1: set_tool_args failed for %s", view.tool_call_id, exc_info=True)
+        panel._attach_axis_watcher(view)
+        panel._replay_pending_layout(view)
+        panel._sync_footer_streaming(view)
 
     def append_tool_output(self, tool_call_id: str, line: str, *, attempt: "str | None" = None) -> None:
         """Append a line to a streaming block; transition STARTED→STREAMING on first call."""  # il-glyph-exempt: pre-DSR literal
@@ -1420,6 +1463,8 @@ class ToolRenderingService(AppService):
             start_s=round(now - turn_start, 4),
         )
         self._tool_views_by_gen_index[gen_index] = view
+        self._bind_block_view(block, view)
+        self._associate_tool_panel(view)
         # L-TB-3: register on name-keyed secondary index for O(1) FIFO fallback.
         if not hasattr(self, "_pending_gen_by_name"):
             self._pending_gen_by_name = {}
@@ -1602,6 +1647,8 @@ class ToolRenderingService(AppService):
 
         view.attempt = attempt
         self._tool_views_by_id[tool_call_id] = view
+        self._bind_block_view(view.block, view)
+        self._associate_tool_panel(view)
         # PG-1: route through _set_view_state so broker fires mark_plan_running
         self._set_view_state(view, ToolCallState.STARTED)
 

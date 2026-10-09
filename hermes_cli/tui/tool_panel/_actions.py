@@ -393,6 +393,11 @@ class _ToolPanelActionsMixin:
         if _tid is not None:
             # H-TB-1: per-tool retry via ToolRenderingService; retry_count managed there.
             try:
+                # L-R1: completed ERROR views leave the live map; retry_tool_call cannot
+                # signal failure, so check first. Runtime retry is deferred to L-R2.
+                if self.app._svc_tools.live_by_id(_tid) is None:  # type: ignore[attr-defined]
+                    self._flash_header("per-tool retry unavailable", tone="error")
+                    return
                 self.app._svc_tools.retry_tool_call(_tid)  # type: ignore[attr-defined]
             except Exception:  # il-ex-1-exempt: retry failure surfaced via flash header
                 _log.warning("action_retry: retry_tool_call failed for %s", _tid, exc_info=True)

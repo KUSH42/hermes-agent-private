@@ -1044,8 +1044,8 @@ async def test_retry_chip_hidden_when_no_error():
 
 
 @pytest.mark.asyncio
-async def test_action_retry_calls_initiate_retry():
-    """action_retry() calls app._initiate_retry() when result is error."""
+async def test_action_retry_flashes_unavailable_for_archived_error_panel():
+    """Until L-R2, r on a bound archived ERROR panel flashes unavailable instead of retrying the turn."""
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
 
     rs = ResultSummaryV4(
@@ -1065,10 +1065,16 @@ async def test_action_retry_calls_initiate_retry():
         panel.set_result_summary(rs)
         await _pause(pilot)
 
-        called = []
-        app._svc_commands.initiate_retry = lambda: called.append(True)
+        from types import SimpleNamespace
+        panel._view_state = SimpleNamespace(tool_call_id="tc-archived")
+        app._svc_tools.live_by_id = lambda _tid: None
+        retried = []
+        app._svc_commands.initiate_retry = lambda: retried.append(True)
+        flashes = []
+        panel._flash_header = lambda msg, tone="success": flashes.append((msg, tone))
         panel.action_retry()
-        assert called == [True]
+        assert flashes == [("per-tool retry unavailable", "error")]
+        assert retried == []
 
 
 # ---------------------------------------------------------------------------
