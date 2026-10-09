@@ -119,6 +119,18 @@ main checkout).
   verification pass. Use targeted single-test runs between those passes instead
   of rerunning whole suites repeatedly.
 
+### Background terminal processes
+
+Use Hermes terminal background mode so Hermes can track long-lived processes.
+The command checks live in
+`tools/terminal_tool.py::_foreground_background_guidance`.
+
+- For long-lived processes, use `terminal(background=true)`.
+- Do not use shell backgrounding with `&`, `nohup`, `disown`, or `setsid`.
+- Check process readiness in a separate terminal call before running tests.
+- If Hermes rejects a background command, retry with `background=true`.
+  Do not try another shell wrapper.
+
 ### Tool call system
 
 `docs/concept.md` is the canonical concept note for the tool call system:
