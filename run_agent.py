@@ -3949,6 +3949,14 @@ class AIAgent:
         from agent.agent_runtime_helpers import invoke_tool
         return invoke_tool(self, function_name, function_args, effective_task_id, tool_call_id, messages, pre_tool_block_checked)
 
+    def retry_tool(self, function_name: str, function_args: dict, tool_call_id: str,
+                   attempt: str, task_id: str, approval_callback=None,
+                   sudo_password_callback=None) -> str:
+        """Forwarder — see ``agent.agent_runtime_helpers.retry_tool``."""
+        from agent.agent_runtime_helpers import retry_tool
+        return retry_tool(self, function_name, function_args, tool_call_id, attempt,
+                          task_id, approval_callback, sudo_password_callback)
+
     @staticmethod
     def _wrap_verbose(label: str, text: str, indent: str = "     ") -> str:
         """Word-wrap verbose tool output to fit the terminal width.

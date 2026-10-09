@@ -1505,6 +1505,57 @@ def switch_model(agent, new_model, new_provider, api_key='', base_url='', api_mo
 
 
 
+def retry_tool(agent, function_name: str, function_args: dict, tool_call_id: str,
+               attempt: str, task_id: str, approval_callback=None,
+               sudo_password_callback=None) -> str:
+    """Re-run one tool outside a turn and return its result string.
+
+    Fires the start and complete callbacks with ``attempt``. Writes nothing
+    to ``messages`` or session history. The caller (TUI) guarantees idleness.
+    """
+    from agent.tool_executor import _invoke_tool_callback
+    from tools import terminal_tool
+
+    token = None
+    try:
+        terminal_tool.set_approval_callback(approval_callback)
+        terminal_tool.set_sudo_password_callback(sudo_password_callback)
+        token = terminal_tool._current_tool_call_id.set(tool_call_id)
+        if agent.tool_start_callback:
+            try:
+                _invoke_tool_callback(
+                    agent.tool_start_callback, tool_call_id, function_name,
+                    function_args, attempt=attempt,
+                )
+            except Exception:
+                logger.warning(
+                    "retry_tool: start callback failed for %s", function_name, exc_info=True,
+                )
+                raise
+        try:
+            result = invoke_tool(
+                agent, function_name, function_args, task_id, tool_call_id,
+                messages=None, pre_tool_block_checked=False,
+            )
+        except Exception as exc:
+            logger.warning("retry_tool: %s raised", function_name, exc_info=True)
+            result = json.dumps(
+                {"error": f"Error executing tool '{function_name}': {exc}"},
+                ensure_ascii=False,
+            )
+        if agent.tool_complete_callback:
+            _invoke_tool_callback(
+                agent.tool_complete_callback, tool_call_id, function_name,
+                function_args, result, attempt=attempt,
+            )
+        return result
+    finally:
+        terminal_tool.set_approval_callback(None)
+        terminal_tool.set_sudo_password_callback(None)
+        if token is not None:
+            terminal_tool._current_tool_call_id.reset(token)
+
+
 def invoke_tool(agent, function_name: str, function_args: dict, effective_task_id: str,
                  tool_call_id: Optional[str] = None, messages: list = None,
                  pre_tool_block_checked: bool = False) -> str:
