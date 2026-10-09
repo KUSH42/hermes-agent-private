@@ -511,8 +511,14 @@ class ToolRenderingService(AppService):
             return None
         return output.current_message
 
+    def _capture_history(self, method: str, *args) -> None:
+        service = getattr(self.app, "_svc_transcript", None)
+        if service is not None and service.enabled is True and service.ready:
+            service.defer(getattr(service, method), *args)
+
     def open_reasoning(self, title: str = "Reasoning") -> None:
         """Open the reasoning panel. Safe to call from any thread via call_from_thread."""
+        self._capture_history("reasoning", "open", title)
         msg = self.current_message_panel()
         if msg is not None:
             msg.open_thinking_block(title)
@@ -524,12 +530,14 @@ class ToolRenderingService(AppService):
 
     def append_reasoning(self, delta: str) -> None:
         """Append reasoning delta. Safe to call from any thread via call_from_thread."""
+        self._capture_history("reasoning", "append", delta)
         msg = self.current_message_panel()
         if msg is not None:
             msg.append_thinking(delta)
 
     def close_reasoning(self) -> None:
         """Close the reasoning panel. Safe to call from any thread via call_from_thread."""
+        self._capture_history("reasoning", "close", "")
         msg = self.current_message_panel()
         if msg is not None:
             msg.close_thinking_block()
@@ -651,6 +659,7 @@ class ToolRenderingService(AppService):
         sap = SubAgentPanel(depth=int(kwargs.get("depth", 0) or 0))
         host.mount(sap)
         self._subagent_panels[subagent_id] = sap
+        self._capture_history("nested_start", subagent_id, parent_tool_call_id)
 
     def _on_subagent_tool(self, tool_name: "str | None", preview: "str | None",
                           args: "dict | None", kwargs: dict) -> None:
@@ -683,6 +692,8 @@ class ToolRenderingService(AppService):
         )
         panel.add_child_panel(child)  # handles gutter glyphs ├─ / └─
         self._nested_child_panels_by_tool_call_id[child_tool_call_id] = child
+        self._capture_history("tool_start", child_tool_call_id, None, tool_name or "tool", args or {},
+                              kwargs.get("subagent_id"), child)
 
     def _on_subagent_tool_complete(self, kwargs: dict) -> None:
         panel = self._lookup_ready_panel(kwargs)
@@ -702,6 +713,8 @@ class ToolRenderingService(AppService):
         # which itself calls _parent_subagent._notify_child_complete
         # (_child.py:107-112). Do NOT call _notify_child_complete here —
         # would double-count.
+        self._capture_history("tool_complete", child_tool_call_id, None, kwargs.get("output") or "",
+                              {"phase": "ERROR" if summary.is_error else "DONE"})
         child.set_result_summary_v4(summary)
 
     def _on_subagent_reasoning_open(self, kwargs: dict) -> None:
@@ -713,6 +726,7 @@ class ToolRenderingService(AppService):
             return  # already open; idempotent
         from hermes_cli.tui.sub_agent_reasoning import SubAgentReasoningRegion
         region = SubAgentReasoningRegion()
+        self._capture_history("reasoning", "open", "Reasoning", kwargs.get("subagent_id"))
         panel._reasoning_region = region
         # Mount at the top of the body so reasoning visually precedes nested calls.
         first = panel._body.children[0] if panel._body.children else None
@@ -728,6 +742,7 @@ class ToolRenderingService(AppService):
         region = getattr(panel, "_reasoning_region", None)
         if region is None:
             return  # delta without prior open — drop
+        self._capture_history("reasoning", "append", preview or "", kwargs.get("subagent_id"))
         region.append(preview or "")
 
     def _on_subagent_reasoning_close(self, kwargs: dict) -> None:
@@ -737,6 +752,7 @@ class ToolRenderingService(AppService):
         region = getattr(panel, "_reasoning_region", None)
         if region is None:
             return
+        self._capture_history("reasoning", "close", "", kwargs.get("subagent_id"))
         region.finalize()
         # Region stays mounted — close marks end-of-span, not removal.
 
@@ -753,6 +769,7 @@ class ToolRenderingService(AppService):
         summary_text = kwargs.get("summary") or ""
         status = kwargs.get("status")
         if summary_text and status == "completed":
+            self._capture_history("nested_response", kwargs.get("subagent_id"), summary_text)
             from hermes_cli.tui.sub_agent_reasoning import SubAgentResponseRegion
             panel._body.mount(SubAgentResponseRegion(summary_text))
 
@@ -1367,6 +1384,7 @@ class ToolRenderingService(AppService):
             return
         if view is not None and view.state == ToolCallState.STARTED:
             self._set_view_state(view, ToolCallState.STREAMING)
+        self._capture_history("tool_append", tool_call_id, attempt, line)
         self.append_streaming_line(tool_call_id, line)
 
     def _make_view_category(self, tool_name: str) -> str:
@@ -1660,6 +1678,7 @@ class ToolRenderingService(AppService):
         self._associate_tool_panel(view)
         # PG-1: route through _set_view_state so broker fires mark_plan_running
         self._set_view_state(view, ToolCallState.STARTED)
+        self._capture_history("tool_start", tool_call_id, attempt, tool_name, args, parent_id, view.panel or view.block)
 
     def complete_tool_call(
         self,
@@ -1739,6 +1758,14 @@ class ToolRenderingService(AppService):
             _category = _classify_error(raw_tail or None, getattr(summary, "exit_code", None))
             set_axis(view, "error_category", _category)
 
+        self._capture_history("tool_complete", tool_call_id, attempt, raw_result, {
+            "phase": terminal_state.name, "kind": getattr(getattr(view.kind, "kind", view.kind), "value", None),
+            "duration_ms": dur_ms, "outcome": "error" if is_error else "success",
+            "exit_code": getattr(summary, "exit_code", None),
+            "user_kind_override": getattr(view.user_kind_override, "value", view.user_kind_override),
+            "user_collapse_override": view.user_collapse_override,
+        }, diff_lines if diff_lines is not None else result_lines,
+            diff_lines is None and result_lines is None, getattr(summary, "stderr_tail", "") or "")
         self._terminalize_tool_view(
             tool_call_id,
             terminal_state=terminal_state,
@@ -1805,6 +1832,7 @@ class ToolRenderingService(AppService):
         if dur_ms:
             view.dur_ms = dur_ms
         # PG-1: route through _set_view_state so broker fires and hint clears
+        self._capture_history("tool_terminal", tool_call_id, view.attempt, terminal_state.name)
         self._set_view_state(view, terminal_state)
         self._tool_views_by_id.pop(tool_call_id, None)
 

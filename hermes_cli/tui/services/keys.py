@@ -612,6 +612,8 @@ class KeyDispatchService(AppService):
         When agent is running: interrupt first, then send new message
         (except /queue and /btw which queue without interrupting).
         """
+        if not self.app._svc_transcript.permit_input():
+            return
         # One-shot: flush any deferred startup postamble before first real turn.
         try:
             cli = self.app.cli

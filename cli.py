@@ -7351,6 +7351,15 @@ class HermesCLI:
         if _hermes_app is not None:
             _hermes_app.io.flush_output()
 
+    def preflight_output_history(self):
+        """Create the resolved CLI session before paged-mode producers can start."""
+        if threading.current_thread() is threading.main_thread():
+            raise RuntimeError("Output history preflight must run outside the UI thread")
+        if self._session_db is None:
+            raise RuntimeError("Session database is unavailable")
+        self._session_db.ensure_session(self.session_id, source="cli", model=self.model)
+        return self._session_db, self.session_id
+
     def _tui_startup_display(self) -> None:
         """Display the startup banner and welcome text inside the Textual TUI.
 
@@ -16858,10 +16867,11 @@ class HermesCLI:
                     if _tui_app is not None:
                         try:
                             _tui_app.call_from_thread(
-                                _tui_app.echo_user_message, _display_text, _n_images
+                                _tui_app.echo_user_message, _display_text, _n_images,
+                                submitted_text=user_input, attachments=submit_images,
                             )
                         except Exception:
-                            pass
+                            logger.exception("Textual user echo failed")
                     else:
                         print()
                         self._print_user_message_preview(_display_text)

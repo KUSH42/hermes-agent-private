@@ -244,6 +244,122 @@ CREATE TABLE IF NOT EXISTS state_meta (
     value TEXT
 );
 
+
+CREATE TABLE IF NOT EXISTS ui_captures (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    capture_id TEXT NOT NULL,
+    format_version INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('open','complete','interrupted','gap')),
+    last_committed_op INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, capture_id)
+);
+CREATE TABLE IF NOT EXISTS ui_entries (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    entry_id TEXT NOT NULL,
+    capture_id TEXT NOT NULL,
+    entry_seq INTEGER NOT NULL,
+    turn_id TEXT,
+    parent_entry_id TEXT,
+    kind TEXT NOT NULL,
+    current_revision INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, entry_id),
+    UNIQUE (session_id, entry_seq),
+    FOREIGN KEY (session_id, capture_id) REFERENCES ui_captures ON DELETE CASCADE,
+    FOREIGN KEY (session_id, parent_entry_id) REFERENCES ui_entries
+        DEFERRABLE INITIALLY DEFERRED
+);
+CREATE TABLE IF NOT EXISTS ui_sources (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    capture_id TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    model_message_id INTEGER,
+    display_selection TEXT NOT NULL,
+    recovery_entry_id TEXT NOT NULL,
+    projection_byte INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, source_id),
+    FOREIGN KEY (session_id, capture_id) REFERENCES ui_captures ON DELETE CASCADE,
+    FOREIGN KEY (session_id, recovery_entry_id) REFERENCES ui_entries
+        DEFERRABLE INITIALLY DEFERRED
+);
+CREATE TABLE IF NOT EXISTS ui_chunks (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    chunk_seq INTEGER NOT NULL,
+    start_byte INTEGER NOT NULL,
+    body BLOB NOT NULL,
+    PRIMARY KEY (session_id, source_id, chunk_seq),
+    UNIQUE (session_id, source_id, start_byte),
+    FOREIGN KEY (session_id, source_id) REFERENCES ui_sources ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS ui_revisions (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    entry_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    sealed INTEGER NOT NULL,
+    metadata TEXT NOT NULL,
+    commit_seq INTEGER NOT NULL,
+    PRIMARY KEY (session_id, entry_id, revision),
+    FOREIGN KEY (session_id, entry_id) REFERENCES ui_entries ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS ui_segments (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    entry_id TEXT NOT NULL,
+    segment_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    annotations TEXT NOT NULL,
+    continuation TEXT NOT NULL,
+    logical_rows INTEGER NOT NULL,
+    PRIMARY KEY (session_id, entry_id, segment_id),
+    FOREIGN KEY (session_id, entry_id) REFERENCES ui_entries ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS ui_segment_ranges (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    entry_id TEXT NOT NULL,
+    segment_id TEXT NOT NULL,
+    range_seq INTEGER NOT NULL,
+    source_id TEXT NOT NULL,
+    start_byte INTEGER NOT NULL CHECK(start_byte >= 0),
+    end_byte INTEGER NOT NULL CHECK(end_byte >= start_byte),
+    PRIMARY KEY (session_id, entry_id, segment_id, range_seq),
+    FOREIGN KEY (session_id, entry_id, segment_id) REFERENCES ui_segments ON DELETE CASCADE,
+    FOREIGN KEY (session_id, source_id) REFERENCES ui_sources
+);
+CREATE TABLE IF NOT EXISTS ui_revision_segments (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    entry_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    segment_seq INTEGER NOT NULL,
+    segment_id TEXT NOT NULL,
+    PRIMARY KEY (session_id, entry_id, revision, segment_seq),
+    FOREIGN KEY (session_id, entry_id, revision) REFERENCES ui_revisions ON DELETE CASCADE,
+    FOREIGN KEY (session_id, entry_id, segment_id) REFERENCES ui_segments ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS ui_ranges (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    entry_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    range_seq INTEGER NOT NULL,
+    source_id TEXT NOT NULL,
+    start_byte INTEGER NOT NULL CHECK(start_byte >= 0),
+    end_byte INTEGER NOT NULL CHECK(end_byte >= start_byte),
+    PRIMARY KEY (session_id, entry_id, revision, range_seq),
+    FOREIGN KEY (session_id, entry_id, revision) REFERENCES ui_revisions ON DELETE CASCADE,
+    FOREIGN KEY (session_id, source_id) REFERENCES ui_sources
+);
+CREATE TABLE IF NOT EXISTS ui_receipts (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    capture_id TEXT NOT NULL,
+    op_seq INTEGER NOT NULL,
+    commit_seq INTEGER NOT NULL,
+    digest TEXT NOT NULL,
+    revisions TEXT NOT NULL,
+    PRIMARY KEY (session_id, capture_id, op_seq),
+    UNIQUE (session_id, commit_seq),
+    FOREIGN KEY (session_id, capture_id) REFERENCES ui_captures ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ui_recovery ON ui_sources(session_id, recovery_entry_id);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_source ON sessions(source);
 CREATE INDEX IF NOT EXISTS idx_sessions_parent ON sessions(parent_session_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_started ON sessions(started_at DESC);
@@ -369,6 +485,354 @@ class SessionDB:
             # ``hermes_state._set_last_init_error(None)`` explicitly.
             _set_last_init_error(f"{type(exc).__name__}: {exc}")
             raise
+
+    # UI output history is separate from model messages and context replacement.
+
+    def transcript_open(self, session_id: str, capture_id: str) -> None:
+        from hermes_cli.tui.transcript.policy import FORMAT_VERSION
+
+        def write(conn):
+            conn.execute("UPDATE ui_captures SET state='interrupted' "
+                         "WHERE session_id=? AND state='open'", (session_id,))
+            conn.execute("INSERT INTO ui_captures VALUES (?,?,?,'open',0)",
+                         (session_id, capture_id, FORMAT_VERSION))
+        self._execute_write(write)
+
+    def transcript_close(self, session_id: str, capture_id: str, state: str) -> None:
+        if state not in ("complete", "interrupted", "gap"):
+            raise ValueError("Invalid capture state")
+
+        def write(conn):
+            conn.execute("UPDATE ui_captures SET state=? WHERE session_id=? "
+                         "AND capture_id=? AND state != 'gap'",
+                         (state, session_id, capture_id))
+        self._execute_write(write)
+
+    def transcript_append(self, session_id, capture_id, op_seq, records, policy):
+        """Commit immutable content and its receipt in the existing transaction owner."""
+        import hashlib
+        from hermes_cli.tui.transcript.policy import canonical_json, encoded_size
+
+        serialized = canonical_json(records)
+        if len(serialized.encode("utf-8")) > policy.writer_batch_bytes:
+            raise ValueError("Archive batch exceeds writer limit")
+        digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+        def write(conn):
+            old = conn.execute("SELECT * FROM ui_receipts WHERE session_id=? "
+                               "AND capture_id=? AND op_seq=?",
+                               (session_id, capture_id, op_seq)).fetchone()
+            if old is not None:
+                if old["digest"] != digest:
+                    raise sqlite3.IntegrityError("Conflicting archive operation")
+                return {"commit_seq": old["commit_seq"],
+                        "revisions": json.loads(old["revisions"])}
+            capture = conn.execute("SELECT * FROM ui_captures WHERE session_id=? "
+                                   "AND capture_id=?", (session_id, capture_id)).fetchone()
+            if capture is None or capture["state"] not in ("open", "gap"):
+                raise sqlite3.IntegrityError("Capture is not open")
+            if op_seq != capture["last_committed_op"] + 1:
+                raise sqlite3.IntegrityError("Archive operation sequence is not contiguous")
+            commit_seq = conn.execute("SELECT COALESCE(MAX(commit_seq),0)+1 FROM ui_receipts "
+                                      "WHERE session_id=?", (session_id,)).fetchone()[0]
+            revisions = []
+            for record in records:
+                kind = record["record"]
+                if kind == "entry":
+                    seq = conn.execute("SELECT COALESCE(MAX(entry_seq),0)+1 FROM ui_entries "
+                                       "WHERE session_id=?", (session_id,)).fetchone()[0]
+                    conn.execute("INSERT INTO ui_entries VALUES (?,?,?,?,?,?,?,0)",
+                                 (session_id, record["entry_id"], capture_id, seq,
+                                  record.get("turn_id"), record.get("parent_entry_id"), record["kind"]))
+                elif kind == "source":
+                    conn.execute("INSERT INTO ui_sources VALUES (?,?,?,?,?,?,?,0)",
+                                 (session_id, record["source_id"], capture_id,
+                                  record["source_type"], record.get("model_message_id"),
+                                  record.get("display_selection", "display"), record["recovery_entry_id"]))
+                elif kind == "chunk":
+                    owner = conn.execute("SELECT capture_id FROM ui_sources WHERE session_id=? AND source_id=?",
+                                         (session_id, record["source_id"])).fetchone()
+                    if owner is None or owner[0] != capture_id:
+                        raise sqlite3.IntegrityError("Chunk source does not belong to capture")
+                    body = record["text"].encode("utf-8")
+                    if not body or len(body) > policy.source_chunk_bytes:
+                        raise ValueError("Invalid source chunk size")
+                    high = conn.execute("SELECT COALESCE(MAX(chunk_seq),-1)+1, "
+                                        "COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks "
+                                        "WHERE session_id=? AND source_id=?",
+                                        (session_id, record["source_id"])).fetchone()
+                    if (record["chunk_seq"], record["start_byte"]) != tuple(high):
+                        raise sqlite3.IntegrityError("Source chunks are not contiguous")
+                    conn.execute("INSERT INTO ui_chunks VALUES (?,?,?,?,?)",
+                                 (session_id, record["source_id"], high[0], high[1], body))
+                elif kind in ("revision", "stage_revision", "stage_segment", "publish_revision"):
+                    entry_id = record["entry_id"]
+                    entry = conn.execute("SELECT * FROM ui_entries WHERE session_id=? AND entry_id=?",
+                                         (session_id, entry_id)).fetchone()
+                    if entry is None or entry["capture_id"] != capture_id:
+                        raise sqlite3.IntegrityError("Revision owner does not belong to capture")
+                    revision = record.get("revision", entry["current_revision"] + 1)
+                    if revision != entry["current_revision"] + 1:
+                        raise sqlite3.IntegrityError("Invalid staged revision")
+                    metadata = record.get("metadata", {})
+                    if not isinstance(metadata, dict):
+                        raise ValueError("Archive metadata must be a JSON object")
+                    if encoded_size(metadata) > policy.descriptor_metadata_bytes:
+                        raise ValueError("Archive metadata exceeds limit")
+                    if kind in ("revision", "stage_revision"):
+                        conn.execute("INSERT INTO ui_revisions VALUES (?,?,?,?,?,?)",
+                                     (session_id, entry_id, revision, int(record.get("sealed", False)),
+                                      canonical_json(metadata), commit_seq))
+                        for i, source_range in enumerate(record.get("ranges", [])):
+                            high = conn.execute("SELECT COALESCE(MAX(start_byte+length(body)),0) "
+                                                "FROM ui_chunks WHERE session_id=? AND source_id=?",
+                                                (session_id, source_range["source_id"])).fetchone()[0]
+                            if source_range["end_byte"] > high:
+                                raise sqlite3.IntegrityError("Revision exceeds committed source")
+                            conn.execute("INSERT INTO ui_ranges VALUES (?,?,?,?,?,?,?)",
+                                         (session_id, entry_id, revision, i, source_range["source_id"],
+                                          source_range["start_byte"], source_range["end_byte"]))
+                    prior = entry["current_revision"]
+                    # Reuse immutable segments from the prior revision. Only changed segments are new.
+                    if kind in ("revision", "stage_revision") and record.get("inherit", False) and prior:
+                        conn.execute("INSERT INTO ui_revision_segments SELECT session_id,entry_id,?,"
+                                     "segment_seq,segment_id FROM ui_revision_segments "
+                                     "WHERE session_id=? AND entry_id=? AND revision=?",
+                                     (revision, session_id, entry_id, prior))
+                    for segment in record.get("segments", []):
+                        segment_seq = segment["segment_seq"]
+                        annotations = segment.get("annotations", [])
+                        continuation = segment.get("continuation", {})
+                        if encoded_size(annotations) + encoded_size(continuation) > policy.descriptor_metadata_bytes:
+                            raise ValueError("Archive annotations exceed limit")
+                        segment_id = segment["segment_id"]
+                        payload = dict(session_id=session_id, entry_id=entry_id, revision=revision,
+                                       segment_id=segment_id, segment_seq=segment_seq, text=segment["text"],
+                                       annotations=annotations, continuation=continuation,
+                                       logical_rows=segment.get("logical_rows", segment["text"].count("\n") + 1),
+                                       source_ranges=segment.get("source_ranges", record.get("ranges", [])))
+                        if encoded_size(payload) > policy.read_page_bytes:
+                            raise ValueError("Archive segment exceeds reader limit")
+                        conn.execute("INSERT INTO ui_segments VALUES (?,?,?,?,?,?,?)",
+                                     (session_id, entry_id, segment_id, segment["text"],
+                                      canonical_json(annotations), canonical_json(continuation),
+                                      segment.get("logical_rows", segment["text"].count("\n") + 1)))
+                        for range_seq, source_range in enumerate(payload["source_ranges"]):
+                            high = conn.execute("SELECT COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks "
+                                                "WHERE session_id=? AND source_id=?",
+                                                (session_id, source_range["source_id"])).fetchone()[0]
+                            if source_range["end_byte"] > high:
+                                raise sqlite3.IntegrityError("Segment exceeds committed source")
+                            conn.execute("INSERT INTO ui_segment_ranges VALUES (?,?,?,?,?,?,?)",
+                                         (session_id, entry_id, segment_id, range_seq, source_range["source_id"],
+                                          source_range["start_byte"], source_range["end_byte"]))
+                        conn.execute("INSERT OR REPLACE INTO ui_revision_segments VALUES (?,?,?,?,?)",
+                                     (session_id, entry_id, revision, segment_seq, segment_id))
+                    if kind not in ("revision", "publish_revision"):
+                        continue
+                    if "truncate_segments" in record:
+                        conn.execute("DELETE FROM ui_revision_segments WHERE session_id=? AND entry_id=? "
+                                     "AND revision=? AND segment_seq>=?",
+                                     (session_id, entry_id, revision, record["truncate_segments"]))
+                    counts = conn.execute("SELECT COUNT(*),COALESCE(MAX(segment_seq),-1)+1 "
+                                          "FROM ui_revision_segments WHERE session_id=? AND entry_id=? "
+                                          "AND revision=?", (session_id, entry_id, revision)).fetchone()
+                    if counts[0] != counts[1]:
+                        raise sqlite3.IntegrityError("Projection segments are not contiguous")
+                    conn.execute("UPDATE ui_entries SET current_revision=? WHERE session_id=? AND entry_id=?",
+                                 (revision, session_id, entry_id))
+                    descriptor = self._transcript_descriptor(conn, session_id, entry_id)
+                    if encoded_size(descriptor) > policy.read_page_bytes:
+                        raise ValueError("Archive descriptor exceeds reader limit")
+                    revisions.append([entry_id, revision])
+                elif kind == "selection":
+                    conn.execute("UPDATE ui_sources SET display_selection=? WHERE session_id=? AND source_id=?",
+                                 (record["display_selection"], session_id, record["source_id"]))
+                elif kind == "projected":
+                    source = conn.execute("SELECT projection_byte FROM ui_sources WHERE session_id=? AND source_id=?",
+                                          (session_id, record["source_id"])).fetchone()
+                    high = conn.execute("SELECT COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks "
+                                        "WHERE session_id=? AND source_id=?", (session_id, record["source_id"])).fetchone()[0]
+                    if source is None or not source[0] <= record["end_byte"] <= high:
+                        raise sqlite3.IntegrityError("Invalid projection high-water offset")
+                    conn.execute("UPDATE ui_sources SET projection_byte=?, recovery_entry_id=? "
+                                 "WHERE session_id=? AND source_id=?",
+                                 (record["end_byte"], record["entry_id"], session_id, record["source_id"]))
+                else:
+                    raise ValueError("Unknown archive record")
+            conn.execute("INSERT INTO ui_receipts VALUES (?,?,?,?,?,?)",
+                         (session_id, capture_id, op_seq, commit_seq, digest, canonical_json(revisions)))
+            conn.execute("UPDATE ui_captures SET last_committed_op=? WHERE session_id=? AND capture_id=?",
+                         (op_seq, session_id, capture_id))
+            return {"commit_seq": commit_seq, "revisions": revisions}
+        return self._execute_write(write)
+
+    @staticmethod
+    def _transcript_descriptor(conn, session_id, entry_id):
+        row = conn.execute(
+            "SELECT e.*,c.format_version,c.state AS capture_state,r.sealed,r.metadata "
+            "FROM ui_entries e JOIN ui_captures c USING(session_id,capture_id) "
+            "LEFT JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id "
+            "AND r.revision=e.current_revision WHERE e.session_id=? AND e.entry_id=?",
+            (session_id, entry_id)).fetchone()
+        if row is None:
+            return None
+        result = dict(row)
+        result["metadata"] = json.loads(result["metadata"] or "{}")
+        return result
+
+    def transcript_lookup(self, session_id, entry_id):
+        with self._lock:
+            return self._transcript_descriptor(self._conn, session_id, entry_id)
+
+    @staticmethod
+    def _transcript_page(records, cursor, byte_limit, key):
+        from hermes_cli.tui.transcript.policy import encoded_size
+        payload = []
+        used = 0
+        for record in records:
+            size = encoded_size(record)
+            if used + size > byte_limit:
+                if not payload:
+                    return dict(records=(), cursor=cursor, status="insufficient-limit",
+                                has_more=True, required_bytes=size)
+                return dict(records=tuple(payload), cursor=key(payload[-1]), has_more=True)
+            payload.append(record)
+            used += size
+        return dict(records=tuple(payload), cursor=key(payload[-1]) if payload else cursor,
+                    has_more=False)
+
+    def transcript_page_entries(self, session_id, cursor, direction, entry_limit, byte_limit):
+        if entry_limit <= 0 or byte_limit <= 0:
+            raise ValueError("Archive limits must be positive")
+        if direction not in ("forward", "backward"):
+            raise ValueError("Invalid page direction")
+        backward = direction == "backward"
+        operator, order = ("<", "DESC") if backward else (">", "ASC")
+        boundary = cursor if cursor is not None else (2**63 - 1 if backward else 0)
+        with self._lock:
+            # Iterate descriptors one at a time. Payload and query count are bounded.
+            ids = self._conn.execute(
+                f"SELECT entry_id FROM ui_entries WHERE session_id=? AND entry_seq {operator} ? "
+                f"ORDER BY entry_seq {order} LIMIT ?", (session_id, boundary, entry_limit + 1))
+            rows = []
+            from hermes_cli.tui.transcript.policy import encoded_size
+            used = 0
+            more = False
+            for item in ids:
+                if len(rows) == entry_limit:
+                    more = True
+                    break
+                descriptor = self._transcript_descriptor(self._conn, session_id, item[0])
+                size = encoded_size(descriptor)
+                if used + size > byte_limit:
+                    if not rows:
+                        return dict(records=(), cursor=cursor, status="insufficient-limit",
+                                    has_more=True, required_bytes=size)
+                    more = True
+                    break
+                rows.append(descriptor)
+                used += size
+            return dict(records=tuple(rows), cursor=rows[-1]["entry_seq"] if rows else cursor,
+                        has_more=more)
+
+    def transcript_read_source(self, session_id, source_id, start_byte, byte_limit):
+        if byte_limit <= 0 or start_byte < 0:
+            raise ValueError("Invalid source cursor or limit")
+        with self._lock:
+            source = self._conn.execute("SELECT 1 FROM ui_sources WHERE session_id=? AND source_id=?",
+                                        (session_id, source_id)).fetchone()
+            if source is None:
+                return dict(records=(), cursor=start_byte, status="unavailable")
+            chunks = self._conn.execute(
+                "SELECT start_byte,body FROM ui_chunks WHERE session_id=? AND source_id=? "
+                "AND start_byte+length(body)>? ORDER BY start_byte LIMIT ?",
+                (session_id, source_id, start_byte, byte_limit + 1))
+            parts = []
+            position = start_byte
+            remaining = byte_limit
+            more = False
+            for row in chunks:
+                body = bytes(row["body"])
+                offset = position - row["start_byte"]
+                if offset < 0 or (offset < len(body) and body[offset] & 0xC0 == 0x80):
+                    raise ValueError("Source cursor is not a UTF-8 boundary")
+                stop = min(len(body), offset + remaining)
+                while stop > offset and stop < len(body) and body[stop] & 0xC0 == 0x80:
+                    stop -= 1
+                if stop == offset:
+                    if not parts:
+                        width = 1
+                        while offset + width < len(body) and body[offset + width] & 0xC0 == 0x80:
+                            width += 1
+                        return dict(records=(), cursor=start_byte, status="insufficient-limit",
+                                    has_more=True, required_bytes=width)
+                    more = True
+                    break
+                text = body[offset:stop].decode("utf-8")
+                parts.append({"source_id": source_id, "start_byte": position, "text": text})
+                position += stop - offset
+                remaining -= stop - offset
+                if stop < len(body):
+                    more = True
+                    break
+                if remaining == 0:
+                    more = self._conn.execute("SELECT 1 FROM ui_chunks WHERE session_id=? "
+                                              "AND source_id=? AND start_byte>=? LIMIT 1",
+                                              (session_id, source_id, position)).fetchone() is not None
+                    break
+            if not parts:
+                high = self._conn.execute("SELECT COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks "
+                                          "WHERE session_id=? AND source_id=?", (session_id, source_id)).fetchone()[0]
+                if start_byte > high:
+                    raise ValueError("Source cursor exceeds committed bytes")
+            return dict(records=tuple(parts), cursor=position, has_more=more)
+
+    def transcript_read_segments(self, session_id, entry_id, revision, cursor, byte_limit, direction):
+        if byte_limit <= 0:
+            raise ValueError("Archive limits must be positive")
+        if direction not in ("forward", "backward"):
+            raise ValueError("Invalid segment direction")
+        backward = direction == "backward"
+        operator, order = ("<", "DESC") if backward else (">=", "ASC")
+        boundary = cursor if cursor is not None else (2**63 - 1 if backward else 0)
+        with self._lock:
+            exists = self._conn.execute("SELECT 1 FROM ui_revisions WHERE session_id=? "
+                                        "AND entry_id=? AND revision=? AND revision <= (SELECT current_revision FROM ui_entries "
+                                        "WHERE session_id=? AND entry_id=?)",
+                                        (session_id, entry_id, revision, session_id, entry_id)).fetchone()
+            if exists is None:
+                return dict(records=(), cursor=cursor, status="unavailable")
+            query = self._conn.execute(
+                "SELECT s.*,r.segment_seq FROM ui_revision_segments r JOIN ui_segments s "
+                "USING(session_id,entry_id,segment_id) WHERE r.session_id=? AND r.entry_id=? "
+                f"AND r.revision=? AND r.segment_seq {operator} ? ORDER BY r.segment_seq {order}",
+                (session_id, entry_id, revision, boundary))
+            def records():
+                for row in query:
+                    segment = dict(row)
+                    segment["revision"] = revision
+                    segment["source_ranges"] = [dict(value) for value in self._conn.execute(
+                        "SELECT source_id,start_byte,end_byte FROM ui_segment_ranges "
+                        "WHERE session_id=? AND entry_id=? AND segment_id=? ORDER BY range_seq",
+                        (session_id, entry_id, segment["segment_id"]))]
+                    segment["annotations"] = json.loads(segment["annotations"])
+                    segment["continuation"] = json.loads(segment["continuation"])
+                    yield segment
+            return self._transcript_page(records(), cursor, byte_limit,
+                                         lambda row: row["segment_seq"] if backward else row["segment_seq"] + 1)
+
+    def transcript_recovery_ranges(self, session_id, entry_id):
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT s.source_id,s.projection_byte AS start_byte,MAX(c.start_byte+length(c.body)) AS end_byte "
+                "FROM ui_sources s JOIN ui_chunks c USING(session_id,source_id) "
+                "JOIN ui_captures m USING(session_id,capture_id) "
+                "WHERE s.session_id=? AND s.recovery_entry_id=? AND s.display_selection='display' "
+                "AND m.state IN ('interrupted','gap') GROUP BY s.source_id "
+                "HAVING end_byte>s.projection_byte", (session_id, entry_id))
+            return tuple(dict(row) for row in rows)
+
 
     # ── Core write helper ──
 

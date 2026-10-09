@@ -58,6 +58,7 @@ class _Registration:
 # because other services may call feedback.flash() during their own teardown.
 # Keys match the exact names passed to app.register_service().
 TEARDOWN_ORDER: tuple[str, ...] = (
+    "_svc_transcript",
     "_svc_watchers",
     "_svc_browse",
     "_svc_tools",

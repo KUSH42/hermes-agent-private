@@ -87,6 +87,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from rich.text import Text
+from hermes_cli.tui.services.transcript import TranscriptService, producer_call_from_thread
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
@@ -287,6 +288,7 @@ class HermesApp(App):
     ``call_from_thread``, and Textual's watch system handles re-rendering.
     """
 
+    call_from_thread = producer_call_from_thread
     CSS_PATH = "hermes.tcss"
 
     # Layer declaration — required before any widget uses ``layer: overlay``
@@ -655,6 +657,8 @@ class HermesApp(App):
         self.register_service("_svc_theme",      ThemeService(self))
         self.register_service("_svc_input_population", InputPopulationService(self))
         self.register_service("_svc_spinner",    SpinnerService(self))
+        self._svc_transcript: TranscriptService
+        self.register_service("_svc_transcript", TranscriptService(self))
         self.register_service("_svc_io",         IOService(self))
         self.register_service("_svc_tools",      ToolRenderingService(self))
         self.register_service("_svc_browse",     BrowseService(self))
@@ -1064,7 +1068,7 @@ class HermesApp(App):
                 self.query_one("#status-clipboard-warning").add_class("--active")
             except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
                 pass
-        if self._startup_fn is not None:
+        if self._startup_fn is not None or self._svc_transcript.enabled:
             self._run_startup()
         import os as _os
         if _os.environ.get("HERMES_DENSITY", "").lower() == "compact":
@@ -1246,10 +1250,11 @@ class HermesApp(App):
             bd.remove()  # ModalOverlayMixin.on_unmount handles pop_modal
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
-    def on_unmount(self) -> None:
+    async def on_unmount(self) -> None:
         from hermes_cli.tui.app_utils import shutdown_lag_logger, log_app_failure
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
+        await self._svc_transcript.prepare_close()
         self._lifecycle_hooks_wired = False
         log_app_failure(self)
         shutdown_lag_logger()
@@ -1346,10 +1351,11 @@ class HermesApp(App):
     @work(thread=True, group="startup")
     def _run_startup(self) -> None:
         """Run the caller-supplied startup function off the event loop."""
-        if self._startup_fn is None:
-            return
         try:
-            self._startup_fn()
+            if not self._svc_transcript.preflight():
+                return
+            if self._startup_fn is not None:
+                self._startup_fn()
         except Exception:
             logger.exception("_startup_fn crashed")
             from hermes_cli.tui.services._thread_utils import safe_call_from_thread
@@ -1591,6 +1597,7 @@ class HermesApp(App):
         """
         from hermes_cli.tui.widgets import InlineImage, InlineMediaWidget
         output = self.query_one(OutputPanel)
+        self._svc_transcript.capture_media(kind, url)
         anchor = output._live_anchor()
         if anchor is None:
             _log.debug("inline media mount: no live anchor available; skipping")
@@ -1613,7 +1620,7 @@ class HermesApp(App):
 
     # --- User message echo ---
 
-    def echo_user_message(self, text: str, images: int = 0) -> None:
+    def echo_user_message(self, text: str, images: int = 0, *, submitted_text: str | None = None, attachments=None) -> None:
         """Mount a UserMessagePanel showing the user's submitted message.
 
         Called from the agent thread via ``call_from_thread`` before
@@ -1633,6 +1640,7 @@ class HermesApp(App):
                 except Exception:  # il-ex-1-exempt: safe to skip Exception removing empty-state hint; widget already detached, UserMessagePanel still mounts below
                     pass
             ump = UserMessagePanel(text, images=images)
+            self._svc_transcript.echo_user(submitted_text if submitted_text is not None else text, ump, attachments)
             logger.debug(
                 "echo_user_message: mounting UMP (children_before=%d)", len(panel.children)
             )

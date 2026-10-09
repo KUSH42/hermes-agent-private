@@ -12,6 +12,8 @@ This module provides:
 - hermes config wizard   - Re-run setup wizard
 """
 
+
+from hermes_cli.tui.transcript.policy import DEFAULT_MODE as _OUTPUT_HISTORY_DEFAULT
 import copy
 import logging
 import os
@@ -1057,6 +1059,7 @@ DEFAULT_CONFIG = {
     },
     
     "display": {
+        "output_history": {"mode": _OUTPUT_HISTORY_DEFAULT},
         "compact": False,
         "personality": "kawaii",
         "resume_display": "full",

@@ -100,6 +100,14 @@ class BashService(AppService):
 
     def _exec_sync(self, cmd: str, block: "BashOutputBlock") -> None:
         """Blocking execution — runs inside @work(thread=True, group='bash')."""
+        history = getattr(self.app, "_svc_transcript", None)
+        history_entry = None
+        history_source = None
+        if history is not None and history.enabled is True and history.ready:
+            history.wait_ui()
+            history_entry = history.reserve_entry("bash", metadata={"command": cmd, "phase": "STARTED"})
+            history_source = history.reserve_source(history_entry, "bash")
+            history._post(history.bind_widget, block, history_entry)
         start = _time.monotonic()
         exit_code = 1
 
@@ -137,6 +145,9 @@ class BashService(AppService):
                         continue  # do NOT push sentinel to display
                     # No per-line timeout: assumes subprocess writes continuously or closes stdout.
                     # A hung subprocess will stall this reader; parent kill (BashService.kill) is the backstop.
+                    if history_source is not None:
+                        begin, end = history.append_source(history_source, raw + "\n")
+                        history.project(history_entry, raw + "\n", source_id=history_source, start=begin, end=end)
                     _batch.append(raw)
                     _now = _time.monotonic()
                     if len(_batch) >= _BATCH_LINES or (_now - _last_flush) * 1000 >= _BATCH_FLUSH_MS:
@@ -164,6 +175,10 @@ class BashService(AppService):
                 safe_call_from_thread(self.app, self._clear_proc)
 
             elapsed = _time.monotonic() - start
+            if history_entry is not None:
+                history._entries[history_entry]["metadata"].update(
+                    phase="DONE" if exit_code == 0 else "ERROR", exit_code=exit_code, duration_ms=int(elapsed * 1000))
+                history.project(history_entry, "", source_id=history_source, sealed=True)
             # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
             safe_call_from_thread(self.app, self._finalize, block, exit_code, elapsed, _extracted_cwd)
         finally:

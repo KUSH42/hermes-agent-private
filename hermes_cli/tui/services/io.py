@@ -78,7 +78,14 @@ class IOService(AppService):
         _chunk_yield_counter: int = 0          # M-AS-9: batch yields to reduce per-chunk overhead under burst
         while True:
             try:
-                chunk = await app._output_queue.get()
+                transcript = getattr(app, "_svc_transcript", None)
+                if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
+                    chunk = await transcript.next_display()
+                else:
+                    chunk = await app._output_queue.get()
+                    from .transcript import _DISPLAY_WAKE
+                    if chunk is _DISPLAY_WAKE:
+                        continue
                 if chunk is _TURN_ABORT_SENTINEL:
                     # H-AS-5: agent aborted without sending the normal None sentinel.
                     # Reset _first_chunk_in_turn so the next turn fires on_streaming_start.
@@ -205,6 +212,19 @@ class IOService(AppService):
         if app._event_loop is None:
             return
 
+        transcript = getattr(app, "_svc_transcript", None)
+        if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
+            from .transcript import CaptureStopped
+            try:
+                if threading.current_thread() is threading.main_thread():
+                    transcript.defer(transcript.write_assistant, text)
+                else:
+                    transcript.write_assistant(text)
+            except CaptureStopped:
+                # Explicit cancellation stops admission. The committed prefix survives.
+                _log.debug("Assistant history admission stopped", exc_info=True)
+            return
+
         _submitted_at = time.monotonic()
 
         def _put_or_drop() -> None:
@@ -243,6 +263,15 @@ class IOService(AppService):
         """Thread-safe: send flush sentinel; retries once if queue is transiently full."""
         app = self.app
         if app._event_loop is None:
+            return
+
+        transcript = getattr(app, "_svc_transcript", None)
+        if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
+            if threading.current_thread() is threading.main_thread():
+                transcript.defer(transcript.flush_assistant)
+            else:
+                transcript.wait_ui()
+                transcript.flush_assistant()
             return
 
         async def _send_flush() -> None:
@@ -289,6 +318,14 @@ class IOService(AppService):
         """
         app = self.app
         if app._event_loop is None:
+            return
+        transcript = getattr(app, "_svc_transcript", None)
+        if transcript is not None and transcript.enabled is True and transcript.ready:
+            if threading.current_thread() is threading.main_thread():
+                transcript.defer(transcript.flush_assistant)
+            else:
+                transcript.wait_ui()
+                transcript.flush_assistant()
             return
         # H-ST-3: marshal via call_soon_threadsafe — _handle_turn_abort is called from a
         # worker thread (agent_running watcher); put_nowait is not thread-safe on asyncio.Queue.

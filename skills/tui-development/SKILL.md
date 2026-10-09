@@ -2146,3 +2146,11 @@ heat = 2.0 * self.progress - 1.0
   the index per batch discards earlier results. Regression tests cover empty,
   short, exact-boundary, and multi-batch searches. Scan a dedicated child
   directory because pytest fixtures can create log files in `tmp_path`.
+
+- 2026-10-09: Output-history A adds SessionDB archive transactions and bounded
+  reads, TranscriptService producer backpressure, passive parser projections,
+  staged revision publication, and manual replay. Captured live widgets expose
+  `_history_entries`; historical slices also expose `_history_keys`. Stale
+  pages must not advance their cursors. See
+  [output-history reference](references/output-history.md). Performance limits
+  remain proposed and unmeasured; legacy remains the initial default.

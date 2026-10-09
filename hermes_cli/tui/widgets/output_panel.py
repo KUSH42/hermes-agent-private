@@ -406,6 +406,9 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             return False
         try:
             mp.mount(banner)
+            history = getattr(self.app, "_svc_transcript", None)
+            if history is not None and history.enabled is True and history.ready:
+                history.defer(history.capture_surface, "warning", banner._render_msg(), {"scope": "turn"})
         except Exception:
             _log.warning("mount_turn_warning_banner: mount failed (MessagePanel evicted?)", exc_info=True)
             return False
@@ -458,6 +461,9 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
                     self.mount(panel, before=self.children[-1])
                 else:
                     self.mount(panel)
+        transcript = getattr(self.app, "_svc_transcript", None)
+        if transcript is not None and transcript.enabled is True:
+            transcript.defer(transcript.track_message, panel)
         # Remove --entering after the first render so the CSS opacity transition
         # plays: opacity 0 → 1 (fade-in).
         self.call_after_refresh(lambda: panel.remove_class("--entering"))
@@ -478,7 +484,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         if len(turn_children) <= max_keep:
             return
         to_remove = turn_children[: len(turn_children) - max_keep]
+        transcript = getattr(self.app, "_svc_transcript", None)
         for child in to_remove:
+            if transcript is not None and transcript.enabled is True and not transcript.unloadable(child):
+                continue
             engine = getattr(child, "_response_engine", None)
             if engine is not None:
                 try:
