@@ -146,23 +146,28 @@ class IOService(AppService):
                 with measure("io.consume_chunk", budget_ms=8.0, silent=True):
                     try:
                         panel = app._output_panel
-                        panel.record_raw_output(chunk)
-                        panel.live_line.feed(chunk)
-                        try:
-                            msg = panel.current_message
-                            if msg is not None:
-                                msg.record_raw(chunk)
-                                engine = getattr(msg, "_response_engine", None)
-                                if engine is not None:
-                                    with measure("io.engine_feed", budget_ms=4.0, silent=True):
-                                        engine.feed(chunk)
-                        except Exception:
-                            # Suppress per-chunk record_raw / engine.feed failures so the stream stays alive;
-                            # log full traceback so the failure is recoverable from the log.
-                            logger.warning(
-                                "io.consume: per-chunk msg.record_raw / engine.feed failed: chunk_len=%d head=%r",
-                                len(chunk), chunk[:80], exc_info=True,
-                            )
+                        if transcript is not None and transcript.enabled is True:
+                            controller = getattr(panel, "history_window", None)
+                            if controller is not None:
+                                controller.schedule()
+                        else:
+                            panel.record_raw_output(chunk)
+                            panel.live_line.feed(chunk)
+                            try:
+                                msg = panel.current_message
+                                if msg is not None:
+                                    msg.record_raw(chunk)
+                                    engine = getattr(msg, "_response_engine", None)
+                                    if engine is not None:
+                                        with measure("io.engine_feed", budget_ms=4.0, silent=True):
+                                            engine.feed(chunk)
+                            except Exception:
+                                # Suppress per-chunk record_raw / engine.feed failures so the stream stays alive;
+                                # log full traceback so the failure is recoverable from the log.
+                                logger.warning(
+                                    "io.consume: per-chunk msg.record_raw / engine.feed failed: chunk_len=%d head=%r",
+                                    len(chunk), chunk[:80], exc_info=True,
+                                )
                         # Throttle: at most one deferred layout refresh per render frame.
                         # Direct refresh(layout=True) on every chunk floods the compositor
                         # with O(n_children) layout passes; call_after_refresh coalesces them.

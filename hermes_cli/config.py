@@ -13,7 +13,7 @@ This module provides:
 """
 
 
-from hermes_cli.tui.transcript.policy import DEFAULT_MODE as _OUTPUT_HISTORY_DEFAULT
+from hermes_cli.tui.transcript.policy import POLICY as _OUTPUT_HISTORY_POLICY
 import copy
 import logging
 import os
@@ -1059,7 +1059,7 @@ DEFAULT_CONFIG = {
     },
     
     "display": {
-        "output_history": {"mode": _OUTPUT_HISTORY_DEFAULT},
+        "output_history": _OUTPUT_HISTORY_POLICY.config_defaults(),
         "compact": False,
         "personality": "kawaii",
         "resume_display": "full",

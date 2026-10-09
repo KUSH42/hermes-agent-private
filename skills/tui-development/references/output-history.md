@@ -12,7 +12,8 @@ uses capture-local operation sequences and idempotent receipts. Conflicting
 retries raise an integrity error. Session deletion cascades; model-context
 replacement preserves archive rows.
 
-`HistoryPolicy` owns all proposed limits. `read_source` counts encoded bytes,
+`TranscriptPolicy` owns the limits; `HistoryPolicy` remains an alias.
+`read_source` counts encoded bytes,
 requires a UTF-8 boundary, and returns `insufficient-limit` without advancing
 when the next code point cannot fit. Descriptor and segment pages count complete
 serialized records. Segment cursors include entry and revision identity.
@@ -82,3 +83,85 @@ receipts alone are insufficient. Turn completion waits for durable display
 cursors before clearing turn identity. Shutdown acknowledges an explicit empty
 operation as its closing barrier. A deadline leaves an interrupted capture and
 bounded recovery content.
+
+## Resident resources
+
+`ResidentLedger` owns decoded payload, widget, and metadata reservations.
+Reserve before a worker read or widget factory. Transfer read reservations to
+mounted bodies. A canceled thread keeps its reservation until the thread
+acknowledges completion. The projection workspace stays reserved while sources
+are active or draining, including intervals when its buffers are empty.
+
+`TranscriptWindowController` owns active views and a bounded mounted cache.
+Cached views keep their reservations. Source identity and UTF-8 offsets define
+anchors; screen rows are derived from current wrapping. Explicit navigation
+checks the selected archive revision before using a cached view.
+
+Textual's `StylesCache.get_inner_outer` cache retains cache instances after
+widget removal. Their rendered strips can retain large bodies. Clear each
+departing descendant's `_styles_cache` before removal. The retained-allocation
+benchmark exposed growth that widget weak-reference tests did not detect.
+
+Large blank spacers and body segments must override `render_line`. A `Static`
+can allocate rendered rows for its complete height. `HistoricalSegment` paints
+one requested row and holds a bounded, charged row cache. Apply `rich_style` to
+strips; Textual's terminal filters require segment styles.
+
+Full renderer bodies need separate payload and descendant reservations. JSON
+indentation can exceed the raw payload size. Measure JSON expansion with the
+same encoder options before allocating the complete pretty string. Generation
+previews keep a bounded prefix; complete arguments remain in an archive source.
+
+Archive copy requests freeze revisions, endpoints, selection, and session
+generation. Search covers loaded user text and assistant prose until Spec C.
+Both operations reserve complete intermediate copies and release reservations
+on cancellation, failure, and session change.
+
+## Performance checks
+
+The opt-in workload matrix uses real page-control and scroll events, two cycles
+of 100 movements, and painted-frame completion. Fixtures include 10,000 turns,
+32 MiB tool and assistant bodies, and active bash output. Keep fixture creation
+outside allocation tracing. Record all retained allocation sites after each
+cycle; do not subtract unexplained growth.
+
+Set `HERMES_HISTORY_BENCHMARK=1` and `HERMES_TEST_TIMEOUT_SECONDS=300` for these
+checks. The shared test fixture installs a separate timeout, so a pytest timeout
+marker alone does not extend the deadline. Use `-n 0` for local latency evidence.
+Keep machine, Python, Textual, revision, and dirty-tree state with the samples.
+
+## Source maps and pressure
+
+`SOURCE_BYTE_MAP` in `transcript/policy.py` names bounded projection-to-source
+runs. Each run stores projection start, projection end, and raw source start
+as UTF-8 byte offsets. `source_offset_at` owns projection-to-source lookup.
+Markup removal can preserve exact offsets. If a transform cannot preserve an
+exact map within the metadata limit, the parser emits an explicit raw-text
+fallback. Unequal legacy spans without maps anchor to the same entry header.
+
+Metadata-only revisions must inherit `ui_ranges` as well as segments. Otherwise
+collapse and expand can remove the source identity used by anchors and copy.
+Cached views must validate the latest revision before restoration. A collapsed
+revision releases cached body reservations without reading the archived body.
+
+Source admission waits on producer threads when mandatory projection workspace
+cannot fit. One coalesced UI task releases optional distant views. The wait must
+preserve the running tool. Explicit Stop remains the process control owner.
+Committed window projections wake display without decoding the source again.
+
+## Startup imports
+
+The configuration loader imports transcript policy before the application.
+Keep the `HermesApp` package export lazy. Keep service exports lazy because
+`io_boundary` imports `_thread_utils`, while tool services import boundary
+helpers. Eager package imports create cycles in both startup orders. Follow
+`widgets.__getattr__`: resolve public names and cache the resolved object.
+Verify startup in a fresh subprocess; TUI test collection can mask import
+cycles by loading the application first.
+
+A source cursor can point at removed grammar, such as an opening code fence.
+An exact source-range cache check then misses a valid warmed page. Use the
+canonical segment locator for the nearest surviving source position before
+rereading. Keep the same source and revision. Anchor restoration can borrow
+`HistoricalSegment._rows` through `resolve_anchor(row_index=...)`; the pure
+fallback computes one row index per segment.

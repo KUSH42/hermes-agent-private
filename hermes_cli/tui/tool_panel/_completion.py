@@ -7,6 +7,8 @@ import time
 import traceback
 from typing import TYPE_CHECKING, Any
 from hermes_cli.tui.tool_panel.density import DensityTier
+from ..transcript.live import build_renderer_widget
+from ..transcript.resources import CapacityError, CAPACITY_TEXT
 
 _log = logging.getLogger(__name__)
 
@@ -220,7 +222,27 @@ class _ToolPanelCompletionMixin:
     # Content classifier / renderer swap
     # ------------------------------------------------------------------
 
+    def _history_requires_paged_body(self) -> bool:
+        return bool(getattr(getattr(self, "_block", None), "_history_paged_output", False))
+
+    def _record_completed_kind(self, view, result):
+        if view is not None and hasattr(view, "_watchers"):
+            from hermes_cli.tui.services.tools import set_axis
+            set_axis(view, "kind", result)
+        elif view is not None:
+            view.kind = result  # il-axis-1-exempt: SimpleNamespace test views have no axis watcher contract.
+
     def _update_kind_from_classifier(self, line_count: int) -> None:
+        if self._history_requires_paged_body():
+            from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
+            from hermes_cli.tui.transcript.resources import PAGED_CAPTION
+            lookup = getattr(self, "_lookup_view_state", lambda: None)
+            view = getattr(self, "_view_state", None) or lookup()
+            result = getattr(view, "kind", None) or ClassificationResult(ResultKind.TEXT, 0)
+            if view is not None and getattr(view, "kind", None) is None:
+                self._record_completed_kind(view, result)
+            self.border_subtitle = PAGED_CAPTION
+            return
         try:
             # il-arc-3-exempt: classifier pool helper is a service-layer private intentionally shared with the tool_panel completion path (TB-2); promoting it widens the public API for a single caller
             from hermes_cli.tui.services.tools import _classify_with_timeout
@@ -254,11 +276,7 @@ class _ToolPanelCompletionMixin:
             # consumes view.kind. _maybe_swap_renderer must not re-write this axis.
             _lookup = getattr(self, "_lookup_view_state", lambda: None)
             view = getattr(self, "_view_state", None) or _lookup()  # type: ignore[attr-defined]
-            if view is not None and hasattr(view, "_watchers"):
-                from hermes_cli.tui.services.tools import set_axis as _set_axis
-                _set_axis(view, "kind", result)
-            elif view is not None:
-                view.kind = result  # il-axis-1-exempt: test-stub fallback for SimpleNamespace views
+            self._record_completed_kind(view, result)
             self._maybe_swap_renderer(result, payload)
         except Exception as exc:
             _log.debug("classifier failed: %s", exc, exc_info=True)
@@ -351,8 +369,13 @@ class _ToolPanelCompletionMixin:
         # can truly revert to the original (STR-1 fix: was captured after first assignment).
         saved_renderer = self._body_pane._renderer  # type: ignore[attr-defined]
         try:
-            new_widget = renderer.build_widget()
+            new_widget = build_renderer_widget(self, renderer)
             self._body_pane._renderer = renderer  # only on success  # type: ignore[attr-defined]
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self._block._history_paged_output = True  # type: ignore[attr-defined]
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
         except Exception:
             _log.exception(
                 "_swap_renderer: build_widget failed for %r; falling back to FallbackRenderer",
@@ -367,7 +390,7 @@ class _ToolPanelCompletionMixin:
             fallback = FallbackRenderer(payload, fallback_cls, app=self.app, view_state=view_state, decision=decision)  # type: ignore[attr-defined]
             fell_back = False
             try:
-                new_widget = fallback.build_widget()
+                new_widget = build_renderer_widget(self, fallback)
                 self._body_pane._renderer = fallback  # only on success  # type: ignore[attr-defined]
                 fell_back = True
             except Exception:
@@ -420,6 +443,7 @@ class _ToolPanelCompletionMixin:
                 self.post_message(BlockSwapped(panel_id=_panel_id, new_block=new_widget))  # type: ignore[attr-defined]
             except Exception:
                 _log.debug("TB5-11: BlockSwapped post failed", exc_info=True)
+        self._body_pane._history_renderer_owned = True  # type: ignore[attr-defined]
         # AUD8-SKL H-SKL-2: second clear after mount/build to sweep any lines that
         # arrived between the pre-mount clear and the DOM mutation completing.
         if not getattr(new_renderer_cls, "supports_streaming", True):
@@ -440,6 +464,10 @@ class _ToolPanelCompletionMixin:
         result: "ClassificationResult",
         payload: "ToolPayload",
     ) -> None:
+        if self._history_requires_paged_body():
+            from hermes_cli.tui.transcript.resources import PAGED_CAPTION
+            self.border_subtitle = PAGED_CAPTION
+            return
         try:
             self.remove_class("--streaming")  # type: ignore[attr-defined]
         except Exception:  # il-ex-1-exempt: remove_class may fail on partially initialized widget; swap continues; intentional_fire_and_forget

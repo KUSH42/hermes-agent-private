@@ -463,7 +463,7 @@ class KeyDispatchService(AppService):
                     h = headers[idx]
                     parent = h.parent
                     if hasattr(parent, "copy_content"):
-                        self.app._svc_theme.copy_text_with_hint(parent.copy_content())
+                        self.app.ctx.copy_code_block(parent)
                     h.flash_copy()
                 event.prevent_default()
                 return
@@ -612,7 +612,7 @@ class KeyDispatchService(AppService):
         When agent is running: interrupt first, then send new message
         (except /queue and /btw which queue without interrupting).
         """
-        if not self.app._svc_transcript.permit_input():
+        if not self.app._svc_transcript.permit_input(event.value):
             return
         # One-shot: flush any deferred startup postamble before first real turn.
         try:

@@ -11,6 +11,7 @@ _log = logging.getLogger(__name__)
 
 from hermes_cli.tui.io_boundary import safe_open_url, safe_edit_cmd
 from hermes_cli.tui.tool_panel.density import DensityTier
+from ..transcript.copy import archive_copy
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
@@ -275,6 +276,8 @@ class _ToolPanelActionsMixin:
             pass
 
     def action_copy_body(self) -> None:
+        if archive_copy(self.app, self):
+            return
         text = self.copy_content()  # type: ignore[attr-defined]
         if not text:
             return
@@ -436,12 +439,16 @@ class _ToolPanelActionsMixin:
             header_line = f"{label} ({cat_name})    {primary_label}"
         sep_len = min(40, terminal_width - 4)
         separator = "─" * sep_len
+        if archive_copy(self.app, self, prefix=header_line + "\n" + separator + "\n"):
+            return
         body = self.copy_content()  # type: ignore[attr-defined]
         text = "\n".join([header_line, separator, body])
         self.app.theming.copy_text_with_hint(text)  # type: ignore[attr-defined]
         self._flash_header("copied invocation")
 
     def action_copy_ansi(self) -> None:
+        if archive_copy(self.app, self):
+            return
         import io
         from rich.console import Console
         terminal_width = getattr(self.app, "size", None)  # type: ignore[attr-defined]
@@ -472,6 +479,8 @@ class _ToolPanelActionsMixin:
         self._flash_header(f"copied ANSI{size_suffix}")
 
     def action_copy_html(self) -> None:
+        if archive_copy(self.app, self, as_html=True):
+            return
         import time as _time
         from rich.console import Console
         terminal_width = getattr(self.app, "size", None)  # type: ignore[attr-defined]
@@ -528,6 +537,8 @@ class _ToolPanelActionsMixin:
         Raises SkipAction when no copy_json payload exists so Textual falls
         through to the next `j` binding (scroll_body_down).
         """
+        if archive_copy(self.app, self):
+            return
         from textual.actions import SkipAction
         rs = self._result_summary_v4  # type: ignore[attr-defined]
         if rs is None:
@@ -976,6 +987,8 @@ class _ToolPanelActionsMixin:
         self._flash_header(f"tail: {state}")
 
     def action_copy_output(self) -> None:
+        if archive_copy(self.app, self):
+            return
         text = self.copy_content()  # type: ignore[attr-defined]
         if text:
             try:
@@ -1187,7 +1200,8 @@ class _ToolPanelKindMixin:
 
         from hermes_cli.tui.services.tools import set_user_kind_override
         set_user_kind_override(view, next_kind)
-        self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
+        if not getattr(self, "_history_requires_paged_body", lambda: False)():
+            self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
 
     def action_kind_revert(self) -> None:
         view = getattr(self, "_view_state", None)  # type: ignore[attr-defined]
@@ -1195,7 +1209,8 @@ class _ToolPanelKindMixin:
             return
         from hermes_cli.tui.services.tools import set_user_kind_override
         set_user_kind_override(view, None)
-        self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
+        if not getattr(self, "_history_requires_paged_body", lambda: False)():
+            self._maybe_swap_renderer(view.kind, _build_panel_payload(self))  # type: ignore[attr-defined]
 
 
 def _build_panel_payload(panel: Any) -> "Any":

@@ -1,24 +1,25 @@
-from .base import AppService
-from .lifecycle_hooks import LifecycleService
-from .bash_service import BashService
-from .io import IOService
-from .spinner import SpinnerService
-from .tools import ToolRenderingService
-from .browse import BrowseService
-from .clipboard import ClipboardService, TextualClipboardService
-from .context_menu import ContextMenuService
-from .feedback import FeedbackService
-from .sessions import SessionsService
-from .theme import ThemeService
-from .commands import CommandsService
-from .watchers import WatchersService
-from .keys import KeyDispatchService
-from .motion import MotionService, Channel, Tier
+import importlib
 
-__all__ = [
-    "AppService", "LifecycleService", "BashService", "IOService",
-    "SpinnerService", "ToolRenderingService", "BrowseService",
-    "ClipboardService", "TextualClipboardService", "ContextMenuService",
-    "FeedbackService", "SessionsService", "ThemeService", "CommandsService",
-    "WatchersService", "KeyDispatchService", "MotionService", "Channel", "Tier",
-]
+_EXPORTS = {
+    "AppService": "base", "LifecycleService": "lifecycle_hooks",
+    "BashService": "bash_service", "IOService": "io",
+    "SpinnerService": "spinner", "ToolRenderingService": "tools",
+    "BrowseService": "browse", "ClipboardService": "clipboard",
+    "TextualClipboardService": "clipboard", "ContextMenuService": "context_menu",
+    "FeedbackService": "feedback", "SessionsService": "sessions",
+    "ThemeService": "theme", "CommandsService": "commands",
+    "WatchersService": "watchers", "KeyDispatchService": "keys",
+    "MotionService": "motion", "Channel": "motion", "Tier": "motion",
+}
+
+
+def __getattr__(name):
+    # Boundary helpers must load without importing services that use them.
+    module = _EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(importlib.import_module(f"{__name__}.{module}"), name)
+    globals()[name] = value
+    return value
+
+__all__ = list(_EXPORTS)

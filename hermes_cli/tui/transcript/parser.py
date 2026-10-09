@@ -5,6 +5,9 @@ from types import SimpleNamespace
 
 # il-arc-3-exempt: archive projections share the existing response grammar owner
 from ..response_flow import ResponseFlowEngine
+from .policy import SOURCE_BYTE_MAP, encoded_size, encoded_size_up_to, projection_record
+from ..ansi import _ANSI_RE  # il-arc-3-exempt: The canonical ANSI utility owns escape matching.
+from .resources import PAGED_CAPTION
 
 
 def semantic_annotations(text):
@@ -22,6 +25,50 @@ def semantic_annotations(text):
             if getattr(style, "link", None):
                 result.append({"start": span.start, "end": span.end, "role": "link", "link": style.link})
     return result
+
+
+def map_projection_to_source(text, raw, source_start, metadata_limit, *, search_start=None):
+    """Map bounded visible text to raw UTF-8 bytes with monotonic matching.
+
+    Each run contains projection start, projection end, and absolute raw start.
+    Bytes are linear within a run. ANSI escapes consume only raw source bytes.
+    """
+    raw_index = projected_byte = 0
+    source_byte = source_start
+    search_start = source_start if search_start is None else search_start
+    runs = []
+    used = encoded_size({SOURCE_BYTE_MAP: []})
+    for character in text:
+        found = False
+        while raw_index < len(raw):
+            escape = _ANSI_RE.match(raw, raw_index) if raw[raw_index] == "\x1b" else None
+            if escape is not None:
+                source_byte += len(escape.group().encode("utf-8"))
+                raw_index = escape.end()
+                continue
+            candidate = raw[raw_index]
+            width = len(candidate.encode("utf-8"))
+            raw_index += 1
+            if source_byte >= search_start and candidate == character:
+                found = True
+                break
+            source_byte += width
+        if not found:
+            return None
+        width = len(character.encode("utf-8"))
+        if runs and runs[-1][2] + runs[-1][1] - runs[-1][0] == source_byte:
+            previous_size = encoded_size(runs[-1])
+            runs[-1][1] += width
+            used += encoded_size(runs[-1]) - previous_size
+        else:
+            run = [projected_byte, projected_byte + width, source_byte]
+            used += encoded_size(run) + bool(runs)
+            runs.append(run)
+        if used > metadata_limit:
+            return None
+        projected_byte += width
+        source_byte += width
+    return runs
 
 
 class _PassiveLog:
@@ -54,7 +101,8 @@ class _PassiveCode:
         self._code_lines = []
 
     def append_line(self, line):
-        self.engine.project(self.entry_id, line + "\n", continuation={"language": self.language})
+        self.engine.project(self.entry_id, line + "\n", start=self.engine.line_start,
+                            end=self.engine.offset, continuation={"language": self.language})
 
     def feed_partial(self, fragment):
         # Typewriter previews are transient; complete lines and flush own content.
@@ -84,6 +132,10 @@ class ArchiveParser(ResponseFlowEngine):
         self.tail = ""
         self._last_blank = False
         self.keys = []
+        self.policy = service.store.policy
+        self._plain_fallback = None
+        self._pending_source = ""
+        self._map_cursor = 0
         self.initial_entry = service._sources[source_id]["entry_id"]
         self.initial_used = False
         log = _PassiveLog(width)
@@ -111,9 +163,44 @@ class ArchiveParser(ResponseFlowEngine):
         return entry
 
     def project(self, entry_id, text, **kwargs):
-        # Per-segment ranges cite immutable source high-water offsets.
+        start = kwargs.pop("start", self.projected_offset)
+        end = kwargs.pop("end", self.offset)
+        if kwargs.pop("map_source", False) and text:
+            # Only the bounded unprojected lexical region participates in alignment.
+            mapping = map_projection_to_source(
+                text, self._pending_source, self.projected_offset,
+                self.policy.descriptor_metadata_bytes,
+                search_start=self.projected_offset if kwargs.get("replace") else self._map_cursor)
+            continuation = dict(kwargs.get("continuation") or {})
+            if mapping is not None:
+                continuation[SOURCE_BYTE_MAP] = mapping
+                segment = dict(segment_id=self.source_id, segment_seq=self.service._entries[entry_id]["segments"],
+                               text="", continuation=continuation, annotations=kwargs.get("annotations", []),
+                               logical_rows=1, source_ranges=[dict(source_id=self.source_id, start_byte=start, end_byte=end)])
+                metadata = projection_record(self.service.store.session_id, entry_id,
+                                             self.service._entries[entry_id]["revision"] + 1, segment)
+                metadata.pop("text")
+                if encoded_size_up_to(metadata, self.policy.descriptor_metadata_bytes) > self.policy.descriptor_metadata_bytes:
+                    mapping = None
+            if mapping:
+                start, end = mapping[0][2], mapping[-1][2] + mapping[-1][1] - mapping[-1][0]
+                self._map_cursor = max(self._map_cursor, end)
+                kwargs["continuation"] = continuation
+            else:
+                buffer = self._block_buf
+                if (buffer._pending or buffer._emit_next) and self.line_start > self.projected_offset:
+                    end = self.line_start
+                start = self.projected_offset if kwargs.get("replace") else max(self.projected_offset, self._map_cursor)
+                start = min(start, end)
+                raw_bytes = self._pending_source.encode("utf-8")
+                text = raw_bytes[start - self.projected_offset:end - self.projected_offset].decode("utf-8")
+                kwargs["annotations"] = []
+                kwargs["continuation"] = {"formatting_fallback": "plain-text"}
+                self.service._entries[entry_id]["metadata"].update(
+                    formatting_fallback="plain-text", caption=PAGED_CAPTION)
+                self._map_cursor = max(self._map_cursor, end)
         return self.service.project(entry_id, text, source_id=self.source_id,
-                                    start=0, end=self.offset, advance_cursor=False, **kwargs)
+                                    start=start, end=end, advance_cursor=False, **kwargs)
 
     def commit_paragraph(self, rich_text, plain, *, kind, **kwargs):
         previous = self._logical_index
@@ -121,19 +208,19 @@ class ArchiveParser(ResponseFlowEngine):
         if accepted and self._logical_index > previous:
             entry = self.new_entry("prose")
             self.keys.append(entry)
-            self.project(entry, plain, annotations=semantic_annotations(rich_text), sealed=True)
+            self.project(entry, plain, annotations=semantic_annotations(rich_text), sealed=True, map_source=True)
         return accepted
 
     def _apply_write_to_log(self, logical_index, new_text):
         super()._apply_write_to_log(logical_index, new_text)
         if 0 <= logical_index < len(self.keys):
             self.project(self.keys[logical_index], new_text.plain, replace=True,
-                         annotations=semantic_annotations(new_text), sealed=True)
+                         annotations=semantic_annotations(new_text), sealed=True, map_source=True)
 
     def _rewrite_prose_at_index(self, idx, new_plain):
         super()._rewrite_prose_at_index(idx, new_plain)
         if 0 <= idx < len(self.keys):
-            self.project(self.keys[idx], new_plain, replace=True, sealed=True)
+            self.project(self.keys[idx], new_plain, replace=True, sealed=True, map_source=True)
 
     def _reset_log_state(self):
         super()._reset_log_state()
@@ -158,18 +245,103 @@ class ArchiveParser(ResponseFlowEngine):
         self.project(entry, "", sealed=True)
 
     def accept(self, text):
-        for part in text.splitlines(keepends=True):
-            self.tail += part
-            if self.tail.endswith("\n"):
-                raw = self.tail[:-1]
-                self.line_start = self.offset
-                self.offset += len(self.tail.encode("utf-8"))
-                self.tail = ""
-                is_blank = not raw.strip()
-                if not (is_blank and self._last_blank):
-                    self.process_line(raw)
-                self._last_blank = is_blank
-                self._advance_projection()
+        # Borrow input only for this call. Lexical buffers occupy one bounded slot.
+        limit = max(4, self.policy.descriptor_metadata_bytes // 16)
+        position = 0
+        while position < len(text):
+            bound = self.policy.source_chunk_bytes if self._plain_fallback is not None else limit
+            chunk = text[position:position + max(1, bound // 4)]
+            position += len(chunk)
+            for part in chunk.splitlines(keepends=True):
+                if self._plain_fallback is not None:
+                    self._project_plain(part)
+                    continue
+                self.tail += part
+                self._pending_source += part
+                if self._continuation_size() >= self.policy.descriptor_metadata_bytes // 2:
+                    self._enter_plain_fallback()
+                    continue
+                if self.tail.endswith("\n"):
+                    raw = self.tail[:-1]
+                    self.line_start = self.offset
+                    self.offset += len(self.tail.encode("utf-8"))
+                    self.tail = ""
+                    is_blank = not raw.strip()
+                    if not (is_blank and self._last_blank):
+                        self.process_line(raw)
+                    self._last_blank = is_blank
+                    self._advance_projection()
+                    self._trim_replay()
+
+    def _continuation_size(self):
+        """Count the retained grammar state before another bounded slice enters."""
+        buffer = self._block_buf
+        strings = [self.tail, self._pending_source, buffer._pending or "",
+                   buffer._emit_next or "", self._prev_raw or "",
+                   self._guard_last_plain or "", self._scp2_passthrough_norm or ""]
+        strings.extend(buffer._table_buf)
+        strings.extend(self._code_fence_buffer)
+        strings.extend(self._math_lines)
+        strings.extend(self._cite_partial_buf or ())
+        strings.extend(self._log_plains)
+        strings.extend(self._dup_body_ring)
+        # Rich replay text retains another copy of each prose row.
+        strings.extend(text.plain for text in self._log_texts)
+        return sum(len(value.encode("utf-8")) for value in strings) + encoded_size(
+            dict(citations=self._cite_entries, footnotes=self._footnote_defs,
+                 media=tuple(self._emitted_media_urls)))
+
+    def _trim_replay(self):
+        # Archive rows replace the engine's full replay arrays. Keep a correction
+        # tail for the existing cumulative-prefix and immediate rewrite grammar.
+        keep = min(2, self.policy.segment_rows)
+        drop = max(0, len(self._log_plains) - keep)
+        if not drop:
+            return
+        del self._log_plains[:drop]
+        del self._log_texts[:drop]
+        del self.keys[:drop]
+        self._logical_index -= drop
+        self._hr_logical_indices = {index - drop for index in self._hr_logical_indices if index >= drop}
+        self._footnote_divider_indices = {index - drop for index in self._footnote_divider_indices if index >= drop}
+        if self._last_prose_idx is not None:
+            self._last_prose_idx = self._last_prose_idx - drop if self._last_prose_idx >= drop else None
+
+    def _enter_plain_fallback(self):
+        """Archive pending raw bytes when formatting state exceeds its slot."""
+        pending = self._pending_source
+        start = self.projected_offset
+        # Existing committed projections stay immutable. Uncommitted grammar
+        # bytes become explicit plain text rather than silently truncated output.
+        kind = "code" if self._active_block is not None else "prose"
+        self._plain_fallback = self.new_entry(kind)
+        self.service._entries[self._plain_fallback]["metadata"].update(
+            formatting_fallback="plain-text", caption=PAGED_CAPTION)
+        self._reset_log_state()
+        self._block_buf._pending = self._block_buf._emit_next = None
+        self._block_buf._table_buf.clear()
+        self._code_fence_buffer.clear()
+        self._math_lines.clear()
+        self._cite_entries.clear()
+        self._cite_order.clear()
+        self._cite_partial_buf = None
+        self._footnote_defs.clear()
+        self._dup_body_ring.clear()
+        self._emitted_media_urls.clear()
+        self._pending_heading = None
+        self._active_block = None
+        self._prev_raw = self._guard_last_plain = self._scp2_passthrough_norm = None
+        self._state = "NORMAL"
+        self.tail = self._pending_source = ""
+        self.offset = start
+        self._project_plain(pending)
+
+    def _project_plain(self, text):
+        start = self.offset
+        self.offset += len(text.encode("utf-8"))
+        self.project(self._plain_fallback, text, start=start, end=self.offset,
+                     continuation={"formatting_fallback": "plain-text"})
+        self._advance_projection()
 
     def _advance_projection(self):
         buffer = self._block_buf
@@ -187,8 +359,19 @@ class ArchiveParser(ResponseFlowEngine):
         source = self.service._sources[self.source_id]
         source["projected"] = self.projected_offset
         source["projection_future"] = receipt
+        self._map_cursor = max(self._map_cursor, self.projected_offset)
+        pending_bytes = self.offset + len(self.tail.encode("utf-8")) - self.projected_offset
+        if pending_bytes == 0:
+            self._pending_source = ""
+        elif pending_bytes < len(self._pending_source.encode("utf-8")):
+            self._pending_source = self._pending_source.encode("utf-8")[-pending_bytes:].decode("utf-8")
 
     def finish(self):
+        if self._plain_fallback is not None:
+            self.project(self._plain_fallback, "", sealed=True)
+            self._advance_projection()
+            return
+        self.line_start = self.offset
         self.offset += len(self.tail.encode("utf-8"))
         self._partial, self.tail = self.tail, ""
         self.flush()

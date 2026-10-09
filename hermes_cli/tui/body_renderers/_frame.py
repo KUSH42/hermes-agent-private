@@ -58,6 +58,11 @@ BodyFrame.body-frame--default { margin-bottom: 1; }
         self._footer = footer
         self._density = density
 
+    # il-super-chain-1-exempt: BodyFrame is a leaf widget with no parent unmount hook.
+    def on_unmount(self):
+        from ..transcript.live import release_renderer_widget
+        release_renderer_widget(self)
+
     def compose(self) -> ComposeResult:
         if self._header is not None:
             yield Static(self._header, classes="body-frame--header")

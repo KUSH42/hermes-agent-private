@@ -1377,7 +1377,7 @@ class HermesApp(App):
         """Mount a BashOutputBlock into OutputPanel before the ThinkingWidget sentinel."""
         from hermes_cli.tui.widgets.bash_output_block import BashOutputBlock
         from hermes_cli.tui.widgets.thinking import ThinkingWidget
-        block = BashOutputBlock(cmd)
+        block = self._svc_transcript.construct_shell("bash", BashOutputBlock, cmd) if self._svc_transcript.enabled else BashOutputBlock(cmd)
         output = self._output_panel
         output.mount(block, before=output.query_one(ThinkingWidget))
         return block
@@ -1639,7 +1639,7 @@ class HermesApp(App):
                     hint.remove()
                 except Exception:  # il-ex-1-exempt: safe to skip Exception removing empty-state hint; widget already detached, UserMessagePanel still mounts below
                     pass
-            ump = UserMessagePanel(text, images=images)
+            ump = self._svc_transcript.construct_shell("user", UserMessagePanel, "", images=images) if self._svc_transcript.enabled else UserMessagePanel(text, images=images)
             self._svc_transcript.echo_user(submitted_text if submitted_text is not None else text, ump, attachments)
             logger.debug(
                 "echo_user_message: mounting UMP (children_before=%d)", len(panel.children)

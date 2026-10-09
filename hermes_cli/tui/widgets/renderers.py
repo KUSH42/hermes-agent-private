@@ -345,6 +345,11 @@ class CopyableRichLog(RichLog, can_focus=False):
             return None
         return selection.extract(text), "\n"
 
+    # il-super-chain-1-exempt: RichLog has no parent unmount hook to chain.
+    def on_unmount(self):
+        from ..transcript.live import release_renderer_widget
+        release_renderer_widget(self)
+
     def copy_content(self) -> str:
         """Plain text for clipboard — no ANSI, no markup."""
         return "\n".join(self._plain_lines)
@@ -479,6 +484,9 @@ CopyableBlock {
 
     def on_click(self, event: Any) -> None:
         if getattr(event.widget, "id", None) == "copy-btn":
+            from ..transcript.copy import archive_copy
+            if archive_copy(self.app, self):
+                return
             text = self.log.copy_content()
             try:
                 self.app.theming.copy_text_with_hint(text)

@@ -42,6 +42,9 @@ class BashService(AppService):
 
     def run(self, cmd: str) -> None:
         """Entry point called from the event loop (dispatch_input_submitted)."""
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True and not history.permit_input():
+            return
         block = self.app._mount_bash_block(cmd)
         self._running = True
         try:
@@ -179,6 +182,7 @@ class BashService(AppService):
                 history._entries[history_entry]["metadata"].update(
                     phase="DONE" if exit_code == 0 else "ERROR", exit_code=exit_code, duration_ms=int(elapsed * 1000))
                 history.project(history_entry, "", source_id=history_source, sealed=True)
+                history.close_source(history_source)
             # CWD-2e: pass extracted CWD to _finalize so it can update status_cwd
             safe_call_from_thread(self.app, self._finalize, block, exit_code, elapsed, _extracted_cwd)
         finally:

@@ -8465,7 +8465,7 @@ def test_renderer_swap_clears_streaming_when_target_non_streaming() -> None:
         "(AUD7-JSON H-JSON-2)"
     )
     clear_idx = src.find("clear_streaming_lines")
-    build_idx = src.find("build_widget()")
+    build_idx = src.find("build_renderer_widget(")
     assert clear_idx < build_idx, (
         "clear_streaming_lines() must appear before build_widget() call "
         "in _swap_renderer source (AUD7-JSON H-JSON-2)"

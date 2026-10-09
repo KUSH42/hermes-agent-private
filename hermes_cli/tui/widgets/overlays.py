@@ -65,6 +65,7 @@ class _TurnEntry:
     assistant_text: str # full plain assistant prose from the panel
     search_text: str    # combined contiguous-search haystack
     display: str        # user-facing row label
+    locator: tuple[str, str | None, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,17 +104,33 @@ def _substring_search(
     2. Recency (newer wins on tie)
     """
     needle = query.casefold()
+    if not needle:
+        return []
     results: list[tuple[_TurnEntry, list[tuple[int, int]], int]] = []
     for entry in entries:
         haystack = entry.search_text.casefold()
         spans: list[tuple[int, int]] = []
         offset = 0
+        original_index = folded_position = 0
         while True:
             pos = haystack.find(needle, offset)
             if pos == -1:
                 break
-            spans.append((pos, pos + len(needle)))
-            offset = pos + len(needle)  # no overlap
+            # Map casefold expansion back to original character positions without
+            # retaining a second index for every character in the snapshot.
+            while original_index < len(entry.search_text):
+                width = len(entry.search_text[original_index].casefold())
+                if folded_position + width > pos:
+                    break
+                folded_position += width
+                original_index += 1
+            end_index, end_position = original_index, folded_position
+            folded_end = pos + len(needle)
+            while end_index < len(entry.search_text) and end_position < folded_end:
+                end_position += len(entry.search_text[end_index].casefold())
+                end_index += 1
+            spans.append((original_index, end_index))
+            offset = folded_end  # no overlap
         if spans:
             score = len(spans) * 10
             first = spans[0][0]
@@ -566,6 +583,7 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         self._resize_debounce: object = None  # L-OV-2: timer handle for on_resize debounce
 
     def compose(self) -> ComposeResult:
+        yield Static("", id="history-scope")
         yield Input(placeholder="Search history  ↑↓ navigate · Enter jump · Esc close", id="history-search-input")
         yield VerticalScroll(id="history-result-list")
         yield Static("", id="history-status")
@@ -593,6 +611,8 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         except Exception:  # il-ex-1-exempt: fallback to _max_results=50 already set in __init__; AttributeError/TypeError reading app.cli._cfg is expected pre-auth, no regression
             pass  # config parse failed; use default max_results limit
         self._build_index()
+        if getattr(self, "_history_capacity_failed", False):
+            return
         self._selected_idx = 0
         # Save and update HintBar hint
         try:
@@ -652,6 +672,8 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             self.app.highlighted_candidate = None
         except Exception:
             _log.debug("HistorySearchOverlay.dismiss_overlay: highlighted_candidate clear failed", exc_info=True)
+        if getattr(self, "_history_search_reservation", None) is not None:
+            self.release_history_search()
         self.remove_class("--visible", "--modal")  # il-m1: owned by dismiss_overlay (permanent override)
         try:
             from .status_bar import HintBar
@@ -671,6 +693,82 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             except Exception:
                 _log.debug("HistorySearchOverlay.dismiss_overlay: focus restore failed", exc_info=True)
 
+    def release_history_search(self) -> None:
+        """Release snapshot text and result widgets before their capacity charge."""
+        self._index = []
+        self._current_results = []
+        self._query_history = []
+        try:
+            self.query_one("#history-search-input", Input).value = ""
+        except NoMatches:
+            _log.debug("History search input is absent during teardown", exc_info=True)
+        reservation = getattr(self, "_history_search_reservation", None)
+        self._history_search_reservation = None
+        if reservation is not None:
+            try:
+                old_widgets = tuple(self.query_one("#history-result-list", VerticalScroll).query(TurnResultItem))
+            except NoMatches:
+                _log.debug("History search results are absent during teardown", exc_info=True)
+                old_widgets = ()
+            for widget in old_widgets:
+                widget.add_class("--history-search-releasing")
+            async def release():
+                try:
+                    for widget in old_widgets:
+                        await widget.remove()
+                finally:
+                    reservation.release()
+            self.app.run_worker(release(), group="history-search-release")
+
+    def _build_loaded_index(self, output_panel, service) -> None:
+        from ..transcript.resources import CapacityError, CAPACITY_TEXT
+        self.release_history_search()
+        controller = getattr(output_panel, "_history_window", None)
+        views = tuple(controller.views.values()) if controller is not None else ()
+        def searchable(view):
+            metadata = view.descriptor.get("metadata") or {}
+            kind = metadata.get("projection_kind", view.descriptor.get("kind"))
+            return kind in ("user", "prose") and metadata.get("channel") != "reasoning"
+        count = sum(len(view.segments) for view in views if searchable(view))
+        # Reserve snapshot, combined strings, casefold expansion, match spans,
+        # snippets, and result widgets before constructing any search copy.
+        characters = sum(len(segment["text"]) for view in views
+                         if searchable(view)
+                         for segment in view.segments)
+        self._history_capacity_failed = False
+        try:
+            self._history_search_reservation = service.ledger.reserve(
+                "history-search", characters * 32 + count * 256 + self._max_results * 1024,
+                widgets=self._max_results, metadata=count)
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self._history_capacity_failed = True
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
+        entries = []
+        for view in views:
+            descriptor = view.descriptor
+            if not searchable(view):
+                continue
+            for segment in view.segments:
+                text = segment["text"]
+                ranges = segment.get("source_ranges", ())
+                source = ranges[0] if ranges else {}
+                entries.append(_TurnEntry(
+                    panel=view, index=descriptor["entry_seq"],
+                    user_text=text if descriptor["kind"] == "user" else "",
+                    assistant_text=text if descriptor["kind"] == "prose" else "",
+                    search_text=text, display=text[:80],
+                    locator=(descriptor["entry_id"], source.get("source_id"), source.get("start_byte", 0))))
+        self._index = sorted(entries, key=lambda entry: entry.index, reverse=True)
+        try:
+            self.query_one("#history-search-input", Input).placeholder = "Search loaded output  ↑↓ navigate · Enter jump · Esc close"
+            self.query_one("#history-scope", Static).update("Search loaded output")
+        except NoMatches:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            # The label is applied on the next mounted search open.
+            pass
+
     def _build_index(self) -> None:
         """Build a frozen snapshot of current turns. DOM access — event loop only."""
         try:
@@ -681,6 +779,11 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
             ]
         except NoMatches:  # il-ex-1-exempt: swallow
             self._index = []
+            return
+
+        service = getattr(self.app, "_svc_transcript", None)
+        if service is not None and service.enabled:
+            self._build_loaded_index(output_panel, service)
             return
 
         # panels[0] is the startup/banner turn (oldest in DOM, not indexed).
@@ -708,6 +811,8 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
     def on_input_changed(self, event: Input.Changed) -> None:
         """Debounce keystrokes (150ms) before re-ranking results."""
         if event.input.id != "history-search-input":
+            return
+        if not self.has_class("--visible"):
             return
         if self._debounce_handle is not None:
             self._debounce_handle.stop()
@@ -742,7 +847,22 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         # Scored search with span tracking; cap at _max_results.
         cap = self._max_results
         if query:
-            search_results = _substring_search(query, self._index, limit=cap)
+            service = getattr(self.app, "_svc_transcript", None)
+            query_reservation = None
+            if service is not None and service.enabled:
+                from ..transcript.resources import CapacityError, CAPACITY_TEXT
+                try:
+                    # Casefold can expand a code point into three Unicode points.
+                    query_reservation = service.ledger.reserve("search-query", len(query) * 12)
+                except CapacityError:
+                    _log.debug("History search query exceeds resident capacity", exc_info=True)
+                    self.app._flash_hint(CAPACITY_TEXT, 2)
+                    return
+            try:
+                search_results = _substring_search(query, self._index, limit=cap)
+            finally:
+                if query_reservation is not None:
+                    query_reservation.release()
         else:
             # No query: show all entries newest-first, no match spans
             search_results = [
@@ -755,7 +875,8 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         except NoMatches:  # il-ex-1-exempt: swallow
             return
 
-        existing = list(result_list.query(TurnResultItem))
+        existing = [widget for widget in result_list.query(TurnResultItem)
+                    if not widget.has_class("--history-search-releasing")]
         new_count = len(search_results)
         old_count = len(existing)
 
@@ -907,6 +1028,15 @@ class HistorySearchOverlay(ModalOverlayMixin, Widget):
         result: "_SearchResult | None",
     ) -> None:
         """Scroll to panel, flash highlight, deep-scroll into matched region."""
+        if entry.locator is not None:
+            from hermes_cli.tui.widgets import OutputPanel
+            controller = self.app.query_one(OutputPanel)._history_window
+            entry_id, source_id, byte_offset = entry.locator
+            if result is not None:
+                byte_offset += len(entry.search_text[:result.first_match_offset].encode("utf-8"))
+            self.app.run_worker(controller.seek(entry_id, source_id=source_id, byte_offset=byte_offset),
+                                group="history-search-jump", exclusive=True)
+            return
         panel = entry.panel
         panel.scroll_visible(animate=True)
         panel.add_class("--highlighted")

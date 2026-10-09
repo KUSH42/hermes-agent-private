@@ -1,0 +1,828 @@
+"""Paged archive residency with reservations and latest-request reconciliation."""
+from __future__ import annotations
+
+import asyncio
+from collections import OrderedDict
+import inspect
+import logging
+import time
+import weakref
+
+from textual.widgets import Button, Static
+from textual.strip import Strip
+
+from .anchor import LogicalAnchor, resolve_anchor, row_offsets, source_offset_at
+from .policy import encoded_size
+from .resources import CapacityError, CAPACITY_TEXT
+from .store import SegmentCursor, Page
+
+_log = logging.getLogger(__name__)
+
+
+class RangeSpacer(Static):
+    """One nonfocusable aggregate placeholder for an unloaded archive range."""
+    can_focus = False
+    DEFAULT_CSS = "RangeSpacer { height: 1; }"
+
+    def __init__(self, direction, **kwargs):
+        super().__init__("", markup=False, **kwargs)
+        self.direction = direction
+        self.start = self.end = None
+        self.loading = self.failed = False
+        self.aggregate_height = 0
+
+    def set_range(self, start, end, rows, *, failed=False):
+        self.start, self.end = start, end
+        self.aggregate_height = max(1, int(rows)) if start is not None else 0
+        self.failed = failed
+        self.styles.height = self.aggregate_height
+        self.update("History unavailable · Retry" if failed else "")
+
+    def render_line(self, y):
+        if y == 0 and self.failed:
+            from rich.segment import Segment
+            return Strip([Segment("History unavailable · Retry", self.rich_style)]).adjust_cell_length(self.size.width)
+        return Strip.blank(self.size.width, self.rich_style)
+
+    async def on_click(self, event):
+        event.stop()
+        await self.parent.history_window.load_page(self.direction)
+
+
+class PageControl(Button):
+    """Move the loaded archive window rather than accumulating historical pages."""
+    def __init__(self, controller, direction):
+        super().__init__("Load earlier output" if direction == "backward" else "Load later output")
+        self.controller, self.direction = controller, direction
+        self.locator = None
+        self._locator_reservation = None
+
+    async def on_button_pressed(self, event):
+        event.stop()
+        await self.controller.load_locator_page(self.direction, self.locator)
+
+    def set_locator(self, locator):
+        """Freeze a bounded range cursor for a page-control movement."""
+        frozen = self.controller.freeze_locator(locator) if locator is not None else None
+        if self._locator_reservation is not None:
+            self._locator_reservation.release()
+        self._locator_reservation = self.controller.ledger.reserve("history-page-locator", encoded_size(frozen), metadata=1) if frozen else None
+        self.locator = frozen
+
+
+class TranscriptWindowController:
+    """Keep a bounded descriptor page and independently loadable body ranges."""
+
+    def __init__(self, panel, service):
+        self.panel, self.service = panel, service
+        self.policy, self.ledger = service.store.policy, service.ledger
+        self.views = OrderedDict()
+        self.reservations = {}
+        self.cached_views = OrderedDict()
+        self.cached_reservations = {}
+        self.height_pages = OrderedDict()
+        self.height_reservations = {}
+        self.body_hosts = {}
+        self.top, self.bottom = RangeSpacer("backward"), RangeSpacer("forward")
+        self.earlier, self.later = PageControl(self, "backward"), PageControl(self, "forward")
+        self.anchor = None
+        self._requested_anchor = False
+        self.request_id = 0
+        self.cursor = None
+        self.direction = "backward"
+        self.segment_target = None
+        self.task = None
+        self.pending = False
+        self.closed = False
+        self.authored_scroll = False
+        self.at_live_edge = True
+        self._ready = False
+        self._failed = False
+        self._extent = None
+        self._extent_reservation = None
+        self._controls_reservation = None
+        self._navigation_task = None
+        self._scroll_direction = None
+        self.last_navigation_event = None
+
+    async def start(self):
+        if self._ready or self.closed:
+            return
+        self._controls_reservation = self.ledger.reserve("history-controls", widgets=4)
+        await self.panel.mount(self.earlier, self.top, self.bottom, self.later, before=self.panel._live_anchor())
+        self._ready = True
+        if self.task is not asyncio.current_task():
+            self.schedule()
+
+    def mount_body(self, entry_id, parent):
+        """Register a live shell's body host without retaining the shell."""
+        self.body_hosts[entry_id] = weakref.ref(parent)
+        self.schedule()
+
+    def schedule(self):
+        if self.closed:
+            return
+        self.pending = True
+        if self.task is None or self.task.done():
+            self.task = asyncio.create_task(self._run())
+
+    async def _run(self):
+        try:
+            while self.pending and not self.closed:
+                self.pending = False
+                if not self._ready:
+                    await self.start()
+                await self.reconcile()
+        except asyncio.CancelledError:
+            raise
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self._capacity()
+        except Exception:
+            _log.exception("History window reconciliation failed")
+            self._failed = True
+            self.top.update("History unavailable · Retry")
+
+    async def _read(self, call, *args, metadata=0):
+        """Cancellation holds capacity until the thread releases its result."""
+        limit = min(self.policy.read_page_bytes, max(0, self.ledger.available_bytes - self.policy.descriptor_metadata_bytes) // 3)
+        while limit < self.policy.descriptor_metadata_bytes and await self._release_optional():
+            limit = min(self.policy.read_page_bytes, max(0, self.ledger.available_bytes - self.policy.descriptor_metadata_bytes) // 3)
+        if limit < self.policy.descriptor_metadata_bytes:
+            raise CapacityError(CAPACITY_TEXT)
+        reservation = self.ledger.reserve("history-read", limit * 3, metadata=metadata)
+        worker = asyncio.create_task(asyncio.to_thread(call, *args, limit))
+        try:
+            result = await asyncio.shield(worker)
+            retained = sum(encoded_size(record) for record in result.records) * 3
+            reservation.resize(min(reservation.payload_bytes, retained))
+            return result, reservation
+        except asyncio.CancelledError:
+            # A thread cannot be canceled. Keep the charge until its result dies.
+            try:
+                while not worker.done():
+                    try:
+                        await asyncio.shield(worker)
+                    except asyncio.CancelledError:
+                        _log.debug("History fallback preserves the current view", exc_info=True)
+                        # Repeated direction reversals still wait for the thread.
+                        continue
+                result = worker.result()
+                del result
+            except Exception:
+                _log.exception("Canceled history read failed")
+            reservation.release()
+            raise
+        except Exception:
+            reservation.release()
+            raise
+
+    def capture_anchor(self):
+        if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+            return self.anchor
+        top = self.panel.content_region.y
+        width = max(1, self.panel.content_size.width)
+        for view in self.views.values():
+            if not view.is_mounted or view.region.bottom <= top:
+                continue
+            for widget in view.children:
+                segment = getattr(widget, "_history_segment", None)
+                if segment is None or widget.region.bottom <= top:
+                    continue
+                subrow = max(0, top - widget.region.y)
+                offsets = widget._rows(max(1, widget.size.width)) if hasattr(widget, "_rows") else row_offsets(segment["text"], max(1, widget.size.width))
+                ranges = segment.get("source_ranges", ())
+                source = ranges[0] if ranges else None
+                projection_offset = offsets[min(subrow, len(offsets) - 1)]
+                raw_offset = source_offset_at(segment, projection_offset, source["source_id"]) if source else None
+                if source is not None and raw_offset is None:
+                    self.anchor = LogicalAnchor(view.descriptor["entry_id"], viewport_row=max(0, view.region.y - top))
+                else:
+                    self.anchor = LogicalAnchor(
+                        view.descriptor["entry_id"], source["source_id"] if source else None,
+                        raw_offset if source else 0,
+                        segment["segment_seq"], subrow, max(0, widget.region.y - top))
+                return self.anchor
+            self.anchor = LogicalAnchor(view.descriptor["entry_id"], viewport_row=max(0, view.region.y - top))
+            return self.anchor
+        return self.anchor
+
+    async def restore_anchor(self, anchor, *, mounted_cache=False):
+        if self.closed:
+            return
+        if mounted_cache:
+            # A cached tree needs layout, but does not need an intermediate paint.
+            self.panel.screen._refresh_layout()
+        else:
+            ready = asyncio.Event()
+            self.panel.call_after_refresh(ready.set)
+            await ready.wait()
+        self.authored_scroll = True
+        try:
+            if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+                if self.at_live_edge:
+                    self.panel.scroll_end(animate=False)
+                return
+            if anchor is None:
+                return
+            view = self.views.get(anchor.entry_id)
+            if view is None:
+                return
+            body_width = next((max(1, child.size.width) for child in view.children
+                               if hasattr(child, "_history_segment")), max(1, self.panel.content_size.width))
+            bodies = {child._history_segment["segment_seq"]: child for child in view.children
+                      if hasattr(child, "_history_segment")}
+            def offsets_for(segment, width):
+                body = bodies.get(segment["segment_seq"])
+                return body._rows(width) if body is not None and hasattr(body, "_rows") else row_offsets(segment["text"], width)
+            key, row = resolve_anchor(anchor, view.descriptor, view.segments,
+                                      body_width,
+                                      body_visible=not view.descriptor["metadata"].get("user_collapse_override"), row_index=offsets_for)
+            position = view.region.y
+            if key is not None:
+                previous_rows = 0
+                for segment in view.segments:
+                    if segment["segment_seq"] == key:
+                        break
+                    previous_rows += len(offsets_for(segment, body_width))
+                body = next((child for child in view.children
+                             if getattr(child, "_history_segment", {}).get("segment_seq") == key), None)
+                if body is not None:
+                    position = body.region.y + max(0, row - previous_rows)
+            y = self.panel.scroll_y + position - self.panel.content_region.y - anchor.viewport_row
+            self.panel.scroll_to(y=max(0, min(self.panel.max_scroll_y, y)), animate=False, immediate=True)
+        finally:
+            self.authored_scroll = False
+
+    async def _dispose(self, view, reservations):
+        for child in (view, *tuple(view.walk_children())):
+            # Textual caches StylesCache instances globally; clear their row payloads.
+            child._styles_cache.clear()
+        await view.remove()
+        for reservation in reservations:
+            reservation.release()
+        view.segments = ()
+        view.descriptor = {}
+
+    async def _drop(self, entry_id, *, cache=False):
+        if self._pinned(self.views[entry_id]):
+            return False
+        view = self.views.pop(entry_id)
+        reservations = self.reservations.pop(entry_id)
+        if cache and view.parent is self.panel:
+            key = (entry_id, view.descriptor["current_revision"],
+                   view.segments[0]["segment_seq"] if view.segments else 0)
+            if key in self.cached_views:
+                await self._dispose(self.cached_views.pop(key), self.cached_reservations.pop(key))
+            view.display = False
+            self.cached_views[key] = view
+            self.cached_reservations[key] = reservations
+            while len(self.cached_views) > self.policy.page_entries:
+                expired, cached = self.cached_views.popitem(last=False)
+                await self._dispose(cached, self.cached_reservations.pop(expired))
+        else:
+            await self._dispose(view, reservations)
+        return True
+
+    def _pinned(self, view):
+        pin = getattr(self.service, "pinned", None)
+        if pin is not None:
+            return pin(view)
+        return view.has_focus or view.has_focus_within
+
+    def _capacity(self):
+        show = getattr(self.service, "show_capacity", None)
+        if show is not None:
+            show()
+        else:
+            self.top.update(CAPACITY_TEXT)
+
+    async def reconcile(self):
+        generation, request = self.service.generation, self.request_id
+        anchor = self.anchor if self._requested_anchor else self.capture_anchor()
+        entries_limit = min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
+        page, descriptors_charge = await self._read(
+            self.service.store.page_entries, self.service.store.session_id, self.cursor,
+            self.direction, entries_limit, metadata=entries_limit)
+        try:
+            if self.closed or generation != self.service.generation or request != self.request_id:
+                return
+            if page.status != "ok":
+                self._failed = True
+                self.top.update("History unavailable · Retry")
+                return
+            descriptors = sorted(page.records, key=lambda value: value["entry_seq"])
+            if hasattr(self.service.store, "history_extent"):
+                if self._extent_reservation is None:
+                    self._extent_reservation = self.ledger.reserve("history-extent", self.policy.descriptor_metadata_bytes, metadata=1)
+                self._extent = await asyncio.to_thread(self.service.store.history_extent)
+            await self.prune_offscreen()
+            keep = {value["entry_id"] for value in descriptors}
+            # Release old bodies before allocating replacements. Spacers retain identity.
+            started = time.monotonic()
+            for entry_id in tuple(self.views):
+                if entry_id not in keep and not self._visible(self.views[entry_id]):
+                    await self._drop(entry_id, cache=True)
+                    if (time.monotonic() - started) * 1000 >= self.policy.reconcile_slice_ms:
+                        await asyncio.sleep(0)
+                        started = time.monotonic()
+            needed_rows = max(1, self.panel.size.height) * (1 + 2 * self.policy.overscan_viewports)
+            ordered = descriptors if self.direction == "forward" else list(reversed(descriptors))
+            retained_rows = 0
+            for descriptor in ordered:
+                entry_id, revision = descriptor["entry_id"], descriptor["current_revision"]
+                host_ref = self.body_hosts.get(entry_id)
+                host = host_ref() if host_ref is not None else None
+                if host is not None and host.is_mounted and getattr(host, "_history_renderer_owned", False):
+                    if entry_id in self.views:
+                        await self._drop(entry_id)
+                    retained_rows += max(1, host.size.height)
+                    continue
+                if retained_rows >= needed_rows:
+                    if entry_id in self.views:
+                        await self._drop(entry_id)
+                    continue
+                old = self.views.get(entry_id)
+                if old is not None and self._pinned(old) and (
+                        old.descriptor["current_revision"] != revision
+                        or old.descriptor["metadata"] != descriptor["metadata"]
+                        or self.segment_target is not None):
+                    self._capacity()
+                    retained_rows += max(1, old.size.height)
+                    continue
+                collapsed = bool(descriptor["metadata"].get("user_collapse_override"))
+                if collapsed:
+                    for key, cached in tuple(self.cached_views.items()):
+                        if key[0] == entry_id:
+                            self.cached_views.pop(key)
+                            await self._dispose(cached, self.cached_reservations.pop(key))
+                if old is not None and old.descriptor["current_revision"] == revision and old.descriptor["metadata"] == descriptor["metadata"] and self.segment_target is None:
+                    retained_rows += sum(value["logical_rows"] for value in old.segments) + 1
+                    continue
+                target = self.segment_target
+                cursor = SegmentCursor(entry_id, revision, target[1]) if target and target[0] == entry_id else None
+                direction = (target[2] if len(target) > 2 else "forward") if cursor else self.direction
+                cache_key = (entry_id, revision, cursor.position if cursor else 0)
+                cached = self.cached_views.pop(cache_key, None) if direction == "forward" else None
+                if cached is not None and cached.descriptor["metadata"] != descriptor["metadata"]:
+                    await self._dispose(cached, self.cached_reservations.pop(cache_key))
+                    cached = None
+                if cached is not None:
+                    if old is not None and not await self._drop(entry_id, cache=True):
+                        self.cached_views[cache_key] = cached
+                        self._capacity()
+                        continue
+                    cached.display = True
+                    self.views[entry_id] = cached
+                    self.reservations[entry_id] = self.cached_reservations.pop(cache_key)
+                    self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
+                    retained_rows += sum(value["logical_rows"] for value in cached.segments) + 1
+                    continue
+                try:
+                    # The adapter's direction is keyword-only.
+                    def read_body(limit):
+                        return self.service.store.read_segments(entry_id, revision, cursor, limit, direction=direction)
+                    if collapsed:
+                        body_page = Page()
+                        body_charge = self.ledger.reserve("history-collapsed-body", 0)
+                    else:
+                        body_page, body_charge = await self._read(read_body, metadata=1)
+                except CapacityError:
+                    _log.debug("History fallback preserves the current view", exc_info=True)
+                    self._capacity()
+                    break
+                try:
+                    if self.closed or generation != self.service.generation or request != self.request_id:
+                        return
+                    if body_page.status != "ok":
+                        self._failed = True
+                        self.top.update("History unavailable · Retry")
+                        continue
+                    segments = sorted(body_page.records, key=lambda value: value["segment_seq"])
+                    # Read pages are bounded; optional overscan never consumes the visible budget.
+                    selected = []
+                    rows = 0
+                    for segment in segments if direction == "forward" else reversed(segments):
+                        selected.append(segment)
+                        rows += max(1, segment["logical_rows"],
+                                    (len(segment["text"]) + max(1, self.panel.content_size.width) - 1) // max(1, self.panel.content_size.width))
+                        if rows + retained_rows >= needed_rows:
+                            break
+                    segments = sorted(selected, key=lambda value: value["segment_seq"])
+                    host_ref = self.body_hosts.get(entry_id)
+                    host = host_ref() if host_ref is not None else None
+                    if host is not None and not host.is_mounted:
+                        host = None
+                    from .replay import projected_widget_count
+                    widget_count = projected_widget_count(descriptor, segments, header=host is None)
+                    while True:
+                        try:
+                            charge = self.ledger.reserve("history-widgets:" + entry_id, encoded_size(descriptor),
+                                                         widgets=widget_count)
+                            break
+                        except CapacityError:
+                            if not await self._release_optional(exclude=entry_id):
+                                raise
+                    if old is not None and not await self._drop(entry_id, cache=not collapsed):
+                        charge.release()
+                        self._capacity()
+                        continue
+                    retained_charge = body_charge.transfer("history-body:" + entry_id)
+                    body_charge = None
+                    from .replay import historical_factory
+                    view = historical_factory(descriptor, segments, header=host is None, controller=self)
+                    try:
+                        if host is not None:
+                            await host.mount(view)
+                        else:
+                            later = next((current for current in self.views.values()
+                                          if current.descriptor["entry_seq"] > descriptor["entry_seq"]), None)
+                            if later is not None:
+                                while later.parent is not self.panel and later.parent is not None:
+                                    later = later.parent
+                                await self.panel.mount(view, before=later)
+                            else:
+                                earlier = next((current for current in reversed(self.views.values())
+                                                if current.descriptor["entry_seq"] < descriptor["entry_seq"]), None)
+                                if earlier is not None:
+                                    while earlier.parent is not self.panel and earlier.parent is not None:
+                                        earlier = earlier.parent
+                                    await self.panel.mount(view, after=earlier)
+                                else:
+                                    await self.panel.mount(view, before=self.bottom)
+                    except BaseException:
+                        charge.release()
+                        retained_charge.release()
+                        raise
+                    self.views[entry_id] = view
+                    self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
+                    self.reservations[entry_id] = (charge, retained_charge)
+                    retained_rows += rows + 1
+                    key = (entry_id, revision, self.panel.size.width,
+                           getattr(self.panel.app, "theme", None), descriptor["metadata"].get("user_collapse_override"),
+                           str(view.view_state.density))
+                    if key not in self.height_reservations:
+                        while len(self.height_pages) >= entries_limit:
+                            expired, _value = self.height_pages.popitem(last=False)
+                            self.height_reservations.pop(expired).release()
+                        self.height_reservations[key] = self.ledger.reserve("history-height", encoded_size(key) + 32, metadata=1)
+                    self.height_pages[key] = (max(1, rows), descriptor["entry_seq"])
+                finally:
+                    if body_charge is not None:
+                        body_charge.release()
+                if (time.monotonic() - started) * 1000 >= self.policy.reconcile_slice_ms:
+                    await asyncio.sleep(0)
+                    started = time.monotonic()
+            if any(entry_id in self.views for entry_id in keep):
+                for entry_id in tuple(self.views):
+                    if entry_id not in keep:
+                        await self._drop(entry_id, cache=True)
+            self.segment_target = None
+            if self.views:
+                first, last = next(iter(self.views.values())), next(reversed(self.views.values()))
+                first_seq = self._extent["first_seq"] if self._extent else 1
+                last_seq = self._extent["last_seq"] if self._extent else last.descriptor["entry_seq"]
+                average_rows = max(1, self._extent["logical_rows"] // max(1, self._extent["entries"])) if self._extent else 1
+                self.top.set_range(first_seq if first.descriptor["entry_seq"] > first_seq else None, first.descriptor["entry_seq"] - 1,
+                                   max(0, first.descriptor["entry_seq"] - first_seq) * average_rows)
+                tail_more = self.direction == "forward" and page.has_more
+                self.at_live_edge = self.cursor is None and self.direction == "backward"
+                self.bottom.set_range(last.descriptor["entry_seq"] + 1 if last.descriptor["entry_seq"] < last_seq else None,
+                                      last_seq, max(0, last_seq - last.descriptor["entry_seq"]) * average_rows)
+                self.earlier.disabled = first.descriptor["entry_seq"] <= 1 and not first.segments
+                self.later.disabled = self.at_live_edge
+                self._failed = False
+            await self.restore_anchor(anchor)
+            self._requested_anchor = False
+            clear = getattr(self.service, "clear_capacity", None)
+            if clear is not None and not self._failed and self.views:
+                clear()
+        finally:
+            descriptors_charge.release()
+
+    async def release_optional_capacity(self):
+        """Release one optional range while preserving visible and interaction pins."""
+        return await self._release_optional()
+
+    async def _release_optional(self, exclude=None):
+        """Shrink optional overscan before rejecting mandatory visible content."""
+        eligible_cache = [(key, view) for key, view in self.cached_views.items() if not self._pinned(view)]
+        if eligible_cache:
+            anchor_view = self.views.get(self.anchor.entry_id) if self.anchor is not None else None
+            if anchor_view is None:
+                anchor_view = next(iter(self.views.values()), None)
+            sequence = anchor_view.descriptor["entry_seq"] if anchor_view is not None else 0
+            segment = self.anchor.segment_key or 0 if self.anchor is not None else 0
+            key, view = min(eligible_cache, key=lambda item: (
+                -abs(item[1].descriptor["entry_seq"] - sequence),
+                -abs(item[0][2] - segment), item[1].descriptor["entry_seq"]))
+            self.cached_views.pop(key)
+            await self._dispose(view, self.cached_reservations.pop(key))
+            return True
+        midpoint = (self.panel.content_region.y + self.panel.content_region.bottom) / 2
+        candidates = [view for entry_id, view in self.views.items()
+                      if entry_id != exclude and not self._visible(view) and not self._pinned(view)]
+        if not candidates:
+            return False
+        view = min(candidates, key=lambda candidate: (-abs(candidate.region.y - midpoint), candidate.descriptor["entry_seq"]))
+        await self._drop(view.descriptor["entry_id"])
+        return True
+
+    def _visible(self, view):
+        return (view.region.bottom > self.panel.content_region.y
+                and view.region.y < self.panel.content_region.bottom)
+
+    async def evict_caches(self):
+        """Release resident target pages for a cold bounded-read measurement."""
+        for key, view in tuple(self.cached_views.items()):
+            await self._dispose(view, self.cached_reservations.pop(key))
+        self.cached_views.clear()
+        for entry_id in tuple(self.views):
+            await self._drop(entry_id)
+        for charge in self.height_reservations.values():
+            charge.release()
+        self.height_reservations.clear()
+        self.height_pages.clear()
+
+    async def prune_offscreen(self):
+        """Detach acknowledged archived shells without touching live producers."""
+        detach = getattr(self.service, "detach_view", None)
+        if detach is None:
+            return
+        top, bottom = self.panel.content_region.y, self.panel.content_region.bottom
+        distance = self.panel.size.height * self.policy.unload_viewports
+        for child in tuple(self.panel.children):
+            if child in self.views.values() or not getattr(child, "_history_entries", {}):
+                continue
+            if child.region.bottom >= top - distance and child.region.y <= bottom + distance:
+                continue
+            if not self.service.unloadable(child):
+                continue
+            for entry_id in tuple(child._history_entries):
+                result = detach(entry_id)
+                if inspect.isawaitable(result):
+                    await result
+            await asyncio.sleep(0)
+
+    async def load_page(self, direction):
+        self.capture_anchor()
+        if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+            self.panel.scroll_state = type(self.panel.scroll_state)("anchored")
+        if self.views:
+            boundary = next(iter(self.views.values())) if direction == "backward" else next(reversed(self.views.values()))
+            segments = boundary.segments
+            if segments:
+                position = min(s["segment_seq"] for s in segments) if direction == "backward" else max(s["segment_seq"] for s in segments) + 1
+                if direction == "forward" or position > 0:
+                    self.cursor = boundary.descriptor["entry_seq"] - 1
+                    self.direction = "forward"
+                    self.segment_target = (boundary.descriptor["entry_id"], position, direction)
+                else:
+                    self.cursor = boundary.descriptor["entry_seq"]
+                    self.direction = direction
+            else:
+                self.cursor = boundary.descriptor["entry_seq"]
+                self.direction = direction
+        else:
+            self.cursor, self.direction = None, direction
+        self.at_live_edge = False
+        await self._replace_request()
+
+    async def load_segment_page(self, entry_id, position, direction):
+        """Move one entry's bounded body page without replacing its live shell."""
+        descriptor = self.views[entry_id].descriptor
+        self.cursor, self.direction = descriptor["entry_seq"] - 1, "forward"
+        self.segment_target = (entry_id, position, direction)
+        await self._replace_request()
+
+    async def _replace_request(self):
+        self.request_id += 1
+        if self.task is not None and not self.task.done() and self.task is not asyncio.current_task():
+            self.task.cancel()
+            try:
+                await self.task
+            except asyncio.CancelledError:
+                _log.debug("History fallback preserves the current view", exc_info=True)
+                # Obsolete result was released by the worker acknowledgment path.
+                pass
+        self.schedule()
+        if self.task is not asyncio.current_task():
+            try:
+                await asyncio.shield(self.task)
+            except asyncio.CancelledError:
+                if self.closed or asyncio.current_task().cancelling():
+                    raise
+                # A newer navigation request owns the replacement window.
+                return
+
+    def freeze_locator(self, locator):
+        """Retain only bounded identities and immutable range endpoints."""
+        frozen = {key: locator[key] for key in ("entry_id", "revision", "source_id", "source_offset", "segment") if key in locator}
+        if encoded_size(frozen) > self.policy.descriptor_metadata_bytes:
+            raise CapacityError(CAPACITY_TEXT)
+        return frozen
+
+    async def load_locator_page(self, direction, locator=None):
+        """Receive manual page events with a frozen archive range cursor."""
+        self.last_navigation_event = ("page", direction)
+        if locator is None:
+            return await self.load_page(direction)
+        frozen = self.freeze_locator(locator)
+        charge = self.ledger.reserve("history-page-event", encoded_size(frozen), metadata=1)
+        try:
+            return await self.seek(frozen["entry_id"], revision=frozen.get("revision"),
+                                   source_id=frozen.get("source_id"), byte_offset=frozen.get("source_offset", 0))
+        finally:
+            charge.release()
+
+    async def scroll_to_locator(self, locator):
+        """Resolve a user scrollbar range cursor through the bounded source loader."""
+        self.last_navigation_event = ("scroll", None)
+        frozen = self.freeze_locator(locator)
+        charge = self.ledger.reserve("history-scroll-event", encoded_size(frozen), metadata=1)
+        try:
+            loaded = await self.seek(frozen["entry_id"], revision=frozen.get("revision"),
+                                     source_id=frozen.get("source_id"), byte_offset=frozen.get("source_offset", 0))
+            self.panel.scroll_state = type(self.panel.scroll_state)("anchored")
+            return loaded
+        finally:
+            charge.release()
+
+    async def seek(self, entry_id, revision=None, source_id=None, byte_offset=0):
+        generation = self.service.generation
+        lookup_charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
+        try:
+            latest = await asyncio.to_thread(self.service.store.lookup_entry, self.service.store.session_id, entry_id)
+        finally:
+            lookup_charge.release()
+        if latest is None or self.closed or generation != self.service.generation:
+            return False
+        revision = latest["current_revision"] if revision is None else revision
+        nearest_segment = None
+        nearest_resolved = False
+        for key, cached in tuple(self.cached_views.items()):
+            if key[0] != entry_id or (revision is not None and key[1] != revision):
+                continue
+            if cached.descriptor["metadata"] != latest["metadata"] or latest["metadata"].get("user_collapse_override"):
+                self.cached_views.pop(key)
+                await self._dispose(cached, self.cached_reservations.pop(key))
+                continue
+            current = self.views.get(entry_id)
+            if current is not None and self._pinned(current):
+                self._capacity()
+                return False
+            if source_id is not None and not any(
+                    reference["source_id"] == source_id
+                    and reference["start_byte"] <= byte_offset < reference["end_byte"]
+                    for segment in cached.segments for reference in segment.get("source_ranges", ())):
+                if not nearest_resolved:
+                    charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
+                    try:
+                        nearest_segment = await asyncio.to_thread(self.service.store.locate_segment,
+                            entry_id, revision, source_id, byte_offset)
+                        nearest_resolved = True
+                    finally:
+                        charge.release()
+                    if self.closed or generation != self.service.generation:
+                        return False
+                if (self.cached_views.get(key) is not cached or nearest_segment is None
+                        or not any(segment["segment_seq"] == nearest_segment for segment in cached.segments)):
+                    continue
+            # Cached pages keep their original charges and immutable revision.
+            self.request_id += 1
+            if self.task is not None and not self.task.done():
+                self.task.cancel()
+                try:
+                    await self.task
+                except asyncio.CancelledError:
+                    _log.debug("History fallback preserves the current view", exc_info=True)
+                    # The obsolete reader releases its reservation before returning.
+                    pass
+            if self.closed or generation != self.service.generation:
+                return False
+            self.cached_views.pop(key)
+            charges = self.cached_reservations.pop(key)
+            for current in tuple(self.views):
+                await self._drop(current, cache=True)
+            cached.display = True
+            self.views[entry_id] = cached
+            self.reservations[entry_id] = charges
+            self.cursor, self.direction = cached.descriptor["entry_seq"] - 1, "forward"
+            self.segment_target = None
+            self.at_live_edge = False
+            sequence = cached.descriptor["entry_seq"]
+            extent = self._extent or dict(first_seq=sequence, last_seq=sequence, entries=1, logical_rows=1)
+            average = max(1, extent["logical_rows"] // max(1, extent["entries"]))
+            self.top.set_range(extent["first_seq"] if sequence > extent["first_seq"] else None,
+                               sequence - 1, (sequence - extent["first_seq"]) * average)
+            self.bottom.set_range(sequence + 1 if sequence < extent["last_seq"] else None,
+                                  extent["last_seq"], (extent["last_seq"] - sequence) * average)
+            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2])
+            self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
+            await self.restore_anchor(self.anchor, mounted_cache=True)
+            return True
+        charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
+        try:
+            descriptor = latest
+            if descriptor is None or self.closed or generation != self.service.generation:
+                return False
+            revision = descriptor["current_revision"] if revision is None else revision
+            position = 0
+            if source_id is not None:
+                position = nearest_segment if nearest_resolved else await asyncio.to_thread(
+                    self.service.store.locate_segment, entry_id, revision, source_id, byte_offset)
+                if position is None:
+                    position = 0
+            if self.closed or generation != self.service.generation:
+                return False
+            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, position)
+            self._requested_anchor = True
+            self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
+            self.cursor, self.direction = descriptor["entry_seq"] - 1, "forward"
+            self.segment_target = (entry_id, position)
+        finally:
+            charge.release()
+        await self._replace_request()
+        return entry_id in self.views
+
+    def scroll_changed(self, old_y, new_y):
+        if self.closed or self.authored_scroll or self.policy.mode != "windowed":
+            return
+        if self.views and new_y < old_y and self.top.region.bottom >= self.panel.content_region.y:
+            self._queue_scroll(self._spacer_target(self.top, "backward"))
+        elif self.views and new_y > old_y and self.bottom.region.y <= self.panel.content_region.bottom and not self.at_live_edge:
+            self._queue_scroll(self._spacer_target(self.bottom, "forward"))
+
+    def _spacer_target(self, spacer, direction):
+        if spacer.start is None or spacer.end is None or spacer.aggregate_height < 1:
+            return direction
+        distance = self.panel.content_region.y - spacer.region.y
+        if distance <= 0 or distance >= spacer.aggregate_height:
+            return direction
+        ratio = distance / spacer.aggregate_height
+        sequence = spacer.start + int(ratio * (spacer.end - spacer.start))
+        return ("sequence", sequence)
+
+    async def seek_sequence(self, sequence):
+        page, charge = await self._read(self.service.store.page_entries,
+            self.service.store.session_id, max(0, sequence - 1), "forward", 1, metadata=1)
+        try:
+            entry_id = page.records[0]["entry_id"] if page.records else None
+        finally:
+            charge.release()
+        return await self.seek(entry_id) if entry_id else False
+
+    def _queue_scroll(self, direction):
+        self._scroll_direction = direction
+        if self._navigation_task is None or self._navigation_task.done():
+            self._navigation_task = asyncio.create_task(self._scroll_navigation())
+
+    async def _scroll_navigation(self):
+        try:
+            while self._scroll_direction is not None and not self.closed:
+                direction, self._scroll_direction = self._scroll_direction, None
+                if isinstance(direction, tuple):
+                    await self.seek_sequence(direction[1])
+                else:
+                    await self.load_page(direction)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            _log.exception("History scroll navigation failed")
+            self.top.update("History unavailable · Retry")
+
+    def close(self):
+        self.closed = True
+        if self._navigation_task is not None:
+            self._navigation_task.cancel()
+        if self.task is not None:
+            self.task.cancel()
+        for reservations in self.reservations.values():
+            for reservation in reservations:
+                reservation.release()
+        self.reservations.clear()
+        for reservations in self.cached_reservations.values():
+            for reservation in reservations:
+                reservation.release()
+        self.cached_reservations.clear()
+        for view in (*self.views.values(), *self.cached_views.values()):
+            for child in (view, *tuple(view.walk_children())):
+                child._styles_cache.clear()
+                release_rows = getattr(child, "release_history_rows", None)
+                if release_rows is not None:
+                    release_rows()
+        self.views.clear()
+        self.cached_views.clear()
+        self.body_hosts.clear()
+        self.height_pages.clear()
+        for charge in self.height_reservations.values():
+            charge.release()
+        self.height_reservations.clear()
+        for control in (self.earlier, self.later):
+            if control._locator_reservation is not None:
+                control._locator_reservation.release()
+                control.locator = None
+        if self._controls_reservation is not None:
+            self._controls_reservation.release()
+        if self._extent_reservation is not None:
+            self._extent_reservation.release()

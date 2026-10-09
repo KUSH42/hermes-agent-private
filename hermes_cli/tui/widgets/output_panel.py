@@ -98,6 +98,17 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         self._abandoned_block_ids: list[str] = []
         # STR-6: tracked reserve-clear timer so it can be cancelled on re-flush
         self._reserve_clear_timer: "object | None" = None
+        self.history_window = None
+        self._history_window = None
+
+    def attach_history_window(self, service):
+        """Use archive residency only after durable history starts."""
+        if self.history_window is None:
+            from ..transcript.window import TranscriptWindowController
+            self.history_window = TranscriptWindowController(self, service)
+            self._history_window = self.history_window
+        self.history_window.schedule()
+        return self.history_window
 
     @property
     def _user_scrolled_up(self) -> bool:
@@ -200,7 +211,11 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """
         super().watch_scroll_y(old_y, new_y)
         # max_scroll_y can be 0 when the panel hasn't laid out yet; guard against that.
-        if self.max_scroll_y > 0 and new_y >= max(0, self.max_scroll_y - 2):
+        controller = self.history_window
+        if controller is not None:
+            controller.scroll_changed(old_y, new_y)
+        real_edge = controller is None or (controller.at_live_edge and not controller.authored_scroll)
+        if real_edge and self.max_scroll_y > 0 and new_y >= max(0, self.max_scroll_y - 2):
             was_scrolled = self._user_scrolled_up
             self.scroll_state = ScrollState.PINNED  # live edge confirmed; direct write
             if was_scrolled:
@@ -281,6 +296,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         )
 
     def on_unmount(self) -> None:
+        if self.history_window is not None:
+            self.history_window.close()
         OUTPUT_PANEL_WIDTH_READY.clear()
         self._width_fallback_timer = None  # HYG5-12: ManagedTimerMixin.on_unmount stops it via _stop_all_managed
         super().on_unmount()  # ManagedTimerMixin._stop_all_managed -> chain
@@ -433,7 +450,11 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             live._pre_engine_warned = False
         except NoMatches:  # il-ex-1-exempt: live-line absent in test harnesses
             pass
-        panel = MessagePanel(user_text=user_text, show_header=show_header)
+        transcript = getattr(self.app, "_svc_transcript", None)
+        if transcript is not None and transcript.enabled is True:
+            panel = transcript.construct_shell("message", MessagePanel, user_text="", show_header=show_header)
+        else:
+            panel = MessagePanel(user_text=user_text, show_header=show_header)
         panel.add_class("--entering")
         # Bug-2 fix: mount AFTER the most recent UserMessagePanel so the user
         # echo always precedes the assistant response regardless of call_from_thread
@@ -475,6 +496,9 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
     def evict_old_turns(self) -> None:
         """Remove MessagePanel+UserMessagePanel pairs beyond ``_EVICTION_THRESHOLD``."""
+        if self.history_window is not None:
+            self.history_window.schedule()
+            return
         from .message_panel import MessagePanel, UserMessagePanel
         turn_children: list[Widget] = []
         for child in self.children:
@@ -685,6 +709,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             if w > 0:
                 self.app._startup_output_panel_width = max(1, w - 1)
                 OUTPUT_PANEL_WIDTH_READY.set()
+        if self.history_window is not None:
+            self.history_window.capture_anchor()
+            self.history_window.schedule()
+            return
         # R08/R09: scroll anchoring — preserve position after layout recalc.
         # During startup (before any messages), skip scroll_end: it would race
         # with the async banner-set and show the wrong position before the final

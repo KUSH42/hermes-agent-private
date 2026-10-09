@@ -182,6 +182,9 @@ class ToolCallViewState:
     retry_count: int = 0
     # H-TB-1: link to the prior view archived on per-tool retry (None for first attempt)
     retry_of: "ToolCallViewState | None" = _field(default=None, repr=False, compare=False)
+    archive_entry_id: "str | None" = None
+    arguments_source_id: "str | None" = None
+    retry_of_entry_id: "str | None" = None
     # APV-C-1: True while the TUI approval overlay is waiting for user input.
     awaiting_user_input: bool = False
     # APV-OP-1: True when the bound renderer is a FileRenderer (has proposed content to preview).
@@ -519,6 +522,9 @@ class ToolRenderingService(AppService):
     def open_reasoning(self, title: str = "Reasoning") -> None:
         """Open the reasoning panel. Safe to call from any thread via call_from_thread."""
         self._capture_history("reasoning", "open", title)
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            return
         msg = self.current_message_panel()
         if msg is not None:
             msg.open_thinking_block(title)
@@ -531,6 +537,9 @@ class ToolRenderingService(AppService):
     def append_reasoning(self, delta: str) -> None:
         """Append reasoning delta. Safe to call from any thread via call_from_thread."""
         self._capture_history("reasoning", "append", delta)
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            return
         msg = self.current_message_panel()
         if msg is not None:
             msg.append_thinking(delta)
@@ -771,7 +780,9 @@ class ToolRenderingService(AppService):
         if summary_text and status == "completed":
             self._capture_history("nested_response", kwargs.get("subagent_id"), summary_text)
             from hermes_cli.tui.sub_agent_reasoning import SubAgentResponseRegion
-            panel._body.mount(SubAgentResponseRegion(summary_text))
+            history = getattr(self.app, "_svc_transcript", None)
+            if history is None or history.enabled is not True:
+                panel._body.mount(SubAgentResponseRegion(summary_text))
 
         # SANR-5: finalise the panel. set_result_summary_v4 flips
         # subtree_done = True (sub_agent_panel.py:287).
@@ -856,8 +867,11 @@ class ToolRenderingService(AppService):
             from hermes_cli.tui.execute_code_block import ExecuteCodeBlock
             from hermes_cli.tui.tool_panel import ToolPanel as _ToolPanel
             msg = output.current_message or output.new_message()
+            from ..transcript.live import reserve_shell
+            history = getattr(self.app, "_svc_transcript", None)
+            lease = reserve_shell(history, "tool") if history is not None and history.enabled is True else None
             block = ExecuteCodeBlock(initial_label="python")
-            panel = _ToolPanel(block, tool_name="execute_code")
+            panel = lease.construct(_ToolPanel, block, tool_name="execute_code") if lease else _ToolPanel(block, tool_name="execute_code")
             msg._mount_nonprose_block(panel)
             self.app._browse_total += 1
             if not output._user_scrolled_up:
@@ -876,8 +890,11 @@ class ToolRenderingService(AppService):
             from hermes_cli.tui.write_file_block import WriteFileBlock
             from hermes_cli.tui.tool_panel import ToolPanel as _ToolPanel
             msg = output.current_message or output.new_message()
+            from ..transcript.live import reserve_shell
+            history = getattr(self.app, "_svc_transcript", None)
+            lease = reserve_shell(history, "write") if history is not None and history.enabled is True else None
             block = WriteFileBlock(path=path)
-            panel = _ToolPanel(block, tool_name="write_file")
+            panel = lease.construct(_ToolPanel, block, tool_name="write_file") if lease else _ToolPanel(block, tool_name="write_file")
             msg._mount_nonprose_block(panel)
             msg._last_file_tool_block = block
             self.app._browse_total += 1
@@ -1017,6 +1034,12 @@ class ToolRenderingService(AppService):
         block = self.app._active_streaming_blocks.get(tool_call_id)
         if block is None:
             return
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            controller = getattr(self.app._output_panel, "history_window", None)
+            if controller is not None:
+                controller.schedule()
+                return
         prev_bytes = block._bytes_received
         block.append_line(line)
         if prev_bytes == 0 and block._bytes_received > 0:
@@ -1039,7 +1062,7 @@ class ToolRenderingService(AppService):
             return
         self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
         prev_bytes = block._bytes_received
-        if result_lines:
+        if result_lines and not getattr(block, "_history_paged_output", False):
             for _line in result_lines:
                 block.append_line(_line)
         if prev_bytes == 0 and block._bytes_received > 0:
@@ -1050,7 +1073,12 @@ class ToolRenderingService(AppService):
         # _update_kind_from_classifier can use it.
         try:
             _content_lines = getattr(block, "_content_lines", None)
-            if isinstance(_content_lines, list):
+            if getattr(block, "_history_paged_output", False):
+                block._renderer_output_raw = ""
+            elif getattr(block, "_history_payload_reservation", None) is not None:
+                # Archive completion already reserved and installed the bounded full payload.
+                pass
+            elif isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
             elif result_lines:
                 block._renderer_output_raw = "\n".join(result_lines)
@@ -1116,7 +1144,8 @@ class ToolRenderingService(AppService):
             return
         self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
         prev_bytes = block._bytes_received
-        block.inject_diff(diff_lines, header_stats)
+        if not getattr(block, "_history_paged_output", False):
+            block.inject_diff(diff_lines, header_stats)
         if prev_bytes == 0 and block._bytes_received > 0:
             self.app._dismiss_turn_warning_banner(byte_arrival=True)
         # H-TB2-3: cache the untruncated joined payload for the classifier in _completion.py.
@@ -1125,7 +1154,12 @@ class ToolRenderingService(AppService):
         # _update_kind_from_classifier can use it.
         try:
             _content_lines = getattr(block, "_content_lines", None)
-            if isinstance(_content_lines, list):
+            if getattr(block, "_history_paged_output", False):
+                block._renderer_output_raw = ""
+            elif getattr(block, "_history_payload_reservation", None) is not None:
+                # Archive completion already reserved and installed the bounded full payload.
+                pass
+            elif isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
             elif diff_lines:
                 block._renderer_output_raw = "\n".join(diff_lines)
@@ -1404,6 +1438,27 @@ class ToolRenderingService(AppService):
         return parent_id, depth
 
     def _wire_args(self, view: "ToolCallViewState", args: "dict[str, Any]") -> None:
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            from ..transcript.policy import canonical_json_slices
+            from ..transcript.resources import utf8_size, CapacityError
+            size = 0
+            for part in canonical_json_slices(args, history.policy.source_chunk_bytes):
+                size += utf8_size(part)
+                if size > history.policy.specialized_payload_bytes:
+                    break
+            old = getattr(view, "_history_arguments_reservation", None)
+            if old is not None:
+                old.release()
+            try:
+                if size > history.policy.specialized_payload_bytes:
+                    raise CapacityError("Arguments use an archived source")
+                view._history_arguments_reservation = history.ledger.reserve("tool-arguments", size * 4)
+            except CapacityError:
+                logger.debug("History fallback preserves the current view", exc_info=True)
+                # Full arguments are captured by tool_start; the UI keeps a locator.
+                view._history_arguments_reservation = None
+                args = {}
         args_copy = dict(args)
         view.args = args_copy
         if view.block is not None and hasattr(view.block, "_tool_input"):
@@ -1495,11 +1550,36 @@ class ToolRenderingService(AppService):
         pending = self._pending_gen_arg_deltas.pop(gen_index, [])
         for delta, accumulated in pending:
             if block is not None:
-                if hasattr(block, "feed_delta"):
-                    block.feed_delta(delta)
-                if tool_name == "write_file" and hasattr(block, "update_progress"):
-                    written = len(accumulated.encode("utf-8", errors="replace"))
-                    block.update_progress(written, written)
+                self._feed_generation_delta(block, tool_name, delta, accumulated)
+
+    def _feed_generation_delta(self, block, tool_name, delta, accumulated):
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            from ..transcript.resources import utf8_size, CapacityError
+            if getattr(block, "_history_generation_paged", False):
+                return
+            size = getattr(block, "_history_generation_bytes", 0) + utf8_size(delta)
+            if size > history.policy.specialized_payload_bytes:
+                block._history_generation_paged = True
+                return
+            charge = getattr(block, "_history_generation_reservation", None)
+            try:
+                if charge is None:
+                    charge = history.ledger.reserve("generation-preview", 0)
+                    block._history_generation_reservation = charge
+                charge.resize(size * 4)
+            except CapacityError:
+                logger.debug("History fallback preserves the current view", exc_info=True)
+                # Full arguments use a durable source when the tool starts.
+                block._history_generation_paged = True
+                return
+            block._history_generation_bytes = size
+        if hasattr(block, "feed_delta"):
+            block.feed_delta(delta)
+        if tool_name == "write_file" and hasattr(block, "update_progress"):
+            from ..transcript.resources import utf8_size
+            written = utf8_size(accumulated)
+            block.update_progress(written, written)
 
     def append_generation_args_delta(
         self, gen_index: int, tool_name: str, delta: str, accumulated: str
@@ -1507,15 +1587,14 @@ class ToolRenderingService(AppService):
         """Feed a generation-args delta to the block, or buffer if gen not yet open."""
         view = self._tool_views_by_gen_index.get(gen_index)
         if view is None:
+            history = getattr(self.app, "_svc_transcript", None)
+            if history is not None and history.enabled is True:
+                return  # Preview loss is safe; tool_start captures complete arguments.
             self._pending_gen_arg_deltas.setdefault(gen_index, []).append((delta, accumulated))
             return
         block = view.block
         if block is not None:
-            if hasattr(block, "feed_delta"):
-                block.feed_delta(delta)
-            if tool_name == "write_file" and hasattr(block, "update_progress"):
-                written = len(accumulated.encode("utf-8", errors="replace"))
-                block.update_progress(written, written)
+            self._feed_generation_delta(block, tool_name, delta, accumulated)
 
     def _create_write_fallback(
         self, tool_call_id: str, tool_name: str, args: "dict[str, Any]"
@@ -1526,8 +1605,11 @@ class ToolRenderingService(AppService):
         try:
             from hermes_cli.tui.write_file_block import WriteFileBlock
             from hermes_cli.tui.tool_panel import ToolPanel as _ToolPanel
+            from ..transcript.live import reserve_shell
+            history = getattr(self.app, "_svc_transcript", None)
+            lease = reserve_shell(history, "write") if history is not None and history.enabled is True else None
             block = WriteFileBlock(path=path)
-            panel = _ToolPanel(block, tool_name=tool_name)
+            panel = lease.construct(_ToolPanel, block, tool_name=tool_name) if lease else _ToolPanel(block, tool_name=tool_name)
             panel._plan_tool_call_id = tool_call_id
             # L-RAIL-1: gate accent rail on plan presence
             if self.has_plan_entry_for(tool_call_id):
@@ -1736,6 +1818,31 @@ class ToolRenderingService(AppService):
         # excludes COMPLETING so _set_view_state won't guard against this write.
         self._set_view_state(view, ToolCallState.COMPLETING)
 
+        history = getattr(self.app, "_svc_transcript", None)
+        original_summary = summary
+        if history is not None and history.enabled is True:
+            from ..transcript.live import bounded_summary
+            summary = bounded_summary(summary, history.policy)
+        if history is not None and history.enabled is True and block is not None:
+            from ..transcript.resources import utf8_size, CapacityError
+            size = utf8_size(raw_result)
+            paged = size > history.policy.specialized_payload_bytes
+            if not paged:
+                try:
+                    # Full-payload rendering can retain source, classifier, and render copies.
+                    block._history_payload_reservation = history.ledger.reserve("specialized-renderer", size * 4)
+                    block._renderer_output_raw = raw_result
+                except CapacityError:
+                    logger.debug("History fallback preserves the current view", exc_info=True)
+                    paged = True
+            block._history_paged_output = paged
+            if paged:
+                for name in ("_content_lines", "_all_plain", "_plain_lines", "_all_rich"):
+                    values = getattr(block, name, None)
+                    if isinstance(values, list):
+                        values.clear()
+                block._renderer_output_raw = ""
+
         if diff_lines is not None:
             self.close_streaming_tool_block_with_diff(
                 tool_call_id, dur_str, is_error, diff_lines, header_stats, summary=summary
@@ -1751,6 +1858,8 @@ class ToolRenderingService(AppService):
         if is_error and summary is not None:
             raw_tail: str = getattr(summary, "stderr_tail", "") or ""
             if raw_tail:
+                if history is not None and history.enabled is True:
+                    raw_tail = raw_tail[-history.policy.source_chunk_bytes // 4:]
                 view.stderr_tail = tuple(raw_tail.splitlines())
                 view.payload = raw_tail
             # If raw_tail is empty, view.stderr_tail stays () and view.payload stays "".
@@ -1762,10 +1871,11 @@ class ToolRenderingService(AppService):
             "phase": terminal_state.name, "kind": getattr(getattr(view.kind, "kind", view.kind), "value", None),
             "duration_ms": dur_ms, "outcome": "error" if is_error else "success",
             "exit_code": getattr(summary, "exit_code", None),
+            "paged_output": bool(getattr(block, "_history_paged_output", False)),
             "user_kind_override": getattr(view.user_kind_override, "value", view.user_kind_override),
             "user_collapse_override": view.user_collapse_override,
         }, diff_lines if diff_lines is not None else result_lines,
-            diff_lines is None and result_lines is None, getattr(summary, "stderr_tail", "") or "")
+            diff_lines is None and result_lines is None, getattr(original_summary, "stderr_tail", "") or "")
         self._terminalize_tool_view(
             tool_call_id,
             terminal_state=terminal_state,
@@ -1848,6 +1958,37 @@ class ToolRenderingService(AppService):
     def history_by_id(self, tool_call_id: str) -> "list[ToolCallViewState]":
         """Return a copy of the terminal-state history list for tool_call_id."""
         return list(self._tool_views_history_by_id.get(tool_call_id, []))
+
+    def release_history_views(self, nodes) -> None:
+        """Keep durable attempt identity while dropping detached UI ownership."""
+        for attempts in self._tool_views_history_by_id.values():
+            for view in attempts:
+                if any(view.block is node or view.panel is node for node in nodes):
+                    generation = getattr(view.block, "_history_generation_reservation", None)
+                    if generation is not None:
+                        generation.release()
+                    arguments = getattr(view, "_history_arguments_reservation", None)
+                    if arguments is not None:
+                        arguments.release()
+                        view._history_arguments_reservation = None
+                    reservation = getattr(view.block, "_history_payload_reservation", None)
+                    if reservation is not None:
+                        reservation.release()
+                    view.block = view.panel = None
+                    view.args = {}
+                    view.payload = ""
+                    view.stderr_tail = ()
+                    view._watchers.clear()
+                if view.retry_of is not None and view.retry_of.panel is None:
+                    view.retry_of_entry_id = view.retry_of.archive_entry_id
+                    view.retry_of = None
+        # Passive entries use the archive after their UI shells detach.
+        for call_id, attempts in tuple(self._tool_views_history_by_id.items()):
+            retained = [view for view in attempts if view.panel is not None or view.block is not None]
+            if retained:
+                self._tool_views_history_by_id[call_id] = retained
+            else:
+                self._tool_views_history_by_id.pop(call_id, None)
 
     def _retry_flash(self, tool_call_id: str, text: str, tone: str = "error") -> None:
         """L-R2: flash retry feedback; the feedback service may be absent or shutting down."""
@@ -1941,11 +2082,19 @@ class ToolRenderingService(AppService):
 
             def _worker() -> None:
                 try:
-                    agent.retry_tool(
-                        name, args, tool_call_id, attempt, task_id=task_id,
-                        approval_callback=approval_callback,
-                        sudo_password_callback=sudo_password_callback,
-                    )
+                    history = getattr(app, "_svc_transcript", None)
+                    if history is not None and history.enabled is True and view.arguments_source_id is not None:
+                        from ..transcript.live import archived_arguments
+                        with archived_arguments(history, view.arguments_source_id) as restored:
+                            agent.retry_tool(name, restored, tool_call_id, attempt, task_id=task_id,
+                                             approval_callback=approval_callback,
+                                             sudo_password_callback=sudo_password_callback)
+                    else:
+                        agent.retry_tool(
+                            name, args, tool_call_id, attempt, task_id=task_id,
+                            approval_callback=approval_callback,
+                            sudo_password_callback=sudo_password_callback,
+                        )
                     safe_call_from_thread(app, self._retry_returned, tool_call_id, attempt)
                 except Exception as exc:
                     logger.exception("retry_tool_call: worker failed for %s", tool_call_id)

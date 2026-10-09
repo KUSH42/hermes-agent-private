@@ -17,6 +17,8 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.widget import Widget
 from textual.widgets import Button, Static
+from ..transcript.live import BudgetButton, reserve_buttons, build_renderer_widget, release_renderer_widget, reserve_components, BudgetStatic
+from ..transcript.resources import CapacityError, CAPACITY_TEXT, utf8_size
 
 from hermes_cli.tui.io_boundary import safe_open_url
 from hermes_cli.tui.services._thread_utils import safe_call_from_thread
@@ -80,7 +82,7 @@ def _sort_actions_for_render(actions: "list") -> "list":
     return recovery + body + f1
 
 
-class _ArtifactButton(TooltipMixin, Button):
+class _ArtifactButton(TooltipMixin, BudgetButton):
     """Artifact chip button with tooltip support for full path/URL."""
 
 
@@ -304,7 +306,12 @@ class BodyPane(Widget):
     def _render_compact_body(self) -> None:
         from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
         from hermes_cli.tui.body_renderers import BodyFrame
-        self.query("*").remove()
+        try:
+            reservation = reserve_components(self, ("compact-frame", "compact-summary"))
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
         summary = self._renderer.summary_line(
             density=DensityTier.COMPACT,
             cls_result=getattr(self._renderer, "cls_result", None),
@@ -320,17 +327,26 @@ class BodyPane(Widget):
                     break
         if summary is None:
             summary = "(no output)"
-        self.mount(
-            BodyFrame(
-                header=None,
-                body=Static(summary, classes="compact-summary"),
-                footer=None,
-                density=DensityTier.COMPACT,
-            )
-        )
+        try:
+            widget = BodyFrame(header=None, body=Static(summary, classes="compact-summary"),
+                               footer=None, density=DensityTier.COMPACT)
+            widget._history_render_reservation = reservation
+        except BaseException:
+            if reservation is not None:
+                reservation.release()
+            raise
+        self.query("*").remove()
+        self.mount(widget)
 
     def _make_slow_placeholder(self, icon: str) -> Widget:
-        w = Static(f"{icon}  rendering…")
+        reservation = reserve_components(self, ("slow-placeholder",))
+        try:
+            w = BudgetStatic(f"{icon}  rendering…")
+            w._history_render_reservation = reservation
+        except BaseException:
+            if reservation is not None:
+                reservation.release()
+            raise
         w.add_class("slow-placeholder")
         return w
 
@@ -380,11 +396,15 @@ class BodyPane(Widget):
 
         start = time.monotonic()
         try:
-            widget = renderer.build_widget(density=tier, clamp_rows=clamp)
+            widget = build_renderer_widget(self, renderer, density=tier, clamp_rows=clamp)
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
         except Exception:
             _log.exception("renderer %s raised; falling back", type(renderer).__name__)
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
-            widget = FallbackRenderer(renderer.payload, renderer.cls_result).build_widget(density=tier, clamp_rows=clamp)
+            widget = build_renderer_widget(self, FallbackRenderer(renderer.payload, renderer.cls_result), density=tier, clamp_rows=clamp)
         elapsed = time.monotonic() - start
         self.query("*").remove()
         self.mount(widget)
@@ -405,8 +425,14 @@ class BodyPane(Widget):
 
     def _start_slow_render(self, tier: "object") -> None:
         renderer = self._renderer
+        try:
+            placeholder = self._make_slow_placeholder(renderer.kind_icon)
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
         self.query("*").remove()
-        self.mount(self._make_slow_placeholder(renderer.kind_icon))
+        self.mount(placeholder)
         self._slow_worker_active = True
         self._render_in_worker(tier)
         self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)  # il-timer-exempt: stored in handle; one-shot hard deadline
@@ -425,9 +451,13 @@ class BodyPane(Widget):
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
         cls_result = dataclasses.replace(self._renderer.cls_result, confidence=0.0)
         try:
-            fallback_widget = FallbackRenderer(self._renderer.payload, cls_result).build_widget(
+            fallback_widget = build_renderer_widget(self, FallbackRenderer(self._renderer.payload, cls_result),
                 density=self._last_tier, clamp_rows=_clamp_for_tier(self._last_tier)  # type: ignore[arg-type]
             )
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
         except Exception:
             _log.exception("_slow_kill: fallback build_widget failed; mounting placeholder")
             fallback_widget = Static("(render failed — see log)")
@@ -448,12 +478,16 @@ class BodyPane(Widget):
         renderer = self._renderer
         clamp = _clamp_for_tier(tier)  # type: ignore[arg-type]
         try:
-            widget = renderer.build_widget(density=tier, clamp_rows=clamp)
+            widget = build_renderer_widget(self, renderer, density=tier, clamp_rows=clamp)
+        except CapacityError:
+            _log.debug("Worker renderer capacity unavailable", exc_info=True)
+            safe_call_from_thread(self.app, self.app._flash_hint, CAPACITY_TEXT, 2)
+            return
         except Exception:
             _log.exception("worker render raised; falling back")
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             cls_result = dataclasses.replace(renderer.cls_result, confidence=0.0)
-            widget = FallbackRenderer(renderer.payload, cls_result).build_widget(density=tier, clamp_rows=clamp)
+            widget = build_renderer_widget(self, FallbackRenderer(renderer.payload, cls_result), density=tier, clamp_rows=clamp)
         # Do NOT clear _slow_worker_active here — _swap_in_real_widget owns that flag.
         # THR2-5: always marshal; _swap_in_real_widget re-checks is_mounted on the event loop.
         self._do_swap_from_thread(widget)
@@ -468,13 +502,16 @@ class BodyPane(Widget):
         app = getattr(self, "app", None)
         if app is None:
             self._slow_worker_active = False
+            release_renderer_widget(widget)
             return
         safe_call_from_thread(app, self._swap_in_real_widget, widget)
         if not getattr(app, "_is_running", True):
             self._slow_worker_active = False
+            release_renderer_widget(widget)
 
     def _swap_in_real_widget(self, widget: Widget) -> None:
         if not self._slow_worker_active:
+            release_renderer_widget(widget)
             return
         if self._hard_timer:
             self._hard_timer.stop()
@@ -483,6 +520,7 @@ class BodyPane(Widget):
         self._clear_slow_placeholder()
         if not self.is_mounted:
             _log.debug("_swap_in_real_widget: BodyPane unmounted; skipping mount")
+            release_renderer_widget(widget)
             return
         self.mount(widget)
 
@@ -684,6 +722,18 @@ class FooterPane(Widget):
 
     def _rebuild_artifact_buttons(self, summary: "ResultSummaryV4") -> None:
         from hermes_cli.tui.tool_result_parse import _ARTIFACT_DISPLAY_CAP
+        visible = summary.artifacts if self._show_all_artifacts else summary.artifacts[:_ARTIFACT_DISPLAY_CAP]
+        count = len(visible)
+        if count:
+            count += bool(not self._show_all_artifacts and summary.artifacts_truncated)
+            count += bool(self._show_all_artifacts)
+        try:
+            history_buttons = reserve_buttons(self, count,
+                sum(utf8_size(artifact.label) * 4 + 64 for artifact in visible))
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self.app._flash_hint(CAPACITY_TEXT, 2)
+            return
         try:
             for btn in list(self._artifact_row.query(".--artifact-chip")):
                 btn.remove()
@@ -715,6 +765,8 @@ class FooterPane(Widget):
             and summary.artifacts[0].path_or_url == header_path
         ):
             self.remove_class("has-artifacts")
+            if history_buttons is not None:
+                history_buttons.reservation.release()
             return
 
         artifacts_to_show = (
@@ -726,7 +778,7 @@ class FooterPane(Widget):
         for artifact in artifacts_to_show:
             icon = _artifact_icon(artifact.kind)
             label = f"{icon} {artifact.label}"
-            btn = _ArtifactButton(label, classes="--artifact-chip")
+            btn = _ArtifactButton(label, classes="--artifact-chip", history_buttons=history_buttons)
             btn._artifact_path = artifact.path_or_url  # type: ignore[attr-defined]
             btn._artifact_kind = artifact.kind          # type: ignore[attr-defined]
             btn._tooltip_text = artifact.path_or_url
@@ -742,12 +794,12 @@ class FooterPane(Widget):
                 overflow_tooltip = "press u to copy all URLs"
             else:
                 overflow_tooltip = "press p to copy paths"
-            overflow_btn = Button(f"+{n_hidden} more", classes="--artifact-overflow")
+            overflow_btn = BudgetButton(f"+{n_hidden} more", classes="--artifact-overflow", history_buttons=history_buttons)
             overflow_btn._overflow_remediation = overflow_tooltip  # type: ignore[attr-defined]
             buttons.append(overflow_btn)
 
         if self._show_all_artifacts:
-            collapse_btn = Button("↑ fewer", classes="--artifact-collapse")
+            collapse_btn = BudgetButton("↑ fewer", classes="--artifact-collapse", history_buttons=history_buttons)
             buttons.append(collapse_btn)
 
         if buttons:
@@ -760,6 +812,14 @@ class FooterPane(Widget):
         from textual.css.query import NoMatches
         action_row = getattr(self, "_action_row", None)
         if action_row is None:
+            return
+        filtered = _sort_actions_for_render([a for a in actions_to_render if a.kind in _IMPLEMENTED_ACTIONS])
+        try:
+            history_buttons = reserve_buttons(self, len(filtered),
+                sum((utf8_size(action.label) + utf8_size(action.hotkey)) * 4 + 32 for action in filtered))
+        except CapacityError:
+            _log.debug("History fallback preserves the current view", exc_info=True)
+            self.app._flash_hint(CAPACITY_TEXT, 2)
             return
         try:
             for btn in list(action_row.query(".--action-chip")):
@@ -778,7 +838,7 @@ class FooterPane(Widget):
             cls = "--action-chip"
             if action.kind in _RECOVERY_KINDS:
                 cls += " --recovery-action"
-            btn = Button(label, classes=cls, name=action.kind)
+            btn = BudgetButton(label, classes=cls, name=action.kind, history_buttons=history_buttons)
             buttons.append(btn)
         if buttons:
             action_row.mount(*buttons)

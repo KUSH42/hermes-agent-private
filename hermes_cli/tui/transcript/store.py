@@ -49,9 +49,24 @@ class TranscriptStore:
     def lookup_entry(self, session_id: str, entry_id: str) -> dict | None:
         return self.db.transcript_lookup(session_id, entry_id)
 
+    def descriptor_metadata_budget(self, entry_id: str, capture_id: str, turn_id=None,
+                                   parent=None, kind="prose", revision=1) -> int:
+        return self.db.transcript_descriptor_metadata_budget(
+            self.session_id, capture_id, entry_id, turn_id, parent, kind, revision, self.policy)
+
     def read_source(self, source_id: str, start_byte: int, byte_limit: int) -> Page:
         return Page(**self.db.transcript_read_source(
             self.session_id, source_id, start_byte, byte_limit))
+
+    def source_extent(self, source_id):
+        return self.db.transcript_source_extent(self.session_id, source_id)
+
+    def read_source_bounded(self, source_id: str, start_byte: int, byte_limit: int,
+                            *, end_byte: int | None = None) -> Page:
+        """Bound decoded source records including their serialized locators."""
+        return Page(**self.db.transcript_read_source(
+            self.session_id, source_id, start_byte, byte_limit,
+            include_metadata=True, end_byte=end_byte))
 
     def read_segments(self, entry_id: str, revision: int,
                       cursor: SegmentCursor | None, byte_limit: int,
@@ -67,6 +82,21 @@ class TranscriptStore:
 
     def recovery_ranges(self, entry_id: str) -> tuple[dict, ...]:
         return self.db.transcript_recovery_ranges(self.session_id, entry_id)
+
+    def history_extent(self) -> dict:
+        return self.db.transcript_history_extent(self.session_id)
+
+    def locate_segment(self, entry_id: str, revision: int, source_id: str,
+                       source_offset: int) -> int | None:
+        return self.db.transcript_locate_segment(self.session_id, entry_id, revision,
+                                                source_id, source_offset)
+
+    def freeze_copy_plan(self, entry_ids: tuple[str, ...] | None, max_entries: int,
+                         max_bytes: int, *, code_only: bool = False, source_copy: bool = False,
+                         turn_id: str | None = None, prose_only: bool = False) -> tuple[dict, ...]:
+        return self.db.transcript_freeze_copy_plan(self.session_id, entry_ids,
+                                                  max_entries, max_bytes, code_only, source_copy,
+                                                  turn_id, prose_only)
 
     def close_capture(self, capture_id: str, state: str) -> None:
         self.db.transcript_close(self.session_id, capture_id, state)

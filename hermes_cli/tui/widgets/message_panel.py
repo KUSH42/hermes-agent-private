@@ -424,6 +424,8 @@ class MessagePanel(Widget):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount to chain (on_unmount below calls super)
     def on_mount(self) -> None:
         """Lazy engine init — panel.app is guaranteed available at mount time."""
+        if getattr(getattr(self.app, "_svc_transcript", None), "enabled", False):
+            self._raw_text = ""
         for block in self._thinking_blocks:
             if block.parent is None:
                 self._mount_nonprose_block(block)
@@ -798,6 +800,9 @@ class MessagePanel(Widget):
         from hermes_cli.tui.tool_panel import ToolPanel as _ToolPanel
         from hermes_cli.tui.tool_category import classify_tool, ToolCategory
 
+        from hermes_cli.tui.transcript.live import reserve_shell
+        history = getattr(self.app, "_svc_transcript", None)
+        lease = reserve_shell(history, "tool") if history is not None and history.enabled is True else None
         block = _STB(label=label, tool_name=tool_name, tool_call_id=tool_call_id)
 
         cat_enum = classify_tool(tool_name or "")
@@ -829,10 +834,13 @@ class MessagePanel(Widget):
             block._tool_panel = panel
             self._mount_nonprose_block(panel, parent_tool_call_id=parent_tool_call_id)
         else:
-            panel = _ToolPanel(block, tool_name=tool_name, id=panel_id)
+            panel = lease.construct(_ToolPanel, block, tool_name=tool_name, id=panel_id) if lease else _ToolPanel(block, tool_name=tool_name, id=panel_id)
             panel._plan_tool_call_id = tool_call_id  # P1-1: wire for BrowseService.scroll_to_tool
             block._tool_panel = panel
             self._mount_nonprose_block(panel)
+
+        if lease is not None and not hasattr(panel, "_history_live_lease"):
+            panel._history_live_lease = lease
 
 
         if tool_name in _FILE_TOOL_NAMES:
@@ -868,8 +876,11 @@ class MessagePanel(Widget):
 
     def record_raw(self, text: str) -> None:
         """Accumulate raw streamed text for this message."""
-        if text:
-            self._raw_text += text
+        if not text:
+            return
+        if self.is_mounted and getattr(getattr(self.app, "_svc_transcript", None), "enabled", False):
+            return
+        self._raw_text += text
 
     def raw_response_text(self) -> str:
         """Return the raw unprocessed text captured during streaming."""

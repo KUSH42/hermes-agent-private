@@ -511,10 +511,10 @@ class SessionDB:
     def transcript_append(self, session_id, capture_id, op_seq, records, policy):
         """Commit immutable content and its receipt in the existing transaction owner."""
         import hashlib
-        from hermes_cli.tui.transcript.policy import canonical_json, encoded_size
+        from hermes_cli.tui.transcript.policy import canonical_json, encoded_size, operation_size, projection_record
 
         serialized = canonical_json(records)
-        if len(serialized.encode("utf-8")) > policy.writer_batch_bytes:
+        if operation_size(session_id, capture_id, op_seq, records) > policy.writer_batch_bytes:
             raise ValueError("Archive batch exceeds writer limit")
         digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
@@ -595,6 +595,11 @@ class SessionDB:
                     prior = entry["current_revision"]
                     # Reuse immutable segments from the prior revision. Only changed segments are new.
                     if kind in ("revision", "stage_revision") and record.get("inherit", False) and prior:
+                        if "ranges" not in record:
+                            conn.execute("INSERT INTO ui_ranges SELECT session_id,entry_id,?,"
+                                         "range_seq,source_id,start_byte,end_byte FROM ui_ranges "
+                                         "WHERE session_id=? AND entry_id=? AND revision=?",
+                                         (revision, session_id, entry_id, prior))
                         conn.execute("INSERT INTO ui_revision_segments SELECT session_id,entry_id,?,"
                                      "segment_seq,segment_id FROM ui_revision_segments "
                                      "WHERE session_id=? AND entry_id=? AND revision=?",
@@ -606,17 +611,16 @@ class SessionDB:
                         if encoded_size(annotations) + encoded_size(continuation) > policy.descriptor_metadata_bytes:
                             raise ValueError("Archive annotations exceed limit")
                         segment_id = segment["segment_id"]
-                        payload = dict(session_id=session_id, entry_id=entry_id, revision=revision,
-                                       segment_id=segment_id, segment_seq=segment_seq, text=segment["text"],
-                                       annotations=annotations, continuation=continuation,
-                                       logical_rows=segment.get("logical_rows", segment["text"].count("\n") + 1),
-                                       source_ranges=segment.get("source_ranges", record.get("ranges", [])))
+                        payload = projection_record(session_id, entry_id, revision,
+                                                    segment, record.get("ranges", []))
+                        if encoded_size({key: value for key, value in payload.items() if key != "text"}) > policy.descriptor_metadata_bytes:
+                            raise ValueError("Archive continuation record exceeds metadata limit")
                         if encoded_size(payload) > policy.read_page_bytes:
                             raise ValueError("Archive segment exceeds reader limit")
                         conn.execute("INSERT INTO ui_segments VALUES (?,?,?,?,?,?,?)",
                                      (session_id, entry_id, segment_id, segment["text"],
                                       canonical_json(annotations), canonical_json(continuation),
-                                      segment.get("logical_rows", segment["text"].count("\n") + 1)))
+                                      payload["logical_rows"]))
                         for range_seq, source_range in enumerate(payload["source_ranges"]):
                             high = conn.execute("SELECT COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks "
                                                 "WHERE session_id=? AND source_id=?",
@@ -642,7 +646,7 @@ class SessionDB:
                     conn.execute("UPDATE ui_entries SET current_revision=? WHERE session_id=? AND entry_id=?",
                                  (revision, session_id, entry_id))
                     descriptor = self._transcript_descriptor(conn, session_id, entry_id)
-                    if encoded_size(descriptor) > policy.read_page_bytes:
+                    if encoded_size(descriptor) > min(policy.read_page_bytes, policy.descriptor_metadata_bytes):
                         raise ValueError("Archive descriptor exceeds reader limit")
                     revisions.append([entry_id, revision])
                 elif kind == "selection":
@@ -679,11 +683,34 @@ class SessionDB:
             return None
         result = dict(row)
         result["metadata"] = json.loads(result["metadata"] or "{}")
+        geometry = conn.execute(
+            "SELECT COUNT(*) AS segment_count,COALESCE(SUM(s.logical_rows),0) AS logical_rows "
+            "FROM ui_revision_segments r JOIN ui_segments s USING(session_id,entry_id,segment_id) "
+            "WHERE r.session_id=? AND r.entry_id=? AND r.revision=?",
+            (session_id, entry_id, result["current_revision"])).fetchone()
+        result.update(dict(geometry))
         return result
 
     def transcript_lookup(self, session_id, entry_id):
         with self._lock:
             return self._transcript_descriptor(self._conn, session_id, entry_id)
+
+    def transcript_descriptor_metadata_budget(self, session_id, capture_id, entry_id,
+                                              turn_id, parent_entry_id, kind, revision, policy):
+        """Leave room for the complete descriptor, including growing SQL counters."""
+        from hermes_cli.tui.transcript.policy import encoded_size, FORMAT_VERSION
+        # SQLite counters have signed 64-bit storage. Reserve their largest
+        # complete JSON representation so asynchronous commits cannot exceed it.
+        largest_counter = 2**63 - 1
+        descriptor = dict(session_id=session_id, entry_id=entry_id, capture_id=capture_id,
+                          entry_seq=largest_counter, turn_id=turn_id,
+                          parent_entry_id=parent_entry_id, kind=kind,
+                          current_revision=max(revision, largest_counter),
+                          format_version=FORMAT_VERSION, capture_state="interrupted", sealed=1,
+                          metadata={}, segment_count=largest_counter, logical_rows=largest_counter)
+        # The empty metadata object already occupies two bytes in the envelope.
+        return max(0, min(policy.read_page_bytes, policy.descriptor_metadata_bytes)
+                   - encoded_size(descriptor) + encoded_size({}))
 
     @staticmethod
     def _transcript_page(records, cursor, byte_limit, key):
@@ -736,18 +763,36 @@ class SessionDB:
             return dict(records=tuple(rows), cursor=rows[-1]["entry_seq"] if rows else cursor,
                         has_more=more)
 
-    def transcript_read_source(self, session_id, source_id, start_byte, byte_limit):
+    def transcript_source_extent(self, session_id, source_id):
+        """Return a frozen endpoint without loading source content."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT MAX(c.start_byte+length(c.body)) AS end_byte "
+                "FROM ui_sources s LEFT JOIN ui_chunks c USING(session_id,source_id) "
+                "WHERE s.session_id=? AND s.source_id=? GROUP BY s.source_id",
+                (session_id, source_id)).fetchone()
+            return None if row is None else int(row["end_byte"] or 0)
+
+    def transcript_read_source(self, session_id, source_id, start_byte, byte_limit,
+                               include_metadata=False, end_byte=None):
         if byte_limit <= 0 or start_byte < 0:
             raise ValueError("Invalid source cursor or limit")
+        if end_byte is not None and end_byte < start_byte:
+            raise ValueError("Invalid frozen source endpoint")
         with self._lock:
             source = self._conn.execute("SELECT 1 FROM ui_sources WHERE session_id=? AND source_id=?",
                                         (session_id, source_id)).fetchone()
             if source is None:
                 return dict(records=(), cursor=start_byte, status="unavailable")
+            if end_byte == start_byte:
+                return dict(records=(), cursor=start_byte, has_more=False)
             chunks = self._conn.execute(
-                "SELECT start_byte,body FROM ui_chunks WHERE session_id=? AND source_id=? "
+                "SELECT start_byte+MAX(0,?-start_byte) AS start_byte,"
+                "substr(body,MAX(1,?-start_byte+1),?) AS body,start_byte+length(body) AS end_byte "
+                "FROM ui_chunks WHERE session_id=? AND source_id=? "
                 "AND start_byte+length(body)>? ORDER BY start_byte LIMIT ?",
-                (session_id, source_id, start_byte, byte_limit + 1))
+                (start_byte, start_byte, byte_limit + 4, session_id, source_id,
+                 start_byte, byte_limit + 1))
             parts = []
             position = start_byte
             remaining = byte_limit
@@ -758,22 +803,49 @@ class SessionDB:
                 if offset < 0 or (offset < len(body) and body[offset] & 0xC0 == 0x80):
                     raise ValueError("Source cursor is not a UTF-8 boundary")
                 stop = min(len(body), offset + remaining)
+                if end_byte is not None:
+                    stop = min(stop, offset + end_byte - position)
                 while stop > offset and stop < len(body) and body[stop] & 0xC0 == 0x80:
                     stop -= 1
+                if include_metadata:
+                    from hermes_cli.tui.transcript.policy import encoded_size
+                    # Include JSON escaping and locator metadata in the retained result.
+                    low, high = 0, stop - offset
+                    while low < high:
+                        trial = (low + high + 1) // 2
+                        valid = offset + trial
+                        while valid > offset and valid < len(body) and body[valid] & 0xC0 == 0x80:
+                            valid -= 1
+                        record = dict(source_id=source_id, start_byte=position,
+                                      text=body[offset:valid].decode("utf-8"))
+                        if encoded_size(record) <= remaining:
+                            low = trial
+                        else:
+                            high = trial - 1
+                    stop = offset + low
+                    while stop > offset and stop < len(body) and body[stop] & 0xC0 == 0x80:
+                        stop -= 1
                 if stop == offset:
                     if not parts:
                         width = 1
                         while offset + width < len(body) and body[offset + width] & 0xC0 == 0x80:
                             width += 1
+                        required = (encoded_size(dict(source_id=source_id, start_byte=position,
+                                    text=body[offset:offset + width].decode("utf-8")))
+                                    if include_metadata else width)
                         return dict(records=(), cursor=start_byte, status="insufficient-limit",
-                                    has_more=True, required_bytes=width)
+                                    has_more=True, required_bytes=required)
                     more = True
                     break
                 text = body[offset:stop].decode("utf-8")
-                parts.append({"source_id": source_id, "start_byte": position, "text": text})
+                record = {"source_id": source_id, "start_byte": position, "text": text}
+                parts.append(record)
                 position += stop - offset
-                remaining -= stop - offset
-                if stop < len(body):
+                remaining -= encoded_size(record) if include_metadata else stop - offset
+                if end_byte is not None and position >= end_byte:
+                    more = False
+                    break
+                if stop < len(body) or position < row["end_byte"]:
                     more = True
                     break
                 if remaining == 0:
@@ -832,6 +904,106 @@ class SessionDB:
                 "AND m.state IN ('interrupted','gap') GROUP BY s.source_id "
                 "HAVING end_byte>s.projection_byte", (session_id, entry_id))
             return tuple(dict(row) for row in rows)
+
+    def transcript_history_extent(self, session_id):
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT MIN(entry_seq) AS first_seq,MAX(entry_seq) AS last_seq,"
+                "COUNT(*) AS entries FROM ui_entries WHERE session_id=?", (session_id,)).fetchone()
+            result = dict(row)
+            result["logical_rows"] = self._conn.execute(
+                "SELECT COALESCE(SUM(s.logical_rows),0) FROM ui_entries e "
+                "JOIN ui_revision_segments r ON r.session_id=e.session_id AND r.entry_id=e.entry_id "
+                "AND r.revision=e.current_revision JOIN ui_segments s "
+                "USING(session_id,entry_id,segment_id) WHERE e.session_id=?", (session_id,)).fetchone()[0]
+            return result
+
+    def transcript_locate_segment(self, session_id, entry_id, revision, source_id, source_offset):
+        if source_offset < 0:
+            raise ValueError("Invalid source offset")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT r.segment_seq FROM ui_revision_segments r JOIN ui_segment_ranges s "
+                "USING(session_id,entry_id,segment_id) WHERE r.session_id=? AND r.entry_id=? "
+                "AND r.revision=? AND s.source_id=? AND s.start_byte<=? AND s.end_byte>? "
+                "ORDER BY s.start_byte DESC,r.segment_seq LIMIT 1",
+                (session_id, entry_id, revision, source_id, source_offset, source_offset)).fetchone()
+            if row is None:
+                # Grammar-only bytes such as a fence opener resolve to the
+                # nearest accepted body segment without reading the source prefix.
+                row = self._conn.execute(
+                    "SELECT r.segment_seq FROM ui_revision_segments r JOIN ui_segment_ranges s "
+                    "USING(session_id,entry_id,segment_id) WHERE r.session_id=? AND r.entry_id=? "
+                    "AND r.revision=? AND s.source_id=? ORDER BY CASE WHEN s.end_byte<=? "
+                    "THEN ?-s.end_byte ELSE s.start_byte-? END,r.segment_seq LIMIT 1",
+                    (session_id, entry_id, revision, source_id, source_offset,
+                     source_offset, source_offset)).fetchone()
+            return row[0] if row is not None else None
+
+    def transcript_freeze_copy_plan(self, session_id, entry_ids, max_entries, max_bytes,
+                                    code_only=False, source_copy=False, turn_id=None, prose_only=False):
+        """Freeze immutable revisions and source endpoints without decoding bodies."""
+        from hermes_cli.tui.transcript.policy import encoded_size
+        from hermes_cli.tui.transcript.resources import CapacityError, COPY_CAPACITY_TEXT
+        if max_entries <= 0 or max_bytes <= 0:
+            raise ValueError("Invalid copy plan capacity")
+        if entry_ids is not None and len(entry_ids) > max_entries:
+            raise CapacityError(COPY_CAPACITY_TEXT)
+        condition = (" AND (e.kind='code' OR EXISTS (SELECT 1 FROM ui_revisions v "
+                     "WHERE v.session_id=e.session_id AND v.entry_id=e.entry_id "
+                     "AND v.revision=e.current_revision AND json_extract(v.metadata,'$.projection_kind')='code'))"
+                     if code_only else "")
+        if prose_only:
+            condition += (
+                " AND e.kind='prose' AND EXISTS (SELECT 1 FROM ui_revisions v "
+                "WHERE v.session_id=e.session_id AND v.entry_id=e.entry_id "
+                "AND v.revision=e.current_revision "
+                "AND COALESCE(json_extract(v.metadata,'$.projection_kind'),'prose')='prose' "
+                "AND COALESCE(json_extract(v.metadata,'$.channel'),'')!='reasoning') "
+                "AND NOT EXISTS (SELECT 1 FROM ui_entries parent WHERE parent.session_id=e.session_id "
+                "AND parent.entry_id=e.parent_entry_id AND parent.kind='tool')")
+        values = [session_id]
+        if entry_ids is not None:
+            if not entry_ids:
+                return ()
+            condition += " AND e.entry_id IN (" + ",".join("?" for _ in entry_ids) + ")"
+            values.extend(entry_ids)
+        if turn_id is not None:
+            condition += " AND e.turn_id=?"
+            values.append(turn_id)
+        values.append(max_entries + 1)
+        plan = []
+        used = 0
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT e.entry_id,e.current_revision AS revision,e.kind,"
+                "COALESCE(MAX(r.segment_seq),-1) AS last_segment_seq,"
+                "COALESCE(SUM(length(CAST(s.text AS BLOB))),0) AS content_bytes "
+                "FROM ui_entries e LEFT JOIN ui_revision_segments r ON r.session_id=e.session_id "
+                "AND r.entry_id=e.entry_id AND r.revision=e.current_revision "
+                "LEFT JOIN ui_segments s USING(session_id,entry_id,segment_id) "
+                "WHERE e.session_id=?" + condition + " GROUP BY e.entry_id ORDER BY e.entry_seq LIMIT ?",
+                values)
+            for row in rows:
+                if len(plan) >= max_entries:
+                    raise CapacityError(COPY_CAPACITY_TEXT)
+                locator = dict(row)
+                if locator["kind"] == "tool" and not code_only and source_copy:
+                    sources = self._conn.execute(
+                        "SELECT source_id,projection_byte AS end_byte,source_type,display_selection "
+                        "FROM ui_sources WHERE session_id=? AND recovery_entry_id=? "
+                        "AND display_selection='display' ORDER BY rowid LIMIT ?",
+                        (session_id, row["entry_id"], max_entries + 1))
+                    locator["sources"] = [dict(source) for source in sources]
+                    if len(plan) + sum(len(item.get("sources", ())) for item in plan) + len(locator["sources"]) + 1 > max_entries:
+                        raise CapacityError(COPY_CAPACITY_TEXT)
+                    if locator["sources"]:
+                        locator["content_bytes"] = sum(source["end_byte"] for source in locator["sources"])
+                used += encoded_size(locator)
+                if used > max_bytes:
+                    raise CapacityError(COPY_CAPACITY_TEXT)
+                plan.append(locator)
+        return tuple(plan)
 
 
     # ── Core write helper ──

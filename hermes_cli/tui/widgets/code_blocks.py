@@ -547,6 +547,10 @@ class StreamingCodeBlock(Widget):
         if getattr(event, "chain", 1) == 2:
             # E1: double-click copies code (only when finalized, not streaming)
             if getattr(self, "_state", "STREAMING") != "STREAMING":
+                from ..transcript.copy import archive_copy
+                if archive_copy(self.app, self, code_only=True):
+                    event.prevent_default()
+                    return
                 code = "\n".join(self._display_code_lines())
                 try:
                     self.app.theming.copy_text_with_hint(code)

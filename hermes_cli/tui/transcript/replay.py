@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections import deque
+from collections import deque, OrderedDict
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,6 +11,10 @@ from rich.syntax import Syntax
 from rich.text import Text
 from textual.containers import Vertical, Horizontal
 from textual.widgets import Static, Button
+from textual.widget import Widget
+from textual.strip import Strip
+
+from .anchor import row_offsets
 
 from .policy import ENTRY_KINDS, FORMAT_VERSION
 from .store import SegmentCursor
@@ -44,21 +48,187 @@ class StorageFailure(Horizontal):
             service.stop()
 
 
+class BodyRangeSpacer(Static):
+    """A single unloaded body range preserves estimated geometry."""
+    can_focus = False
+
+    def __init__(self, controller, entry_id, position, direction, rows):
+        super().__init__("", markup=False)
+        self.controller, self.entry_id = controller, entry_id
+        self.position, self.direction = position, direction
+        self.styles.height = max(1, rows)
+
+    def render_line(self, y):
+        return Strip.blank(self.size.width, self.rich_style)
+
+    async def on_click(self, event):
+        event.stop()
+        await self.controller.load_segment_page(self.entry_id, self.position, self.direction)
+
+
+class HistoricalSegment(Widget):
+    """Render only requested visual rows from one bounded projection segment."""
+    DEFAULT_CSS = "HistoricalSegment { height: auto; width: 1fr; }"
+
+    def __init__(self, segment, metadata, controller=None):
+        super().__init__()
+        self._history_segment = segment
+        self._metadata = metadata
+        self._encoded = segment["text"].encode("utf-8")
+        self._row_width = 0
+        self._offsets = ()
+        self._controller = controller
+        self._line_cache = OrderedDict()
+        self._line_charge = None
+        self._line_bytes = 0
+
+    # il-super-chain-1-exempt: Widget has no parent unmount hook to chain.
+    def on_unmount(self):
+        self.release_history_rows()
+
+    def release_history_rows(self):
+        self._line_cache.clear()
+        if self._line_charge is not None:
+            self._line_charge.release()
+            self._line_charge = None
+        self._line_bytes = 0
+
+    def _rows(self, width):
+        width = max(1, width)
+        if width != self._row_width:
+            self._offsets = row_offsets(self._history_segment["text"], width)
+            self._row_width = width
+        return self._offsets
+
+    def get_content_height(self, container, viewport, width):
+        return len(self._rows(width))
+
+    def get_content_width(self, container, viewport):
+        return container.width
+
+    def render_line(self, y):
+        width = max(1, self.size.width)
+        key = (width, self.app.theme, self.rich_style, y)
+        if key in self._line_cache:
+            self._line_cache.move_to_end(key)
+            return self._line_cache[key][0]
+        offsets = self._rows(width)
+        if y < 0 or y >= len(offsets):
+            return Strip.blank(width, self.rich_style)
+        start = offsets[y]
+        end = offsets[y + 1] if y + 1 < len(offsets) else len(self._encoded)
+        text = self._encoded[start:end].decode("utf-8").rstrip("\n").expandtabs(8)
+        language = self._history_segment.get("continuation", {}).get("language")
+        if language is not None:
+            theme = self.app.get_css_variables().get("preview-syntax-theme", "monokai")
+            body = Syntax(text, language or "text", theme=theme, word_wrap=False, padding=0)
+        else:
+            if b"\x1b" in self._encoded:
+                from rich.ansi import AnsiDecoder
+                decoder = AnsiDecoder()
+                charge = self._controller.ledger.reserve("history-ansi-prefix", start * 3) if self._controller is not None else None
+                try:
+                    # The prefix belongs to this bounded segment, not the complete source.
+                    for _line in decoder.decode(self._encoded[:start].decode("utf-8")):
+                        pass  # Only the decoder's bounded style state enters the requested row.
+                    _line = None
+                    body = decoder.decode_line(text)
+                finally:
+                    if charge is not None:
+                        charge.release()
+            else:
+                body = Text(text)
+            if self._metadata.get("channel") == "reasoning":
+                body.stylize("dim italic")
+            # Annotation positions use characters; calculate only the visible row prefix.
+            if self._history_segment.get("annotations"):
+                character_start = len(self._encoded[:start].decode("utf-8"))
+                character_end = character_start + len(text)
+                for annotation in self._history_segment["annotations"]:
+                    left = max(0, annotation["start"] - character_start)
+                    right = min(len(text), annotation["end"] - character_start)
+                    if right <= left or annotation["start"] >= character_end:
+                        continue
+                    role = annotation.get("role")
+                    if role in ("bold", "italic", "underline", "dim", "strike"):
+                        body.stylize(role, left, right)
+                    elif role == "link" and annotation.get("link"):
+                        from rich.style import Style
+                        body.stylize(Style(link=annotation["link"]), left, right)
+        rendered = self.app.console.render(body, self.app.console.options.update(width=width, height=1))
+        segments = [segment for segment in rendered if segment.text != "\n"]
+        strip = Strip(segments).apply_style(self.rich_style).adjust_cell_length(width, self.rich_style)
+        if self._controller is not None:
+            from .resources import CapacityError, utf8_size
+            count = max(1, self._controller.panel.size.height * 2)
+            while len(self._line_cache) >= count:
+                _expired, (_strip, size) = self._line_cache.popitem(last=False)
+                self._line_bytes -= size
+            size = utf8_size(strip.text)
+            try:
+                if self._line_charge is None:
+                    self._line_charge = self._controller.ledger.reserve("history-painted-rows", 0)
+                self._line_charge.resize(self._line_bytes + size)
+            except CapacityError:
+                _log.debug("History fallback preserves the current view", exc_info=True)
+                # The current row can paint without retaining another cached copy.
+                if self._line_charge is not None:
+                    self._line_charge.resize(self._line_bytes)
+            else:
+                self._line_cache[key] = strip, size
+                self._line_bytes += size
+        return strip
+
+
+def projected_widget_count(descriptor, segments, *, header=True, controller=True):
+    """Own the exact passive subtree count used before any history mount."""
+    metadata = descriptor["metadata"]
+    kind = metadata.get("projection_kind", descriptor["kind"])
+    count = 1 + int(header)
+    count += int(kind == "code" or descriptor["kind"] == "tool")
+    if descriptor["format_version"] > FORMAT_VERSION:
+        return count + 1
+    if kind == "user":
+        count += len(metadata.get("attachments", ()))
+    if kind == "media":
+        count += 1 + int(bool(metadata.get("media_unavailable")))
+    count += int(bool(metadata.get("paged_output")))
+    if metadata.get("user_collapse_override"):
+        return count
+    if controller and segments:
+        count += int(segments[0]["segment_seq"] > 0)
+        count += int(segments[-1]["segment_seq"] + 1 < descriptor.get("segment_count", len(segments)))
+    for segment in segments:
+        count += 1 + int(bool(segment.get("recovery")))
+        count += int(bool(segment.get("continuation", {}).get("formatting_fallback")))
+    return count
+
+
 class HistoricalEntry(Vertical):
     """An isolated display value. No live service or process attaches to this view."""
     DEFAULT_CSS = "HistoricalEntry { height: auto; }"
 
-    def __init__(self, descriptor, segments, *, unavailable=None, **kwargs):
+    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, **kwargs):
         super().__init__(**kwargs)
         self.descriptor = descriptor
         self.segments = tuple(segments)
         self.unavailable = unavailable
+        self.header = header
+        self.controller = controller
         entry = descriptor["entry_id"]
         revision = descriptor["current_revision"]
         self._history_entries = {entry: revision}
         self._history_keys = {(entry, revision, s["segment_seq"]) for s in self.segments}
         self._history_partial = True
         self.view_state = SimpleNamespace(phase=None, kind=None, density=None, historical=True)
+
+    async def on_button_pressed(self, event):
+        if "history-copy" not in event.button.classes:
+            return
+        event.stop()
+        from .copy import archive_copy
+        kind = self.descriptor["metadata"].get("projection_kind", self.descriptor["kind"])
+        await archive_copy(self.app, self, code_only=kind == "code")
 
     def resolve_historical_density(self, metadata, phase, kind):
         from ..services.tools import ToolCallState
@@ -93,7 +263,10 @@ class HistoricalEntry(Vertical):
         label = f"{title} · {phase}" if phase else str(title)
         if recorded_kind:
             label += f" · {recorded_kind}"
-        yield Static(label, markup=False)
+        if self.header:
+            yield Static(label, markup=False)
+        if kind == "code" or self.descriptor["kind"] == "tool":
+            yield Button("Copy code" if kind == "code" else "Copy output", classes="history-copy")
         if self.descriptor["kind"] == "tool":
             self.resolve_historical_density(metadata, phase, recorded_kind)
         if self.unavailable:
@@ -110,31 +283,33 @@ class HistoricalEntry(Vertical):
             yield Static(f"Media reference: {reference}", markup=False)
             if metadata.get("media_unavailable"):
                 yield Static("Media unavailable", markup=False)
+        if metadata.get("paged_output"):
+            from .resources import PAGED_CAPTION
+            yield Static(PAGED_CAPTION, markup=False)
+        if metadata.get("user_collapse_override"):
+            return
+        count = self.descriptor.get("segment_count", len(self.segments))
+        total_rows = self.descriptor.get("logical_rows", sum(s["logical_rows"] for s in self.segments))
+        average = max(1, total_rows // max(1, count))
+        if self.controller is not None and self.segments and self.segments[0]["segment_seq"] > 0:
+            position = self.segments[0]["segment_seq"]
+            yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "backward", position * average)
         for segment in self.segments:
+            if segment.get("continuation", {}).get("formatting_fallback"):
+                yield Static("Formatting fallback · plain text", markup=False)
             if segment.get("recovery"):
                 yield Static("Recovered source · display incomplete", markup=False)
-            continuation = segment.get("continuation", {})
-            language = continuation.get("language")
-            if language is not None:
-                theme = self.app.get_css_variables().get("preview-syntax-theme", "monokai")
-                body = Syntax(segment["text"], language or "text", theme=theme, word_wrap=True)
-            else:
-                body = Text(segment["text"], style="dim italic" if metadata.get("channel") == "reasoning" else None)
-                for annotation in segment.get("annotations", ()):
-                    role = annotation.get("role")
-                    if role in ("bold", "italic", "underline", "dim", "strike"):
-                        body.stylize(role, annotation["start"], annotation["end"])
-                    elif role == "link" and annotation.get("link"):
-                        from rich.style import Style
-                        body.stylize(Style(link=annotation["link"]), annotation["start"], annotation["end"])
-            yield Static(body, markup=False)
+            yield HistoricalSegment(segment, metadata, controller=self.controller)
+        if self.controller is not None and self.segments and self.segments[-1]["segment_seq"] + 1 < count:
+            position = self.segments[-1]["segment_seq"] + 1
+            yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "forward", (count - position) * average)
 
 
-def historical_factory(descriptor, segments, *, unavailable=None):
+def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None):
     """Construct only passive header/body views, including bash and unfinished tools."""
     if descriptor["kind"] not in ENTRY_KINDS:
         unavailable = "History unavailable · unknown entry kind"
-    return HistoricalEntry(descriptor, segments, unavailable=unavailable)
+    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller)
 
 
 class ManualHistoryReader(Button):
@@ -166,6 +341,10 @@ class ManualHistoryReader(Button):
         await self.load_earlier()
 
     async def load_earlier(self):
+        controller = getattr(self.parent, "history_window", None)
+        if controller is not None:
+            await controller.load_page("backward")
+            return
         if self.disabled or self.exhausted or self.service.failed or self.service._ui_pending:
             return
         self.disabled = True

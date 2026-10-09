@@ -1,0 +1,276 @@
+"""Archive windows must remain recoverable without accumulating display content."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import replace
+from types import SimpleNamespace
+import threading
+
+import pytest
+from textual.app import App
+from textual.containers import VerticalScroll
+from textual.widgets import Static
+
+from hermes_cli.tui.transcript.policy import POLICY
+from hermes_cli.tui.transcript.resources import ResidentLedger
+from hermes_cli.tui.transcript.store import Page, SegmentCursor
+from hermes_cli.tui.transcript.window import TranscriptWindowController
+
+
+class WindowStore:
+    def __init__(self, count=1000, kind="prose", segments=1):
+        self.policy = replace(POLICY, mode="paged")
+        self.session_id = "synthetic-session"
+        self.count, self.kind, self.segment_count = count, kind, segments
+        self.reads = []
+        self.barrier = None
+
+    def descriptor(self, sequence):
+        return dict(entry_id=str(sequence), entry_seq=sequence, current_revision=1,
+                    sealed=True, kind=self.kind, format_version=1, metadata={})
+
+    def page_entries(self, session_id, cursor, direction, limit, byte_limit):
+        candidates = range(1, self.count + 1)
+        candidates = [n for n in candidates if cursor is None or (n < cursor if direction == "backward" else n > cursor)]
+        if direction == "backward":
+            candidates.reverse()
+        selected = candidates[:limit]
+        return Page(tuple(self.descriptor(n) for n in selected), selected[-1] if selected else cursor,
+                    has_more=len(candidates) > limit)
+
+    def read_segments(self, entry_id, revision, cursor, byte_limit, *, direction="forward"):
+        self.reads.append((entry_id, byte_limit))
+        if self.barrier is not None:
+            self.barrier.wait(2)
+        positions = list(range(self.segment_count))
+        if cursor is not None:
+            positions = [n for n in positions if n < cursor.position] if direction == "backward" else [n for n in positions if n >= cursor.position]
+        if direction == "backward":
+            positions.reverse()
+        positions = positions[:min(8, max(1, byte_limit // 1024))]
+        records = tuple(dict(segment_seq=n, text=f"synthetic {entry_id}:{n}\n", logical_rows=1,
+                             annotations=[], continuation={}, source_ranges=[dict(source_id=entry_id, start_byte=n * 32, end_byte=(n + 1) * 32)]) for n in positions)
+        return Page(records, SegmentCursor(entry_id, revision, positions[-1] if direction == "backward" else positions[-1] + 1) if positions else cursor)
+
+    def lookup_entry(self, session_id, entry_id):
+        return self.descriptor(int(entry_id))
+
+    def locate_segment(self, entry_id, revision, source_id, source_offset):
+        return source_offset // 32 if source_id == entry_id else None
+
+    def history_extent(self):
+        return dict(first_seq=1, last_seq=self.count, entries=self.count, logical_rows=self.count * self.segment_count)
+
+
+class WindowPanel(VerticalScroll):
+    scroll_state = "anchored"
+    def _live_anchor(self):
+        return self.query_one("#live")
+
+
+class WindowApp(App):
+    def compose(self):
+        with WindowPanel(id="output"):
+            yield Static("Live", id="live")
+
+
+async def setup_window(app, store):
+    panel = app.query_one(WindowPanel)
+    service = SimpleNamespace(store=store, ledger=ResidentLedger(store.policy), generation=1)
+    controller = TranscriptWindowController(panel, service)
+    panel.history_window = controller
+    await controller.start()
+    await controller.task
+    return controller, service
+
+
+@pytest.mark.asyncio
+async def test_long_session_keeps_only_the_loaded_window():
+    """Cold entries stay in the archive rather than becoming permanent widgets."""
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore(3000))
+        for entry in ("100", "2900", "200", "2800"):
+            assert await window.seek(entry, source_id=entry)
+            assert len(window.views) <= window.policy.page_entries
+            assert service.ledger.widgets <= window.policy.mounted_widget_limit
+            assert service.ledger.payload_bytes <= window.policy.resident_payload_bytes
+        window.close()
+        assert service.ledger.payload_bytes == 0
+
+
+@pytest.mark.asyncio
+async def test_active_turn_cannot_bypass_segment_unloading():
+    """One large entry replaces segment pages before its turn ends."""
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore(1, segments=10000))
+        first = set(next(iter(window.views.values()))._history_keys)
+        await window.seek("1", source_id="1", byte_offset=100 * 32)
+        second = set(next(iter(window.views.values()))._history_keys)
+        assert first.isdisjoint(second)
+        assert len(second) <= 8
+        window.close()
+    # A newline-free segment must paint rows lazily instead of materializing its height.
+    from hermes_cli.tui.transcript.replay import HistoricalSegment
+    app = WindowApp()
+    store = WindowStore(1)
+    original_read = store.read_segments
+    def large_read(*args, **kwargs):
+        page = original_read(*args, **kwargs)
+        records = tuple(dict(record, text="x" * 65536) for record in page.records)
+        return Page(records, page.cursor)
+    store.read_segments = large_read
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, store)
+        departing_caches = [widget._styles_cache for widget in window.views["1"].walk_children()]
+        await window.seek("1", source_id="1")
+        body = window.views["1"].query_one(HistoricalSegment)
+        from hermes_cli.tui.transcript.replay import projected_widget_count
+        view = window.views["1"]
+        assert projected_widget_count(view.descriptor, view.segments) == 1 + len(list(view.walk_children()))
+        assert body.get_content_height(body.size, body.size, 80) > 800
+        assert body.render_line(0).cell_length <= body.size.width
+        assert body.render_line(500).cell_length <= body.size.width
+        assert len(body._encoded) == 65536
+        await window.evict_caches()
+        assert all(not cache._cache for cache in departing_caches)
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_standalone_output_obeys_history_bounds():
+    """Bash and status output receive the same residency policy without turn IDs."""
+    for kind in ("bash", "status"):
+        app = WindowApp()
+        async with app.run_test() as pilot:
+            window, service = await setup_window(app, WindowStore(1000, kind))
+            await window.seek("20", source_id="20")
+            assert all(view.descriptor["kind"] == kind for view in window.views.values())
+            assert len(window.views) <= window.policy.page_entries
+            window.close()
+
+
+@pytest.mark.asyncio
+async def test_scroll_reversal_cannot_mount_stale_pages():
+    """A newer range invalidates delayed workers before their results mount."""
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore())
+        window.service.store.barrier = threading.Event()
+        earlier = asyncio.create_task(window.seek("10", source_id="10"))
+        await asyncio.sleep(0.03)
+        later = asyncio.create_task(window.seek("900", source_id="900"))
+        await asyncio.sleep(0.03)
+        window.service.store.barrier.set()
+        await asyncio.gather(earlier, later)
+        assert "10" not in window.views
+        assert "900" in window.views
+        keys = [key for view in window.views.values() for key in view._history_keys]
+        assert len(keys) == len(set(keys))
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_paged_mode_cannot_accumulate_every_loaded_page():
+    """Manual controls replace old pages so repeated browsing remains bounded."""
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore())
+        for _ in range(8):
+            await window.load_page("backward")
+            assert len(window.views) <= window.policy.page_entries
+        assert next(iter(window.views.values())).descriptor["entry_seq"] < 900
+        assert window.top.aggregate_height > 0
+        await window.seek("20", source_id="20")
+        await window.seek("900", source_id="900")
+        assert any(key[0] == "20" for key in window.cached_views)
+        original_descriptor = window.service.store.descriptor
+        def descriptor(sequence):
+            value = original_descriptor(sequence)
+            if sequence == 20:
+                value["metadata"]["user_collapse_override"] = True
+            return value
+        window.service.store.descriptor = descriptor
+        before_reads = len(window.service.store.reads)
+        await window.seek("20", source_id="20")
+        assert window.views["20"].segments == ()
+        assert not any(key[0] == "20" for key in window.cached_views)
+        assert not any(entry_id == "20" for entry_id, _limit in window.service.store.reads[before_reads:])
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_pressure_shrinks_overscan_before_visible_content():
+    """Canceled reads stay charged until worker acknowledgment prevents over-admission."""
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore())
+        protected_id, protected = next(iter(window.views.items()))
+        service.pinned = lambda view: view is protected
+        assert await window._drop(protected_id, cache=True) is False
+        assert window.views[protected_id] is protected and protected.display
+        await window.release_optional_capacity()
+        assert window.views[protected_id] is protected
+        barrier = threading.Event()
+        def delayed(limit):
+            barrier.wait(2)
+            return Page()
+        baseline = service.ledger.payload_bytes
+        reader = asyncio.create_task(window._read(delayed))
+        await asyncio.sleep(0.02)
+        charged = service.ledger.payload_bytes
+        reader.cancel()
+        await asyncio.sleep(0.02)
+        assert service.ledger.payload_bytes == charged > baseline
+        barrier.set()
+        with pytest.raises(asyncio.CancelledError):
+            await reader
+        assert service.ledger.payload_bytes == baseline
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_warmed_fence_target_reuses_nearest_source_page_and_row_index(tmp_path):
+    """A grammar-only byte must reuse its warmed readable body without rereading or wrapping it."""
+    from unittest.mock import patch
+    from tests.tui.test_transcript_store import make_store
+    db, store = make_store(tmp_path)
+    store.policy = replace(POLICY, mode="paged")
+    opening = "```text\n"
+    first, later = "a" * 16384, "b" * 16384
+    raw = opening + first + later
+    first_start = len(opening.encode())
+    later_start = first_start + len(first.encode())
+    ranges = [dict(source_id="source", start_byte=start, end_byte=start + len(text.encode()))
+              for start, text in ((first_start, first), (later_start, later))]
+    store.append_batch("synthetic-capture", 1, [
+        dict(record="entry", entry_id="code-entry", kind="code"),
+        dict(record="source", source_id="source", source_type="assistant", recovery_entry_id="code-entry"),
+        dict(record="chunk", source_id="source", chunk_seq=0, start_byte=0, text=raw),
+        dict(record="revision", entry_id="code-entry", sealed=True, metadata={}, ranges=ranges,
+             segments=[dict(segment_id=f"segment-{index}", segment_seq=index, text=text,
+                            source_ranges=[ranges[index]], annotations=[], continuation={}, logical_rows=1)
+                       for index, text in enumerate((first, later))]),
+    ])
+    app = WindowApp()
+    try:
+        async with app.run_test(size=(80, 24)):
+            window, service = await setup_window(app, store)
+            assert await window.seek("code-entry", source_id="source", byte_offset=0)
+            warmed = window.views["code-entry"]
+            assert warmed.segments[0]["source_ranges"][0]["start_byte"] == first_start
+            assert await window.seek("code-entry", source_id="source", byte_offset=later_start)
+            assert any(cached is warmed for cached in window.cached_views.values())
+            with patch.object(store, "read_segments", side_effect=AssertionError("Warm body reread")), \
+                 patch.object(store, "locate_segment", wraps=store.locate_segment) as locate, \
+                 patch("hermes_cli.tui.transcript.anchor.row_offsets", side_effect=AssertionError("Warm anchor rewrapped")), \
+                 patch("hermes_cli.tui.transcript.window.row_offsets", side_effect=AssertionError("Warm anchor rewrapped")):
+                assert await window.seek("code-entry", source_id="source", byte_offset=0)
+                locate.assert_called_once_with("code-entry", 1, "source", 0)
+            assert window.views["code-entry"] is warmed
+            assert window.anchor.source_id == "source"
+            assert window.anchor.source_byte_offset == 0
+            window.close()
+    finally:
+        db.close()

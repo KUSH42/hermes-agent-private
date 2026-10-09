@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ResultKind, ClassificationResult, ToolPayload
 
 _DEFAULT_COLLAPSE_THRESHOLD = 200
+_JSON_PRETTY_OPTIONS = dict(indent=2, ensure_ascii=False, sort_keys=False)
 
 
 def _get_collapse_threshold(app) -> int:
@@ -92,8 +93,19 @@ class JsonRenderer(BodyRenderer):
     def _parse_and_pretty(self, raw: str):
         """Returns (data, pretty_str) or raises."""
         data = json.loads(raw)
-        pretty = json.dumps(data, indent=2, ensure_ascii=False, sort_keys=False)
+        pretty = json.dumps(data, **_JSON_PRETTY_OPTIONS)
         return data, pretty
+
+    def history_pretty_bytes(self, maximum):
+        """Measure expansion before a full pretty string is allocated."""
+        from ..transcript.resources import utf8_size, CapacityError, CAPACITY_TEXT
+        data = json.loads(self.payload.output_raw or "")
+        size = 0
+        for part in json.JSONEncoder(**_JSON_PRETTY_OPTIONS).iterencode(data):
+            size += utf8_size(part)
+            if size > maximum:
+                raise CapacityError(CAPACITY_TEXT)
+        return size
 
     def build(self):
         """Build a Syntax renderable, or a collapse summary Text for large payloads."""

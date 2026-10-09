@@ -98,6 +98,18 @@ class BashOutputBlock(Static):
 
     def push_line(self, line: str) -> None:
         """Append one output line. Call via app.call_from_thread."""
+        from textual._context import NoActiveAppError
+        try:
+            app = self.app
+        except (NoActiveAppError, AttributeError):
+            _log.debug("Headless bash output uses the local body", exc_info=True)
+            app = None
+        history = getattr(app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            controller = getattr(app._output_panel, "history_window", None)
+            if controller is not None:
+                controller.schedule()
+                return
         if self._body is not None:
             try:
                 from rich.text import Text
@@ -111,6 +123,12 @@ class BashOutputBlock(Static):
         THR2-3: coalesced batch endpoint — avoids per-line event-loop round-trips
         under high-volume output (find /, large logs, etc.).
         """
+        history = getattr(self.app, "_svc_transcript", None)
+        if history is not None and history.enabled is True:
+            controller = getattr(self.app._output_panel, "history_window", None)
+            if controller is not None:
+                controller.schedule()
+                return
         if self._body is None or not lines:
             return
         try:

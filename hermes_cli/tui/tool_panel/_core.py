@@ -286,6 +286,7 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
     def compose(self) -> ComposeResult:
         self._collapsed_strip = _CollapsedActionStrip()
         self._body_pane = BodyPane(self._block, category=self._category)
+        self._body_pane._history_render_owner = getattr(self, "_history_live_lease", None)
         self._footer_pane = FooterPane()
         self._hint_row = Static("", classes="--focus-hint")
         # Lift the header out of the block so it survives apply_density block replacement.
@@ -630,6 +631,15 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         self._auto_collapsed = (
             decision.tier == DensityTier.COMPACT and not self._user_collapse_override
         )
+        history = getattr(self.app, "_svc_transcript", None)
+        entries = getattr(self, "_history_entries", {})
+        view = getattr(self, "_view_state", None)
+        if history is not None and history.enabled is True and entries and view is not None:
+            override = (getattr(view.user_kind_override, "value", view.user_kind_override),
+                        bool(self._user_collapse_override))
+            if override != getattr(self, "_history_recorded_override", None):
+                self._history_recorded_override = override
+                history.defer(history.update_overrides, next(iter(entries)), *override)
 
         # 3. Footer visibility — sole owner; watch_collapsed no longer toggles it.
         if self._footer_pane is not None:

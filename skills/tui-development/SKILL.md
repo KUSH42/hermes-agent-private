@@ -355,6 +355,12 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-09: Output-history B uses a shared resident ledger, bounded body
+  windows, source anchors, and frozen archive copies. Clear departing Textual
+  style caches before removal. Paint large segments with `render_line` instead
+  of full-height `Static` rendering. See the output-history reference for
+  reservation ownership and benchmark setup.
+
 - 2026-10-06: Colored patch output can hide unified diff markers before
   classification. Use `hermes_cli.tui.ansi.strip_ansi` for diff recognition
   and before CodeRenderer or DiffRenderer parses output. Clean diff statistics

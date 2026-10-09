@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from ..transcript.copy import archive_copy
+
 from textual.css.query import NoMatches
 
 from .base import AppService
@@ -174,6 +176,8 @@ class ContextMenuService(AppService):
             try:
                 from hermes_cli.tui.widgets import UserMessagePanel as _UMP
                 if isinstance(node, _UMP):
+                    if getattr(getattr(self.app, "_svc_transcript", None), "enabled", False):
+                        return [MenuItem("⎘  Copy message", "", lambda w=node: archive_copy(self.app, w))]
                     msg_text = getattr(node, "_message", "")
                     if msg_text:
                         return [MenuItem("⎘  Copy message", "", lambda t=msg_text: self.app._svc_theme.copy_text_with_hint(t))]
@@ -244,6 +248,8 @@ class ContextMenuService(AppService):
 
     def copy_code_block(self, block: Any) -> None:
         """Copy a StreamingCodeBlock's plain-text content to clipboard and flash footer."""
+        if archive_copy(self.app, block, code_only=True):
+            return
         try:
             content = block.copy_content()
             self.app._svc_theme.copy_text_with_hint(content)
@@ -255,6 +261,8 @@ class ContextMenuService(AppService):
 
     def copy_tool_output(self, block: Any) -> None:
         """Copy a ToolBlock's plain-text content to clipboard and flash hint."""
+        if archive_copy(self.app, block):
+            return
         try:
             content = block.copy_content()
             self.app._svc_theme.copy_text_with_hint(content)
@@ -336,6 +344,8 @@ class ContextMenuService(AppService):
 
     def copy_all_output(self) -> None:
         """Copy plain text from every CopyableRichLog in the output panel."""
+        if archive_copy(self.app):
+            return
         try:
             from hermes_cli.tui.widgets import CopyableRichLog as _CRL
             parts = [log.copy_content() for log in self.app.query(_CRL)]
@@ -347,6 +357,8 @@ class ContextMenuService(AppService):
 
     def copy_panel(self, panel: Any) -> None:
         """Copy a MessagePanel's response log content to clipboard."""
+        if archive_copy(self.app, panel):
+            return
         try:
             from hermes_cli.tui.widgets import MessagePanel as _MP, CopyableRichLog as _CRL
             if isinstance(panel, _MP):
