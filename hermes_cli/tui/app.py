@@ -1682,6 +1682,10 @@ class HermesApp(App):
         msg = "YOLO mode ON — auto-approving all tool calls" if value else "YOLO mode OFF"
         self._flash_hint(msg, 2.0)
 
+    def can_start_turn(self) -> bool:
+        """L-R2: False while a runtime tool retry shares the agent."""
+        return not self._svc_tools._retry_inflight
+
     def watch_agent_running(self, value: bool) -> None:
         if self._unmounting:
             return

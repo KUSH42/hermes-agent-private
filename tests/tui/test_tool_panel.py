@@ -1044,8 +1044,8 @@ async def test_retry_chip_hidden_when_no_error():
 
 
 @pytest.mark.asyncio
-async def test_action_retry_flashes_unavailable_for_archived_error_panel():
-    """Until L-R2, r on a bound archived ERROR panel flashes unavailable instead of retrying the turn."""
+async def test_action_retry_routes_archived_error_view():
+    """L-R2: r on a bound archived ERROR panel must reach the route with its view; the route owns the unavailable flash."""
     from hermes_cli.tui.tool_result_parse import ResultSummaryV4
 
     rs = ResultSummaryV4(
@@ -1070,10 +1070,11 @@ async def test_action_retry_flashes_unavailable_for_archived_error_panel():
         app._svc_tools.live_by_id = lambda _tid: None
         retried = []
         app._svc_commands.initiate_retry = lambda: retried.append(True)
-        flashes = []
-        panel._flash_header = lambda msg, tone="success": flashes.append((msg, tone))
+        routed = []
+        app._svc_tools.retry_tool_call = lambda tid, view: routed.append((tid, view))
+        view = panel._view_state
         panel.action_retry()
-        assert flashes == [("per-tool retry unavailable", "error")]
+        assert routed == [("tc-archived", view)]
         assert retried == []
 
 

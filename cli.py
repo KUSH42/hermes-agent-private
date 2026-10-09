@@ -16783,6 +16783,14 @@ class HermesCLI:
                     if not user_input:
                         continue
 
+                    # L-R2: wait (do not drop) while a runtime tool retry shares the agent.
+                    if _tui_app is not None and getattr(_tui_app, "is_running", False):
+                        from hermes_cli.tui.services.tools import wait_for_retry_clear
+                        wait_for_retry_clear(
+                            _tui_app, timeout=30.0, poll=0.1,
+                            should_exit=lambda: self._should_exit,
+                        )
+
                     # Unpack image payload: (text, [Path, ...]) or plain str
                     submit_images = []
                     if isinstance(user_input, tuple):

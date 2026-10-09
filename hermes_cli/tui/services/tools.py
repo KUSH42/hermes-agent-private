@@ -423,6 +423,9 @@ class ToolRenderingService(AppService):
         self._pending_gen_by_name: "dict[str, deque[int]]" = {}
         self._tool_views_history_by_id: dict = {}
         self._pending_gen_arg_deltas: dict = {}
+        # L-R2: tool_call_ids with a runtime retry in flight; attempt token -> bound view.
+        self._retry_inflight: "set[str]" = set()
+        self._pending_retry: "dict[str, ToolCallViewState]" = {}
         # PG-1/PG-2: plan sync broker
         from hermes_cli.tui.services.plan_sync import PlanSyncBroker
         self._plan_broker: "Any | None" = PlanSyncBroker(self)
@@ -1568,7 +1571,9 @@ class ToolRenderingService(AppService):
         turn_start = getattr(self.app, "_turn_start_monotonic", now) or now
         start_s = round(now - turn_start, 4)
 
-        gen_view = self._pop_pending_gen_for(tool_name, gen_index=gen_index)
+        # L-R2: a retry never adopts a pending GENERATED view.
+        is_retry = attempt is not None and attempt in self._pending_retry
+        gen_view = None if is_retry else self._pop_pending_gen_for(tool_name, gen_index=gen_index)
 
         if gen_view is not None:
             # Adopt gen view: assign id, clear gen_index, update metadata.
@@ -1646,6 +1651,10 @@ class ToolRenderingService(AppService):
             view.panel._plan_tool_call_id = tool_call_id
 
         view.attempt = attempt
+        if is_retry:
+            stored = self._pending_retry.pop(attempt)
+            view.retry_of = stored
+            view.retry_count = stored.retry_count + 1
         self._tool_views_by_id[tool_call_id] = view
         self._bind_block_view(view.block, view)
         self._associate_tool_panel(view)
@@ -1812,47 +1821,114 @@ class ToolRenderingService(AppService):
         """Return a copy of the terminal-state history list for tool_call_id."""
         return list(self._tool_views_history_by_id.get(tool_call_id, []))
 
-    def retry_tool_call(self, tool_call_id: str) -> None:
-        """H-TB-1: per-tool retry — preempt the current view, re-invoke with original args.
-
-        Concept §"Block-level key contract" line 629: retry reissues the specific failed
-        call; it does NOT replay the whole user turn.
-        """
-        prior = self._tool_views_by_id.get(tool_call_id)
-        if prior is None:
-            logger.warning("retry_tool_call: no live view for %s", tool_call_id)
-            return
-        # M-TB2-5: guard against retrying an already-terminal view (idempotent on terminal)
-        if prior.state in _TERMINAL_STATES:
-            logger.debug("retry_tool_call: prior view %s already terminal (%s); ignoring",
-                         tool_call_id, prior.state)
-            return
-        if prior.tool_name is None:
-            logger.warning("retry_tool_call: prior view %s has no tool_name; cannot retry",
-                           tool_call_id)
-            return
-        original_args = dict(prior.args)
-        original_name = prior.tool_name
-        # Preempt: archive prior view as CANCELLED.
-        self._terminalize_tool_view(
-            tool_call_id,
-            terminal_state=ToolCallState.CANCELLED,
-            is_error=False,
-            remove_visual=False,
-            delete_view=False,
-            view=prior,
-        )
-        # Re-invoke the tool runtime with original args.
+    def _retry_flash(self, tool_call_id: str, text: str, tone: str = "error") -> None:
+        """L-R2: flash retry feedback; the feedback service may be absent or shutting down."""
+        from hermes_cli.tui.services.feedback import NORMAL
         try:
-            self.start_tool_call(tool_call_id, original_name, original_args)
+            self.app.feedback.flash(
+                f"tool-retry::{tool_call_id}", text,
+                duration=1.2, tone=tone, priority=NORMAL,
+            )
         except Exception:
-            logger.warning("retry_tool_call: start_tool_call failed for %s", tool_call_id, exc_info=True)
+            logger.debug("_retry_flash: feedback unavailable", exc_info=True)
+
+    def _cleanup_retry(self, tool_call_id: str, attempt: str) -> None:
+        """L-R2: clear retry bookkeeping on the event loop."""
+        self._retry_inflight.discard(tool_call_id)
+        self._pending_retry.pop(attempt, None)
+
+    def _retry_view_for(self, tool_call_id: str, attempt: str) -> "tuple[ToolCallViewState | None, bool]":
+        """Return (view, is_live) for the retry attempt, searching live then history."""
+        live = self.live_by_id(tool_call_id)
+        if live is not None and live.attempt == attempt:
+            return live, True
+        for v in self.history_by_id(tool_call_id):
+            if v.attempt == attempt:
+                return v, False
+        return None, False
+
+    def _retry_failed(self, tool_call_id: str, attempt: str, view: "ToolCallViewState", exc_text: str) -> None:
+        """L-R2 step 7a: worker raised. Event-loop only."""
+        import json as _json
+        self._retry_flash(tool_call_id, f"Retry failed: {exc_text}")
+        new_view, is_live = self._retry_view_for(tool_call_id, attempt)
+        if new_view is not None and is_live:
+            failure_text = _json.dumps(
+                {"error": f"Error executing tool '{view.tool_name}': {exc_text}"},
+                ensure_ascii=False,
+            )
+            self.complete_tool_call(
+                tool_call_id, view.tool_name, view.args, failure_text,
+                is_error=True, summary=None, attempt=attempt,
+            )
+
+    def _retry_returned(self, tool_call_id: str, attempt: str) -> None:
+        """L-R2 step 7b: agent.retry_tool returned. Event-loop only."""
+        new_view, _ = self._retry_view_for(tool_call_id, attempt)
+        if new_view is None:
+            self._retry_flash(tool_call_id, "Retry failed to start")
+
+    def retry_tool_call(self, tool_call_id: str, view: "ToolCallViewState") -> None:
+        """L-R2: re-run the bound ERROR attempt on the agent; show a new attempt panel.
+
+        Event-loop only. The result does not enter model history.
+        """
+        from agent.attempt_token import new_attempt_token
+        from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+
+        # 1. The bound view must be a retryable ERROR attempt still in history.
+        if (
+            view.tool_name is None
+            or not any(v is view for v in self.history_by_id(tool_call_id))
+            or view.state is not ToolCallState.ERROR
+        ):
+            self._retry_flash(tool_call_id, "per-tool retry unavailable")
             return
-        # Link new view back to prior for history traceability.
-        new_view = self._tool_views_by_id.get(tool_call_id)
-        if new_view is not None:
-            new_view.retry_of = prior
-            new_view.retry_count = prior.retry_count + 1
+        cli = self.app.cli
+        # 2. Never retry beside a running turn.
+        if self.app.agent_running or cli._agent_running:
+            self._retry_flash(tool_call_id, "Cannot retry while agent is running")
+            return
+        # 3. Agent must exist.
+        agent = cli.agent
+        if agent is None:
+            self._retry_flash(tool_call_id, "agent unavailable")
+            return
+        # 4. One retry in flight per tool call.
+        if tool_call_id in self._retry_inflight:
+            self._retry_flash(tool_call_id, "retry already running")
+            return
+        self._retry_inflight.add(tool_call_id)
+        attempt = new_attempt_token()
+        try:
+            # 5-6. Record the bound view; capture thread-local callbacks; start the worker.
+            self._pending_retry[attempt] = view
+            approval_callback = cli._approval_callback
+            sudo_password_callback = cli._sudo_password_callback
+            name = view.tool_name
+            args = dict(view.args)
+            task_id = cli.session_id
+            app = self.app
+
+            def _worker() -> None:
+                try:
+                    agent.retry_tool(
+                        name, args, tool_call_id, attempt, task_id=task_id,
+                        approval_callback=approval_callback,
+                        sudo_password_callback=sudo_password_callback,
+                    )
+                    safe_call_from_thread(app, self._retry_returned, tool_call_id, attempt)
+                except Exception as exc:
+                    logger.exception("retry_tool_call: worker failed for %s", tool_call_id)
+                    safe_call_from_thread(app, self._retry_failed, tool_call_id, attempt, view, str(exc))
+                finally:
+                    safe_call_from_thread(app, self._cleanup_retry, tool_call_id, attempt)
+
+            app.run_worker(_worker, thread=True)
+        except Exception as exc:
+            logger.exception("retry_tool_call: dispatch failed for %s", tool_call_id)
+            self._retry_flash(tool_call_id, f"Retry failed: {exc}")
+            self._cleanup_retry(tool_call_id, attempt)
 
     # --- APV-C-1: approval-pending state ---
 
@@ -1959,3 +2035,27 @@ class ToolRenderingService(AppService):
         # L-TB-5: reset guardrail drop counter per turn for per-turn observability.
         global _guardrail_drop_count
         _guardrail_drop_count = 0
+
+
+def wait_for_retry_clear(app: "Any", timeout: float = 30.0, poll: float = 0.1,
+                         should_exit: "Callable[[], bool] | None" = None) -> bool:
+    """L-R2: block the CLI thread until no runtime retry is in flight.
+
+    Returns True if clear, False on timeout or shutdown. Flashes "Retry running, wait"
+    once on the first poll that finds a retry in flight.
+    """
+    from hermes_cli.tui.services._thread_utils import safe_call_from_thread
+    deadline = _time.monotonic() + timeout
+    flashed = False
+    while not app.can_start_turn():
+        if not getattr(app, "is_running", False) or (should_exit is not None and should_exit()):
+            return False
+        if not flashed:
+            flashed = True
+            ids = list(app._svc_tools._retry_inflight)
+            if ids:
+                safe_call_from_thread(app, app._svc_tools._retry_flash, ids[0], "Retry running, wait", tone="info")
+        if _time.monotonic() >= deadline:
+            return False
+        _time.sleep(poll)
+    return True

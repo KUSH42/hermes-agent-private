@@ -381,7 +381,7 @@ class TestFC3Preemption:
 
 class TestFC4OtherActions:
     def test_retry_unavailable_flashes_error_for_archived_error_panel(self) -> None:
-        """Until L-R2 lands, r on an archived ERROR panel must say retry is unavailable, not retry the turn."""
+        """L-R2: r on an archived ERROR panel must reach the route with its view; the route owns the flash."""
         rs = _make_rs(is_error=True)
         panel = _make_panel(rs=rs)
         panel._result_summary_v4 = rs
@@ -393,8 +393,7 @@ class TestFC4OtherActions:
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         _ToolPanelActionsMixin.action_retry(panel)  # type: ignore[arg-type]
 
-        assert ("per-tool retry unavailable", "error") in panel._flash_calls
-        panel.app._svc_tools.retry_tool_call.assert_not_called()
+        panel.app._svc_tools.retry_tool_call.assert_called_once_with("tc-1", view=panel._view_state)
         panel.app._svc_commands.initiate_retry.assert_not_called()
 
     def test_open_url_no_url_found_flashes_warning(self) -> None:

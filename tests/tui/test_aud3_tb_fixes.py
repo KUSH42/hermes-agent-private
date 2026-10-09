@@ -79,93 +79,61 @@ def _make_service() -> ToolRenderingService:
 # ---------------------------------------------------------------------------
 
 class TestHTbRetry:
+    """L-R2: retry_tool_call targets the bound ERROR attempt; it no longer archives a live view as CANCELLED."""
+
+    def _retry_setup(self, state=ToolCallState.ERROR, args=None):
+        svc = _make_service()
+        svc._retry_inflight = set()
+        svc._pending_retry = {}
+        prior = _make_view("tid-1", state, args=args)
+        svc._tool_views_history_by_id["tid-1"] = [prior]
+        agent = MagicMock()
+        cli = MagicMock(agent=agent, _agent_running=False)
+        svc.app = MagicMock(cli=cli, agent_running=False)
+        return svc, prior, agent
 
     def test_action_retry_preempts_prior_view_with_same_id(self):
-        """H-TB-1: retry_tool_call archives prior view as CANCELLED in history."""
-        svc = _make_service()
-        prior = _make_view("tid-1", ToolCallState.ERROR)
-        svc._tool_views_by_id["tid-1"] = prior
-        # Patch start_tool_call to plant a new view
-        def fake_start(tool_call_id, tool_name, args, gen_index=None):
-            new = _make_view(tool_call_id, ToolCallState.STARTED)
-            svc._tool_views_by_id[tool_call_id] = new
-        with patch.object(svc, "start_tool_call", side_effect=fake_start):
-            svc.retry_tool_call("tid-1")
-
-        new_view = svc._tool_views_by_id.get("tid-1")
-        assert new_view is not None
-        assert new_view is not prior
-        hist = svc._tool_views_history_by_id.get("tid-1", [])
-        assert prior in hist
-        assert prior.state == ToolCallState.CANCELLED
+        """L-R2: the prior ERROR attempt stays ERROR in history; a retry must not rewrite evidence."""
+        svc, prior, _ = self._retry_setup()
+        svc.retry_tool_call("tid-1", view=prior)
+        assert prior.state == ToolCallState.ERROR
+        assert svc._tool_views_history_by_id["tid-1"] == [prior]
 
     def test_action_retry_sets_retry_of_link(self):
-        """H-TB-1: new view has retry_of pointing to prior view."""
-        svc = _make_service()
-        prior = _make_view("tid-2", ToolCallState.ERROR)
-        svc._tool_views_by_id["tid-2"] = prior
-
-        def fake_start(tool_call_id, tool_name, args, gen_index=None):
-            new = _make_view(tool_call_id, ToolCallState.STARTED)
-            svc._tool_views_by_id[tool_call_id] = new
-        with patch.object(svc, "start_tool_call", side_effect=fake_start):
-            svc.retry_tool_call("tid-2")
-
-        new_view = svc._tool_views_by_id["tid-2"]
-        assert new_view.retry_of is prior
+        """L-R2: start_tool_call links a retry attempt to the bound view via _pending_retry."""
+        svc, prior, _ = self._retry_setup()
+        svc.retry_tool_call("tid-1", view=prior)
+        assert list(svc._pending_retry.values()) == [prior]
 
     def test_action_retry_args_equal_original_args(self):
-        """H-TB-1: retry invokes start_tool_call with original args."""
-        svc = _make_service()
-        prior = _make_view("tid-3", ToolCallState.ERROR, args={"cmd": "ls -la"})
-        svc._tool_views_by_id["tid-3"] = prior
-
-        captured: list = []
-        def fake_start(tool_call_id, tool_name, args, gen_index=None):
-            captured.append(dict(args))
-            new = _make_view(tool_call_id, ToolCallState.STARTED)
-            svc._tool_views_by_id[tool_call_id] = new
-        with patch.object(svc, "start_tool_call", side_effect=fake_start):
-            svc.retry_tool_call("tid-3")
-
-        assert captured == [{"cmd": "ls -la"}]
+        """L-R2: the agent runs with a copy of the original name and args."""
+        svc, prior, agent = self._retry_setup(args={"cmd": "ls -la"})
+        threads = []
+        svc.app.run_worker = lambda fn, thread=True: threads.append(fn)
+        svc.retry_tool_call("tid-1", view=prior)
+        threads[0]()
+        name, args, tcid, _attempt = agent.retry_tool.call_args.args[:4]
+        assert (name, args, tcid) == ("bash", {"cmd": "ls -la"}, "tid-1")
+        assert args is not prior.args
 
     def test_action_retry_increments_retry_count_on_new_view(self):
-        """H-TB-1: new view gets retry_count == prior.retry_count + 1."""
-        svc = _make_service()
-        prior = _make_view("tid-4", ToolCallState.ERROR)
-        svc._tool_views_by_id["tid-4"] = prior
-
-        def fake_start(tool_call_id, tool_name, args, gen_index=None):
-            new = _make_view(tool_call_id, ToolCallState.STARTED)
-            svc._tool_views_by_id[tool_call_id] = new
-        with patch.object(svc, "start_tool_call", side_effect=fake_start):
-            svc.retry_tool_call("tid-4")
-
-        new_view = svc._tool_views_by_id["tid-4"]
+        """L-R2: the bound view is not mutated by dispatch; the count lives on the new view."""
+        svc, prior, _ = self._retry_setup()
+        svc.retry_tool_call("tid-1", view=prior)
         assert prior.retry_count == 0
-        assert new_view.retry_count == 1
 
     def test_dead_view_retry_does_not_increment(self):
-        """H-TB-2: retry_count must not increment for REMOVED views."""
-        view = _make_view("x", ToolCallState.REMOVED)
-        initial_count = view.retry_count
-
-        # Simulate the guard from action_retry
-        if view.state == ToolCallState.ERROR:
-            view.retry_count += 1
-
-        assert view.retry_count == initial_count  # no change
+        """H-TB-2: a non-ERROR bound view is refused and nothing is dispatched."""
+        svc, prior, agent = self._retry_setup(state=ToolCallState.REMOVED)
+        svc.retry_tool_call("tid-1", view=prior)
+        assert svc._pending_retry == {} and svc._retry_inflight == set()
+        agent.retry_tool.assert_not_called()
 
     def test_live_error_view_retry_increments(self):
-        """H-TB-2: retry_count increments for ERROR views."""
-        view = _make_view("x", ToolCallState.ERROR)
-        initial_count = view.retry_count
-
-        if view.state == ToolCallState.ERROR:
-            view.retry_count += 1
-
-        assert view.retry_count == initial_count + 1
+        """H-TB-2: an ERROR bound view is accepted and marked in flight."""
+        svc, prior, _ = self._retry_setup()
+        svc.retry_tool_call("tid-1", view=prior)
+        assert svc._retry_inflight == {"tid-1"}
 
 
 # ---------------------------------------------------------------------------

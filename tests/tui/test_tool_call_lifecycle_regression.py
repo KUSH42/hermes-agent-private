@@ -57,6 +57,8 @@ def _make_service(app=None, **app_kwargs):
     svc._tool_views_by_gen_index = {}
     svc._tool_views_history_by_id = {}
     svc._pending_gen_arg_deltas = {}
+    svc._retry_inflight = set()
+    svc._pending_retry = {}
     svc._state_lock = threading.RLock()
     from hermes_cli.tui.services.plan_sync import PlanSyncBroker
     svc._plan_broker = PlanSyncBroker(svc)
@@ -911,17 +913,18 @@ def test_error_retry_targets_its_tool_instead_of_the_turn():
 
     ui, press = _action_retry_panel(view, live_view=view)
     press()
-    ui.app._svc_tools.retry_tool_call.assert_called_once_with("tc-1")
+    # L-R2: the route now receives the bound view so it retries that attempt, not the newest.
+    ui.app._svc_tools.retry_tool_call.assert_called_once_with("tc-1", view=view)
     ui.app._svc_commands.initiate_retry.assert_not_called()
 
 
 def test_error_retry_without_runtime_dispatch_flashes_unavailable():
-    """Until L-R2 adds runtime dispatch, r must say so instead of silently retrying the turn."""
-    # case 1: archived view (no live view) with a call ID
-    ui, press = _action_retry_panel(_lr1_view(), live_view=None)
+    """L-R2: r on an archived ERROR view must reach the route (which owns the flash); no-ID panels still fall back to the turn retry."""
+    # case 1: archived view (no live view) with a call ID reaches the route with its view
+    view = _lr1_view()
+    ui, press = _action_retry_panel(view, live_view=None)
     press()
-    ui._flash_header.assert_called_once_with("per-tool retry unavailable", tone="error")
-    ui.app._svc_tools.retry_tool_call.assert_not_called()
+    ui.app._svc_tools.retry_tool_call.assert_called_once_with("tc-1", view=view)
     ui.app._svc_commands.initiate_retry.assert_not_called()
 
     # case 2: bound view without a call ID falls back to the turn retry
