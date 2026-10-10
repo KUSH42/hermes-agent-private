@@ -16,7 +16,9 @@ from agent.lmstudio_reasoning import resolve_lmstudio_effort
 from agent.moonshot_schema import is_moonshot_model, sanitize_moonshot_tools
 from agent.prompt_builder import DEVELOPER_ROLE_MODELS
 from agent.transports.base import ProviderTransport
+from agent.transports.custom_thinking import apply_custom_thinking_overlay
 from agent.transports.types import NormalizedResponse, ToolCall, Usage
+from hermes_cli.config import QWEN_CHAT_TEMPLATE_THINKING_STYLE
 
 
 def _build_gemini_thinking_config(model: str, reasoning_config: dict | None) -> dict | None:
@@ -187,6 +189,8 @@ class ChatCompletionsTransport(ProviderTransport):
             ephemeral_max_output_tokens: int | None — one-shot override
             max_tokens_param_fn: callable — returns {max_tokens: N} or {max_completion_tokens: N}
             reasoning_config: dict | None
+            thinking_style: str — per-model custom-provider style
+            custom_thinking_eligible: bool — custom provider or registered alias
             request_overrides: dict | None
             session_id: str | None
             model_lower: str — lowercase model name for pattern matching
@@ -408,6 +412,12 @@ class ChatCompletionsTransport(ProviderTransport):
         if extra_body:
             api_kwargs["extra_body"] = extra_body
 
+        if (params.get("custom_thinking_eligible")
+                and params.get("thinking_style") == QWEN_CHAT_TEMPLATE_THINKING_STYLE):
+            apply_custom_thinking_overlay(
+                api_kwargs, params.get("reasoning_config"), include_effort=True,
+            )
+
         return api_kwargs
 
     def _build_kwargs_from_profile(self, profile, model, sanitized, tools, params):
@@ -484,6 +494,8 @@ class ChatCompletionsTransport(ProviderTransport):
                 model=model,
                 ollama_num_ctx=params.get("ollama_num_ctx"),
                 session_id=params.get("session_id"),
+                thinking_style=params.get("thinking_style"),
+                custom_thinking_eligible=params.get("custom_thinking_eligible", False),
             )
         )
         api_kwargs.update(top_level_from_profile)
@@ -523,6 +535,12 @@ class ChatCompletionsTransport(ProviderTransport):
 
         if extra_body:
             api_kwargs["extra_body"] = extra_body
+
+        if (params.get("custom_thinking_eligible")
+                and params.get("thinking_style") == QWEN_CHAT_TEMPLATE_THINKING_STYLE):
+            apply_custom_thinking_overlay(
+                api_kwargs, reasoning_config, include_effort=True,
+            )
 
         return api_kwargs
 

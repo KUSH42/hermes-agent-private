@@ -409,6 +409,16 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
     except Exception:
         _profile = None
 
+    from hermes_cli.config import DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+    _custom_thinking_eligible = (
+        agent.provider == "custom"
+        or (agent.provider or "").startswith("custom:")
+        or (_profile is not None and _profile.name == "custom")
+    )
+    _thinking_style = getattr(
+        agent, "_config_thinking_style", DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE,
+    )
+
     if _profile:
         _ephemeral_out = getattr(agent, "_ephemeral_max_output_tokens", None)
         if _ephemeral_out is not None:
@@ -432,6 +442,8 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
             request_overrides=_effective_request_overrides(agent),
             session_id=getattr(agent, "session_id", None),
             provider_profile=_profile,
+            thinking_style=_thinking_style,
+            custom_thinking_eligible=_custom_thinking_eligible,
             ollama_num_ctx=agent._ollama_num_ctx,
             # Context forwarded to profile hooks:
             provider_preferences=_prefs or None,
@@ -473,6 +485,8 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
         is_tokenhub=_is_tokenhub,
         is_lmstudio=_is_lmstudio,
         is_custom_provider=agent.provider == "custom",
+        thinking_style=_thinking_style,
+        custom_thinking_eligible=_custom_thinking_eligible,
         ollama_num_ctx=agent._ollama_num_ctx,
         provider_preferences=_prefs or None,
         openrouter_min_coding_score=agent.openrouter_min_coding_score,
@@ -816,8 +830,11 @@ def try_activate_fallback(agent, reason: "FailoverReason | None" = None) -> bool
         agent.model = fb_model
         agent.provider = fb_provider
         agent.base_url = fb_base_url
-        from agent.agent_runtime_helpers import refresh_config_request_params
+        from agent.agent_runtime_helpers import (
+            refresh_config_request_params, refresh_config_thinking_style,
+        )
         refresh_config_request_params(agent)
+        refresh_config_thinking_style(agent)
         agent.api_mode = fb_api_mode
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()

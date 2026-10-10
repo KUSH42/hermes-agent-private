@@ -3467,6 +3467,42 @@ def get_custom_provider_context_length(
 _REQUEST_PARAMS_TOP_LEVEL = {"temperature", "top_p", "presence_penalty", "frequency_penalty"}
 _REQUEST_PARAMS_EXTRA_BODY = {"top_k", "min_p", "repetition_penalty", "chat_template_kwargs"}
 
+DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE = "ollama"
+QWEN_CHAT_TEMPLATE_THINKING_STYLE = "qwen_chat_template"
+CUSTOM_PROVIDER_THINKING_STYLES = frozenset({
+    DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE, QWEN_CHAT_TEMPLATE_THINKING_STYLE,
+})
+
+
+def get_custom_provider_thinking_style(
+    model: str,
+    base_url: str,
+    custom_providers: Optional[List[Dict[str, Any]]] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Return the first valid explicit model style, or the Ollama default."""
+    if not model or not base_url:
+        return DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+    try:
+        # Load here so lookup failures are logged rather than hidden by the
+        # shared iterator's compatibility fallback.
+        if custom_providers is None:
+            custom_providers = get_compatible_custom_providers(config)
+        for model_cfg in _iter_custom_provider_model_cfgs(
+            model, base_url, custom_providers, config
+        ):
+            if "thinking_style" not in model_cfg:
+                continue
+            style = model_cfg["thinking_style"]
+            if isinstance(style, str) and style in CUSTOM_PROVIDER_THINKING_STYLES:
+                return style
+            logger.warning(
+                "custom provider model %r: invalid thinking_style; ignored", model,
+            )
+    except Exception:
+        logger.warning("thinking_style lookup failed for model %r", model, exc_info=True)
+    return DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+
 
 def get_custom_provider_request_params(
     model: str,

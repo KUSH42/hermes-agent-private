@@ -1228,6 +1228,18 @@ def init_agent(
         logger.warning("request_params lookup failed at init", exc_info=True)
         agent._config_request_params = {}
 
+    from hermes_cli.config import DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+    try:
+        from hermes_cli.config import get_custom_provider_thinking_style
+        agent._config_thinking_style = get_custom_provider_thinking_style(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=_custom_providers,
+        )
+    except Exception:
+        logger.warning("thinking_style lookup failed at init", exc_info=True)
+        agent._config_thinking_style = DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+
     # Check custom_providers per-model context_length
     if _config_context_length is None and _custom_providers:
         try:

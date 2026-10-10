@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from hermes_cli.timeouts import get_provider_request_timeout
+from hermes_cli.config import DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
 from agent.message_sanitization import (
     _repair_tool_call_arguments,
     _sanitize_surrogates,
@@ -669,6 +670,20 @@ def refresh_config_request_params(agent, custom_providers=None) -> None:
         agent._config_request_params = {}
 
 
+def refresh_config_thinking_style(agent, custom_providers=None) -> None:
+    """Refresh the style from live config after a model or URL transition."""
+    try:
+        from hermes_cli.config import get_custom_provider_thinking_style
+        agent._config_thinking_style = get_custom_provider_thinking_style(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=custom_providers,
+        )
+    except Exception:
+        logger.warning("thinking_style refresh failed", exc_info=True)
+        agent._config_thinking_style = DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+
+
 def try_recover_primary_transport(
     agent, api_error: Exception, *, retry_count: int, max_retries: int,
 ) -> bool:
@@ -716,6 +731,7 @@ def try_recover_primary_transport(
         agent.provider = rt["provider"]
         agent.base_url = rt["base_url"]
         refresh_config_request_params(agent)
+        refresh_config_thinking_style(agent)
         agent.api_mode = rt["api_mode"]
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -872,6 +888,7 @@ def restore_primary_runtime(agent) -> bool:
         agent.provider = rt["provider"]
         agent.base_url = rt["base_url"]           # setter updates _base_url_lower
         refresh_config_request_params(agent)
+        refresh_config_thinking_style(agent)
         agent.api_mode = rt["api_mode"]
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -1354,6 +1371,7 @@ def switch_model(agent, new_model, new_provider, api_key='', base_url='', api_mo
     if base_url:
         agent.base_url = base_url
     refresh_config_request_params(agent, custom_providers=None)
+    refresh_config_thinking_style(agent, custom_providers=None)
     agent.api_mode = api_mode
     # Invalidate transport cache — new api_mode may need a different transport
     if hasattr(agent, "_transport_cache"):
