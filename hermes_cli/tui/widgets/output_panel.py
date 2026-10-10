@@ -14,6 +14,7 @@ from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Static
 
+from hermes_cli.config import DEFAULT_CONFIG
 from ._events import OUTPUT_PANEL_WIDTH_READY
 from hermes_cli.tui.managed_timer_mixin import ManagedTimerMixin
 
@@ -52,7 +53,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
     from the bottom.  When this flag is set, automatic ``scroll_end()`` calls
     from streaming output are suppressed so the user can read previous content
     without losing their position.  The flag is cleared when the scroll
-    position returns to (near) the bottom.
+    moves downward into the live bottom zone.
     """
 
     DEFAULT_CSS = """
@@ -66,6 +67,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
     # D6: panel must be focusable so its Space/Esc bindings reach it
     # when no descendant has focus.
     can_focus = True
+
+    BOTTOM_TOLERANCE_ROWS = 2
 
     # W-11: tri-state scroll position reactive
     scroll_state: reactive[ScrollState] = reactive(ScrollState.PINNED)
@@ -98,6 +101,9 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         self._abandoned_block_ids: list[str] = []
         # STR-6: tracked reserve-clear timer so it can be cancelled on re-flush
         self._reserve_clear_timer: "object | None" = None
+        self._user_scroll_token: object | None = None
+        self._follow_generation = 0
+        self._layout_scroll_active = False
         self.history_window = None
         self._history_window = None
 
@@ -120,13 +126,13 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """W-11: writing True → ANCHORED; writing False → PINNED.  # il-glyph-exempt: pre-DSR literal
 
         JUMPED → PINNED is not allowed via a bool write; that transition
-        must only happen via watch_scroll_y confirming the live edge.
+        must follow downward user movement to the live edge.
         M13: re-entrancy guard prevents watch_scroll_state from cycling back.
         """
         if self._updating_scroll_state:
             return  # M13: re-entrancy guard
         if not v and self.scroll_state == ScrollState.JUMPED:
-            return  # JUMPED→PINNED only via watch_scroll_y reaching live edge
+            return  # JUMPED→PINNED requires downward user movement at the live edge
         self._updating_scroll_state = True
         try:
             self.scroll_state = ScrollState.ANCHORED if v else ScrollState.PINNED
@@ -134,12 +140,6 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             self._updating_scroll_state = False
 
     # D6 actions ----------------------------------------------------
-    def action_scroll_end(self):
-        if self.history_window is not None:
-            self.app.run_worker(self.app._svc_transcript.return_to_live(),group='history-live',exclusive=True)
-        else:
-            super().action_scroll_end()
-
     def action_pause_scroll(self) -> None:
         """D6: toggle _user_scrolled_up while streaming.
 
@@ -148,7 +148,32 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """
         if not getattr(self.app, "status_streaming", False):
             return
-        self._user_scrolled_up = not self._user_scrolled_up
+        if self.scroll_state == ScrollState.PINNED:
+            self._follow_generation += 1
+            self.app.animator.force_stop_animation(self, "scroll_y")
+            self._user_scroll_token = None
+            self.scroll_state = ScrollState.ANCHORED
+        elif self.history_window is not None and not self.history_window.at_live_edge:
+            self.run_worker(self._resume_live_follow(), group="resume-follow", exclusive=True)
+        else:
+            self._resume_follow_at_bottom()
+
+    async def _resume_live_follow(self) -> None:
+        """Restore the live history window before an explicit Space resume."""
+        generation = self._follow_generation
+        try:
+            await self.history_window.return_to_live_edge()
+            if generation == self._follow_generation:
+                self.call_after_refresh(self._resume_follow_at_bottom)
+        except Exception:
+            _log.exception("OutputPanel live follow resume failed")
+
+    def _resume_follow_at_bottom(self) -> None:
+        if not self._at_live_edge():
+            return
+        self.scroll_end(animate=False, immediate=True)
+        if self._in_bottom_zone():
+            self.scroll_state = ScrollState.PINNED
 
     def action_cancel_streaming(self) -> None:
         """D6: route Esc to cli.agent.interrupt() during streaming."""
@@ -216,24 +241,20 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         event triggers a refresh.
         """
         super().watch_scroll_y(old_y, new_y)
-        # max_scroll_y can be 0 when the panel hasn't laid out yet; guard against that.
         controller = self.history_window
         if controller is not None:
             controller.scroll_changed(old_y, new_y)
-        real_edge = controller is None or (controller.at_live_edge and not controller.authored_scroll)
-        if real_edge and self.max_scroll_y > 0 and new_y >= max(0, self.max_scroll_y - 2):
-            was_scrolled = self._user_scrolled_up
-            self.scroll_state = ScrollState.PINNED  # live edge confirmed; direct write
-            if was_scrolled:
-                # User returned to the live edge — dismiss all scroll-lock badges
-                from hermes_cli.tui.tool_blocks import ToolTail as _TT
-                for tail in self.query(_TT):
-                    tail.dismiss()
-                # B1: trigger any deferred auto-collapses
-                from hermes_cli.tui.tool_panel import ToolPanel as _TP
-                for panel in self.query(_TP):
-                    if getattr(panel, "_should_auto_collapse", False):
-                        panel._apply_complete_auto_collapse()
+        if (self._user_scroll_token is not None and not self._layout_scroll_active
+                and old_y != new_y
+                and not (controller is not None and controller.authored_scroll)):
+            self._last_scroll_origin = None
+            if new_y < old_y:
+                self._follow_generation += 1
+                self.scroll_state = ScrollState.ANCHORED
+            elif self._at_live_edge() and self._in_bottom_zone():
+                self.scroll_state = ScrollState.PINNED
+            else:
+                self.scroll_state = ScrollState.ANCHORED
         self._update_active_file_offscreen()  # S1-B
 
     def _update_active_file_offscreen(self) -> None:
@@ -252,7 +273,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
     # Lines scrolled per mouse wheel tick.  1 is the OS default; 3 matches
     # most browser/editor defaults and reduces scroll fatigue on long outputs.
-    _SCROLL_LINES: int = 3
+    _SCROLL_LINES: int = DEFAULT_CONFIG["terminal"]["scroll_lines"]
 
     def is_user_scrolled_up(self) -> bool:
         """Whether the user has manually scrolled away from the live edge."""
@@ -261,28 +282,93 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
     def _get_scroll_lines(self) -> int:
         return getattr(getattr(self, "app", None), "_scroll_lines", self._SCROLL_LINES)
 
+    def _scroll_update(self, virtual_size: Any) -> None:
+        """Layout clamping must preserve follow intent during user animation."""
+        self._layout_scroll_active = True
+        try:
+            super()._scroll_update(virtual_size)
+        finally:
+            self._layout_scroll_active = False
+
+    def watch_virtual_size(self) -> None:
+        """Keep pinned content at the live bottom when child layout changes."""
+        if self.is_mounted and self.scroll_state == ScrollState.PINNED:
+            self.scroll_end_if_pinned()
+
+    def _at_live_edge(self) -> bool:
+        controller = self.history_window
+        return controller is None or (controller.at_live_edge and not controller.authored_scroll)
+
+    def _in_bottom_zone(self) -> bool:
+        position = min(self.max_scroll_y, max(0, self.scroll_y))
+        return self.max_scroll_y - position <= self.BOTTOM_TOLERANCE_ROWS
+
+    def _scroll_by_user(self, y: float, *, animate: bool = True) -> None:
+        """Keep user origin through animation; ineffective input preserves intent."""
+        target = min(self.max_scroll_y, max(0, y))
+        if target == self.scroll_y:
+            return
+        token = object()
+        self._user_scroll_token = token
+
+        def complete() -> None:
+            if self._user_scroll_token is token:
+                self._user_scroll_token = None
+                if self.scroll_state == ScrollState.PINNED:
+                    self.scroll_end_if_pinned()
+
+        # Textual stops an earlier automatic animation before user movement.
+        super()._scroll_to(y=target, animate=animate, on_complete=complete)
+
+    def _scroll_to(self, *args: Any, **kwargs: Any) -> bool:
+        """Programmatic navigation must not inherit a user animation's origin."""
+        self._user_scroll_token = None
+        return super()._scroll_to(*args, **kwargs)
+
     def on_mouse_scroll_up(self, event: Any) -> None:
-        """Scroll up N lines per wheel tick and suppress auto-scroll."""
-        self._user_scrolled_up = True
-        self.scroll_relative(y=-self._get_scroll_lines(), animate=False, immediate=True)
+        self._scroll_by_user(self.scroll_y - self._get_scroll_lines(), animate=False)
         event.prevent_default()
 
     def on_mouse_scroll_down(self, event: Any) -> None:
-        """Scroll down N lines per wheel tick; re-engage auto-scroll at bottom."""
-        self.scroll_relative(y=self._get_scroll_lines(), animate=False, immediate=True)
+        self._scroll_by_user(self.scroll_y + self._get_scroll_lines(), animate=False)
         event.prevent_default()
-        # watch_scroll_y handles re-engaging auto-scroll when near the bottom.
 
-    def on_scroll_up(self, _event: Any) -> None:
-        """W-11: keyboard scroll up → ANCHORED state."""  # il-glyph-exempt: pre-DSR literal
-        self._last_scroll_origin = None
-        self.scroll_state = ScrollState.ANCHORED
+    def on_scroll_up(self, event: Any) -> None:
+        self.action_page_up()
+        event.stop()
+        event.prevent_default()
 
-    def on_scroll_down(self, _event: Any) -> None:
-        """W-11: keyboard scroll down; JUMPED → ANCHORED (PINNED via watch_scroll_y)."""  # il-glyph-exempt: pre-DSR literal
-        self._last_scroll_origin = None
-        if self.scroll_state == ScrollState.JUMPED:
-            self.scroll_state = ScrollState.ANCHORED
+    def on_scroll_down(self, event: Any) -> None:
+        self.action_page_down()
+        event.stop()
+        event.prevent_default()
+
+    def on_scroll_to(self, event: Any) -> None:
+        if event.y is not None:
+            self._scroll_by_user(event.y, animate=event.animate)
+        event.stop()
+        event.prevent_default()
+
+    def action_scroll_up(self) -> None:
+        self._scroll_by_user(self.scroll_y - 1)
+
+    def action_scroll_down(self) -> None:
+        self._scroll_by_user(self.scroll_y + 1)
+
+    def action_page_up(self) -> None:
+        self._scroll_by_user(self.scroll_y - self.scrollable_content_region.height)
+
+    def action_page_down(self) -> None:
+        self._scroll_by_user(self.scroll_y + self.scrollable_content_region.height)
+
+    def action_scroll_home(self) -> None:
+        self._scroll_by_user(0)
+
+    def action_scroll_end(self) -> None:
+        if self.history_window is not None:
+            self.app.run_worker(self.app._svc_transcript.return_to_live(),group='history-live',exclusive=True)
+        else:
+            self._scroll_by_user(self.max_scroll_y)
 
     # il-super-chain-1-exempt: ScrollableContainer base has no custom lifecycle ops
     def on_mount(self) -> None:
@@ -338,18 +424,26 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             self._update_scroll_badge()
 
     def scroll_end_if_pinned(self, *, animate: bool = False) -> None:
-        """W-9/W-11: call scroll_end only when pinned; increment pending count when not.
+        """Follow after layout only if intent, generation, and live edge still agree.
 
         Double-deferred: first call_after_refresh lets pending FooterPane
         display changes settle; second fires scroll_end with updated virtual_size.
         """
-        if not self._user_scrolled_up:
-            def _do_scroll_end() -> None:
-                def finish_scroll():
-                    if self.history_window is None or self.scroll_state == ScrollState.PINNED:
-                        self.scroll_end(animate=animate,immediate=True)
-                self.call_after_refresh(finish_scroll)
-            self.call_after_refresh(_do_scroll_end)
+        if self.scroll_state == ScrollState.PINNED:
+            generation = self._follow_generation
+
+            def follow() -> None:
+                if (generation == self._follow_generation
+                        and self.scroll_state == ScrollState.PINNED
+                        and self._user_scroll_token is None
+                        and self._at_live_edge()):
+                    self._user_scroll_token = None
+                    self.scroll_end(animate=animate, immediate=True)
+
+            def after_layout() -> None:
+                self.call_after_refresh(follow)
+
+            self.call_after_refresh(after_layout)
         else:
             self._anchored_pending_count += 1
             self._update_scroll_badge()
@@ -373,9 +467,19 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             badge.remove_class("--visible")
         badge.refresh()
 
-    def watch_scroll_state(self, new: ScrollState) -> None:
-        """W-11: keep badge in sync when scroll_state changes."""
+    def watch_scroll_state(self, old: ScrollState, new: ScrollState) -> None:
+        """Update pending feedback once per follow-state transition."""
+        if old != new and new != ScrollState.PINNED:
+            self._follow_generation += 1
         self._update_scroll_badge()
+        if old != ScrollState.PINNED and new == ScrollState.PINNED:
+            from hermes_cli.tui.tool_blocks import ToolTail
+            from hermes_cli.tui.tool_panel import ToolPanel
+            for tail in self.query(ToolTail):
+                tail.dismiss()
+            for panel in self.query(ToolPanel):
+                if getattr(panel, "_should_auto_collapse", False):
+                    panel._apply_complete_auto_collapse()
 
     def compose(self):
         from .startup_banner import StartupBannerWidget
@@ -730,7 +834,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         if not getattr(self, "_user_scrolled_up", False):
             from hermes_cli.tui.widgets.message_panel import MessagePanel
             if list(self.query(MessagePanel)):
-                self.call_after_refresh(self.scroll_end, animate=False)
+                self.scroll_end_if_pinned(animate=False)
         else:
             vh = getattr(getattr(self, "virtual_size", None), "height", 0)
             sy = getattr(self, "scroll_y", 0)

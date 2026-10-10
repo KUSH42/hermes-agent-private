@@ -851,7 +851,7 @@ class ToolRenderingService(AppService):
         msg.refresh(layout=True)
         self.app._browse_total += 1
         if not output._user_scrolled_up:
-            self.app.call_after_refresh(output.scroll_end, animate=False)
+            output.scroll_end_if_pinned(animate=False)
         return result
 
     # ------------------------------------------------------------------
@@ -879,7 +879,7 @@ class ToolRenderingService(AppService):
         )
         self.app._browse_total += 1
         if not output._user_scrolled_up:
-            self.app.call_after_refresh(output.scroll_end, animate=False)
+            output.scroll_end_if_pinned(animate=False)
         return block
 
     def open_execute_code_block(self, idx: int) -> "Any | None":
@@ -899,7 +899,7 @@ class ToolRenderingService(AppService):
             msg._mount_nonprose_block(panel)
             self.app._browse_total += 1
             if not output._user_scrolled_up:
-                self.app.call_after_refresh(output.scroll_end, animate=False)
+                output.scroll_end_if_pinned(animate=False)
             return block
         except Exception as e:
             logger.warning("open_execute_code_block failed for idx=%d", idx, exc_info=True)
@@ -923,7 +923,7 @@ class ToolRenderingService(AppService):
             msg._last_file_tool_block = block
             self.app._browse_total += 1
             if not output._user_scrolled_up:
-                self.app.call_after_refresh(output.scroll_end, animate=False)
+                output.scroll_end_if_pinned(animate=False)
             return block
         except Exception as e:
             logger.warning("open_write_file_block failed idx=%d", idx, exc_info=True)
@@ -1049,7 +1049,7 @@ class ToolRenderingService(AppService):
             msg.refresh(layout=True)
             self.app._browse_total += 1
             if not output._user_scrolled_up:
-                self.app.call_after_refresh(output.scroll_end, animate=False)
+                output.scroll_end_if_pinned(animate=False)
         except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
             pass
 
@@ -1070,7 +1070,7 @@ class ToolRenderingService(AppService):
             self.app._dismiss_turn_warning_banner(byte_arrival=True)
         panel = self._get_output_panel()
         if panel is not None and not panel._user_scrolled_up:
-            self.app.call_after_refresh(panel.scroll_end, animate=False)
+            panel.scroll_end_if_pinned(animate=False)
 
     def close_streaming_tool_block(
         self,
@@ -1145,7 +1145,7 @@ class ToolRenderingService(AppService):
             rec.is_error = is_error
         panel = self._get_output_panel()
         if panel is not None and not panel._user_scrolled_up:
-            self.app.call_after_refresh(panel.scroll_end, animate=False)
+            panel.scroll_end_if_pinned(animate=False)
         try:
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             ov = self.app.query_one(DrawbrailleOverlay)
@@ -1217,7 +1217,7 @@ class ToolRenderingService(AppService):
             rec.is_error = is_error
         panel = self._get_output_panel()
         if panel is not None and not panel._user_scrolled_up:
-            self.app.call_after_refresh(panel.scroll_end, animate=False)
+            panel.scroll_end_if_pinned(animate=False)
         try:
             from hermes_cli.tui.drawbraille_overlay import DrawbrailleOverlay
             ov = self.app.query_one(DrawbrailleOverlay)

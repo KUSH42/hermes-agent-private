@@ -602,7 +602,7 @@ agent:
   # Limit in seconds for one concurrent tool batch, measured monotonically.
   # Tools still running at the limit get a timeout error result and the
   # agent moves on; their threads may still finish in the background.
-  # Owner: agent.agent_init.initialize_agent (agent.tool_call_timeout).
+  # Owner: agent.agent_init.init_agent (agent.tool_call_timeout).
   # Finite positive numbers enable the limit. Other values disable it.
   # 0 = no limit (default). Quoted numbers and booleans disable the limit.
   # tool_call_timeout: 120

@@ -1345,5 +1345,21 @@ Combine both: use the `_FakeThread` pattern for behavioral assertions (exception
 
 When adding a new method to a module and running with `-n auto` (xdist workers), workers can import a stale `.pyc` that predates the new method. Symptom: `AttributeError: '<class>' object has no attribute '<new_method>'`. Fix: `find . -name "*.pyc" -path "*/target_module_dir/*" -delete` before the test run.
 
+### Scroll recovery and source-inspection baselines
+
+OutputPanel follows only when the deferred callback still has the same
+`_follow_generation`, the panel is PINNED, no user animation is active, and
+the archive window is at the live edge. Layout clamps must preserve reading
+intent. `scroll_end_if_pinned()` checks the conditions after both refreshes.
+For follow assertions, wait for the final callback with an `asyncio.Event`.
+
+Archive End dispatches `TranscriptService.return_to_live()`; scrolling to
+the mounted page bottom does not restore the archived tail. Space resume
+uses `TranscriptWindowController.return_to_live_edge()` before pinning.
+When adapting older patches, check for duplicate `action_scroll_end` methods.
+
+Wait for baseline completion before editing files. Invariant tests parse
+current source files after imports, so edits can invalidate a running baseline.
+
 ---
 

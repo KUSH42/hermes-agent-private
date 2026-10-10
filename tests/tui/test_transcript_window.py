@@ -274,3 +274,24 @@ async def test_warmed_fence_target_reuses_nearest_source_page_and_row_index(tmp_
             window.close()
     finally:
         db.close()
+
+
+@pytest.mark.asyncio
+async def test_explicit_follow_resume_restores_latest_window_without_pinning_history():
+    """Resume must restore live residency before the pane can enable follow."""
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore(3000))
+        assert await window.seek("100", source_id="100")
+        assert not window.at_live_edge
+        panel = app.query_one(WindowPanel)
+        panel.scroll_state = "anchored"
+        await window.return_to_live_edge()
+        assert window.at_live_edge
+        assert window.cursor is None
+        assert window.direction == "backward"
+        assert window.segment_target is None
+        assert "3000" in window.views
+        assert panel.scroll_state == "anchored"
+        window.close()
+        assert service.ledger.payload_bytes == 0

@@ -31,6 +31,7 @@ from hermes_cli.tui.tool_blocks import StreamingToolBlock, ToolTail
 from hermes_cli.tui.widgets import (
     MessagePanel,
     OutputPanel,
+    ScrollState,
 )
 
 
@@ -47,6 +48,32 @@ def _make_app() -> HermesApp:
 async def _setup(pilot) -> OutputPanel:
     await pilot.pause()
     return pilot.app.query_one(OutputPanel)
+
+
+async def _wait_for_follow(scroll):
+    """Wait for the final callback so refresh timing cannot hide valid follow."""
+    if scroll.called:
+        return
+    ready = asyncio.Event()
+    scroll.side_effect = lambda *args, **kwargs: ready.set()
+    await asyncio.wait_for(ready.wait(), timeout=1)
+
+
+async def _overflow(output, pilot):
+    """Provide real rows so scroll input can express reading intent."""
+    from textual.widgets import Static
+    await output.mount(Static("\n".join(f"row {n}" for n in range(80))))
+    await pilot.pause()
+    output.scroll_end(animate=False, immediate=True)
+    await pilot.pause()
+    assert output.max_scroll_y > 10
+
+
+async def _return_bottom(output, pilot):
+    await _overflow(output, pilot)
+    output.scroll_to(y=output.max_scroll_y - 5, animate=False, immediate=True)
+    output._scroll_by_user(output.max_scroll_y, animate=False)
+    await pilot.pause()
 
 
 async def _open_block(app: HermesApp, pilot, tid: str = "t1", label: str = "cmd") -> StreamingToolBlock:
@@ -87,6 +114,7 @@ async def test_auto_scroll_fires_on_streaming_chunk():
             app.write_output("hello\n")
             await asyncio.sleep(0.05)
             await pilot.pause()
+            await _wait_for_follow(mock_se)
             assert mock_se.called, "scroll_end must be called when not scrolled up"
 
 
@@ -136,28 +164,28 @@ async def test_user_echo_triggers_scroll():
         with patch.object(output, "scroll_end") as mock_se:
             app.echo_user_message("hello world")
             await pilot.pause()
+            await pilot.pause()
+            await _wait_for_follow(mock_se)
             assert mock_se.called, "scroll_end must be called after echo_user_message"
 
 
 @pytest.mark.asyncio
-async def test_user_echo_always_scrolls_even_when_scrolled_up():
-    """echo_user_message always scrolls to show the user's own message.
-
-    When the user submits a message they always expect to see it — even if they
-    had scrolled up to read earlier content.  Submission implies intent to see the
-    new exchange, so _user_scrolled_up is reset and scroll_end is always queued.
-    """
+async def test_message_submission_preserves_paused_reading_position():
+    """Submission preserves the paused viewport so reading can continue."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
-        output._user_scrolled_up = True
+        await _overflow(output, pilot)
+        output._scroll_by_user(output.max_scroll_y - 5, animate=False)
+        position = output.scroll_y
 
         with patch.object(output, "scroll_end") as mock_se:
             app.echo_user_message("hello world")
             await pilot.pause()
-            assert mock_se.called, "scroll_end must fire for user's own message"
-        # Flag should be cleared so auto-scroll re-engages for the new response
-        assert output._user_scrolled_up is False
+            assert not mock_se.called, "submission must preserve paused follow"
+        assert output._user_scrolled_up is True
+        assert output.scroll_y == position
+        assert list(output.query("UserMessagePanel"))
 
 
 @pytest.mark.asyncio
@@ -199,6 +227,7 @@ async def test_open_streaming_block_triggers_scroll():
         with patch.object(output, "scroll_end") as mock_se:
             app.tools.open_streaming_tool_block("t1", "ls")
             await pilot.pause()
+            await _wait_for_follow(mock_se)
             assert mock_se.called, "scroll_end must fire when a new streaming block is mounted"
 
 
@@ -240,6 +269,7 @@ async def test_append_streaming_line_triggers_scroll():
         with patch.object(output, "scroll_end") as mock_se:
             app.tools.append_streaming_line("t1", "output line")
             await pilot.pause()
+            await _wait_for_follow(mock_se)
             assert mock_se.called
 
 
@@ -272,6 +302,8 @@ async def test_close_streaming_block_triggers_scroll():
         with patch.object(output, "scroll_end") as mock_se:
             app.tools.close_streaming_tool_block("t1", "0.1s")
             await pilot.pause()
+            await pilot.pause()
+            await _wait_for_follow(mock_se)
             assert mock_se.called
 
 
@@ -301,8 +333,10 @@ async def test_on_scroll_up_event_sets_flag():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
+        await _overflow(output, pilot)
         assert output._user_scrolled_up is False
         output.on_scroll_up(_ScrollUp())
+        await pilot.pause()
         assert output._user_scrolled_up is True
 
 
@@ -313,6 +347,7 @@ async def test_on_mouse_scroll_up_sets_flag():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
+        await _overflow(output, pilot)
         assert output._user_scrolled_up is False
         output.on_mouse_scroll_up(_make_scroll_event(_MSU))
         assert output._user_scrolled_up is True
@@ -335,8 +370,8 @@ async def test_on_mouse_scroll_down_does_not_set_flag():
 
 
 @pytest.mark.asyncio
-async def test_watch_scroll_y_clears_flag_at_bottom():
-    """watch_scroll_y clears _user_scrolled_up when scroll reaches max_scroll_y."""
+async def test_watch_scroll_y_preserves_pause_at_bottom():
+    """An unauthored watcher update at bottom must preserve explicit pause."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
@@ -345,12 +380,12 @@ async def test_watch_scroll_y_clears_flag_at_bottom():
         with patch.object(type(output), "max_scroll_y", new_callable=PropertyMock, return_value=20):
             output.watch_scroll_y(0.0, 20)
 
-        assert output._user_scrolled_up is False
+        assert output._user_scrolled_up is True
 
 
 @pytest.mark.asyncio
-async def test_watch_scroll_y_clears_flag_within_one_line_of_bottom():
-    """The threshold is >= max_scroll_y - 1 — one line above bottom also clears."""
+async def test_watch_scroll_y_preserves_pause_within_bottom_zone():
+    """Layout near bottom must preserve paused reading intent."""
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
@@ -359,7 +394,7 @@ async def test_watch_scroll_y_clears_flag_within_one_line_of_bottom():
         with patch.object(type(output), "max_scroll_y", new_callable=PropertyMock, return_value=20):
             output.watch_scroll_y(0.0, 19)
 
-        assert output._user_scrolled_up is False
+        assert output._user_scrolled_up is True
 
 
 @pytest.mark.asyncio
@@ -398,6 +433,7 @@ async def test_flag_clears_after_streaming_then_scroll_return():
     app = _make_app()
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
+        await _overflow(output, pilot)
 
         app.write_output("first chunk\n")
         await asyncio.sleep(0.05)
@@ -405,6 +441,7 @@ async def test_flag_clears_after_streaming_then_scroll_return():
 
         # User scrolls up
         output.on_scroll_up(_ScrollUp())
+        await pilot.pause()
         assert output._user_scrolled_up is True
 
         # More streaming — scroll_end suppressed
@@ -415,8 +452,7 @@ async def test_flag_clears_after_streaming_then_scroll_return():
             assert not mock_se.called
 
         # User scrolls back to the live edge
-        with patch.object(type(output), "max_scroll_y", new_callable=PropertyMock, return_value=30):
-            output.watch_scroll_y(0.0, 30)
+        await _return_bottom(output, pilot)
         assert output._user_scrolled_up is False
 
         # Now streaming should scroll again
@@ -424,6 +460,7 @@ async def test_flag_clears_after_streaming_then_scroll_return():
             app.write_output("third chunk\n")
             await asyncio.sleep(0.05)
             await pilot.pause()
+            await _wait_for_follow(mock_se2)
             assert mock_se2.called
 
 
@@ -498,8 +535,7 @@ async def test_tool_tail_dismissed_when_scroll_returns():
         await pilot.pause()
         assert tail.display is True
 
-        with patch.object(type(output), "max_scroll_y", new_callable=PropertyMock, return_value=50):
-            output.watch_scroll_y(0.0, 50)
+        await _return_bottom(output, pilot)
         await pilot.pause()
 
         assert tail.display is False, "ToolTail must be dismissed when user returns to the live edge"
@@ -559,8 +595,7 @@ async def test_tool_tail_resets_between_scroll_sessions():
         assert tail._new_line_count == 4
 
         # Return to bottom — dismisses tail (resets _new_line_count to 0)
-        with patch.object(type(output), "max_scroll_y", new_callable=PropertyMock, return_value=40):
-            output.watch_scroll_y(0.0, 40)
+        await _return_bottom(output, pilot)
         await pilot.pause()
         assert tail.display is False
         assert tail._new_line_count == 0
@@ -693,27 +728,32 @@ async def test_alt_down_keybinding_reaches_action_next_turn():
 # ===========================================================================
 
 @pytest.mark.asyncio
-async def test_mouse_scroll_up_moves_three_lines():
-    """on_mouse_scroll_up scrolls relative by exactly -3 lines (_SCROLL_LINES)."""
+async def test_mouse_scroll_up_respects_configured_step_for_predictable_navigation():
+    """Wheel-up uses the configured row count to make navigation predictable."""
     from textual.events import MouseScrollUp as _MSU
     app = _make_app()
+    app._scroll_lines = 7
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
-        with patch.object(output, "scroll_relative") as mock_sr:
-            output.on_mouse_scroll_up(_make_scroll_event(_MSU))
-            mock_sr.assert_called_once_with(y=-3, animate=False, immediate=True)
+        await _overflow(output, pilot)
+        initial = output.scroll_y
+        output.on_mouse_scroll_up(_make_scroll_event(_MSU))
+        assert output.scroll_y == initial - 7
 
 
 @pytest.mark.asyncio
-async def test_mouse_scroll_down_moves_three_lines():
-    """on_mouse_scroll_down scrolls relative by exactly +3 lines (_SCROLL_LINES)."""
+async def test_mouse_scroll_down_respects_configured_step_for_predictable_navigation():
+    """Wheel-down uses the configured row count to make navigation predictable."""
     from textual.events import MouseScrollDown as _MSD
     app = _make_app()
+    app._scroll_lines = 5
     async with app.run_test(size=(80, 24)) as pilot:
         output = await _setup(pilot)
-        with patch.object(output, "scroll_relative") as mock_sr:
-            output.on_mouse_scroll_down(_make_scroll_event(_MSD))
-            mock_sr.assert_called_once_with(y=3, animate=False, immediate=True)
+        await _overflow(output, pilot)
+        output.scroll_to(y=10, animate=False, immediate=True)
+        initial = output.scroll_y
+        output.on_mouse_scroll_down(_make_scroll_event(_MSD))
+        assert output.scroll_y == initial + 5
 
 
 @pytest.mark.asyncio
@@ -733,3 +773,311 @@ async def test_mouse_scroll_events_prevent_default():
         down_event.prevent_default = MagicMock()
         output.on_mouse_scroll_down(down_event)
         down_event.prevent_default.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_upward_movement_stops_follow_inside_bottom_tolerance():
+    """One upward row must protect reading from the next output chunk."""
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        output._scroll_by_user(output.max_scroll_y - 1, animate=False)
+        position = output.scroll_y
+        assert output.scroll_state == ScrollState.ANCHORED
+        app.write_output("new output\n")
+        await pilot.pause()
+        assert output.scroll_y == position
+        assert output.scroll_state == ScrollState.ANCHORED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("distance, expected", [(3, ScrollState.ANCHORED), (2, ScrollState.PINNED), (1, ScrollState.PINNED), (0, ScrollState.PINNED)])
+async def test_downward_movement_resumes_follow_only_in_bottom_zone(distance, expected):
+    """Only downward entry into the live bottom zone resumes following."""
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        output._scroll_by_user(output.max_scroll_y - 8, animate=False)
+        output._scroll_by_user(output.max_scroll_y - distance, animate=False)
+        assert output.scroll_state == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", ["wheel", "keyboard", "scrollbar_drag", "scrollbar_track"])
+async def test_all_user_scroll_routes_preserve_reading_position(route):
+    """Each input route must stop follow after upward pane movement."""
+    from textual.events import MouseScrollUp
+    from textual.scrollbar import ScrollTo, ScrollUp
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        initial = output.scroll_y
+        if route == "wheel":
+            output.post_message(_make_scroll_event(MouseScrollUp, widget=output))
+        elif route == "keyboard":
+            output.focus()
+            await pilot.press("up")
+        elif route == "scrollbar_drag":
+            output.post_message(ScrollTo(y=initial - 1, animate=True))
+        else:
+            output.post_message(ScrollUp())
+        await pilot.pause()
+        await pilot.wait_for_animation()
+        assert output.scroll_y < initial
+        assert output.scroll_state == ScrollState.ANCHORED
+        app.write_output("keep reading\n")
+        await pilot.pause()
+        assert output.scroll_state == ScrollState.ANCHORED
+
+
+@pytest.mark.asyncio
+async def test_scroll_without_movement_does_not_change_follow_intent():
+    """Ineffective input preserves initial follow and an explicit Space pause."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        output._scroll_by_user(-1, animate=False)
+        assert output.scroll_state == ScrollState.PINNED
+        output.action_pause_scroll()
+        assert output.scroll_state == ScrollState.PINNED
+        app.status_streaming = True
+        position = output.scroll_y
+        output.action_pause_scroll()
+        assert output.scroll_y == position
+        assert output.scroll_state == ScrollState.ANCHORED
+        output._scroll_by_user(output.scroll_y, animate=False)
+        assert output.scroll_state == ScrollState.ANCHORED
+        output.action_pause_scroll()
+        assert output.scroll_state == ScrollState.PINNED
+        await _overflow(output, pilot)
+        output._scroll_by_user(1, animate=False)
+        controller = SimpleNamespace(at_live_edge=False, authored_scroll=False,
+            scroll_changed=MagicMock(), close=MagicMock(), capture_anchor=MagicMock(), schedule=MagicMock())
+        async def restore_live():
+            assert output.scroll_state == ScrollState.ANCHORED
+            controller.at_live_edge = True
+        controller.return_to_live_edge = AsyncMock(side_effect=restore_live)
+        output.history_window = controller
+        output.action_pause_scroll()
+        assert output.scroll_state == ScrollState.ANCHORED
+        for worker in list(app.workers):
+            if worker.group == "resume-follow":
+                await worker.wait()
+        await pilot.pause()
+        controller.return_to_live_edge.assert_awaited_once()
+        assert output.scroll_y == output.max_scroll_y
+        assert output.scroll_state == ScrollState.PINNED
+
+
+@pytest.mark.asyncio
+async def test_nested_scroll_does_not_disable_output_follow():
+    """Child navigation must preserve follow when the output pane stays still."""
+    from textual.containers import VerticalScroll
+    from textual.widgets import Static
+    from textual.events import MouseScrollUp
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        child = VerticalScroll(Static("\n".join("child row" for _ in range(40))))
+        child.styles.height = 5
+        await output.mount(child)
+        await pilot.pause()
+        child.scroll_end(animate=False, immediate=True)
+        initial = output.scroll_y
+        child_initial = child.scroll_y
+        child.post_message(_make_scroll_event(MouseScrollUp, widget=child))
+        await pilot.pause()
+        await pilot.wait_for_animation()
+        assert child.scroll_y < child_initial
+        assert output.scroll_y == initial
+        assert output.scroll_state == ScrollState.PINNED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["growth", "resize", "shrink"])
+async def test_layout_changes_cannot_resume_paused_follow(change):
+    """Layout entering the bottom zone cannot override paused reading intent."""
+    from textual.widgets import Static
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        output._scroll_by_user(output.max_scroll_y - 1, animate=False)
+        await pilot.pause()
+        if change == "growth":
+            await output.mount(Static("extra\n" * 20))
+        elif change == "resize":
+            await pilot.resize_terminal(80, 40)
+        else:
+            rows = list(output.query(Static))[-1]
+            rows.update("one row")
+        await pilot.pause()
+        assert output.scroll_state == ScrollState.ANCHORED
+
+
+@pytest.mark.asyncio
+async def test_history_local_bottom_cannot_enable_live_follow():
+    """History movement and authored restoration cannot masquerade as live input."""
+    from types import SimpleNamespace
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        controller = SimpleNamespace(at_live_edge=False, authored_scroll=False,
+            scroll_changed=MagicMock(), close=MagicMock(), capture_anchor=MagicMock(), schedule=MagicMock())
+        output.history_window = controller
+        output.scroll_state = ScrollState.JUMPED
+        output._last_scroll_origin = "browse"
+        output.scroll_to(y=output.max_scroll_y - 1, animate=False, immediate=True)
+        assert output.scroll_state == ScrollState.JUMPED
+        output._scroll_by_user(output.max_scroll_y, animate=False)
+        assert output.scroll_state == ScrollState.ANCHORED
+        assert output._last_scroll_origin is None
+        controller.at_live_edge = True
+        controller.authored_scroll = True
+        output.scroll_to(y=output.max_scroll_y - 1, animate=False, immediate=True)
+        output.scroll_to(y=output.max_scroll_y, animate=False, immediate=True)
+        assert output.scroll_state == ScrollState.ANCHORED
+        controller.authored_scroll = False
+        output._scroll_by_user(output.max_scroll_y - 3, animate=False)
+        output._scroll_by_user(output.max_scroll_y, animate=False)
+        assert output.scroll_state == ScrollState.PINNED
+
+
+@pytest.mark.asyncio
+async def test_end_restores_archive_tail_instead_of_stopping_at_page_bottom():
+    """End must retain archive navigation when user-scroll routing changes."""
+    from unittest.mock import AsyncMock
+
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        output.history_window = MagicMock()
+        restore = AsyncMock()
+        with patch.object(app._svc_transcript, "return_to_live", restore), \
+             patch.object(app, "run_worker") as worker, \
+             patch.object(output, "_scroll_by_user") as local_scroll:
+            output.action_scroll_end()
+            worker.assert_called_once()
+            assert worker.call_args.kwargs == {"group": "history-live", "exclusive": True}
+            await worker.call_args.args[0]
+            restore.assert_awaited_once()
+            local_scroll.assert_not_called()
+        output.history_window = None
+
+
+@pytest.mark.asyncio
+async def test_follow_resume_clears_pending_feedback_once():
+    """A resume transition dismisses feedback and applies deferred collapse once."""
+    from hermes_cli.tui.tool_panel import ToolPanel
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        block = await _open_block(app, pilot)
+        tail = block.query_one(ToolTail)
+        panel = next(iter(output.query(ToolPanel)))
+        await _overflow(output, pilot)
+        output._scroll_by_user(output.max_scroll_y - 8, animate=False)
+        output._anchored_pending_count = 4
+        tail.update_count(4)
+        panel._should_auto_collapse = True
+        with patch.object(tail, "dismiss", wraps=tail.dismiss) as dismiss, patch.object(panel, "_apply_complete_auto_collapse") as collapse:
+            output._scroll_by_user(output.max_scroll_y - 2, animate=False)
+            output._scroll_by_user(output.max_scroll_y, animate=False)
+            assert output._anchored_pending_count == 0
+            dismiss.assert_called_once()
+            collapse.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("user_animate", [False, True])
+async def test_queued_follow_cannot_override_later_upward_input(user_animate):
+    """Deferred output following must yield to newer upward movement."""
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        callbacks = []
+        with patch.object(output, "call_after_refresh", side_effect=lambda fn, *a, **kw: callbacks.append(lambda: fn(*a, **kw))):
+            output.scroll_end_if_pinned()
+            callbacks.pop(0)()
+            position = output.max_scroll_y - 5
+            output._scroll_by_user(position, animate=user_animate)
+            with patch.object(output, "scroll_end", wraps=output.scroll_end) as scroll:
+                while callbacks:
+                    callbacks.pop(0)()
+                scroll.assert_not_called()
+        await pilot.wait_for_animation()
+        assert output.scroll_state == ScrollState.ANCHORED
+        assert output.scroll_y == position
+
+
+@pytest.mark.asyncio
+async def test_stale_follow_stays_cancelled_after_follow_resumes():
+    """Resuming follow must not revive callbacks queued before upward input."""
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        callbacks = []
+        with patch.object(output, "call_after_refresh", side_effect=lambda fn, *a, **kw: callbacks.append(lambda: fn(*a, **kw))):
+            output.scroll_end_if_pinned()
+            stale_request = callbacks.pop(0)
+            output._scroll_by_user(output.max_scroll_y - 5, animate=False)
+            output._scroll_by_user(output.max_scroll_y, animate=False)
+            assert output.scroll_state == ScrollState.PINNED
+            # Separate the new completion follow request from the stale request.
+            completions = list(callbacks)
+            callbacks.clear()
+            for complete in completions:
+                complete()
+            fresh_requests = list(callbacks)
+            callbacks.clear()
+            with patch.object(output, "scroll_end") as scroll:
+                stale_request()
+                while callbacks:
+                    callbacks.pop(0)()
+                scroll.assert_not_called()
+        for request in fresh_requests:
+            request()
+        await pilot.pause()
+
+
+@pytest.mark.asyncio
+async def test_pinned_output_follows_after_layout_settles():
+    """Follow must use the new extent after mounted output changes layout."""
+    from textual.widgets import Static
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        old_max = output.max_scroll_y
+        await output.mount(Static("new row\n" * 30))
+        output.scroll_end_if_pinned()
+        await pilot.pause()
+        await pilot.pause()
+        assert output.max_scroll_y > old_max
+        assert output.scroll_y == output.max_scroll_y
+        assert output.scroll_state == ScrollState.PINNED
+
+
+@pytest.mark.asyncio
+async def test_layout_clamp_during_user_animation_preserves_pause():
+    """A layout clamp during downward animation must not count as user movement."""
+    from textual.widgets import Static
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        output._scroll_by_user(output.max_scroll_y - 10, animate=False)
+        await pilot.pause()
+        output._scroll_by_user(output.max_scroll_y - 5, animate=True)
+        list(output.query(Static))[-1].update("one row")
+        await pilot.pause()
+        await pilot.wait_for_animation()
+        assert output.scroll_state == ScrollState.ANCHORED

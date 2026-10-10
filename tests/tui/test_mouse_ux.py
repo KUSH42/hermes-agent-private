@@ -276,11 +276,25 @@ class TestC1ScrollConfig:
         from hermes_cli.config import DEFAULT_CONFIG
         assert DEFAULT_CONFIG["terminal"]["scroll_lines"] == 3
 
-    def test_app_default_scroll_lines_is_3(self) -> None:
+    def test_app_and_panel_share_default_for_consistent_wheel_navigation(self, monkeypatch) -> None:
+        """The app and detached pane must use one fallback when configuration is absent."""
+        from types import SimpleNamespace
         from hermes_cli.tui.app import HermesApp
-        app = object.__new__(HermesApp)
-        app._scroll_lines = 3
-        assert app._scroll_lines == 3
+        from hermes_cli.tui.widgets import OutputPanel
+        from hermes_cli.config import DEFAULT_CONFIG
+
+        assert OutputPanel._SCROLL_LINES == DEFAULT_CONFIG["terminal"]["scroll_lines"]
+        monkeypatch.setattr(OutputPanel, "_SCROLL_LINES", 7)
+        app = HermesApp(cli=MagicMock())
+        assert app._scroll_lines == OutputPanel._SCROLL_LINES
+
+        class _TestPanel(OutputPanel):
+            @property
+            def app(self):
+                return SimpleNamespace()
+
+        panel = object.__new__(_TestPanel)
+        assert panel._get_scroll_lines() == app._scroll_lines
 
     def test_scroll_handler_uses_app_scroll_lines(self) -> None:
         from hermes_cli.tui.widgets import OutputPanel
@@ -308,10 +322,12 @@ class TestC1ScrollConfig:
         panel = object.__new__(_TestPanel)
         panel.__dict__["_user_scrolled_up_val"] = False
         scrolled = []
-        panel.scroll_relative = lambda y, animate, immediate: scrolled.append(y)
+        panel._scroll_by_user = lambda y, animate: scrolled.append(y)
         ev = MagicMock()
         ev.prevent_default = MagicMock()
-        panel.on_mouse_scroll_up(ev)
+        from unittest.mock import PropertyMock, patch
+        with patch.object(type(panel), "scroll_y", new_callable=PropertyMock, return_value=0):
+            panel.on_mouse_scroll_up(ev)
         assert scrolled == [-7]
 
     def test_scroll_down_uses_app_scroll_lines(self) -> None:
@@ -327,10 +343,12 @@ class TestC1ScrollConfig:
 
         panel = object.__new__(_TestPanel)
         scrolled = []
-        panel.scroll_relative = lambda y, animate, immediate: scrolled.append(y)
+        panel._scroll_by_user = lambda y, animate: scrolled.append(y)
         ev = MagicMock()
         ev.prevent_default = MagicMock()
-        panel.on_mouse_scroll_down(ev)
+        from unittest.mock import PropertyMock, patch
+        with patch.object(type(panel), "scroll_y", new_callable=PropertyMock, return_value=0):
+            panel.on_mouse_scroll_down(ev)
         assert scrolled == [5]
 
     def test_cli_clamps_scroll_lines_out_of_range(self) -> None:

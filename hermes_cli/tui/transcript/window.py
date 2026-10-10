@@ -230,7 +230,7 @@ class TranscriptWindowController:
         try:
             if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
                 if self.at_live_edge:
-                    self.panel.scroll_end(animate=False)
+                    self.panel.scroll_end_if_pinned(animate=False)
                 return
             if anchor is None:
                 return
@@ -629,6 +629,14 @@ class TranscriptWindowController:
         else:
             self.cursor, self.direction = None, direction
         self.at_live_edge = False
+        await self._replace_request()
+
+    async def return_to_live_edge(self):
+        """Load the latest archive window for explicit follow resume."""
+        self.cursor, self.direction = None, "backward"
+        self.segment_target = None
+        self.anchor = None
+        self._requested_anchor = False
         await self._replace_request()
 
     async def load_segment_page(self, entry_id, position, direction):

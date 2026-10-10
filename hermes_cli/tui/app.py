@@ -481,7 +481,7 @@ class HermesApp(App):
         # Whether to use HermesInput (step 5) or interim TextArea
         self._use_hermes_input = True
         # Lines scrolled per mouse wheel tick — overridden from config in cli.py
-        self._scroll_lines: int = 3
+        self._scroll_lines: int = OutputPanel._SCROLL_LINES
         # C4: path search ignore set — None means use walker's built-in default
         self._path_search_ignore: "frozenset[str] | None" = None
 
@@ -1629,11 +1629,7 @@ class HermesApp(App):
                 panel.mount(ump, before=anchor)
             else:
                 panel.mount(ump)
-            # Always scroll to show the user's own message regardless of scroll
-            # position — the user just submitted, they expect to see the exchange.
-            # Re-engage auto-scroll for the upcoming assistant response.
-            panel._user_scrolled_up = False
-            self.call_after_refresh(panel.scroll_end, animate=False)
+            panel.scroll_end_if_pinned(animate=False)
         except Exception:
             _log.exception("echo_user_message render failed")
             self.feedback.flash("hint-bar", "Message rendered to log only; see hermes.log")

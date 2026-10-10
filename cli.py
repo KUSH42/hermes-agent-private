@@ -17232,7 +17232,7 @@ class HermesCLI:
                 xclip_cmd=_xclip_cmd,
             )
             _tui_app._inline_image_bar_enabled = self._inline_image_bar_enabled
-            _scroll_raw = CLI_CONFIG.get("terminal", {}).get("scroll_lines", 3)
+            _scroll_raw = CLI_CONFIG.get("terminal", {}).get("scroll_lines", _tui_app._scroll_lines)
             _tui_app._scroll_lines = max(1, min(20, int(_scroll_raw)))
             _raw_ignore = CLI_CONFIG.get("terminal", {}).get(
                 "path_search_ignore",

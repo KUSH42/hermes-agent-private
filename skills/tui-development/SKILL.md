@@ -356,6 +356,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-11: Recovered scroll follow from `6522baa6924`. OutputPanel keeps
+  user intent through layout clamps and cancels stale deferred follow with
+  `_follow_generation`. `_user_scroll_token` marks user animations.
+  `DEFAULT_CONFIG["terminal"]["scroll_lines"]` owns the wheel default.
+  Preserve End's `TranscriptService.return_to_live()` dispatch in archive
+  mode; the older source patch replaces that dispatch. Run baselines in an
+  unchanged checkout before edits, because invariant tests read source files.
+
 - 2026-10-10: Verify Markdown-disabled response delivery by patching
   `response_flow.MARKDOWN_ENABLED`, then checking visible text, ANSI-free
   copy text, an empty pre-engine buffer, and no repeated writes.
