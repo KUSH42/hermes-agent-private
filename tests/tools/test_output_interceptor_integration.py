@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import get_args
 
 from tools.output_interceptor import Verbosity
+from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS
 from tools.process_registry import PROCESS_SCHEMA
 from tools.terminal_tool import TERMINAL_SCHEMA, terminal_tool
 
@@ -14,6 +15,7 @@ def test_terminal_and_process_keep_the_same_verbosity_contract():
     """Foreground and background callers must accept the interceptor's modes."""
     for schema in (TERMINAL_SCHEMA, PROCESS_SCHEMA):
         assert schema["parameters"]["properties"]["verbosity"]["enum"] == list(get_args(Verbosity))
+    assert TERMINAL_SCHEMA["parameters"]["properties"]["verbosity"]["default"] == INTERCEPTOR_DEFAULTS["output_default_verbosity"]
 
 
 def test_real_terminal_summary_preserves_full_output_for_later_inspection(tmp_path, monkeypatch):

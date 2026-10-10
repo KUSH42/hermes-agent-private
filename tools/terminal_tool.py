@@ -68,7 +68,7 @@ from tools.interrupt import is_interrupted, _interrupt_event  # noqa: F401 — r
 
 # Singularity helpers (scratch dir, SIF cache) now live in tools/environments/singularity.py
 from tools.environments.singularity import _get_scratch_dir
-from tools.output_interceptor_config import OUTPUT_VERBOSITIES
+from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS, OUTPUT_VERBOSITIES
 from tools.output_interceptor import (
     TRUNCATION_NOTICE_RE,
     CommandExecutionResult,
@@ -2530,7 +2530,7 @@ TERMINAL_SCHEMA = {
                 "type": "string",
                 "enum": list(OUTPUT_VERBOSITIES),
                 "description": "How much terminal output to return. summary is cheapest, medium adds targeted details, full returns sanitized raw output.",
-                "default": "summary",
+                "default": INTERCEPTOR_DEFAULTS["output_default_verbosity"],
             }
         },
         "required": ["command"]
