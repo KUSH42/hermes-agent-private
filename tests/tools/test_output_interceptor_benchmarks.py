@@ -2,12 +2,31 @@ import json
 from pathlib import Path
 
 from scripts.output_interceptor_bench import (
+    intercept_fixture,
+    baseline_output,
+    load_fixtures,
     run_benchmark,
     summarize_eval_parity,
     write_chart_bundle,
     write_detailed_report,
     write_markdown_summary,
 )
+
+
+def test_capture_path_length_must_not_change_benchmark_payload_size(tmp_path, monkeypatch):
+    """Host directory lengths must not change measured interceptor savings."""
+    fixture = next(item for item in load_fixtures() if item["id"] == "git_diff_medium")
+    results = []
+    for home in (tmp_path / "short", tmp_path / ("long-home-" * 12)):
+        monkeypatch.setenv("HERMES_HOME", str(home))
+        result = intercept_fixture(fixture, str(home))
+        assert result["raw_path_exists"] is True
+        assert Path(result["raw_output_path"]).read_text() == baseline_output(fixture["output"])
+        results.append(result)
+
+    assert results[0]["raw_output_path"] != results[1]["raw_output_path"]
+    assert results[0]["payload_chars"] == results[1]["payload_chars"]
+    assert results[0]["payload"] == results[1]["payload"]
 
 
 def _rows_by_id(results):

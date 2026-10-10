@@ -126,6 +126,9 @@ def intercept_fixture(fixture: dict, tmp_home: str) -> dict:
         result = intercept_output(request)
         raw_path_exists = bool(result.raw_output_path and Path(result.raw_output_path).exists())
         payload = result_to_json_dict(result, fixture["verbosity"])
+        # Keep host path lengths out of measurements; retain the real path below.
+        if payload.get("raw_output_path"):
+            payload["raw_output_path"] = "/bench/terminal-output/capture.log"
     return {
         "output": result.output,
         "payload": payload,
