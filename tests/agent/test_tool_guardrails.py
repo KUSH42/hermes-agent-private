@@ -256,3 +256,40 @@ def test_reset_for_turn_clears_bounded_guardrail_state():
 
     assert controller.before_call("web_search", {"query": "same"}).action == "allow"
     assert controller.before_call("read_file", {"path": "/tmp/x"}).action == "allow"
+
+
+def test_shared_classifier_keeps_display_and_guardrail_failure_tags_equal():
+    from agent.display import _detect_tool_failure
+    from agent.tool_result_classification import classify_tool_failure as shared
+    cases = [
+        ("write_file", {"bytes_written": 0, "lint": {"status": "error"}}),
+        ("patch", {"success": True, "diff": "\"error\""}),
+        ("patch", {"success": True, "lsp_diagnostics": "ERROR"}),
+        ("example", {"success": False}), ("example", {"failed": True}),
+        ("example", {"success": True, "error": "verification failed"}),
+        ("example", {"error": None, "output": "\"failed\""}),
+        ("example", {"nested": {"error": "diagnostic"}}),
+        ("example", {"output": "x" * 600, "error": "failure"}),
+        ("terminal", {"exit_code": 0, "error": None, "output": "\"error\""}),
+        ("terminal", {"exit_code": 2, "error": None}), ("terminal", {}),
+        ("memory", {"success": False, "error": "would exceed the limit"}),
+        ("memory", {"success": False, "error": None}),
+    ]
+    cases.extend(("example", {"failed": value}) for value in (False, 0, "true"))
+    for name, payload in cases:
+        raw = json.dumps(payload)
+        assert _detect_tool_failure(name, raw) == classify_tool_failure(name, raw) == shared(name, raw)
+    for name, raw in [("terminal", "invalid"), ("example", "Error unavailable"),
+                      ("example", None)]:
+        assert _detect_tool_failure(name, raw) == classify_tool_failure(name, raw) == shared(name, raw)
+
+
+def test_explicit_failed_override_preserves_controller_caller_authority():
+    controller = ToolCallGuardrailController()
+    args = {"path": "/synthetic/result.py"}
+    landed = "{\"bytes_written\":0,\"lint\":{\"status\":\"error\"}}"
+    controller.after_call("write_file", args, landed, failed=True)
+    assert controller.after_call("write_file", args, landed, failed=True).code == "repeated_exact_failure_warning"
+    controller.after_call("write_file", args, "{\"success\":false}", failed=False)
+    assert controller.after_call("write_file", args, landed).action == "allow"
+    assert controller.after_call("write_file", args, landed, failed=True).action == "allow"

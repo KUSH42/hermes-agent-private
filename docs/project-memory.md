@@ -6,3 +6,4 @@
 - [History rendering cache retention](/home/xush/.codex/memories/hermes-agent/project_history_style_cache.md): Textual style caches can retain removed row payloads; verify the allocation plateau.
 - [Custom-provider served-template evidence](/home/xush/.codex/memories/hermes-agent/project_custom_thinking_server_evidence.md): model-card and served templates differ; live render traces pass both behavioral gates; historical image identity remains incomplete.
 - [Test signal incident](/home/xush/.codex/memories/hermes-agent/project_test_signal_incident.md): desktop SIGTERM coincides with unguarded broad tests; use persisted scoped verification.
+- [Tool-result classification evidence](/home/xush/.codex/memories/hermes-agent/reference_tool_result_classification.md): external TRC spec, handover, and persistent scoped test logs.

@@ -5,6 +5,8 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from run_agent import AIAgent
 
 
@@ -304,3 +306,55 @@ def test_config_enabled_hard_stop_run_conversation_returns_controlled_guardrail_
         call_ids = [tc["id"] for tc in assistant_msg["tool_calls"]]
         following_results = [m for m in result["messages"] if m.get("role") == "tool" and m.get("tool_call_id") in call_ids]
         assert len(following_results) == len(call_ids)
+
+
+def _verify_mutation_outcomes(tool_name, caplog, *, concurrent, failed):
+    agent = _make_agent(tool_name)
+    args = {"path": "/synthetic/result.py"}
+    payload = {"success": False} if failed else {
+        "success": True, "bytes_written": 0, "lint": {"status": "error"},
+        "lsp_diagnostics": "ERROR", "diff": "\"error\"",
+    }
+    result = json.dumps(payload)
+    execute = (agent._execute_tool_calls_concurrent if concurrent
+               else agent._execute_tool_calls_sequential)
+    messages = []
+    with patch("run_agent.handle_function_call", return_value=result) as handler:
+        for batch_index in range(3):
+            calls = [_mock_tool_call(tool_name, json.dumps(args),
+                                     f'mutation-{batch_index}-{index}')
+                     for index in range(2)]
+            execute(SimpleNamespace(content="", tool_calls=calls), messages, "synthetic-task")
+    assert handler.call_count == 6
+    assert [row["tool_call_id"] for row in messages] == [
+        f'mutation-{batch_index}-{index}' for batch_index in range(3) for index in range(2)
+    ]
+    warnings = [record for record in caplog.records
+                if record.name == "agent.tool_executor" and "returned error" in record.message]
+    if failed:
+        assert len(warnings) == 6
+        assert any("repeated_exact_failure_warning" in row["content"] for row in messages)
+        assert all(row["content"].startswith(result) for row in messages)
+    else:
+        assert not warnings
+        assert all(row["content"] == result for row in messages)
+
+
+@pytest.mark.parametrize("tool_name", ["write_file", "patch"])
+def test_sequential_completed_mutation_diagnostics_do_not_trigger_guardrails(tool_name, caplog):
+    _verify_mutation_outcomes(tool_name, caplog, concurrent=False, failed=False)
+
+
+@pytest.mark.parametrize("tool_name", ["write_file", "patch"])
+def test_concurrent_completed_mutation_diagnostics_do_not_trigger_guardrails(tool_name, caplog):
+    _verify_mutation_outcomes(tool_name, caplog, concurrent=True, failed=False)
+
+
+@pytest.mark.parametrize("tool_name", ["write_file", "patch"])
+def test_sequential_explicit_mutation_failure_still_triggers_recovery_guidance(tool_name, caplog):
+    _verify_mutation_outcomes(tool_name, caplog, concurrent=False, failed=True)
+
+
+@pytest.mark.parametrize("tool_name", ["write_file", "patch"])
+def test_concurrent_explicit_mutation_failure_still_triggers_recovery_guidance(tool_name, caplog):
+    _verify_mutation_outcomes(tool_name, caplog, concurrent=True, failed=True)

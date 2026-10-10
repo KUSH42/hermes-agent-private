@@ -373,3 +373,67 @@ def test_archive_fixture_and_error_logs_exclude_content(tmp_path, caplog):
     assert "synthetic-content-must-not-be-logged" not in caplog.text
     assert "Traceback" in caplog.text
     finish(db, service)
+
+
+@pytest.mark.asyncio
+async def test_mutation_archive_records_execution_outcome_without_losing_diagnostics(tmp_path, monkeypatch):
+    """New completions retain diagnostics and use execution outcomes in history."""
+    import json
+    import cli as cli_module
+    from hermes_cli.tui.services.tools import ToolRenderingService, ToolCallViewState, ToolCallState
+
+    db, archive = make_capture(tmp_path)
+    app = SimpleNamespace(_svc_transcript=archive, _active_streaming_blocks={})
+    rendering = ToolRenderingService(app)
+    rendering._plan_broker = None
+    rendering.close_streaming_tool_block = Mock()
+    fake_tui = SimpleNamespace(
+        complete_tool_call=rendering.complete_tool_call,
+        call_from_thread=lambda fn, *args, **kwargs: fn(*args, **kwargs),
+    )
+    monkeypatch.setattr(cli_module, "_hermes_app", fake_tui)
+    cli = SimpleNamespace(
+        _pending_edit_snapshots={}, _active_stream_tool_ids=set(),
+        _pending_patch_paths={}, _stream_lines_emitted={}, tool_progress_mode="off",
+    )
+    cases = [
+        ("write_file", {"bytes_written": 0, "lint": {"status": "error"}}, "DONE", "success"),
+        ("patch", {"success": True, "lint": {"status": "error"},
+                   "lsp_diagnostics": "ERROR"}, "DONE", "success"),
+        ("write_file", {"success": False}, "ERROR", "error"),
+        ("patch", {"success": False}, "ERROR", "error"),
+        ("terminal", {"exit_code": 2, "output": "synthetic failure"}, "ERROR", "error"),
+    ]
+    expected = []
+    try:
+        for index, (name, payload, phase, outcome) in enumerate(cases):
+            call_id, attempt = f'synthetic-{index}', f'attempt-{index}'
+            args = {"path": "/synthetic/result.py"}
+            view = ToolCallViewState(
+                tool_call_id=call_id, gen_index=None, tool_name=name,
+                label=name, args=args, state=ToolCallState.STARTED,
+                block=None, panel=None, parent_tool_call_id=None,
+                category="file", depth=0, start_s=0, attempt=attempt,
+            )
+            rendering._tool_views_by_id[call_id] = view
+            archive.tool_start(call_id, attempt, name, args)
+            raw = json.dumps(payload)
+            cli_module.HermesCLI._on_tool_complete_body(
+                cli, call_id, name, args, raw, attempt=attempt,
+            )
+            await archive._ui_tail
+            assert view.state.name == phase
+            assert rendering.history_by_id(call_id) == [view]
+            expected.append((raw, attempt, phase, outcome))
+        rows = entries(archive)
+        assert len(rows) == len(expected)
+        for row, (raw, attempt, phase, outcome) in zip(rows, expected):
+            metadata = row["metadata"]
+            assert (metadata["phase"], metadata["outcome"], metadata["attempt"]) == (
+                phase, outcome, attempt,
+            )
+            source = archive.store.read_source(metadata["result_source_id"], 0, 4096)
+            assert "".join(part["text"] for part in source.records) == raw
+        assert rows[-1]["metadata"]["exit_code"] == 2
+    finally:
+        finish(db, archive)

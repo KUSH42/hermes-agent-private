@@ -2160,3 +2160,13 @@ heat = 2.0 * self.progress - 1.0
   pages must not advance their cursors. See
   [output-history reference](references/output-history.md). Performance limits
   remain proposed and unmeasured; legacy remains the initial default.
+
+- 2026-10-10: `agent.tool_result_classification.classify_tool_failure` owns
+  execution failure tags. `agent.display._detect_tool_failure` delegates;
+  guardrails re-export the owner. The CLI completion callback forwards the
+  shared boolean and terminal exit code to the summary and archive. Nested
+  lint diagnostics do not fail completed writes. Capture tests drive the real
+  CLI callback and `ToolRenderingService.complete_tool_call` with only visual
+  close methods mocked. Reopen `SessionDB` directly for prior-capture replay;
+  `make_capture` seeds a fixed capture ID and cannot reopen the same database.
+  Historical replay preserves recorded outcomes and exposes copy actions only.

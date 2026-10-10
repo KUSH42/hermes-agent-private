@@ -165,3 +165,17 @@ canonical segment locator for the nearest surviving source position before
 rereading. Keep the same source and revision. Anchor restoration can borrow
 `HistoricalSegment._rows` through `resolve_anchor(row_index=...)`; the pure
 fallback computes one row index per segment.
+
+## Completion classification
+
+`agent/tool_result_classification.py` owns failure classification for newly
+accepted completions. The CLI forwards the boolean; the rendering service
+records phase and outcome without reclassification. Terminal summaries retain
+the root exit code. Replay uses the recorded selected revision and remains
+passive, including older results with false error outcomes.
+
+For capture regression tests, drive `HermesCLI._on_tool_complete_body` into
+the real rendering and transcript services. Mock visual close methods, not
+archive metadata. Await `TranscriptService._ui_tail` before draining the writer.
+To test restart, reopen `SessionDB` and create a new `TranscriptService`; the
+`make_capture` helper seeds a fixed capture ID and must not run twice on one DB.

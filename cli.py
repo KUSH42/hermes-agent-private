@@ -12627,15 +12627,9 @@ class HermesCLI:
             except Exception:
                 logger.debug("TLW-1: guardrail detection failed", exc_info=True)
 
-        # Detect tool error for icon coloring
-        _is_tool_error = False
-        try:
-            import json as _json
-            _data = _json.loads(function_result)
-            if isinstance(_data, dict) and (_data.get("error") or _data.get("success") is False):
-                _is_tool_error = True
-        except Exception:
-            pass
+        # Use the execution classifier for each newly accepted completion.
+        from agent.tool_result_classification import classify_tool_failure
+        _is_tool_error, _ = classify_tool_failure(function_name, function_result)
 
         # Parse result summary for ToolPanel auto-collapse + footer chips
         _summary = None
@@ -12647,11 +12641,19 @@ class HermesCLI:
                 parse as _parse_result,
             )
             from hermes_cli.tui.tool_category import spec_for as _spec_for
+            # Preserve terminal exit-code metadata in the completion summary.
+            _exit_code = None
+            if function_name == "terminal":
+                from utils import safe_json_loads
+                _terminal_data = safe_json_loads(function_result)
+                if isinstance(_terminal_data, dict):
+                    _exit_code = _terminal_data.get("exit_code")
             _ctx = _ParseContext(
                 complete=_ToolComplete(
                     name=function_name,
                     raw_result=function_result,
                     is_error=_is_tool_error,
+                    exit_code=_exit_code,
                 ),
                 start=_ToolStart(
                     name=function_name,
@@ -12661,7 +12663,7 @@ class HermesCLI:
             )
             _summary = _parse_result(_ctx)
         except Exception:
-            pass
+            logger.debug("Tool result summary failed for %s", tool_call_id, exc_info=True)
 
         if self.tool_progress_mode == "off":
             # SM-HIGH-01: route terminal transition through state machine

@@ -539,3 +539,13 @@ class TestDisplayLimitSetters:
         result_lines = _summarize_rendered_diff_sections(diff, max_lines=2, max_files=10)
         stripped = "\n".join(re.sub(r"\x1b\[[0-9;]*m", "", l) for l in result_lines)
         assert "omitted" in stripped.lower(), f"expected truncation notice, got: {stripped[:200]}"
+
+
+def test_write_completion_does_not_claim_lint_error_is_write_failure():
+    for count in (0, 12):
+        result = json.dumps({"bytes_written": count, "lint": {"status": "error"}})
+        assert " [error]" not in get_cute_tool_message("write_file", {}, 0.1, result)
+
+
+def test_patch_completion_reports_explicit_failure_without_error_text():
+    assert " [error]" in get_cute_tool_message("patch", {}, 0.1, "{\"success\":false}")

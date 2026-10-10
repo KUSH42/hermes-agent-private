@@ -193,3 +193,63 @@ async def test_large_entry_replay_reads_only_requested_segments(tmp_path):
         assert all(key[:2] == (entry, revision) for key in keys)
         assert max(sizes) <= policy.read_page_bytes
     finish(db, service)
+
+
+@pytest.mark.asyncio
+async def test_historical_mutation_outcomes_do_not_reclassify_or_enable_retry(tmp_path):
+    """Restarted history preserves old outcomes without executing live actions."""
+    import json
+    from textual.widgets import Button
+    db, service = make_capture(tmp_path)
+    cases = [
+        ({"bytes_written": 0, "lint": {"status": "error"}}, "DONE", "success"),
+        ({"success": False}, "ERROR", "error"),
+        ({"bytes_written": 12, "lint": {"status": "error"}}, "ERROR", "error"),
+    ]
+    for index, (payload, phase, outcome) in enumerate(cases):
+        call_id, attempt = f'historical-{index}', f'attempt-{index}'
+        service.tool_start(call_id, attempt, "write_file", {"path": "/synthetic/result.py"})
+        service.tool_complete(call_id, attempt, json.dumps(payload),
+                              {"phase": phase, "outcome": outcome})
+    original = entries(service)
+    finish(db, service)
+    from hermes_state import SessionDB
+    from hermes_cli.tui.services.transcript import TranscriptService
+    db = SessionDB(tmp_path / "state.db")
+    cli = SimpleNamespace(config={"display": {"output_history": {"mode": "paged"}}},
+                          agent=Mock(), preflight_output_history=lambda: (db, "synthetic-session"))
+    service = TranscriptService(SimpleNamespace(cli=cli, _event_loop=None,
+                                                _unmounting=False, _svc_bash=Mock()))
+    assert service.preflight()
+    try:
+        rows = entries(service)
+        assert [(row["entry_id"], row["current_revision"], row["metadata"])
+                for row in rows] == [
+                    (row["entry_id"], row["current_revision"], row["metadata"])
+                    for row in original
+                ]
+        views = [historical_factory(
+            row, service.store.read_segments(row["entry_id"], row["current_revision"], None, 4096).records,
+        ) for row in rows]
+        app = HistoryApp(service, views)
+        with (
+            patch("agent.tool_result_classification.classify_tool_failure") as classify,
+            patch("hermes_cli.tui.services.tools.ToolRenderingService.start_tool_call") as start,
+            patch("hermes_cli.tui.services.tools.ToolRenderingService.retry_tool_call") as retry,
+            patch("hermes_cli.tui.services.plan_sync.PlanSyncBroker.on_view_state") as plan,
+        ):
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                for view, (_, phase, outcome) in zip(views, cases):
+                    assert view.view_state.phase == phase
+                    assert view.descriptor["metadata"]["outcome"] == outcome
+                    assert view.view_state.historical
+                    buttons = list(view.query(Button))
+                    assert len(buttons) == 1 and buttons[0].has_class("history-copy")
+                classify.assert_not_called()
+                start.assert_not_called()
+                retry.assert_not_called()
+                plan.assert_not_called()
+                service.app.cli.agent.retry_tool.assert_not_called()
+    finally:
+        finish(db, service)
