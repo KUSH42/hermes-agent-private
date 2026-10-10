@@ -151,6 +151,10 @@ x-hermes:
 - Activates a skin by updating `~/.hermes/config.yaml`
 - Shows the generated YAML and a live preview
 
+:::warning Not compatible with DESIGN.md skins
+Hermes Mod (checked at its 2026-03-31 release) saves flat `~/.hermes/skins/<name>.yaml` files, lists only `*.yaml` files, and reads built-in skins from `_BUILTIN_SKINS` in `skin_engine.py`. Hermes no longer loads `<name>.yaml` skins and has no `_BUILTIN_SKINS`. Skins saved by Hermes Mod do not load, and its built-in list is empty. Use it only as a banner-art generator and copy the output into a `DESIGN.md` skin.
+:::
+
 ### Install
 
 **Option 1 — Pinokio (1-click):**
