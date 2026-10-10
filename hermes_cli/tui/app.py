@@ -659,6 +659,8 @@ class HermesApp(App):
         self.register_service("_svc_spinner",    SpinnerService(self))
         self._svc_transcript: TranscriptService
         self.register_service("_svc_transcript", TranscriptService(self))
+        from .services.stream_ingress import StreamIngress
+        self._stream_ingress = StreamIngress(self)
         self.register_service("_svc_io",         IOService(self))
         self.register_service("_svc_tools",      ToolRenderingService(self))
         self.register_service("_svc_browse",     BrowseService(self))

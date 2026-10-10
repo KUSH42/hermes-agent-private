@@ -767,10 +767,10 @@ class TestConcurrentCompletion:
 # ---------------------------------------------------------------------------
 
 class TestGenerationArgsDeltaBuffering:
-    """SM-HIGH-02: delta buffering before view exists, immediate apply after."""
+    """Preview omission bounds memory; mounted views retain live argument progress."""
 
-    def test_gen_args_delta_before_generation_is_buffered_then_drained(self):
-        """Delta arriving before open_tool_generation is buffered then drained on open."""
+    def test_unmounted_preview_is_omitted_to_bound_generation_memory(self):
+        """Missing previews must not accumulate before a generation view exists."""
         svc = _make_service()
         block = MagicMock()
         block.feed_delta = MagicMock()
@@ -778,17 +778,14 @@ class TestGenerationArgsDeltaBuffering:
         # Delta arrives before generation view exists
         svc.append_generation_args_delta(0, "execute_code", "x = 1", "x = 1")
 
-        assert 0 in svc._pending_gen_arg_deltas
-        assert len(svc._pending_gen_arg_deltas[0]) == 1
+        assert svc._pending_gen_arg_deltas == {}
 
-        # Now open the generation — should drain the buffered delta
+        # Complete arguments reconstruct the omitted preview at execution start.
         with patch.object(svc, "open_execute_code_block", return_value=block):
             svc.open_tool_generation(0, "execute_code")
 
-        # Buffer cleared
         assert 0 not in svc._pending_gen_arg_deltas
-        # feed_delta was called with the buffered delta
-        block.feed_delta.assert_called_once_with("x = 1")
+        block.feed_delta.assert_not_called()
 
     def test_gen_args_delta_after_generation_applies_immediately(self):
         """Delta arriving after open_tool_generation applies immediately via feed_delta."""
@@ -805,20 +802,19 @@ class TestGenerationArgsDeltaBuffering:
         block.feed_delta.assert_called_once_with("hello")
         assert 0 not in svc._pending_gen_arg_deltas
 
-    def test_write_generation_delta_updates_progress_after_buffer_drain(self):
-        """Buffered write_file delta calls update_progress on drain."""
+    def test_mounted_write_preview_uses_byte_count_without_retaining_snapshot(self):
+        """Write progress must survive omission without storing accumulated arguments."""
         svc = _make_service()
         block = MagicMock()
         block.feed_delta = MagicMock()
         block.update_progress = MagicMock()
         accumulated = '{"bytes_written": 512}'
 
-        # Buffer the delta
-        svc.append_generation_args_delta(0, "write_file", "chunk", accumulated)
-
-        # Open generation — drain should call update_progress
+        # Mount before delivery; ingress transports only the accumulated byte count.
         with patch.object(svc, "open_write_file_block", return_value=block):
             svc.open_tool_generation(0, "write_file")
+
+        svc.append_generation_args_delta(0, "write_file", "chunk", len(accumulated.encode("utf-8")))
 
         block.feed_delta.assert_called_once_with("chunk")
         block.update_progress.assert_called_once()

@@ -3074,6 +3074,27 @@ class AIAgent:
         except Exception:
             logger.debug("interim_assistant_callback error", exc_info=True)
 
+    def _bind_stream_delivery(self):
+        """Bind reader ownership before a provider request can deliver callbacks."""
+        for callback in (getattr(self, 'stream_delta_callback', None), getattr(self, 'reasoning_callback', None),
+                         getattr(self, 'tool_gen_callback', None), getattr(self, 'tool_gen_args_delta_callback', None)):
+            owner = getattr(callback, '__self__', None)
+            bind = getattr(owner, '_bind_tui_stream_reader', None)
+            if bind is not None:
+                bind()
+                return
+
+    def _stream_callback_failed(self, error):
+        """Report callback failure without exposing source text or arguments."""
+        from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+        from hermes_cli.tui.services.transcript import _redacted_traceback
+        logging.getLogger("run_agent").error(
+            "Stream callback failed", exc_info=_redacted_traceback())
+        if isinstance(error, StreamDeliveryError):
+            if error.reason != 'stale':
+                self.interrupt()
+            raise error
+
     def _fire_stream_delta(self, text: str) -> None:
         """Fire all registered stream delta callbacks (display + TTS)."""
         # If a tool iteration set the break flag, prepend a single paragraph
@@ -3122,11 +3143,8 @@ class AIAgent:
             try:
                 cb(text)
                 delivered = True
-            except Exception:
-                logging.getLogger("run_agent").exception(
-                    "_fire_stream_delta: callback %r raised; delta dropped",
-                    getattr(cb, "__qualname__", repr(cb)),
-                )
+            except Exception as error:
+                self._stream_callback_failed(error)
         if delivered:
             self._record_streamed_assistant_text(text)
 
@@ -3136,8 +3154,8 @@ class AIAgent:
         if cb is not None:
             try:
                 cb(text)
-            except Exception:
-                pass
+            except Exception as error:
+                self._stream_callback_failed(error)
 
     def _fire_tool_gen_started(self, idx: int, tool_name: str) -> None:
         """Notify display layer that the model is generating tool call arguments.
@@ -3151,8 +3169,8 @@ class AIAgent:
         if cb is not None:
             try:
                 cb(idx, tool_name)
-            except Exception:
-                pass
+            except Exception as error:
+                self._stream_callback_failed(error)
 
     def _fire_tool_gen_args_delta(
         self, idx: int, tool_name: str, delta: str, accumulated: str
@@ -3161,14 +3179,14 @@ class AIAgent:
 
         Fires once per streaming delta while tool-call arguments are being
         generated.  idx pairs with _fire_tool_gen_started's slot index.
-        Callback errors are swallowed so a TUI bug can't kill the agent loop.
+        Required delivery failure interrupts the active response.
         """
         cb = getattr(self, "tool_gen_args_delta_callback", None)
         if cb is not None:
             try:
                 cb(idx, tool_name, delta, accumulated)
-            except Exception:
-                pass
+            except Exception as error:
+                self._stream_callback_failed(error)
 
     def _has_stream_consumers(self) -> bool:
         """Return True if any streaming consumer is registered."""

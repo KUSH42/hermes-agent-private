@@ -95,6 +95,9 @@ def interruptible_api_call(agent, api_kwargs: dict):
 
     def _call():
         try:
+            bind_delivery = getattr(agent, '_bind_stream_delivery', None)
+            if bind_delivery is not None:
+                bind_delivery()
             if agent.api_mode == "codex_responses":
                 request_client_holder["client"] = agent._create_request_openai_client(
                     reason="codex_stream_request",
@@ -1462,8 +1465,8 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     try:
                         agent.stream_delta_callback(delta.content)
                         agent._record_streamed_assistant_text(delta.content)
-                    except Exception:
-                        pass
+                    except Exception as error:
+                        agent._stream_callback_failed(error)
 
             # Accumulate tool call deltas — notify display on first name
             if delta and delta.tool_calls:
@@ -1521,11 +1524,8 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                                         tc_delta.function.arguments,
                                         entry["function"]["arguments"],
                                     )
-                                except Exception:
-                                    logger.warning(
-                                        "tool_gen_args_delta_callback raised; ignoring",
-                                        exc_info=True,
-                                    )
+                                except Exception as error:
+                                    agent._stream_callback_failed(error)
                     extra = getattr(tc_delta, "extra_content", None)
                     if extra is None and hasattr(tc_delta, "model_extra"):
                         extra = (tc_delta.model_extra or {}).get("extra_content")
@@ -1708,6 +1708,9 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
         _max_stream_retries = int(os.getenv("HERMES_STREAM_RETRIES", 2))
 
         try:
+            bind_delivery = getattr(agent, '_bind_stream_delivery', None)
+            if bind_delivery is not None:
+                bind_delivery()
             for _stream_attempt in range(_max_stream_retries + 1):
                 # Check for interrupt before each retry attempt.  Without
                 # this, /stop closes the HTTP connection (outer poll loop),

@@ -100,6 +100,7 @@ class TestLiveOutputLifecycle:
             captured_callbacks.append(fn)
 
         fake_tui = MagicMock()
+        fake_tui._stream_ingress = None
         fake_tui.call_from_thread = MagicMock()
 
         with patch.object(_cli_mod, "_hermes_app", fake_tui), \

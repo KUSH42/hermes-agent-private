@@ -19,9 +19,9 @@ requires a UTF-8 boundary, and returns `insufficient-limit` without advancing
 when the next code point cannot fit. Descriptor and segment pages count complete
 serialized records. Segment cursors include entry and revision identity.
 
-`TranscriptService` uses one ordered writer. Producer-thread admission waits on
-byte capacity. UI producers defer admission; `producer_call_from_thread` waits
-on that deferred admission only after Textual returns to the producer thread.
+`TranscriptService` uses one ordered writer. Its admission worker can wait on
+byte capacity. Network readers submit through `StreamIngress` without waiting
+for that worker or the UI. Control producers retain explicit admission barriers.
 Startup preflight uses the CLI session metadata owner without a model call.
 
 Large revisions use `stage_revision`, `stage_segment`, and `publish_revision`.
@@ -212,3 +212,43 @@ remains separate; a cutoff ancestor’s later row edits cannot change spacer geo
 
 `BrowseService.ARCHIVE_KINDS` owns browse type grouping. Pass its kinds to
 `SessionDB.transcript_minimap`; the database must not keep a second type filter.
+
+## Reader isolation and event-loop context
+
+`StreamIngress` separates network readers, archive admission, and visual delivery.
+`STREAM_CALLBACKS` owns reader callback routing. Other control callbacks preserve
+intentional waits. `AIAgent._bind_stream_delivery` pins provider-thread ownership
+before a request. Reader leases use weak thread keys and resident metadata charges.
+A reader cannot acquire the replacement capture identity through a late callback.
+
+Reserve detached payload and source workspace before acceptance. The admission
+worker transfers source slots under workspace and ledger locks. Optional previews
+use one slot per identity and adjacent delta joins. Omission reconstructs from final
+arguments; the UI must not keep a second pre-mount accumulator. `submit_pipe`
+retains local terminal backpressure. `LiveOutput` releases its reservation after
+consumer processing, including error paths.
+
+`loop.call_soon_threadsafe` inherits the worker context. Enter `App._context()`
+before Textual mounts or timers; scheduling on the loop alone is insufficient.
+Fake hosts can use `nullcontext`. A closed turn still permits already accepted
+visual completion. Admission rejects new content with that retired turn identity.
+
+Worker capture preserves completion outcomes and parser-selection gates.
+`tool_completion_metadata` owns execution metadata; visual delivery only adds KIND
+and user overrides. Large bodies use archived sources. Bounded semantic inputs
+preserve the existing classifier without retaining the full result in UI queues.
+
+Session preflight drains accepted ingress before writer/publication barriers.
+Legacy mode also waits for live consumption. Child reopens after binding; failed
+binding stays gated. Copy snapshots keep action-time cutoffs. Shutdown shares
+one deadline between ingress and archive workers.
+
+Use held loops, blocked writers, temporary stores, and a real Textual pilot.
+Set `_stream_ingress = None` explicitly on legacy `MagicMock` hosts; otherwise
+attribute lookup creates a fake ingress. Test fixtures must attach
+`app._svc_transcript` before constructing ingress. Keep all resource measurements
+opt-in; stream isolation tests prove reader independence, not latency acceptance.
+
+Sizing walks producer containers without copying them and stops at the limit.
+Reject a payload above the handoff limit before detachment, even when the shared
+ledger could hold the copy. Scalar sizes use the canonical JSON owner.

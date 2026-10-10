@@ -355,6 +355,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-10: Stream isolation A adds `StreamIngress`, frozen reader identity,
+  nonwaiting network admission, and one event-loop wake. Reserve payload and source
+  workspace before detaching accepted content. Keep live-output charges until
+  consumption. Local pipe callbacks use `submit_pipe` backpressure. Enter
+  `App._context()` in loop callbacks scheduled from worker threads; otherwise
+  Textual timers cannot resolve `active_app`. Completion retains bounded semantic
+  inputs and archive cursors without recapturing visual events. Preserve admitted
+  completion after turn-end capture, while rejecting late reader submissions.
+  Gate and drain ingress before session binding or a new turn. See the output
+  history reference for testing and ownership details.
+
 - 2026-10-10: Output-history C adds immutable `ArchiveLocator`, typed
   `SessionTransitionSuccess`, committed `CopySnapshot`, bounded detail, and native
   streamed export. The shared default is `windowed` after 32 resource cases pass.

@@ -408,6 +408,21 @@ class _SubAgentSummaryWrapper:
         return getattr(self._rs, name)
 
 
+def tool_completion_metadata(is_error, duration_ms, summary, *, kind=None,
+                             paged_output=False, user_kind_override=None,
+                             user_collapse_override=None):
+    """Own completion capture fields independently of widget delivery."""
+    return {
+        "phase": (ToolCallState.ERROR if is_error else ToolCallState.DONE).name,
+        "kind": kind, "duration_ms": duration_ms,
+        "outcome": "error" if is_error else "success",
+        "exit_code": getattr(summary, "exit_code", None),
+        "paged_output": paged_output,
+        "user_kind_override": user_kind_override,
+        "user_collapse_override": user_collapse_override,
+    }
+
+
 class ToolRenderingService(AppService):
     """Tool block mounting, streaming, reasoning, plan-call tracking."""
 
@@ -517,6 +532,15 @@ class ToolRenderingService(AppService):
     def _capture_history(self, method: str, *args) -> None:
         service = getattr(self.app, "_svc_transcript", None)
         if service is not None and service.enabled is True and service.ready:
+            ingress = getattr(self.app, '_stream_ingress', None)
+            if ingress is not None and ingress.applying and method == 'tool_complete':
+                view = self._tool_views_by_id.get(args[0])
+                if view is not None and view.archive_entry_id is not None:
+                    metadata = args[3]
+                    service.defer(service.update_overrides, view.archive_entry_id,
+                        metadata['user_kind_override'], metadata['user_collapse_override'],
+                        {'kind': metadata['kind'], 'paged_output': metadata['paged_output']})
+                return
             service.defer(getattr(service, method), *args)
 
     def open_reasoning(self, title: str = "Reasoning") -> None:
@@ -1578,19 +1602,19 @@ class ToolRenderingService(AppService):
             block.feed_delta(delta)
         if tool_name == "write_file" and hasattr(block, "update_progress"):
             from ..transcript.resources import utf8_size
-            written = utf8_size(accumulated)
+            written = accumulated if isinstance(accumulated, int) else utf8_size(accumulated)
             block.update_progress(written, written)
 
     def append_generation_args_delta(
         self, gen_index: int, tool_name: str, delta: str, accumulated: str
     ) -> None:
-        """Feed a generation-args delta to the block, or buffer if gen not yet open."""
+        """Feed a mounted preview; complete arguments reconstruct omitted previews."""
         view = self._tool_views_by_gen_index.get(gen_index)
         if view is None:
             history = getattr(self.app, "_svc_transcript", None)
             if history is not None and history.enabled is True:
                 return  # Preview loss is safe; tool_start captures complete arguments.
-            self._pending_gen_arg_deltas.setdefault(gen_index, []).append((delta, accumulated))
+            # Missing generation views omit previews; final start reconstructs arguments.
             return
         block = view.block
         if block is not None:
@@ -1826,7 +1850,9 @@ class ToolRenderingService(AppService):
         if history is not None and history.enabled is True and block is not None:
             from ..transcript.resources import utf8_size, CapacityError
             size = utf8_size(raw_result)
-            paged = size > history.policy.specialized_payload_bytes
+            ingress = getattr(self.app, '_stream_ingress', None)
+            captured = history._entries.get(view.archive_entry_id, {}) if ingress is not None and ingress.applying else {}
+            paged = size > history.policy.specialized_payload_bytes or bool(captured.get('metadata', {}).get('paged_output'))
             if not paged:
                 try:
                     # Full-payload rendering can retain source, classifier, and render copies.
@@ -1867,14 +1893,13 @@ class ToolRenderingService(AppService):
             _category = _classify_error(raw_tail or None, getattr(summary, "exit_code", None))
             set_axis(view, "error_category", _category)
 
-        self._capture_history("tool_complete", tool_call_id, attempt, raw_result, {
-            "phase": terminal_state.name, "kind": getattr(getattr(view.kind, "kind", view.kind), "value", None),
-            "duration_ms": dur_ms, "outcome": "error" if is_error else "success",
-            "exit_code": getattr(summary, "exit_code", None),
-            "paged_output": bool(getattr(block, "_history_paged_output", False)),
-            "user_kind_override": getattr(view.user_kind_override, "value", view.user_kind_override),
-            "user_collapse_override": view.user_collapse_override,
-        }, diff_lines if diff_lines is not None else result_lines,
+        self._capture_history("tool_complete", tool_call_id, attempt, raw_result,
+            tool_completion_metadata(is_error, dur_ms, summary,
+                kind=getattr(getattr(view.kind, "kind", view.kind), "value", None),
+                paged_output=bool(getattr(block, "_history_paged_output", False)),
+                user_kind_override=getattr(view.user_kind_override, "value", view.user_kind_override),
+                user_collapse_override=view.user_collapse_override),
+            diff_lines if diff_lines is not None else result_lines,
             diff_lines is None and result_lines is None, getattr(original_summary, "stderr_tail", "") or "")
         self._terminalize_tool_view(
             tool_call_id,
@@ -2098,6 +2123,9 @@ class ToolRenderingService(AppService):
             attempt = new_attempt_token()
             # 5-6. Record the bound view; capture thread-local callbacks; start the worker.
             self._pending_retry[attempt] = view
+            ingress = getattr(self.app, '_stream_ingress', None)
+            if ingress is not None:
+                ingress.register_retry(attempt, view.archive_entry_id, view.parent_tool_call_id)
             approval_callback = cli._approval_callback
             sudo_password_callback = cli._sudo_password_callback
             name = view.tool_name

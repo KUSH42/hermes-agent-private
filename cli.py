@@ -4777,8 +4777,17 @@ class HermesCLI:
             if intermediate and tui is not None and hasattr(tui, "pause_response_stream"):
                 tui.call_from_thread(tui.pause_response_stream)
 
+    def _bind_tui_stream_reader(self):
+        app = _hermes_app
+        ingress = getattr(app, '_stream_ingress', None) if app is not None else None
+        if ingress is not None:
+            ingress.bind_reader()
+
     def _reset_stream_state(self) -> None:
         """Reset streaming state before each agent invocation."""
+        ingress = getattr(_hermes_app, '_stream_ingress', None) if _hermes_app is not None else None
+        if ingress is not None:
+            ingress.bind_turn()
         self._stream_start_time = None
         self._stream_buf = ""
         self._stream_spec_stack: list[tuple[str, str]] = []
@@ -7369,7 +7378,7 @@ class HermesCLI:
         """Wait on UI archive preflight from the session-owner worker."""
         app = _hermes_app
         service = getattr(app,'_svc_transcript',None) if app is not None else None
-        if service is None or service.enabled is not True:
+        if service is None or (service.enabled is not True and getattr(app, '_stream_ingress', None) is None):
             return None
         if threading.current_thread() is threading.main_thread():
             raise RuntimeError('Session mutation must run outside the UI thread')
@@ -7397,13 +7406,16 @@ class HermesCLI:
         import asyncio
         self._session_db.ensure_session(session_id,source='cli',model=self.model)
         self.session_id = session_id
-        if transition['kind']=='branch':
+        if transition['kind']=='branch' and app._svc_transcript.enabled:
             self._session_db.transcript_record_branch(session_id,transition['parent_id'],transition['cutoff'])
         from hermes_cli.tui.transcript.session import SessionTransitionSuccess
         success = SessionTransitionSuccess(transition['kind'],session_id,transition['parent_id'],transition['token'])
         future = asyncio.run_coroutine_threadsafe(app._svc_transcript.complete_session_transition(
             success),app._event_loop)
         future.result()
+        ingress = getattr(app, '_stream_ingress', None)
+        if ingress is not None:
+            ingress.bind_turn()
 
     def _compression_archive_transition(self, action, transition=None, session_id=None):
         if action=='prepare':
@@ -12544,7 +12556,11 @@ class HermesCLI:
                         emitted = {}
                         self._stream_lines_emitted = emitted
                     emitted[_tid] = emitted.get(_tid, 0) + 1
-                    tui.call_from_thread(tui.append_tool_output, _tid, line, **_kw)
+                    ingress = getattr(tui, '_stream_ingress', None)
+                    if ingress is not None:
+                        ingress.submit_pipe(ingress.event('append_tool_output', (_tid, line), _kw, tui.append_tool_output))
+                    else:
+                        tui.call_from_thread(tui.append_tool_output, _tid, line, **_kw)
                 _reg_cb(tool_call_id, _cb)
                 # Compare-and-set by record identity: skip if a completion deleted the
                 # record or a later start replaced it.

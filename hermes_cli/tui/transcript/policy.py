@@ -25,6 +25,7 @@ class TranscriptPolicy:
     source_chunk_bytes: int = 65_536
     segment_rows: int = 128
     read_page_bytes: int = 262_144
+    stream_ingress_events: int = 4_096
     writer_queue_bytes: int = 4_194_304
     writer_batch_bytes: int = 262_144
     descriptor_metadata_bytes: int = 16_384

@@ -1,0 +1,41 @@
+{
+  "spec": "2026-10-10-textual-stream-isolation-spec-A.md",
+  "baseline": {
+    "passed": 529,
+    "skipped": 32,
+    "failed": 0,
+    "seconds": 74.65
+  },
+  "final_pass": {
+    "passed": 554,
+    "skipped": 32,
+    "failed": 9,
+    "seconds": 78.53
+  },
+  "corrective_single_tests": {
+    "passed": 8,
+    "log": "corrective-singles.log"
+  },
+  "intermittent_failure": {
+    "test": "tests/tui/test_transcript_rollout.py::test_full_long_session_path_preserves_content_and_anchor[mono-True-size1]",
+    "first_rerun": "passed",
+    "log": "single-rollout-flake-1.log"
+  },
+  "additional_checks": {
+    "closed_turn_and_stale_reader": 2,
+    "provider_callback_compatibility": 3,
+    "turn_boundary": 5,
+    "reservation_sizing": 5,
+    "final_invariants": 4,
+    "final_admission": 2
+  },
+  "skip_reason": "32 opt-in resource latency and allocation cases in test_transcript_resources.py; Spec A changes do not claim new resource performance acceptance.",
+  "scope": "Two ingress files plus the 16 baseline owner files. No third complete pass.",
+  "log_directory": "~/.hermes/stream-isolation-a-verification/",
+  "unverified": [
+    "Live proxy replay",
+    "Connection closing peer",
+    "Whole repository suite"
+  ],
+  "reservation_sizing_initial_failure": "Rejected payload copied before handoff limit rejection; corrected before final commit."
+}

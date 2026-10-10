@@ -76,6 +76,7 @@ class IOService(AppService):
         from hermes_cli.tui.widgets import OutputPanel, ThinkingWidget
         _first_chunk_in_turn: bool = True
         _chunk_yield_counter: int = 0          # M-AS-9: batch yields to reduce per-chunk overhead under burst
+        delivery = None
         while True:
             try:
                 transcript = getattr(app, "_svc_transcript", None)
@@ -86,6 +87,10 @@ class IOService(AppService):
                     from .transcript import _DISPLAY_WAKE
                     if chunk is _DISPLAY_WAKE:
                         continue
+                from .stream_ingress import LiveOutput
+                if isinstance(chunk, LiveOutput):
+                    delivery = chunk
+                    chunk = delivery.text
                 if chunk is _TURN_ABORT_SENTINEL:
                     # H-AS-5: agent aborted without sending the normal None sentinel.
                     # Reset _first_chunk_in_turn so the next turn fires on_streaming_start.
@@ -208,8 +213,17 @@ class IOService(AppService):
                     # Recovery best-effort; next turn starts fresh via flush sentinel
                     logger.exception("consume_output: engine.flush during recovery also failed")
                 continue
+            finally:
+                if delivery is not None:
+                    delivery.release()
+                    delivery = None
 
     # --- Thread-safe output writing ---
+
+    def apply_stream_output(self, text, release):
+        """Event-loop only: retain delivery accounting until the consumer finishes."""
+        from .stream_ingress import LiveOutput
+        self.app._output_queue.put_nowait(LiveOutput(text, release))
 
     def write_output(self, text: str) -> None:
         """Thread-safe: enqueue text for the output consumer."""
@@ -217,7 +231,11 @@ class IOService(AppService):
         if app._event_loop is None:
             return
 
+        ingress = getattr(app, '_stream_ingress', None)
         transcript = getattr(app, "_svc_transcript", None)
+        if ingress is not None and (not transcript.enabled or transcript.capture_started):
+            ingress.submit_required(ingress.event('assistant', (text,)))
+            return
         if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
             from .transcript import CaptureStopped
             try:
@@ -270,6 +288,10 @@ class IOService(AppService):
         if app._event_loop is None:
             return
 
+        ingress = getattr(app, '_stream_ingress', None)
+        if ingress is not None:
+            ingress.submit_required(ingress.event('flush'))
+            return
         transcript = getattr(app, "_svc_transcript", None)
         if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
             if threading.current_thread() is threading.main_thread():
@@ -323,6 +345,10 @@ class IOService(AppService):
         """
         app = self.app
         if app._event_loop is None:
+            return
+        ingress = getattr(app, '_stream_ingress', None)
+        if ingress is not None:
+            ingress.submit_required(ingress.event('flush'))
             return
         transcript = getattr(app, "_svc_transcript", None)
         if transcript is not None and transcript.enabled is True and transcript.ready:
