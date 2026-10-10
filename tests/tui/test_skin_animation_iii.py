@@ -324,7 +324,7 @@ class TestSdfSplashFontSize:
 class TestResolveColorStrictHex:
     def test_resolve_color_3char_logs_and_falls_back(self, caplog):
         """Length-3 hex (e.g. '#ab') falls back to _DRAWBRAILLE_FALLBACK and logs debug."""
-        from hermes_cli.tui._color_utils import _resolve_color, _DRAWBRAILLE_FALLBACK
+        from hermes_cli.tui.color_utils import _resolve_color, _DRAWBRAILLE_FALLBACK
         app = _mock_app({"x": "#ab"})
         with caplog.at_level(logging.DEBUG, logger="hermes_cli.tui.color_utils"):
             result = _resolve_color("$x", app)
@@ -333,7 +333,7 @@ class TestResolveColorStrictHex:
 
     def test_resolve_color_4char_no_longer_accepted(self):
         """Length-4 #RGB shorthand is no longer expanded — falls back to default."""
-        from hermes_cli.tui._color_utils import _resolve_color, _DRAWBRAILLE_FALLBACK
+        from hermes_cli.tui.color_utils import _resolve_color, _DRAWBRAILLE_FALLBACK
         app = _mock_app({"x": "#abc"})
         result = _resolve_color("$x", app)
         # Must NOT be the expanded #aabbcc — must be the fallback

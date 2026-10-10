@@ -263,10 +263,10 @@ class TestSKN11ExemptionLists:
 class TestSKN12HardcodedCyan:
 
     def test_skn12_no_hardcoded_cyan(self):
-        """_color_utils.py must not contain #00d7ff as a string literal."""
-        source = (_TUI_DIR / "_color_utils.py").read_text(encoding="utf-8")
+        """color_utils.py must not contain #00d7ff as a string literal."""
+        source = (_TUI_DIR / "color_utils.py").read_text(encoding="utf-8")
         assert "#00d7ff" not in source, (
-            "_color_utils.py still contains hardcoded #00d7ff literal (SKN-12)"
+            "color_utils.py still contains hardcoded #00d7ff literal (SKN-12)"
         )
 
 

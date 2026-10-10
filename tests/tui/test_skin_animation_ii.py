@@ -108,14 +108,14 @@ class TestResolveColor8Char:
 
     def test_resolve_color_8char_hex_strips_alpha(self):
         """#RRGGBBAA → first 7 chars (strips alpha)."""
-        from hermes_cli.tui._color_utils import _resolve_color
+        from hermes_cli.tui.color_utils import _resolve_color
         app = self._make_app("#ff000080")
         result = _resolve_color("$accent", app)
         assert result == "#ff0000"
 
     def test_resolve_color_8char_hex_no_cyan_fallback(self):
         """#RRGGBBAA must NOT produce the cyan fallback."""
-        from hermes_cli.tui._color_utils import _resolve_color, _DRAWBRAILLE_FALLBACK
+        from hermes_cli.tui.color_utils import _resolve_color, _DRAWBRAILLE_FALLBACK
         app = self._make_app("#ff000080")
         result = _resolve_color("$accent", app)
         assert result != _DRAWBRAILLE_FALLBACK
@@ -163,7 +163,7 @@ class TestGcTteCachePklGz:
 
 class TestDrawbrailleFallbackIsHex:
     def test_drawbraille_fallback_is_hex_string(self):
-        from hermes_cli.tui._color_utils import _DRAWBRAILLE_FALLBACK
+        from hermes_cli.tui.color_utils import _DRAWBRAILLE_FALLBACK
         assert isinstance(_DRAWBRAILLE_FALLBACK, str)
         assert re.match(r"^#[0-9a-fA-F]{6}$", _DRAWBRAILLE_FALLBACK), (
             f"Expected 6-char hex, got {_DRAWBRAILLE_FALLBACK!r}"
