@@ -470,24 +470,23 @@ class TestSDFMorphCanvasReuse:
         """_mask_to_canvas reuses canvas — object count delta should be low."""
         import gc
         import numpy as np
-        from hermes_cli.tui import sdf_morph
+        from hermes_cli.tui.sdf_morph import SDFMorphEngine
 
-        # Reset the cache so the test starts fresh
-        sdf_morph._mask_canvas_cache = None
+        engine = SDFMorphEngine(text="AB")
 
         dot_w, dot_h = 40, 20
         mask = np.zeros((dot_h, dot_w), dtype=bool)
         mask[::2, ::2] = True  # sparse pattern
 
         # Warm up (first call allocates the cache)
-        sdf_morph._mask_to_canvas(mask, dot_w, dot_h)
+        engine._mask_to_canvas(mask, dot_w, dot_h)
 
         gc.collect()
         before = len(gc.get_objects())
 
         N = 10
         for _ in range(N):
-            sdf_morph._mask_to_canvas(mask, dot_w, dot_h)
+            engine._mask_to_canvas(mask, dot_w, dot_h)
 
         gc.collect()
         after = len(gc.get_objects())
@@ -503,19 +502,20 @@ class TestSDFMorphCanvasReuse:
     def test_sdf_morph_canvas_cache_is_reused(self) -> None:
         """After first call, subsequent calls reuse the same BrailleCanvas instance."""
         import numpy as np
-        from hermes_cli.tui import sdf_morph
+        from hermes_cli.tui.sdf_morph import SDFMorphEngine
 
-        sdf_morph._mask_canvas_cache = None
+        engine = SDFMorphEngine(text="AB")
         mask = np.zeros((20, 40), dtype=bool)
 
-        sdf_morph._mask_to_canvas(mask, 40, 20)
-        canvas_first = sdf_morph._mask_canvas_cache
+        engine._mask_to_canvas(mask, 40, 20)
+        canvas_first = engine._mask_canvas
 
-        sdf_morph._mask_to_canvas(mask, 40, 20)
-        canvas_second = sdf_morph._mask_canvas_cache
+        engine._mask_to_canvas(mask, 40, 20)
+        canvas_second = engine._mask_canvas
 
+        assert canvas_first is not None
         assert canvas_first is canvas_second, (
-            "_mask_canvas_cache must be the same object across calls"
+            "engine._mask_canvas must be the same object across calls"
         )
 
 

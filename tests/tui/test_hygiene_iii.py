@@ -351,8 +351,11 @@ class TestHYG39SubAgentExceptTags:
         for i, line in enumerate(lines):
             if re.match(r'\s*except\s+Exception\s*:', line):
                 prev = lines[i - 1] if i > 0 else ""
+                first_body = lines[i + 1] if i + 1 < len(lines) else ""
                 tag_re = re.compile(r"il-ex-1-(?:exempt|swallow|route|rethrow)\b")
-                if not tag_re.search(prev) and not tag_re.search(line):
+                # Tag may sit before the handler, on it, or on its first body line
+                # (same window rule as the IL-EX-1 gate in test_invariants.py).
+                if not any(tag_re.search(x) for x in (prev, line, first_body)):
                     violations.append(f"line {i+1}: {line.strip()!r}")
         assert not violations, f"Untagged except Exception in sub_agent_panel.py: {violations}"
 

@@ -63,10 +63,10 @@ class TestSkinConsumerRegistry:
     def test_register_skin_consumer_invoked_on_apply_skin(self):
         """register_skin_consumer cb is called during _do_refresh_runtime_skin_consumers."""
         from hermes_cli.tui.services.theme import register_skin_consumer
-        svc = _make_theme_service_stub()
+        from hermes_cli.tui.services.theme import refresh_skin_consumers
         cb = MagicMock()
         register_skin_consumer(cb)
-        svc._do_refresh_runtime_skin_consumers()
+        refresh_skin_consumers()
         assert cb.call_count == 1
 
     def test_register_skin_consumer_dedup_on_identity(self):
@@ -112,8 +112,8 @@ class TestSkinConsumerRegistry:
 
         # Swap skin — update css vars
         app.get_css_variables.return_value = {"accent": "#00ff00"}
-        svc = _make_theme_service_stub()
-        svc._do_refresh_runtime_skin_consumers()
+        from hermes_cli.tui.services.theme import refresh_skin_consumers
+        refresh_skin_consumers()
         assert renderer._resolved_color == "#00ff00"
 
 
@@ -414,12 +414,13 @@ class TestWarnedSinePeriodsCleared:
         """_warned_sine_periods is empty after _do_refresh_runtime_skin_consumers."""
         from hermes_cli.tui.services import theme as _theme_mod
         from hermes_cli.tui import animation
-        # Ensure consumers are registered
+        # Ensure consumers are registered (earlier tests clear the registry but not the flag)
+        animation._reset_animation_consumers_registered()
         animation._register_animation_skin_consumers()
         animation._warned_sine_periods.add(99999)
         assert 99999 in animation._warned_sine_periods
-        svc = _make_theme_service_stub()
-        svc._do_refresh_runtime_skin_consumers()
+        from hermes_cli.tui.services.theme import refresh_skin_consumers
+        refresh_skin_consumers()
         assert animation._warned_sine_periods == set()
 
 
@@ -467,7 +468,7 @@ class TestWarnIfNotHexMessage:
 
 class TestSdfBakerCacheBounded:
     def test_sdf_baker_cache_bounded(self):
-        """Baking >96 distinct chars stays within _CACHE_MAX entries."""
+        """Baking more than _CACHE_MAX distinct chars stays within _CACHE_MAX entries (bounds memory)."""
         import numpy as np
         from hermes_cli.tui.sdf_morph import SDFBaker
 
@@ -475,10 +476,12 @@ class TestSdfBakerCacheBounded:
         tiny = np.zeros((4, 4), dtype=np.uint8)
 
         with patch.object(baker, "_bake_char", return_value=tiny):
-            chars = "".join(chr(0x4E00 + i) for i in range(150))
+            chars = "".join(chr(0x4E00 + i) for i in range(SDFBaker._CACHE_MAX + 50))
             baker.bake(chars)
 
-        assert len(baker._cache) <= 96, f"Cache size {len(baker._cache)} exceeds 96"
+        assert len(baker._cache) <= SDFBaker._CACHE_MAX, (
+            f"Cache size {len(baker._cache)} exceeds {SDFBaker._CACHE_MAX}"
+        )
 
 
 # ---------------------------------------------------------------------------

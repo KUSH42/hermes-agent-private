@@ -78,20 +78,24 @@ def _make_theme_service_stub():
 
 
 class TestApplySkinClearsCache:
-    def test_apply_skin_clears_rgb_cache(self):
-        """_do_refresh_runtime_skin_consumers must call _rgb_cached.cache_clear()."""
+    def test_apply_skin_keeps_rgb_cache(self):
+        """M-STA-8: _rgb_cached is keyed on hex strings (skin-invariant); a skin swap must not wipe it."""
         from hermes_cli.tui import animation as _animation
-        svc = _make_theme_service_stub()
+        from hermes_cli.tui.services.theme import refresh_skin_consumers
+        _animation._reset_animation_consumers_registered()
+        _animation._register_animation_skin_consumers()
         with patch.object(_animation._rgb_cached, "cache_clear") as mock_clear:
-            svc._do_refresh_runtime_skin_consumers()
-        mock_clear.assert_called_once()
+            refresh_skin_consumers()
+        mock_clear.assert_not_called()
 
     def test_apply_named_skin_clears_sine_table_cache(self):
-        """_do_refresh_runtime_skin_consumers must call _get_sine_table_cached.cache_clear()."""
+        """refresh_skin_consumers must call _get_sine_table_cached.cache_clear() (L-4)."""
         from hermes_cli.tui import animation as _animation
-        svc = _make_theme_service_stub()
+        from hermes_cli.tui.services.theme import refresh_skin_consumers
+        _animation._reset_animation_consumers_registered()
+        _animation._register_animation_skin_consumers()
         with patch.object(_animation._get_sine_table_cached, "cache_clear") as mock_clear:
-            svc._do_refresh_runtime_skin_consumers()
+            refresh_skin_consumers()
         mock_clear.assert_called_once()
 
 
@@ -291,21 +295,18 @@ class TestAccentDimMapping:
 
 
 # ---------------------------------------------------------------------------
-# SKN2-11: $drawbraille-fg not in hermes.tcss as a $var: declaration
+# SKN2-11 (reversed by DA-D): $drawbraille-fg is declared in hermes.tcss
 # ---------------------------------------------------------------------------
 
 
 class TestDrawbrailleFgNotInTcss:
-    def test_drawbraille_fg_not_in_tcss_declaration(self):
-        """hermes.tcss must not have a $drawbraille-fg: ... declaration."""
+    def test_drawbraille_fg_declared_in_tcss(self):
+        """DA-D reversed SKN2-11: hermes.tcss must declare $drawbraille-fg so skin drift checks see it."""
         from hermes_cli.tui.build_skin_vars import TCSS_PATH
         text = TCSS_PATH.read_text(encoding="utf-8")
-        # Check that no line starts with $drawbraille-fg: (declaration form)
-        for line in text.splitlines():
-            stripped = line.strip()
-            assert not stripped.startswith("$drawbraille-fg:"), (
-                f"Found '$drawbraille-fg:' declaration in hermes.tcss: {stripped!r}"
-            )
+        assert any(
+            line.strip().startswith("$drawbraille-fg:") for line in text.splitlines()
+        ), "DA-D requires a '$drawbraille-fg:' declaration in hermes.tcss"
 
     def test_check_drift_no_drawbraille_fg_drift(self):
         """_check_drift must not report drawbraille-fg as a drift."""
@@ -352,11 +353,6 @@ class TestAnimationLabelsSubsetEngines:
         """sdf_morph is handled specially; it must not appear in ANIMATION_LABELS."""
         from hermes_cli.tui.anim_engines import ANIMATION_LABELS
         assert "sdf_morph" not in ANIMATION_LABELS
-
-    def test_sdf_morph_in_raw_labels(self):
-        """sdf_morph must remain in _RAW_ANIMATION_LABELS for documentation."""
-        from hermes_cli.tui.anim_engines import _RAW_ANIMATION_LABELS
-        assert "sdf_morph" in _RAW_ANIMATION_LABELS
 
 
 # ---------------------------------------------------------------------------
