@@ -148,7 +148,7 @@ class TestDefaultCssTokenUsage:
                 return text
 
             with patch(
-                "hermes_cli.tui.widgets._shimmer_text",
+                "hermes_cli.tui.widgets.image_bar._shimmer_text",
                 side_effect=_fake_shimmer,
             ):
                 widget.render()
@@ -183,7 +183,7 @@ class TestDefaultCssTokenUsage:
                 return text
 
             with patch(
-                "hermes_cli.tui.widgets._shimmer_text",
+                "hermes_cli.tui.widgets.image_bar._shimmer_text",
                 side_effect=_fake_shimmer,
             ):
                 widget.render()

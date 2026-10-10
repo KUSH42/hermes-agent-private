@@ -23,7 +23,7 @@ class TestSKN4_1:
     """check_for_changes and _apply_hot_reload_payload must walk _skin_consumers."""
 
     def test_check_for_changes_walks_registry(self, tmp_path):
-        """check_for_changes success branch calls refresh_skin_consumers."""
+        """check_for_changes success branch calls apply(), which walks the consumer registry."""
         from hermes_cli.tui.theme_manager import ThemeManager
         import threading
 
@@ -41,6 +41,8 @@ class TestSKN4_1:
         tm._watcher_interval_s = 1.0
         tm._watcher_thread = None
         tm._app = None
+        tm._source_lock = threading.Lock()  # set in ThemeManager.__init__ (L-8/S-6)
+        tm._component_vars_lock = threading.Lock()  # set in ThemeManager.__init__ (H-4)
 
         stat_result = MagicMock()
         stat_result.st_mtime_ns = 999999
@@ -52,17 +54,17 @@ class TestSKN4_1:
                 return stat_result
             return original_stat(self_path, *a, **kw)
 
+        # SKN5-2: apply() owns the consumer walk; hot reload must reach it exactly once.
         with patch.object(tm, "_load_path"), \
-             patch.object(tm, "apply"), \
-             patch("hermes_cli.tui.services.theme.refresh_skin_consumers") as mock_rsc, \
+             patch.object(tm, "apply", return_value=True) as mock_apply, \
              patch("pathlib.Path.stat", fake_stat):
             result = tm.check_for_changes()
 
         assert result is True
-        mock_rsc.assert_called_once()
+        mock_apply.assert_called_once()
 
     def test_apply_hot_reload_payload_walks_registry(self, tmp_path):
-        """_apply_hot_reload_payload calls refresh_skin_consumers."""
+        """_apply_hot_reload_payload calls apply(), which walks the consumer registry."""
         from hermes_cli.tui.theme_manager import ThemeManager
         import threading
 
@@ -80,13 +82,15 @@ class TestSKN4_1:
         tm._watcher_interval_s = 1.0
         tm._watcher_thread = None
         tm._app = None
+        tm._source_lock = threading.Lock()  # set in ThemeManager.__init__ (L-8/S-6)
+        tm._component_vars_lock = threading.Lock()  # set in ThemeManager.__init__ (H-4)
 
-        with patch.object(tm, "apply"), \
-             patch("hermes_cli.tui.services.theme.refresh_skin_consumers") as mock_rsc, \
+        # SKN5-16: apply() owns the consumer walk; the payload path must reach it exactly once.
+        with patch.object(tm, "apply", return_value=True) as mock_apply, \
              patch("hermes_cli.tui.theme_manager._defaults_as_strs", return_value={}):
             tm._apply_hot_reload_payload(skin_file, {"accent": "#ff0000"}, {})
 
-        mock_rsc.assert_called_once()
+        mock_apply.assert_called_once()
 
     def test_hot_reload_refreshes_drawbraille_resolved_hex(self):
         """After refresh_skin_consumers, registered consumer is called."""
@@ -127,13 +131,13 @@ class TestSKN4_2:
     def test_apply_override_dict_schedules_refresh(self):
         svc, app = self._make_service()
         with patch.object(svc, "_refresh_runtime_skin_consumers") as mock_refresh:
-            svc._apply_override_dict({"vars": {"accent": "#000"}})
+            svc._apply_override_dict({"vars": {"accent": "#000000"}})
         mock_refresh.assert_called_once()
 
     def test_apply_override_dict_calls_tm_apply(self):
         svc, app = self._make_service()
         with patch.object(svc, "_refresh_runtime_skin_consumers"):
-            svc._apply_override_dict({"vars": {"accent": "#000"}})
+            svc._apply_override_dict({"vars": {"accent": "#000000"}})
         app._theme_manager.apply.assert_called_once()
 
 
@@ -246,7 +250,7 @@ class TestSKN4_4:
         ENGINES["_test_skn4_4b"] = BrokenEngine
         _RAW_ENGINE_META["_test_skn4_4b"] = {"category": "Classic", "desc": "test"}
         try:
-            with patch("hermes_cli.tui.anim_orchestrator._LOG") as mock_log:
+            with patch("hermes_cli.tui.anim_orchestrator._log") as mock_log:
                 inst = orch._make_engine("_test_skn4_4b")  # must not raise
             assert isinstance(inst, BrokenEngine)
             mock_log.warning.assert_called_once()
@@ -476,6 +480,7 @@ class TestSKN4_9:
         baker.ready = threading.Event()
         baker.failed = threading.Event()
         baker._start_time = 0.0
+        baker._bake_lock = threading.Lock()  # instance lock set in __init__ (H-AN-3)
 
         with patch.object(baker, "_bake_char", return_value=MagicMock()):
             baker.bake("A")

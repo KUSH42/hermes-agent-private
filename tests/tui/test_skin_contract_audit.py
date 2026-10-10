@@ -32,7 +32,7 @@ def _make_skin(**overrides) -> SkinColors:
         diff_add_bg="#001100", diff_del_bg="#110000", syntax_theme="ansi_dark",
         syntax_scheme="hermes",
         error_dim="#440000", success_dim="#004400", warning_dim="#444400",
-        text_muted_dim="#222222", tool_header_gutter="#CCCCCC",
+        text_muted_dim="#222222",
         tier_accents=MappingProxyType({k: "#AABBCC" for k in TIER_KEYS}),
     )
     defaults.update(overrides)
@@ -161,10 +161,8 @@ class TestSC2TierAccents:
         """TIER_KEYS constant exists in _grammar and contains expected values."""
         from hermes_cli.tui.body_renderers._grammar import TIER_KEYS as TK
         assert isinstance(TK, frozenset)
-        assert "exec" in TK
-        assert "mcp" in TK
-        assert "thinking" in TK
-        assert "tooling" in TK
+        # Canonical display tiers; mcp/thinking/tooling were folded into these (DA-D).
+        assert TK == frozenset({"file", "exec", "query", "agent"})
 
     def test_skin_payload_includes_all_tier_accents(self):
         """COMPONENT_VAR_DEFAULTS has tool-tier-{k}-accent for every TIER_KEY."""
@@ -268,47 +266,10 @@ class TestSC3BodyRenderers:
 # ---------------------------------------------------------------------------
 
 class TestSC4Gutter:
-    def test_tool_header_gutter_field_present(self):
-        """SkinColors.tool_header_gutter field exists and has a hex default."""
+    def test_tool_header_gutter_field_retired(self):
+        """M-GUT-1: gutter uses the category accent; SkinColors must not regrow a separate gutter token."""
         skin = SkinColors._fallback()
-        assert hasattr(skin, "tool_header_gutter")
-        assert re.fullmatch(r"#[0-9a-fA-F]{6}", skin.tool_header_gutter)
-
-    def test_default_cascades_from_accent_interactive(self):
-        """from_app: if tool-header-gutter-color absent, falls back to accent-interactive."""
-        mock_app = MagicMock()
-        mock_app.get_css_variables.return_value = {
-            "primary": "#0178D4", "text-muted": "#888", "success": "#4CAF50",
-            "error": "#E06C75", "warning": "#FEA62B", "info": "#58A6FF",
-            "icon-dim": "#6e6e6e", "separator-dim": "#444", "diff-add-bg": "#1a3a1a",
-            "diff-del-bg": "#3a1a1a", "accent-interactive": "#AABBDD",
-            # tool-header-gutter-color deliberately absent
-        }
-        skin = SkinColors.from_app(mock_app)
-        assert skin.tool_header_gutter == "#AABBDD"
-
-    def test_skin_can_override_gutter_independently(self):
-        """from_app reads tool-header-gutter-color when present."""
-        mock_app = MagicMock()
-        mock_app.get_css_variables.return_value = {
-            "primary": "#0178D4", "text-muted": "#888", "success": "#4CAF50",
-            "error": "#E06C75", "warning": "#FEA62B", "info": "#58A6FF",
-            "icon-dim": "#6e6e6e", "separator-dim": "#444", "diff-add-bg": "#1a3a1a",
-            "diff-del-bg": "#3a1a1a", "accent-interactive": "#AABBDD",
-            "tool-header-gutter-color": "#FF00FF",
-        }
-        skin = SkinColors.from_app(mock_app)
-        assert skin.tool_header_gutter == "#FF00FF"
-
-    def test_focused_tool_block_uses_gutter_var(self):
-        """_refresh_gutter_color sets _focused_gutter_color from SkinColors.tool_header_gutter."""
-        from hermes_cli.tui.tool_blocks._header import ToolHeader
-        h = ToolHeader.__new__(ToolHeader)
-        skin = _make_skin(tool_header_gutter="#BEEF00")
-        h._skin_colors_cache = skin
-        # Simulate _refresh_gutter_color without a live app (except path)
-        h._focused_gutter_color = h._colors().tool_header_gutter
-        assert h._focused_gutter_color == "#BEEF00"
+        assert not hasattr(skin, "tool_header_gutter")
 
 
 # ---------------------------------------------------------------------------

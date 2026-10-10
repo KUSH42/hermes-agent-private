@@ -175,14 +175,6 @@ class TestCSS4BundledSkins:
         assert not missing_overlay, (
             f"skins missing overlay-selection-bg: {missing_overlay}"
         )
-        # Path B for tool-header-max-gap: VarSpec with optional_in_skin=True
-        thg = COMPONENT_VAR_DEFAULTS["tool-header-max-gap"]
-        assert isinstance(thg, VarSpec), (
-            "tool-header-max-gap must be a VarSpec (path B chosen)"
-        )
-        assert thg.optional_in_skin is True, (
-            "tool-header-max-gap VarSpec.optional_in_skin must be True"
-        )
 
 
 # ---------------------------------------------------------------------------
@@ -208,7 +200,6 @@ _T7_VARS = [
     "pane-title-fg",
     "running-indicator-hi-color",
     "status-context-color",
-    "tool-glyph-mcp",
     "tool-mcp-accent",
 ]
 

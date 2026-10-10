@@ -175,7 +175,7 @@ class TestSKN24NoPhythonTCSSHexDrift:
         checked = {
             "status-running-color": decls.get("status-running-color", ""),
             "running-indicator-dim-color": decls.get("running-indicator-dim-color", ""),
-            "spinner-shimmer-dim": decls.get("spinner-shimmer-dim", ""),
+            "shimmer-dim": decls.get("shimmer-dim", ""),  # spinner-shimmer-dim is a deprecated Python-only alias
         }
         for key, val in checked.items():
             assert not val.startswith("$"), (

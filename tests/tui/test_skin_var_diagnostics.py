@@ -139,9 +139,11 @@ class TestSlashCommandLogging:
     """CSS-2 — populate_slash_commands logs warning on unexpected exception."""
 
     def test_populate_slash_commands_logs_on_failure(self, caplog: pytest.LogCaptureFixture) -> None:
-        from hermes_cli.tui.services.theme import ThemeService
+        # M-SK2-5: ThemeService.populate_slash_commands is a forwarding shim;
+        # InputPopulationService owns the work and the failure log.
+        from hermes_cli.tui.services.input_population import InputPopulationService
 
-        svc = ThemeService.__new__(ThemeService)
+        svc = InputPopulationService.__new__(InputPopulationService)
         mock_app = MagicMock()
         svc.app = mock_app  # type: ignore[attr-defined]
 
@@ -149,7 +151,7 @@ class TestSlashCommandLogging:
         original_reg = getattr(_cmds, "COMMAND_REGISTRY", None)
         _cmds.COMMAND_REGISTRY = _FailingIterable()  # type: ignore[attr-defined]
         try:
-            with caplog.at_level(logging.WARNING, logger="hermes_cli.tui.services.theme"):
+            with caplog.at_level(logging.WARNING, logger="hermes_cli.tui.services.input_population"):
                 svc.populate_slash_commands()
         finally:
             if original_reg is not None:
@@ -199,8 +201,8 @@ class TestPlayEffectsLogging:
         assert result is False
         timeout_records = [r for r in caplog.records if "timed out" in r.getMessage()]
         assert timeout_records, f"Expected a warning containing 'timed out'; got {[r.getMessage() for r in caplog.records]}"
-        # TimeoutError should NOT include exc_info
-        assert not any(r.exc_info for r in timeout_records)
+        # Spec G (exception hygiene): the timeout warning keeps its traceback.
+        assert all(r.exc_info for r in timeout_records)
 
     def test_play_effects_blocking_logs_other_exception(self, caplog: pytest.LogCaptureFixture) -> None:
         svc = self._make_svc()

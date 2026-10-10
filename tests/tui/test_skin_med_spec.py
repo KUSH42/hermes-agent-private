@@ -30,14 +30,11 @@ _FIRST_CLASS_TOKENS = frozenset({
     "yolo-fg",
 })
 
+# DA-D (2026-05-17) re-added plan-now-fg, plan-pending-fg, running-indicator-hi-color,
+# tool-tier-exec-accent and tool-tier-query-accent as live tokens; only these stay dead.
 _DEAD_DEFAULTS = frozenset({
-    "plan-now-fg",
-    "plan-pending-fg",
     "reasoning-accent",
-    "running-indicator-hi-color",
-    "tool-tier-exec-accent",
     "tool-tier-mcp-accent",
-    "tool-tier-query-accent",
 })
 
 _PYTHON_ONLY_TIER_ALIASES = frozenset({
@@ -211,7 +208,7 @@ class TestM4IsChangedDocstring:
 
 class TestM5DeadDefaultsRemoved:
     def test_seven_dead_defaults_removed(self):
-        """M-5: none of the 7 dead keys must appear in COMPONENT_VAR_DEFAULTS,
+        """M-5: none of the dead keys must appear in COMPONENT_VAR_DEFAULTS,
         hermes.tcss, or any bundled DESIGN.md."""
         # Python dict
         for key in _DEAD_DEFAULTS:
@@ -233,7 +230,7 @@ class TestM5DeadDefaultsRemoved:
                 )
 
     def test_no_caller_reads_dead_defaults(self):
-        """M-5: no .py file under hermes_cli/tui/ references the 7 dead
+        """M-5: no .py file under hermes_cli/tui/ references the dead
         string literals in non-comment code (outside this test file).
         Comment-only references (e.g. deprecated alias cross-refs) are allowed.
         """
@@ -269,11 +266,12 @@ class TestM5DeadDefaultsRemoved:
 
 class TestL2VarSpecRetired:
     def test_var_spec_no_longer_used(self):
-        """L-2: every value in COMPONENT_VAR_DEFAULTS must be a str;
-        _compute_hash must not exist in build_skin_vars."""
+        """L-2: every value in COMPONENT_VAR_DEFAULTS must be a str or a VarSpec
+        (VarSpec is the current registry form, path B); _compute_hash must not
+        exist in build_skin_vars."""
         for key, val in tm.COMPONENT_VAR_DEFAULTS.items():
-            assert isinstance(val, str), (
-                f"COMPONENT_VAR_DEFAULTS[{key!r}] is a VarSpec, not str"
+            assert isinstance(val, (str, tm.VarSpec)), (
+                f"COMPONENT_VAR_DEFAULTS[{key!r}] is {type(val).__name__}, not str or VarSpec"
             )
         assert not hasattr(bsv, "_compute_hash"), (
             "_compute_hash still exists in build_skin_vars"

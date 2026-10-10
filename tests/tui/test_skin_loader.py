@@ -9,7 +9,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from hermes_cli.tui.skin_loader import SkinError, load_skin
+from hermes_cli.tui.skin_loader import SkinError, load_skin_full
+
+
+def load_skin(path):
+    """TDB-G removed skin_loader.load_skin as dead code; its result is load_skin_full()[0]."""
+    return load_skin_full(path)[0]
 
 
 # ---------------------------------------------------------------------------
@@ -102,7 +107,7 @@ async def test_apply_skin_updates_css_vars(tmp_path: Path) -> None:
     app = HermesApp(cli=MagicMock())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        app.apply_skin(p)
+        app.theming.apply_skin(p)  # apply_skin moved to ThemeService (.theming)
         await pilot.pause()
         css_vars = app.get_css_variables()
         # accent fans out to "primary"

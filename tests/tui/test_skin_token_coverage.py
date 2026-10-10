@@ -260,7 +260,7 @@ class TestSK8GateExempt:
         # Inline the gate logic to avoid cross-module import of test file
         import re as _re
         _bare_hex = _re.compile(r"#[0-9A-Fa-f]{6}")
-        _exempt = ("il-tok-1-exempt", "il-glyph-exempt")
+        _exempt = ("il-tok-1-exempt", "il-hex-1-exempt", "il-glyph-exempt")  # DA-D added il-hex-1-exempt
         gate_files = [
             "hermes_cli/tui/overlays/interrupt.py",
             "hermes_cli/tui/widgets/plan_panel.py",
@@ -290,7 +290,7 @@ class TestSK8GateExempt:
         """Negative gate — bare hex without exemption tag is flagged."""
         import re as _re
         _bare_hex = _re.compile(r"#[0-9A-Fa-f]{6}")
-        _exempt = ("il-tok-1-exempt", "il-glyph-exempt")
+        _exempt = ("il-tok-1-exempt", "il-hex-1-exempt", "il-glyph-exempt")  # DA-D added il-hex-1-exempt
 
         fake_file = tmp_path / "fake.py"
         fake_file.write_text('x = "#deadbe"  # no exemption\n', encoding="utf-8")

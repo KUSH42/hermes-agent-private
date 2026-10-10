@@ -51,14 +51,14 @@ class _VisibleNameplateApp(App):
 
 class TestA1NameplateAnimDeadCode:
     @pytest.mark.asyncio
-    async def test_nameplate_idle_timer_not_started_when_hidden(self):
-        """Hidden nameplate must not start the main animation interval."""
+    async def test_nameplate_idle_timer_started_when_hidden(self):
+        """Hidden nameplate must still run the animation interval: TitledRule embeds its render() output (fix 2026-05-20)."""
         async with _HiddenNameplateApp().run_test() as pilot:
             await pilot.pause()
             np = pilot.app.query_one(AssistantNameplate)
-            assert np._timer is None, (
-                "_timer should be None when AssistantNameplate is display:none; "
-                "animation guard must fire early"
+            assert np._timer is not None, (
+                "_timer must run when AssistantNameplate is display:none; "
+                "title rules read its animated render output"
             )
 
     @pytest.mark.asyncio

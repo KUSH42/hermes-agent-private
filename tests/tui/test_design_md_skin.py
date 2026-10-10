@@ -451,6 +451,8 @@ class TestDesignMdHotReloadDmH:
         tm._watcher_stop = _t.Event()
         tm._watcher_interval_s = 1.0
         tm._pending_reload_mtime = 0.0
+        tm._source_lock = _t.Lock()  # set in ThemeManager.__init__
+        tm._component_vars_lock = _t.Lock()  # set in ThemeManager.__init__
         tm._load_path(skin_dir)
         assert tm._source_path is not None
         assert tm._source_path.name == "DESIGN.md"
@@ -471,14 +473,17 @@ class TestDesignMdHotReloadDmH:
         tm._watcher_stop = _t.Event()
         tm._watcher_interval_s = 1.0
         tm._pending_reload_mtime = 0.0
+        tm._source_lock = _t.Lock()  # set in ThemeManager.__init__
+        tm._component_vars_lock = _t.Lock()  # set in ThemeManager.__init__
         tm._load_path(hermes_home / "skins" / "demo")
-        baseline = tm._source_mtime
+        baseline = tm._source_mtime_ns
+        assert baseline == tm._source_path.stat().st_mtime_ns
         # Bump only the lint report mtime
         import time
         time.sleep(0.01)
         lint.write_text(lint.read_text() + "\n", encoding="utf-8")
         # Source path mtime unchanged
-        assert tm._source_path.stat().st_mtime == baseline
+        assert tm._source_path.stat().st_mtime_ns == baseline
 
 
 class TestDesignMdDeprecationDmK1:

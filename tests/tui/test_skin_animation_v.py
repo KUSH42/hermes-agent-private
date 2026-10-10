@@ -291,7 +291,7 @@ class TestApplyOverrideDictErrorHandling:
         result = svc._apply_override_dict({"vars": {"accent": "#aabbcc"}})
         assert result is True
 
-    def test_returns_false_on_exception(self):
+    def test_reraises_programmer_error(self):
         from hermes_cli.tui.services.theme import ThemeService
 
         tm_stub = MagicMock()
@@ -305,8 +305,10 @@ class TestApplyOverrideDictErrorHandling:
         svc._error_clear_timer = None
         svc._auto_clear_token = None
 
-        result = svc._apply_override_dict({"vars": {}})
-        assert result is False
+        # L-3: programmer errors re-raise (and are logged with traceback); only
+        # SkinValidationError returns False.
+        with pytest.raises(RuntimeError, match="boom"):
+            svc._apply_override_dict({"vars": {}})
 
     def test_returns_false_on_non_dict(self):
         from hermes_cli.tui.services.theme import ThemeService
@@ -450,6 +452,7 @@ class TestWarnedSinePeriodsConsumer:
         # Trigger registration
         from hermes_cli.tui import animation as _anim
         _clear_skin_consumers()
+        _anim._reset_animation_consumers_registered()  # registry cleared; dedup flag must follow
         _anim._register_animation_skin_consumers()
 
         from hermes_cli.tui.services.theme import _skin_consumers
@@ -638,6 +641,7 @@ class TestSpinnerIdxReset:
         app_stub._spinner_frames = SPINNER_FRAMES["dots"]
         app_stub.query_one = MagicMock(side_effect=NoMatches("no widget"))
         app_stub.query = MagicMock(return_value=[])
+        app_stub._svc_spinner = None  # fallback path: no SpinnerService, direct reset
 
         svc = ThemeService.__new__(ThemeService)
         svc.app = app_stub
@@ -677,14 +681,16 @@ class TestValidateSkinPayloadVarsHex:
                 warn_missing=False,
             )
 
-    def test_dollar_ref_skipped(self):
-        from hermes_cli.tui.theme_manager import validate_skin_payload
-        # $var refs are not hex-validated — should not raise
-        validate_skin_payload(
-            {"vars": {"accent": "$primary"}, "component_vars": {}},
-            source="<test>",
-            warn_missing=False,
-        )
+    def test_dollar_ref_rejected(self):
+        from hermes_cli.tui.theme_manager import validate_skin_payload, SkinValidationError
+        # $-refs in vars: are rejected: the merged-dict resolver is single-level and
+        # would silently fall back to a default (see reference_single_level_css_var).
+        with pytest.raises(SkinValidationError, match=r"\$-ref"):
+            validate_skin_payload(
+                {"vars": {"accent": "$primary"}, "component_vars": {}},
+                source="<test>",
+                warn_missing=False,
+            )
 
     def test_non_hex_string_not_validated(self):
         from hermes_cli.tui.theme_manager import validate_skin_payload

@@ -13,7 +13,8 @@ from hermes_cli.tui.stall_level import StallLevel
 from hermes_cli.tui.streaming_microcopy import StreamingState, microcopy_line
 from hermes_cli.tui.tool_category import ToolCategory, ToolSpec
 from hermes_cli.tui.body_renderers._grammar import SkinColors
-from hermes_cli.tui.tool_result_parse import error_glyph, _ERROR_DISPLAY
+from hermes_cli.tui.constants import GLYPH_CHEVRON
+from hermes_cli.tui.tool_result_parse import error_glyph, _ERROR_DISPLAY, _EC
 
 
 def _spec(category: ToolCategory, primary_result: str = "none", provenance: str | None = None) -> ToolSpec:
@@ -66,7 +67,7 @@ class TestSCT1MicrocopyStallSkin:
         assert any("#ff8800" in s for s in styles), f"expected #ff8800 in spans, got {styles}"
 
     def test_stall_falls_back_to_yellow_without_colors(self):
-        """colors=None + AGENT + stalled → "bold yellow" preserved."""
+        """colors=None + AGENT + stalled → warning style from SkinColors._fallback() (DA-D single source)."""
         spec = _spec(ToolCategory.AGENT)
         state = _state(elapsed_s=3.0)
         result = microcopy_line(
@@ -74,7 +75,10 @@ class TestSCT1MicrocopyStallSkin:
         )
         assert isinstance(result, Text)
         styles = [str(span.style) for span in result.spans]
-        assert any("yellow" in s for s in styles), f"expected 'yellow' in styles, got {styles}"
+        fallback_warning = SkinColors._fallback().warning
+        assert any(fallback_warning.lower() in s.lower() for s in styles), (
+            f"expected fallback warning {fallback_warning!r} in styles, got {styles}"
+        )
 
     def test_warning_glyph_routes_through_grammar(self):
         """accessibility_mode=True → '!' replaces '⚠' in stall suffix (SHELL path)."""
@@ -108,7 +112,7 @@ class TestSCT1MicrocopyStallSkin:
         result = microcopy_line(spec, state, stall_level=StallLevel.NONE, colors=None)
         # MCC-1: microcopy_line always returns Text (str fast-path removed)
         assert isinstance(result, Text)
-        assert result.plain == "▸ 42 lines · 2.0kB"
+        assert result.plain == f"{GLYPH_CHEVRON} 42 lines · 2.0kB · 1s"
 
 
 # ---------------------------------------------------------------------------
@@ -127,8 +131,9 @@ class TestSCT2ErrorGlyphCentralization:
 
     def test_error_glyph_unknown_kind_falls_back(self):
         # explicit icon_mode bypasses agent.display lookup
-        assert error_glyph("bogus", icon_mode="ascii") == _ERROR_DISPLAY["network"][2]
-        assert error_glyph("bogus", icon_mode="ascii") == "[W]"
+        # Unknown kinds map to ErrorCategory.UNKNOWN via _to_ec.
+        assert error_glyph("bogus", icon_mode="ascii") == _ERROR_DISPLAY[_EC.UNKNOWN][2]
+        assert error_glyph("bogus", icon_mode="ascii") == "[?]"
 
     @pytest.mark.asyncio
     async def test_sub_agent_panel_uses_canonical_glyphs(self):
