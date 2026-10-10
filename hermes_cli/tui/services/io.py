@@ -80,6 +80,8 @@ class IOService(AppService):
         while True:
             try:
                 transcript = getattr(app, "_svc_transcript", None)
+                generation = transcript.generation if transcript is not None else None
+                session_id = getattr(app.cli, "session_id", None)
                 if transcript is not None and transcript.enabled is True and transcript.ready and transcript.capture_started:
                     chunk = await transcript.next_display()
                 else:
@@ -91,111 +93,115 @@ class IOService(AppService):
                 if isinstance(chunk, LiveOutput):
                     delivery = chunk
                     chunk = delivery.text
-                if chunk is _TURN_ABORT_SENTINEL:
-                    # H-AS-5: agent aborted without sending the normal None sentinel.
-                    # Reset _first_chunk_in_turn so the next turn fires on_streaming_start.
-                    was_streaming = not _first_chunk_in_turn
-                    _first_chunk_in_turn = True
-                    if was_streaming:
-                        app.hooks.fire("on_streaming_end")
-                    continue
-                if chunk is None:
-                    was_streaming = not _first_chunk_in_turn
-                    _first_chunk_in_turn = True
-                    # SVC4-4: reset dropped-chunk counter on turn-end sentinel.
-                    app._io_dropped_chunks_this_turn = 0
-                    if was_streaming:
-                        # D2: if compaction progress is stuck > 0 when stream ends, signal done
-                        if getattr(app, "status_compaction_progress", 0.0) > 0.0:
-                            app.status_compaction_progress = 0.0
-                        app.hooks.fire("on_streaming_end")
-                        # A1: revert to REASONING (or IDLE if turn already ended)
-                        from hermes_cli.tui.agent_phase import Phase as _Phase
-                        if getattr(app, "agent_running", False):
-                            app.status_phase = _Phase.REASONING
-                        else:
-                            app.status_phase = _Phase.IDLE
-                    try:
-                        panel = app._output_panel
-                        panel.flush_live()
-                        panel.scroll_end_if_pinned()
-                    except Exception:
-                        logger.warning("io.consume: end-of-turn flush_live failed", exc_info=True)
-                    continue
-                if _first_chunk_in_turn:
-                    # SVC4-4: if chunks were dropped this turn, treat this as continuation.
-                    if app._io_dropped_chunks_this_turn > 0:
-                        _first_chunk_in_turn = False
+                def dispatch():
+                    nonlocal _first_chunk_in_turn
+                    if chunk is _TURN_ABORT_SENTINEL:
+                        # H-AS-5: agent aborted without sending the normal None sentinel.
+                        # Reset _first_chunk_in_turn so the next turn fires on_streaming_start.
+                        was_streaming = not _first_chunk_in_turn
+                        _first_chunk_in_turn = True
+                        if was_streaming:
+                            app.hooks.fire("on_streaming_end")
+                        return
+                    if chunk is None:
+                        was_streaming = not _first_chunk_in_turn
+                        _first_chunk_in_turn = True
+                        # SVC4-4: reset dropped-chunk counter on turn-end sentinel.
                         app._io_dropped_chunks_this_turn = 0
-                    else:
-                        _first_chunk_in_turn = False
-                        # A1: mark STREAMING phase on first token
-                        from hermes_cli.tui.agent_phase import Phase as _Phase
-                        app.status_phase = _Phase.STREAMING
-                        app.spinner_label = ""           # LIVE-2: drop stale tool label at stream start
-                        app.hooks.fire("on_streaming_start")
-                    try:
-                        app.query_one(ThinkingWidget).deactivate()
-                    except NoMatches:  # il-ex-1-exempt: swallow
-                        pass
-                    # D-4: clear layout-reserve row on first stream chunk
-                    try:
-                        app.query_one(ThinkingWidget).clear_reserve()
-                    except NoMatches:  # il-ex-1-exempt: swallow
-                        pass
-                _seq = getattr(app, "_perf_chunk_seq", 0) + 1
-                app._perf_chunk_seq = _seq
-                _dispatch_start = time.monotonic()
-                logger.debug("[STREAM-SEQ] seq=%d size=%d queued=%d",
-                             _seq, len(chunk), app._output_queue.qsize())
-                with measure("io.consume_chunk", budget_ms=8.0, silent=True):
-                    try:
-                        panel = app._output_panel
-                        if transcript is not None and transcript.enabled is True:
-                            controller = getattr(panel, "history_window", None)
-                            if controller is not None:
-                                controller.schedule()
+                        if was_streaming:
+                            # D2: if compaction progress is stuck > 0 when stream ends, signal done
+                            if getattr(app, "status_compaction_progress", 0.0) > 0.0:
+                                app.status_compaction_progress = 0.0
+                            app.hooks.fire("on_streaming_end")
+                            # A1: revert to REASONING (or IDLE if turn already ended)
+                            from hermes_cli.tui.agent_phase import Phase as _Phase
+                            if getattr(app, "agent_running", False):
+                                app.status_phase = _Phase.REASONING
+                            else:
+                                app.status_phase = _Phase.IDLE
+                        try:
+                            panel = app._output_panel
+                            panel.flush_live()
+                            panel.scroll_end_if_pinned()
+                        except Exception:
+                            logger.warning("io.consume: end-of-turn flush_live failed", exc_info=True)
+                        return
+                    if _first_chunk_in_turn:
+                        # SVC4-4: if chunks were dropped this turn, treat this as continuation.
+                        if app._io_dropped_chunks_this_turn > 0:
+                            _first_chunk_in_turn = False
+                            app._io_dropped_chunks_this_turn = 0
                         else:
-                            panel.record_raw_output(chunk)
-                            panel.live_line.feed(chunk)
-                            try:
-                                msg = panel.current_message
-                                if msg is not None:
-                                    msg.record_raw(chunk)
-                                    engine = getattr(msg, "_response_engine", None)
-                                    if engine is not None:
-                                        with measure("io.engine_feed", budget_ms=4.0, silent=True):
-                                            engine.feed(chunk)
-                            except Exception:
-                                # Suppress per-chunk record_raw / engine.feed failures so the stream stays alive;
-                                # log full traceback so the failure is recoverable from the log.
-                                logger.warning(
-                                    "io.consume: per-chunk msg.record_raw / engine.feed failed: chunk_len=%d head=%r",
-                                    len(chunk), chunk[:80], exc_info=True,
-                                )
-                        # Throttle: at most one deferred layout refresh per render frame.
-                        # Direct refresh(layout=True) on every chunk floods the compositor
-                        # with O(n_children) layout passes; call_after_refresh coalesces them.
-                        if not getattr(panel, "_layout_refresh_pending", False):
-                            panel._layout_refresh_pending = True
-                            def _do_layout_refresh(_p: "OutputPanel" = panel) -> None:
-                                _p._layout_refresh_pending = False
-                                with measure("io.panel_refresh", budget_ms=6.0, silent=True):
-                                    _p.refresh(layout=True)
-                            app.call_after_refresh(_do_layout_refresh)
-                        panel.scroll_end_if_pinned()
-                    except NoMatches:  # il-ex-1-exempt: swallow
-                        # NoMatches expected during teardown; panel may unmount mid-chunk
-                        pass
-                logger.debug("[STREAM-DISPATCH] seq=%d elapsed_ms=%.3f queued=%d",
-                             _seq, (time.monotonic() - _dispatch_start) * 1000,
-                             app._output_queue.qsize())
-                # M-AS-9: yield every 4 chunks instead of every chunk. Under burst
-                # (50+ chunks/frame) this cuts event-loop overhead 4x. The trailing
-                # 1–3 chunks are bounded by the next queue.get() which always yields.
-                # Sentinel branches above use `continue` and rely on the next
-                # `queue.get()` for their implicit yield — they intentionally do
-                # not run this counter path.
+                            _first_chunk_in_turn = False
+                            # A1: mark STREAMING phase on first token
+                            from hermes_cli.tui.agent_phase import Phase as _Phase
+                            app.status_phase = _Phase.STREAMING
+                            app.spinner_label = ""           # LIVE-2: drop stale tool label at stream start
+                            app.hooks.fire("on_streaming_start")
+                        try:
+                            app.query_one(ThinkingWidget).deactivate()
+                        except NoMatches:  # il-ex-1-exempt: swallow
+                            pass
+                        # D-4: clear layout-reserve row on first stream chunk
+                        try:
+                            app.query_one(ThinkingWidget).clear_reserve()
+                        except NoMatches:  # il-ex-1-exempt: swallow
+                            pass
+                    _seq = getattr(app, "_perf_chunk_seq", 0) + 1
+                    app._perf_chunk_seq = _seq
+                    _dispatch_start = time.monotonic()
+                    logger.debug("[STREAM-SEQ] seq=%d size=%d queued=%d",
+                                 _seq, len(chunk), app._output_queue.qsize())
+                    with measure("io.consume_chunk", budget_ms=8.0, silent=True):
+                        try:
+                            panel = app._output_panel
+                            if transcript is not None and transcript.enabled is True:
+                                controller = getattr(panel, "history_window", None)
+                                if controller is not None:
+                                    controller.schedule()
+                            else:
+                                panel.record_raw_output(chunk)
+                                panel.live_line.feed(chunk)
+                                try:
+                                    msg = panel.current_message
+                                    if msg is not None:
+                                        msg.record_raw(chunk)
+                                        engine = getattr(msg, "_response_engine", None)
+                                        if engine is not None:
+                                            with measure("io.engine_feed", budget_ms=4.0, silent=True):
+                                                engine.feed(chunk)
+                                except Exception:
+                                    # Suppress per-chunk record_raw / engine.feed failures so the stream stays alive;
+                                    # log full traceback so the failure is recoverable from the log.
+                                    logger.warning(
+                                        "io.consume: per-chunk msg.record_raw / engine.feed failed: chunk_len=%d head=%r",
+                                        len(chunk), chunk[:80], exc_info=True,
+                                    )
+                            clock = getattr(app, '_anim_clock', None)
+                            if clock is not None:
+                                clock.mark_dirty(panel, layout=True)
+                            elif not getattr(panel, '_layout_refresh_pending', False):
+                                panel._layout_refresh_pending = True
+                                def _do_layout_refresh(_p: "OutputPanel" = panel) -> None:
+                                    _p._layout_refresh_pending = False
+                                    with measure('io.panel_refresh', budget_ms=6.0, silent=True):
+                                        _p.refresh(layout=True)
+                                app.call_after_refresh(_do_layout_refresh)
+                            panel.scroll_end_if_pinned()
+                        except NoMatches:  # il-ex-1-exempt: swallow
+                            # NoMatches expected during teardown; panel may unmount mid-chunk
+                            pass
+                    logger.debug("[STREAM-DISPATCH] seq=%d elapsed_ms=%.3f queued=%d",
+                                 _seq, (time.monotonic() - _dispatch_start) * 1000,
+                                 app._output_queue.qsize())
+                clock = getattr(app, '_anim_clock', None)
+                if clock is not None:
+                    await clock.apply_projection(dispatch, valid=lambda: (
+                        not getattr(app, '_unmounting', False)
+                        and (transcript is None or transcript.generation == generation)
+                        and getattr(app.cli, 'session_id', None) == session_id))
+                else:
+                    dispatch()
                 _chunk_yield_counter += 1
                 if _chunk_yield_counter % 4 == 0:
                     await asyncio.sleep(0)
@@ -204,6 +210,7 @@ class IOService(AppService):
             except Exception:
                 logger.exception("consume_output: chunk dispatch failed; attempting engine recovery")
                 try:
+                    panel = app._output_panel
                     msg = panel.current_message
                     if msg is not None:
                         engine = getattr(msg, "_response_engine", None)

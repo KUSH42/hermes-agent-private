@@ -105,7 +105,10 @@ _REMEDIATION_BY_CATEGORY: "dict[_EC, str]" = {
 _GENERIC_ERROR_CATEGORIES: frozenset = frozenset({_EC.RUNTIME, _EC.UNKNOWN})
 
 
-class ToolHeader(TooltipMixin, PulseMixin, Widget):
+from hermes_cli.tui.animation import FrameRefreshMixin
+
+
+class ToolHeader(FrameRefreshMixin, TooltipMixin, PulseMixin, Widget):
     """Single-line header: '  ╌╌ {label}  {stats}  [▸/▾]'.  # il-glyph-exempt: pre-DSR literal
 
     After completion ``_duration`` is appended to the label.

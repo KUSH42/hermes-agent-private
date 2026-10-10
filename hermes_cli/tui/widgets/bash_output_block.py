@@ -1,6 +1,8 @@
 """BashOutputBlock — widget that displays streaming output from a bash command."""
 from __future__ import annotations
 
+from hermes_cli.tui.animation import frame_interval
+
 import logging
 import time
 from typing import TYPE_CHECKING
@@ -15,6 +17,7 @@ from hermes_cli.tui.widgets.renderers import CopyableRichLog
 
 if TYPE_CHECKING:
     from textual.timer import Timer
+
 
 
 class BashOutputBlock(Static):
@@ -80,7 +83,7 @@ class BashOutputBlock(Static):
         self._status = self.query_one("#bash-status", Static)
         self._start_time = time.monotonic()
         self.add_class("--running")
-        self._elapsed_timer = self.set_interval(0.5, self._tick_elapsed)  # il-timer-exempt: stored in handle; stopped in on_unmount
+        self._elapsed_timer = frame_interval(self, 0.5, self._tick_elapsed, kind='status')  # il-timer-exempt: stored in handle; stopped in on_unmount
 
     # il-super-chain-1-exempt: Static base has no lifecycle ops; timer+process cleanup done here
     def on_unmount(self) -> None:

@@ -359,6 +359,9 @@ class TranscriptService(AppService):
             if self._transition['parent_id'] == session_id:
                 self.abort_session_transition()
                 return
+            clock = getattr(self.app, "_anim_clock", None)
+            if clock is not None:
+                clock.invalidate_session()
             self.generation += 1
             self.capture_id = str(uuid.uuid4())
             self._completed_transition = token
@@ -377,6 +380,9 @@ class TranscriptService(AppService):
             self.failed = True
             self._show_failure()
             raise CaptureStopped("Old capture cannot close safely")
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            clock.invalidate_session()
         self.generation += 1
         generation = self.generation
         self._reveal_request += 1
@@ -615,6 +621,20 @@ class TranscriptService(AppService):
         self._post(self._notify_display)
 
     def _notify_display(self) -> None:
+        clock = getattr(self.app, '_anim_clock', None)
+        if clock is None:
+            self._apply_display_notification()
+            return
+        generation = self.generation
+        session_id = self.store.session_id if self.store is not None else None
+        def apply():
+            current = self.store.session_id if self.store is not None else None
+            if generation == self.generation and session_id == current and not self.closed:
+                self._apply_display_notification()
+            return False
+        clock.wake_projection(self, apply)
+
+    def _apply_display_notification(self) -> None:
         self._notification_pending = False
         self.refresh_bindings()
         controller = getattr(self.app._output_panel, "history_window", None)
@@ -1444,8 +1464,11 @@ class TranscriptService(AppService):
                             self._display_cursor = source["projected"]
                             return ""
                 else:
+                    generation, session_id = self.generation, self.store.session_id
                     page = await asyncio.to_thread(self.store.read_source, source_id,
                                                    self._display_cursor, self.store.policy.read_page_bytes)
+                    if generation != self.generation or session_id != self.store.session_id:
+                        continue
                     if page.records:
                         self._display_cursor = page.cursor
                         return "".join(row["text"] for row in page.records)

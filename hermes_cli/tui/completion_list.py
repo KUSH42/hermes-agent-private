@@ -18,6 +18,8 @@ Correctness invariants (all load-bearing — do not remove):
 
 from __future__ import annotations
 
+from hermes_cli.tui.animation import FrameRefreshMixin
+
 import logging
 import time
 from typing import TYPE_CHECKING
@@ -95,7 +97,7 @@ def _normalize_segments(segments: list[Segment]) -> list[Segment]:
     return [Segment(seg.text, seg.style or Style(), seg.control) for seg in segments]
 
 
-class VirtualCompletionList(ScrollView, can_focus=True):
+class VirtualCompletionList(FrameRefreshMixin, ScrollView, can_focus=True):
     """O(viewport) completion list.  Handles 10k+ items at 60fps.
 
     Backed by a flat ``tuple[Candidate, ...]``; renders lines on demand via

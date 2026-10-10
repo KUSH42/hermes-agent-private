@@ -14,6 +14,10 @@ circular-import resolution). Safe as long as the re-export block stays at the bo
 """
 from __future__ import annotations
 
+from hermes_cli.tui.animation import FrameRefreshMixin
+
+from hermes_cli.tui.animation import frame_interval
+
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -51,6 +55,7 @@ from hermes_cli.tui._composer_shared import _DraftStashMixin
 # ── Panel field descriptor ────────────────────────────────────────────────────
 
 @dataclass
+
 class _PanelField:
     name: str
     label: str
@@ -625,8 +630,10 @@ class AnimConfigPanel(_DraftStashMixin, ModalOverlayMixin, Widget):
 
 # ── _GalleryPreview ───────────────────────────────────────────────────────────
 
-class _GalleryPreview(Static):
+class _GalleryPreview(FrameRefreshMixin, Static):
     """Live engine preview widget for AnimGalleryOverlay and AnimConfigPanel."""
+
+    _frame_fixed_geometry = True
 
     DEFAULT_CSS = """
     _GalleryPreview {
@@ -672,7 +679,13 @@ class _GalleryPreview(Static):
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
         self._engine = None
-        self._preview_timer = self.set_interval(0.5, self._preview_tick)  # il-timer-exempt: stored in handle; stopped in on_unmount
+        self._preview_timer = frame_interval(self, 0.5, self._preview_tick)  # il-timer-exempt: stored in handle; stopped in on_unmount
+
+    def on_unmount(self) -> None:
+        if self._preview_timer is not None:
+            self._preview_timer.stop()
+            self._preview_timer = None
+        super().on_unmount()
 
 
 # ── AnimGalleryOverlay ────────────────────────────────────────────────────────

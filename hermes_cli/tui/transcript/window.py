@@ -135,7 +135,10 @@ class TranscriptWindowController:
                 self.pending = False
                 if not self._ready:
                     await self.start()
+                started = time.monotonic()
                 await self.reconcile()
+                from ..perf import record_frame_metric
+                record_frame_metric('reconciliation_ms', (time.monotonic() - started) * 1000)
         except asyncio.CancelledError:
             raise
         except CapacityError:
@@ -315,6 +318,7 @@ class TranscriptWindowController:
 
     async def reconcile(self):
         generation, request = self.service.generation, self.request_id
+        session_id = self.service.store.session_id
         request_valid = self._navigation_guard
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
         entries_limit = min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
@@ -456,7 +460,19 @@ class TranscriptWindowController:
                     retained_charge = body_charge.transfer("history-body:" + entry_id)
                     body_charge = None
                     from .replay import historical_factory
-                    view = historical_factory(descriptor, segments, header=host is None, controller=self)
+                    clock = getattr(getattr(self.service, 'app', None), '_anim_clock', None)
+                    if clock is None:
+                        view = historical_factory(descriptor, segments, header=host is None, controller=self)
+                    else:
+                        view = await clock.apply_projection(
+                            lambda: historical_factory(descriptor, segments, header=host is None, controller=self),
+                            valid=lambda: not self.closed and generation == self.service.generation
+                                and session_id == self.service.store.session_id
+                                and request == self.request_id and (not request_valid or request_valid()))
+                        if view is None:
+                            charge.release()
+                            retained_charge.release()
+                            return
                     try:
                         if host is not None:
                             await host.mount(view)

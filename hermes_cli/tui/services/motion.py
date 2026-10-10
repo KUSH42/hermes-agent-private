@@ -89,6 +89,10 @@ class MotionService(AppService):
                 "MotionService.set_reduced_motion must be called from the event loop thread"
             )
         self._reduced_motion = enabled
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            self.app._reduced_motion = enabled
+            clock.visibility_changed()
         try:
             app = getattr(self, "app", None)
             if app is not None:

@@ -6,6 +6,8 @@ SourcesBar, plus their helper functions and cache variables.
 
 from __future__ import annotations
 
+from hermes_cli.tui.animation import FrameRefreshMixin
+
 import logging
 import os
 import sys
@@ -276,7 +278,7 @@ class KindOverrideChip(Static, can_focus=False):
 # HintBar
 # ---------------------------------------------------------------------------
 
-class HintBar(Widget):
+class HintBar(FrameRefreshMixin, Widget):
     """Single-line hint / countdown display below the overlay layer.
 
     ``HermesApp`` has NO ``hint_text`` reactive. ``HintBar.hint`` is the
@@ -648,7 +650,7 @@ import logging as _logging
 _log_sb = _logging.getLogger(__name__)
 
 
-class StatusBar(PulseMixin, Widget):
+class StatusBar(FrameRefreshMixin, PulseMixin, Widget):
     """Bottom status bar showing model, compaction bar, ctx usage, and state.
 
     Inherits PulseMixin for the running-indicator pulse animation.

@@ -7,6 +7,10 @@ InlineImage, MathBlockWidget, InlineThumbnail, InlineImageBar.
 
 from __future__ import annotations
 
+from hermes_cli.tui.animation import FrameRefreshMixin
+
+from hermes_cli.tui.animation import frame_interval
+
 import os
 import re
 import sys
@@ -65,6 +69,7 @@ _GLYPH_NO_DATA = "—"
 
 
 @dataclass
+
 class _WriteOp:
     """Stored write operation for reflow replay.
 
@@ -522,7 +527,7 @@ CopyableBlock {
         self._log.set_streaming(active)
 
 
-class LiveLineWidget(ManagedTimerMixin, Widget):
+class LiveLineWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
     """Renders the current in-progress streaming chunk before it is committed.
 
     Accumulates text via :meth:`append` (direct) or :meth:`feed` (typewriter).
@@ -577,7 +582,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                 from hermes_cli.stream_effects import make_stream_effect
                 self._se_effect = make_stream_effect(se_cfg, self._se_lock)
                 hz = 12
-                self._register_timer(self.set_interval(1 / hz, self._se_tick))
+                self._register_timer(frame_interval(self, 1 / hz, self._se_tick))
             except Exception:
                 _log.warning("LiveLineWidget: failed to load stream effect; disabling", exc_info=True)
                 self._se_effect = None
@@ -788,7 +793,7 @@ class LiveLineWidget(ManagedTimerMixin, Widget):
                 if clock is not None:
                     self._blink_timer = self._register_timer(clock.subscribe(8, self._toggle_blink))
                 else:
-                    self._blink_timer = self._register_timer(self.set_interval(0.5, self._toggle_blink))
+                    self._blink_timer = self._register_timer(frame_interval(self, 0.5, self._toggle_blink))
             self.append(chunk)
             return
         pacer = self._tw_pacer

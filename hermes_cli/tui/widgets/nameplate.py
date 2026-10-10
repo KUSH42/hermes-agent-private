@@ -69,7 +69,10 @@ class _NPIdleBeat(enum.Enum):
     DECRYPT = "decrypt"
 
 
-class AssistantNameplate(Widget):
+from hermes_cli.tui.animation import FrameRefreshMixin, frame_interval, frame_refresh
+
+
+class AssistantNameplate(FrameRefreshMixin, Widget):
     """Animated assistant name above the input bar."""
 
     _MORPH_TICKS: int = 8  # ≈267 ms at 30 fps; controls active/idle morph speed only
@@ -201,7 +204,7 @@ class AssistantNameplate(Widget):
             _motion.register(_Ch.SHIMMER)
         _log.debug("nameplate on_mount: starting decrypt animation for %r", self._target_name)
         self._init_decrypt()
-        self._timer = self.set_interval(1 / 30, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
+        self._timer = frame_interval(self, 1 / 30, self._advance, visible=self._frame_visible)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
         # A2: watch status_phase to pause/resume pulse
         try:
             self.watch(self.app, "status_phase", self._on_phase_change)
@@ -260,7 +263,7 @@ class AssistantNameplate(Widget):
             if _motion is not None:
                 _motion.register(_Ch.SHIMMER)
             self._init_decrypt()
-            self._timer = self.set_interval(1 / 30, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
+            self._timer = frame_interval(self, 1 / 30, self._advance, visible=self._frame_visible)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
 
     def on_resize(self, event: "events.Resize") -> None:
         from hermes_cli.tui.resize_utils import NAMEPLATE_REFRESH_DELTA
@@ -425,6 +428,16 @@ class AssistantNameplate(Widget):
 
     # --- advance ---
 
+    def _frame_visible(self):
+        # The hidden nameplate supplies paint to visible title rules.
+        rule = getattr(self, '_linked_rule', None)
+        clock = getattr(self.app, '_anim_clock', None)
+        if rule is not None and clock is not None and clock.owner_visible(rule):
+            return True
+        from hermes_cli.tui.widgets.renderers import TitledRule
+        return any(getattr(rule, '_nameplate', None) is self and clock.owner_visible(rule)
+                   for rule in self.app.screen._compositor.visible_widgets if isinstance(rule, TitledRule)) if clock is not None else True
+
     def _advance(self) -> None:
         self._tick += 1
         # fire pending idle if minimum anim duration has elapsed
@@ -451,7 +464,7 @@ class AssistantNameplate(Widget):
         rule = getattr(self, "_linked_rule", None)
         if rule is not None and rule.is_mounted:  # HYG4-8: guard stale linked-rule
             try:
-                rule.refresh()
+                frame_refresh(rule)
             except Exception:  # il-ex-1-exempt: swallow
                 # best-effort turn-boundary cleanup; widget may be absent
                 pass
@@ -462,9 +475,11 @@ class AssistantNameplate(Widget):
         # the rules that read self.render() during their own render pass.
         try:
             from hermes_cli.tui.widgets.renderers import TitledRule
-            for tr in self.app.query(TitledRule):
+            for tr in self.app.screen._compositor.visible_widgets:
+                if not isinstance(tr, TitledRule):
+                    continue
                 if getattr(tr, "_nameplate", None) is self and tr.is_mounted:
-                    tr.refresh()
+                    frame_refresh(tr)
         except Exception:  # il-ex-1-exempt: best-effort fan-out; app/query may be unavailable in tests
             _log.debug("nameplate _advance: TitledRule fan-out refresh failed", exc_info=True)
 
@@ -648,7 +663,7 @@ class AssistantNameplate(Widget):
     def _set_timer_rate(self, fps: int) -> None:
         if self._timer:
             self._timer.stop()
-        self._timer = self.set_interval(1 / fps, self._advance)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
+        self._timer = frame_interval(self, 1 / fps, self._advance, visible=self._frame_visible)  # il-timer-exempt: nameplate manages via _stop_all_idle_timers on_unmount
 
     def _stop_timer(self) -> None:
         if self._timer:

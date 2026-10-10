@@ -278,7 +278,9 @@ def test_drain_yields_before_input_starves(monkeypatch):
     ingress.drain_ui()
     assert 0 < len(seen) <= DRAIN_EVENTS
     seen.clear()
-    clock = iter((0.0, 0.0, 0.005))
+    from itertools import chain, repeat
+    # Age instrumentation also samples time; retain the elapsed deadline value.
+    clock = chain((0.0, 0.0), repeat(0.005))
     monkeypatch.setattr('hermes_cli.tui.services.stream_ingress.time.monotonic', lambda: next(clock))
     ingress.drain_ui()
     assert len(seen) == 1
@@ -381,7 +383,11 @@ async def test_textual_projection_preserves_tool_arguments_without_duplicate_cap
                                  is_error=False, summary=None, result_lines=[], attempt='one')
         await asyncio.to_thread(deliver)
         await asyncio.to_thread(wait_worker, ingress)
-        await pilot.pause(0.1)
+        async def wait_for_required_completion():
+            while not app._svc_tools.history_by_id('synthetic-call') and ingress.failure is None:
+                await asyncio.sleep(0.01)
+        # Frame B bounds launches; required mount work can span several frames.
+        await asyncio.wait_for(wait_for_required_completion(), timeout=3)
         assert ingress.failure is None, (ingress.failure, ingress.retained)
         view = app._svc_tools.history_by_id('synthetic-call')[-1]
         assert view.args == {'command': 'echo synthetic'}

@@ -10,6 +10,10 @@ import functools
 import logging
 import math
 import threading
+import time
+import weakref
+from collections import OrderedDict
+from dataclasses import dataclass
 from collections.abc import Callable
 from typing import Any
 
@@ -335,129 +339,420 @@ class _ClockSubscription:
         self._clock.unsubscribe(self._sub_id)
 
 
+@dataclass(frozen=True)
+class FramePolicy:
+    """Single owner of application frame limits; compositor work is separate."""
+
+    hz: int = 30
+    projection_seconds: float = 0.004
+    projection_events: int = 64
+    decoration_seconds: float = 0.004
+    status_seconds: float = 0.001
+    status_launches: int = 64
+    dirty_seconds: float = 0.001
+    dirty_launches: int = 64
+
+
+FRAME_POLICY = FramePolicy()
+
+
+@dataclass
+class _FrameSubscriber:
+    owner: Any
+    kind: str
+    interval: float | None
+    next_due: float
+    visible: Callable[[], bool] | None
+    eligible: bool = True
+    pending: bool = False
+    suspended: bool = False
+
+
 class AnimationClock:
-    """Single 15Hz master tick bus. App creates one and exposes it as ``_anim_clock``.  # il-glyph-exempt: pre-DSR literal
+    """Bounded frame owner with compatible 15 Hz divisor subscriptions.
 
-    Widgets subscribe in start/activate/on_mount and unsubscribe via the returned
-    handle's ``.stop()`` (same interface as Textual timer handles).
-
-    Divisor reference at 15Hz:
-      divisor=1  → 15.0 Hz   (pulse, helix shimmer)
-      divisor=2  → 7.5  Hz   (hint-bar shimmer, completion shimmer)
-      divisor=4  → 3.75 Hz   (thinking shimmer, was 4 Hz)
-      divisor=8  → 1.875 Hz  (cursor blink, was 2 Hz)
-      divisor=75 → 0.2  Hz   (status-bar hint rotation, was 5 s)
+    ``frame`` runs at policy.hz. ``tick`` retains the legacy 15 Hz test API.
+    Projection callbacks apply one record and return whether work remains ready.
+    Status callbacks sample current time and never replay missed deadlines.
     """
 
-    def __init__(self) -> None:
-        self._tick: int = 0
-        self._subscribers: dict[int, tuple[int, Callable[[], None]]] = {}
-        self._sub_names: dict[int, str] = {}
-        self._next_id: int = 0
-        self._subscriber_failures: dict[int, int] = {}
-        self._handles: dict[int, "_ClockSubscription"] = {}
-        self._disposed: bool = False  # M-AN-7: flag for graceful teardown
+    def __init__(self, *, policy=FRAME_POLICY, clock=time.monotonic,
+                 on_work_changed=None, app=None) -> None:
+        self.policy, self.now = policy, clock
+        self.app = app
+        self._on_work_changed = on_work_changed
+        self._tick = 0
+        self._frame = 0
+        self._started = clock()
+        self._last_frame = None
+        self._subscribers = {}
+        self._metadata = {}
+        self._sub_names = {}
+        self._subscriber_failures = {}
+        self._handles = {}
+        self._next_id = 0
+        self._disposed = False
+        self._projection = OrderedDict()
+        self._dirty = OrderedDict()
+        self._visible = set()
+        self._rotation = {'status': 0, 'decoration': 0}
+        self.in_callback = False
 
-    def subscribe(
-        self,
-        divisor: int,
-        callback: Callable[[], None],
-        *,
-        on_evict: "Callable[[], None] | None" = None,
-    ) -> _ClockSubscription:
-        """Register *callback* to fire every *divisor* ticks. Returns a stoppable handle.
+    @property
+    def elapsed(self):
+        return self.now() - self._started
 
-        THR2-11: MUST be called from the event-loop thread — _subscribers is not
-        thread-safe. Use app.call_from_thread(clock.subscribe, ...) from workers.
-        """
+    def _changed(self):
+        if self._on_work_changed is not None and not self._disposed:
+            self._on_work_changed()
+
+    def subscribe(self, divisor, callback, *, on_evict=None, owner=None,
+                  kind='decoration', interval=None, visible=None):
         if self._disposed:
-            return _ClockSubscription(self, -1)  # M-AN-7: detached handle
-        assert _is_event_loop_thread(), (
-            "AnimationClock.subscribe called from non-event-loop thread; "
-            "use safe_call_from_thread or app.call_from_thread"
-        )
+            return _ClockSubscription(self, -1)
+        assert _is_event_loop_thread(), 'AnimationClock.subscribe requires the event-loop thread'
+        if kind not in ('decoration', 'status', 'projection'):
+            raise ValueError('Unknown frame subscription kind')
         original = divisor
         divisor = max(1, int(divisor))
         if original != divisor:
-            import logging as _logging
-            _logging.getLogger(__name__).warning(
-                "AnimationClock: divisor %r clamped to %d", original, divisor
-            )
+            _log.warning('AnimationClock: divisor %r clamped to %d', original, divisor)
+        if owner is None:
+            candidate = getattr(callback, '__self__', None)
+            if candidate is not None and hasattr(candidate, 'is_mounted'):
+                owner = candidate
         sub_id = self._next_id
         self._next_id += 1
         self._subscribers[sub_id] = (divisor, callback)
-        try:
-            self._sub_names[sub_id] = getattr(callback, "__qualname__", repr(callback))
-        except Exception:
-            _log.debug("AnimationClock.subscribe: qualname lookup failed", exc_info=True)
-            self._sub_names[sub_id] = repr(callback)
+        self._sub_names[sub_id] = getattr(callback, '__qualname__', type(callback).__name__)
+        self._metadata[sub_id] = _FrameSubscriber(
+            weakref.ref(owner) if owner is not None else None, kind, interval,
+            self.now() + (interval or 0), visible)
         handle = _ClockSubscription(self, sub_id)
         handle._on_evict = on_evict
         self._handles[sub_id] = handle
+        self.visibility_changed()
         return handle
 
-    def unsubscribe(self, sub_id: int) -> None:
-        """THR2-11: MUST be called from the event-loop thread."""
+    def unsubscribe(self, sub_id):
         if self._disposed:
-            return  # M-AN-7: no-op when disposed
-        assert _is_event_loop_thread(), (
-            "AnimationClock.unsubscribe called from non-event-loop thread; "
-            "use safe_call_from_thread or app.call_from_thread"
-        )
+            return
+        assert _is_event_loop_thread(), 'AnimationClock.unsubscribe requires the event-loop thread'
         self._subscribers.pop(sub_id, None)
+        meta = self._metadata.pop(sub_id, None)
+        self._projection.pop(('subscription', sub_id), None)
+        if meta is not None and meta.owner is not None:
+            owner = meta.owner()
+            if owner is not None and not any(m.owner is not None and m.owner() is owner for m in self._metadata.values()):
+                self._dirty.pop(id(owner), None)
+                self._visible.discard(id(owner))
         self._sub_names.pop(sub_id, None)
         self._subscriber_failures.pop(sub_id, None)
         self._handles.pop(sub_id, None)
+        self._changed()
 
-    def tick(self) -> None:
-        """15Hz interval callback — must be plain def, registered via set_interval(1/15, ...)."""
+    def owner_visible(self, owner):
+        if not owner.is_mounted or not owner.display or not owner.visible:
+            return False
+        if self.app is None:
+            return bool(owner.is_on_screen)
+        if owner.screen is not self.app.screen:
+            return False
+        # Textual's compositor owns clipped regions, including scroll clipping.
+        geometry = owner.screen._compositor.visible_widgets.get(owner)
+        if geometry is None:
+            return False
+        region = geometry[0].intersection(geometry[1])
+        if not region:
+            return False
+        for modal in getattr(self.app, '_modal_stack', ()):
+            if modal is not owner and modal not in owner.ancestors and modal.is_mounted and modal.display and modal.region.contains_region(region):
+                return False
+        return True
+
+    def visibility_changed(self):
+        """Called by layout, modal, motion, and settlement notifications."""
+        self._visible.clear()
+        reduced = bool(getattr(self.app, '_reduced_motion', False))
+        for sub_id, meta in tuple(self._metadata.items()):
+            owner = meta.owner() if meta.owner is not None else None
+            if meta.owner is not None and (owner is None or not owner.is_mounted):
+                # A subscription can precede mount; unmount has explicit release.
+                meta.eligible = False
+                continue
+            meta.eligible = ((meta.kind != 'decoration' or not reduced) and not meta.suspended
+                and (meta.visible() if meta.visible else owner is None or self.owner_visible(owner))
+                and (meta.kind != 'decoration' or not bool(getattr(owner, '_settled', False))))
+        for key, (reference, _) in tuple(self._dirty.items()):
+            owner = reference()
+            if owner is None or not owner.is_mounted:
+                self._dirty.pop(key, None)
+            elif self.owner_visible(owner):
+                self._visible.add(key)
+        self._changed()
+
+    @property
+    def has_work(self):
+        return (not self._disposed and (bool(self._projection) or bool(self._visible)
+            or any(m.kind == 'status' or m.eligible for m in self._metadata.values())))
+
+    def wake_projection(self, key, callback):
+        """Coalesce a consumer wake without applying content outside a frame."""
         if self._disposed:
-            return  # M-AN-7: no-op when disposed
-        import time as _t
-        _t0 = _t.perf_counter()
-        self._tick += 1
-        n_subs = len(self._subscribers)
-        slowest_ms = 0.0
-        slowest_id = -1
-        for sub_id, (divisor, callback) in list(self._subscribers.items()):
-            if self._tick % divisor != 0:
-                continue
-            _s0 = _t.perf_counter()
+            return
+        self._projection[key] = callback
+        self._changed()
+
+    def cancel_projection(self, key):
+        self._projection.pop(key, None)
+        self._changed()
+
+    async def apply_projection(self, callback, *, valid=lambda: True):
+        """Apply one prepared display record on the frame, then resume its reader."""
+        import asyncio
+        if self._disposed:
+            return None
+        future = asyncio.get_running_loop().create_future()
+        def apply():
+            if not future.done():
+                try:
+                    future.set_result(callback() if valid() else None)
+                except Exception as error:
+                    _log.exception("Frame projection callback failed")
+                    future.set_exception(error)
+            return False
+        self.wake_projection(future, apply)
+        try:
+            return await future
+        finally:
+            self.cancel_projection(future)
+
+    def mark_dirty(self, widget, layout=False):
+        key = id(widget)
+        old = self._dirty.get(key)
+        self._dirty[key] = (weakref.ref(widget), bool(layout or (old and old[1])))
+        if self.owner_visible(widget):
+            self._visible.add(key)
+        self._changed()
+
+    def release_owner(self, owner):
+        for sub_id, meta in tuple(self._metadata.items()):
+            if meta.owner is not None and meta.owner() is owner:
+                self.unsubscribe(sub_id)
+        self._dirty.pop(id(owner), None)
+        self._visible.discard(id(owner))
+        self._changed()
+
+    def invalidate_session(self):
+        for key in self._projection:
+            if hasattr(key, 'done') and not key.done():
+                key.set_result(None)
+        self._projection.clear()
+        self._dirty.clear()
+        self._visible.clear()
+        self._changed()
+
+    def dispose(self):
+        self.invalidate_session()
+        for sub_id in tuple(self._subscribers):
+            self.unsubscribe(sub_id)
+        self._disposed = True
+
+    def _invoke(self, sub_id, callback):
+        started = self.now()
+        self.in_callback = True
+        try:
+            callback()
+        except Exception:
+            count = self._subscriber_failures.get(sub_id, 0) + 1
+            self._subscriber_failures[sub_id] = count
+            _log.exception('AnimationClock: subscriber #%d raised (count=%d)', sub_id, count)
+            if count >= 5:
+                handle = self._handles.get(sub_id)
+                self.unsubscribe(sub_id)
+                if handle is not None:
+                    handle.evicted = True
+                    if handle._on_evict is not None:
+                        try:
+                            handle._on_evict()
+                        except Exception:
+                            _log.debug('AnimationClock: eviction callback failed', exc_info=True)
+        else:
+            self._subscriber_failures.pop(sub_id, None)
+        finally:
+            self.in_callback = False
+        return self.now() - started
+
+    def tick(self):
+        """Compatibility entry point for callers that supply 15 Hz ticks."""
+        self.frame(legacy=True)
+
+    def frame(self, *, legacy=False):
+        if self._disposed:
+            return
+        from .perf import record_frame_metric
+        now = self.now()
+        if self._last_frame is not None:
+            delay = max(0, now - self._last_frame - 1 / self.policy.hz)
+            record_frame_metric('event_loop_delay_ms', delay * 1000)
+            record_frame_metric('skipped_frames', int(delay * self.policy.hz))
+        self._last_frame = now
+        self._frame += 1
+        if legacy or self._frame % 2 == 0:
+            self._tick += 1
+            legacy_due = True
+        else:
+            legacy_due = False
+        for sub_id, meta in tuple(self._metadata.items()):
+            if meta.kind == 'projection' and meta.eligible and self.now() >= meta.next_due:
+                def apply(sub_id=sub_id, meta=meta):
+                    if sub_id not in self._subscribers:
+                        return False
+                    meta.next_due = self.now() + (meta.interval or 0)
+                    self._invoke(sub_id, self._subscribers[sub_id][1])
+                    return False
+                self._projection.setdefault(('subscription', sub_id), apply)
+        started, launches = self.now(), 0
+        while self._projection and launches < self.policy.projection_events and self.now() - started < self.policy.projection_seconds:
+            key, callback = self._projection.popitem(last=False)
+            before = self.now()
+            self.in_callback = True
             try:
-                callback()
+                ready = callback()
             except Exception:
-                n = self._subscriber_failures.get(sub_id, 0) + 1
-                self._subscriber_failures[sub_id] = n
-                name = self._sub_names.get(sub_id, repr(callback))
-                _log.exception("AnimationClock: subscriber #%d %s raised (count=%d)", sub_id, name, n)
-                if n >= 5:
-                    _log.error("AnimationClock: unsubscribing #%d %s after 5 failures", sub_id, name)
-                    self._subscribers.pop(sub_id, None)
-                    self._sub_names.pop(sub_id, None)
-                    self._subscriber_failures.pop(sub_id, None)
-                    handle = self._handles.pop(sub_id, None)
-                    if handle is not None:
-                        handle.evicted = True
-                        if handle._on_evict is not None:
-                            try:
-                                handle._on_evict()
-                            except Exception:
-                                _log.debug("AnimationClock: _on_evict callback raised", exc_info=True)
+                _log.exception('Frame projection callback failed')
+                ready = False
+            finally:
+                self.in_callback = False
+            if ready and key not in self._projection:
+                self._projection[key] = callback
+            duration = self.now() - before
+            record_frame_metric('projection_overruns', int(duration > self.policy.projection_seconds))
+            launches += 1
+        if launches:
+            self.visibility_changed()
+        record_frame_metric('projection_ms', (self.now() - started) * 1000)
+        record_frame_metric('projection_events', launches)
+        for kind, budget, limit in (
+                ('status', self.policy.status_seconds, self.policy.status_launches),
+                ('decoration', self.policy.decoration_seconds, None)):
+            started, launches = self.now(), 0
+            ids = [key for key, m in self._metadata.items() if m.kind == kind]
+            for sub_id in ids:
+                meta = self._metadata[sub_id]
+                divisor = self._subscribers[sub_id][0]
+                due = self.now() >= meta.next_due if meta.interval is not None else (legacy_due and self._tick % divisor == 0)
+                meta.pending = meta.pending or due
+            offset = self._rotation[kind] % max(1, len(ids))
+            ids = ids[offset:] + ids[:offset]
+            for index, sub_id in enumerate(ids):
+                if self.now() - started >= budget or (limit is not None and launches >= limit):
+                    break
+                meta = self._metadata.get(sub_id)
+                if meta is None or (kind == 'decoration' and not meta.eligible):
+                    continue
+                divisor, callback = self._subscribers[sub_id]
+                due = self.now() >= meta.next_due if meta.interval is not None else (legacy_due and self._tick % divisor == 0)
+                meta.pending = meta.pending or due
+                if not meta.pending:
+                    continue
+                meta.pending = False
+                if kind == 'decoration' and self.app is not None and bool(getattr(self.app, '_reduced_motion', False)):
+                    continue
+                if meta.interval is not None:
+                    meta.next_due = self.now() + meta.interval
+                elapsed = self._invoke(sub_id, callback)
+                launches += 1
+                self._rotation[kind] = offset + index + 1
+                if kind == 'decoration' and elapsed > budget:
+                    meta.suspended = True
+                    meta.eligible = False
+                    _log.warning('Frame decoration suspended after %.3f ms overrun', elapsed * 1000)
+                    record_frame_metric('decoration_overruns', 1)
+            record_frame_metric(kind + '_ms', (self.now() - started) * 1000)
+        started, launches, layouts = self.now(), 0, 0
+        # Pop and append deferred entries to preserve fair service and layout flags.
+        for key in tuple(self._dirty):
+            if launches >= self.policy.dirty_launches or self.now() - started >= self.policy.dirty_seconds:
+                break
+            if key not in self._visible:
                 continue
-            self._subscriber_failures.pop(sub_id, None)  # PRF2-5: dict.pop with default is safe on empty dict; no guard needed.  success: clear accumulated failures
-            _s_ms = (_t.perf_counter() - _s0) * 1000
-            if _s_ms > slowest_ms:
-                slowest_ms = _s_ms
-                slowest_id = sub_id
-        _dt = (_t.perf_counter() - _t0) * 1000
-        if _dt > 16 or n_subs > 50:
-            if _log_lag is not None:
-                if slowest_ms > 8:
-                    slowest_name = self._sub_names.get(slowest_id, "?")
-                    detail = f" (slowest sub#{slowest_id} {slowest_name}: {slowest_ms:.1f}ms)"
-                else:
-                    detail = ""
-                _log_lag(f"anim_clock.tick took {_dt:.1f}ms ({n_subs} subs){detail}")
+            reference, layout = self._dirty.pop(key)
+            self._visible.discard(key)
+            owner = reference()
+            if owner is not None and owner.is_mounted:
+                before = self.now()
+                owner.refresh(layout=layout)
+                record_frame_metric('refresh_overruns', int(self.now() - before > self.policy.dirty_seconds))
+                launches += 1
+                layouts += int(layout)
+        record_frame_metric('refresh_preparation_ms', (self.now() - started) * 1000)
+        record_frame_metric('refresh_count', launches)
+        record_frame_metric('layout_count', layouts)
+        self._changed()
+
+
+class FrameRefreshMixin:
+    """Coalesce scheduler callback refreshes; direct feedback remains immediate."""
+
+    def refresh(self, *regions, repaint=True, layout=False, recompose=False):
+        try:
+            clock = getattr(self.app, '_anim_clock', None)
+        except Exception:
+            # Widget construction precedes an attached App context.
+            _log.debug("Frame refresh skipped clock lookup before attachment", exc_info=True)
+            clock = None
+        if isinstance(clock, AnimationClock) and clock.in_callback and not regions and not recompose:
+            clock.mark_dirty(self, layout=layout and not getattr(self, '_frame_fixed_geometry', False))
+            return self
+        return super().refresh(*regions, repaint=repaint, layout=layout, recompose=recompose)
+
+    def on_unmount(self):
+        clock = widget_clock(self)
+        if clock is not None:
+            clock.release_owner(self)
+        parent = getattr(super(), 'on_unmount', None)
+        if parent is not None:
+            parent()
+
+
+def immediate_refresh(widget):
+    """Feedback owns immediate paint, including feedback raised inside frames."""
+    if isinstance(widget, FrameRefreshMixin):
+        return super(FrameRefreshMixin, widget).refresh()
+    return widget.refresh()
+
+
+def widget_clock(widget):
+    """Return the shared clock when a widget has an attached app context."""
+    try:
+        clock = getattr(getattr(widget, 'app', None), '_anim_clock', None)
+    except (RuntimeError, AttributeError):
+        # Detached widgets and construction-only test hosts have no app context.
+        _log.debug('Frame owner unavailable on detached widget', exc_info=True)
+        return None
+    return clock if isinstance(clock, AnimationClock) else None
+
+
+def frame_refresh(widget, *, layout=False):
+    """Queue scheduler invalidation; feedback paths retain direct refresh."""
+    clock = widget_clock(widget)
+    if clock is not None:
+        clock.mark_dirty(widget, layout=layout)
+    else:
+        if layout:
+            widget.refresh(layout=True)
+        else:
+            widget.refresh()
+
+
+def frame_interval(widget, interval, callback, *, kind='decoration', visible=None):
+    """Use the app frame owner; standalone test hosts retain their timer API."""
+    clock = widget_clock(widget)
+    if clock is None:
+        return widget.set_interval(interval, callback)  # il-timer-exempt: standalone test host fallback; caller retains lifecycle handle
+    return clock.subscribe(1, callback, owner=widget, interval=interval,
+                           kind=kind, visible=visible)
 
 
 # ---------------------------------------------------------------------------
@@ -536,7 +831,7 @@ class PulseMixin:
             getattr(self, "app", None), "_anim_clock", None
         )
         if clock is not None:
-            self._pulse_timer = clock.subscribe(1, self._pulse_step)
+            self._pulse_timer = clock.subscribe(1, self._pulse_step, owner=self)
         else:
             # Fallback for unit tests (no app / no clock).
             self._pulse_timer = self.set_interval(  # type: ignore[attr-defined]  # il-timer-exempt: fallback path; _pulse_stop stops in lifecycle
@@ -583,9 +878,10 @@ class PulseMixin:
             return
         if not self.is_on_screen:  # type: ignore[attr-defined]
             return
-        self._pulse_tick += 1
+        clock = getattr(getattr(self, 'app', None), '_anim_clock', None)
+        self._pulse_tick = int(clock.elapsed * 15) if clock is not None else self._pulse_tick + 1
         self._pulse_t = pulse_phase(self._pulse_tick, period=30)
-        self.refresh()  # type: ignore[attr-defined]
+        frame_refresh(self)  # type: ignore[attr-defined]
 
 
 # ---------------------------------------------------------------------------

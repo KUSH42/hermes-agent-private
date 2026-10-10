@@ -540,6 +540,55 @@ class PerfRegistry:
 _registry = PerfRegistry()
 
 
+# Fixed aggregate catalogue: never retain owner names or source payloads here.
+FRAME_METRIC_KEYS = frozenset((
+    'ingress_age_ms', 'ingress_depth', 'projection_ms', 'projection_events',
+    'projection_overruns', 'status_ms', 'decoration_ms', 'decoration_overruns',
+    'refresh_preparation_ms', 'refresh_overruns', 'refresh_count', 'layout_count', 'layout_ms',
+    'compositor_ms', 'reconciliation_ms', 'event_loop_delay_ms', 'worker_age_ms',
+    'skipped_frames',
+))
+_frame_registry = PerfRegistry()
+
+
+def record_frame_metric(key: str, value: float) -> None:
+    if key not in FRAME_METRIC_KEYS:
+        raise ValueError('Unknown frame metric')
+    import math
+    if not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError('Frame metrics require finite numeric values')
+    _frame_registry.record(key, float(value))
+
+
+def frame_metric_snapshot() -> dict[str, tuple[float, ...]]:
+    """Copy bounded numeric samples on the UI thread before worker export."""
+    return {key: tuple(_frame_registry.samples(key)) for key in FRAME_METRIC_KEYS}
+
+
+def summarize_frame_metrics(snapshot) -> dict[str, dict[str, float]]:
+    """Worker-side numeric export with no text or dynamic keys."""
+    registry = PerfRegistry()
+    for key in FRAME_METRIC_KEYS:
+        for value in snapshot.get(key, ())[-PerfRegistry._MAX_SAMPLES:]:
+            registry.record(key, value)
+    return {key: registry.stats(key) for key in sorted(FRAME_METRIC_KEYS)}
+
+
+@contextmanager
+def measure_frame(key: str):
+    """Measure deferred Textual work using the fixed frame metric catalogue."""
+    with measure('frame.' + key, silent=True) as result:
+        yield
+    record_frame_metric(key, result.elapsed_ms)
+
+
+async def export_frame_metrics() -> dict[str, dict[str, float]]:
+    """Export numeric summaries on demand without UI-thread aggregation or I/O."""
+    import asyncio
+    snapshot = frame_metric_snapshot()
+    return await asyncio.to_thread(summarize_frame_metrics, snapshot)
+
+
 # ---------------------------------------------------------------------------
 # ToolCallProbe — per-tool-name latency recorder  [TOOL]
 # ---------------------------------------------------------------------------

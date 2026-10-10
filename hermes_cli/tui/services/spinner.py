@@ -38,6 +38,28 @@ class SpinnerService(AppService):
         self._helix_frame_cache: OrderedDict[int, tuple[str, ...]] = OrderedDict()
         self._last_overlay_signature: tuple[object, ...] | None = None
 
+    def sync_frame_status(self) -> None:
+        """Register current status cadences only while the app needs status work."""
+        app = self.app
+        clock = getattr(app, '_anim_clock', None)
+        if clock is None or not app._is_mounted:
+            return
+        active = app.agent_running or app.command_running or app.fps_hud_visible
+        if active and not app._frame_status_handles:
+            app._frame_status_handles = [
+                clock.subscribe(1, callback, kind='status', interval=interval)
+                for interval, callback in (
+                    (0.14, app._svc_spinner.tick_spinner),
+                    (1 / clock.policy.hz, app._svc_spinner.tick_fps),
+                    (1.0, app._svc_spinner.tick_duration),
+                    (0.1, app._refresh_live_response_metrics),
+                )
+            ]
+        elif not active and app._frame_status_handles:
+            handles, app._frame_status_handles = app._frame_status_handles, []
+            for handle in handles:
+                handle.stop()
+
     # --- Spinner + hint bar ---
 
     def tick_spinner(self) -> None:

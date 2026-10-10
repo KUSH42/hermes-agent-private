@@ -13,3 +13,4 @@
 - [Output-history C and pipeline handover](/home/xush/.codex/memories/hermes-agent/reference_output_history_c.md): local spec and handover paths; portable evidence owner.
 
 - [Textual stream isolation acceptance boundary](~/.codex/memories/hermes-agent/project_stream_isolation_boundary.md): external spec, evidence limits, and concept publication drift.
+- [Textual frame pipeline acceptance boundary](~/.codex/memories/hermes-agent/project_frame_pipeline_boundary.md): Frame B verification limits and live-terminal measurement gap.

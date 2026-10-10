@@ -21,6 +21,7 @@ metadata:
 
 | File | Contents |
 |---|---|
+| `references/frame-scheduling.md` | Shared frame APIs, scheduling ownership, feedback, metrics, and test details |
 | `references/module-map.md` | Module ownership, class names, key APIs, test-to-module map, owner-path groups |
 | `references/gotchas.md` | All Textual/hermes gotchas — non-obvious traps, test workarounds, API quirks, Textual 8.2.3 API reference |
 | `references/patterns.md` | Widget rules, reactive patterns, worker patterns, keyboard conventions, lifecycle hooks, testing patterns |
@@ -354,6 +355,11 @@ Quick facts for TUI work:
 ---
 
 ## Changelog
+
+- 2026-10-10: Frame B adds bounded `AnimationClock.frame`, shared projection,
+  status and decoration scheduling, retained dirty invalidation, visibility
+  wakes, immediate feedback refresh, and fixed numeric metrics. Read
+  [frame scheduling](references/frame-scheduling.md) before changing owners.
 
 - 2026-10-10: Stream isolation A adds `StreamIngress`, frozen reader identity,
   nonwaiting network admission, and one event-loop wake. Reserve payload and source

@@ -14,6 +14,8 @@ in _NowSection.DEFAULT_CSS and _NextSection.DEFAULT_CSS.
 """
 from __future__ import annotations
 
+from hermes_cli.tui.animation import frame_interval
+
 import logging
 import inspect
 import os
@@ -96,6 +98,7 @@ def _format_plan_line(call: "PlannedCall", width: int = 60) -> str:
 # ---------------------------------------------------------------------------
 # _PlanEntry  (focusable plan line — P1-1)
 # ---------------------------------------------------------------------------
+
 
 class _PlanEntryChannelAdapter:
     """Minimal ChannelAdapter for _PlanEntry flash channel (WIRE-7).
@@ -384,7 +387,7 @@ class _NowSection(Vertical):
         if _DETERMINISTIC:
             return
         if self._timer_handle is None:
-            self._timer_handle = self.set_interval(2.0, self._tick)  # il-timer-exempt: stored in handle; stopped in _stop_timer
+            self._timer_handle = frame_interval(self, 2.0, self._tick, kind='status')  # il-timer-exempt: stored in handle; stopped in _stop_timer
 
     def _stop_timer(self) -> None:
         if self._timer_handle is not None:

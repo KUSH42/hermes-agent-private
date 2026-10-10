@@ -795,7 +795,8 @@ class ToolHeaderAdapter(ChannelAdapter):
         hdr._flash_msg = state.message
         hdr._flash_tone = state.tone
         hdr._flash_expires = state.expires_at
-        hdr.refresh()
+        from ..animation import immediate_refresh
+        immediate_refresh(hdr)
 
     def restore(self) -> None:
         hdr = self._header
@@ -803,7 +804,8 @@ class ToolHeaderAdapter(ChannelAdapter):
             return
         try:
             hdr._flash_msg = None
-            hdr.refresh()
+            from ..animation import immediate_refresh
+            immediate_refresh(hdr)
         except Exception:  # ToolHeader may be unmounted between is_mounted check and refresh
             _log.debug("ToolHeaderAdapter.restore() failed", exc_info=True)
 

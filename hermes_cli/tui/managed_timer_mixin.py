@@ -101,6 +101,10 @@ class ManagedTimerMixin:
     def on_unmount(self) -> None:  # type: ignore[override]
         """Stop all managed resources, then chain to the next on_unmount in MRO."""
         self._stop_all_managed()
+        from .animation import widget_clock
+        clock = widget_clock(self)
+        if clock is not None:
+            clock.release_owner(self)
         parent_fn = getattr(super(), "on_unmount", None)
         if callable(parent_fn):
             parent_fn()

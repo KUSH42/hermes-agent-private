@@ -441,7 +441,10 @@ class DrawbrailleScrim(Static):
 
 # ── DrawbrailleOverlay ───────────────────────────────────────────────────────────
 
-class DrawbrailleOverlay(ManagedTimerMixin, Static):
+from hermes_cli.tui.animation import FrameRefreshMixin
+
+
+class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
     """Braille-canvas animation overlay shown during agent activity.
 
     Shown/hidden by ``show()`` / ``hide()`` called from
@@ -453,6 +456,8 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         "drawbraille-overlay--canvas",
         "drawbraille-overlay--border",
     }
+
+    _frame_fixed_geometry = True
 
     DEFAULT_CSS = """
     DrawbrailleOverlay {
@@ -997,7 +1002,7 @@ class DrawbrailleOverlay(ManagedTimerMixin, Static):
         if clock is not None:
             from hermes_cli.tui.animation import AnimationClock
             divisor = max(1, round(15 / max(1, self.fps)))
-            self._anim_handle = clock.subscribe(divisor, self._tick)
+            self._anim_handle = clock.subscribe(divisor, self._tick, owner=self)
         else:
             try:
                 self._anim_handle = self._register_timer(self.set_interval(1 / max(1, self.fps), self._tick))

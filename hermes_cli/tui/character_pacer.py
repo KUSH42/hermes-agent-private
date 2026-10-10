@@ -165,7 +165,14 @@ class CharacterPacer:
                     _log.warning("CharacterPacer: no app provided — pacing disabled")
                     self._warned_no_app = True
                 return
-            self._timer = app.set_interval(1 / 60, self._tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle
+            from .animation import AnimationClock
+            clock = getattr(app, '_anim_clock', None)
+            if isinstance(clock, AnimationClock):
+                owner = self._owner_widget_ref() if self._owner_widget_ref is not None else None
+                self._timer = clock.subscribe(1, self._tick, owner=owner,
+                    interval=1 / 60, kind='projection', visible=lambda: bool(self._buf))
+            else:
+                self._timer = app.set_interval(1 / 60, self._tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle
         except ReferenceError:  # il-ex-1-swallow: weakref expired; owner GC'd, log+stop is correct
             # THR2-16: weakref.proxy expired — owner was GC'd; stop pacing
             _log.debug("CharacterPacer._start_timer: app weakref expired; stopping pacer")

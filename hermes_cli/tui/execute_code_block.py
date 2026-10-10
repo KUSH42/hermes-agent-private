@@ -10,6 +10,8 @@ Extends StreamingToolBlock with:
 """
 from __future__ import annotations
 
+from hermes_cli.tui.animation import frame_interval
+
 import logging
 from typing import Any
 
@@ -38,6 +40,7 @@ from hermes_cli.tui.tool_blocks import (
 _EXECUTE_COLLAPSE_THRESHOLD = 20
 from hermes_cli.tui.widgets import CopyableRichLog
 from hermes_cli.tui.tool_panel.density import DensityTier
+
 
 
 class CodeSection(Widget):
@@ -235,7 +238,7 @@ class ExecuteCodeBlock(StreamingToolBlock):
                 return
         except Exception:
             _log.debug("ExecuteCodeBlock._start_cursor: motion-service probe failed", exc_info=True)
-        self._cursor_timer = self._register_timer(self.set_interval(0.5, self._tick_cursor))
+        self._cursor_timer = self._register_timer(frame_interval(self, 0.5, self._tick_cursor))
 
     def _tick_cursor(self) -> None:
         if self._code_state == _STATE_FINALIZED:

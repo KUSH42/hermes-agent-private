@@ -120,6 +120,8 @@ _SKELETON_PULSE_S = 0.4
 # ToolTail — scroll-lock badge shown when auto-scroll is disengaged
 # ---------------------------------------------------------------------------
 
+from hermes_cli.tui.animation import FrameRefreshMixin, frame_interval
+
 class ToolTail(Static):
     """Single-line badge: '↓ N more-rows' — right-aligned, dim.
 
@@ -161,7 +163,7 @@ class ToolTail(Static):
 # ---------------------------------------------------------------------------
 
 
-class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
+class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
     """ToolBlock with IDLE → STREAMING → COMPLETED lifecycle.  # il-glyph-exempt: pre-DSR literal
 
     LL-4: `t` cycles renderer kind; `Shift+T` reverts to auto.
@@ -288,10 +290,10 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._last_line_time = self._stream_started_at
         self._header._duration = "0.0s"
         self._header._duration_seconds = 0.0
-        self._render_timer = self._register_timer(self.set_interval(1 / 60, self._flush_pending))
-        self._duration_timer = self._register_timer(self.set_interval(1 / 20, self._tick_duration))
+        self._render_timer = self._register_timer(frame_interval(self, 1 / 60, self._flush_pending, kind='projection', visible=lambda: bool(self._pending)))
+        self._duration_timer = self._register_timer(frame_interval(self, 1 / 20, self._tick_duration, kind='status'))
         # L-ST-3: batch StreamingLineAppended posts at 0.1s intervals.
-        self._line_msg_timer = self._register_timer(self.set_interval(0.1, self._flush_line_messages))
+        self._line_msg_timer = self._register_timer(frame_interval(self, 0.1, self._flush_line_messages, kind='projection', visible=lambda: self._line_msg_pending > 0))
         try:
             config = getattr(getattr(self.app, "cli", None), "config", {})
             display_cfg = config.get("display", {}) if isinstance(config, dict) else {}
@@ -369,7 +371,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             if not self._is_unmounted:
                 self._render_timer = self._replace_timer(
                     self._render_timer,
-                    self.set_interval(1 / 60, self._flush_pending),
+                    frame_interval(self, 1 / 60, self._flush_pending, kind='projection', visible=lambda: bool(self._pending)),
                 )
         # SK-1 / FH-2: skeleton dismissal is handled in _flush_pending after the first
         # successful write, so content and dismissal land in the same compositor tick.
@@ -412,7 +414,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
             if not self._is_unmounted:  # PERF-4: don't resurrect timer after unmount
                 self._render_timer = self._replace_timer(  # TB3-19: deregister old entry
                     self._render_timer,
-                    self.set_interval(1 / 60, self._flush_pending),
+                    frame_interval(self, 1 / 60, self._flush_pending, kind='projection', visible=lambda: bool(self._pending)),
                 )
             elif self._render_timer is not None:
                 self._render_timer.stop()
@@ -424,6 +426,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         if _ERR_RE.search(plain):  # TB3-20: search not match
             self._line_msg_err_pending += 1
         self._line_msg_pending += 1
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            clock.visibility_changed()
 
     def _flush_line_messages(self) -> None:
         """L-ST-3: post a single batched StreamingLineAppended if any lines are pending.
@@ -476,7 +481,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 # L-TB-6: channel key is feedback.HINT_KEY_TOOL_SKELETON ("tool-skeleton")
                 _motion.register(_Ch.PULSE)
             self._skeleton_pulse_timer = self._register_timer(
-                self.set_interval(_SKELETON_PULSE_S, self._toggle_skeleton_pulse)
+                frame_interval(self, _SKELETON_PULSE_S, self._toggle_skeleton_pulse)
             )
 
     def _best_kind_icon(self) -> str:
@@ -529,6 +534,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         if _motion is not None:
             from hermes_cli.tui.services.motion import Channel as _Ch
             _motion.unregister(_Ch.PULSE)
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            clock.cancel_projection(("microcopy", id(self)))
         self._is_unmounted = True  # PERF-4: block timer resurrection at both reassign sites
         if self._remove_adopted_timer is not None:
             self._remove_adopted_timer.stop()
@@ -730,8 +738,16 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         self._header._elapsed_ms = elapsed_ms
         self._header._duration = _format_duration_v4(elapsed_ms)
         self._header._duration_seconds = elapsed_ms / 1000
-        self._header.refresh()
-        self._update_microcopy()
+        from ..animation import frame_refresh
+        frame_refresh(self._header)
+        clock = getattr(self.app, '_anim_clock', None)
+        if clock is None:
+            self._update_microcopy()
+        else:
+            def update():
+                self._update_microcopy()
+                return False
+            clock.wake_projection(('microcopy', id(self)), update)
 
     def _bytes_per_second(self) -> float | None:
         now = time.monotonic()
@@ -868,7 +884,7 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
                 if not self._is_unmounted:  # PERF-4: don't resurrect timer after unmount
                     self._render_timer = self._replace_timer(  # TB3-19: deregister old entry
                         self._render_timer,
-                        self.set_interval(1 / 10, self._flush_pending),
+                        frame_interval(self, 1 / 10, self._flush_pending, kind='projection', visible=lambda: bool(self._pending)),
                     )
                 elif self._render_timer is not None:
                     self._render_timer.stop()
@@ -1176,6 +1192,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         if not self.is_mounted:
             return  # TDB-E E-4: widget may have been removed during 600ms delay
         self._settled = True
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            clock.visibility_changed()
         self._settled_timer = None
         # FH-8: re-evaluate omission bars now that _settled flipped so any
         # in-flight cap warning is suppressed at the 600 ms boundary.
@@ -1186,6 +1205,9 @@ class StreamingToolBlock(ManagedTimerMixin, ToolBlock):
         """Reset settled on non-terminal transition (retry path)."""
         self._settled = False
         self._cancel_settled_timer()
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            clock.visibility_changed()
 
     def is_settled(self) -> bool:
         """SettledAware protocol implementation (FB-M3).  # il-glyph-exempt: pre-DSR literal

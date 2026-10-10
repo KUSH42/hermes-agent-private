@@ -19,9 +19,10 @@ from .transcript import CaptureStopped, _redacted_traceback, _ArchiveTraceFilter
 _log = logging.getLogger(__name__)
 _log.addFilter(_ArchiveTraceFilter())
 
-# Spec A owns these initial drain limits. Frame B will own shared cadence.
-DRAIN_EVENTS = 64
-DRAIN_SECONDS = 0.004
+# Compatibility exports cite the shared frame policy.
+from ..animation import FRAME_POLICY
+DRAIN_EVENTS = FRAME_POLICY.projection_events
+DRAIN_SECONDS = FRAME_POLICY.projection_seconds
 STREAM_CALLBACKS = frozenset((
     'open_reasoning', 'append_reasoning', 'close_reasoning',
     'open_tool_generation', 'append_generation_args_delta',
@@ -681,52 +682,67 @@ class StreamIngress:
         # call_soon_threadsafe otherwise inherits the admission worker's context.
         context = getattr(self.app, '_context', nullcontext)  # il-gal-exempt: inherited Textual App context; absent on test hosts
         with context():
-            self._drain_ui()
+            clock = getattr(self.app, '_anim_clock', None)
+            if clock is None:
+                self._drain_ui()
+            else:
+                with self.condition:
+                    self.wake_pending = False
+                clock.wake_projection(self, self._project_one)
+
+    def _project_one(self):
+        with self.condition:
+            if not self.projection:
+                return False
+            candidate = self.projection[0]
+            if candidate.event.kind in ('assistant', 'flush') and self.app._output_queue.full():
+                return False  # Consumer release provides the independent wake.
+            item = self.projection.popleft()
+        event = item.event
+        try:
+            if self._current(event, closed_turn=True) and not getattr(self.app, '_unmounting', False):
+                self.applying = True
+                if event.kind == 'append_generation_args_delta':
+                    if not self.previews_disabled and event.preview_key not in self.omitted:
+                        args, kw = event.payload
+                        event.callback(*args[:2], ''.join(item.deltas), args[3], **kw)
+                elif event.kind in ('assistant', 'flush'):
+                    self.live_output[event.sequence] = item
+                    self.app.io.apply_stream_output(event.payload[0][0] if event.kind == 'assistant' else None,
+                                                    lambda item=item: self.consumed(item))
+                elif event.callback is not None:
+                    args, kw = item.projection_payload or event.payload
+                    # Ingress-only lineage is detached from the UI owner.
+                    kw = {key: value for key, value in kw.items() if key not in ('parent_id', 'retry_of_entry_id', 'archive_entry_id', 'source_projection')}
+                    event.callback(*args, **kw)
+                    if event.kind == 'start_tool_call':
+                        self.omitted.discard(event.preview_key)
+                        self.sealed.discard(replace(event, attempt=None).preview_key)
+                    if event.kind == 'start_tool_call' and self.transcript.enabled:
+                        entry = event.payload[1].get('archive_entry_id')
+                        view = self.app._svc_tools._tool_views_by_id.get(event.source_id)
+                        if entry is not None and view is not None:
+                            self.transcript.bind_widget(view.panel or view.block, entry)
+        except Exception:  # il-ex-1-exempt: log redacted traceback and latch projection failure
+            _log.error('Stream projection failed sequence=%d', event.sequence, exc_info=_redacted_traceback())
+            self.fail('projection')
+        finally:
+            self.applying = False
+            if event.sequence not in self.live_output:
+                self._release(item)
+        from ..perf import record_frame_metric
+        record_frame_metric('ingress_depth', len(self.projection))
+        record_frame_metric('ingress_age_ms', max(0, time.monotonic() - event.created_at) * 1000)
+        with self.condition:
+            return bool(self.projection)
 
     def _drain_ui(self):
-        started = time.monotonic()
-        count = 0
+        """Standalone hosts retain A's bounded delivery without a competing timer."""
+        started, count = time.monotonic(), 0
         while count < DRAIN_EVENTS and time.monotonic() - started < DRAIN_SECONDS:
-            with self.condition:
-                if not self.projection:
-                    break
-                candidate = self.projection[0]
-                if candidate.event.kind in ('assistant', 'flush') and self.app._output_queue.full():
-                    break
-                item = self.projection.popleft()
-            event = item.event
-            try:
-                if self._current(event, closed_turn=True) and not getattr(self.app, '_unmounting', False):
-                    self.applying = True
-                    if event.kind == 'append_generation_args_delta':
-                        if not self.previews_disabled and event.preview_key not in self.omitted:
-                            args, kw = event.payload
-                            event.callback(*args[:2], ''.join(item.deltas), args[3], **kw)
-                    elif event.kind in ('assistant', 'flush'):
-                        self.live_output[event.sequence] = item
-                        self.app.io.apply_stream_output(event.payload[0][0] if event.kind == 'assistant' else None,
-                                                        lambda item=item: self.consumed(item))
-                    elif event.callback is not None:
-                        args, kw = item.projection_payload or event.payload
-                        # Ingress-only lineage is detached from the UI owner.
-                        kw = {key: value for key, value in kw.items() if key not in ('parent_id', 'retry_of_entry_id', 'archive_entry_id', 'source_projection')}
-                        event.callback(*args, **kw)
-                        if event.kind == 'start_tool_call':
-                            self.omitted.discard(event.preview_key)
-                            self.sealed.discard(replace(event, attempt=None).preview_key)
-                        if event.kind == 'start_tool_call' and self.transcript.enabled:
-                            entry = event.payload[1].get('archive_entry_id')
-                            view = self.app._svc_tools._tool_views_by_id.get(event.source_id)
-                            if entry is not None and view is not None:
-                                self.transcript.bind_widget(view.panel or view.block, entry)
-            except Exception:  # il-ex-1-exempt: log redacted traceback and latch projection failure
-                _log.error('Stream projection failed sequence=%d', event.sequence, exc_info=_redacted_traceback())
-                self.fail('projection')
-            finally:
-                self.applying = False
-                if event.sequence not in self.live_output:
-                    self._release(item)
             count += 1
+            if not self._project_one():
+                break
         with self.condition:
             self.wake_pending = False
         self._schedule()
@@ -734,6 +750,7 @@ class StreamIngress:
     def consumed(self, item):
         self.live_output.pop(item.event.sequence, None)
         self._release(item)
+        self._schedule()
 
     def gate(self, token):
         with self.condition:
@@ -764,6 +781,9 @@ class StreamIngress:
                 self.transition_token = None
 
     def rebind(self, token):
+        clock = getattr(self.app, "_anim_clock", None)
+        if clock is not None:
+            clock.cancel_projection(self)
         with self.condition:
             if self.transition_token != token:
                 return

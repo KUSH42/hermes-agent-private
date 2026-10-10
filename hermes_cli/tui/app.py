@@ -204,40 +204,7 @@ _CSS_PATH = Path(__file__).parent / "hermes.tcss"
 
 
 
-class _HermesScreen(Screen):
-    """Custom Screen that prevents focus stealing on right-click.
-
-    Textual's default Screen._forward_event calls set_focus() on ANY
-    MouseDown, including right-click (button=3).  This steals focus from
-    the input bar and loses text selection before the context menu appears.
-    Override: skip the focus change for right-click.
-    """
-
-    def _forward_event(self, event: events.Event) -> None:
-        if (
-            isinstance(event, events.MouseDown)
-            and getattr(event, "button", None) == 3
-            and not self.app.mouse_captured
-        ):
-            # Right-click: forward the event but skip Textual's focus-on-click.
-            # Reproduce the non-focus parts of Screen._forward_event.
-            if event.is_forwarded:
-                return
-            event._set_forwarded()
-            try:
-                widget, region = self.get_widget_at(event.x, event.y)
-            except (NoMatches, RuntimeError, AttributeError):  # il-ex-1-exempt: right-click DOM miss; next click retries
-                return
-            event.style = self.get_style_at(event.screen_x, event.screen_y)
-            if widget.loading:
-                return
-            if widget is self:
-                event._set_forwarded()
-                self.post_message(event)
-            else:
-                widget._forward_event(event._apply_offset(-region.x, -region.y))
-            return
-        super()._forward_event(event)
+from .frame_screen import _HermesScreen
 
 
 # ---------------------------------------------------------------------------
@@ -660,6 +627,10 @@ class HermesApp(App):
         self._svc_transcript: TranscriptService
         self.register_service("_svc_transcript", TranscriptService(self))
         from .services.stream_ingress import StreamIngress
+        self._anim_clock_h = None
+        self._frame_status_handles = []
+        # Construct before child mounts so every owner finds the same scheduler.
+        self._anim_clock = AnimationClock(app=self, on_work_changed=self._sync_frame_timer)
         self._stream_ingress = StreamIngress(self)
         self.register_service("_svc_io",         IOService(self))
         self.register_service("_svc_tools",      ToolRenderingService(self))
@@ -695,6 +666,20 @@ class HermesApp(App):
 
     # --- Modal arbiter (MOD-R1) ---
 
+    def _sync_frame_timer(self) -> None:
+        clock = getattr(self, '_anim_clock', None)
+        if clock is None or not self._is_mounted or getattr(self, '_unmounting', False):
+            return
+        if clock.has_work and self._anim_clock_h is None:
+            self._anim_clock_h = self.set_interval(1 / clock.policy.hz, clock.frame)  # il-timer-exempt: sole application frame owner; stopped on idle and unmount
+        elif not clock.has_work and self._anim_clock_h is not None:
+            self._anim_clock_h.stop()
+            self._anim_clock_h = None
+
+    def _sync_frame_status(self) -> None:
+        if getattr(self, '_anim_clock', None) is not None and self._is_mounted:
+            self._svc_spinner.sync_frame_status()
+
     def push_modal(self, overlay: object) -> None:
         """Register an overlay in the focus-arbiter stack.
 
@@ -715,6 +700,8 @@ class HermesApp(App):
             except Exception:
                 logger.debug("push_modal: failed to mark predecessor suppressed", exc_info=True)
         self._modal_stack.append(overlay)
+        if getattr(self, "_anim_clock", None) is not None:
+            self._anim_clock.visibility_changed()
         # WID-5: collapse completion overlay so it does not show under a modal
         try:
             from hermes_cli.tui.input.widget import HermesInput as _HI
@@ -736,6 +723,8 @@ class HermesApp(App):
             "pop_modal must be called on the event loop thread"
         try:
             self._modal_stack.remove(overlay)
+            if getattr(self, "_anim_clock", None) is not None:
+                self._anim_clock.visibility_changed()
         except ValueError:  # il-ex-1-swallow: expected ValueError when overlay already removed from modal stack; dismiss is idempotent, focus-chain not corrupted
             return
         try:
@@ -1041,25 +1030,14 @@ class HermesApp(App):
         )
         self._theme_manager.start_hot_reload()
         from textual import constants as _tc
-        _frame_interval = 1.0 / _tc.MAX_FPS  # matches Screen._update_timer cadence
         # window=MAX_FPS → 1 s of rolling history; log every MAX_FPS ticks → 1 log/s
         # il-service-exempt: frame rate diagnostic probe — no teardown via service registry
         self._frame_probe = FrameRateProbe(window=_tc.MAX_FPS, log_every=_tc.MAX_FPS)
         self._fps_hud_update_every = max(1, _tc.MAX_FPS // 4)  # update display at ~4 Hz
         self._consume_output()  # starts the @work consumer
-        # il-service-exempt: AnimationClock is a shared tick utility, not a teardown-managed service
-        self._anim_clock = AnimationClock()
-        _set_event_loop_thread()  # H-AN-1: arm subscribe/unsubscribe thread-safety assertion in production
-        self._anim_clock_h = self.set_interval(1 / 15, self._anim_clock.tick)  # il-timer-exempt: app-level; stored in handle, stopped in on_unmount
-        # APP-L2: these four set_interval timers (spinner/fps/duration/metrics)
-        # run at independent cadences and do not pause when the terminal loses
-        # focus. Unifying them through AnimationClock subscribers would give
-        # pause-on-blur and reduce wakeups but requires a subscriber API that
-        # supports varied cadences. Deferred — left as discrete timers.
-        self._spinner_h = self.set_interval(0.14, self._svc_spinner.tick_spinner)  # il-timer-exempt: app-level; handle stopped in on_unmount  # ~7Hz
-        self._fps_h = self.set_interval(_frame_interval, self._svc_spinner.tick_fps)  # il-timer-exempt: app-level; handle stopped in on_unmount
-        self._duration_h = self.set_interval(1.0, self._svc_spinner.tick_duration)  # il-timer-exempt: app-level; handle stopped in on_unmount
-        self._metrics_h = self.set_interval(0.1, self._refresh_live_response_metrics)  # il-timer-exempt: app-level; handle stopped in on_unmount  # 10Hz
+        _set_event_loop_thread()
+        self._sync_frame_status()
+        self._sync_frame_timer()
         # Restore FPS HUD state from config (runtime toggle overrides this)
         if _fps_hud_enabled():
             self.fps_hud_visible = True
@@ -1278,7 +1256,7 @@ class HermesApp(App):
                     pass
         # M-AN-7: mark animation clock disposed after stopping its timer
         if getattr(self, "_anim_clock", None) is not None:
-            self._anim_clock._disposed = True
+            self._anim_clock.dispose()
         # THR2-14 / SVC3-3: sweep any timers registered via _track_timer
         _timers = list(self._app_timers)
         self._app_timers.clear()
@@ -1696,7 +1674,11 @@ class HermesApp(App):
         """L-R2: False while a runtime tool retry shares the agent."""
         return not self._svc_tools._retry_inflight
 
+    def watch_command_running(self, value: bool) -> None:
+        self._sync_frame_status()
+
     def watch_agent_running(self, value: bool) -> None:
+        self._sync_frame_status()
         if self._unmounting:
             return
         # A1: coarse phase transition on turn start/end
@@ -2495,6 +2477,7 @@ class HermesApp(App):
     # --- from _app_spinner.py ---
 
     def watch_fps_hud_visible(self, value: bool) -> None:
+        self._sync_frame_status()
         if self._unmounting:
             return
         self._svc_spinner.on_fps_hud_visible(value)

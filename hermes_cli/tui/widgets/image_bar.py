@@ -6,6 +6,10 @@ god-package refactor.
 """
 from __future__ import annotations
 
+from hermes_cli.tui.animation import FrameRefreshMixin
+
+from hermes_cli.tui.animation import frame_interval
+
 import logging
 from typing import Any, TYPE_CHECKING
 
@@ -27,7 +31,8 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 
-class ImageBar(AttachmentBar):
+
+class ImageBar(FrameRefreshMixin, AttachmentBar):
     """Shim for outgoing (input attachments) direction.
 
     Owns outgoing-specific behaviour NOT ported to AttachmentBar:
@@ -96,7 +101,7 @@ class ImageBar(AttachmentBar):
 
         if self._shimmer_timer is not None:
             self._shimmer_timer.stop()  # type: ignore[union-attr]
-        self._shimmer_timer = self.set_interval(1 / fps, _step)  # il-timer-exempt: ImageBar.on_unmount calls _shimmer_stop
+        self._shimmer_timer = frame_interval(self, 1 / fps, _step)  # il-timer-exempt: ImageBar.on_unmount calls _shimmer_stop
 
     def on_reduced_motion_changed(self, event: object) -> None:
         if getattr(event, "enabled", False):

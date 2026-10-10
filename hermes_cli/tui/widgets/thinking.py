@@ -183,7 +183,10 @@ class _Shim:
 
 # ── _AnimSurface ──────────────────────────────────────────────────────────────
 
-class _AnimSurface(Widget):
+from hermes_cli.tui.animation import FrameRefreshMixin, frame_interval, widget_clock
+
+
+class _AnimSurface(FrameRefreshMixin, Widget):
     """Renders one AnimEngine as braille pixel rows.
 
     Height is set via CSS by the parent ThinkingWidget.
@@ -358,11 +361,13 @@ _AnimSurface {
 
 # ── _LabelLine ────────────────────────────────────────────────────────────────
 
-class _LabelLine(Static):
+class _LabelLine(FrameRefreshMixin, Static):
     """Renders a StreamEffectRenderer on a static label string.
 
     The parent calls tick_label(label_text, accent_hex, text_hex) on each tick.
     """
+
+    _frame_fixed_geometry = True
 
     DEFAULT_CSS = """
 _LabelLine {
@@ -421,7 +426,7 @@ _LabelLine {
 
 # ── ThinkingWidget ────────────────────────────────────────────────────────────
 
-class ThinkingWidget(ManagedTimerMixin, Widget):
+class ThinkingWidget(FrameRefreshMixin, ManagedTimerMixin, Widget):
     """Animated placeholder shown while agent is thinking.
 
     Composed of _AnimSurface (braille animation) + _LabelLine (stream effect).
@@ -891,7 +896,13 @@ _LabelLine   { height: 1;   width: 1fr; }
         hz = max(1.0, self._cfg_tick_hz) if anim_rows > 0 else 4.0
         interval = 1.0 / hz
         self._actual_tick_interval = interval
-        self._timer = self._register_timer(self.set_interval(interval, self._tick))
+        if widget_clock(self) is None:
+            self._timer = self._register_timer(frame_interval(self, interval, self._tick))
+        else:
+            self._timer = self._register_timer(frame_interval(
+                self, interval, self._tick_state, kind='projection',
+                visible=lambda: self._substate is not None))
+            self._register_timer(frame_interval(self, interval, self._tick_decoration))
 
     def deactivate(self) -> None:
         """Stop animation timer immediately; schedule 150ms visual fade-out."""
@@ -1020,12 +1031,15 @@ _LabelLine   { height: 1;   width: 1fr; }
     # ── Internal tick ──────────────────────────────────────────────────────────
 
     def _tick(self) -> None:
-        """Single shared timer tick — drives anim + label + substate transitions."""
+        """Compatibility tick for standalone hosts without the shared frame owner."""
+        self._tick_state()
+        self._tick_decoration()
+
+    def _tick_state(self) -> None:
+        """Required state and static label progress cannot depend on decoration."""
         if self._substate is None:
             return
 
-        hz = max(1.0, self._cfg_tick_hz)
-        dt = 1.0 / hz
         elapsed = self.elapsed_s()
 
         # ── Substate transitions ───────────────────────────────────────────────
@@ -1092,8 +1106,15 @@ _LabelLine   { height: 1;   width: 1fr; }
             self.set_mode(ThinkingMode.DEEP)
 
         # ── Label text ─────────────────────────────────────────────────────────
-        label_text = self._get_label_text(elapsed)
+        if self._label_line is not None:
+            self._label_line.update_static(self._get_label_text(elapsed))
 
+    def _tick_decoration(self) -> None:
+        if self._substate is None:
+            return
+        dt = 1.0 / max(1.0, self._cfg_tick_hz)
+        elapsed = self.elapsed_s()
+        label_text = self._get_label_text(elapsed)
         # ── Drive children ─────────────────────────────────────────────────────
         if self._anim_surface is not None:
             if self._chroma_hue_speed == 0.0:
