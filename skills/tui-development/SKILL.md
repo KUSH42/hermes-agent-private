@@ -355,6 +355,21 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-10: Output-history C adds immutable `ArchiveLocator`, typed
+  `SessionTransitionSuccess`, committed `CopySnapshot`, bounded detail, and native
+  streamed export. The shared default is `windowed` after 32 resource cases pass.
+  Compression uses atomic child/link/parent transactions and publication cutoffs.
+  Resume banners and generated recap belong to `SessionsService`; `HermesApp`
+  delegates to preserve its size gate. Pending raw-prefix entries stay visible
+  in the current archive, but cutoff ancestors expose published revisions only.
+  Keep authored-scroll suppression active across DOM mutation and anchor restore;
+  Textual layout clamps otherwise start competing automatic seeks. Use `aclosing`
+  for snapshot generators so cancellation releases page leases. `ModalScreen.task`
+  is read-only; use `_read_task` or `_export_task`. Modal Escape bindings need
+  priority to precede global browse bindings. Repeated button tests must respect
+  Textual click debounce. See [output history](references/output-history.md).
+
+
 - 2026-10-09: Output-history B uses a shared resident ledger, bounded body
   windows, source anchors, and frozen archive copies. Clear departing Textual
   style caches before removal. Paint large segments with `render_line` instead

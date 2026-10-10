@@ -9,3 +9,5 @@
 - [Tool-result classification evidence](/home/xush/.codex/memories/hermes-agent/reference_tool_result_classification.md): external TRC spec, handover, and persistent scoped test logs.
 
 - [Terminal parsing evidence](/home/xush/.codex/memories/hermes-agent/reference_terminal_parsing.md): external spec, approved archive-owner expansion, and final verification log.
+
+- [Output-history C and pipeline handover](/home/xush/.codex/memories/hermes-agent/reference_output_history_c.md): local spec and handover paths; portable evidence owner.

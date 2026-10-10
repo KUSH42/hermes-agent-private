@@ -1,8 +1,8 @@
 # Output history A: durable capture and passive replay
 
-Spec A adds an opt-in durable archive for the Textual output panel. Set
-`display.output_history.mode` to `paged` and restart the app to use the archive.
-The default remains `legacy`. Specs B and C remain outside this implementation.
+Spec A adds durable capture and passive replay for the Textual output panel.
+The original A rollout used an opt-in archive. [Output history C](output-history-c.md)
+owns the current `windowed` default and explicit rollback modes.
 
 ## Owners and behavior
 

@@ -2,7 +2,8 @@
 
 The output-history series separates the UI archive from model conversation
 history. Spec A owns capture and passive paging. Specs B and C own viewport
-bounds and session rollout. The initial mode is `legacy`; `paged` enables A.
+bounds and session rollout. The current default is `windowed`. Explicit `legacy`
+and `paged` modes remain available.
 
 ## Storage and capture
 
@@ -37,8 +38,9 @@ Runtime attempt validation precedes archive capture.
 ## Replay and lifecycle
 
 `HistoricalEntry` constructs passive header/body widgets. Historical bash must
-never use `BashOutputBlock`. Historical tools stay outside live indexes and plan
-transitions. Persist semantic roles, links, and continuation metadata instead
+never use `BashOutputBlock`. Prior-capture tools stay outside live indexes and plan
+transitions. A requested same-capture failed attempt can restore its existing
+runtime retry owner with archived arguments; arbitrary historical replay stays passive. Persist semantic roles, links, and continuation metadata instead
 of resolved colors or widget objects.
 
 `ManualHistoryReader` reads preceding boundary segments before earlier entries.
@@ -179,3 +181,34 @@ the real rendering and transcript services. Mock visual close methods, not
 archive metadata. Await `TranscriptService._ui_tail` before draining the writer.
 To test restart, reopen `SessionDB` and create a new `TranscriptService`; the
 `make_capture` helper seeds a fixed capture ID and must not run twice on one DB.
+
+## Navigation, snapshots, and session transitions
+
+`ArchiveLocator` includes source session, entry, source offset, and selected
+revision. `TranscriptService.reveal()` rejects stale sessions and superseded
+requests. Plan callers await cold archive targets without moving composer focus.
+Browse anchors hold weak widget references; bounded SQL queries own traversal
+and minimap aggregates. Detail reads one projection page and releases charges.
+
+`CopySnapshot` freezes cutoff, revisions, selections, and source endpoints.
+`snapshot_plan` pages descriptors lazily; `snapshot_text` streams bounded reads.
+Use `aclosing` around both generators. Cancellation waits for worker completion
+before releasing reservations. Export validates a path before reads, confirms
+existing files, streams to a sibling temporary file, and checks destination
+identity before replacement. The native dialog owns Retry and Cancel.
+
+Session owners call `prepare_session_transition` before mutation and deliver a
+`SessionTransitionSuccess` after commit. Compression preflight waits on admitted
+archive work, not the active turn. `SessionDB.transcript_compression_split` owns
+atomic child creation, cutoff link, and parent ending. Compression ancestry is
+lazy and cutoff-bound; branches start independent output capture. Missing or
+cyclic ancestors produce a boundary marker. Resume preserves committed prefixes
+and interrupted markers. Generated recap stays outside archived entries.
+
+Verification and current rollout evidence: [Output history C](../../../docs/output-history-c.md).
+
+`transcript_view_extent` sums selected revisions’ stored logical rows. Entry count
+remains separate; a cutoff ancestor’s later row edits cannot change spacer geometry.
+
+`BrowseService.ARCHIVE_KINDS` owns browse type grouping. Pass its kinds to
+`SessionDB.transcript_minimap`; the database must not keep a second type filter.

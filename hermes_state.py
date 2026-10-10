@@ -288,6 +288,7 @@ CREATE TABLE IF NOT EXISTS ui_chunks (
     chunk_seq INTEGER NOT NULL,
     start_byte INTEGER NOT NULL,
     body BLOB NOT NULL,
+    commit_seq INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (session_id, source_id, chunk_seq),
     UNIQUE (session_id, source_id, start_byte),
     FOREIGN KEY (session_id, source_id) REFERENCES ui_sources ON DELETE CASCADE
@@ -359,6 +360,19 @@ CREATE TABLE IF NOT EXISTS ui_receipts (
     FOREIGN KEY (session_id, capture_id) REFERENCES ui_captures ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_ui_recovery ON ui_sources(session_id, recovery_entry_id);
+CREATE TABLE IF NOT EXISTS ui_lineage (
+    child_session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+    parent_session_id TEXT NOT NULL,
+    transition_type TEXT NOT NULL CHECK(transition_type IN ('compression','branch')),
+    parent_commit_seq INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ui_source_selections (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    commit_seq INTEGER NOT NULL,
+    selection TEXT NOT NULL,
+    PRIMARY KEY(session_id,source_id,commit_seq)
+);
 
 CREATE INDEX IF NOT EXISTS idx_sessions_source ON sessions(source);
 CREATE INDEX IF NOT EXISTS idx_sessions_parent ON sessions(parent_session_id);
@@ -549,6 +563,8 @@ class SessionDB:
                                  (session_id, record["source_id"], capture_id,
                                   record["source_type"], record.get("model_message_id"),
                                   record.get("display_selection", "display"), record["recovery_entry_id"]))
+                    conn.execute("INSERT INTO ui_source_selections VALUES(?,?,?,?)",
+                                 (session_id,record['source_id'],commit_seq,record.get('display_selection','display')))
                 elif kind == "chunk":
                     owner = conn.execute("SELECT capture_id FROM ui_sources WHERE session_id=? AND source_id=?",
                                          (session_id, record["source_id"])).fetchone()
@@ -563,8 +579,8 @@ class SessionDB:
                                         (session_id, record["source_id"])).fetchone()
                     if (record["chunk_seq"], record["start_byte"]) != tuple(high):
                         raise sqlite3.IntegrityError("Source chunks are not contiguous")
-                    conn.execute("INSERT INTO ui_chunks VALUES (?,?,?,?,?)",
-                                 (session_id, record["source_id"], high[0], high[1], body))
+                    conn.execute("INSERT INTO ui_chunks VALUES (?,?,?,?,?,?)",
+                                 (session_id, record["source_id"], high[0], high[1], body,commit_seq))
                 elif kind in ("revision", "stage_revision", "stage_segment", "publish_revision"):
                     entry_id = record["entry_id"]
                     entry = conn.execute("SELECT * FROM ui_entries WHERE session_id=? AND entry_id=?",
@@ -645,11 +661,15 @@ class SessionDB:
                         raise sqlite3.IntegrityError("Projection segments are not contiguous")
                     conn.execute("UPDATE ui_entries SET current_revision=? WHERE session_id=? AND entry_id=?",
                                  (revision, session_id, entry_id))
+                    conn.execute('UPDATE ui_revisions SET commit_seq=? WHERE session_id=? AND entry_id=? AND revision=?',
+                                 (commit_seq,session_id,entry_id,revision))
                     descriptor = self._transcript_descriptor(conn, session_id, entry_id)
                     if encoded_size(descriptor) > min(policy.read_page_bytes, policy.descriptor_metadata_bytes):
                         raise ValueError("Archive descriptor exceeds reader limit")
                     revisions.append([entry_id, revision])
                 elif kind == "selection":
+                    conn.execute("INSERT OR REPLACE INTO ui_source_selections VALUES(?,?,?,?)",
+                                 (session_id,record['source_id'],commit_seq,record['display_selection']))
                     conn.execute("UPDATE ui_sources SET display_selection=? WHERE session_id=? AND source_id=?",
                                  (record["display_selection"], session_id, record["source_id"]))
                 elif kind == "projected":
@@ -691,9 +711,269 @@ class SessionDB:
         result.update(dict(geometry))
         return result
 
-    def transcript_lookup(self, session_id, entry_id):
+    def transcript_lookup(self, session_id, entry_id, revision=None, cutoff=None):
         with self._lock:
-            return self._transcript_descriptor(self._conn, session_id, entry_id)
+            return self._transcript_lookup_unlocked(session_id, entry_id, revision, cutoff)
+
+    def _transcript_lookup_unlocked(self, session_id, entry_id, revision=None, cutoff=None):
+        result = self._transcript_descriptor(self._conn, session_id, entry_id)
+        if result is None:
+            return None
+        if revision == 0 and result['current_revision'] == 0 and cutoff is None:
+            return result
+        if revision is None and cutoff is not None:
+            row = self._conn.execute(
+                "SELECT MAX(revision) FROM ui_revisions WHERE session_id=? AND entry_id=? "
+                "AND commit_seq<=? AND revision<=?", (session_id, entry_id, cutoff, result['current_revision'])).fetchone()
+            revision = row[0]
+            if revision is None:
+                return None
+        if revision is not None:
+            row = self._conn.execute(
+                "SELECT sealed,metadata FROM ui_revisions WHERE session_id=? AND entry_id=? "
+                "AND revision=? AND revision<=? AND (? IS NULL OR commit_seq<=?)",
+                (session_id, entry_id, revision, result['current_revision'], cutoff, cutoff)).fetchone()
+            if row is None:
+                return None
+            result.update(current_revision=revision, sealed=row['sealed'], metadata=json.loads(row['metadata']))
+            geometry = self._conn.execute(
+                "SELECT COUNT(*),COALESCE(SUM(s.logical_rows),0) FROM ui_revision_segments r "
+                "JOIN ui_segments s USING(session_id,entry_id,segment_id) "
+                "WHERE r.session_id=? AND r.entry_id=? AND r.revision=?",
+                (session_id, entry_id, revision)).fetchone()
+            result.update(segment_count=geometry[0], logical_rows=geometry[1])
+        return result
+
+    def transcript_cutoff(self, session_id):
+        """Own the committed session-wide snapshot boundary."""
+        with self._lock:
+            return self._conn.execute("SELECT COALESCE(MAX(commit_seq),0) FROM ui_receipts WHERE session_id=?",
+                                      (session_id,)).fetchone()[0]
+
+    def transcript_has_gap(self,session_id):
+        with self._lock:
+            return bool(self._conn.execute(self._TRANSCRIPT_VIEW +
+                " SELECT 1 FROM lineage l JOIN ui_captures c ON c.session_id=l.sid WHERE c.state='gap' LIMIT 1",
+                (session_id,session_id,None)).fetchone())
+
+    _TRANSCRIPT_VIEW = """
+        WITH RECURSIVE lineage(sid,depth,path,cutoff) AS (
+            SELECT ?,0,json_array(?),? UNION ALL
+            SELECT l.parent_session_id,c.depth+1,json_insert(c.path,'$[#]',l.parent_session_id),l.parent_commit_seq
+            FROM lineage c JOIN ui_lineage l ON l.child_session_id=c.sid
+            WHERE l.transition_type='compression'
+            AND NOT EXISTS(SELECT 1 FROM json_each(c.path) WHERE value=l.parent_session_id)
+        ), chosen AS (
+            SELECT e.*,c.depth,c.cutoff,MAX(r.revision) AS selected_revision
+            FROM lineage c JOIN ui_entries e ON e.session_id=c.sid
+            JOIN ui_revisions r ON r.session_id=e.session_id AND r.entry_id=e.entry_id
+            AND r.revision<=e.current_revision AND (c.cutoff IS NULL OR r.commit_seq<=c.cutoff)
+            GROUP BY e.session_id,e.entry_id
+            UNION ALL
+            SELECT e.*,c.depth,c.cutoff,0 FROM lineage c JOIN ui_entries e ON e.session_id=c.sid
+            WHERE e.current_revision=0 AND c.cutoff IS NULL
+        ), history AS (
+            SELECT *,ROW_NUMBER() OVER(ORDER BY depth DESC,entry_seq) AS view_seq FROM chosen
+        )
+    """
+
+    def transcript_view_page(self, session_id, cursor, direction, entry_limit, byte_limit, *, cutoff=None):
+        """Return bounded descriptors in root-to-tip archive order."""
+        if entry_limit <= 0 or byte_limit <= 0 or direction not in ('forward','backward'):
+            raise ValueError("Invalid archive page")
+        backward = direction == 'backward'
+        boundary = cursor if cursor is not None else (2**63-1 if backward else 0)
+        with self._lock:
+            rows = self._conn.execute(self._TRANSCRIPT_VIEW +
+                ' SELECT * FROM history WHERE view_seq' + ('<?' if backward else '>?') +
+                ' ORDER BY view_seq ' + ('DESC' if backward else 'ASC') + ' LIMIT ?',
+                (session_id,session_id,cutoff,boundary,entry_limit+1))
+            def records():
+                for row in rows:
+                    descriptor = self._transcript_lookup_unlocked(row['session_id'],row['entry_id'],row['selected_revision'])
+                    descriptor['source_session_id'] = row['session_id']
+                    descriptor['entry_seq'] = row['view_seq']
+                    yield descriptor
+            page = self._transcript_page(records(),cursor,byte_limit,lambda item:item['entry_seq'])
+            if len(page['records'])>entry_limit:
+                page.update(records=page['records'][:entry_limit],has_more=True,
+                            cursor=page['records'][entry_limit-1]['entry_seq'])
+            return page
+
+    def transcript_view_lookup(self, session_id, entry_id, source_session_id=None, revision=None, cutoff=None):
+        with self._lock:
+            return self._transcript_view_lookup_unlocked(session_id, entry_id, source_session_id, revision, cutoff)
+
+    def _transcript_view_lookup_unlocked(self, session_id, entry_id, source_session_id=None, revision=None, cutoff=None):
+        row = self._conn.execute(self._TRANSCRIPT_VIEW +
+            " SELECT * FROM history WHERE entry_id=? AND (? IS NULL OR session_id=?) LIMIT 1",
+            (session_id,session_id,cutoff,entry_id,source_session_id,source_session_id)).fetchone()
+        if row is None:
+            return None
+        descriptor = self._transcript_lookup_unlocked(row['session_id'],entry_id,revision or row['selected_revision'],row['cutoff'])
+        if descriptor is not None:
+            descriptor.update(source_session_id=row['session_id'],entry_seq=row['view_seq'])
+        return descriptor
+
+    def transcript_view_extent(self, session_id):
+        with self._lock:
+            row = self._conn.execute(self._TRANSCRIPT_VIEW +
+                ' SELECT MIN(view_seq) AS first_seq,MAX(view_seq) AS last_seq,COUNT(*) AS entries,'
+                '(SELECT COALESCE(SUM(s.logical_rows),0) FROM history h '
+                'JOIN ui_revision_segments r ON r.session_id=h.session_id AND r.entry_id=h.entry_id '
+                'AND r.revision=h.selected_revision JOIN ui_segments s '
+                'USING(session_id,entry_id,segment_id)) AS logical_rows FROM history',
+                (session_id,session_id,None)).fetchone()
+            return dict(row)
+
+    _TRANSCRIPT_ANCHOR_KIND = "COALESCE(json_extract(r.metadata,'$.browse_anchor_kind'),json_extract(r.metadata,'$.projection_kind'),h.kind)"
+
+    def transcript_view_anchor(self, session_id, cursor=None, direction='forward', kinds=None, tool_call_id=None):
+        if direction not in ('forward','backward'):
+            raise ValueError("Invalid anchor direction")
+        conditions,args = [],[session_id,session_id,None]
+        if cursor is not None:
+            conditions.append('h.view_seq' + ('<?' if direction=='backward' else '>?'))
+            args.append(cursor)
+        if kinds:
+            conditions.append(self._TRANSCRIPT_ANCHOR_KIND + " IN (" + ','.join('?' for _ in kinds) + ')')
+            args.extend(kinds)
+        if tool_call_id is not None:
+            conditions.extend(["h.kind='tool'", "json_extract(r.metadata,'$.tool_call_id')=?",
+                               "COALESCE(json_extract(r.metadata,'$.phase'),'')!='GENERATED'"])
+            args.append(tool_call_id)
+        with self._lock:
+            row = self._conn.execute(self._TRANSCRIPT_VIEW +
+                ' SELECT h.* FROM history h JOIN ui_revisions r ON r.session_id=h.session_id '
+                'AND r.entry_id=h.entry_id AND r.revision=h.selected_revision '
+                + ('WHERE ' + ' AND '.join(conditions) if conditions else '')
+                + ' ORDER BY h.view_seq ' + ('DESC' if direction=='backward' else 'ASC') + ' LIMIT 1',args).fetchone()
+            return self._transcript_view_lookup_unlocked(session_id,row['entry_id'],row['session_id']) if row else None
+
+    def transcript_minimap(self,session_id,buckets,kinds):
+        if buckets<=0:
+            raise ValueError('Invalid minimap size')
+        if not kinds:
+            return ()
+        with self._lock:
+            rows = self._conn.execute(self._TRANSCRIPT_VIEW +
+                " SELECT CAST((h.view_seq-1)*?/(SELECT MAX(1,COUNT(*)) FROM history) AS INTEGER) AS bucket,"
+                "MIN(h.view_seq) AS first_seq,MAX(h.view_seq) AS last_seq,COUNT(*) AS anchors,"
+                "MIN(" + self._TRANSCRIPT_ANCHOR_KIND + ") AS kind "
+                "FROM history h JOIN ui_revisions r ON r.session_id=h.session_id AND r.entry_id=h.entry_id "
+                "AND r.revision=h.selected_revision WHERE " + self._TRANSCRIPT_ANCHOR_KIND + " "
+                "IN (" + ",".join("?" for _ in kinds) + ") GROUP BY bucket ORDER BY bucket LIMIT ?",
+                (session_id,session_id,None,buckets,*kinds,buckets)).fetchall()
+            return tuple(dict(row) for row in rows)
+
+    def transcript_copy_page(self, session_id, cutoff, cursor, entry_limit, byte_limit,
+                             entry_ids=None, turn_id=None, code_only=False, prose_only=False, source_copy=False,raw=False):
+        """Resolve action snapshots lazily; source selections use the same cutoff."""
+        from hermes_cli.tui.transcript.policy import encoded_size
+        from hermes_cli.tui.transcript.resources import CapacityError,COPY_CAPACITY_TEXT
+        page = self.transcript_view_page(session_id,cursor,'forward',entry_limit,byte_limit,cutoff=cutoff)
+        plan,used = [],0
+        with self._lock:
+            for descriptor in page['records']:
+                eid,sid = descriptor['entry_id'],descriptor['source_session_id']
+                if entry_ids is not None and eid not in entry_ids:
+                    continue
+                if turn_id is not None and descriptor['turn_id'] != turn_id:
+                    continue
+                metadata = descriptor['metadata']
+                kind = metadata.get('projection_kind') or descriptor['kind']
+                if code_only and kind!='code':
+                    continue
+                if prose_only and (descriptor['kind']!='prose' or kind!='prose' or metadata.get('channel')=='reasoning'):
+                    continue
+                if prose_only and descriptor['parent_entry_id'] is not None:
+                    parent = self._conn.execute('SELECT kind FROM ui_entries WHERE session_id=? AND entry_id=?',
+                                                (sid,descriptor['parent_entry_id'])).fetchone()
+                    if parent is not None and parent[0]=='tool':
+                        continue
+                revision = descriptor['current_revision']
+                row = self._conn.execute(self._TRANSCRIPT_VIEW +
+                    ' SELECT cutoff FROM history WHERE entry_id=? AND session_id=?',
+                    (session_id,session_id,cutoff,eid,sid)).fetchone()
+                effective = row[0]
+                publication = self._conn.execute('SELECT commit_seq FROM ui_revisions WHERE session_id=? AND entry_id=? AND revision=?',
+                                                 (sid,eid,revision)).fetchone()[0]
+                if turn_id is None or not source_copy:
+                    effective = min(effective,publication)
+                geometry = self._conn.execute(
+                    'SELECT COALESCE(MAX(r.segment_seq),-1),COALESCE(SUM(length(CAST(s.text AS BLOB))),0) '
+                    'FROM ui_revision_segments r JOIN ui_segments s USING(session_id,entry_id,segment_id) '
+                    'WHERE r.session_id=? AND r.entry_id=? AND r.revision=?',(sid,eid,revision)).fetchone()
+                item = dict(entry_id=eid,source_session_id=sid,revision=revision,
+                            last_segment_seq=geometry[0],content_bytes=geometry[1],sources=[])
+                if source_copy and not code_only and (raw or descriptor['kind'] in ('tool','user')):
+                    sources = self._conn.execute(
+                        'SELECT s.source_id,s.source_type,COALESCE((SELECT selection FROM ui_source_selections '
+                        'WHERE session_id=s.session_id AND source_id=s.source_id AND commit_seq<=? '
+                        'ORDER BY commit_seq DESC LIMIT 1),s.display_selection) AS selection,'
+                        '(SELECT COALESCE(MAX(start_byte+length(body)),0) FROM ui_chunks '
+                        'WHERE session_id=s.session_id AND source_id=s.source_id AND commit_seq<=?) AS end_byte '
+                        'FROM ui_sources s WHERE s.session_id=? AND s.recovery_entry_id=? ORDER BY s.rowid LIMIT ?',
+                        (effective,effective,sid,eid,entry_limit+1)).fetchall()
+                    if len(sources)>entry_limit:
+                        raise CapacityError(COPY_CAPACITY_TEXT)
+                    preferred = 'stream-copy' if descriptor['kind']=='tool' and any(s['selection']=='stream-copy' for s in sources) else 'display'
+                    item['sources'] = [dict(source_id=s['source_id'],end_byte=s['end_byte'],source_type=s['source_type'],display_selection=s['selection']) for s in sources
+                                       if s['selection']==preferred and s['source_type']!='arguments']
+                    for selected in item['sources']:
+                        if turn_id is not None:
+                            continue  # Raw response copy owns admitted source, independently of display splits.
+                        endpoint = self._conn.execute('SELECT MAX(end_byte) FROM ui_ranges WHERE session_id=? AND entry_id=? AND revision=? AND source_id=?',
+                            (sid,eid,revision,selected['source_id'])).fetchone()[0]
+                        if endpoint is not None:
+                            selected['end_byte'] = min(selected['end_byte'],endpoint)
+                    if item['sources']:
+                        item['content_bytes'] = sum(s['end_byte'] for s in item['sources'])
+                    elif turn_id is not None:
+                        continue  # Parser child entries share their source owner's raw bytes.
+                used += encoded_size(item)
+                if used>byte_limit:
+                    raise CapacityError(COPY_CAPACITY_TEXT)
+                plan.append(item)
+        return dict(records=tuple(plan),cursor=page['cursor'],has_more=page['has_more'],status=page.get('status','ok'))
+
+    def transcript_lineage_page(self, session_id, cursor=None, limit=32):
+        """Page compression ancestry; parent references survive parent deletion."""
+        if limit <= 0:
+            raise ValueError("Invalid lineage page size")
+        with self._lock:
+            rows = self._conn.execute(
+                "WITH RECURSIVE chain(sid,depth,path,cycle,cutoff) AS ("
+                "SELECT ?,0,json_array(?),0,NULL UNION ALL "
+                "SELECT l.parent_session_id,c.depth+1,json_insert(c.path,'$[#]',l.parent_session_id),"
+                "EXISTS(SELECT 1 FROM json_each(c.path) WHERE value=l.parent_session_id),l.parent_commit_seq "
+                "FROM chain c JOIN ui_lineage l ON l.child_session_id=c.sid "
+                "WHERE l.transition_type='compression' AND c.cycle=0) "
+                "SELECT sid AS session_id,depth,cycle,cutoff,"
+                "EXISTS(SELECT 1 FROM ui_captures WHERE session_id=sid AND state='interrupted') AS interrupted,"
+                "NOT EXISTS(SELECT 1 FROM sessions WHERE id=sid) AS missing FROM chain "
+                "WHERE depth>? ORDER BY depth LIMIT ?",
+                (session_id, session_id, -1 if cursor is None else cursor, limit + 1)).fetchall()
+            return dict(records=tuple(dict(row) for row in rows[:limit]),
+                        cursor=rows[min(limit,len(rows))-1]['depth'] if rows else cursor,
+                        has_more=len(rows)>limit)
+
+    def transcript_compression_split(self, parent_id, child_id, cutoff, *, source, model=None,
+                                     model_config=None, system_prompt=None):
+        """Commit child, archive link, and parent ending under one transaction."""
+        def write(conn):
+            if conn.execute("SELECT 1 FROM sessions WHERE id=?", (parent_id,)).fetchone() is None:
+                raise ValueError("Compression parent unavailable")
+            conn.execute("INSERT INTO sessions(id,source,model,model_config,system_prompt,parent_session_id,started_at) "
+                         "VALUES(?,?,?,?,?,?,?)", (child_id,source,model,json.dumps(model_config) if model_config else None,
+                                                   system_prompt,parent_id,time.time()))
+            conn.execute("INSERT INTO ui_lineage VALUES(?,?,'compression',?)", (child_id,parent_id,cutoff))
+            conn.execute("UPDATE sessions SET ended_at=?,end_reason='compression' WHERE id=?", (time.time(),parent_id))
+        self._execute_write(write)
+
+    def transcript_record_branch(self,child_id,parent_id,cutoff):
+        self._execute_write(lambda conn:conn.execute("INSERT INTO ui_lineage VALUES(?,?,'branch',?)",
+                                                   (child_id,parent_id,cutoff)))
 
     def transcript_descriptor_metadata_budget(self, session_id, capture_id, entry_id,
                                               turn_id, parent_entry_id, kind, revision, policy):
@@ -942,70 +1222,28 @@ class SessionDB:
 
     def transcript_freeze_copy_plan(self, session_id, entry_ids, max_entries, max_bytes,
                                     code_only=False, source_copy=False, turn_id=None, prose_only=False):
-        """Freeze immutable revisions and source endpoints without decoding bodies."""
+        """Keep the bounded compatibility API on the immutable snapshot owner."""
         from hermes_cli.tui.transcript.policy import encoded_size
         from hermes_cli.tui.transcript.resources import CapacityError, COPY_CAPACITY_TEXT
         if max_entries <= 0 or max_bytes <= 0:
             raise ValueError("Invalid copy plan capacity")
         if entry_ids is not None and len(entry_ids) > max_entries:
             raise CapacityError(COPY_CAPACITY_TEXT)
-        condition = (" AND (e.kind='code' OR EXISTS (SELECT 1 FROM ui_revisions v "
-                     "WHERE v.session_id=e.session_id AND v.entry_id=e.entry_id "
-                     "AND v.revision=e.current_revision AND json_extract(v.metadata,'$.projection_kind')='code'))"
-                     if code_only else "")
-        if prose_only:
-            condition += (
-                " AND e.kind='prose' AND EXISTS (SELECT 1 FROM ui_revisions v "
-                "WHERE v.session_id=e.session_id AND v.entry_id=e.entry_id "
-                "AND v.revision=e.current_revision "
-                "AND COALESCE(json_extract(v.metadata,'$.projection_kind'),'prose')='prose' "
-                "AND COALESCE(json_extract(v.metadata,'$.channel'),'')!='reasoning') "
-                "AND NOT EXISTS (SELECT 1 FROM ui_entries parent WHERE parent.session_id=e.session_id "
-                "AND parent.entry_id=e.parent_entry_id AND parent.kind='tool')")
-        values = [session_id]
-        if entry_ids is not None:
-            if not entry_ids:
-                return ()
-            condition += " AND e.entry_id IN (" + ",".join("?" for _ in entry_ids) + ")"
-            values.extend(entry_ids)
-        if turn_id is not None:
-            condition += " AND e.turn_id=?"
-            values.append(turn_id)
-        values.append(max_entries + 1)
-        plan = []
-        used = 0
-        with self._lock:
-            rows = self._conn.execute(
-                "SELECT e.entry_id,e.current_revision AS revision,e.kind,"
-                "COALESCE(MAX(r.segment_seq),-1) AS last_segment_seq,"
-                "COALESCE(SUM(length(CAST(s.text AS BLOB))),0) AS content_bytes "
-                "FROM ui_entries e LEFT JOIN ui_revision_segments r ON r.session_id=e.session_id "
-                "AND r.entry_id=e.entry_id AND r.revision=e.current_revision "
-                "LEFT JOIN ui_segments s USING(session_id,entry_id,segment_id) "
-                "WHERE e.session_id=?" + condition + " GROUP BY e.entry_id ORDER BY e.entry_seq LIMIT ?",
-                values)
-            for row in rows:
-                if len(plan) >= max_entries:
+        cutoff = self.transcript_cutoff(session_id)
+        cursor,used,plan = None,0,[]
+        while True:
+            page = self.transcript_copy_page(session_id,cutoff,cursor,max_entries,max_bytes,
+                                             entry_ids,turn_id,code_only,prose_only,source_copy)
+            if page['status'] != 'ok':
+                raise CapacityError(COPY_CAPACITY_TEXT)
+            for item in page['records']:
+                used += encoded_size(item)
+                if used>max_bytes or len(plan)+1+sum(len(row['sources']) for row in plan)+len(item['sources'])>max_entries:
                     raise CapacityError(COPY_CAPACITY_TEXT)
-                locator = dict(row)
-                if locator["kind"] == "tool" and not code_only and source_copy:
-                    sources = self._conn.execute(
-                        "SELECT source_id,projection_byte AS end_byte,source_type,display_selection "
-                        "FROM ui_sources WHERE session_id=? AND recovery_entry_id=? "
-                        "AND display_selection=CASE WHEN EXISTS ("
-                        "SELECT 1 FROM ui_sources selected WHERE selected.session_id=? "
-                        "AND selected.recovery_entry_id=? AND selected.display_selection='stream-copy'"
-                        ") THEN 'stream-copy' ELSE 'display' END ORDER BY rowid LIMIT ?",
-                        (session_id, row["entry_id"], session_id, row["entry_id"], max_entries + 1))
-                    locator["sources"] = [dict(source) for source in sources]
-                    if len(plan) + sum(len(item.get("sources", ())) for item in plan) + len(locator["sources"]) + 1 > max_entries:
-                        raise CapacityError(COPY_CAPACITY_TEXT)
-                    if locator["sources"]:
-                        locator["content_bytes"] = sum(source["end_byte"] for source in locator["sources"])
-                used += encoded_size(locator)
-                if used > max_bytes:
-                    raise CapacityError(COPY_CAPACITY_TEXT)
-                plan.append(locator)
+                plan.append(item)
+            if not page['has_more']:
+                break
+            cursor = page['cursor']
         return tuple(plan)
 
 
@@ -1314,6 +1552,7 @@ class SessionDB:
         except sqlite3.OperationalError:
             cursor.executescript(FTS_TRIGRAM_SQL)
 
+        self._conn.execute('INSERT OR IGNORE INTO ui_source_selections SELECT session_id,source_id,0,display_selection FROM ui_sources')
         self._conn.commit()
 
     # =========================================================================

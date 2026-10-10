@@ -6,8 +6,8 @@ import json
 import logging
 from typing import Iterator
 
-DEFAULT_MODE = "legacy"
-MODES = frozenset((DEFAULT_MODE, "paged", "windowed"))
+DEFAULT_MODE = "windowed"
+MODES = frozenset(("legacy", "paged", "windowed"))
 FORMAT_VERSION = 1
 # Local acceptance targets calibrated from the output-history B workload matrix.
 WARM_NAVIGATION_P95_MS = 350

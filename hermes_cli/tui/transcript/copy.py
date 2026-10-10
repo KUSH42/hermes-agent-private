@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import aclosing
 import logging
 import html
 
@@ -93,7 +94,7 @@ async def install_copy_retry(app, service, generation, entries, code_only, turn_
             reservation.release()
 
 
-def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False):
+def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,raw=False,selection=False):
     """Route complete copies through the archive; return false for legacy mode."""
     service = getattr(app, "_svc_transcript", None)
     if service is None or not service.enabled:
@@ -122,8 +123,16 @@ def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False)
             return True
     # Locators and generation freeze on the event loop before the worker starts.
     generation = service.generation
+    from .snapshot import CopySnapshot
+    endpoints = service.capture_history_selection() if selection else None
+    if selection and endpoints is None:
+        app._flash_hint('History target unavailable',2)
+        return True
+    snapshot = CopySnapshot.freeze(service,None if selection else entries,turn_id=None if selection else turn_id,
+        code_only=code_only,source_copy=raw or (entries is not None and not selection),
+        start=endpoints[0] if endpoints else None,end=endpoints[1] if endpoints else None,raw=raw)
     app.run_worker(copy_archive(app, service, generation, entries, code_only=code_only, turn_id=turn_id,
-                                prefix=prefix, as_html=as_html),
+                                prefix=prefix, as_html=as_html, snapshot=snapshot),
                    group="history-copy", exclusive=True)
     return True
 
@@ -145,101 +154,62 @@ async def _worker(function, *args, **kwargs):
 
 
 async def copy_archive(app, service, generation, entries=None, *, code_only=False, turn_id=None,
-                       prefix="", as_html=False):
-    """Copy immutable projections without exposing partial clipboard content."""
-    reservations = []
+                       prefix="", as_html=False, snapshot=None):
+    """Copy an action snapshot completely or offer streaming export."""
+    from .snapshot import CopySnapshot,snapshot_plan,snapshot_text
+    snapshot = snapshot or CopySnapshot.freeze(service,entries,turn_id=turn_id,
+                                               code_only=code_only,source_copy=entries is not None)
+    reservations,parts = [],[]
+    operation = service.begin_history_operation() if hasattr(service,'begin_history_operation') else None
     failed = False
-    page = None
-    entry_parts = []
-    text = ""
-    plan = None
-    parts = []
     try:
         await clear_copy_retry(service)
-        store = service.store
-        ledger = service.ledger
-        policy = store.policy
-        reservations.append(ledger.reserve("copy-format", len(prefix.encode("utf-8")) * 2))
-        # Reserve bounded plan capacity before the worker allocates locators.
-        available_metadata = policy.metadata_cache_entries - ledger.metadata
-        plan_budget = min(ledger.available_bytes, policy.read_page_bytes)
-        if available_metadata <= 0 or plan_budget <= 0:
-            raise CapacityError(COPY_CAPACITY_TEXT)
-        reservations.append(ledger.reserve("copy-plan", plan_budget,
-                                           metadata=available_metadata))
-        plan = await _worker(store.freeze_copy_plan, entries, available_metadata,
-                             plan_budget, code_only=code_only, source_copy=entries is not None, turn_id=turn_id, prose_only=turn_id is not None)
-        if generation != service.generation or service.closed:
+        if snapshot.incomplete and not snapshot.incomplete_accepted:
+            from dataclasses import replace
+            from .confirmation import IncompleteHistoryDialog
+            if not await app.push_screen_wait(IncompleteHistoryDialog(service)):
+                return
+            snapshot = replace(snapshot,incomplete_accepted=True)
+        content_bytes,count = 0,0
+        async for item in snapshot_plan(service,snapshot):
+            content_bytes += item['content_bytes']
+            count += 1
+        if not snapshot.valid(service) or generation!=service.generation:
             return
-        content_bytes = sum(item["content_bytes"] for item in plan)
-        if as_html:
-            # HTML escaping expands one ASCII quote to six bytes.
-            reservations.append(ledger.reserve("copy-html", (content_bytes + len(prefix.encode("utf-8"))) * 12 + 64))
-        # Parts, joined clipboard text, and an in-flight page can coexist.
-        reservations.append(ledger.reserve("copy-content", content_bytes * 2 +
-                                           len(plan) + policy.read_page_bytes))
-        for item in plan:
-            cursor = None
-            entry_parts = []
-            if entries is not None and item.get("sources"):
-                for source in item["sources"]:
-                    offset = 0
-                    while offset < source["end_byte"]:
-                        if generation != service.generation or service.closed:
-                            return
-                        page = await _worker(store.read_source_bounded, source["source_id"], offset,
-                                             policy.read_page_bytes, end_byte=source["end_byte"])
-                        if page.status != "ok" or not page.records:
-                            raise RuntimeError("Archive source copy unavailable")
-                        for chunk in page.records:
-                            entry_parts.append(chunk["text"])
-                        offset = page.cursor
-                parts.append("".join(entry_parts))
-                entry_parts.clear()
-                continue
-            while True:
-                if generation != service.generation or service.closed:
-                    return
-                page = await _worker(store.read_segments, item["entry_id"],
-                                     item["revision"], cursor, policy.read_page_bytes)
-                if page.status != "ok":
-                    raise RuntimeError("Archive copy read unavailable")
-                for segment in page.records:
-                    if segment["segment_seq"] <= item["last_segment_seq"]:
-                        entry_parts.append(segment["text"])
-                if not page.has_more or not page.records or page.records[-1]["segment_seq"] >= item["last_segment_seq"]:
-                    break
-                cursor = page.cursor
-            parts.append("".join(entry_parts))
-            entry_parts.clear()
-        text = "\n".join(parts)
+        # Both page parts and the final string are resident until handoff.
+        size = (content_bytes+max(0,count-1)+len(prefix.encode('utf-8'))) * (14 if as_html else 2)
+        reservations.append(service.ledger.reserve('copy-content',size+service.store.policy.read_page_bytes))
+        async with aclosing(snapshot_text(service,snapshot)) as stream:
+            async for text in stream:
+                parts.append(text)
+        if not snapshot.valid(service):
+            return
+        text = prefix+''.join(parts)
         parts.clear()
-        if prefix:
-            text = prefix + text
         if as_html:
-            text = "<pre>" + html.escape(text) + "</pre>"
-        if generation == service.generation and not service.closed:
+            text = '<pre>'+html.escape(text)+'</pre>'
+        if snapshot.valid(service):
             app._svc_theme.copy_text_with_hint(text)
-        text = ""
+        text = ''
     except CapacityError:
-        _log.debug("History fallback preserves the current view", exc_info=True)
-        if generation == service.generation and not service.closed:
-            app._flash_hint(COPY_CAPACITY_TEXT, 2)
+        _log.debug('Copy requires export capacity',exc_info=True)
+        if snapshot.valid(service):
+            app._flash_hint(COPY_CAPACITY_TEXT,2)
+            owner = getattr(app,'_svc_context',None)  # il-gal-exempt: Headless copy hosts have no export dialog owner.
+            if owner is not None:
+                owner.offer_history_export(snapshot)
     except asyncio.CancelledError:
         raise
     except Exception:
-        _log.exception("Archive copy failed")
-        if generation == service.generation and not service.closed:
-            app._flash_hint("History unavailable · Retry", 2)
+        _log.exception('Archive copy failed')
+        if snapshot.valid(service):
+            app._flash_hint('History unavailable · Retry',2)
             failed = True
     finally:
+        if operation is not None:
+            service.end_history_operation(operation)
         parts.clear()
-        entry_parts.clear()
-        text = ""
-        page = None
-        source = segment = chunk = item = None
-        plan = None
         for reservation in reversed(reservations):
             reservation.release()
     if failed:
-        await install_copy_retry(app, service, generation, entries, code_only, turn_id, prefix, as_html)
+        await install_copy_retry(app,service,generation,entries,code_only,turn_id,prefix,as_html)

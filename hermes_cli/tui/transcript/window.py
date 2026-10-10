@@ -15,6 +15,7 @@ from .anchor import LogicalAnchor, resolve_anchor, row_offsets, source_offset_at
 from .policy import encoded_size
 from .resources import CapacityError, CAPACITY_TEXT
 from .store import SegmentCursor, Page
+from .copy import _worker
 
 _log = logging.getLogger(__name__)
 
@@ -91,6 +92,8 @@ class TranscriptWindowController:
         self.cursor = None
         self.direction = "backward"
         self.segment_target = None
+        self.selected_descriptor = None
+        self._navigation_guard = None
         self.task = None
         self.pending = False
         self.closed = False
@@ -207,7 +210,7 @@ class TranscriptWindowController:
             return self.anchor
         return self.anchor
 
-    async def restore_anchor(self, anchor, *, mounted_cache=False):
+    async def restore_anchor(self, anchor, *, mounted_cache=False, request_valid=None):
         if self.closed:
             return
         if mounted_cache:
@@ -217,6 +220,9 @@ class TranscriptWindowController:
             ready = asyncio.Event()
             self.panel.call_after_refresh(ready.set)
             await ready.wait()
+        if request_valid is not None and not request_valid():
+            return
+        previous_authored_scroll = self.authored_scroll
         self.authored_scroll = True
         try:
             if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
@@ -238,7 +244,8 @@ class TranscriptWindowController:
             key, row = resolve_anchor(anchor, view.descriptor, view.segments,
                                       body_width,
                                       body_visible=not view.descriptor["metadata"].get("user_collapse_override"), row_index=offsets_for)
-            position = view.region.y
+            target_widget = view
+            position = view.virtual_region.y
             if key is not None:
                 previous_rows = 0
                 for segment in view.segments:
@@ -248,11 +255,20 @@ class TranscriptWindowController:
                 body = next((child for child in view.children
                              if getattr(child, "_history_segment", {}).get("segment_seq") == key), None)
                 if body is not None:
-                    position = body.region.y + max(0, row - previous_rows)
-            y = self.panel.scroll_y + position - self.panel.content_region.y - anchor.viewport_row
+                    target_widget = body
+                    position = body.virtual_region.y + max(0, row - previous_rows)
+            parent = target_widget.parent
+            while parent is not None and parent is not self.panel:
+                position += parent.virtual_region.y + parent.styles.border.spacing.top + parent.styles.padding.top - parent.scroll_y
+                parent = parent.parent
+            y = position - anchor.viewport_row
             self.panel.scroll_to(y=max(0, min(self.panel.max_scroll_y, y)), animate=False, immediate=True)
+            painted = asyncio.Event()
+            self.panel.call_after_refresh(painted.set)
+            self.panel.refresh(layout=True)
+            await painted.wait()
         finally:
-            self.authored_scroll = False
+            self.authored_scroll = previous_authored_scroll
 
     async def _dispose(self, view, reservations):
         for child in (view, *tuple(view.walk_children())):
@@ -299,19 +315,26 @@ class TranscriptWindowController:
 
     async def reconcile(self):
         generation, request = self.service.generation, self.request_id
+        request_valid = self._navigation_guard
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
         entries_limit = min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
         page, descriptors_charge = await self._read(
             self.service.store.page_entries, self.service.store.session_id, self.cursor,
             self.direction, entries_limit, metadata=entries_limit)
         try:
-            if self.closed or generation != self.service.generation or request != self.request_id:
+            self.authored_scroll = True
+            if self.closed or generation != self.service.generation or request != self.request_id or (request_valid and not request_valid()):
                 return
             if page.status != "ok":
                 self._failed = True
                 self.top.update("History unavailable · Retry")
                 return
             descriptors = sorted(page.records, key=lambda value: value["entry_seq"])
+            selected = self.selected_descriptor
+            if selected is not None:
+                descriptors = [selected if item['entry_id'] == selected['entry_id'] else item for item in descriptors]
+                if self._requested_anchor:
+                    descriptors = [selected]
             if hasattr(self.service.store, "history_extent"):
                 if self._extent_reservation is None:
                     self._extent_reservation = self.ledger.reserve("history-extent", self.policy.descriptor_metadata_bytes, metadata=1)
@@ -381,7 +404,10 @@ class TranscriptWindowController:
                 try:
                     # The adapter's direction is keyword-only.
                     def read_body(limit):
-                        return self.service.store.read_segments(entry_id, revision, cursor, limit, direction=direction)
+                        store = self.service.store
+                        if descriptor.get('source_session_id') and hasattr(store, 'for_session'):
+                            store = store.for_session(descriptor['source_session_id'])
+                        return store.read_segments(entry_id, revision, cursor, limit, direction=direction)
                     if collapsed:
                         body_page = Page()
                         body_charge = self.ledger.reserve("history-collapsed-body", 0)
@@ -392,7 +418,7 @@ class TranscriptWindowController:
                     self._capacity()
                     break
                 try:
-                    if self.closed or generation != self.service.generation or request != self.request_id:
+                    if self.closed or generation != self.service.generation or request != self.request_id or (request_valid and not request_valid()):
                         return
                     if body_page.status != "ok":
                         self._failed = True
@@ -492,12 +518,13 @@ class TranscriptWindowController:
                 self.earlier.disabled = first.descriptor["entry_seq"] <= 1 and not first.segments
                 self.later.disabled = self.at_live_edge
                 self._failed = False
-            await self.restore_anchor(anchor)
+            await self.restore_anchor(anchor,request_valid=request_valid)
             self._requested_anchor = False
             clear = getattr(self.service, "clear_capacity", None)
             if clear is not None and not self._failed and self.views:
                 clear()
         finally:
+            self.authored_scroll = False
             descriptors_charge.release()
 
     async def release_optional_capacity(self):
@@ -617,7 +644,7 @@ class TranscriptWindowController:
 
     def freeze_locator(self, locator):
         """Retain only bounded identities and immutable range endpoints."""
-        frozen = {key: locator[key] for key in ("entry_id", "revision", "source_id", "source_offset", "segment") if key in locator}
+        frozen = {key: locator[key] for key in ("entry_id", "revision", "source_id", "source_offset", "segment", "source_session_id") if key in locator}
         if encoded_size(frozen) > self.policy.descriptor_metadata_bytes:
             raise CapacityError(CAPACITY_TEXT)
         return frozen
@@ -631,7 +658,8 @@ class TranscriptWindowController:
         charge = self.ledger.reserve("history-page-event", encoded_size(frozen), metadata=1)
         try:
             return await self.seek(frozen["entry_id"], revision=frozen.get("revision"),
-                                   source_id=frozen.get("source_id"), byte_offset=frozen.get("source_offset", 0))
+                                   source_id=frozen.get("source_id"), byte_offset=frozen.get("source_offset", 0),
+                                   source_session_id=frozen.get("source_session_id"), segment_key=frozen.get("segment"))
         finally:
             charge.release()
 
@@ -642,22 +670,41 @@ class TranscriptWindowController:
         charge = self.ledger.reserve("history-scroll-event", encoded_size(frozen), metadata=1)
         try:
             loaded = await self.seek(frozen["entry_id"], revision=frozen.get("revision"),
-                                     source_id=frozen.get("source_id"), byte_offset=frozen.get("source_offset", 0))
+                                     source_id=frozen.get("source_id"), byte_offset=frozen.get("source_offset", 0),
+                                   source_session_id=frozen.get("source_session_id"), segment_key=frozen.get("segment"))
             self.panel.scroll_state = type(self.panel.scroll_state)("anchored")
             return loaded
         finally:
             charge.release()
 
-    async def seek(self, entry_id, revision=None, source_id=None, byte_offset=0):
+    async def seek(self, entry_id, revision=None, source_id=None, byte_offset=0, *,
+                   source_session_id=None, segment_key=None, request_valid=None):
         generation = self.service.generation
+        if request_valid is not None:
+            self._scroll_request = None
+            if self._navigation_task is not None and self._navigation_task is not asyncio.current_task() and not self._navigation_task.done():
+                self._navigation_task.cancel()
+                try:
+                    await self._navigation_task
+                except asyncio.CancelledError:
+                    # An explicit reveal supersedes automatic spacer navigation.
+                    _log.debug('Automatic history navigation canceled',exc_info=True)
         lookup_charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
         try:
-            latest = await asyncio.to_thread(self.service.store.lookup_entry, self.service.store.session_id, entry_id)
+            if source_session_id is not None or revision is not None:
+                latest = await _worker(self.service.store.lookup_entry, self.service.store.session_id,
+                                                entry_id, source_session_id=source_session_id, revision=revision)
+            else:
+                latest = await _worker(self.service.store.lookup_entry, self.service.store.session_id, entry_id)
         finally:
             lookup_charge.release()
-        if latest is None or self.closed or generation != self.service.generation:
+        if latest is None or self.closed or generation != self.service.generation or (request_valid and not request_valid()):
             return False
         revision = latest["current_revision"] if revision is None else revision
+        self.selected_descriptor = latest
+        store = self.service.store
+        if latest.get('source_session_id') != store.session_id and hasattr(store, 'for_session'):
+            store = store.for_session(latest['source_session_id'])
         nearest_segment = None
         nearest_resolved = False
         for key, cached in tuple(self.cached_views.items()):
@@ -678,7 +725,7 @@ class TranscriptWindowController:
                 if not nearest_resolved:
                     charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
                     try:
-                        nearest_segment = await asyncio.to_thread(self.service.store.locate_segment,
+                        nearest_segment = await _worker(store.locate_segment,
                             entry_id, revision, source_id, byte_offset)
                         nearest_resolved = True
                     finally:
@@ -717,9 +764,9 @@ class TranscriptWindowController:
                                sequence - 1, (sequence - extent["first_seq"]) * average)
             self.bottom.set_range(sequence + 1 if sequence < extent["last_seq"] else None,
                                   extent["last_seq"], (extent["last_seq"] - sequence) * average)
-            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2])
+            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2] if source_id else segment_key)
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
-            await self.restore_anchor(self.anchor, mounted_cache=True)
+            await self.restore_anchor(self.anchor, mounted_cache=True,request_valid=request_valid)
             return True
         charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
         try:
@@ -727,23 +774,28 @@ class TranscriptWindowController:
             if descriptor is None or self.closed or generation != self.service.generation:
                 return False
             revision = descriptor["current_revision"] if revision is None else revision
-            position = 0
+            position = segment_key if segment_key is not None else 0
             if source_id is not None:
-                position = nearest_segment if nearest_resolved else await asyncio.to_thread(
-                    self.service.store.locate_segment, entry_id, revision, source_id, byte_offset)
+                position = nearest_segment if nearest_resolved else await _worker(
+                    store.locate_segment, entry_id, revision, source_id, byte_offset)
                 if position is None:
-                    position = 0
-            if self.closed or generation != self.service.generation:
+                    return False
+            if self.closed or generation != self.service.generation or (request_valid and not request_valid()):
                 return False
-            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, position)
+            self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, position if source_id else segment_key)
             self._requested_anchor = True
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
             self.cursor, self.direction = descriptor["entry_seq"] - 1, "forward"
             self.segment_target = (entry_id, position)
         finally:
             charge.release()
-        await self._replace_request()
-        return entry_id in self.views
+        self._navigation_guard = request_valid
+        try:
+            await self._replace_request()
+            return entry_id in self.views
+        finally:
+            if self._navigation_guard is request_valid:
+                self._navigation_guard = None
 
     def scroll_changed(self, old_y, new_y):
         if self.closed or self.authored_scroll or self.policy.mode != "windowed":
@@ -793,6 +845,8 @@ class TranscriptWindowController:
 
     def close(self):
         self.closed = True
+        self.selected_descriptor = None
+        self._navigation_guard = None
         if self._navigation_task is not None:
             self._navigation_task.cancel()
         if self.task is not None:

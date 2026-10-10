@@ -43,11 +43,15 @@ class TranscriptStore:
 
     def page_entries(self, session_id: str, cursor: int | None,
                      direction: str, entry_limit: int, byte_limit: int) -> Page:
-        return Page(**self.db.transcript_page_entries(
+        return Page(**self.db.transcript_view_page(
             session_id, cursor, direction, entry_limit, byte_limit))
 
-    def lookup_entry(self, session_id: str, entry_id: str) -> dict | None:
-        return self.db.transcript_lookup(session_id, entry_id)
+    def lookup_entry(self, session_id: str, entry_id: str, *, source_session_id=None,
+                     revision=None) -> dict | None:
+        return self.db.transcript_view_lookup(session_id, entry_id, source_session_id, revision)
+
+    def for_session(self, session_id):
+        return TranscriptStore(self.db, session_id, self.policy)
 
     def descriptor_metadata_budget(self, entry_id: str, capture_id: str, turn_id=None,
                                    parent=None, kind="prose", revision=1) -> int:
@@ -84,7 +88,7 @@ class TranscriptStore:
         return self.db.transcript_recovery_ranges(self.session_id, entry_id)
 
     def history_extent(self) -> dict:
-        return self.db.transcript_history_extent(self.session_id)
+        return self.db.transcript_view_extent(self.session_id)
 
     def locate_segment(self, entry_id: str, revision: int, source_id: str,
                        source_offset: int) -> int | None:

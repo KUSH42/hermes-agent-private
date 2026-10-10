@@ -2396,32 +2396,7 @@ class HermesApp(App):
             pass
 
     def handle_session_resume(self, session_id: str, session_title: str, turn_count: int) -> None:
-        """Clear OutputPanel and show resumed-session banner. Event-loop only."""
-        try:
-            panel = self.query_one(OutputPanel)
-        except NoMatches:  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            return
-        # Keep the permanent suffix (scroll badge, #live-line, #thinking): printed
-        # output (recap, status lines) and later turns need them.
-        from hermes_cli.tui.widgets import LiveLineWidget, OutputPanelScrollBadge, ThinkingWidget
-        keep = (OutputPanelScrollBadge, LiveLineWidget, ThinkingWidget)
-        for child in list(panel.children):
-            if not isinstance(child, keep):
-                child.remove()
-        banner = _SessionResumedBanner(session_title or session_id[-8:], turn_count)
-        panel.mount(banner, before=panel._live_anchor())
-        self.session_label = session_title or session_id[-8:]
-        self._auto_title_done = False
-        # D3: reset browse anchor state so old indices do not point to removed widgets
-        self._svc_browse.reset_for_session_resume()
-        self._browse_total = 0
-        try:
-            from hermes_cli.tui.input.widget import HermesInput
-            self.query_one(HermesInput).focus()
-        except (NoMatches, ImportError):  # il-ex-1-exempt: best-effort DOM query; widget may not be mounted
-            pass
-        # RX4: let services reset per-session state on resume
-        self.hooks.fire("on_session_resume", session_id=session_id, turn_count=turn_count)
+        self._svc_sessions.handle_session_resume(session_id, session_title, turn_count)
 
         # --- Input/size/compaction/voice/image/file-drop watchers: in _app_watchers.py ---
 

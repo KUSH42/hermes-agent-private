@@ -20,7 +20,7 @@ from hermes_cli.tui.widgets import MessagePanel, OutputPanel, ThinkingWidget
 
 def _make_app() -> HermesApp:
     cli = MagicMock()
-    cli.config = {}
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
     return HermesApp(cli=cli)
 
 

@@ -5270,6 +5270,7 @@ class HermesCLI:
                 except (ValueError, Exception) as e:
                     _cprint(f"  Could not apply pending title: {e}")
                     self._pending_title = None
+            self.agent._textual_session_transition = self._compression_archive_transition
             return True
         except Exception as e:
             ChatConsole().print(f"[bold red]Failed to initialize agent: {e}[/]")
@@ -7346,6 +7347,9 @@ class HermesCLI:
             padding=(0, 1),
             style=_history_text_c,
         )
+        if getattr(getattr(_hermes_app,'_svc_transcript',None),'enabled',False) is True:
+            _hermes_app.call_from_thread(_hermes_app._svc_sessions.show_session_recap,panel)
+            return
         self._console_print(panel)
         # Printed lines pass through the live-line typewriter; the flush sentinel
         # drains it so the recap appears at once instead of line by line.
@@ -7360,6 +7364,51 @@ class HermesCLI:
             raise RuntimeError("Session database is unavailable")
         self._session_db.ensure_session(self.session_id, source="cli", model=self.model)
         return self._session_db, self.session_id
+
+    def _prepare_output_history_transition(self, kind):
+        """Wait on UI archive preflight from the session-owner worker."""
+        app = _hermes_app
+        service = getattr(app,'_svc_transcript',None) if app is not None else None
+        if service is None or service.enabled is not True:
+            return None
+        if threading.current_thread() is threading.main_thread():
+            raise RuntimeError('Session mutation must run outside the UI thread')
+        if kind!='compression' and (self._agent_running or app.agent_running):
+            if self.agent is not None:
+                self.agent.interrupt()
+            while (self._agent_running or app.agent_running) and not app._unmounting:
+                threading.Event().wait(0.05)
+            if app._unmounting:
+                raise RuntimeError('Session transition canceled during shutdown')
+        if kind != 'compression':
+            from hermes_cli.tui.services.tools import wait_for_retry_clear
+            if not wait_for_retry_clear(app):
+                raise RuntimeError('Session transition canceled while retry is running')
+        import asyncio
+        return asyncio.run_coroutine_threadsafe(service.prepare_session_transition(kind),app._event_loop).result()
+
+    def _finish_output_history_transition(self, transition, session_id=None):
+        if transition is None:
+            return
+        app = _hermes_app
+        if session_id is None:
+            app.call_from_thread(app._svc_transcript.abort_session_transition)
+            return
+        import asyncio
+        self._session_db.ensure_session(session_id,source='cli',model=self.model)
+        self.session_id = session_id
+        if transition['kind']=='branch':
+            self._session_db.transcript_record_branch(session_id,transition['parent_id'],transition['cutoff'])
+        from hermes_cli.tui.transcript.session import SessionTransitionSuccess
+        success = SessionTransitionSuccess(transition['kind'],session_id,transition['parent_id'],transition['token'])
+        future = asyncio.run_coroutine_threadsafe(app._svc_transcript.complete_session_transition(
+            success),app._event_loop)
+        future.result()
+
+    def _compression_archive_transition(self, action, transition=None, session_id=None):
+        if action=='prepare':
+            return self._prepare_output_history_transition('compression')
+        return self._finish_output_history_transition(transition,session_id)
 
     def _tui_startup_display(self) -> None:
         """Display the startup banner and welcome text inside the Textual TUI.
@@ -8415,6 +8464,7 @@ class HermesCLI:
 
     def new_session(self, silent=False):
         """Start a fresh session with a new session ID and cleared agent state."""
+        transition = self._prepare_output_history_transition('new')
         if self.agent and self.conversation_history:
             # Trigger memory extraction on the old session before session_id rotates.
             self.agent.commit_memory_session(self.conversation_history)
@@ -8484,6 +8534,7 @@ class HermesCLI:
                 pass
             self._notify_session_boundary("on_session_reset")
 
+        self._finish_output_history_transition(transition,self.session_id)
         if not silent:
             _cprint("(^_^)v New session started!")
 
@@ -8535,6 +8586,14 @@ class HermesCLI:
             return
 
         old_session_id = self.session_id
+        transition = self._prepare_output_history_transition('resume')
+        try:
+            restored = self._session_db.get_messages_as_conversation(target_id)
+            restored = [m for m in (restored or []) if m.get('role')!='session_meta']
+        except Exception:
+            logger.exception('Session restore failed')
+            self._finish_output_history_transition(transition)
+            return
         # End current session
         try:
             self._session_db.end_session(self.session_id, "resumed_other")
@@ -8547,8 +8606,6 @@ class HermesCLI:
         self._pending_title = None
 
         # Load conversation history (strip transcript-only metadata entries)
-        restored = self._session_db.get_messages_as_conversation(target_id)
-        restored = [m for m in (restored or []) if m.get("role") != "session_meta"]
         self.conversation_history = restored
 
         # Re-open the target session so it's not marked as ended
@@ -8573,6 +8630,7 @@ class HermesCLI:
                 self.agent._invalidate_system_prompt()
 
         # Notify TUI if running
+        self._finish_output_history_transition(transition,target_id)
         import sys as _sys
         _cli_mod = _sys.modules.get(__name__) or _sys.modules.get("cli")
         _tui_app = getattr(_cli_mod, "_hermes_app", None) if _cli_mod is not None else _hermes_app
@@ -8684,12 +8742,7 @@ class HermesCLI:
 
         # Save the current session's state before branching
         parent_session_id = self.session_id
-
-        # End the old session
-        try:
-            self._session_db.end_session(self.session_id, "branched")
-        except Exception:
-            pass
+        transition = self._prepare_output_history_transition('branch')
 
         # Create the new session with parent link
         try:
@@ -8705,7 +8758,14 @@ class HermesCLI:
             )
         except Exception as e:
             _cprint(f"  Failed to create branch session: {e}")
+            self._finish_output_history_transition(transition)
             return
+
+        # End the old session
+        try:
+            self._session_db.end_session(self.session_id, "branched")
+        except Exception:
+            logger.exception("Branch parent ending failed")
 
         # Copy conversation history to the new session
         for msg in self.conversation_history:
@@ -8729,6 +8789,7 @@ class HermesCLI:
             pass
 
         # Switch to the new session
+        self._finish_output_history_transition(transition,new_session_id)
         self.session_id = new_session_id
         self.session_start = now
         self._pending_title = None

@@ -91,7 +91,7 @@ def source_offset_at(segment, projection_byte_offset, source_id=None):
     return None
 
 
-def _projection_offset_at(segment, source_id, source_offset):
+def projection_offset_at(segment, source_id, source_offset):
     for start, end, raw_start in _source_runs(segment, source_id):
         if raw_start <= source_offset <= raw_start + end - start:
             return start + source_offset - raw_start
@@ -100,7 +100,7 @@ def _projection_offset_at(segment, source_id, source_offset):
 
 def segment_position(segment, source_id, source_offset, width, *, offsets=None):
     """Resolve raw bytes through recorded runs in the selected source only."""
-    relative = _projection_offset_at(segment, source_id, source_offset)
+    relative = projection_offset_at(segment, source_id, source_offset)
     if relative is None:
         return None
     offsets = row_offsets(segment["text"], width) if offsets is None else offsets

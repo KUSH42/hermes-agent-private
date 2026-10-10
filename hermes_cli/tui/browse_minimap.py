@@ -120,6 +120,16 @@ class BrowseMinimap(Widget):
         svc_browse = getattr(app, "_svc_browse", None)
         anchors = svc_browse.browse_anchors if svc_browse is not None else []
         cursor = svc_browse.browse_cursor if svc_browse is not None else 0
+        service = getattr(app,'_svc_transcript',None)
+        if service is not None and service.enabled and svc_browse is not None:
+            bucket = int(y/max(1,self.size.height)*service.policy.page_entries)
+            aggregate = next((row for row in svc_browse.archive_minimap if row['bucket']==bucket),None)
+            if aggregate is None:
+                return Strip([Segment(' ')])
+            anchor_type = next((kind for kind,values in svc_browse.ARCHIVE_KINDS.items() if aggregate['kind'] in values),None)
+            glyph = _BROWSE_TYPE_GLYPH_NARROW.get(anchor_type.value,' ') if anchor_type else ' '
+            selected = aggregate['first_seq']<=cursor<=aggregate['last_seq']
+            return Strip([Segment(glyph,Style(reverse=selected))])
 
         # M-OV2-8: re-read every render so /config toggle takes effect without remount
         viewport_rect_enabled = bool(getattr(self.app, "_browse_minimap_viewport_rect", False))

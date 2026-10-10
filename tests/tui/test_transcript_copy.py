@@ -13,10 +13,204 @@ from tests.tui.test_transcript_store import make_store, batch
 def environment(store):
     clipboard, hints = [], []
     service = SimpleNamespace(store=store, ledger=ResidentLedger(store.policy),
-                              generation=0, closed=False)
+                              generation=0, closed=False,policy=store.policy)
     app = SimpleNamespace(_svc_theme=SimpleNamespace(copy_text_with_hint=clipboard.append),
                           _flash_hint=lambda text, *args: hints.append(text))
     return app, service, clipboard, hints
+
+
+@pytest.mark.asyncio
+async def test_export_streams_complete_unicode_source(tmp_path):
+    """Streaming export must preserve UTF-8 and reject changed destinations."""
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot
+    from hermes_cli.tui.transcript.export import ExportTarget,export_snapshot,DestinationChanged
+    db,store = make_store(tmp_path)
+    for index in range(80):
+        store.append_batch('synthetic-capture',index+1,batch('synthetic λ世界',f'e{index}',f's{index}',f'p{index}'))
+    app,service,clipboard,hints = environment(store)
+    snapshot = CopySnapshot.freeze(service)
+    target = ExportTarget.validate('output.txt',tmp_path)
+    await export_snapshot(service,snapshot,target)
+    assert target.path.read_text()== '\n'.join(['synthetic λ世界']*80)
+    assert not list(tmp_path.glob('.hermes-output-*'))
+    assert not clipboard and service.ledger.payload_bytes==0
+    observed = ExportTarget.validate('output.txt',tmp_path)
+    target.path.write_text('synthetic external change')
+    with pytest.raises(DestinationChanged):
+        await export_snapshot(service,snapshot,observed)
+    assert target.path.read_text()=='synthetic external change'
+    assert not list(tmp_path.glob('.hermes-output-*'))
+    link = tmp_path/'synthetic-link'
+    link.symlink_to(target.path)
+    for value in ('',str(tmp_path),str(link),str(tmp_path/'missing'/'out')):
+        with pytest.raises((ValueError,OSError)):
+            ExportTarget.validate(value,tmp_path)
+    db.close()
+
+
+@pytest.mark.asyncio
+async def test_raw_and_rendered_copy_use_frozen_sources_after_corrections(tmp_path):
+    """Later source appends and display corrections belong to the next action."""
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot,snapshot_text
+    db,store = make_store(tmp_path)
+    store.append_batch('synthetic-capture',1,batch('raw'))
+    app,service,clipboard,hints = environment(store)
+    snapshot = CopySnapshot.freeze(service,('entry',),source_copy=True,raw=True)
+    store.append_batch('synthetic-capture',2,[dict(record='chunk',source_id='source',chunk_seq=1,start_byte=3,text=' later')])
+    store.append_batch('synthetic-capture',3,batch('rendered',segment='corrected',revision=True))
+    assert ''.join([text async for text in snapshot_text(service,snapshot)])=='raw'
+    display = CopySnapshot.freeze(service)
+    assert ''.join([text async for text in snapshot_text(service,display)])=='rendered'
+    assert service.ledger.payload_bytes==0
+    db.close()
+
+
+@pytest.mark.asyncio
+async def test_copy_and_export_cancellation_preserve_existing_data(tmp_path):
+    """A session change must preserve the clipboard and an existing destination."""
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot
+    from hermes_cli.tui.transcript.export import ExportTarget,export_snapshot
+    db,store = make_store(tmp_path)
+    store.append_batch('synthetic-capture',1,batch())
+    app,service,clipboard,hints = environment(store)
+    path = tmp_path/'output.txt'
+    path.write_text('synthetic existing output')
+    target = ExportTarget.validate(str(path),tmp_path)
+    snapshot = CopySnapshot.freeze(service)
+    original = store.db.transcript_read_segments
+    def read(*args,**kwargs):
+        page = original(*args,**kwargs)
+        service.generation+=1
+        return page
+    store.db.transcript_read_segments = read
+    with pytest.raises(asyncio.CancelledError):
+        await export_snapshot(service,snapshot,target)
+    assert path.read_text()=='synthetic existing output'
+    assert not list(tmp_path.glob('.hermes-output-*'))
+    assert not clipboard and service.ledger.payload_bytes==0
+    db.close()
+
+
+@pytest.mark.asyncio
+async def test_large_copy_offers_export_without_partial_clipboard(tmp_path):
+    """Insufficient clipboard capacity must expose the complete export action."""
+    db,store = make_store(tmp_path)
+    store.append_batch('synthetic-capture',1,batch('synthetic'*1000))
+    app,service,clipboard,hints = environment(store)
+    offered=[]
+    app._svc_context = SimpleNamespace(offer_history_export=offered.append)
+    occupied=service.ledger.reserve('visible',store.policy.resident_payload_bytes-store.policy.read_page_bytes*2-100)
+    await copy_archive(app,service,0)
+    assert not clipboard and len(offered)==1
+    assert hints==[COPY_CAPACITY_TEXT]
+    occupied.release()
+    db.close()
+
+
+@pytest.mark.asyncio
+async def test_selection_crosses_cold_pages_without_control_marks(tmp_path):
+    """Logical UTF-8 endpoints must work independently of mounted widgets."""
+    from hermes_cli.tui.transcript.navigation import ArchiveLocator
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot,snapshot_text
+    db,store=make_store(tmp_path)
+    for index in range(40):
+        store.append_batch('synthetic-capture',index+1,batch('λsynthetic',f'e{index}',f's{index}',f'p{index}'))
+    app,service,clipboard,hints=environment(store)
+    start=ArchiveLocator(store.session_id,'e0','s0',2,revision=1)
+    end=ArchiveLocator(store.session_id,'e39','s39',2,revision=1)
+    snapshot=CopySnapshot.freeze(service,start=start,end=end)
+    result=''.join([text async for text in snapshot_text(service,snapshot)])
+    assert result=='synthetic\n'+'\n'.join(['λsynthetic']*38)+'\nλ'
+    assert service.ledger.payload_bytes==service.ledger.metadata==0
+    db.close()
+
+
+@pytest.mark.asyncio
+async def test_detail_overlay_releases_cold_content_and_pins(tmp_path):
+    """A cold result stays page-bounded and releases its overlay ownership."""
+    from hermes_cli.tui.transcript.navigation import ArchiveLocator
+    from hermes_cli.tui.transcript.detail import HistoryDetailDialog
+    from textual.widgets import Static
+    from tests.tui.test_transcript_navigation import environment as navigation_environment
+    from tests.tui.test_transcript_window import WindowApp
+    db,store=make_store(tmp_path)
+    text='x'*60000
+    store.append_batch('synthetic-capture',1,batch(text))
+    store.append_batch('synthetic-capture',2,[dict(record='stage_revision',entry_id='entry',revision=2,
+        sealed=True,metadata={},ranges=[dict(source_id='source',start_byte=0,end_byte=60000)])])
+    for index in range(20):
+        store.append_batch('synthetic-capture',index+3,[dict(record='stage_segment',entry_id='entry',revision=2,
+            segments=[dict(segment_id=f'large-{index}',segment_seq=index,text=f'part-{index} '+text[:59980],logical_rows=1,
+                           source_ranges=[dict(source_id='source',start_byte=0,end_byte=60000)])])])
+    store.append_batch('synthetic-capture',23,[dict(record='publish_revision',entry_id='entry',revision=2,segments=[])])
+    for index in range(64):
+        store.append_batch('synthetic-capture',index+24,batch('later',f'e{index}',f's{index}',f'p{index}'))
+    app=WindowApp()
+    async with app.run_test() as pilot:
+        service,window=await navigation_environment(app,store)
+        assert 'entry' not in window.views
+        before=(service.ledger.payload_bytes,service.ledger.widgets,service.ledger.metadata)
+        detail=HistoryDetailDialog(service,ArchiveLocator(store.session_id,'entry'))
+        await app.push_screen(detail)
+        await pilot.pause()
+        await detail._read_task
+        assert detail.next_cursor is not None
+        body=detail.query_one('#history-detail-body',Static)
+        assert len(str(body.render()).encode())<=service.policy.read_page_bytes
+        assert 'entry' not in window.views
+        await detail.dismiss()
+        assert detail.locator is None and detail._body is None
+        assert (service.ledger.payload_bytes,service.ledger.widgets,service.ledger.metadata)==before
+        window.close()
+    db.close()
+
+
+@pytest.mark.asyncio
+async def test_export_dialog_validates_before_reads_and_confirms_observed_file(tmp_path):
+    """A destination needs validation and explicit replacement consent before source reads."""
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot
+    from hermes_cli.tui.transcript.export import HistoryExportDialog
+    from textual.widgets import Input,Static
+    from tests.tui.test_transcript_navigation import environment as navigation_environment
+    from tests.tui.test_transcript_window import WindowApp
+    db,store=make_store(tmp_path)
+    store.append_batch('synthetic-capture',1,batch('synthetic complete output'))
+    destination=tmp_path/'output.txt'
+    destination.write_text('synthetic old file')
+    app=WindowApp()
+    async with app.run_test() as pilot:
+        service,window=await navigation_environment(app,store)
+        reads=[]
+        original=store.read_segments
+        def read(*args,**kwargs):
+            reads.append(args)
+            return original(*args,**kwargs)
+        store.read_segments=read
+        before=(service.ledger.payload_bytes,service.ledger.widgets,service.ledger.metadata)
+        dialog=HistoryExportDialog(service,CopySnapshot.freeze(service),tmp_path)
+        await app.push_screen(dialog)
+        await pilot.pause(0.55)
+        await pilot.click('#history-export-start')
+        assert 'Enter a destination path' in str(dialog.query_one('#history-export-error',Static).render())
+        assert not reads
+        dialog.query_one(Input).value='output.txt'
+        await pilot.pause(0.55)
+        await pilot.click('#history-export-start')
+        assert 'output.txt' in str(dialog.query_one('#history-export-error',Static).render())
+        assert not reads and dialog.query_one(Input).disabled
+        await pilot.click('#history-export-cancel')
+        assert app.screen is dialog and not dialog.query_one(Input).disabled
+        await pilot.pause(0.55)
+        await pilot.click('#history-export-start')
+        await pilot.pause(0.55)
+        await pilot.click('#history-export-start')
+        await dialog._export_task
+        await pilot.pause()
+        assert destination.read_text()=='synthetic complete output'
+        assert reads and not list(tmp_path.glob('.hermes-output-*'))
+        assert (service.ledger.payload_bytes,service.ledger.widgets,service.ledger.metadata)==before
+        window.close()
+    db.close()
 
 
 @pytest.mark.asyncio
@@ -50,13 +244,17 @@ async def test_copy_all_includes_unmounted_archive_projections_in_order(tmp_path
 async def test_revision_change_cannot_replace_a_frozen_copy(tmp_path):
     db, store = make_store(tmp_path)
     store.append_batch("synthetic-capture", 1, batch("old source"))
-    original = store.freeze_copy_plan
+    original = store.db.transcript_copy_page
+    changed = False
     def freeze(*args, **kwargs):
+        nonlocal changed
         plan = original(*args, **kwargs)
-        store.append_batch("synthetic-capture", 2,
-                           batch("new source", segment="changed", revision=True))
+        if not changed:
+            changed = True
+            store.append_batch("synthetic-capture", 2,
+                               batch("new source", segment="changed", revision=True))
         return plan
-    store.freeze_copy_plan = freeze
+    store.db.transcript_copy_page = freeze
     app, service, clipboard, hints = environment(store)
     await copy_archive(app, service, 0)
     assert clipboard == ["old source"] and not hints
@@ -447,3 +645,30 @@ async def test_tool_source_copy_keeps_stream_owner_when_final_projection_differs
         assert service.ledger.payload_bytes == service.ledger.metadata == 0
     finally:
         finish(db, archive)
+
+
+def test_dialog_capacity_rejection_preserves_the_current_screen(tmp_path):
+    """Optional detail and export controls must not fail the app when capacity is full."""
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from hermes_cli.tui.services.context_menu import ContextMenuService
+    from hermes_cli.tui.transcript.navigation import ArchiveLocator
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot
+    db, store = make_store(tmp_path)
+    store.append_batch("synthetic-capture", 1, batch("synthetic output"))
+    app, service, _clipboard, _hints = environment(store)
+    service.show_capacity = Mock()
+    app.cli = SimpleNamespace(cwd=str(tmp_path))
+    app.push_screen = Mock()
+    app._svc_transcript = service
+    owner = ContextMenuService(app)
+    snapshot = CopySnapshot.freeze(service)
+    charge = service.ledger.reserve("synthetic-full", service.ledger.available_bytes)
+    try:
+        owner.open_history_detail(ArchiveLocator(store.session_id, "entry"))
+        owner.offer_history_export(snapshot)
+        assert service.show_capacity.call_count == 2
+        app.push_screen.assert_not_called()
+    finally:
+        charge.release()
+        db.close()

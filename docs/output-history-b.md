@@ -2,7 +2,8 @@
 
 Spec B adds bounded viewport loading for the Textual output panel. Set
 `display.output_history.mode` to `paged` or `windowed` and restart the app.
-The default remains `legacy`. Spec C owns navigation, sessions, and rollout.
+The original B rollout kept `legacy` as the default.
+[Output history C](output-history-c.md) owns the current `windowed` default.
 
 ## Owners and behavior
 

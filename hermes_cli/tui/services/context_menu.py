@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -58,6 +59,34 @@ class ContextMenuService(AppService):
         super().__init__(app)
         self._paste_done: bool = True  # sentinel; set to False before each async paste
         self._paste_gen: int = 0  # generation counter; incremented on each paste_into_input call
+
+    def offer_history_export(self,snapshot):
+        """Own the export dialog for copies that exceed resident capacity."""
+        from ..transcript.resources import CapacityError
+        try:
+            from ..transcript.export import HistoryExportDialog
+            cwd = getattr(self.app.cli,'cwd',None) or os.getcwd()
+            if snapshot.incomplete and not snapshot.incomplete_accepted:
+                from ..transcript.confirmation import IncompleteHistoryDialog
+                from dataclasses import replace
+                def confirmed(accepted):
+                    if accepted and snapshot.valid(self.app._svc_transcript):
+                        self.offer_history_export(replace(snapshot,incomplete_accepted=True))
+                self.app.push_screen(IncompleteHistoryDialog(self.app._svc_transcript),confirmed)
+            else:
+                self.app.push_screen(HistoryExportDialog(self.app._svc_transcript,snapshot,cwd))
+        except CapacityError:
+            _log.debug('History dialog capacity unavailable',exc_info=True)
+            self.app._svc_transcript.show_capacity()
+
+    def open_history_detail(self,locator):
+        from ..transcript.detail import HistoryDetailDialog
+        from ..transcript.resources import CapacityError
+        try:
+            self.app.push_screen(HistoryDetailDialog(self.app._svc_transcript,locator))
+        except CapacityError:
+            _log.debug('History dialog capacity unavailable',exc_info=True)
+            self.app._svc_transcript.show_capacity()
 
     async def handle_click(self, event: Any) -> None:
         """Core logic of on_click — routes left/right button events."""
@@ -144,6 +173,16 @@ class ContextMenuService(AppService):
 
         node = widget
         while node is not None:
+            from ..transcript.replay import HistoricalEntry
+            if isinstance(node,HistoricalEntry):
+                from ..transcript.navigation import ArchiveLocator
+                locator = ArchiveLocator(node.descriptor['session_id'],node.descriptor['entry_id'],
+                                         revision=node.descriptor['current_revision'])
+                items = [MenuItem('Copy output','',lambda w=node:archive_copy(self.app,w)),
+                         MenuItem('View detail','d',lambda target=locator:self.open_history_detail(target))]
+                if self.app._svc_transcript.capture_history_selection() is not None:
+                    items.insert(0,MenuItem('Copy selected','',lambda:archive_copy(self.app,selection=True)))
+                return items
             try:
                 from hermes_cli.tui.tool_blocks import ToolBlock as _TB
                 if isinstance(node, _TB):
@@ -194,6 +233,8 @@ class ContextMenuService(AppService):
                         sel_text = selected
                         items.append(MenuItem("⎘  Copy selected", "", lambda t=sel_text: self.app._svc_theme.copy_text_with_hint(t)))
                     items.append(MenuItem("⎘  Copy full response", "", lambda p=panel: self.copy_panel(p)))
+                    if self.app._svc_transcript.enabled:
+                        items.append(MenuItem('Copy raw response','',lambda p=panel:archive_copy(self.app,p,raw=True)))
                     return items
             except ImportError:  # il-ex-1-exempt: safe to skip — ImportError loading MessagePanel during context walk; module absent in test harness, walker continues to fallback selection handler
                 pass

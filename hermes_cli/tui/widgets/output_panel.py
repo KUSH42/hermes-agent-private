@@ -134,6 +134,12 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
             self._updating_scroll_state = False
 
     # D6 actions ----------------------------------------------------
+    def action_scroll_end(self):
+        if self.history_window is not None:
+            self.app.run_worker(self.app._svc_transcript.return_to_live(),group='history-live',exclusive=True)
+        else:
+            super().action_scroll_end()
+
     def action_pause_scroll(self) -> None:
         """D6: toggle _user_scrolled_up while streaming.
 
@@ -339,7 +345,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """
         if not self._user_scrolled_up:
             def _do_scroll_end() -> None:
-                self.call_after_refresh(self.scroll_end, animate=animate)
+                def finish_scroll():
+                    if self.history_window is None or self.scroll_state == ScrollState.PINNED:
+                        self.scroll_end(animate=animate,immediate=True)
+                self.call_after_refresh(finish_scroll)
             self.call_after_refresh(_do_scroll_end)
         else:
             self._anchored_pending_count += 1

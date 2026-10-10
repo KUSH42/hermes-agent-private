@@ -83,8 +83,51 @@ class HistoricalSegment(Widget):
         self._line_bytes = 0
 
     # il-super-chain-1-exempt: Widget has no parent unmount hook to chain.
+    # il-super-chain-1-exempt: Textual base has no unmount hook; this hook releases archive resources.
     def on_unmount(self):
+        if self._controller is not None:
+            capture = getattr(self._controller.service,'capture_history_selection',None)
+            if capture is not None:
+                capture()
+            self.screen.selections.pop(self,None)
         self.release_history_rows()
+
+    def selection_byte(self,offset,*,end=False):
+        """Translate a visual cell position using the existing wrap-byte index."""
+        if offset is None:
+            return len(self._encoded) if end else 0
+        from rich.cells import get_character_cell_size
+        rows = self._rows(max(1,self.size.width))
+        row = max(0,min(offset.y,len(rows)-1))
+        start = rows[row]
+        stop = rows[row+1] if row+1<len(rows) else len(self._encoded)
+        cells,position = 0,start
+        for character in self._encoded[start:stop].decode('utf-8'):
+            width = get_character_cell_size(character)
+            if cells+width>offset.x:
+                break
+            cells+=width
+            position+=len(character.encode('utf-8'))
+        return position
+
+    def selection_locator(self,offset,*,end=False):
+        from .anchor import source_offset_at
+        from .navigation import ArchiveLocator
+        segment = self._history_segment
+        references = segment.get('source_ranges',())
+        if not references:
+            return None
+        source_id = references[0]['source_id']
+        position = source_offset_at(segment,self.selection_byte(offset,end=end),source_id)
+        if position is None:
+            return None
+        return ArchiveLocator(segment['session_id'],segment['entry_id'],source_id,position,
+                              segment['segment_seq'],segment['revision'])
+
+    def get_selection(self,selection):
+        start = self.selection_byte(selection.start)
+        end = self.selection_byte(selection.end,end=True)
+        return self._encoded[start:end].decode('utf-8'),'\n'
 
     def release_history_rows(self):
         self._line_cache.clear()
@@ -207,6 +250,29 @@ def projected_widget_count(descriptor, segments, *, header=True, controller=True
 class HistoricalEntry(Vertical):
     """An isolated display value. No live service or process attaches to this view."""
     DEFAULT_CSS = "HistoricalEntry { height: auto; }"
+    can_focus = True
+    BINDINGS = [('j','next_tool','Next tool'),('k','previous_tool','Previous tool'),
+                ('d','detail','Details'),('r','retry_attempt','Retry')]
+
+    def action_next_tool(self):
+        self.app._svc_browse.focus_tool_panel(1)
+
+    def action_previous_tool(self):
+        self.app._svc_browse.focus_tool_panel(-1)
+
+    def action_detail(self):
+        from .navigation import ArchiveLocator
+        self.app._svc_context.open_history_detail(ArchiveLocator(self.descriptor['session_id'],
+            self.descriptor['entry_id'],revision=self.descriptor['current_revision']))
+
+    def action_retry_attempt(self):
+        if self.runtime_retry_view is not None:
+            self.app._svc_tools.retry_tool_call(self.runtime_retry_view.tool_call_id,self.runtime_retry_view)
+
+    def check_action(self,action,parameters):
+        if action=='retry_attempt':
+            return self.runtime_retry_view is not None
+        return True
 
     def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, **kwargs):
         super().__init__(**kwargs)
@@ -221,14 +287,53 @@ class HistoricalEntry(Vertical):
         self._history_keys = {(entry, revision, s["segment_seq"]) for s in self.segments}
         self._history_partial = True
         self.view_state = SimpleNamespace(phase=None, kind=None, density=None, historical=True)
+        self.runtime_retry_view = None
+        self._runtime_retry_charge = None
+
+    # il-super-chain-1-exempt: Textual base has no mount hook; this hook owns archive resources.
+    async def on_mount(self):
+        tools = getattr(self.app,'_svc_tools',None)  # il-gal-exempt: Headless replay hosts omit runtime tool controls.
+        if tools is None or self.controller is None:
+            return
+        service = self.controller.service
+        if self.descriptor['kind']!='tool' or self.descriptor['capture_id']!=getattr(service,'capture_id',None):
+            return
+        try:
+            self._runtime_retry_charge = service.ledger.reserve('archive-retry-attempt',
+                service.policy.descriptor_metadata_bytes,widgets=1,metadata=1)
+            self.runtime_retry_view = tools.restore_archived_attempt(self.descriptor,self)
+            if self.runtime_retry_view is None:
+                self._runtime_retry_charge.release()
+                self._runtime_retry_charge = None
+                return
+            await self.mount(Button('Retry',classes='history-retry-attempt'),before=self.children[0])
+        except CapacityError:
+            _log.debug('Archived attempt retry capacity unavailable',exc_info=True)
+            if self._runtime_retry_charge is not None:
+                self._runtime_retry_charge.release()
+                self._runtime_retry_charge = None
+
+    # il-super-chain-1-exempt: Textual base has no unmount hook; this hook releases archive resources.
+    def on_unmount(self):
+        if self.runtime_retry_view is not None:
+            self.app._svc_tools.release_history_views((self,))
+            self.runtime_retry_view = None
+        if self._runtime_retry_charge is not None:
+            self._runtime_retry_charge.release()
+            self._runtime_retry_charge = None
 
     async def on_button_pressed(self, event):
+        if 'history-retry-attempt' in event.button.classes:
+            event.stop()
+            if self.runtime_retry_view is not None:
+                self.app._svc_tools.retry_tool_call(self.runtime_retry_view.tool_call_id,self.runtime_retry_view)
+            return
         if "history-copy" not in event.button.classes:
             return
         event.stop()
         from .copy import archive_copy
         kind = self.descriptor["metadata"].get("projection_kind", self.descriptor["kind"])
-        await archive_copy(self.app, self, code_only=kind == "code")
+        archive_copy(self.app, self, code_only=kind == "code")
 
     def resolve_historical_density(self, metadata, phase, kind):
         from ..services.tools import ToolCallState

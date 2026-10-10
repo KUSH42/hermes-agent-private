@@ -1,0 +1,131 @@
+{
+  "baseline": [
+    {
+      "log": "/tmp/oh-c-baseline.log",
+      "result": "438 passed, 20 failed, 32 skipped"
+    },
+    {
+      "log": "/tmp/oh-c-owner-baseline.log",
+      "result": "75 passed, 3 failed"
+    },
+    {
+      "log": "/tmp/oh-c-tools-baseline.log",
+      "result": "127 passed, 3 failed"
+    }
+  ],
+  "final_targeted": {
+    "log": "/tmp/oh-c-final-functional.log",
+    "passed": 666,
+    "failed": 34,
+    "skipped": 32
+  },
+  "new_failures": [
+    "tests/run_agent/test_compression_boundary_hook.py::TestCompressionBoundaryHook::test_hook_failure_does_not_break_compression",
+    "tests/run_agent/test_compression_boundary_hook.py::TestCompressionBoundaryHook::test_on_session_start_called_with_compression_boundary",
+    "tests/tui/test_invariants.py::TestIL8ExceptHandling::test_no_silent_swallows_in_owner_paths",
+    "tests/tui/test_invariants.py::TestILAPP1::test_app_py_loc_under_2500",
+    "tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow",
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_runs_against_real_codebase",
+    "tests/tui/test_invariants.py::test_getattr_literal_name_has_writer_baseline",
+    "tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows",
+    "tests/tui/test_transcript_capture.py::test_shutdown_cannot_resurrect_widgets",
+    "tests/tui/test_transcript_window.py::test_warmed_fence_target_reuses_nearest_source_page_and_row_index"
+  ],
+  "remaining_baseline_failures": [
+    "tests/cli/test_cli_new_session.py::test_new_session_with_duplicate_title_surfaces_error",
+    "tests/cli/test_cli_new_session.py::test_new_session_with_title",
+    "tests/cli/test_resume_display.py::TestDisplayResumedHistory::test_panel_is_stored_as_resize_aware_history_entry",
+    "tests/tui/test_browse_minimap.py::test_minimap_blocked_when_markers_disabled",
+    "tests/tui/test_browse_minimap.py::test_minimap_cursor_row_uses_reverse_style",
+    "tests/tui/test_browse_minimap.py::test_minimap_mounts_on_backslash",
+    "tests/tui/test_browse_minimap.py::test_minimap_render_line_glyph_for_anchor",
+    "tests/tui/test_browse_minimap.py::test_minimap_unmounts_on_second_backslash",
+    "tests/tui/test_clipboard.py::TestCopyChainOsc52::test_clipboard_warning_widget_not_activated",
+    "tests/tui/test_clipboard.py::TestCopyChainOsc52::test_copy_also_runs_copy_to_clipboard_if_available",
+    "tests/tui/test_clipboard.py::TestCopyChainOsc52::test_copy_also_runs_xclip_if_present",
+    "tests/tui/test_clipboard.py::TestCopyChainOsc52::test_copy_always_attempts_osc52",
+    "tests/tui/test_clipboard.py::TestCopyChainOsc52::test_copy_hint_flashed_without_xclip",
+    "tests/tui/test_clipboard.py::TestCopyDispatchUnified::test_copy_input_calls_copy_text_with_hint",
+    "tests/tui/test_clipboard.py::TestCopyDispatchUnified::test_copy_input_empty_flashes_warning",
+    "tests/tui/test_clipboard.py::TestCopyDispatchUnified::test_copy_output_calls_copy_text_with_hint",
+    "tests/tui/test_clipboard.py::TestCopyDispatchUnified::test_copy_output_empty_flashes_warning",
+    "tests/tui/test_clipboard.py::TestOsc52Write::test_write_encodes_base64",
+    "tests/tui/test_clipboard.py::TestOsc52Write::test_write_exact_limit_not_truncated",
+    "tests/tui/test_clipboard.py::TestOsc52Write::test_write_returns_false_on_fd_error",
+    "tests/tui/test_clipboard.py::TestOsc52Write::test_write_truncates_large_payload",
+    "tests/tui/test_output_mount_reflow.py::TestDeferredWriteOffsets::test_deferred_write_increments_offsets_exactly_once",
+    "tests/tui/test_output_mount_reflow.py::TestDeferredWriteOffsets::test_direct_and_deferred_paths_share_apply_write",
+    "tests/tui/test_output_mount_reflow.py::TestExceptionHygiene::test_commit_lines_other_exception_propagates"
+  ],
+  "improved_baseline_failures": [
+    "tests/tui/test_browse_minimap.py::test_minimap_does_not_raise_on_default_state",
+    "tests/tui/test_browse_minimap.py::test_minimap_render_line_blank_for_empty_anchors"
+  ],
+  "corrective_single_tests": {
+    "log": "/tmp/oh-c-new-failure-singles.log",
+    "passed": 10,
+    "failed": 0
+  },
+  "skipped": [
+    "Whole tests/tui directory: project prohibits this suite.",
+    "32 opt-in resource cases in functional pass: run separately as the complete resource matrix.",
+    "Third targeted-suite run: project prohibits a third run without permission.",
+    "Repository-wide non-TUI suite: scoped TUI/CLI/compression owners use the project test mapping."
+  ],
+  "post_fix_checks": [
+    {
+      "log": "/tmp/oh-c-session-delegate-singles.log",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "log": "/tmp/oh-c-dialog-capacity-single.log",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "log": "/tmp/oh-c-extent-single.log",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "log": "/tmp/oh-c-minimap-owner-single.log",
+      "passed": 1,
+      "failed": 0
+    }
+  ],
+  "hygiene": {
+    "repo_tui_skill": "Updated SKILL.md and output-history reference.",
+    "source_skill_sync": "Skipped: no source synchronization; preserve different source-skill content.",
+    "user_authored_codex_skill": "Skipped: no relevant domain skill found.",
+    "project_memory": "Updated the existing external-spec ownership memory and added reference pointers.",
+    "feedback_memory": "Skipped: no new user correction or reusable feedback.",
+    "dependency_update": "Skipped: no dependency change."
+  },
+  "superseded_resource_runs": [
+    {
+      "log": "/tmp/oh-c-matrix.log",
+      "passed": 19,
+      "reason": "Interrupted to prevent competing automatic navigation during explicit reveal."
+    },
+    {
+      "log": "/tmp/oh-c-final-matrix.log",
+      "passed": 32,
+      "reason": "Precedes committed-prefix recovery."
+    },
+    {
+      "log": "/tmp/oh-c-corrected-matrix.log",
+      "passed": 14,
+      "reason": "Interrupted to restore cutoff row geometry."
+    }
+  ],
+  "resource_matrix": {
+    "log": "/tmp/oh-c-release-matrix.log",
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "samples": 6400,
+    "duration_seconds": 2505.74
+  },
+  "completed_at": "2026-10-10T16:59:44Z"
+}

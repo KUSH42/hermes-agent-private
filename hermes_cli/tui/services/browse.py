@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import asyncio
 import weakref
 from typing import TYPE_CHECKING
 
@@ -31,6 +32,8 @@ class BrowseService(AppService):
         # Service-owned browse state
         self._browse_anchors: list[BrowseAnchor] = []
         self._browse_cursor: int = 0
+        self._archive_index_charge = None
+        self.archive_minimap = ()
 
     @property
     def browse_anchors(self) -> "list[BrowseAnchor]":
@@ -46,6 +49,10 @@ class BrowseService(AppService):
         """D3 / H-OV2-2: clear anchor list, cursor, and minimap flag so the next
         browse-mode entry remounts a fresh BrowseMinimap inside the rebuilt OutputPanel."""
         self._browse_anchors = []
+        self.archive_minimap = ()
+        if self._archive_index_charge is not None:
+            self._archive_index_charge.release()
+            self._archive_index_charge = None
         self._browse_cursor = 0
         self.app._browse_minimap = False  # H-OV2-2: paired with panel.remove_children() in handle_session_resume
 
@@ -185,6 +192,10 @@ class BrowseService(AppService):
     def rebuild_browse_anchors(self) -> None:
         """Rebuild anchor list in DOM (document) order. Clamp cursor to valid range."""
         app = self.app
+        transcript = getattr(app,'_svc_transcript',None)
+        if transcript is not None and transcript.enabled:
+            app.run_worker(self._archive_anchors(),group='history-browse-index',exclusive=True)
+            return
         from hermes_cli.tui.tool_blocks import ToolHeader as _TH
         from hermes_cli.tui.widgets import OutputPanel, StreamingCodeBlock, UserMessagePanel
         # L-SV-5: hoist InlineMediaWidget import out of the per-widget loop
@@ -307,6 +318,10 @@ class BrowseService(AppService):
         filter_type: "BrowseAnchorType | None" = None,
     ) -> None:
         """Jump to next/previous anchor, optionally filtered by type."""
+        transcript = getattr(self.app,'_svc_transcript',None)
+        if transcript is not None and transcript.enabled:
+            self.app.run_worker(self._archive_jump(direction,filter_type),group='history-browse',exclusive=True)
+            return
         if not self._browse_anchors:
             self.rebuild_browse_anchors()
         if not self._browse_anchors:
@@ -335,6 +350,9 @@ class BrowseService(AppService):
         """Scroll to and highlight the given anchor."""
         from hermes_cli.tui.widgets import OutputPanel
         app = self.app
+        if anchor.locator is not None:
+            app.run_worker(app._svc_transcript.reveal(anchor.locator),group='history-browse',exclusive=True)
+            return
         w = anchor.widget
         if not getattr(w, "is_mounted", False):
             if _retry:
@@ -455,6 +473,10 @@ class BrowseService(AppService):
     def update_browse_status(self, anchor: "BrowseAnchor") -> None:
         """Update _browse_hint reactive with current anchor context."""
         app = self.app
+        if anchor.locator is not None:
+            app._browse_hint = f'{anchor.label} · Output {anchor.turn_id}'
+            self._refresh_minimap()
+            return
         anchors = self._browse_anchors
         typed = [a for a in anchors if a.anchor_type == anchor.anchor_type]
         pos = next((i + 1 for i, a in enumerate(typed) if a is anchor), 1)
@@ -468,11 +490,14 @@ class BrowseService(AppService):
 
     # --- Plan panel tool scroll ---
 
-    def scroll_to_tool(self, tool_call_id: str) -> bool:
+    def scroll_to_tool(self, tool_call_id: str, locator=None):
         """Scroll and highlight the ToolPanel with the given tool_call_id.
 
         Returns True if found, False if not mounted yet.
         """
+        transcript = getattr(self.app,'_svc_transcript',None)
+        if transcript is not None and transcript.enabled:
+            return self._archive_tool(tool_call_id,locator)
         from hermes_cli.tui.tool_panel import ToolPanel
         from hermes_cli.tui.widgets import OutputPanel
         try:
@@ -506,6 +531,11 @@ class BrowseService(AppService):
     def focus_tool_panel(self, direction: int) -> None:
         """Focus the next (direction=+1) or prev (direction=-1) ToolPanel."""
         app = self.app
+        transcript = getattr(app,'_svc_transcript',None)
+        if transcript is not None and transcript.enabled:
+            app.run_worker(self._archive_jump(direction,BrowseAnchorType.TOOL_BLOCK,focus=True),
+                           group='history-browse',exclusive=True)
+            return
         from hermes_cli.tui.tool_panel import ToolPanel as _TP
         try:
             navigable = [w for w in app.query(_TP) if w.is_attached]
@@ -521,3 +551,102 @@ class BrowseService(AppService):
         except ValueError:  # il-ex-1-exempt: swallow ValueError from navigable.index when focused widget not in list; falls back to first or last panel index
             next_idx = 0 if direction > 0 else len(navigable) - 1
         navigable[next_idx].focus()
+
+    ARCHIVE_KINDS = {
+        BrowseAnchorType.TURN_START: ('user',),
+        BrowseAnchorType.CODE_BLOCK: ('code',),
+        BrowseAnchorType.TOOL_BLOCK: ('tool',),
+        BrowseAnchorType.MEDIA: ('image','media','audio','video'),
+        BrowseAnchorType.SUBAGENT_ROOT: ('subagent',),
+    }
+
+    def _archive_anchor(self,descriptor):
+        from ..transcript.copy import _worker
+        from ..transcript.navigation import ArchiveLocator
+        kind = (descriptor['metadata'].get('browse_anchor_kind') or descriptor['metadata'].get('projection_kind') or descriptor['kind'])
+        anchor_type = next((anchor for anchor,kinds in self.ARCHIVE_KINDS.items() if kind in kinds),None)
+        if anchor_type is None:
+            return None
+        window = self.app._output_panel.history_window
+        widget = window.views.get(descriptor['entry_id']) if window else None
+        locator = ArchiveLocator(descriptor.get('source_session_id',descriptor['session_id']),
+                                 descriptor['entry_id'],revision=descriptor['current_revision'])
+        label = str(descriptor['metadata'].get('title') or descriptor['metadata'].get('tool_name') or kind)[:80]
+        return BrowseAnchor(anchor_type,widget,label,descriptor['entry_seq'],locator)
+
+    async def _archive_anchors(self):
+        from ..transcript.copy import _worker
+        service = self.app._svc_transcript
+        if service.store is None:
+            return
+        generation = service.generation
+        charge = service.ledger.reserve('browse-index-read',service.policy.read_page_bytes,metadata=service.policy.page_entries)
+        try:
+            page = await _worker(service.store.page_entries,service.store.session_id,None,
+                                          'backward',service.policy.page_entries,service.policy.read_page_bytes)
+            aggregates = await _worker(service.store.db.transcript_minimap,service.store.session_id,
+                                                 service.policy.page_entries,
+                                                 tuple(kind for values in self.ARCHIVE_KINDS.values() for kind in values))
+            if generation != service.generation:
+                return
+            anchors = [anchor for item in reversed(page.records) if (anchor:=self._archive_anchor(item)) is not None]
+            from ..transcript.policy import encoded_size
+            charge.resize(sum(encoded_size(vars(anchor.locator))+len(anchor.label.encode('utf-8')) for anchor in anchors)
+                          +encoded_size(aggregates),metadata=len(anchors)+len(aggregates))
+            if self._archive_index_charge is not None:
+                self._archive_index_charge.release()
+            self._archive_index_charge = charge.transfer('browse-index')
+            self.archive_minimap = aggregates
+            self._browse_anchors = anchors
+            self._refresh_minimap()
+        finally:
+            if charge is not self._archive_index_charge:
+                charge.release()
+
+    async def _archive_jump(self,direction,filter_type=None,focus=False):
+        from ..transcript.copy import _worker
+        service = self.app._svc_transcript
+        if service.store is None:
+            return
+        generation,store = service.generation,service.store
+        kinds = self.ARCHIVE_KINDS.get(filter_type) if filter_type else tuple(k for values in self.ARCHIVE_KINDS.values() for k in values)
+        order = 'forward' if direction>0 else 'backward'
+        charge = service.ledger.reserve('browse-target',service.policy.descriptor_metadata_bytes,metadata=1)
+        try:
+            cursor = self._browse_cursor or None
+            focused = self.app.focused
+            if focus and hasattr(focused,'descriptor'):
+                current = await _worker(store.lookup_entry,store.session_id,focused.descriptor['entry_id'],
+                                                  source_session_id=focused.descriptor['session_id'])
+                if current is not None:
+                    cursor = current['entry_seq']
+            descriptor = await _worker(store.db.transcript_view_anchor,store.session_id,
+                                                cursor,order,kinds)
+            if descriptor is None:
+                descriptor = await _worker(store.db.transcript_view_anchor,store.session_id,None,order,kinds)
+            if generation != service.generation or descriptor is None:
+                return
+            anchor = self._archive_anchor(descriptor)
+            result = await service.reveal(anchor.locator,focus)
+            if result.status=='revealed':
+                self._browse_cursor = descriptor['entry_seq']
+                self.update_browse_status(anchor)
+        finally:
+            charge.release()
+
+    async def _archive_tool(self,tool_call_id,locator=None):
+        from ..transcript.copy import _worker
+        from ..transcript.navigation import ArchiveLocator,RevealResult
+        service = self.app._svc_transcript
+        if locator is None:
+            generation,store = service.generation,service.store
+            if store is None:
+                return RevealResult('unavailable','read_failure')
+            descriptor = await _worker(store.db.transcript_view_anchor,store.session_id,None,'backward',None,tool_call_id)
+            if generation != service.generation:
+                return RevealResult('stale_session')
+            if descriptor is None:
+                self.app._flash_hint('History target unavailable',2)
+                return RevealResult('missing')
+            locator = ArchiveLocator(descriptor['source_session_id'],descriptor['entry_id'],revision=descriptor['current_revision'])
+        return await service.reveal(locator,focus=False)

@@ -226,11 +226,273 @@ class TranscriptService(AppService):
         self._display_cursor = 0
         self._display_source: str | None = None
         self._display_done = False
+        self._transition = None
+        self._completed_transition = None
+        self._reveal_request = 0
+        self.selection_endpoints = None
+        self._selection_charge = None
+        self._history_operations = set()
+
+    def begin_history_operation(self):
+        task = asyncio.current_task()
+        operations = self._history_operations
+        operations.add(task)
+        return operations,task
+
+    @staticmethod
+    def end_history_operation(operation):
+        operations,task = operation
+        operations.discard(task)
+
+    def set_history_selection(self,start,end):
+        """Retain logical endpoints independently of unloaded selection widgets."""
+        from ..transcript.policy import encoded_size
+        if self._selection_charge is not None:
+            self._selection_charge.release()
+            self._selection_charge = None
+        self.selection_endpoints = None
+        if start is not None and end is not None:
+            self._selection_charge = self.ledger.reserve('history-selection',
+                encoded_size((vars(start),vars(end))),metadata=2)
+            self.selection_endpoints = (start,end)
+
+    def capture_history_selection(self):
+        """Freeze the screen selection before selected archive widgets detach."""
+        from ..transcript.replay import HistoricalSegment
+        selected = [(widget,selection) for widget,selection in self.app.screen.selections.items()
+                    if isinstance(widget,HistoricalSegment)]
+        if not selected:
+            return self.selection_endpoints
+        first,last = selected[0],selected[-1]
+        start = first[0].selection_locator(first[1].start)
+        end = last[0].selection_locator(last[1].end,end=True)
+        if start is not None and end is not None:
+            self.set_history_selection(start,end)
+        return self.selection_endpoints
+
+    @property
+    def session_generation(self):
+        return self.generation
 
     @property
     def input_gated(self) -> bool:
         return self.enabled and (not self.ready or self.failed or self.capacity_blocked
-                                 or self._ui_pending > 0 or self.closed)
+                                 or self._ui_pending > 0 or self.closed or self._transition is not None)
+
+    async def prepare_session_transition(self, kind):
+        """Drain admitted work without waiting for the producer turn to end."""
+        if not self.enabled:
+            return None
+        if self._transition is not None:
+            raise CaptureStopped("Session transition already pending")
+        token = str(uuid.uuid4())
+        self._transition = dict(token=token,kind=kind,parent_id=self.store.session_id)
+        try:
+            if self._ui_tail is not None:
+                await self._ui_tail
+            self.writer.stop_admission()
+            def barrier():
+                self._draining = True
+                try:
+                    for parser in tuple(self._parsers.values()):
+                        parser.finish()
+                    for source_id in tuple(self._sources):
+                        self.close_source(source_id)
+                    receipt = self.writer.submit([], internal=True)
+                    return receipt.result(timeout=self.policy.shutdown_drain_ms / 1000)['commit_seq']
+                finally:
+                    self._draining = False
+            self._transition['cutoff'] = await asyncio.to_thread(barrier)
+            return dict(self._transition)
+        except Exception:
+            _log.exception("Archive session preflight failed capture=%s", self.capture_id)
+            self.failed = True
+            self._show_failure()
+            raise
+
+    def abort_session_transition(self):
+        """Release a failed CLI transition while retaining the original writer."""
+        if self._transition is None:
+            return
+        if self.writer is not None and not self.writer.stopping:
+            with self.writer.condition:
+                self.writer.accepting = True
+                self.writer.condition.notify_all()
+        self._transition = None
+
+    async def complete_session_transition(self, session_id, kind=None, token=None, parent_id=None):
+        """Bind the committed session before the producer can admit new output."""
+        from ..transcript.session import SessionTransitionSuccess
+        if isinstance(session_id,SessionTransitionSuccess):
+            success = session_id
+            session_id,kind,token,parent_id = success.resolved_session_id,success.transition_kind,success.operation_token,success.parent_id
+        if not self.enabled or token == self._completed_transition:
+            return
+        if self._transition is None or self._transition['token'] != token:
+            return  # A delayed success belongs to a retired transition, not the current session.
+        if self.store.session_id == session_id:
+            self.abort_session_transition()
+            return
+        old_writer = self.writer
+        deadline = time.monotonic() + self.policy.shutdown_drain_ms / 1000
+        if not await asyncio.to_thread(old_writer.finish, deadline, state='gap' if self._capture_gap else 'complete'):
+            self.failed = True
+            self._show_failure()
+            raise CaptureStopped("Old capture cannot close safely")
+        self.generation += 1
+        generation = self.generation
+        self._reveal_request += 1
+        pending = [task for task in self._history_operations if task is not asyncio.current_task() and not task.done()]
+        for task in pending:
+            task.cancel()
+        for result in await asyncio.gather(*pending,return_exceptions=True):
+            if isinstance(result,Exception):
+                _log.error('Retired history operation failed',exc_info=(type(result),result,result.__traceback__))
+        from ..transcript.detail import HistoryDetailDialog
+        from ..transcript.export import HistoryExportDialog
+        from ..transcript.confirmation import IncompleteHistoryDialog
+        for screen in reversed(tuple(getattr(self.app,'screen_stack',()))):
+            if isinstance(screen,(HistoryDetailDialog,HistoryExportDialog,IncompleteHistoryDialog)):
+                await screen.dismiss(False)
+        from ..transcript.copy import clear_copy_retry
+        await clear_copy_retry(self)
+        panel = self.app._output_panel
+        controller = panel.history_window
+        if controller is not None:
+            controller.close()
+            if controller.task is not None:
+                try:
+                    await controller.task
+                except asyncio.CancelledError:
+                    # Closing a controller cancels its reader and releases reservations.
+                    _log.debug("Old archive reader canceled", exc_info=True)
+        self.app._svc_browse.reset_for_session_resume()
+        self.set_history_selection(None,None)
+        from ..widgets import LiveLineWidget, OutputPanelScrollBadge, ThinkingWidget
+        for child in tuple(panel.children):
+            if not isinstance(child, (LiveLineWidget,OutputPanelScrollBadge,ThinkingWidget)):
+                tools = getattr(self.app,'_svc_tools',None)  # il-gal-exempt: Headless history hosts omit runtime tool controls.
+                if tools is not None:
+                    tools.release_history_views((child,*tuple(child.walk_children())))
+                await child.remove()
+        self._workspace.release()
+        self._capture_cache.release()
+        self.__init__(self.app)
+        self.generation = generation
+        self._completed_transition = token
+        self._transition = dict(token=token,kind=kind,parent_id=parent_id)
+        panel.history_window = panel._history_window = None
+        self.store = TranscriptStore(old_writer.store.db,session_id,self.policy)
+        had_archive = bool(self.store.history_extent()['entries'])
+        try:
+            await asyncio.to_thread(self.store.open_capture,self.capture_id)
+            self.writer = ArchiveWriter(self.store,self.capture_id,self._writer_failed,self._writer_committed)
+            self.ready = True
+            panel.scroll_state = type(panel.scroll_state)('pinned')
+            self.activate_reader()
+            await panel.history_window.task
+            from textual.widgets import Static
+            boundary = ('Model context inherited; output capture starts here' if kind == 'branch'
+                        else 'Earlier output is unavailable; capture starts here' if kind == 'resume' and not had_archive else '')
+            if boundary:
+                await panel.mount(Static(boundary,markup=False),before=panel._live_anchor())
+            self.app._svc_browse.reset_for_session_resume()
+            self._transition = None
+        except Exception:
+            _log.exception("Committed child archive binding failed capture=%s",self.capture_id)
+            self.failed = True
+            self._show_failure()
+            raise
+
+    async def reveal(self, locator, focus=False):
+        """Reveal one immutable logical target; only the newest request can scroll."""
+        from ..transcript.navigation import RevealResult, RevealRetry
+        from ..transcript.copy import _worker
+        from ..transcript.resources import CapacityError
+        if not self.enabled or self.store is None:
+            return RevealResult('unavailable','read_failure')
+        self._reveal_request += 1
+        request, generation, store = self._reveal_request,self.generation,self.store
+        valid = lambda: request == self._reveal_request and generation == self.generation and not self.closed
+        panel = self.app._output_panel
+        position, state, previous_focus = panel.scroll_y,panel.scroll_state,self.app.focused
+        charge = None
+        operation = self.begin_history_operation()
+        try:
+            charge = self.ledger.reserve('history-reveal',self.policy.descriptor_metadata_bytes,metadata=1)
+            descriptor = await _worker(store.lookup_entry,store.session_id,locator.entry_id,
+                source_session_id=locator.source_session_id,revision=locator.revision)
+            if not valid():
+                return RevealResult('stale_session' if generation != self.generation else 'cancelled')
+            if descriptor is None:
+                self.app._flash_hint('History target unavailable',2)
+                return RevealResult('missing')
+            frozen = locator.with_revision(descriptor['current_revision'])
+            if frozen.source_id is not None:
+                source_store = store.for_session(frozen.source_session_id)
+                segment = await _worker(source_store.locate_segment,frozen.entry_id,frozen.revision,
+                                        frozen.source_id,frozen.source_byte_offset)
+                if not valid():
+                    return RevealResult('stale_session' if generation != self.generation else 'cancelled')
+                if segment is None:
+                    self.app._flash_hint('History target unavailable',2)
+                    return RevealResult('missing')
+            controller = panel.history_window
+            loaded = await controller.seek(frozen.entry_id,frozen.revision,frozen.source_id,frozen.source_byte_offset,
+                source_session_id=frozen.source_session_id,segment_key=frozen.segment_key,request_valid=valid)
+            if not valid():
+                return RevealResult('stale_session' if generation != self.generation else 'cancelled')
+            if not loaded:
+                reason = 'read_failure' if controller._failed else 'capacity'
+                panel.scroll_state = state
+                panel.scroll_to(y=position,animate=False,immediate=True)
+                if previous_focus is not None:
+                    previous_focus.focus()
+                if reason == 'capacity':
+                    self.show_capacity()
+                else:
+                    self.app._flash_hint('History unavailable · Retry',2)
+                    await RevealRetry.install(self,frozen,focus)
+                return RevealResult('unavailable',reason)
+            if focus:
+                controller.views[frozen.entry_id].focus()
+            return RevealResult('revealed')
+        except CapacityError:
+            _log.debug("Reveal capacity unavailable",exc_info=True)
+            if valid():
+                self.show_capacity()
+            return RevealResult('unavailable','capacity')
+        except asyncio.CancelledError:
+            _log.debug('Archive reveal canceled',exc_info=True)
+            return RevealResult('stale_session' if generation != self.generation else 'cancelled')
+        except Exception:
+            _log.exception("Archive reveal failed")
+            if valid():
+                panel.scroll_state = state
+                panel.scroll_to(y=position,animate=False,immediate=True)
+                self.app._flash_hint('History unavailable · Retry',2)
+                await RevealRetry.install(self,locator,focus)
+            return RevealResult('unavailable','read_failure')
+        finally:
+            self.end_history_operation(operation)
+            if charge is not None:
+                charge.release()
+
+    async def return_to_live(self):
+        """Load the archived tail directly while preserving keyboard focus."""
+        if not self.enabled:
+            return
+        self._reveal_request += 1
+        panel = self.app._output_panel
+        controller = panel.history_window
+        controller.selected_descriptor = None
+        controller.anchor = None
+        controller._requested_anchor = False
+        controller.cursor,controller.direction = None,'backward'
+        controller.segment_target = None
+        controller.at_live_edge = True
+        panel.scroll_state = type(panel.scroll_state)('pinned')
+        await controller._replace_request()
 
     def preflight(self) -> bool:
         """Run the CLI's session metadata owner on a worker, without a model call."""
@@ -272,8 +534,10 @@ class TranscriptService(AppService):
         if loop is None or self.closed or getattr(self.app, "_unmounting", False):
             return
         generation = self.generation
+        session_id = self.store.session_id if self.store is not None else None
         def deliver():
-            if not self.closed and generation == self.generation and not getattr(self.app, "_unmounting", False):
+            current_session = self.store.session_id if self.store is not None else None
+            if not self.closed and generation == self.generation and session_id == current_session and not getattr(self.app, "_unmounting", False):
                 fn(*args)
         try:
             loop.call_soon_threadsafe(deliver)
@@ -329,13 +593,15 @@ class TranscriptService(AppService):
 
     async def retry(self) -> None:
         if self.writer is None:
-            await asyncio.to_thread(self.preflight)
+            if await asyncio.to_thread(self.preflight):
+                self._transition = None
         else:
             self.writer.retry()
             deadline = time.monotonic() + POLICY.shutdown_drain_ms / 1000
             if await asyncio.to_thread(self.writer.drain, deadline):
                 self.failed = False
                 self._clear_failure()
+                self.abort_session_transition()
 
     def stop(self) -> None:
         if self.writer is not None:
@@ -698,6 +964,9 @@ class TranscriptService(AppService):
     def nested_start(self, subagent_id, parent_id):
         if parent_id in self._tool_prior:
             self._tool_prior[subagent_id] = self._tool_prior[parent_id]
+            parent = self._tool_prior[parent_id]
+            if self._entries.get(parent,{}).get('parent_entry_id') is None:
+                self.capture_surface('status','',{'title':'Subagent','browse_anchor_kind':'subagent'},parent=parent)
 
     def nested_response(self, subagent_id, text):
         self.capture_surface("response", text, parent=self._tool_prior.get(subagent_id))
@@ -705,7 +974,7 @@ class TranscriptService(AppService):
     def tool_start(self, call_id, attempt, name, args, parent_id=None, widget=None):
         with self._lock:
             parent = self._tool_prior.get(parent_id)
-            metadata = {"tool_name": name, "attempt": attempt,
+            metadata = {"tool_name": name, "tool_call_id": call_id, "attempt": attempt,
                         "retry_of_entry_id": self._tool_prior.get(call_id), "phase": "STARTED"}
             view = getattr(widget, "_view_state", None) if widget is not None else None
             if view is not None and getattr(view, "retry_of", None) is not None:
@@ -878,6 +1147,51 @@ class TranscriptService(AppService):
     def activate_reader(self):
         panel = self.app._output_panel
         panel.attach_history_window(self)
+        if hasattr(self.app,'run_worker'):
+            self.app.run_worker(self._show_archive_boundaries(),group='history-boundaries',exclusive=True)
+
+    async def _show_archive_boundaries(self):
+        from ..transcript.copy import _worker
+        from ..transcript.navigation import HistoryBoundary
+        from ..transcript.resources import CapacityError
+        generation,store = self.generation,self.store
+        charge = None
+        operation = self.begin_history_operation()
+        try:
+            charge = self.ledger.reserve('lineage-read',self.policy.read_page_bytes,metadata=self.policy.page_entries)
+            cursor = None
+            text = None
+            while True:
+                page = await _worker(store.db.transcript_lineage_page,store.session_id,cursor,self.policy.page_entries)
+                if generation!=self.generation or self.closed:
+                    return
+                if any(row['cycle'] or row['missing'] for row in page['records']):
+                    text = 'History unavailable · compression ancestor unavailable'
+                    break
+                if text is None and any(row['interrupted'] for row in page['records']):
+                    text = 'History interrupted · showing committed output'
+                if not page['has_more']:
+                    break
+                cursor = page['cursor']
+            if text is not None:
+                panel = self.app._output_panel
+                if not panel.query('#history-lineage-boundary'):
+                    charge.resize(len(text.encode('utf-8')),widgets=1,metadata=1)
+                    await panel.mount(HistoryBoundary(text,charge,id='history-lineage-boundary'),before=panel._live_anchor())
+                    charge = None
+        except asyncio.CancelledError:
+            raise
+        except CapacityError:
+            _log.debug('Lineage marker capacity unavailable',exc_info=True)
+            self.show_capacity()
+        except Exception:
+            _log.exception('Archive lineage unavailable')
+            if generation==self.generation:
+                self.app._flash_hint('History unavailable · Retry',2)
+        finally:
+            self.end_history_operation(operation)
+            if charge is not None:
+                charge.release()
 
     def track_message(self, widget):
         widget._history_turn_id = self.turn_id
@@ -1106,7 +1420,7 @@ class TranscriptService(AppService):
             self.writer.stop_admission()
 
     async def finish_close(self):
-        if not self.enabled or self.writer is None:
+        if not self.enabled or self.writer is None or self.closed:
             return
         deadline = time.monotonic() + self.store.policy.shutdown_drain_ms / 1000
         self.generation += 1

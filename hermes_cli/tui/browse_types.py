@@ -8,6 +8,7 @@ from __future__ import annotations
 import dataclasses
 import enum
 import logging
+import weakref
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -59,9 +60,18 @@ def _is_in_reasoning(widget: object) -> bool:
     return False
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(init=False)
 class BrowseAnchor:
     anchor_type: BrowseAnchorType
     widget: "Widget"
     label: str
     turn_id: int
+    locator: object = None
+
+    def __init__(self,anchor_type,widget,label,turn_id,locator=None):
+        self.anchor_type,self.label,self.turn_id,self.locator = anchor_type,label,turn_id,locator
+        self._widget = weakref.ref(widget) if locator is not None and widget is not None else widget
+
+    @property
+    def widget(self):
+        return self._widget() if isinstance(self._widget,weakref.ReferenceType) else self._widget

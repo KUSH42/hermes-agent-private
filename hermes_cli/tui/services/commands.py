@@ -788,12 +788,13 @@ class CommandsService(AppService):
             for p in panels:
                 p.styles.animate("opacity", value=0.0, duration=0.3)
             await asyncio.sleep(0.35)
-            app.cli.new_session(silent=True)
+            await asyncio.to_thread(app.cli.new_session,silent=True)
             if hasattr(app.cli, "_push_tui_status"):
                 app.cli._push_tui_status()
             try:
                 op = app.query_one(OutputPanel)
-                op.remove_children()
+                if not app._svc_transcript.enabled:
+                    op.remove_children()
                 from textual.widgets import Static as _Static
                 op.mount(_Static(
                     "[dim]New session started — type a message to begin[/dim]",

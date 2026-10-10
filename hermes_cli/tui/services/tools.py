@@ -1959,6 +1959,31 @@ class ToolRenderingService(AppService):
         """Return a copy of the terminal-state history list for tool_call_id."""
         return list(self._tool_views_history_by_id.get(tool_call_id, []))
 
+    def restore_archived_attempt(self,descriptor,panel):
+        """Restore only a requested same-capture failed runtime attempt."""
+        from ..tool_category import spec_for
+        history = self.app._svc_transcript
+        metadata = descriptor['metadata']
+        call_id = metadata.get('tool_call_id')
+        if (descriptor['kind']!='tool' or descriptor['capture_id']!=history.capture_id
+                or descriptor['session_id']!=history.store.session_id or metadata.get('phase')!='ERROR'
+                or not call_id or not metadata.get('arguments_source_id')):
+            return None
+        known = next((view for view in self.history_by_id(call_id)
+                      if view.archive_entry_id==descriptor['entry_id']),None)
+        if known is not None:
+            if known.attempt!=metadata.get('attempt'):
+                return None
+            known.panel = known.block = panel
+            return known
+        view = ToolCallViewState(tool_call_id=call_id,gen_index=None,tool_name=metadata.get('tool_name'),
+            label=metadata.get('tool_name') or '',args={},state=ToolCallState.ERROR,block=panel,panel=panel,
+            parent_tool_call_id=None,category=spec_for(metadata.get('tool_name') or '').category,
+            depth=0,start_s=0,attempt=metadata.get('attempt'),archive_entry_id=descriptor['entry_id'],
+            arguments_source_id=metadata['arguments_source_id'])
+        self._tool_views_history_by_id.setdefault(call_id,[]).append(view)
+        return view
+
     def release_history_views(self, nodes) -> None:
         """Keep durable attempt identity while dropping detached UI ownership."""
         for attempts in self._tool_views_history_by_id.values():

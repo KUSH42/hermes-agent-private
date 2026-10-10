@@ -15,6 +15,7 @@ in _NowSection.DEFAULT_CSS and _NextSection.DEFAULT_CSS.
 from __future__ import annotations
 
 import logging
+import inspect
 import os
 import time
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -231,7 +232,9 @@ class _PlanEntry(Static, can_focus=True):
         try:
             svc = getattr(self.app, "_svc_browse", None)
             if svc is not None:
-                svc.scroll_to_tool(self._tool_call_id)
+                result = svc.scroll_to_tool(self._tool_call_id)
+                if inspect.isawaitable(result):
+                    self.app.run_worker(result,group='history-plan-jump',exclusive=True)
         except Exception:  # il-ex-1-exempt: swallow
             _log.debug("_PlanEntry._jump: scroll_to_tool failed", exc_info=True)  # scroll_to_tool failed; panel remains at current position
 
@@ -576,7 +579,9 @@ class _ChipSegment(Static, can_focus=False):
             from hermes_cli.tui.plan_types import PlanState
             running = next((c for c in calls if c.state == PlanState.RUNNING), None)
             if running:
-                self.app._svc_browse.scroll_to_tool(running.tool_call_id)
+                result = self.app._svc_browse.scroll_to_tool(running.tool_call_id)
+                if inspect.isawaitable(result):
+                    self.app.run_worker(result,group='history-plan-jump',exclusive=True)
         except Exception:  # il-ex-1-exempt: swallow
             _log.debug("_ChipSegment._jump_running: scroll_to_tool failed", exc_info=True)  # scroll_to_tool failed; best-effort chip click
 
@@ -586,7 +591,9 @@ class _ChipSegment(Static, can_focus=False):
             from hermes_cli.tui.plan_types import PlanState
             err = next((c for c in calls if c.state == PlanState.ERROR), None)
             if err:
-                self.app._svc_browse.scroll_to_tool(err.tool_call_id)
+                result = self.app._svc_browse.scroll_to_tool(err.tool_call_id)
+                if inspect.isawaitable(result):
+                    self.app.run_worker(result,group='history-plan-jump',exclusive=True)
         except Exception:  # il-ex-1-exempt: swallow
             _log.debug("_ChipSegment._jump_first_error: scroll_to_tool failed", exc_info=True)  # scroll_to_tool failed; best-effort chip click
 

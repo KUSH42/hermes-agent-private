@@ -34,7 +34,9 @@ async def _pause(pilot, n: int = 5) -> None:
 
 
 def _make_app() -> HermesApp:
-    return HermesApp(cli=MagicMock())
+    cli = MagicMock()
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    return HermesApp(cli=cli)
 
 
 # ---------------------------------------------------------------------------
