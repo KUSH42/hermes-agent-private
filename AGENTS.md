@@ -131,6 +131,44 @@ The command checks live in
 - If Hermes rejects a background command, retry with `background=true`.
   Do not try another shell wrapper.
 
+### Runpod idle shutdown
+
+`~/.hermes/scripts/runpod_idle_stop.py POD_ID [IDLE_SECONDS=600] [POLL_SECONDS=30]`
+stops a Runpod pod that serves llama.cpp after 600 s of idle time. The script
+runs on the local machine, not on the pod. It is outside this repository.
+
+- The pod is busy if a live agent turn exists or a llama.cpp slot reports
+  `is_processing` on `GET /slots`. Both must be quiet for the idle limit.
+- `agent/turn_beacon.py` owns the beacon layout
+  (`<HERMES_HOME>/active_turns/<pid>-<uuid>`). The script repeats that layout.
+  If you change the layout, change the script too.
+- An unreachable server does not count as idle.
+- Start the script with `terminal(background=true)`. A local sleep or network
+  loss stops the watcher, and the pod keeps running.
+- A stop keeps the network volume. Follow
+  `~/.claude/skills/runpod-storage-policy/SKILL.md` before any other pod action.
+
+### Concept docs
+
+The TUI has several concept and spec docs in `docs/`. Do not assume
+`docs/concept.md` is the only one. Before you work on a surface, read the
+matching doc. This table is the owner of the list. Other instruction files
+cite it.
+
+| Doc | Surface owned | Status |
+|---|---|---|
+| `docs/concept.md` | Tool block subsystem (PHASE x KIND x DENSITY, ToolGroup/PlanSyncBroker, feedback contract, error recovery, hint pipeline, user overrides) | Active, v3.9, freeze lifted 2026-05-11 |
+| `docs/composer-concept.md` | Composer and input (MODE x KIND x ASSIST frame, ASSIST single write site, locked stash/restore) | Active |
+| `docs/streaming-concept.md` | Streaming response pipeline (chunk, line, paragraph, commit; KIND x SHAPE axes; invariants I-1 to I-4; failure modes FM-1 to FM-6) | APPROVED v0.1 |
+| `docs/renderers-concept.md` | BodyRenderer author surface in `hermes_cli/tui/body_renderers/` (ClassVar contract, tier opt-in, `_swap_renderer` lifecycle, registry order, FM-R-1 to FM-R-7). It does not redefine PHASE x KIND x DENSITY. | APPROVED v0.1 |
+| `docs/project_output_pane_spec.md` | OutputPanel mount and anchor contract | Active |
+| `docs/spec_thinking_chroma_gradient.md` | ThinkingWidget chroma gradient | Active |
+| `docs/project_skin_palette_spec.md` | Skin palette and DESIGN.md SkinPayload | Active |
+| `docs/prompt-manager-concept.md` | Prompt manager product direction. Proposals only, not shipped behavior. | DRAFT |
+
+Audits, specs, and reviews must cite the specific concept doc whose clause is
+in play. A frame name such as "concept G" is ambiguous. Quote the file path.
+
 ### Tool call system
 
 `docs/concept.md` is the canonical concept note for the tool call system:
@@ -148,17 +186,14 @@ user overrides.
   when a new surface needs naming, or when the frame stops fitting cleanly.
   Flag drift to the user; do not edit the concept doc silently.
 
-#### Concept doc freeze
+#### Concept doc changes
 
-`docs/concept.md` is frozen at v3.6 through May 11, 2026. During the freeze:
-
-- Allowed: typo fixes, broken cross-reference fixes, factual corrections, and
-  changelog entries that describe implementation work closing existing clauses.
-- Rejected: new clauses, new contract surfaces, new perception budgets, new
-  channel rules, new axis values, new role catalogue entries, new redundant
-  signal rows, or a version bump to v3.7 or higher.
-- Redirect new clause requests to
-  `/home/xush/.hermes/tool_block_convergence_plan.md`.
+The freeze on `docs/concept.md` lifted on 2026-05-11. The file is at v3.9.
+New clauses, new contract surfaces, new axis values, and a version bump
+require explicit user approval before you write them. Typo fixes, broken
+cross-reference fixes, factual corrections, and changelog entries do not need
+approval. Redirect new clause requests to
+`/home/xush/.hermes/tool_block_convergence_plan.md`.
 
 #### Tool block definition of done
 
@@ -171,12 +206,12 @@ conditions hold simultaneously for 14 consecutive days:
 - `docs/concept.md` has no edits other than typo fixes and changelog entries.
 - Targeted tests for the owner paths are green on every PR, with no skipped or
   xfail-tagged tests.
-- Audit produces at most 3 MED issues and 0 HIGH issues against the frozen
+- Audit produces at most 3 MED issues and 0 HIGH issues against the current
   concept.
 
 When all four hold, close `/home/xush/.hermes/tool_block_convergence_plan.md`.
-Re-open only when targeted tests fail or the concept intentionally bumps to
-v3.7.
+Re-open only when targeted tests fail or the concept version bumps
+intentionally.
 
 #### UX audit freeze
 
@@ -416,7 +451,8 @@ constructs the Textual application. Tool rendering uses `tool_blocks/`,
 
 Start with `docs/README.md` for development references and
 `docs/tool-rendering.md` for tool-rendering owners and visual-style work.
-Read `docs/concept.md` before changes to the tool block subsystem.
+Read the matching doc from the "Concept docs" table before you change a
+TUI surface.
 
 The inherited `ui-tui/` and `tui_gateway/` trees are unsupported Ink code.
 `hermes_cli/main.py` still contains Ink dispatch for `hermes --tui`. Do not
