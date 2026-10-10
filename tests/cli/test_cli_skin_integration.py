@@ -10,6 +10,7 @@ def _make_cli_stub():
     cli._sudo_state = None
     cli._secret_state = None
     cli._approval_state = None
+    cli._slash_confirm_state = None
     cli._clarify_state = None
     cli._clarify_freetext = False
     cli._command_running = False
