@@ -294,37 +294,19 @@ def test_m8_picker_rollback_calls_dismiss():
     from hermes_cli.tui.input._assist import AssistKind
     from hermes_cli.tui.input.widget import HermesInput
 
-    import ast, textwrap, pathlib
-    src_path = pathlib.Path(__file__).parents[2] / "hermes_cli/tui/input/widget.py"
-    src = src_path.read_text()
-    tree = ast.parse(src)
+    from types import SimpleNamespace
 
-    resolve_fn = None
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == "_resolve_assist":
-            resolve_fn = node
-            break
-    assert resolve_fn is not None, "_resolve_assist not found"
-
-    # Find the `if not opened:` block and look for _dismiss_skill_picker call within it
-    found_dismiss_in_rollback = False
-    for node in ast.walk(resolve_fn):
-        if isinstance(node, ast.If):
-            # Look for `not opened` test
-            test = node.test
-            if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
-                operand = test.operand
-                if isinstance(operand, ast.Name) and operand.id == "opened":
-                    # Check body for _dismiss_skill_picker call
-                    for child in ast.walk(ast.Module(body=node.body, type_ignores=[])):
-                        if isinstance(child, ast.Call):
-                            func = child.func
-                            if isinstance(func, ast.Attribute) and func.attr == "_dismiss_skill_picker":
-                                found_dismiss_in_rollback = True
-                                break
-    assert found_dismiss_in_rollback, (
-        "_dismiss_skill_picker must be called in the 'if not opened' rollback branch"
+    events = []
+    host = SimpleNamespace(
+        _dismiss_skill_picker=lambda: events.append("dismiss"),
+        _resolve_assist=lambda target, **kwargs: events.append((
+            target, kwargs, host._current_batch_key, host._current_search_cwd,
+        )),
+        _current_batch_key="5:demo",
+        _current_search_cwd="synthetic-root",
     )
+    HermesInput._resolve_assist_to_none(host)
+    assert events == ["dismiss", (AssistKind.NONE, {"force": True}, "", None)]
 
 
 # ---------------------------------------------------------------------------

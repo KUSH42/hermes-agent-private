@@ -497,22 +497,29 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         try:
             from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
             picker = self.app.query_one(SkillPickerOverlay)
-            picker.dismiss_overlay()  # H-IC-4: SkillPickerOverlay has dismiss_overlay() not dismiss()
+            if picker.is_mounted:
+                picker.dismiss_overlay()
+            else:
+                # The modal dismiss API ignores widgets whose mount is pending.
+                self.call_after_refresh(picker.dismiss_overlay)
         except NoMatches:  # il-ex-1-exempt: picker not mounted; safe to skip
             pass
 
     def _resolve_assist_to_none(self) -> None:
         """CMO4-7: shared teardown helper for PICKER rollback path.
 
-        Routes through _resolve_assist so all self.assist writes go through
-        the single write site at line 436.
+        Opening can fail before PICKER is published. Clean up the partial
+        mount and force NONE cleanup even when the current state is NONE.
         """
-        self._resolve_assist(AssistKind.NONE)
+        self._dismiss_skill_picker()
+        self._current_batch_key = ""
+        self._current_search_cwd = None
+        self._resolve_assist(AssistKind.NONE, force=True)
 
-    def _resolve_assist(self, target: AssistKind, suggestion: str = "") -> None:
+    def _resolve_assist(self, target: AssistKind, suggestion: str = "", *, force: bool = False) -> None:
         """Single write site for self.assist."""
         current = self.assist
-        if current == target:
+        if current == target and not force:
             # CMO5-11: always propagate suggestion change for GHOST→GHOST, including
             # empty-suggestion clears (e.g. ghost cleared mid-word).
             if target is AssistKind.GHOST and suggestion != self.suggestion:
@@ -531,11 +538,12 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                     pass
             return
         # --- Tear down current state ---
-        if current is AssistKind.OVERLAY:
+        # Forced rollback follows an opening attempt that already tore down current.
+        if current is AssistKind.OVERLAY and not force:
             self._hide_completion_overlay()
         # PICKER teardown: _dismiss_skill_picker() handles GC and focus; no _path_overlay_pending reset needed.
         # Re-entry: calling _resolve_assist(PICKER) while already in PICKER is a no-op (picker already open).
-        elif current is AssistKind.PICKER:
+        elif current is AssistKind.PICKER and not force:
             self._dismiss_skill_picker()
         elif current is AssistKind.GHOST:
             self.suggestion = ""
@@ -582,8 +590,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 trigger_source=SKILL_PICKER_TRIGGER_PREFIX,
             )
             if not opened:
-                # CMO4-7: _resolve_assist_to_none handles PICKER tear-down (incl. _dismiss_skill_picker).
-                # Do NOT call _dismiss_skill_picker() here — it would cause a double-dismiss.
+                # The target is not published yet; clean up through the rollback helper.
                 self._resolve_assist_to_none()
                 # CO-4 / M-IN-6: _resolve_assist(NONE) inside _resolve_assist_to_none() resets
                 # _path_overlay_pending and bumps _path_search_token atomically.

@@ -1,11 +1,13 @@
 """Tests for CO-1..CO-7 rollback races and suppression-flag leak.
 
 Spec: /home/xush/.hermes/2026-05-16-composer-rollback-races-spec.md
-All tests are unit-level; no app pilot or mounted DOM required.
+Includes a mounted regression for failed picker opening and late path batches.
 """
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 
 # ---------------------------------------------------------------------------
@@ -280,6 +282,60 @@ class TestCO3SaveRollback:
 class TestCO4PickerRollback:
     """CO-4: PICKER→NONE rollback must clear _path_overlay_pending."""
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("initial", ["NONE", "GHOST", "OVERLAY"])
+    async def test_failed_picker_open_removes_partial_mount_and_rejects_late_batch(
+        self, initial, tmp_path,
+    ):
+        """Failed opening must restore focus and prevent stale path help from returning."""
+        from textual.app import App, ComposeResult
+        from hermes_cli.tui.completion_context import CompletionContext, CompletionTrigger
+        from hermes_cli.tui.input._assist import AssistKind
+        from hermes_cli.tui.input.widget import HermesInput
+        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
+        from hermes_cli.tui.path_search import PathSearchProvider
+
+        class PickerApp(App):
+            def get_css_variables(self):
+                return {**super().get_css_variables(), "pane-border": "#888888"}
+
+            def compose(self) -> ComposeResult:
+                yield HermesInput()
+
+            def _open_skill_picker(self, **kwargs):
+                # Model failure after mount has started but before ASSIST commits.
+                self.mount(SkillPickerOverlay())
+                return False
+
+        app = PickerApp()
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            widget = app.query_one(HermesInput)
+            widget.focus()
+            widget._resolve_assist(AssistKind[initial], suggestion="suffix")
+            widget._current_trigger = CompletionTrigger(CompletionContext.SKILL_INVOKE, "demo", 1)
+            widget._path_overlay_pending = True
+            widget._path_search_token = 5
+            widget._current_batch_key = "5:demo"
+            widget._current_search_cwd = tmp_path
+            # Keep deferred suggestions from starting a new, unrelated search.
+            with patch.object(widget, "update_suggestion"), patch.object(
+                widget, "_push_to_list",
+            ) as push:
+                widget._resolve_assist(AssistKind.PICKER)
+                await pilot.pause()
+                assert not app.query(SkillPickerOverlay)
+                assert widget.assist is AssistKind.NONE
+                assert not widget._path_overlay_pending
+                assert widget._path_search_token > 5
+                assert app.focused is widget
+                widget._current_trigger = CompletionTrigger(CompletionContext.PATH_REF, "demo", 1)
+                widget.on_path_search_provider_batch(
+                    PathSearchProvider.Batch("5:demo", [], final=True),
+                )
+                push.assert_not_called()
+                assert widget.assist is AssistKind.NONE
+
     def _make_picker_rollback_widget(self) -> object:
         """Widget stub where _open_skill_picker returns False."""
         from hermes_cli.tui.input._assist import AssistKind
@@ -306,8 +362,8 @@ class TestCO4PickerRollback:
             def _dismiss_skill_picker(self) -> None:
                 pass
 
-            def _resolve_assist_to_none(self) -> None:
-                self.assist = AssistKind.NONE
+            _resolve_assist_to_none = HermesInput._resolve_assist_to_none
+            _resolve_assist = HermesInput._resolve_assist
 
             def _hide_completion_overlay(self) -> None:
                 pass

@@ -1,3 +1,17 @@
+## 2026-10-11 — Failed picker opening
+
+`HermesInput._resolve_assist_to_none()` removes a partial picker and clears
+the path batch key and pinned directory before forced NONE cleanup. The
+resolver keeps its single ASSIST write site and skips repeated teardown.
+Mounted pickers dismiss immediately. Registered pickers with pending mounts
+dismiss through `call_after_refresh`, because the modal API returns while
+`is_mounted` is false.
+
+`TestCO4PickerRollback` verifies partial-mount removal, input focus recovery,
+and stale batch rejection from NONE, GHOST, and OVERLAY. Supply `pane-border`
+through the test app's `get_css_variables()` for the real picker stylesheet.
+Resolver stubs must forward keyword arguments and supply `_path_search_token`.
+
 ## 2026-10-06 — Renderer regression fixes
 
 `code.py::_detect_lang_from_fence` rejects an earlier closing fence inside

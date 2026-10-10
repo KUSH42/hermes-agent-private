@@ -356,6 +356,14 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-11: Failed skill-picker opening uses forced NONE cleanup because
+  PICKER has not been published. The rollback helper clears the path batch
+  key and pinned search directory. Defer dismissal with `call_after_refresh`
+  when the picker is registered but not mounted; `dismiss_overlay()` ignores
+  that state. Resolver stubs must forward keyword arguments and define path
+  token state. Test partial mount, focus restoration, and late batches with
+  a mounted `HermesInput` from NONE, GHOST, and OVERLAY.
+
 - 2026-10-11: Recovered scroll follow from `6522baa6924`. OutputPanel keeps
   user intent through layout clamps and cancels stale deferred follow with
   `_follow_generation`. `_user_scroll_token` marks user animations.

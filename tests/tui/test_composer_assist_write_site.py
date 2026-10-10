@@ -327,6 +327,8 @@ class TestComp13PickerFailPath:
                 self._history_idx = -1
                 self._draft_stash = ""
                 self._current_trigger = SimpleNamespace(fragment="")
+                self._path_search_token = 0
+                self._path_overlay_pending = False
 
             def update_suggestion(self):
                 """Simulate update_suggestion: if history has a match, set ghost."""
@@ -345,7 +347,7 @@ class TestComp13PickerFailPath:
 
         # Bind the real _resolve_assist
         import hermes_cli.tui.input.widget as _wmod
-        stub._resolve_assist = lambda target, suggestion="": _wmod.HermesInput._resolve_assist(stub, target, suggestion)
+        stub._resolve_assist = lambda target, suggestion="", **kw: _wmod.HermesInput._resolve_assist(stub, target, suggestion, **kw)
         # CMO4-7: prod's PICKER rollback delegates to _resolve_assist_to_none(),
         # which itself calls _resolve_assist(NONE). Mirror that delegation here.
         stub._resolve_assist_to_none = lambda: _wmod.HermesInput._resolve_assist_to_none(stub)
