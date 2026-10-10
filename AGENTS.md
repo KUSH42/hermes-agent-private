@@ -39,6 +39,14 @@ main checkout).
 - Never mention `Claude` or `Claude Code` in git commit messages or pull
   request text.
 
+### Scope: gateway support
+
+Gateway support is currently out of scope (user decision, 2026-10-11). This
+covers `gateway/`, messaging menus in `hermes_cli/commands.py` (Telegram,
+Discord, Slack), and `tui_gateway/`. Do not recover or fix gateway-only gaps
+unless the user asks. Record a deferred gateway gap in the recovery ledger. Do
+not delete gateway code. Removal is a separate, optional task.
+
 ### Skills
 
 - Before installing any Claude-oriented skill from an external source, scan it
