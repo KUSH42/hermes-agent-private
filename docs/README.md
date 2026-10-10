@@ -19,6 +19,7 @@ The following documents have separate responsibilities.
 | Prose streaming | [Streaming contract](streaming-concept.md) | The prose pipeline around tool blocks |
 | Output archive, navigation, and sessions | [Output history C](output-history-c.md) | Stable targets, snapshots, session barriers, and rollout evidence |
 | Composer behavior | [Composer contract](composer-concept.md) | Input modes and assistance |
+| Future prompt customization | [Prompt manager concept](prompt-manager-concept.md) | Draft direction for task presets, instruction visibility, and sharing |
 | User-facing wording | [Microcopy](microcopy-voice.md) | Message wording |
 | Project instructions | [Development rules](../AGENTS.md) | Required workflow and test commands |
 | Durable context | [Project memory](project-memory.md) | Facts that source and git history do not preserve |
