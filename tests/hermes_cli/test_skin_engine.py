@@ -225,6 +225,8 @@ class TestUserSkins:
         assert skin.get_color("banner_border") == "#CD7F32"  # from default
 
     def test_load_user_skin_invalid_section_types_fall_back_to_defaults(self, tmp_path, monkeypatch):
+        """A hand-edited skin with a list or string for a mapping section must
+        not crash startup; the bad section is ignored and defaults apply."""
         from hermes_cli.skin_engine import load_skin
 
         skins_dir = tmp_path / "skins"
@@ -252,7 +254,7 @@ class TestUserSkins:
         assert skin.get_color("banner_title") == "#FFD700"
         assert skin.get_branding("agent_name") == "Hermes Agent"
         assert skin.spinner.get("waiting_faces", []) == []
-        assert skin.tool_emojis == {}
+        assert skin.tool_icons == {}
         assert skin.tool_prefix == "!"
 
     def test_list_skins_includes_user_skins(self, tmp_path, monkeypatch):

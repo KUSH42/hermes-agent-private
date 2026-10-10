@@ -714,6 +714,21 @@ def _validate_hex(value: str, key: str, default: str) -> str:
     return default
 
 
+def _mapping_or_empty(value: Any, *, section: str, skin_name: str) -> Dict[str, Any]:
+    """Return a mapping value, or an empty dict when the section type is invalid."""
+    if isinstance(value, dict):
+        return value
+    if value is None:
+        return {}
+    logger.warning(
+        "Skin '%s' has invalid '%s' section type (%s); ignoring section",
+        skin_name,
+        section,
+        type(value).__name__,
+    )
+    return {}
+
+
 def _build_skin_config_from_yaml(data: Dict[str, Any]) -> SkinConfig:
     """Build a SkinConfig from a raw legacy-YAML dict.
 
@@ -721,12 +736,16 @@ def _build_skin_config_from_yaml(data: Dict[str, Any]) -> SkinConfig:
     (single source of truth, replaces the deleted `_BUILTIN_SKINS["default"]`).
     """
     default_payload = _bundled_default_payload()
+    skin_name = str(data.get("name", "unknown"))
     colors = dict(default_payload.colors)
-    colors.update(data.get("colors", {}))
+    colors.update(_mapping_or_empty(data.get("colors"), section="colors", skin_name=skin_name))
     spinner = dict(default_payload.spinner)
-    spinner.update(data.get("spinner", {}))
+    spinner.update(_mapping_or_empty(data.get("spinner"), section="spinner", skin_name=skin_name))
     branding = dict(default_payload.branding)
-    branding.update(data.get("branding", {}))
+    branding.update(_mapping_or_empty(data.get("branding"), section="branding", skin_name=skin_name))
+    tool_icons = _mapping_or_empty(
+        data.get("tool_icons", data.get("tool_emojis")), section="tool_icons", skin_name=skin_name
+    )
 
     # --- syntax_scheme: validate against known schemes ---
     syntax_scheme = data.get("syntax_scheme", "hermes")
@@ -775,13 +794,13 @@ def _build_skin_config_from_yaml(data: Dict[str, Any]) -> SkinConfig:
         component_vars = {str(k): str(v) for k, v in raw_cv.items()}
 
     return SkinConfig(
-        name=data.get("name", "unknown"),
+        name=skin_name,
         description=data.get("description", ""),
         colors=colors,
         spinner=spinner,
         branding=branding,
         tool_prefix=data.get("tool_prefix", default_payload.tool_prefix or "┊"),
-        tool_icons=data.get("tool_icons", data.get("tool_emojis", {})),
+        tool_icons=tool_icons,
         banner_logo=data.get("banner_logo", ""),
         banner_hero=data.get("banner_hero", ""),
         syntax_scheme=syntax_scheme,
