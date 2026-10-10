@@ -121,12 +121,12 @@ class TestExampleSkinTokens:
 
     def test_drawille_alias_remaps_with_deprecation_warning(self, tmp_path):
         """SKN-7: skin_loader must remap drawille-canvas-color → drawbraille-canvas-color with warning."""
-        import yaml
+        import json
         from hermes_cli.tui.skin_loader import load_skin_full
 
         skin_data = {"vars": {"drawille-canvas-color": "#ff0000"}}
-        skin_file = tmp_path / "test.yaml"
-        skin_file.write_text(yaml.dump(skin_data), encoding="utf-8")
+        skin_file = tmp_path / "test.json"
+        skin_file.write_text(json.dumps(skin_data), encoding="utf-8")
 
         import logging
         with _CapLog("hermes_cli.tui.skin_loader", logging.WARNING) as cap:

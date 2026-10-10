@@ -330,36 +330,6 @@ def test_skills_hub_col_accent_reflects_skin():
 # Skin validation
 # ---------------------------------------------------------------------------
 
-def test_unknown_syntax_scheme_falls_back_to_hermes():
-    from hermes_cli.skin_engine import _build_skin_config_from_yaml as _build_skin_config
-    skin = _build_skin_config({"name": "t", "syntax_scheme": "nonexistent"})
-    assert skin.syntax_scheme == "hermes"
-
-
-def test_invalid_hex_in_diff_falls_back_to_default():
-    from hermes_cli.skin_engine import _build_skin_config_from_yaml as _build_skin_config, _DIFF_DEFAULTS
-    skin = _build_skin_config({"name": "t", "diff": {"deletion_bg": "notahex"}})
-    assert skin.diff["deletion_bg"] == _DIFF_DEFAULTS["deletion_bg"]
-
-
-def test_menu_cursor_string_splits_on_load():
-    from hermes_cli.skin_engine import _build_skin_config_from_yaml as _build_skin_config
-    skin = _build_skin_config({"name": "t", "ui_ext": {"menu_cursor": "fg_blue bold"}})
-    assert skin.ui_ext["menu_cursor"] == ["fg_blue", "bold"]
-
-
-def test_get_syntax_styles_merges_overrides():
-    from hermes_cli.skin_engine import _build_skin_config_from_yaml as _build_skin_config
-    skin = _build_skin_config({
-        "name": "t",
-        "syntax_scheme": "monokai",
-        "syntax": {"keyword": "bold #123456"},
-    })
-    styles = skin.get_syntax_styles()
-    assert styles["keyword"] == "bold #123456"   # override wins
-    assert styles["string"] == "#E6DB74"          # monokai base unchanged
-
-
 def test_callback_fires_on_skin_switch():
     from hermes_cli.skin_engine import set_active_skin, register_skin_callback
     fired = []

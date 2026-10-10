@@ -138,7 +138,4 @@ def load_skin_full(path: Path) -> tuple[dict[str, str], dict[str, str]]:
 
 def _read_structured(path: Path) -> Any:
     text = path.read_text(encoding="utf-8")
-    if path.suffix in (".yml", ".yaml"):
-        import yaml  # lazy — keeps JSON-only callers off the PyYAML import cost
-        return yaml.safe_load(text)
     return json.loads(text)

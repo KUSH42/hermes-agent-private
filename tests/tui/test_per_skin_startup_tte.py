@@ -150,13 +150,6 @@ class TestStartupTteSchema:
         finally:
             tte_runner.EFFECT_MAP.pop("fake_test_effect", None)
 
-    def test_yaml_skin_path_no_startup_tte(self):
-        # Legacy YAML path does not declare startup_tte.
-        from hermes_cli.skin_engine import _build_skin_config_from_yaml
-        cfg = _build_skin_config_from_yaml({"name": "yaml-only"})
-        assert cfg.startup_tte == {}
-
-
 # ---------------------------------------------------------------------------
 # TTE-1 resolver precedence
 # ---------------------------------------------------------------------------

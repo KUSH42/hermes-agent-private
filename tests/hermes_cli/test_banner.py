@@ -104,47 +104,6 @@ def test_render_banner_logo_text_applies_accent_to_dim_gradient_for_plain_ascii(
     assert bottom.color.triplet.hex == "#003b00"
 
 
-def test_recover_multiline_user_skin_art_from_folded_yaml(tmp_path, monkeypatch):
-    skins_dir = tmp_path / "skins"
-    skins_dir.mkdir()
-    (skins_dir / "matrix.yaml").write_text(
-        "banner_hero:   /\\\\\n"
-        "             /##\\\\\n"
-        "            /####\\\\\n"
-        "branding:\n"
-        "  agent_name: Matrix\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: Path(skins_dir))
-
-    recovered = banner._recover_multiline_user_skin_art("matrix", "banner_hero", "/\\\\ /##\\\\ /####\\\\")
-    assert recovered == "  /\\\\\n             /##\\\\\n            /####\\\\"
-
-
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
-def test_resolve_banner_hero_assets_recovers_folded_user_skin_art(tmp_path, monkeypatch):
-    from hermes_cli import skin_engine
-
-    skins_dir = tmp_path / "skins"
-    skins_dir.mkdir()
-    (skins_dir / "matrix.yaml").write_text(
-        "name: matrix\n"
-        "banner_hero:   /\\\\\n"
-        "             /##\\\\\n"
-        "            /####\\\\\n"
-        "branding:\n"
-        "  agent_name: Matrix\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: Path(skins_dir))
-    monkeypatch.setattr(skin_engine, "_active_skin", None, raising=False)
-    monkeypatch.setattr(skin_engine, "_active_skin_name", "matrix", raising=False)
-
-    markup_hero, plain_hero = banner.resolve_banner_hero_assets()
-    assert markup_hero.count("\n") == 2
-    assert plain_hero.splitlines() == ["  /\\\\", "             /##\\\\", "            /####\\\\"]
-
-
 def test_build_welcome_banner_can_suppress_logo_print():
     with (
         patch.object(

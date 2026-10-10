@@ -173,70 +173,38 @@ def scan_default_css_references(tui_dir: Path = TUI_DIR) -> dict[str, set[Path]]
 
 
 def scan_skin_keys(skin_path: Path) -> set[str]:
-    """Keys under `component_vars:` (legacy YAML) or `x-hermes.component-vars`
-    (DESIGN.md) in a bundled/user skin file. DM-F2.
-    """
-    try:
-        import yaml  # type: ignore
-    except ImportError:  # il-ex-1-exempt: swallow
-        return set()
+    """Keys under `x-hermes.component-vars` in a DESIGN.md skin file. DM-F2."""
     try:
         text = skin_path.read_text(encoding="utf-8")
     except OSError:  # il-ex-1-exempt: swallow
         return set()
-
-    # DESIGN.md: parse YAML front matter
-    if skin_path.name == "DESIGN.md":
-        from hermes_cli.skin_engine import _parse_frontmatter, SkinError as _SE
-        try:
-            data = _parse_frontmatter(text, str(skin_path))
-        except _SE:
-            # Malformed → propagate via empty so resolver/test can detect
-            raise
-        x_hermes = data.get("x-hermes", {}) if isinstance(data, dict) else {}
-        cv = x_hermes.get("component-vars", {}) if isinstance(x_hermes, dict) else {}
-        if not isinstance(cv, dict):
-            return set()
-        return {str(k) for k in cv.keys()}
-
-    # Legacy YAML
-    try:
-        data = yaml.safe_load(text) or {}
-    except Exception:  # il-ex-1-exempt: YAML parse error in skin file — treat as having no component_vars keys
+    if skin_path.name != "DESIGN.md":
         return set()
-    cv = data.get("component_vars", {}) if isinstance(data, dict) else {}
+    from hermes_cli.skin_engine import _parse_frontmatter
+    # Malformed front matter raises SkinError so the caller/test sees it.
+    data = _parse_frontmatter(text, str(skin_path))
+    x_hermes = data.get("x-hermes", {}) if isinstance(data, dict) else {}
+    cv = x_hermes.get("component-vars", {}) if isinstance(x_hermes, dict) else {}
     if not isinstance(cv, dict):
         return set()
     return {str(k) for k in cv.keys()}
 
 
 def _resolve_bundled_skin_file(skins_dir: Path, name: str) -> Path | None:
-    """DM-B precedence resolver shared by scanner + runtime.
-
-    Returns <skins_dir>/<name>/DESIGN.md when present, else <skins_dir>/<name>.yaml.
-    """
+    """Return <skins_dir>/<name>/DESIGN.md when present, else None."""
     dm = skins_dir / name / "DESIGN.md"
-    if dm.is_file():
-        return dm
-    yaml_path = skins_dir / f"{name}.yaml"
-    if yaml_path.is_file():
-        return yaml_path
-    return None
+    return dm if dm.is_file() else None
 
 
 def scan_bundled_skins(skins_dir: Path = SKINS_DIR) -> dict[str, set[str]]:
     """{skin_name: {component_var_keys}} for each bundled skin.
 
-    Uses the DM-B resolver (_resolve_bundled_skin_file) so DESIGN.md wins over
-    the legacy YAML when both exist.
+    Reads each <name>/DESIGN.md directory (_resolve_bundled_skin_file).
     """
     out: dict[str, set[str]] = {}
     if not skins_dir.exists():
         return out
-    # Names: union of <stem>.yaml and <name>/DESIGN.md directories.
     names: set[str] = set()
-    for yf in skins_dir.glob("*.yaml"):
-        names.add(yf.stem)
     for sub in skins_dir.iterdir():
         if sub.is_dir() and (sub / "DESIGN.md").is_file():
             names.add(sub.name)

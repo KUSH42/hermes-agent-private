@@ -58,17 +58,6 @@ def test_raw_vars_win_on_conflict(tmp_path: Path) -> None:
     assert result["accent"] == "#aabbcc"
 
 
-def test_yaml_and_json_parity(tmp_path: Path) -> None:
-    """Same content in JSON and YAML yields identical dicts."""
-    data = {"fg": "#aabbcc", "bg": "#001122", "accent": "#ff0000"}
-    json_path = _write_json(tmp_path, data)
-
-    yaml_text = "fg: '#aabbcc'\nbg: '#001122'\naccent: '#ff0000'\n"
-    yaml_path = _write_yaml(tmp_path, yaml_text)
-
-    assert load_skin(json_path) == load_skin(yaml_path)
-
-
 def test_invalid_top_level_raises(tmp_path: Path) -> None:
     """A top-level JSON array raises SkinError."""
     p = tmp_path / "bad.json"

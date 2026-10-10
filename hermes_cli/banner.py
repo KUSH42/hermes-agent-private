@@ -6,7 +6,6 @@ Pure display functions with no HermesCLI state dependency.
 import json
 import logging
 import os
-import re
 import shutil
 import subprocess
 import threading
@@ -115,15 +114,12 @@ BANNER_TEXT_FALLBACK = "Hermes"
 def resolve_banner_logo_assets() -> tuple[str, str]:
     """Return startup banner logo as (Rich-markup text, plain text)."""
     try:
-        from hermes_cli.skin_engine import get_active_skin, get_active_skin_name
+        from hermes_cli.skin_engine import get_active_skin
         skin = get_active_skin()
         markup_logo = (
             skin.banner_logo
             if hasattr(skin, "banner_logo") and skin.banner_logo
             else HERMES_AGENT_LOGO
-        )
-        markup_logo = _recover_multiline_user_skin_art(
-            get_active_skin_name(), "banner_logo", markup_logo
         )
     except Exception:
         markup_logo = HERMES_AGENT_LOGO
@@ -141,15 +137,12 @@ def resolve_banner_hero_assets() -> tuple[str, str]:
     Falls back to skin's banner_hero if set.
     """
     try:
-        from hermes_cli.skin_engine import get_active_skin, get_active_skin_name
+        from hermes_cli.skin_engine import get_active_skin
         skin = get_active_skin()
         markup_hero = (
             skin.banner_hero
             if hasattr(skin, "banner_hero") and skin.banner_hero
             else HERMES_CADUCEUS
-        )
-        markup_hero = _recover_multiline_user_skin_art(
-            get_active_skin_name(), "banner_hero", markup_hero
         )
     except Exception:
         logger.warning("resolve_banner_hero_assets failed; falling back to HERMES_CADUCEUS", exc_info=True)
@@ -433,49 +426,6 @@ def render_banner_logo_text(markup_logo: str) -> Text:
         if idx != n - 1:
             out.append("\n")
     return out
-
-
-def _recover_multiline_user_skin_art(skin_name: str, key: str, value: str) -> str:
-    """Recover multiline user-skin ASCII art when YAML folded it into one line."""
-    if not isinstance(value, str) or "\n" in value:
-        return value
-
-    try:
-        from hermes_cli.skin_engine import _skins_dir
-
-        skin_file = _skins_dir() / f"{skin_name}.yaml"
-        if not skin_file.is_file():
-            return value
-        raw_lines = skin_file.read_text(encoding="utf-8").splitlines()
-    except Exception:
-        return value
-
-    pattern = re.compile(rf"^{re.escape(key)}:(.*)$")
-    for idx, line in enumerate(raw_lines):
-        match = pattern.match(line)
-        if not match:
-            continue
-
-        inline = match.group(1)
-        if inline.lstrip().startswith(("|", ">")):
-            return value
-
-        recovered: list[str] = []
-        if inline:
-            recovered.append(inline[1:] if inline.startswith(" ") else inline)
-
-        for next_line in raw_lines[idx + 1 :]:
-            if next_line and not next_line.startswith((" ", "\t")):
-                break
-            if next_line == "":
-                break
-            recovered.append(next_line)
-
-        if len(recovered) > 1:
-            return "\n".join(recovered).rstrip()
-        return value
-
-    return value
 
 
 try:

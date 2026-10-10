@@ -283,8 +283,8 @@ class TestSdfSplashBakeTimeout:
 class TestAccentDimMapping:
     def test_accent_dim_fans_to_primary_darken_3_only(self, tmp_path):
         """A skin with accent-dim must set primary-darken-3 and no other primary-darken-*."""
-        skin_yaml = tmp_path / "test_skin.yaml"
-        skin_yaml.write_text("accent-dim: '#123456'\n", encoding="utf-8")
+        skin_yaml = tmp_path / "test_skin.json"
+        skin_yaml.write_text('{"accent-dim": "#123456"}', encoding="utf-8")
 
         from hermes_cli.tui.skin_loader import load_skin_full
         css_vars, _ = load_skin_full(skin_yaml)
@@ -452,9 +452,9 @@ class TestApplyOverridesFailureLogged:
         from hermes_cli.tui.skin_loader import SkinError
 
         # Create a minimal valid skin file
-        skin_yaml = tmp_path / "skin.yaml"
+        skin_yaml = tmp_path / "skin.json"
         skin_yaml.write_text(
-            "fg: '#ffffff'\nbg: '#000000'\naccent: '#00ff00'\n",
+            '{"fg": "#ffffff", "bg": "#000000", "accent": "#00ff00"}',
             encoding="utf-8",
         )
         app_stub = MagicMock()

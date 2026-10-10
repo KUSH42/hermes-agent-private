@@ -7647,7 +7647,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/body_renderers/fallback.py": 1,
     "hermes_cli/tui/body_renderers/log.py": 2,
     "hermes_cli/tui/body_renderers/streaming.py": 2,
-    "hermes_cli/tui/build_skin_vars.py": 5,
+    "hermes_cli/tui/build_skin_vars.py": 4,
     "hermes_cli/tui/color_utils.py": 1,
     "hermes_cli/tui/completion_list.py": 1,
     "hermes_cli/tui/context_menu.py": 4,

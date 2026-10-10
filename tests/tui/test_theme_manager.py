@@ -92,24 +92,6 @@ class TestLoadSkinFull:
         with pytest.raises(SkinError):
             load_skin_full(p)
 
-    def test_yaml_parity(self, tmp_path: Path) -> None:
-        data = {
-            "fg": "#aabbcc",
-            "component_vars": {"cursor-color": "#FFD700"},
-        }
-        json_path = _json(tmp_path, data)
-        yaml_text = (
-            "fg: '#aabbcc'\n"
-            "component_vars:\n"
-            "  cursor-color: '#FFD700'\n"
-        )
-        yaml_path = _yaml(tmp_path, yaml_text)
-        j_css, j_comp = load_skin_full(json_path)
-        y_css, y_comp = load_skin_full(yaml_path)
-        assert j_css == y_css
-        assert j_comp == y_comp
-
-
 # ---------------------------------------------------------------------------
 # ThemeManager — load / apply
 # ---------------------------------------------------------------------------
