@@ -691,9 +691,9 @@ def _run_post_setup(post_setup_key: str):
             # execute npm.cmd on Windows (CreateProcessW otherwise rejects
             # batch shims).  On POSIX npm_bin is the plain path — same
             # behaviour as before.
-            result = subprocess.run(
-                [npm_bin, "install", "--silent"],
-                capture_output=True, text=True, cwd=str(PROJECT_ROOT)
+            from hermes_cli.main import _run_npm_install_deterministic
+            result = _run_npm_install_deterministic(
+                npm_bin, PROJECT_ROOT, extra_args=("--silent",)
             )
             if result.returncode == 0:
                 _print_success("    Node.js dependencies installed")

@@ -134,6 +134,20 @@ class TestBuildWebUISkipsWhenFresh:
         assert kwargs["encoding"] == "utf-8"
         assert kwargs["errors"] == "replace"
 
+    def test_npm_install_forwards_timeout_to_ci_and_fallback(self, tmp_path):
+        """WhatsApp bridge install relies on a timeout; losing it would hang connect() on a stalled npm."""
+        web_dir, _ = _make_web_dir(tmp_path)
+        (web_dir / "package-lock.json").write_text("{}", encoding="utf-8")
+
+        Subprocess = __import__("subprocess")
+        ci_fail = Subprocess.CompletedProcess([], 1, stdout="", stderr="out of sync")
+        ok = Subprocess.CompletedProcess([], 0, stdout="", stderr="")
+        with patch("hermes_cli.main.subprocess.run", side_effect=[ci_fail, ok]) as mock_run:
+            _run_npm_install_deterministic("/usr/bin/npm", web_dir, timeout=42)
+
+        assert [c.args[0][1] for c in mock_run.call_args_list] == ["ci", "install"]
+        assert all(c.kwargs["timeout"] == 42 for c in mock_run.call_args_list)
+
     def test_web_build_uses_utf8_replace_output_decoding(self, tmp_path):
         web_dir, _ = _make_web_dir(tmp_path)
 
