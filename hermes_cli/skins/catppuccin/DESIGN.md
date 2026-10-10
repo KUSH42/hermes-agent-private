@@ -238,6 +238,5 @@ x-hermes:
 
 Catppuccin Mocha — soft pastel dark theme with mauve/lavender accents.
 
-This skin is the canonical DESIGN.md form of the legacy `skins/catppuccin.yaml`.
 The runtime reads this file directly via `load_design_md_payload()`. See
 `lint-report.md` for the most recent `npx @google/design.md lint` result.

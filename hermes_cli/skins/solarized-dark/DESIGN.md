@@ -234,5 +234,3 @@ x-hermes:
 # Solarized-Dark
 
 Solarized Dark — precision-crafted warm dark theme with teal/blue/amber accents
-
-This skin is the canonical DESIGN.md form of `skins/solarized-dark.yaml`.

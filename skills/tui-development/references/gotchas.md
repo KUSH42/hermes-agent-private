@@ -940,11 +940,11 @@ After `anim_engines/` was split from `drawbraille_overlay.py`, engine classes li
 
 ## ThinkingWidget CSS vars: --thinking-chroma-a, --thinking-chroma-b, --thinking-hue-shift-speed (2026-05-03)
 
-ThinkingWidget reads three CSS vars at render time: `--thinking-chroma-a` (start color), `--thinking-chroma-b` (end color), `--thinking-hue-shift-speed` (float, hue rotation degrees per second). All three must be present in `COMPONENT_VAR_DEFAULTS` in `theme_manager.py` and in the skin YAML under `x-hermes`. Missing vars cause silent fallback to defaults but log a WARNING.
+ThinkingWidget reads three CSS vars at render time: `--thinking-chroma-a` (start color), `--thinking-chroma-b` (end color), `--thinking-hue-shift-speed` (float, hue rotation degrees per second). All three must be present in `COMPONENT_VAR_DEFAULTS` in `theme_manager.py` and in the skin DESIGN.md under `x-hermes.component-vars`. Missing vars cause silent fallback to defaults but log a WARNING.
 
-## per-skin stream_effect in skin YAML — top-level key, not nested (2026-05-03)
+## per-skin stream_effect in skin DESIGN.md — top-level key, not nested (2026-05-03)
 
-`stream_effect:` in a skin YAML file is a TOP-LEVEL key (same level as `name`, `palette`, `x-hermes`). It is NOT nested under `x-hermes`. If placed under `x-hermes`, it is silently ignored. Shape: `stream_effect: "cascade"` or `stream_effect: {enabled: true, cascade_ticks: 4}`.
+`stream_effect:` in a skin DESIGN.md front matter is a TOP-LEVEL key (same level as `name`, `colors`, `x-hermes`). It is NOT nested under `x-hermes`. If placed under `x-hermes`, it is silently ignored. Shape: `stream_effect: "cascade"` or `stream_effect: {enabled: true, cascade_ticks: 4}`.
 
 ## ToolGroupState.ERROR is ERR-sticky — terminal-absorbing (2026-05-03)
 

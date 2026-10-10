@@ -5,7 +5,6 @@ RX3 CLI drift gate retired 2026-05-12; use _check_drift() in build_skin_vars as 
 
 Entry points:
     python -m hermes_cli.tui.build_skin_vars           # regenerate blocks
-    python -m hermes_cli.tui.build_skin_vars --fill-skin <path>
     python -m hermes_cli.tui.build_skin_vars --matrix  # audit report
 """
 from __future__ import annotations
@@ -472,36 +471,6 @@ def write_docstring(defaults: dict[str, "str | VarSpec"], path: Path = SKIN_ENGI
     return True
 
 
-# ---------------------------------------------------------------------------
-# --fill-skin
-# ---------------------------------------------------------------------------
-
-
-def fill_skin(skin_path: Path, defaults: dict[str, "str | VarSpec"]) -> int:
-    """Add missing component_vars keys to a skin YAML. Returns count added."""
-    import yaml  # type: ignore
-    text = skin_path.read_text(encoding="utf-8")
-    data = yaml.safe_load(text) or {}
-    if not isinstance(data, dict):
-        raise ValueError(f"{skin_path}: top level not a mapping")
-    cv = data.setdefault("component_vars", {})
-    if not isinstance(cv, dict):
-        raise ValueError(f"{skin_path}: component_vars not a mapping")
-    added = 0
-    for name in sorted(defaults):
-        if name in cv:
-            continue
-        cv[name] = _default_of(defaults[name])
-        added += 1
-    if added == 0:
-        return 0
-    # Re-serialize preserving existing top-level keys where possible by
-    # appending an auto-generated block at the end of component_vars.
-    new_text = yaml.safe_dump(data, sort_keys=False, default_flow_style=False)
-    skin_path.write_text(new_text, encoding="utf-8", newline="\n")
-    return added
-
-
 # --- Exemption lists for _check_drift() ---
 #
 # _PYTHON_ONLY_COMPONENT_VARS  — in COMPONENT_VAR_DEFAULTS; consumed from Python;
@@ -855,7 +824,6 @@ def _check_drift() -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="build_skin_vars", description=__doc__)
     ap.add_argument("--matrix", action="store_true", help="Print audit matrix")
-    ap.add_argument("--fill-skin", metavar="PATH", help="Add missing keys to a skin YAML")
     args = ap.parse_args(argv)
 
     # Lazy import so this module is callable without the TUI stack available.
@@ -864,11 +832,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.matrix:
         rows = build_matrix(COMPONENT_VAR_DEFAULTS)
         print_matrix(rows)
-        return 0
-
-    if args.fill_skin:
-        added = fill_skin(Path(args.fill_skin), COMPONENT_VAR_DEFAULTS)
-        print(f"added {added} keys to {args.fill_skin}")
         return 0
 
     tcss_changed = write_tcss(COMPONENT_VAR_DEFAULTS)

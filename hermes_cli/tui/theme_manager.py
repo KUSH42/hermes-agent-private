@@ -198,7 +198,7 @@ def validate_skin_payload(
     Emits ``UserWarning`` for missing/unknown component_vars keys.
 
     ``source`` is prepended to error paths (e.g. ``"skin_overrides"``,
-    ``"skins/matrix.yaml"``) so users can locate the offending edit.
+    ``"skins/matrix/DESIGN.md"``) so users can locate the offending edit.
     """
     if not isinstance(payload, dict):
         raise SkinValidationError(f"{source}: top level must be a mapping")

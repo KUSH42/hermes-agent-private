@@ -28,8 +28,7 @@ Full reference for the hermes-agent skin system. Consumed by `tui-development` s
 
 ## Skin file location
 
-User skins: `~/.hermes/skins/<name>.yaml` or `<name>.json`.  
-`TabbedSkinOverlay` (alias `SkinPickerOverlay`) discovers skins by scanning that directory for `.json/.yaml/.yml` extensions.  
+User skins: `~/.hermes/skins/<name>/DESIGN.md` (YAML skins `<name>.yaml` were removed 2026-10-11). `ThemeManager.load(path)` also accepts a flat `.json` file.  
 `"default"` is always inserted at index 0 even if no default file exists.  
 Activate via `/skin <name>` in TUI (direct apply, bypasses overlay) or `display.skin: <name>` in `config.yaml`.  
 `/skin` bare opens `TabbedSkinOverlay` — 3-tab picker: **Skin | Syntax | Options**.
@@ -308,7 +307,7 @@ with patch.object(type(ov), "app", new_callable=PropertyMock, return_value=mock_
 ## `apply_skin()` refresh chain
 
 ```python
-app.apply_skin(Path("~/.hermes/skins/mytheme.yaml"))
+app.apply_skin(Path("~/.hermes/skins/mytheme/DESIGN.md"))
 # or
 app.apply_skin({"accent": "#7C3AED", "component_vars": {"cursor-color": "#FFD700"}})
 ```
@@ -388,7 +387,7 @@ for frame in iter_frames("decrypt", "Connecting…"):
 1. `COMPONENT_VAR_DEFAULTS` in `theme_manager.py` — sensible hex default.
 2. `hermes.tcss` under the `/* Component Part variables */` comment block — `$var-name: <default>;` (required IF the var is `$`-referenced from `hermes.tcss` or any `DEFAULT_CSS` block; Textual needs it at parse time).
 3. `skin_engine.py` module docstring `component_vars:` block — description line.
-4. Each bundled skin YAML (`skins/{matrix,catppuccin,solarized-dark,tokyo-night}.yaml`) — key under `component_vars:` when the default is not marked `optional_in_skin=True` in `VarSpec`. Use `python -m hermes_cli.tui.build_skin_vars --fill-skin skins/<name>.yaml` to auto-scaffold with defaults, then hand-tune per skin.
+4. Each bundled `hermes_cli/skins/<name>/DESIGN.md` — key under `x-hermes.component-vars` when the default is not marked `optional_in_skin=True` in `VarSpec`. Add it by hand (`--fill-skin` was removed with the YAML path).
 
 `tests/tui/test_css_var_single_source.py` gates CI: T1 (refs resolve), T2 ($-referenced defaults declared), T3 (bundled skins cover all keys), T4 (no orphan decls), T8 (no raw `COMPONENT_VAR_DEFAULTS[...]` access).
 
@@ -402,7 +401,6 @@ for frame in iter_frames("decrypt", "Connecting…"):
 
 - `python -m hermes_cli.tui.build_skin_vars --matrix` — drift report (referenced / py-default / tcss-decl / docstring / per-skin coverage per var).
 - `python -m hermes_cli.tui.build_skin_vars --check` — CI drift gate against generated block (no-op until Phase 4 installs the block).
-- `python -m hermes_cli.tui.build_skin_vars --fill-skin PATH` — add missing `component_vars` keys to a skin YAML with defaults.
 - `python -m hermes_cli.tui.build_skin_vars` — regenerate TCSS + docstring blocks (Phase 4 target).
 
 **Phase 4 (deferred):** flips `COMPONENT_VAR_DEFAULTS` values from `str` → `VarSpec` (frozen dataclass with `default`, `description`, `since`, `optional_in_skin`, `category`) and replaces the hand-written TCSS declaration block with a generated `BEGIN/END`-marker block with a `hash: sha256:<hex>` line over the full VarSpec tuple. Pre-commit `--check` hook blocks drift. Needs a freeze-window PR (no concurrent `hermes.tcss` declaration edits). Strict alphabetical ordering from the first run — expect a one-time reorder diff.

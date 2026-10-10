@@ -329,7 +329,7 @@ High-signal flow:
   `glitch_morph` (symbol ladder), `cascade` (index-delayed wave), `nier` (Katakana scramble),
   `zalgo` (decaying combining diacritics), `cosmic` (ghost-glyph fade-in).
   `LiveLineWidget` wired in `widgets/code_blocks.py` via `_stream_effect_cfg()`.
-  **Skin override**: active skin YAML can set top-level `stream_effect: <name>` (string) or
+  **Skin override**: active skin DESIGN.md can set top-level `stream_effect: <name>` (string) or
   `stream_effect: {enabled: ..., cascade_ticks: ..., morph_steps: ..., zalgo_marks: ...,
   fade_frames: ...}` (dict). Skin value takes precedence over `config.yaml`.
   `_stream_effect_cfg()` reads skin raw YAML via `yaml.safe_load` — runs on first `on_mount`,

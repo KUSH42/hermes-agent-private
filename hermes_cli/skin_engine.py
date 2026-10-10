@@ -1,13 +1,16 @@
 """Hermes CLI skin/theme engine.
 
 A data-driven skin system that lets users customize the CLI's visual appearance.
-Skins are defined as YAML files in ~/.hermes/skins/ or as built-in presets.
+Skins are DESIGN.md files in ~/.hermes/skins/<name>/ or bundled presets in hermes_cli/skins/.
 No code changes are needed to add a new skin.
 
-SKIN YAML SCHEMA
-================
+SKIN SCHEMA
+===========
 
-All fields are optional. Missing values inherit from the ``default`` skin.
+The keys below live in the DESIGN.md YAML front matter: ``colors`` use hyphenated
+names (``banner-border``) and the other sections sit under ``x-hermes``. See
+``docs/skins/example-skin/DESIGN.md``. All fields are optional. Missing values
+inherit from the ``hermes`` skin.
 
 .. code-block:: yaml
 
@@ -695,7 +698,7 @@ def _resolve_skin_path(name: str) -> Optional[Path]:
     Order (DM-B precedence):
     1. <HERMES_HOME>/skins/<name>/DESIGN.md  (gated by _design_md_discovery_enabled)
     2. <hermes_cli/skins>/<name>/DESIGN.md   (bundled — NOT gated; bundled skins
-       are unconditional since they replace the in-memory _BUILTIN_SKINS dict)
+       are unconditional)
     Returns None only when the name is not known anywhere.
     """
     skins_path = _skins_dir()
@@ -783,7 +786,7 @@ def load_skin(name: str) -> SkinConfig:
 
     Resolution order:
     1. <HERMES_HOME>/skins/<name>/DESIGN.md  (if discovery enabled)
-    2. <hermes_cli/skins>/<name>/DESIGN.md   (bundled — replaces _BUILTIN_SKINS)
+    2. <hermes_cli/skins>/<name>/DESIGN.md   (bundled)
     3. Bundled `default/DESIGN.md`           (last-resort fallback)
 
     Malformed DESIGN.md raises SkinError and does **not** silently fall through
@@ -1002,7 +1005,7 @@ def _design_md_discovery_enabled() -> bool:
 
 @_dataclass_dm(frozen=True)
 class SkinPayload:
-    """Normalized skin data shared by both DESIGN.md and legacy YAML loaders.
+    """Normalized skin data loaded from a DESIGN.md file.
 
     The runtime materializes this into a SkinConfig (skin_engine) and a
     (css_vars, component_vars) tuple (theme_manager) without touching the
@@ -1289,8 +1292,8 @@ def load_design_md_payload(path: Path, *, source: Optional[str] = None) -> SkinP
             css_vars.setdefault(gk, v)
 
     # Banner / ui / prompt / etc colors: hyphen→underscore for SkinConfig.colors.
-    # Skip pure semantic / glass tokens — those are CSS-var-only (parity with
-    # legacy YAML which keeps banner_*/ui_*/prompt under `colors:` and the
+    # Skip pure semantic / glass tokens — those are CSS-var-only (the removed
+    # YAML format kept banner_*/ui_*/prompt under `colors:` and the
     # semantic keys at top level).
     _SEMANTIC_COLOR_KEYS = set(semantic_keys.keys()) | set(_GLASS_KEYS)
     for k, v in std_colors.items():

@@ -662,18 +662,7 @@ hermes_cli/skin_engine.py    # SkinConfig dataclass, DESIGN.md loader
 
 ### Adding a built-in skin
 
-Add to `_BUILTIN_SKINS` dict in `hermes_cli/skin_engine.py`:
-
-```python
-"mytheme": {
-    "name": "mytheme",
-    "description": "Short description",
-    "colors": { ... },
-    "spinner": { ... },
-    "branding": { ... },
-    "tool_prefix": "┊",
-},
-```
+Add `hermes_cli/skins/<name>/DESIGN.md` and add the name to `BUNDLED_SKIN_NAMES` in `hermes_cli/skin_engine.py`. Use an existing bundled skin as the key reference.
 
 ### User skins (DESIGN.md)
 

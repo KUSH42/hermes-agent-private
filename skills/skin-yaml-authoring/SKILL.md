@@ -1,12 +1,14 @@
 ---
 name: skin-yaml-authoring
 description: >
-  Pitfalls and patterns for authoring Hermes CLI skins (YAML in ~/.hermes/skins/).
+  Pitfalls and patterns for authoring Hermes CLI skins (DESIGN.md YAML front matter in ~/.hermes/skins/<name>/).
   Covers Rich markup in banner_logo/banner_hero, YAML escaping for ASCII art,
-  and common corruption vectors. Triggered when editing skin YAML files.
+  and common corruption vectors. Triggered when editing skin DESIGN.md files. Standalone `<name>.yaml` skins are no longer loaded.
 ---
 
 # Skin YAML Authoring Guide
+
+The escaping rules below apply to the YAML front matter of `DESIGN.md`; put `banner_logo`/`banner_hero` under `x-hermes`.
 
 ## Banner Logo / Hero Art
 

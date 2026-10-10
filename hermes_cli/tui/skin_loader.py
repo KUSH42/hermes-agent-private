@@ -76,7 +76,7 @@ def load_skin_full(path: Path) -> tuple[dict[str, str], dict[str, str]]:
                             (``ThemeManager``) apply their own defaults on top.
 
     DESIGN.md inputs delegate to ``hermes_cli.skin_engine.load_design_md_payload``
-    (parent DM-C). Legacy YAML/JSON keep the in-module parser below.
+    (parent DM-C). JSON files keep the in-module parser below.
     """
     if path.name == "DESIGN.md":
         from hermes_cli.skin_engine import load_design_md_payload

@@ -233,5 +233,3 @@ x-hermes:
 # Tokyo-Night
 
 Tokyo Night — deep navy dark theme with blue-purple neon accents
-
-This skin is the canonical DESIGN.md form of `skins/tokyo-night.yaml`.

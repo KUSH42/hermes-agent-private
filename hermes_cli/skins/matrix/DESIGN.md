@@ -294,5 +294,3 @@ x-hermes:
 # Matrix
 
 The Matrix — dark void and hacker green phosphor
-
-This skin is the canonical DESIGN.md form of `skins/matrix.yaml`.
