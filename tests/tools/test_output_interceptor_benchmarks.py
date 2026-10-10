@@ -152,3 +152,26 @@ def test_summarize_eval_parity_detects_equal_success_rates():
 
     assert summary["parity_achieved"] is True
     assert summary["headline"] == "Task-quality parity achieved on this eval run."
+
+
+def test_chart_failure_keeps_reports_usable_and_logs_traceback(tmp_path, monkeypatch, caplog):
+    """SVG recovery must preserve reports and expose the plotting failure."""
+    from scripts import output_interceptor_bench as bench
+
+    failure = RuntimeError("synthetic plotting failure")
+
+    def fail_plotting(*args):
+        raise failure
+
+    monkeypatch.setattr(bench, "_write_matplotlib_chart_bundle", fail_plotting)
+    charts = write_chart_bundle(run_benchmark(), tmp_path)
+
+    manifest = json.loads(Path(charts["manifest"]).read_text())
+    assert manifest["backend"] == "svg"
+    for path in manifest["charts"].values():
+        assert Path(path).suffix == ".svg"
+        assert Path(path).exists()
+    records = [record for record in caplog.records if record.name == bench.__name__]
+    assert len(records) == 1
+    assert records[0].exc_info[1] is failure
+    assert records[0].exc_info[2] is not None

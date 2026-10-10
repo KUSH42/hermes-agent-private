@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import logging
 import os
 import statistics
 import tempfile
@@ -25,6 +26,7 @@ from tools.output_interceptor import (
 
 FIXTURE_DIR = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "output_interceptor"
 MANIFEST_PATH = FIXTURE_DIR / "manifest.json"
+_log = logging.getLogger(__name__)
 
 
 def load_eval_report(path: str | Path) -> dict[str, Any]:
@@ -692,6 +694,7 @@ def write_chart_bundle(results: dict[str, Any], output_dir: Path) -> dict[str, s
         charts = _write_matplotlib_chart_bundle(results, output_dir)
         backend = "matplotlib"
     except Exception:
+        _log.exception("Matplotlib chart generation failed; using SVG charts")
         charts = {}
         reduction_path = output_dir / "reduction_by_fixture.svg"
         tradeoff_path = output_dir / "latency_vs_reduction.svg"
