@@ -6,7 +6,7 @@ import warnings
 from pathlib import Path
 
 _TCSS_PATH = Path(__file__).parent.parent.parent / "hermes_cli" / "tui" / "hermes.tcss"
-_EXAMPLE_SKIN_PATH = Path(__file__).parent.parent.parent / "docs" / "skins" / "example-skin.yaml"
+_EXAMPLE_SKIN_PATH = Path(__file__).parent.parent.parent / "docs" / "skins" / "example-skin" / "DESIGN.md"
 
 
 def _tcss_content() -> str:
@@ -104,19 +104,19 @@ class TestPrimaryDarkenShadow:
 
 class TestExampleSkinTokens:
     def test_example_skin_uses_canonical_token(self):
-        """SKN-7: example-skin.yaml must use drawbraille-canvas-color, not drawille-canvas-color."""
+        """SKN-7: example-skin/DESIGN.md must use drawbraille-canvas-color, not drawille-canvas-color."""
         if not _EXAMPLE_SKIN_PATH.exists():
             return  # docs optional
         content = _EXAMPLE_SKIN_PATH.read_text(encoding="utf-8")
         assert "drawille-canvas-color" not in content or "drawbraille" in content, (
-            "SKN-7: example-skin.yaml must not use deprecated 'drawille-canvas-color' "
+            "SKN-7: example-skin/DESIGN.md must not use deprecated 'drawille-canvas-color' "
             "(typo); use 'drawbraille-canvas-color'"
         )
         # More precise: the typo must not appear as a key
         import re as re2
         lines = [l for l in content.splitlines() if re2.match(r'\s*drawille-canvas-color\s*:', l)]
         assert not lines, (
-            "SKN-7: example-skin.yaml must not have drawille-canvas-color key"
+            "SKN-7: example-skin/DESIGN.md must not have drawille-canvas-color key"
         )
 
     def test_drawille_alias_remaps_with_deprecation_warning(self, tmp_path):
