@@ -540,43 +540,36 @@ Every new or modernized skill — bundled, optional, or contributed — must mee
 
 Hermes uses a data-driven skin system — no code changes needed to add a new skin.
 
-**Option A: User skin (YAML file)**
+**Option A: User skin (DESIGN.md file)**
 
-Create `~/.hermes/skins/<name>.yaml`:
+Create `~/.hermes/skins/<name>/DESIGN.md`. YAML skins are no longer loaded. Use a bundled skin under `hermes_cli/skins/<name>/DESIGN.md` as the full key reference:
 
 ```yaml
-name: mytheme
-description: Short description of the theme
-
+---
+name: cyberpunk
+description: Neon terminal theme
 colors:
-  banner_border: "#HEX"     # Panel border color
-  banner_title: "#HEX"      # Panel title color
-  banner_accent: "#HEX"     # Section header color
-  banner_dim: "#HEX"        # Muted/dim text color
-  banner_text: "#HEX"       # Body text color
-  response_border: "#HEX"   # Response box border
-
-spinner:
-  waiting_faces: ["(⚔)", "(⛨)"]
-  thinking_faces: ["(⚔)", "(⌁)"]
-  thinking_verbs: ["forging", "plotting"]
-  wings:                     # Optional left/right decorations
-    - ["⟪⚔", "⚔⟫"]
-
-branding:
-  agent_name: "My Agent"
-  welcome: "Welcome message"
-  response_label: " ⚔ Agent "
-  prompt_symbol: "⚔"
-
-tool_prefix: "╎"             # Tool output line prefix
+  foreground: "#E0E0FF"
+  background: "#0A0014"
+  accent: "#FF1493"
+  banner-border: "#FF00FF"
+  banner-title: "#00FFFF"
+  banner-accent: "#FF1493"
+x-hermes:
+  spinner:
+    thinking_verbs: ["jacking in", "decrypting", "uploading"]
+  branding:
+    agent_name: "Cyber Agent"
+    response_label: " ⚡ Cyber "
+  tool_prefix: "▏"
+---
 ```
 
 All fields are optional — missing values inherit from the default skin.
 
 **Option B: Built-in skin**
 
-Add to `_BUILTIN_SKINS` dict in `hermes_cli/skin_engine.py`. Use the same schema as above but as a Python dict. Built-in skins ship with the package and are always available.
+Add `hermes_cli/skins/<name>/DESIGN.md` (and add the name to `BUNDLED_SKIN_NAMES` in `hermes_cli/skin_engine.py`). Built-in skins ship with the package and are always available.
 
 **Activating:**
 - CLI: `/skin mytheme` or set `display.skin: mytheme` in config.yaml

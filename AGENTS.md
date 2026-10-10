@@ -622,8 +622,8 @@ The skin engine (`hermes_cli/skin_engine.py`) provides data-driven CLI visual cu
 ### Architecture
 
 ```
-hermes_cli/skin_engine.py    # SkinConfig dataclass, built-in skins, YAML loader
-~/.hermes/skins/*.yaml       # User-installed custom skins (drop-in)
+hermes_cli/skin_engine.py    # SkinConfig dataclass, DESIGN.md loader
+~/.hermes/skins/*/DESIGN.md  # User-installed custom skins (drop-in)
 ```
 
 - `init_skin_from_config()` — called at CLI startup, reads `display.skin` from config
@@ -675,29 +675,29 @@ Add to `_BUILTIN_SKINS` dict in `hermes_cli/skin_engine.py`:
 },
 ```
 
-### User skins (YAML)
+### User skins (DESIGN.md)
 
-Users create `~/.hermes/skins/<name>.yaml`:
+Users create `~/.hermes/skins/<name>/DESIGN.md`. YAML skins (`<name>.yaml`) are no longer loaded:
 
 ```yaml
+---
 name: cyberpunk
-description: Neon-soaked terminal theme
-
+description: Neon terminal theme
 colors:
-  banner_border: "#FF00FF"
-  banner_title: "#00FFFF"
-  banner_accent: "#FF1493"
-
-spinner:
-  thinking_verbs: ["jacking in", "decrypting", "uploading"]
-  wings:
-    - ["⟨⚡", "⚡⟩"]
-
-branding:
-  agent_name: "Cyber Agent"
-  response_label: " ⚡ Cyber "
-
-tool_prefix: "▏"
+  foreground: "#E0E0FF"
+  background: "#0A0014"
+  accent: "#FF1493"
+  banner-border: "#FF00FF"
+  banner-title: "#00FFFF"
+  banner-accent: "#FF1493"
+x-hermes:
+  spinner:
+    thinking_verbs: ["jacking in", "decrypting", "uploading"]
+  branding:
+    agent_name: "Cyber Agent"
+    response_label: " ⚡ Cyber "
+  tool_prefix: "▏"
+---
 ```
 
 Activate with `/skin cyberpunk` or `display.skin: cyberpunk` in config.yaml.

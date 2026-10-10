@@ -25,7 +25,6 @@ from hermes_cli.skin_engine import (
     SkinError,
     SkinPayload,
     load_design_md_payload,
-    load_legacy_skin_payload,
     load_skin_payload,
     skin_config_from_payload,
     validate_design_md_payload,
@@ -164,18 +163,6 @@ class TestDesignMdLoader:
         assert css_vars["primary"] == "#cba6f7"
         assert component_vars["app-bg"] == "#1e1e2e"
 
-    def test_legacy_yaml_payload_matches_current_loader(self):
-        # The legacy wrapper must produce the same css_vars/component_vars
-        # as the historical skin_loader.load_skin_full for an existing YAML.
-        from hermes_cli.tui.skin_loader import load_skin_full
-        path = REPO_ROOT / "hermes_cli" / "skins" / "catppuccin.yaml"
-        if not path.exists():
-            pytest.skip("legacy YAML removed — DESIGN.md is the canonical source")
-        css_vars, component_vars = load_skin_full(path)
-        payload = load_legacy_skin_payload(path)
-        assert payload.css_vars == css_vars
-        assert payload.component_vars == component_vars
-
     def test_skin_config_from_design_md_preserves_branding(self, tmp_path):
         p = _write_design_md(tmp_path, """
             ---
@@ -271,7 +258,6 @@ class TestDesignMdDiscoveryFlag:
 class TestCatppuccinDesignMd:
     PATH = REPO_ROOT / "hermes_cli" / "skins" / "catppuccin" / "DESIGN.md"
     LINT = REPO_ROOT / "hermes_cli" / "skins" / "catppuccin" / "lint-report.md"
-    YAML = REPO_ROOT / "hermes_cli" / "skins" / "catppuccin.yaml"
 
     def test_design_md_file_exists(self):
         assert self.PATH.exists(), f"missing {self.PATH}"
@@ -283,22 +269,6 @@ class TestCatppuccinDesignMd:
         payload = load_skin_payload(self.PATH)
         assert payload.name == "catppuccin"
         assert payload.syntax_scheme == "catppuccin"
-
-    def test_design_md_payload_matches_yaml_runtime_surfaces(self):
-        if not self.YAML.exists():
-            pytest.skip("legacy YAML removed — DESIGN.md is the canonical source")
-        # css_vars + component_vars must be byte-equivalent to the legacy YAML
-        # (parent DM-G test_design_md_and_yaml_payloads_equivalent_except_scheme,
-        # narrowed to catppuccin for Phase 2).
-        dp = load_design_md_payload(self.PATH)
-        yp = load_legacy_skin_payload(self.YAML)
-        assert dp.css_vars == yp.css_vars
-        assert dp.component_vars == yp.component_vars
-        assert dp.colors == yp.colors
-        # syntax_scheme is the intentional field; both YAML+DESIGN.md now
-        # use the named scheme (Phase 0 ported the YAML).
-        assert dp.syntax_scheme == yp.syntax_scheme == "catppuccin"
-
 
 # ---------------------------------------------------------------------------
 # Phase 3 — bundled DM-G + DM-I authoring docs
@@ -321,18 +291,6 @@ class TestBundledDesignMdSkins:
         from hermes_cli.skin_engine import SYNTAX_SCHEMES
         payload = load_design_md_payload(REPO_ROOT / "hermes_cli" / "skins" / name / "DESIGN.md")
         assert payload.syntax_scheme in SYNTAX_SCHEMES
-
-    @pytest.mark.parametrize("name", list(BUNDLED_SKIN_NAMES))
-    def test_design_md_and_yaml_payloads_equivalent(self, name):
-        yaml_path = REPO_ROOT / "hermes_cli" / "skins" / f"{name}.yaml"
-        if not yaml_path.exists():
-            pytest.skip(f"legacy YAML removed for {name} — DESIGN.md is canonical")
-        dp = load_design_md_payload(REPO_ROOT / "hermes_cli" / "skins" / name / "DESIGN.md")
-        yp = load_legacy_skin_payload(yaml_path)
-        assert dp.css_vars == yp.css_vars, name
-        assert dp.component_vars == yp.component_vars, name
-        assert dp.colors == yp.colors, name
-
 
 class TestSkinAuthoringDocs:
     SKILL = Path("/home/xush/.claude/skills/hermes-skin/SKILL.md")
@@ -363,6 +321,7 @@ def hermes_home(tmp_path, monkeypatch):
 
 
 def _user_skin_yaml(home: Path, name: str) -> Path:
+    """Write a removed-format user skin; the engine must ignore it."""
     p = home / "skins" / f"{name}.yaml"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(f"name: {name}\ndescription: yaml-only\nfg: '#abcdef'\n", encoding="utf-8")
@@ -413,19 +372,6 @@ class TestDesignMdLocationDmB:
         from hermes_cli.skin_engine import load_skin
         with pytest.raises(SkinError):
             load_skin("demo")
-
-    def test_yaml_only_load_silent_pre_phase4(self, hermes_home, monkeypatch):
-        # Force _YAML_DEPRECATED_SINCE empty to simulate Phase 0–3
-        import hermes_cli.skin_engine as se
-        monkeypatch.setattr(se, "_YAML_DEPRECATED_SINCE", "")
-        _user_skin_yaml(hermes_home, "demo")
-        import warnings as w
-        with w.catch_warnings(record=True) as caught:
-            w.simplefilter("always")
-            se.load_skin("demo")
-        assert not any(issubclass(c.category, DeprecationWarning) for c in caught), [
-            (c.category, str(c.message)) for c in caught
-        ]
 
     def test_list_skins_includes_design_md_directories(self, hermes_home):
         _user_skin_design_md(hermes_home, "from_dir")
@@ -486,49 +432,48 @@ class TestDesignMdHotReloadDmH:
         assert tm._source_path.stat().st_mtime_ns == baseline
 
 
-class TestDesignMdDeprecationDmK1:
-    def test_user_yaml_only_emits_deprecation_warning(self, hermes_home):
-        path = _user_skin_yaml(hermes_home, "legacy_only")
-        from hermes_cli.skin_engine import load_skin
-        import warnings as w
-        with w.catch_warnings(record=True) as caught:
-            w.simplefilter("always")
-            load_skin("legacy_only")
-        deps = [c for c in caught if issubclass(c.category, DeprecationWarning)]
-        assert deps, "expected DeprecationWarning"
-        msg = str(deps[0].message)
-        assert "legacy_only.yaml" in msg
-        assert "legacy_only/DESIGN.md" in msg
+class TestYamlSkinRemovalDmK3:
+    """YAML skins were removed: a user ``<name>.yaml`` must not load, list or warn.
 
-    def test_user_design_md_only_no_warning(self, hermes_home):
-        _user_skin_design_md(hermes_home, "newshine")
-        from hermes_cli.skin_engine import load_skin
-        import warnings as w
-        with w.catch_warnings(record=True) as caught:
-            w.simplefilter("always")
-            load_skin("newshine")
-        assert not any(issubclass(c.category, DeprecationWarning) for c in caught)
+    Why it matters: a silent YAML load would resurrect the second skin path that
+    DESIGN.md replaced, and the two formats would drift apart again.
+    """
 
-    def test_user_both_formats_design_md_wins_no_warning(self, hermes_home):
+    def test_user_yaml_only_is_not_resolved(self, hermes_home):
+        from hermes_cli.skin_engine import _resolve_skin_path
+        _user_skin_yaml(hermes_home, "legacy_only")
+        assert _resolve_skin_path("legacy_only") is None
+
+    def test_user_yaml_only_falls_back_to_bundled_default(self, hermes_home):
+        from hermes_cli.skin_engine import load_skin
+        _user_skin_yaml(hermes_home, "legacy_only")
+        assert load_skin("legacy_only").description != "yaml-only"
+
+    def test_user_yaml_only_is_not_listed(self, hermes_home):
+        from hermes_cli.skin_engine import list_skins
+        _user_skin_yaml(hermes_home, "legacy_only")
+        assert "legacy_only" not in {s["name"] for s in list_skins()}
+
+    def test_user_both_formats_design_md_wins(self, hermes_home):
+        from hermes_cli.skin_engine import load_skin
         _user_skin_yaml(hermes_home, "both")
         _user_skin_design_md(hermes_home, "both")
-        from hermes_cli.skin_engine import load_skin
-        import warnings as w
-        with w.catch_warnings(record=True) as caught:
-            w.simplefilter("always")
-            cfg = load_skin("both")
-        assert cfg.description == "design.md only"
-        assert not any(issubclass(c.category, DeprecationWarning) for c in caught)
+        assert load_skin("both").description == "design.md only"
+
+    def test_load_skin_payload_rejects_non_design_md(self, tmp_path):
+        yaml_path = tmp_path / "x.yaml"
+        yaml_path.write_text("name: x\nfg: '#abcdef'\n", encoding="utf-8")
+        with pytest.raises(SkinError):
+            load_skin_payload(yaml_path)
+
+    def test_no_bundled_flat_yaml(self):
+        leftover = list((REPO_ROOT / "hermes_cli" / "skins").glob("*.yaml"))
+        assert leftover == [], f"expected no flat YAML files, got {leftover}"
 
 
 def test_design_md_discovery_default_is_on_phase4():
     from hermes_cli.skin_engine import _DESIGN_MD_DISCOVERY_DEFAULT
     assert _DESIGN_MD_DISCOVERY_DEFAULT is True
-
-
-def test_yaml_deprecated_since_set_phase4():
-    from hermes_cli.skin_engine import _YAML_DEPRECATED_SINCE
-    assert _YAML_DEPRECATED_SINCE  # non-empty
 
 
 # ---------------------------------------------------------------------------
@@ -725,86 +670,11 @@ class TestDmJ3LintReport:
 
 
 # ---------------------------------------------------------------------------
-# Phase 5c — DM-K2 removal gate + DM-K3 removal scope
+# Phase 5c — DM-K3 removal scope
 # ---------------------------------------------------------------------------
 
 
-class TestDmK2RemovalGate:
-    def test_deprecation_gate_blocks_when_version_equals_deprecated_since(self):
-        from hermes_cli.skin_engine import _yaml_removal_unblocked, _YAML_DEPRECATED_SINCE
-        ok, reasons = _yaml_removal_unblocked(_YAML_DEPRECATED_SINCE)
-        assert ok is False
-        assert any("strict" in r for r in reasons)
-
-    def test_deprecation_gate_passes_with_all_markers(self):
-        from hermes_cli.skin_engine import _yaml_removal_unblocked
-        # All bundled DESIGN.md exist (Phase 3), discovery default is True,
-        # authoring docs marker is True, migration doc was added in Phase 5c.
-        # A future version "0.99.0" satisfies the strict version gate.
-        ok, reasons = _yaml_removal_unblocked("0.99.0")
-        assert ok is True, reasons
-        assert reasons == []
-
-    def test_deprecation_gate_blocks_when_each_gate_item_missing(self, tmp_path, monkeypatch):
-        # Run 5 cases mirroring DM-K2's 5 gates.
-        from hermes_cli import skin_engine as se
-
-        # Build a fake bundled skins dir with all gates satisfied first
-        bundled = tmp_path / "hermes_cli" / "skins"
-        bundled.mkdir(parents=True)
-        (tmp_path / "docs").mkdir()
-        (tmp_path / "docs" / "migration-yaml-to-design-md.md").write_text("x", encoding="utf-8")
-        for n in se.BUNDLED_SKIN_NAMES:
-            (bundled / n).mkdir()
-            (bundled / n / "DESIGN.md").write_text("---\nname: x\n---\n", encoding="utf-8")
-
-        monkeypatch.setattr(se, "_bundled_skins_dir", lambda: bundled)
-
-        # Cases:
-        # 1) version equals → fails (already covered above; assert here too)
-        ok, reasons = se._yaml_removal_unblocked(se._YAML_DEPRECATED_SINCE, repo_root=tmp_path)
-        assert ok is False and any("strict" in r for r in reasons)
-
-        # 2) missing bundled DESIGN.md
-        (bundled / "matrix" / "DESIGN.md").unlink()
-        ok, reasons = se._yaml_removal_unblocked("0.99.0", repo_root=tmp_path)
-        assert ok is False and any("matrix" in r for r in reasons)
-        (bundled / "matrix" / "DESIGN.md").write_text("---\nname: x\n---\n", encoding="utf-8")
-
-        # 3) discovery default off
-        monkeypatch.setattr(se, "_DESIGN_MD_DISCOVERY_DEFAULT", False)
-        ok, reasons = se._yaml_removal_unblocked("0.99.0", repo_root=tmp_path)
-        assert ok is False and any("DISCOVERY" in r for r in reasons)
-        monkeypatch.setattr(se, "_DESIGN_MD_DISCOVERY_DEFAULT", True)
-
-        # 4) authoring docs flag off
-        monkeypatch.setattr(se, "_AUTHORING_DOCS_PRIMARY_DESIGN_MD", False)
-        ok, reasons = se._yaml_removal_unblocked("0.99.0", repo_root=tmp_path)
-        assert ok is False and any("AUTHORING" in r for r in reasons)
-        monkeypatch.setattr(se, "_AUTHORING_DOCS_PRIMARY_DESIGN_MD", True)
-
-        # 5) migration doc missing
-        (tmp_path / "docs" / "migration-yaml-to-design-md.md").unlink()
-        ok, reasons = se._yaml_removal_unblocked("0.99.0", repo_root=tmp_path)
-        assert ok is False and any("migration" in r for r in reasons)
-
-
 class TestDmK3RemovalScope:
-    def test_legacy_yaml_loader_removed_after_gate(self, tmp_path, monkeypatch):
-        from hermes_cli import skin_engine as se
-        yaml_path = tmp_path / "x.yaml"
-        yaml_path.write_text("name: x\nfg: '#abcdef'\n", encoding="utf-8")
-        monkeypatch.setattr(se, "_DESIGN_MD_REMOVAL_ACTIVE", True)
-        with pytest.raises(SkinError):
-            se.load_legacy_skin_payload(yaml_path)
-
-    def test_after_removal_no_bundled_flat_yaml(self):
-        from hermes_cli import skin_engine as se
-        if not se._DESIGN_MD_REMOVAL_ACTIVE:
-            pytest.skip("removal mode not active in current branch")
-        leftover = list((REPO_ROOT / "hermes_cli" / "skins").glob("*.yaml"))
-        assert leftover == [], f"expected no flat YAML files, got {leftover}"
-
     def test_pyyaml_dependency_not_removed_by_skin_spec(self):
         text = (REPO_ROOT / "pyproject.toml").read_text()
         # Either listed in [project.dependencies] or via package "pyyaml"

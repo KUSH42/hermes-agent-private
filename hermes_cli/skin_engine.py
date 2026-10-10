@@ -205,13 +205,12 @@ BUILT-IN SKINS
 USER SKINS
 ==========
 
-Drop a YAML file in ``~/.hermes/skins/<name>.yaml`` following the schema above.
+Create ``~/.hermes/skins/<name>/DESIGN.md`` following the schema above.
 Activate with ``/skin <name>`` in the CLI or ``display.skin: <name>`` in config.yaml.
 """
 
 import functools
 import logging
-import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -690,19 +689,6 @@ def _bundled_default_payload() -> "SkinPayload":
     return load_design_md_payload(_bundled_skins_dir() / "hermes" / "DESIGN.md")
 
 
-def _load_skin_from_yaml(path: Path) -> Optional[Dict[str, Any]]:
-    """Load a skin definition from a YAML file."""
-    try:
-        import yaml
-        with open(path, "r", encoding="utf-8") as f:
-            data = yaml.safe_load(f)
-        if isinstance(data, dict) and "name" in data:
-            return data
-    except Exception as e:
-        logger.debug("Failed to load skin from %s: %s", path, e)
-    return None
-
-
 _HEX_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
@@ -814,12 +800,11 @@ def _build_skin_config_from_yaml(data: Dict[str, Any]) -> SkinConfig:
 
 
 def _resolve_skin_path(name: str) -> Optional[Path]:
-    """Resolve a skin name to a DESIGN.md or .yaml file.
+    """Resolve a skin name to a DESIGN.md file.
 
     Order (DM-B precedence):
     1. <HERMES_HOME>/skins/<name>/DESIGN.md  (gated by _design_md_discovery_enabled)
-    2. <HERMES_HOME>/skins/<name>.yaml
-    3. <hermes_cli/skins>/<name>/DESIGN.md   (bundled — NOT gated; bundled skins
+    2. <hermes_cli/skins>/<name>/DESIGN.md   (bundled — NOT gated; bundled skins
        are unconditional since they replace the in-memory _BUILTIN_SKINS dict)
     Returns None only when the name is not known anywhere.
     """
@@ -828,33 +813,10 @@ def _resolve_skin_path(name: str) -> Optional[Path]:
         dm = skins_path / name / "DESIGN.md"
         if dm.is_file():
             return dm
-    yaml_path = skins_path / f"{name}.yaml"
-    if yaml_path.is_file():
-        return yaml_path
     bundled_dm = _bundled_skins_dir() / name / "DESIGN.md"
     if bundled_dm.is_file():
         return bundled_dm
     return None
-
-
-# Back-compat alias for out-of-tree consumers (plugins, in-flight branches that
-# imported the private symbol). All in-tree callers use the new name. Remove
-# in a follow-up cleanup PR after a deprecation cycle.
-_resolve_user_skin_path = _resolve_skin_path
-
-
-def _emit_yaml_deprecation_warning(path: Path, name: str, *, source_kind: str) -> None:
-    """DM-K1 warning: user YAML-only loads after Phase 4 release."""
-    if source_kind != "user":
-        return
-    if not _YAML_DEPRECATED_SINCE:
-        return
-    target_dir = path.parent / name
-    msg = (
-        f"{path} is deprecated; move it to {target_dir / 'DESIGN.md'}."
-    )
-    import warnings as _warnings
-    _warnings.warn(msg, DeprecationWarning, stacklevel=3)
 
 
 def list_skins() -> List[Dict[str, str]]:
@@ -885,10 +847,8 @@ def list_skins() -> List[Dict[str, str]]:
             seen.add(payload.name)
             # Check if user has overridden this bundled name.
             user_path = _skins_dir() / payload.name / "DESIGN.md"
-            user_yaml = _skins_dir() / f"{payload.name}.yaml"
             source = "user" if (
-                (_design_md_discovery_enabled() and user_path.is_file())
-                or user_yaml.is_file()
+                _design_md_discovery_enabled() and user_path.is_file()
             ) else "builtin"
             result.append({
                 "name": payload.name,
@@ -924,20 +884,6 @@ def list_skins() -> List[Dict[str, str]]:
                 "source": "user",
             })
 
-    for f in sorted(skins_path.glob("*.yaml")):
-        data = _load_skin_from_yaml(f)
-        if not data:
-            continue
-        skin_name = data.get("name", f.stem)
-        if skin_name in seen:
-            continue
-        seen.add(skin_name)
-        user_only.append({
-            "name": skin_name,
-            "description": data.get("description", ""),
-            "source": "user",
-        })
-
     result.extend(user_only)
     return result
 
@@ -947,9 +893,8 @@ def load_skin(name: str) -> SkinConfig:
 
     Resolution order:
     1. <HERMES_HOME>/skins/<name>/DESIGN.md  (if discovery enabled)
-    2. <HERMES_HOME>/skins/<name>.yaml       (emits DeprecationWarning post-Phase-4)
-    3. <hermes_cli/skins>/<name>/DESIGN.md   (bundled — replaces _BUILTIN_SKINS)
-    4. Bundled `default/DESIGN.md`           (last-resort fallback)
+    2. <hermes_cli/skins>/<name>/DESIGN.md   (bundled — replaces _BUILTIN_SKINS)
+    3. Bundled `default/DESIGN.md`           (last-resort fallback)
 
     Malformed DESIGN.md raises SkinError and does **not** silently fall through
     (DM-B precedence rule).
@@ -960,18 +905,8 @@ def load_skin(name: str) -> SkinConfig:
         logger.warning("Skin '%s' not found, falling back to bundled default", name)
         path = _bundled_skins_dir() / "hermes" / "DESIGN.md"
 
-    if path.name == "DESIGN.md":
-        payload = load_design_md_payload(path)
-        return skin_config_from_payload(payload)
-
-    # Legacy YAML path
-    _emit_yaml_deprecation_warning(path, name, source_kind="user")
-    data = _load_skin_from_yaml(path)
-    if not data:
-        # YAML parse failure → fall through to bundled default
-        fallback = _bundled_skins_dir() / "hermes" / "DESIGN.md"
-        return skin_config_from_payload(load_design_md_payload(fallback))
-    return _build_skin_config_from_yaml(data)
+    payload = load_design_md_payload(path)
+    return skin_config_from_payload(payload)
 
 
 def get_active_skin() -> SkinConfig:
@@ -1160,14 +1095,6 @@ _STARTUP_TTE_ALLOWED_KEYS: frozenset = frozenset({
 # Whether DESIGN.md directory discovery is on by default. Phase 4 flipped this
 # from False → True. Env var HERMES_DESIGN_MD_SKINS=0 still disables.
 _DESIGN_MD_DISCOVERY_DEFAULT: bool = True
-
-# Phase 4 release marker for DM-K2 deprecation gate. Set to the version that ships
-# the YAML deprecation warning. Used by _yaml_removal_unblocked().
-_YAML_DEPRECATED_SINCE: str = "0.8.0"
-
-# Whether authoring docs primarily reference DESIGN.md (Phase 3 set this to True
-# alongside the skill/skin-reference doc updates). DM-K2 gate item.
-_AUTHORING_DOCS_PRIMARY_DESIGN_MD: bool = True
 
 BUNDLED_SKIN_NAMES: Tuple[str, ...] = (
     "hermes", "ares", "mono", "slate", "poseidon", "sisyphus", "charizard",
@@ -1540,125 +1467,11 @@ def load_design_md_payload(path: Path, *, source: Optional[str] = None) -> SkinP
     )
 
 
-def load_legacy_skin_payload(path: Path) -> SkinPayload:
-    """Wrap legacy YAML/JSON skin loaders into a SkinPayload.
-
-    Uses the existing skin_loader.load_skin_full for css_vars/component_vars
-    parity, and reads the raw dict for SkinConfig fields (spinner, diff, etc.).
-
-    Raises SkinError when DM-K3 removal mode is active (legacy YAML is gone).
-    """
-    if _DESIGN_MD_REMOVAL_ACTIVE:
-        raise SkinError(
-            f"{path}: legacy YAML/JSON skin loading was removed in the DESIGN.md migration "
-            f"(see docs/migration-yaml-to-design-md.md)"
-        )
-    from hermes_cli.tui.skin_loader import load_skin_full
-    css_vars, component_vars = load_skin_full(path)
-
-    # Read the raw dict for the rest of the fields
-    text = path.read_text(encoding="utf-8")
-    if path.suffix in (".yml", ".yaml"):
-        import yaml
-        data = yaml.safe_load(text) or {}
-    else:
-        import json
-        data = json.loads(text)
-    if not isinstance(data, dict):
-        raise SkinError(f"{path}: top level must be a mapping")
-
-    name = str(data.get("name", path.stem))
-    description = str(data.get("description", ""))
-    skin_colors: Dict[str, str] = {}
-    for k, v in (data.get("colors", {}) or {}).items():
-        if isinstance(v, str):
-            skin_colors[str(k)] = v
-
-    spinner = dict(data.get("spinner", {}) or {})
-    branding = {str(k): str(v) for k, v in (data.get("branding", {}) or {}).items()}
-    syntax_scheme = str(data.get("syntax_scheme", "hermes") or "hermes")
-    syntax = {str(k): str(v) for k, v in (data.get("syntax", {}) or {}).items() if isinstance(v, (str, int, float))}
-    diff = {str(k): str(v) for k, v in (data.get("diff", {}) or {}).items() if v is not None}
-    markdown = dict(data.get("markdown", {}) or {})
-    tool_prefix = str(data.get("tool_prefix", "┊") or "┊")
-    tool_icons = {str(k): str(v) for k, v in (data.get("tool_icons", {}) or {}).items()}
-    banner_logo = str(data.get("banner_logo", "") or "")
-    banner_hero = str(data.get("banner_hero", "") or "")
-
-    return SkinPayload(
-        name=name,
-        description=description,
-        css_vars=css_vars,
-        component_vars=component_vars,
-        colors=skin_colors,
-        spinner=spinner,
-        branding=branding,
-        syntax_scheme=syntax_scheme,
-        syntax=syntax,
-        diff=diff,
-        markdown=markdown,
-        tool_prefix=tool_prefix,
-        tool_icons=tool_icons,
-        banner_logo=banner_logo,
-        banner_hero=banner_hero,
-    )
-
-
 def load_skin_payload(path: Path) -> SkinPayload:
-    """Dispatch to DESIGN.md or legacy YAML/JSON loader by file shape."""
-    if path.name == "DESIGN.md":
-        return load_design_md_payload(path)
-    suffix = path.suffix.lower()
-    if suffix in (".yml", ".yaml", ".json"):
-        return load_legacy_skin_payload(path)
-    # Fallback: treat unknown extensions as legacy if they parse
-    return load_legacy_skin_payload(path)
-
-
-_DESIGN_MD_REMOVAL_ACTIVE: bool = False  # DM-K3 — flips when legacy YAML is removed
-
-
-def _yaml_removal_unblocked(current_version: str, *, repo_root: Optional[Path] = None) -> Tuple[bool, List[str]]:
-    """DM-K2 deprecation gate.
-
-    Returns (allowed, reasons). Removal is allowed iff every gate passes.
-    """
-    reasons: List[str] = []
-    repo = repo_root or Path(__file__).resolve().parents[1]
-
-    # 1) Strict version greater-than the deprecation marker.
-    try:
-        from packaging.version import Version  # type: ignore
-        if not _YAML_DEPRECATED_SINCE:
-            reasons.append("warning release not shipped (_YAML_DEPRECATED_SINCE unset)")
-        elif not (Version(current_version) > Version(_YAML_DEPRECATED_SINCE)):
-            reasons.append(
-                f"warning release not yet superseded "
-                f"(current={current_version} <= since={_YAML_DEPRECATED_SINCE}; strict greater-than required)"
-            )
-    except ImportError:
-        # packaging always present in the project but be defensive
-        reasons.append("packaging.version unavailable; cannot verify release marker")
-
-    # 2) Bundled DESIGN.md complete.
-    bundled = _bundled_skins_dir()
-    missing = [n for n in BUNDLED_SKIN_NAMES if not (bundled / n / "DESIGN.md").is_file()]
-    if missing:
-        reasons.append(f"bundled DESIGN.md missing for: {missing}")
-
-    # 3) Default discovery flipped.
-    if not _DESIGN_MD_DISCOVERY_DEFAULT:
-        reasons.append("_DESIGN_MD_DISCOVERY_DEFAULT must be True")
-
-    # 4) Authoring docs migrated.
-    if not _AUTHORING_DOCS_PRIMARY_DESIGN_MD:
-        reasons.append("_AUTHORING_DOCS_PRIMARY_DESIGN_MD must be True")
-
-    # 5) Migration notes present.
-    if not (repo / "docs" / "migration-yaml-to-design-md.md").exists():
-        reasons.append("docs/migration-yaml-to-design-md.md missing")
-
-    return (not reasons, reasons)
+    """Load a skin payload from a DESIGN.md file."""
+    if path.name != "DESIGN.md":
+        raise SkinError(f"{path}: only DESIGN.md skins are supported (YAML/JSON skins were removed)")
+    return load_design_md_payload(path)
 
 
 def design_md_lint_argv(design_md_path: Path) -> List[str]:

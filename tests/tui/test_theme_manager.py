@@ -225,14 +225,20 @@ class TestThemeManagerLoad:
             assert tm.list_skins() == ["default", "aurora"]
 
     def test_named_skin_load_updates_theme_state(self, tmp_path: Path) -> None:
-        skin_path = tmp_path / "aurora.yaml"
+        # Named skins resolve to DESIGN.md only (YAML skins were removed).
+        skin_path = tmp_path / "DESIGN.md"
         skin_path.write_text(
-            json.dumps(
-                {
-                    "vars": {"primary": "#123456"},
-                    "component_vars": {"cursor-color": "#abcdef"},
-                }
-            ),
+            "---\n"
+            "name: aurora\n"
+            "description: test skin\n"
+            "colors:\n"
+            '  foreground: "#cdd6f4"\n'
+            '  background: "#1e1e2e"\n'
+            '  accent: "#123456"\n'
+            "x-hermes:\n"
+            "  component-vars:\n"
+            '    cursor-color: "#abcdef"\n'
+            "---\n",
             encoding="utf-8",
         )
         app = _mock_app()

@@ -18,7 +18,7 @@ Conversational style and visual style are separate concepts:
 ```bash
 /skin                # show the current skin and list available skins
 /skin ares           # switch to a built-in skin
-/skin mytheme        # switch to a custom skin from ~/.hermes/skins/mytheme.yaml
+/skin mytheme        # switch to a custom skin from ~/.hermes/skins/mytheme/DESIGN.md
 ```
 
 Or set the default skin in `~/.hermes/config.yaml`:
@@ -110,106 +110,29 @@ Text strings used throughout the CLI interface.
 
 ## Custom skins
 
-Create YAML files under `~/.hermes/skins/`. User skins inherit missing values from the built-in `default` skin, so you only need to specify the keys you want to change.
-
-### Full custom skin YAML template
-
-```yaml
-# ~/.hermes/skins/mytheme.yaml
-# Complete skin template — all keys shown. Delete any you don't need;
-# missing values automatically inherit from the 'default' skin.
-
-name: mytheme
-description: My custom theme
-
-colors:
-  banner_border: "#CD7F32"
-  banner_title: "#FFD700"
-  banner_accent: "#FFBF00"
-  banner_dim: "#B8860B"
-  banner_text: "#FFF8DC"
-  ui_accent: "#FFBF00"
-  ui_label: "#4dd0e1"
-  ui_ok: "#4caf50"
-  ui_error: "#ef5350"
-  ui_warn: "#ffa726"
-  prompt: "#FFF8DC"
-  input_rule: "#CD7F32"
-  response_border: "#FFD700"
-  session_label: "#DAA520"
-  session_border: "#8B8682"
-  status_bar_bg: "#1a1a2e"
-  voice_status_bg: "#1a1a2e"
-  selection_bg: "#333355"
-  completion_menu_bg: "#1a1a2e"
-  completion_menu_current_bg: "#333355"
-  completion_menu_meta_bg: "#1a1a2e"
-  completion_menu_meta_current_bg: "#333355"
-
-spinner:
-  waiting_faces:
-    - "(⚔)"
-    - "(⛨)"
-    - "(▲)"
-  thinking_faces:
-    - "(⚔)"
-    - "(⌁)"
-    - "(<>)"
-  thinking_verbs:
-    - "processing"
-    - "analyzing"
-    - "computing"
-    - "evaluating"
-  wings:
-    - ["⟪⚡", "⚡⟫"]
-    - ["⟪●", "●⟫"]
-
-branding:
-  agent_name: "My Agent"
-  welcome: "Welcome to My Agent! Type your message or /help for commands."
-  goodbye: "See you later! ⚡"
-  response_label: " ⚡ My Agent "
-  prompt_symbol: "⚡"
-  help_header: "(⚡) Available Commands"
-
-tool_prefix: "┊"
-
-# Per-tool emoji overrides (optional)
-tool_emojis:
-  terminal: "⚔"
-  web_search: "🔮"
-  read_file: "📄"
-
-# Custom ASCII art banners (optional, Rich markup supported)
-# banner_logo: |
-#   [bold #FFD700] MY AGENT [/]
-# banner_hero: |
-#   [#FFD700]  Custom art here  [/]
-```
+Create `~/.hermes/skins/<name>/DESIGN.md`. YAML skins (`<name>.yaml`) are no longer loaded. User skins inherit missing values from the built-in `hermes` skin, so you only need to specify the keys you want to change. The bundled skins under `hermes_cli/skins/<name>/DESIGN.md` show every available key.
 
 ### Minimal custom skin example
 
-Since everything inherits from `default`, a minimal skin only needs to change what's different:
-
 ```yaml
+---
 name: cyberpunk
 description: Neon terminal theme
-
 colors:
-  banner_border: "#FF00FF"
-  banner_title: "#00FFFF"
-  banner_accent: "#FF1493"
-
-spinner:
-  thinking_verbs: ["jacking in", "decrypting", "uploading"]
-  wings:
-    - ["⟨⚡", "⚡⟩"]
-
-branding:
-  agent_name: "Cyber Agent"
-  response_label: " ⚡ Cyber "
-
-tool_prefix: "▏"
+  foreground: "#E0E0FF"
+  background: "#0A0014"
+  accent: "#FF1493"
+  banner-border: "#FF00FF"
+  banner-title: "#00FFFF"
+  banner-accent: "#FF1493"
+x-hermes:
+  spinner:
+    thinking_verbs: ["jacking in", "decrypting", "uploading"]
+  branding:
+    agent_name: "Cyber Agent"
+    response_label: " ⚡ Cyber "
+  tool_prefix: "▏"
+---
 ```
 
 ## Hermes Mod — Visual Skin Editor
