@@ -20,8 +20,29 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
+from unittest.mock import Mock
 
 import pytest
+from tests.conftest import _live_system_guard as _install_live_system_guard
+
+
+@pytest.fixture(autouse=True)
+def _require_live_system_guard(_live_system_guard):
+    """Missing protection must fail setup before any destructive canary runs."""
+
+
+@pytest.fixture
+def _safe_signal_guard(request, monkeypatch):
+    """A broken guard must reach a mock, never the host signal syscall."""
+    syscall = Mock(side_effect=AssertionError("unguarded signal syscall"))
+    monkeypatch.setattr(os, "kill", syscall)
+    if hasattr(os, "killpg"):
+        monkeypatch.setattr(os, "killpg", syscall)
+    guard = _install_live_system_guard.__wrapped__(request, monkeypatch)
+    next(guard)
+    yield syscall
+    assert not syscall.called
+
 
 # A guaranteed-foreign PID: PID 1 (init).  Owned by root, not us, and
 # always exists. A sane guard refuses to signal it.
@@ -31,19 +52,19 @@ FOREIGN_PID = 1
 # ──────────────────── kill primitives ─────────────────────────
 
 
-def test_os_kill_blocks_foreign_pid():
+def test_os_kill_blocks_foreign_pid(_safe_signal_guard):
     with pytest.raises(RuntimeError, match="live-system guard"):
         os.kill(FOREIGN_PID, signal.SIGTERM)
 
 
-def test_os_kill_blocks_negative_one():
+def test_os_kill_blocks_negative_one(_safe_signal_guard):
     """``os.kill(-1, sig)`` signals every process we can reach. Must be blocked."""
     with pytest.raises(RuntimeError, match="live-system guard"):
         os.kill(-1, signal.SIGTERM)
 
 
 @pytest.mark.skipif(not hasattr(os, "killpg"), reason="killpg POSIX-only")
-def test_os_killpg_blocks_foreign_pgid():
+def test_os_killpg_blocks_foreign_pgid(_safe_signal_guard):
     with pytest.raises(RuntimeError, match="live-system guard"):
         os.killpg(FOREIGN_PID, signal.SIGTERM)
 
@@ -293,3 +314,14 @@ def test_bypass_marker_disables_guard():
     # so we get the real os.kill. Calling os.kill(os.getpid(), 0) just
     # checks that the PID exists — harmless.
     os.kill(os.getpid(), 0)  # No exception — guard is OFF.
+
+
+def test_zero_pid_signal_cannot_terminate_the_desktop(_safe_signal_guard):
+    with pytest.raises(RuntimeError, match="live-system guard"):
+        os.kill(0, signal.SIGTERM)
+
+
+@pytest.mark.skipif(not hasattr(os, "killpg"), reason="killpg POSIX-only")
+def test_inherited_process_group_cannot_terminate_the_desktop(_safe_signal_guard):
+    with pytest.raises(RuntimeError, match="live-system guard"):
+        os.killpg(os.getpgrp(), signal.SIGTERM)
