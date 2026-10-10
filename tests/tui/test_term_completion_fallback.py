@@ -64,6 +64,98 @@ class TestHelperBehavior:
         # Either way: helper must return the parsed content, not None.
         assert _parse_terminal_result(with_suffix) == ["hi"]
 
+    @pytest.mark.parametrize("payload", [
+        {"output": "", "error": None, "exit_code": 0},
+        {"output": " \n\t", "error": ""}, {"output": None, "error": None},
+        {"exit_code": 0}, {},
+    ])
+    def test_empty_terminal_payload_is_valid_without_display_lines(self, payload):
+        from cli import _parse_terminal_result
+        assert _parse_terminal_result(json.dumps(payload)) == []
+
+    def test_empty_terminal_payload_with_guardrail_suffix_is_still_valid(self):
+        from cli import _parse_terminal_result
+        from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE
+        raw = '{}' + "\n\n[Tool loop warning: gw_test; count=1; synthetic guidance]"
+        assert _GUARDRAIL_SUFFIX_RE.search(raw)
+        assert _parse_terminal_result(raw) == []
+
+    @pytest.mark.parametrize("raw", ["", " \n\t", '{"output":'])
+    def test_malformed_terminal_json_cannot_be_rendered(self, raw):
+        from cli import _parse_terminal_result
+        assert _parse_terminal_result(raw) is None
+
+    @pytest.mark.parametrize("payload", [None, [], "text", 0, False])
+    def test_non_object_terminal_json_cannot_break_completion(self, payload):
+        from cli import _parse_terminal_result
+        assert _parse_terminal_result(json.dumps(payload)) is None
+
+    @pytest.mark.parametrize("field", ["output", "error"])
+    @pytest.mark.parametrize("value", [0, False, [], {}])
+    def test_invalid_terminal_text_fields_cannot_break_completion(self, field, value):
+        from cli import _parse_terminal_result
+        assert _parse_terminal_result(json.dumps({field: value})) is None
+
+    def test_terminal_error_only_text_preserves_existing_line_layout(self):
+        from cli import _parse_terminal_result
+        assert _parse_terminal_result('{"output":"","error":"failure"}') == ["", "failure"]
+
+
+class TestCompletionWarnings:
+    def complete(self, monkeypatch, raw, live_lines=0):
+        import cli as cli_module
+        tui = MagicMock()
+        tui.call_from_thread.side_effect = lambda fn, *args, **kwargs: fn(*args, **kwargs)
+        monkeypatch.setattr(cli_module, "_hermes_app", tui)
+        inst = cli_module.HermesCLI.__new__(cli_module.HermesCLI)
+        inst._pending_edit_snapshots = {}
+        inst._active_stream_tool_ids = {"synthetic-tool"}
+        inst._pending_patch_paths = {}
+        inst._stream_start_times = {}
+        inst._stream_lines_emitted = {"synthetic-tool": live_lines}
+        inst.tool_progress_mode = "compact"
+        inst._on_tool_complete_body(
+            "synthetic-tool", "terminal", {"command": "true"}, raw,
+            attempt="synthetic-attempt",
+        )
+        tui.complete_tool_call.assert_called_once()
+        args, kwargs = tui.complete_tool_call.call_args
+        assert args == ("synthetic-tool", "terminal", {"command": "true"}, raw)
+        assert kwargs["attempt"] == "synthetic-attempt"
+        assert kwargs["duration"] == ""
+        return kwargs
+
+    def test_empty_terminal_completion_does_not_report_parse_failure(self, monkeypatch, caplog):
+        kwargs = self.complete(monkeypatch, '{"output":"","error":null,"exit_code":0}')
+        assert kwargs["result_lines"] == []
+        assert kwargs["is_error"] is False
+        assert kwargs["summary"].exit_code == 0
+        assert "terminal result parse failed" not in caplog.text
+
+    @pytest.mark.parametrize("raw", ['{"output":', 'null', '[]', '"text"', '0', 'false',
+                                      '{"output":0}', '{"error":false}', '{"output":[]}',
+                                      '{"error":{}}', '', ' \n\t'])
+    def test_malformed_terminal_completion_warns_without_losing_completion(self, monkeypatch, caplog, raw):
+        from agent.tool_result_classification import classify_tool_failure
+        kwargs = self.complete(monkeypatch, raw)
+        assert kwargs["result_lines"] is None
+        assert kwargs["is_error"] == classify_tool_failure("terminal", raw)[0]
+        warnings = [record for record in caplog.records
+                    if record.getMessage().startswith("terminal result parse failed")]
+        assert len(warnings) == int(bool(raw.strip()))
+        if warnings:
+            assert warnings[0].getMessage() == "terminal result parse failed for synthetic-tool"
+
+    def test_live_terminal_completion_does_not_duplicate_output(self, monkeypatch, caplog):
+        import cli as cli_module
+        parser = MagicMock(side_effect=AssertionError("Live output must bypass parsing"))
+        monkeypatch.setattr(cli_module, "_parse_terminal_result", parser)
+        kwargs = self.complete(monkeypatch, '{"output":"synthetic live output","exit_code":0}', 1)
+        parser.assert_not_called()
+        assert kwargs["result_lines"] is None
+        assert kwargs["is_error"] is False
+        assert "terminal result parse failed" not in caplog.text
+
 
 # ---------------------------------------------------------------------------
 # TestSourcePins — 1 AST gate

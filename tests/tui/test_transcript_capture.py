@@ -437,3 +437,64 @@ async def test_mutation_archive_records_execution_outcome_without_losing_diagnos
         assert rows[-1]["metadata"]["exit_code"] == 2
     finally:
         finish(db, archive)
+
+
+async def capture_empty_terminal(monkeypatch, archive):
+    """Exercise parser-to-archive forwarding through the real completion service."""
+    import cli as cli_module
+    from hermes_cli.tui.services.tools import ToolRenderingService, ToolCallViewState, ToolCallState
+
+    app = SimpleNamespace(_svc_transcript=archive, _active_streaming_blocks={})
+    rendering = ToolRenderingService(app)
+    rendering._plan_broker = None
+    rendering.close_streaming_tool_block = Mock()
+    view = ToolCallViewState(
+        tool_call_id="synthetic-empty", gen_index=None, tool_name="terminal",
+        label="terminal", args={"command": "true"}, state=ToolCallState.STARTED,
+        block=None, panel=None, parent_tool_call_id=None, category="terminal",
+        depth=0, start_s=0, attempt="synthetic-attempt",
+    )
+    rendering._tool_views_by_id[view.tool_call_id] = view
+    archive.tool_start(view.tool_call_id, view.attempt, "terminal", view.args)
+    capture = Mock(wraps=archive.tool_complete)
+    monkeypatch.setattr(archive, "tool_complete", capture)
+    fake_tui = SimpleNamespace(
+        complete_tool_call=rendering.complete_tool_call,
+        call_from_thread=lambda fn, *args, **kwargs: fn(*args, **kwargs),
+    )
+    monkeypatch.setattr(cli_module, "_hermes_app", fake_tui)
+    cli = cli_module.HermesCLI.__new__(cli_module.HermesCLI)
+    cli._pending_edit_snapshots = {}
+    cli._active_stream_tool_ids = {view.tool_call_id}
+    cli._pending_patch_paths = {}
+    cli._stream_start_times = {}
+    cli._stream_lines_emitted = {view.tool_call_id: 0}
+    cli.tool_progress_mode = "compact"
+    raw = '{"output":"","error":null,"exit_code":0}'
+    cli._on_tool_complete_body(view.tool_call_id, "terminal", view.args, raw, attempt=view.attempt)
+    await archive._ui_tail
+    capture.assert_called_once()
+    assert capture.call_args.args[2] == raw
+    assert capture.call_args.args[4:6] == ([], False)
+    assert view.state is ToolCallState.DONE
+    return raw, entries(archive)[0]
+
+
+@pytest.mark.asyncio
+async def test_empty_terminal_capture_preserves_raw_source_without_display_json(tmp_path, monkeypatch):
+    """Empty display must seal without losing the final result or copy owner."""
+    db, archive = make_capture(tmp_path)
+    try:
+        raw, row = await capture_empty_terminal(monkeypatch, archive)
+        assert row["sealed"] and row["metadata"]["phase"] == "DONE"
+        page = archive.store.read_segments(row["entry_id"], row["current_revision"], None, 4096)
+        assert "".join(segment["text"] for segment in page.records) == ""
+        metadata = row["metadata"]
+        assert metadata["stream_source_id"] != metadata["result_source_id"]
+        source = archive.store.read_source(metadata["result_source_id"], 0, 4096)
+        assert "".join(part["text"] for part in source.records).encode() == raw.encode()
+        plan = archive.store.freeze_copy_plan((row["entry_id"],), 100, 4096, source_copy=True)
+        assert plan[0]["sources"] == [{"source_id": metadata["stream_source_id"], "end_byte": 0,
+                                      "source_type": "tool-stream", "display_selection": "stream-copy"}]
+    finally:
+        finish(db, archive)

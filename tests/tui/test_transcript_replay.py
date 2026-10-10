@@ -253,3 +253,22 @@ async def test_historical_mutation_outcomes_do_not_reclassify_or_enable_retry(tm
                 service.app.cli.agent.retry_tool.assert_not_called()
     finally:
         finish(db, service)
+
+
+@pytest.mark.asyncio
+async def test_empty_terminal_replay_matches_the_completed_display(tmp_path, monkeypatch):
+    """Historical empty success must not expose the terminal JSON envelope."""
+    from tests.tui.test_transcript_capture import capture_empty_terminal
+    db, service = make_capture(tmp_path)
+    try:
+        raw, row = await capture_empty_terminal(monkeypatch, service)
+        segments = service.store.read_segments(row["entry_id"], row["current_revision"], None, 4096).records
+        view = historical_factory(row, segments)
+        app = HistoryApp(service, [view])
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert view.view_state.phase == "DONE"
+            assert "".join(segment["text"] for segment in view.segments) == ""
+            assert all(raw not in str(widget.render()) for widget in app.query(Static))
+    finally:
+        finish(db, service)

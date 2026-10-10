@@ -403,3 +403,47 @@ def test_loaded_search_casefold_expansion_preserves_original_source_offsets():
     assert result.first_match_offset == 2
     assert result.match_spans == ((2, 8),)
     assert len(entry.search_text[:result.first_match_offset].encode("utf-8")) == 3
+
+
+@pytest.mark.asyncio
+async def test_empty_terminal_copy_preserves_archive_source_selection(tmp_path, monkeypatch):
+    """Unloaded empty copies must not substitute the retained raw envelope."""
+    from tests.tui.test_transcript_capture import make_capture, capture_empty_terminal, finish
+    db, archive = make_capture(tmp_path)
+    try:
+        raw, row = await capture_empty_terminal(monkeypatch, archive)
+        store = archive.store
+        display = store.freeze_copy_plan(None, 100, 4096)
+        source = store.freeze_copy_plan((row["entry_id"],), 100, 4096, source_copy=True)
+        assert display[0]["content_bytes"] == source[0]["content_bytes"] == 0
+        assert source[0]["sources"] == [{"source_id": row["metadata"]["stream_source_id"], "end_byte": 0,
+                                      "source_type": "tool-stream", "display_selection": "stream-copy"}]
+        app, service, clipboard, hints = environment(store)
+        await copy_archive(app, service, 0)
+        await copy_archive(app, service, 0, (row["entry_id"],))
+        assert clipboard == ["", ""] and not hints
+        page = store.read_source(row["metadata"]["result_source_id"], 0, 4096)
+        assert "".join(part["text"] for part in page.records) == raw
+        assert service.ledger.payload_bytes == service.ledger.metadata == 0
+    finally:
+        finish(db, archive)
+
+
+@pytest.mark.asyncio
+async def test_tool_source_copy_keeps_stream_owner_when_final_projection_differs(tmp_path):
+    """A completed tool copy must preserve admitted stream text, not final JSON."""
+    from tests.tui.test_transcript_capture import make_capture, entries, finish
+    db, archive = make_capture(tmp_path)
+    try:
+        archive.tool_start("synthetic-tool", "synthetic-attempt", "terminal", {})
+        archive.tool_append("synthetic-tool", "synthetic-attempt", "synthetic stream")
+        archive.tool_complete("synthetic-tool", "synthetic-attempt", '{"output":"synthetic final"}',
+                              {"phase": "DONE"}, display_lines=["synthetic final"])
+        row = entries(archive)[0]
+        app, service, clipboard, hints = environment(archive.store)
+        await copy_archive(app, service, 0, (row["entry_id"],))
+        await copy_archive(app, service, 0)
+        assert clipboard == ["synthetic stream", "synthetic final"] and not hints
+        assert service.ledger.payload_bytes == service.ledger.metadata == 0
+    finally:
+        finish(db, archive)

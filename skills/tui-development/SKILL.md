@@ -2170,3 +2170,12 @@ heat = 2.0 * self.progress - 1.0
   close methods mocked. Reopen `SessionDB` directly for prior-capture replay;
   `make_capture` seeds a fixed capture ID and cannot reopen the same database.
   Historical replay preserves recorded outcomes and exposes copy actions only.
+
+- 2026-10-10: `cli.py::_parse_terminal_result` returns `[]` for valid empty
+  display payloads and `None` for malformed JSON, non-object JSON, or invalid
+  output/error types. Compact-mode callback tests must set an active stream ID
+  and emitted-line count; off mode bypasses the parser. Empty completion forwards
+  `display_lines=[]` and `use_stream=False` through the real rendering service.
+  `SessionDB.transcript_freeze_copy_plan` prefers the capture owner's
+  `stream-copy` selection for tool source-copy, including zero-byte streams;
+  display-copy retains its projection. Raw final JSON remains separately readable.

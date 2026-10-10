@@ -543,31 +543,32 @@ def _parse_execute_code_result(raw: str) -> "list[str] | None":
 
 
 def _parse_terminal_result(raw: str) -> "list[str] | None":
-    """Parse a terminal tool result blob into body lines.
+    """Return terminal body lines, [] for valid empty output, or None if invalid.
 
-    Strips the optional guardrail warn/halt suffix, decodes the JSON,
-    concatenates ``output`` and ``error``, and returns ``splitlines()``
-    of the result — or ``None`` when the combined body is empty or the
-    payload is malformed.
-
-    Pure (no I/O, no globals). Used by the cli.py completion-path elif
-    branch for terminal when the live stream did not fire (non-local
-    backends register the callback but never invoke it).
+    Strip the guardrail suffix before decoding. Accept string, null, or missing
+    output/error fields. The completion caller owns malformed-payload warnings.
+    Non-local backends use this helper when the live stream did not fire.
     """
     import json as _json
     from hermes_cli.tui.guardrail_signal import _GUARDRAIL_SUFFIX_RE
+
+    payload = _GUARDRAIL_SUFFIX_RE.sub("", raw)
     try:
-        payload = _GUARDRAIL_SUFFIX_RE.sub("", raw)
         data = _json.loads(payload)
-    except Exception:
-        # Caller logs; helper stays pure and silent (mirrors
-        # _parse_execute_code_result above).
+    except _json.JSONDecodeError:
+        # Invalid JSON intentionally returns a sentinel; the caller owns the warning.
         return None
-    output = (data.get("output") or "").rstrip()
-    error = (data.get("error") or "").rstrip()
+    if not isinstance(data, dict):
+        return None
+    output = data.get("output")
+    error = data.get("error")
+    if any(value is not None and not isinstance(value, str) for value in (output, error)):
+        return None
+    output = (output or "").rstrip()
+    error = (error or "").rstrip()
     combined = output + ("\n" + error if error else "")
     if not combined.strip():
-        return None
+        return []
     return combined.splitlines()
 
 

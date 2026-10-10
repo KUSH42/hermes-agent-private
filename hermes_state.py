@@ -992,8 +992,11 @@ class SessionDB:
                     sources = self._conn.execute(
                         "SELECT source_id,projection_byte AS end_byte,source_type,display_selection "
                         "FROM ui_sources WHERE session_id=? AND recovery_entry_id=? "
-                        "AND display_selection='display' ORDER BY rowid LIMIT ?",
-                        (session_id, row["entry_id"], max_entries + 1))
+                        "AND display_selection=CASE WHEN EXISTS ("
+                        "SELECT 1 FROM ui_sources selected WHERE selected.session_id=? "
+                        "AND selected.recovery_entry_id=? AND selected.display_selection='stream-copy'"
+                        ") THEN 'stream-copy' ELSE 'display' END ORDER BY rowid LIMIT ?",
+                        (session_id, row["entry_id"], session_id, row["entry_id"], max_entries + 1))
                     locator["sources"] = [dict(source) for source in sources]
                     if len(plan) + sum(len(item.get("sources", ())) for item in plan) + len(locator["sources"]) + 1 > max_entries:
                         raise CapacityError(COPY_CAPACITY_TEXT)
