@@ -692,6 +692,7 @@ class MessagePanel(Widget):
         if (
             prev is not None
             and prev.parent is self
+            and len(prev._reasoning_logs) == 1
             and not prev._plain_lines
             and not prev._live_buf
             and not prev._reasoning_log.lines

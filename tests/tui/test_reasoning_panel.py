@@ -745,6 +745,24 @@ async def test_reasoning_prose_and_code_keep_stream_order_across_multiple_fences
 
 
 @pytest.mark.asyncio
+async def test_open_thinking_block_does_not_reuse_block_that_holds_code():
+    """Code-only reasoning must retain its own block when a new section starts."""
+    app = HermesApp(cli=MagicMock())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        msg = _ensure_message(app)
+        first = msg.open_thinking_block("Reasoning")
+        await pilot.pause()
+        first.append_delta("```python\nvalue = 2\n```\n")
+        first.close_box()
+        await pilot.pause()
+        assert not first._plain_lines
+        assert list(first.query(StreamingCodeBlock))
+        second = msg.open_thinking_block("Reasoning")
+        assert second is not first
+
+
+@pytest.mark.asyncio
 async def test_late_reasoning_open_preserves_early_prose_and_partial_text():
     """An open notification arriving after deltas must not discard text."""
     app = HermesApp(cli=MagicMock())

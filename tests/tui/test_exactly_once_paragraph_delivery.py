@@ -137,6 +137,31 @@ def _make_liveline(engine=None):
 
 
 class TestEOPD1Chokepoint:
+    def test_markdown_disabled_keeps_response_visible_without_replay(self, monkeypatch):
+        """Raw response lines must remain visible when no Markdown engine attaches."""
+        import hermes_cli.tui.response_flow as flow
+
+        monkeypatch.setattr(flow, "MARKDOWN_ENABLED", False)
+        w, msg, rl = _make_liveline(engine=None)
+        w._buf = "\x1b[31malpha\x1b[0m\nbeta\npartial"
+        w._commit_lines()
+
+        assert [call.args[0].plain for call in rl.write_with_source.call_args_list] == [
+            "alpha", "beta",
+        ]
+        assert [call.args[1] for call in rl.write_with_source.call_args_list] == [
+            "alpha", "beta",
+        ]
+        assert w._pre_engine_lines == []
+        assert w._buf == "partial"
+        w._commit_lines()
+        assert rl.write_with_source.call_count == 2
+        w._buf += "\n"
+        w._commit_lines()
+        assert rl.write_with_source.call_count == 3
+        assert rl.write_with_source.call_args.args[1] == "partial"
+        assert w._pre_engine_lines == []
+
     def test_commit_paragraph_canonical_attribute(self):
         """commit_paragraph docstring contains 'EOPD chokepoint' (contract anchor)."""
         from hermes_cli.tui.response_flow import ResponseFlowEngine
@@ -414,14 +439,16 @@ class TestEOPD4InvariantGate:
             inv_mod._EOPD_FILES = original_files
 
     def test_eopd_allowlist_exact(self):
-        """_EOPD_CHOKEPOINT_ALLOWLIST has exactly 9 entries."""
+        """Every chokepoint bypass is reviewed: a new one fails here until listed."""
         import tests.tui.test_invariants as inv_mod
         expected = {
             ("hermes_cli/tui/response_flow.py", "write_inline"),
             ("hermes_cli/tui/response_flow.py", "_commit_to_log_inline"),
             ("hermes_cli/tui/response_flow.py", "_apply_write_to_log"),
             ("hermes_cli/tui/response_flow.py", "_replay_log_no_inline"),
+            ("hermes_cli/tui/response_flow.py", "reflow"),
             ("hermes_cli/tui/widgets/renderers.py", "_do_reflow"),
+            ("hermes_cli/tui/widgets/renderers.py", "_write_raw_line"),
             ("hermes_cli/tui/widgets/prose.py", "write_inline"),
             ("hermes_cli/tui/widgets/prose.py", "_do_reflow"),
             ("hermes_cli/tui/widgets/prose.py", "_replay_inline_op"),

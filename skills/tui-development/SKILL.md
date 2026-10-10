@@ -356,6 +356,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-10: Verify Markdown-disabled response delivery by patching
+  `response_flow.MARKDOWN_ENABLED`, then checking visible text, ANSI-free
+  copy text, an empty pre-engine buffer, and no repeated writes.
+  `MessagePanel.open_thinking_block()` must require one `_reasoning_logs`
+  section before reusing an empty block. A fenced code block creates another
+  section even when `_plain_lines` and the current log are empty.
+
 - 2026-10-10: Frame B adds bounded `AnimationClock.frame`, shared projection,
   status and decoration scheduling, retained dirty invalidation, visibility
   wakes, immediate feedback refresh, and fixed numeric metrics. Read
