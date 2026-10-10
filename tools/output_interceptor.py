@@ -8,13 +8,18 @@ import shlex
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from agent.redact import redact_sensitive_text
 from hermes_constants import get_hermes_home
 from tools.ansi_strip import strip_ansi
 
-Verbosity = Literal["summary", "medium", "full"]
+from tools.output_interceptor_config import (
+    INTERCEPTOR_DEFAULTS,
+    INTERCEPTOR_ENV_MAP,
+    OUTPUT_VERBOSITIES,
+    Verbosity,
+)
 
 _RAW_HEAD_RATIO = 0.4
 _DIFF_EXCERPT_CHARS = 4_000
@@ -35,7 +40,7 @@ class CommandExecutionResult:
 @dataclass
 class InterceptorRequest:
     execution: CommandExecutionResult
-    verbosity: Verbosity = "summary"
+    verbosity: Verbosity = INTERCEPTOR_DEFAULTS["output_default_verbosity"]
     task_id: str | None = None
     background_context: bool = False
 
@@ -86,19 +91,19 @@ def _env_int(name: str, default: int) -> int:
 
 def _env_verbosity(name: str, default: Verbosity) -> Verbosity:
     raw = str(os.getenv(name, default)).strip().lower()
-    if raw in {"summary", "medium", "full"}:
+    if raw in OUTPUT_VERBOSITIES:
         return raw
     return default
 
 
 def interceptor_enabled() -> bool:
-    return _env_bool("TERMINAL_OUTPUT_INTERCEPTOR_ENABLED", True)
+    return _env_bool(INTERCEPTOR_ENV_MAP["output_interceptor_enabled"], INTERCEPTOR_DEFAULTS["output_interceptor_enabled"])
 
 
 def resolve_output_verbosity(requested: str | None) -> Verbosity:
-    if requested in {"summary", "medium", "full"}:
+    if requested in OUTPUT_VERBOSITIES:
         return requested
-    return _env_verbosity("TERMINAL_OUTPUT_DEFAULT_VERBOSITY", "summary")
+    return _env_verbosity(INTERCEPTOR_ENV_MAP["output_default_verbosity"], INTERCEPTOR_DEFAULTS["output_default_verbosity"])
 
 
 def _persist_threshold_chars() -> int:
@@ -106,49 +111,50 @@ def _persist_threshold_chars() -> int:
     # persisted at the same size.  The default is the shared tool_output
     # max_bytes limit, so that config keeps applying to terminal output.
     from tools.tool_output_limits import get_max_bytes
-    return _env_int("TERMINAL_INTERCEPTOR_PERSIST_THRESHOLD_CHARS", get_max_bytes())
+    return _env_int(INTERCEPTOR_ENV_MAP["interceptor_persist_threshold_chars"], get_max_bytes())
 
 
 def _medium_diff_max_files() -> int:
-    return _env_int("TERMINAL_INTERCEPTOR_MEDIUM_DIFF_MAX_FILES", 5)
+    return _env_int(INTERCEPTOR_ENV_MAP["interceptor_medium_diff_max_files"], INTERCEPTOR_DEFAULTS["interceptor_medium_diff_max_files"])
 
 
 def _medium_diff_max_lines() -> int:
-    return _env_int("TERMINAL_INTERCEPTOR_MEDIUM_DIFF_MAX_LINES", 200)
+    return _env_int(INTERCEPTOR_ENV_MAP["interceptor_medium_diff_max_lines"], INTERCEPTOR_DEFAULTS["interceptor_medium_diff_max_lines"])
 
 
 def _min_savings_chars() -> int:
-    return _env_int("TERMINAL_INTERCEPTOR_MIN_SAVINGS_CHARS", 0)
+    return _env_int(INTERCEPTOR_ENV_MAP["interceptor_min_savings_chars"], INTERCEPTOR_DEFAULTS["interceptor_min_savings_chars"])
 
 
 def _min_savings_ratio() -> float:
-    raw = os.getenv("TERMINAL_INTERCEPTOR_MIN_SAVINGS_RATIO")
+    raw = os.getenv(INTERCEPTOR_ENV_MAP["interceptor_min_savings_ratio"])
     if raw is None:
-        return 0.0
+        return INTERCEPTOR_DEFAULTS["interceptor_min_savings_ratio"]
     try:
         return float(raw)
     except (TypeError, ValueError):
-        return 0.0
+        # Invalid optional settings use the shared default.
+        return INTERCEPTOR_DEFAULTS["interceptor_min_savings_ratio"]
 
 
 def _include_fallback_reason() -> bool:
-    return _env_bool("TERMINAL_INTERCEPTOR_INCLUDE_FALLBACK_REASON", False)
+    return _env_bool(INTERCEPTOR_ENV_MAP["interceptor_include_fallback_reason"], INTERCEPTOR_DEFAULTS["interceptor_include_fallback_reason"])
 
 
 def _capture_summarized_raw_enabled() -> bool:
-    return _env_bool("TERMINAL_INTERCEPTOR_CAPTURE_SUMMARIZED_RAW", True)
+    return _env_bool(INTERCEPTOR_ENV_MAP["interceptor_capture_summarized_raw"], INTERCEPTOR_DEFAULTS["interceptor_capture_summarized_raw"])
 
 
 def _force_capture_background() -> bool:
-    return _env_bool("TERMINAL_INTERCEPTOR_FORCE_CAPTURE_BACKGROUND", True)
+    return _env_bool(INTERCEPTOR_ENV_MAP["interceptor_force_capture_background"], INTERCEPTOR_DEFAULTS["interceptor_force_capture_background"])
 
 
 def _force_capture_truncated() -> bool:
-    return _env_bool("TERMINAL_INTERCEPTOR_FORCE_CAPTURE_TRUNCATED", True)
+    return _env_bool(INTERCEPTOR_ENV_MAP["interceptor_force_capture_truncated"], INTERCEPTOR_DEFAULTS["interceptor_force_capture_truncated"])
 
 
 def _optional_capture_max_raw_chars() -> int:
-    return _env_int("TERMINAL_INTERCEPTOR_OPTIONAL_CAPTURE_MAX_RAW_CHARS", 512)
+    return _env_int(INTERCEPTOR_ENV_MAP["interceptor_optional_capture_max_raw_chars"], INTERCEPTOR_DEFAULTS["interceptor_optional_capture_max_raw_chars"])
 
 
 # Matches the notice _truncate_text embeds.  terminal_tool searches model
@@ -207,7 +213,7 @@ def _capture_dir() -> Path:
 def persist_raw_output(text: str, task_id: str | None = None, source: str = "terminal") -> str | None:
     if not text:
         return None
-    stamp = time.strftime("%Y%m%d-%H%M%S")
+    stamp = time.time_ns()
     digest = hashlib.sha1(text.encode("utf-8", errors="ignore")).hexdigest()[:10]
     prefix = re.sub(r"[^a-z0-9_-]+", "-", (task_id or source or "terminal").lower()).strip("-") or "terminal"
     path = _capture_dir() / f"{stamp}-{prefix}-{digest}.log"
@@ -829,7 +835,7 @@ def intercept_output(request: InterceptorRequest, exit_code_meaning: str | None 
 
     if request.verbosity == "full" or not interceptor_enabled():
         raw_path = None
-        if _env_bool("TERMINAL_INTERCEPTOR_PERSIST_LARGE_OUTPUT", True) and normalized.raw_total_chars >= _persist_threshold_chars():
+        if _env_bool(INTERCEPTOR_ENV_MAP["interceptor_persist_large_output"], INTERCEPTOR_DEFAULTS["interceptor_persist_large_output"]) and normalized.raw_total_chars >= _persist_threshold_chars():
             raw_path = persist_raw_output(full_raw_text, task_id=request.task_id, source=request.execution.source)
         result = _fallback_raw_result(
             raw_text=raw_text,
@@ -891,7 +897,7 @@ def intercept_output(request: InterceptorRequest, exit_code_meaning: str | None 
         result.raw_output_path = persist_raw_output(full_raw_text, task_id=request.task_id, source=request.execution.source)
     elif result.derived:
         result.raw_output_path = None
-    elif _env_bool("TERMINAL_INTERCEPTOR_PERSIST_LARGE_OUTPUT", True) and normalized.raw_total_chars >= _persist_threshold_chars():
+    elif _env_bool(INTERCEPTOR_ENV_MAP["interceptor_persist_large_output"], INTERCEPTOR_DEFAULTS["interceptor_persist_large_output"]) and normalized.raw_total_chars >= _persist_threshold_chars():
         result.raw_output_path = persist_raw_output(full_raw_text, task_id=request.task_id, source=request.execution.source)
         result.capture_mode = "raw_large_output"
 

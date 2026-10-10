@@ -70,6 +70,19 @@ def _wait_until(predicate, timeout: float = 5.0, interval: float = 0.05) -> bool
 # =========================================================================
 
 class TestGetAndPoll:
+    @pytest.mark.parametrize("method", ["poll", "wait"])
+    @pytest.mark.parametrize("requested", [None, "summary"])
+    def test_background_output_honors_config_and_explicit_overrides(self, registry, monkeypatch, method, requested):
+        """Background output must use the same configured default as foreground output."""
+        monkeypatch.setenv("TERMINAL_OUTPUT_DEFAULT_VERBOSITY", "full")
+        monkeypatch.setenv("TERMINAL_INTERCEPTOR_CAPTURE_SUMMARIZED_RAW", "false")
+        session = _make_session(command="git status --porcelain", output=" M example.py", exited=True, exit_code=0)
+        registry._finished[session.id] = session
+        result = getattr(registry, method)(session.id, verbosity=requested)
+        assert result["verbosity"] == (requested or "full")
+        if requested is None:
+            assert result["output"] == "M example.py"
+
     def test_get_not_found(self, registry):
         assert registry.get("nonexistent") is None
 

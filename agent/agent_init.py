@@ -20,6 +20,7 @@ preserved.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import sys
@@ -1096,11 +1097,22 @@ def init_agent(
     agent._api_max_retries = _api_retries
 
     # agent.tool_call_timeout: limit for a concurrent tool batch (0 = none).
+    _raw_tool_call_timeout = _agent_section.get("tool_call_timeout")
     try:
-        _tool_call_timeout = float(_agent_section.get("tool_call_timeout") or 0)
-    except (TypeError, ValueError):
+        _tool_call_timeout = (
+            float(_raw_tool_call_timeout)
+            if isinstance(_raw_tool_call_timeout, (int, float))
+            and not isinstance(_raw_tool_call_timeout, bool)
+            else 0.0
+        )
+    except OverflowError:
+        # An out-of-range numeric value disables the optional deadline.
         _tool_call_timeout = 0.0
-    agent._tool_call_timeout = _tool_call_timeout if _tool_call_timeout > 0 else None
+    agent._tool_call_timeout = (
+        _tool_call_timeout
+        if math.isfinite(_tool_call_timeout) and _tool_call_timeout > 0
+        else None
+    )
 
     # Initialize context compressor for automatic context management
     # Compresses conversation when approaching model's context limit

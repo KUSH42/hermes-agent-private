@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
 
+from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS, INTERCEPTOR_CONFIG_ENV_MAP
+
 logger = logging.getLogger(__name__)
 
 # Track which (config_path, mtime_ns, size) tuples we've already warned about
@@ -605,19 +607,7 @@ DEFAULT_CONFIG = {
         "modal_mode": "auto",
         "cwd": ".",  # Use current directory
         "timeout": 180,
-        "output_interceptor_enabled": True,
-        "output_default_verbosity": "summary",
-        "interceptor_persist_large_output": True,
-        "interceptor_capture_summarized_raw": True,
-        "interceptor_force_capture_background": True,
-        "interceptor_force_capture_truncated": True,
-        "interceptor_optional_capture_max_raw_chars": 512,
-        "interceptor_include_fallback_reason": False,
-        # interceptor_persist_threshold_chars: unset = tool_output.max_bytes
-        "interceptor_medium_diff_max_files": 5,
-        "interceptor_medium_diff_max_lines": 200,
-        "interceptor_min_savings_chars": 0,
-        "interceptor_min_savings_ratio": 0.0,
+        **INTERCEPTOR_DEFAULTS,
         # Environment variables to pass through to sandboxed execution
         # (terminal and execute_code).  Skill-declared required_environment_variables
         # are passed through automatically; this list is for non-skill use cases.
@@ -5634,6 +5624,7 @@ def set_config_value(key: str, value: str):
     # Keep .env in sync for keys that terminal_tool reads directly from env vars.
     # config.yaml is authoritative, but terminal_tool only reads TERMINAL_ENV etc.
     _config_to_env_sync = {
+        **INTERCEPTOR_CONFIG_ENV_MAP,
         "terminal.backend": "TERMINAL_ENV",
         "terminal.modal_mode": "TERMINAL_MODAL_MODE",
         "terminal.docker_image": "TERMINAL_DOCKER_IMAGE",
@@ -5648,19 +5639,6 @@ def set_config_value(key: str, value: str):
         # gateway bridges it in gateway/run.py. Persisting to .env causes
         # stale values to poison child processes.
         "terminal.timeout": "TERMINAL_TIMEOUT",
-        "terminal.output_interceptor_enabled": "TERMINAL_OUTPUT_INTERCEPTOR_ENABLED",
-        "terminal.output_default_verbosity": "TERMINAL_OUTPUT_DEFAULT_VERBOSITY",
-        "terminal.interceptor_persist_large_output": "TERMINAL_INTERCEPTOR_PERSIST_LARGE_OUTPUT",
-        "terminal.interceptor_capture_summarized_raw": "TERMINAL_INTERCEPTOR_CAPTURE_SUMMARIZED_RAW",
-        "terminal.interceptor_force_capture_background": "TERMINAL_INTERCEPTOR_FORCE_CAPTURE_BACKGROUND",
-        "terminal.interceptor_force_capture_truncated": "TERMINAL_INTERCEPTOR_FORCE_CAPTURE_TRUNCATED",
-        "terminal.interceptor_optional_capture_max_raw_chars": "TERMINAL_INTERCEPTOR_OPTIONAL_CAPTURE_MAX_RAW_CHARS",
-        "terminal.interceptor_include_fallback_reason": "TERMINAL_INTERCEPTOR_INCLUDE_FALLBACK_REASON",
-        "terminal.interceptor_persist_threshold_chars": "TERMINAL_INTERCEPTOR_PERSIST_THRESHOLD_CHARS",
-        "terminal.interceptor_medium_diff_max_files": "TERMINAL_INTERCEPTOR_MEDIUM_DIFF_MAX_FILES",
-        "terminal.interceptor_medium_diff_max_lines": "TERMINAL_INTERCEPTOR_MEDIUM_DIFF_MAX_LINES",
-        "terminal.interceptor_min_savings_chars": "TERMINAL_INTERCEPTOR_MIN_SAVINGS_CHARS",
-        "terminal.interceptor_min_savings_ratio": "TERMINAL_INTERCEPTOR_MIN_SAVINGS_RATIO",
         "terminal.sandbox_dir": "TERMINAL_SANDBOX_DIR",
         "terminal.persistent_shell": "TERMINAL_PERSISTENT_SHELL",
         "terminal.container_cpu": "TERMINAL_CONTAINER_CPU",

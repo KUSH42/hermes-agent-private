@@ -8,12 +8,23 @@ from tools.output_interceptor import (
     InterceptorRequest,
     classify_command,
     intercept_output,
+    persist_raw_output,
     result_to_json_dict,
 )
 from tools.terminal_tool import terminal_tool
 
 
 class TestOutputInterceptor:
+    def test_repeated_captures_preserve_each_execution_within_one_second(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+        with patch("tools.output_interceptor.time.strftime", return_value="20261011-120000"), \
+             patch("tools.output_interceptor.time.time_ns", side_effect=[1791720000000000001, 1791720000000000002]):
+            first = persist_raw_output("same output", source="process_poll")
+            second = persist_raw_output("same output", source="process_poll")
+        assert first != second
+        assert Path(first).read_text() == Path(second).read_text() == "same output"
+        assert Path(first).name.startswith("1791720000000000001-")
+
     def test_classify_supported_commands(self):
         assert classify_command("git status") == "git_status"
         assert classify_command("git diff HEAD~1") == "git_diff"

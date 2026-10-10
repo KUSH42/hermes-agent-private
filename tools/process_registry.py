@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from hermes_cli.config import get_hermes_home
+from tools.output_interceptor_config import OUTPUT_VERBOSITIES
 from tools.output_interceptor import (
     CommandExecutionResult,
     InterceptorRequest,
@@ -953,7 +954,7 @@ class ProcessRegistry:
         with session._lock:
             raw_output = session.output_buffer or ""
 
-        effective_verbosity = resolve_output_verbosity(verbosity or "summary")
+        effective_verbosity = resolve_output_verbosity(verbosity)
         intercepted = intercept_output(
             InterceptorRequest(
                 execution=CommandExecutionResult(
@@ -1561,7 +1562,7 @@ PROCESS_SCHEMA = {
             },
             "verbosity": {
                 "type": "string",
-                "enum": ["summary", "medium", "full"],
+                "enum": list(OUTPUT_VERBOSITIES),
                 "description": "For poll and wait only: summary is cheapest, medium adds targeted details, full returns sanitized raw output.",
             },
             "offset": {

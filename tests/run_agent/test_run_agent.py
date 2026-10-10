@@ -2131,6 +2131,81 @@ class TestConcurrentToolExecution:
         assert "timed out" in messages[0]["content"]
         assert "result_fast" in messages[1]["content"]
 
+    @pytest.mark.parametrize("raw,expected", [
+        (0, None), (-1, None), (None, None), (True, None), (False, None),
+        ("2", None), ("invalid", None), (float("inf"), None),
+        (float("nan"), None), (10 ** 400, None), (2, 2.0), (0.25, 0.25),
+    ])
+    def test_timeout_config_accepts_only_finite_positive_numbers(self, raw, expected):
+        """Invalid config must not enable a deadline or break agent initialization."""
+        with (
+            patch("hermes_cli.config.load_config", return_value={"agent": {"tool_call_timeout": raw}}),
+            patch("run_agent.get_tool_definitions", return_value=_make_tool_defs("web_search")),
+            patch("run_agent.check_toolset_requirements", return_value={}),
+            patch("run_agent.OpenAI"),
+        ):
+            configured = AIAgent(
+                api_key="synthetic-test-key", base_url="https://example.invalid/v1",
+                quiet_mode=True, skip_context_files=True, skip_memory=True,
+            )
+        assert configured._tool_call_timeout == expected
+
+    @pytest.mark.parametrize("forbid_wall_time", [False, True])
+    @pytest.mark.parametrize("hold_fast_cleanup", [False, True])
+    def test_late_completion_cannot_replace_timeout_before_consumption(self, agent, forbid_wall_time, hold_fast_cleanup):
+        """The deadline result must remain stable even when a worker finishes before display."""
+        import concurrent.futures
+        import threading
+        import time as real_time
+
+        release = threading.Event()
+        original_shutdown = concurrent.futures.ThreadPoolExecutor.shutdown
+        calls = [
+            _mock_tool_call(name="web_search", arguments='{"q":"slow"}', call_id="c1"),
+            _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="c2"),
+        ]
+        messages = []
+        shutdown_calls = []
+        fast_threads = set()
+        original_interrupt = run_agent._set_interrupt
+
+        def synchronized_interrupt(value, tid):
+            if not value and tid in fast_threads and hold_fast_cleanup:
+                assert release.wait(5), "test must release fast worker cleanup"
+            original_interrupt(value, tid)
+
+        def fake_handle(name, args, task_id, **kwargs):
+            if args["q"] == "slow":
+                assert release.wait(5), "test must release the worker"
+            else:
+                fast_threads.add(threading.get_ident())
+            return f"result_{args['q']}"
+
+        def synchronized_shutdown(executor, wait=True, **kwargs):
+            shutdown_calls.append(wait)
+            release.set()
+            # Force the worker's publication before the main thread consumes results.
+            original_shutdown(executor, wait=True, **kwargs)
+
+        agent._tool_call_timeout = 0.1
+        try:
+            with (
+                patch("run_agent.handle_function_call", side_effect=fake_handle),
+                patch("run_agent._set_interrupt", side_effect=synchronized_interrupt),
+                patch("agent.tool_executor.concurrent.futures.ThreadPoolExecutor.shutdown", new=synchronized_shutdown),
+                patch("agent.tool_executor.time", SimpleNamespace(
+                    monotonic=real_time.monotonic,
+                    time=MagicMock(side_effect=AssertionError("durations must use monotonic time")) if forbid_wall_time else real_time.time,
+                )),
+            ):
+                agent._execute_tool_calls_concurrent(_mock_assistant_msg(content="", tool_calls=calls), messages, "synthetic-task")
+        finally:
+            release.set()
+        assert shutdown_calls == [False]
+        assert "timed out" in messages[0]["content"]
+        assert "result_slow" not in messages[0]["content"]
+        assert "result_fast" in messages[1]["content"]
+
     def test_tool_call_timeout_default_is_no_limit(self, agent):
         """The shipped default (0) must keep the old wait-for-all behaviour:
         slow but legitimate tools (long builds, crawls) must not be cut off

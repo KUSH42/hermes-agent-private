@@ -219,6 +219,8 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
     # ── Concurrent execution ─────────────────────────────────────────
     # Each slot holds (function_name, function_args, function_result, duration, error_flag, blocked_flag)
     results = [None] * num_tools
+    results_lock = threading.Lock()
+    expired_indices = set()
     for i, (tc, name, args, block_result, blocked_by_guardrail) in enumerate(parsed_calls):
         if block_result is not None:
             results[i] = (name, args, block_result, 0.0, True, True)
@@ -287,7 +289,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 _set_sudo_password_callback(_parent_sudo_cb)
             except Exception:
                 pass
-        start = time.time()
+        start = time.monotonic()
         try:
             result = agent._invoke_tool(
                 function_name,
@@ -300,13 +302,15 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         except Exception as tool_error:
             result = f"Error executing tool '{function_name}': {tool_error}"
             logger.error("_invoke_tool raised for %s: %s", function_name, tool_error, exc_info=True)
-        duration = time.time() - start
+        duration = time.monotonic() - start
         is_error, _ = _detect_tool_failure(function_name, result)
         if is_error:
             logger.info("tool %s failed (%.2fs): %s", function_name, duration, result[:200])
         else:
             logger.info("tool %s completed (%.2fs, %d chars)", function_name, duration, len(result))
-        results[index] = (function_name, function_args, result, duration, is_error, False)
+        with results_lock:
+            if index not in expired_indices:
+                results[index] = (function_name, function_args, result, duration, is_error, False)
         # Tear down worker-tid tracking.  Clear any interrupt bit we may
         # have set so the next task scheduled onto this recycled tid
         # starts with a clean slate.
@@ -358,7 +362,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 # concurrent tool batches. Also check for user interrupts
                 # so we don't block indefinitely when the user sends /stop
                 # or a new message during concurrent tool execution.
-                _conc_start = time.time()
+                _conc_start = time.monotonic()
                 _interrupt_logged = False
                 while True:
                     _poll = 5.0
@@ -372,15 +376,20 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
                     # agent.tool_call_timeout: give unfinished tools an error
                     # result and move on.  Their threads keep running in the
-                    # background.  A late write to ``results`` either replaces
-                    # the timeout result with the real one before the loop
-                    # below reads it, or lands afterwards and is ignored.
+                    # background. Publication and expiry share a lock, so a
+                    # late worker cannot replace a timeout result.
                     if _batch_deadline is not None and time.monotonic() >= _batch_deadline:
                         _batch_timed_out = True
                         for k, f in enumerate(futures):
-                            if f in not_done:
-                                f.cancel()
+                            if f not in not_done:
+                                continue
+                            with results_lock:
                                 _i, _tc, _name, _args = runnable_calls[k]
+                                # A worker can publish before its future completes.
+                                if results[_i] is not None:
+                                    continue
+                                expired_indices.add(_i)
+                                f.cancel()
                                 logger.warning(
                                     "tool %s exceeded agent.tool_call_timeout (%.1fs); marking as timed out",
                                     _name, _call_timeout,
@@ -412,7 +421,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                         concurrent.futures.wait(not_done, timeout=3.0)
                         break
 
-                    _conc_elapsed = int(time.time() - _conc_start)
+                    _conc_elapsed = int(time.monotonic() - _conc_start)
                     # Heartbeat every ~30s (6 × 5s poll intervals)
                     if _conc_elapsed > 0 and _conc_elapsed % 30 < 6:
                         _still_running = [
