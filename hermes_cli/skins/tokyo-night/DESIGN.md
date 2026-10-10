@@ -214,7 +214,6 @@ x-hermes:
     success-dim: '#1E5C1E'
     warning-dim: '#5C4A00'
     text-muted-dim: '#3A3A3A'
-    tool-header-gutter-color: '#7aa2f7'
     tool-unknown-accent: '#888888'
     user-accent: '#7aa2f7'
     tool-tier-file-accent: '#73daca'

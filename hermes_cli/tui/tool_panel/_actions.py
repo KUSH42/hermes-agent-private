@@ -503,7 +503,9 @@ class _ToolPanelActionsMixin:
             console.print(t, highlight=False)
         html = console.export_html(inline_styles=True)
         try:
-            bg_hex = self.app.get_css_variables().get("base", "#1e1e2e")  # type: ignore[attr-defined]  # noqa: hex; il-hex-1-exempt: CSS var fallback default
+            _css = self.app.get_css_variables()  # type: ignore[attr-defined]
+            # CSS-6: app-bg is the skin token; "background" is Textual's built-in fallback.
+            bg_hex = _css.get("app-bg") or _css.get("background", "#1e1e2e")  # noqa: hex; il-hex-1-exempt: CSS var fallback default
         except Exception:  # il-ex-1-exempt: CSS variables unavailable; fallback to default background is correct
             _log.debug("tool_panel._actions:482: swallowed", exc_info=True)
             bg_hex = "#1e1e2e"  # noqa: hex; il-hex-1-exempt: CSS var fallback default

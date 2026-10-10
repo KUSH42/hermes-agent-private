@@ -360,7 +360,7 @@ COMPONENT_VAR_DEFAULTS: dict[str, str | VarSpec] = {
     # Drawbraille overlay braille canvas color (default: bright cyan)
     "drawbraille-canvas-color": "#00d7ff",
     # Animation overlay foreground; skins may override independently of $accent
-    "drawbraille-fg": "#00d7ff",
+    "drawbraille-fg": VarSpec(default="#00d7ff", optional_in_skin=True, description="Animation overlay foreground color", category="animation"),
     # Panel border color — used by SourcesBar and other bordered panels
     "panel-border":       VarSpec(default="#333333", optional_in_skin=True, description="Panel border color for SourcesBar and bordered panels", category="panel"),
     # Footnote superscript marker color (in _render_footnote_section)

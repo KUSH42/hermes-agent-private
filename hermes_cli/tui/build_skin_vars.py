@@ -555,6 +555,10 @@ _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
     "pane-divider",             # S-7: no TCSS rule consumer; $var: declaration deleted
     "completion-empty-bg",      # consumed via Python css.get() only
     "user-echo-bullet-color",   # consumed via Python css.get() only
+    "primary-darken-3",         # consumed via Python css.get() only (renderers.py)
+    "tool-denied-fg",           # consumed via Python css.get() only (body_renderers/base.py)
+    "slash-cmd-color",          # consumed via Python css.get() only (input_legend_bar.py)
+    "spinner-shimmer-dim",      # deprecated alias of shimmer-dim; normalised in theme_manager
     # drawbraille-fg moved to hermes.tcss $var: block by DA-D; no longer Python-only
     # SKN2-6: deprecated tool-tier aliases removed from TCSS (SKN2-6), live in
     # COMPONENT_VAR_DEFAULTS only for backwards-compat runtime resolution
@@ -569,7 +573,9 @@ _PYTHON_ONLY_COMPONENT_VARS: frozenset[str] = frozenset({
 
 # TCSS $var declarations that intentionally have no Python default in
 # COMPONENT_VAR_DEFAULTS (e.g. layout integers, not hex colours).
-_INVERSE_ALLOWLIST: frozenset[str] = frozenset({"body-indent"})
+# sub-agent-connector is a $-ref (to $text-muted) resolved by Textual; SkinColors
+# holds its hex fallback, so no COMPONENT_VAR_DEFAULTS entry exists.
+_INVERSE_ALLOWLIST: frozenset[str] = frozenset({"body-indent", "sub-agent-connector"})
 
 _BORDER_HEX_RE = re.compile(r"#[0-9a-fA-F]{3,6}")
 

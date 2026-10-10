@@ -225,7 +225,6 @@ x-hermes:
     sub-agent-reasoning-text-color: '#888888'
     sub-agent-response-text-color: '#d8d8d8'
     error-critical: '#ef4444'
-    tool-header-gutter-color: '#00bcd4'
     tool-unknown-accent: '#888888'
     slash-cmd-color: '#FFBF00'
     plan-now-fg: '#ffb454'
