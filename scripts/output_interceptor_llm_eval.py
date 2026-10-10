@@ -315,6 +315,7 @@ def _split_command(command: str) -> list[str]:
     try:
         tokens = shlex.split(command, posix=True)
     except ValueError:
+        # An invalid command cannot satisfy the required tool-call check.
         return []
     idx = 0
     while idx < len(tokens) and "=" in tokens[idx] and not tokens[idx].startswith(("-", "/", ".")):
@@ -569,6 +570,7 @@ def run_case(
                 tool_traces=traces,
             )
         except Exception as exc:
+            # Record the failed case in the report so remaining cases can run.
             duration = time.perf_counter() - started
             derived_count, captured_derived_count, capture_modes = _capture_stats_from_traces(traces)
             return EvalRunResult(

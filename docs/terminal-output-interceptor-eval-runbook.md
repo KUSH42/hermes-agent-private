@@ -15,6 +15,9 @@ Use this runbook if you want to do one or both of these tasks:
 - compare task quality across `off`, `summary`, and `full` on the workspace
   eval corpus
 
+Benchmark payload metrics use a stable capture path.
+The benchmark keeps the real capture path for recovery checks.
+
 The current benchmark and eval surface focuses on:
 
 - `git status`
@@ -34,10 +37,8 @@ source venv/bin/activate
 2. If you want to run the local-model eval, make sure you have an
    OpenAI-compatible endpoint running and reachable.
 
-The current defaults are:
-
-- base URL: `http://127.0.0.1:8080/v1`
-- API key: `local`
+`scripts/output_interceptor_llm_eval.py` owns the endpoint defaults.
+Use `--help` to inspect the available overrides.
 
 3. Make sure your branch includes the current interceptor benchmark and eval
    tooling:
