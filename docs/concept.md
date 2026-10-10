@@ -2,7 +2,7 @@
 
 **Status:** Active (freeze lifted 2026-05-11)
 **Version:** 3.9
-**Last updated:** 2026-05-18
+**Last updated:** 2026-10-10
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -588,7 +588,7 @@ The cube has one event loop. Every mutation crosses through it.
 
 | Operation | Thread | Rule |
 |-----------|--------|------|
-| `set_axis` (PHASE/KIND/DENSITY publication) | Textual event loop only | Workers must marshal via `App.call_from_thread`. Direct `set_axis` from a worker is a contract violation. |
+| `set_axis` (PHASE/KIND/DENSITY publication) | Textual event loop only | Workers must hand the change to the loop: `App.call_from_thread`, or the nonblocking ingress wake in `services/stream_ingress.py` (stream capture; see `docs/stream-isolation-a.md`). Direct `set_axis` from a worker is a contract violation. |
 | Resolver run | Event loop, synchronous | Resolver is pure (`LayoutInputs → tier+drops`); ≤1ms; never schedules I/O. |
 | Classifier run | Event loop or short-lived worker | If worker, result published via `call_from_thread`; classifier never writes view-state directly. |
 | Renderer `render()` | Event loop | Synchronous. Slow-renderer rule (see dispatch contract) governs the >250ms case. |
@@ -1083,6 +1083,10 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### 2026-10-10 — Worker hand-off wording (factual correction, no version bump)
+
+The `set_axis` row in Concurrency invariants named only `App.call_from_thread`. Stream isolation A adds a bounded, nonblocking ingress wake for stream capture. The UI still owns every axis change. No new clause, no version bump.
 
 ### v3.8.2 — 2026-05-19 — Expand/collapse glyph orientation rule (DSR-3a)
 

@@ -56,10 +56,9 @@ the corrected selector runs all three checks.
 
 ## Documentation and maintenance
 
-The concept note still requires worker publication through `App.call_from_thread`.
-The approved spec replaces that blocking reader boundary with ingress delivery.
-The UI still owns axis changes. The concept note remains unchanged; its publication
-wording needs a separate factual update.
+The concept note's Concurrency invariants row for `set_axis` names both
+`App.call_from_thread` and the ingress wake (concept note, 2026-10-10 changelog).
+The UI still owns axis changes.
 
 The source and repository TUI skill copies have pre-existing differences.
 Both copies receive the new reusable guidance without replacing unrelated text.
