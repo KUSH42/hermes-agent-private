@@ -11,9 +11,10 @@ an ANSI skin or an ANSI ancestor background) falls back to the styles cache.
 Test: `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`. Both
 line paths draw a served frame that only a full repaint (`_set_dirty()`
 with no region) promotes, so a swap, release, or style change inside a clock
-callback cannot tear. A display-only rebuild that raises logs and shows
-`Static` content until the flush; on that failure path a partial update can
-leave rows of the dropped frame on screen until then.
+callback cannot tear beyond Textual's refresh-to-update window. A failed controller restyle or a
+display-only rebuild that raises shows `Static` content until the flush; on
+those two failure paths a partial update can leave rows of the dropped frame
+on screen until then. Rows-mode `update` keeps release-after.
 
 ## 2026-10-11 — Failed picker opening
 
