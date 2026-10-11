@@ -177,10 +177,9 @@ The 13 verification files report **740 passed, 3 failed** in the cloud
 session; the three failures are the unchanged ones named above. The amendment
 adds one test,
 `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
-Twenty-five deliberate mutations of the new code each make a named test fail, as the
-amendment records.
-The ruff count for
-F841, F821, and F811 stays 39. No tests ran on the user's host.
+Twenty-five deliberate mutations of the new code each make a named test fail,
+as the amendment records. The ruff count for F841, F821, and F811 stays 39. No
+tests ran on the user's host.
 
 ### Publication benchmark (P-2), after amendment Q
 
