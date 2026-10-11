@@ -190,6 +190,16 @@ RENDERER_SLOTS = {
     "BrowserConsoleRenderer": ("log",),
     "BrowserNavigateRenderer": ("log",),
     "BrowserSnapshotRenderer": ("log",),
+    # Streaming-tier renderers keep the default build_widget: one CopyableRichLog.
+    "ShellRenderer": ("log",),
+    "StreamingCodeRenderer": ("log",),
+    "FileRenderer": ("log",),
+    "StreamingSearchRenderer": ("log",),
+    "WebRenderer": ("log",),
+    "AgentRenderer": ("log",),
+    "TextRenderer": ("log",),
+    "MCPBodyRenderer": ("log",),
+    "PlainBodyRenderer": ("log",),
 }
 # DiffRenderer._build_diff_container creates at most this _HunkHeader subtree
 # for each input line. Other line paths produce a single Static.

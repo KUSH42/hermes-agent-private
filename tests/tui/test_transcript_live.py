@@ -109,6 +109,25 @@ def test_unknown_renderer_cannot_bypass_registered_component_contract():
     lease.release()
 
 
+def test_every_body_renderer_has_a_component_contract():
+    """A renderer missing from RENDERER_SLOTS fails the swap under a lease, so an
+    approval preview (FileRenderer) would never install."""
+    import importlib
+    import pkgutil
+    import hermes_cli.tui.body_renderers as pkg
+    from hermes_cli.tui.body_renderers.base import BodyRenderer
+    from hermes_cli.tui.transcript.live import RENDERER_SLOTS
+    for m in pkgutil.iter_modules(pkg.__path__):
+        importlib.import_module(f"{pkg.__name__}.{m.name}")
+    def walk(c):
+        for k in c.__subclasses__():
+            yield k
+            yield from walk(k)
+    names = {k.__name__ for k in walk(BodyRenderer) if k.__module__.startswith(pkg.__name__)}
+    missing = names - set(RENDERER_SLOTS) - {"DiffRenderer"}
+    assert not missing, missing
+
+
 def test_json_expansion_gates_rendering_before_allocating_pretty_content():
     """Small deeply nested JSON must not bypass the resident payload limit."""
     from hermes_cli.tui.body_renderers.json import JsonRenderer
