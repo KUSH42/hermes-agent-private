@@ -615,6 +615,14 @@ class WatchersService(AppService):
             else:
                 ov.hide_if_kind(InterruptKind.APPROVAL)
                 self._post_interrupt_focus()
+        elif value is not None:
+            # No overlay to show the prompt: deny now so the waiting thread does not
+            # sit out its 60 s deadline.
+            _log.error("on_approval_state: interrupt overlay absent; denying approval")
+            try:
+                value.response_queue.put("deny")
+            except Exception:
+                _log.warning("on_approval_state: deny put failed", exc_info=True)
         self.app._svc_spinner.set_hint_phase(self.app._svc_spinner.compute_hint_phase())
 
     def on_highlighted_candidate(self, c: Any) -> None:

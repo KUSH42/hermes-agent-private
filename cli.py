@@ -14150,20 +14150,40 @@ class HermesCLI:
             import logging as _wlog
             _wcblog = _wlog.getLogger("hermes_cli.write_approval")
             _wcblog.warning("write_approval ENTER path=%s tui=%r", path, type(tui).__name__)
+            _tool_id = _current_tool_id_var.get(None)
+
+            def _clear_published() -> None:
+                # Undo the publish so no overlay stays on a dead queue (APV callback spec).
+                for _fn, _args in (
+                    (setattr, (tui, "approval_state", None)),
+                    (tui.mark_tool_awaiting_approval, (_tool_id, False)),
+                ):
+                    try:
+                        tui.call_from_thread(_fn, *_args)
+                    except Exception:
+                        _wcblog.warning(
+                            "write_approval: cleanup after failed prompt raised", exc_info=True
+                        )
+
             try:
                 tui.call_from_thread(setattr, tui, "approval_state", state)
                 _wcblog.warning("write_approval SET-OK approval_state=%r", type(getattr(tui, "approval_state", None)).__name__)
                 # APV-C-1: tag the waiting tool block with approval-pending state.
-                _tool_id = _current_tool_id_var.get(None)
                 try:
                     tui.call_from_thread(tui.mark_tool_awaiting_approval, _tool_id, True)
                 except Exception:
-                    _wcblog.debug("write_approval: mark_tool_awaiting_approval(True) failed", exc_info=True)
+                    _wcblog.warning(
+                        "write_approval: mark_tool_awaiting_approval(True) failed — defaulting to DENY",
+                        exc_info=True,
+                    )
+                    _clear_published()
+                    return "deny"
             except Exception:
                 _wcblog.warning(
                     "write_approval: failed to display approval prompt for %s — defaulting to DENY",
                     path, exc_info=True,
                 )
+                _clear_published()
                 try:
                     # _FLASH_WARN = 20 (matches app.py constant; hardcoded to avoid
                     # cross-module import from cli.py into hermes_cli/tui/)
