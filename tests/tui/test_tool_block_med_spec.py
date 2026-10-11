@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import ast
 import inspect
-import os
 import textwrap
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -46,7 +45,7 @@ class TestM1AxisFieldsCleanup:
     def test_strict_mode_rejects_streaming_kind_hint_write(self) -> None:
         """set_axis with 'streaming_kind_hint' must raise RuntimeError when strict mode is on."""
         import hermes_cli.tui.services.tools as _tools_mod
-        from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState, DensityTier
+        from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState
         import time
 
         view = ToolCallViewState(
@@ -84,7 +83,7 @@ class TestM1AxisFieldsCleanup:
 
 class TestM2PhaseVocabulary:
     def _make_view(self, state):
-        from hermes_cli.tui.services.tools import ToolCallViewState, DensityTier
+        from hermes_cli.tui.services.tools import ToolCallViewState
         import time
         return ToolCallViewState(
             tool_call_id="tc-m2",
@@ -120,7 +119,7 @@ class TestM2PhaseVocabulary:
 
     def test_phase_removed_no_subsequent_axis_writes(self) -> None:
         """After REMOVED, no axis write fires watchers (view is read-only)."""
-        from hermes_cli.tui.services.tools import ToolCallState, _TERMINAL_STATES, set_axis
+        from hermes_cli.tui.services.tools import ToolCallState, _TERMINAL_STATES
         view = self._make_view(ToolCallState.REMOVED)
         watcher_calls = []
         view._watchers = [lambda v, ax, old, new: watcher_calls.append(ax)]
