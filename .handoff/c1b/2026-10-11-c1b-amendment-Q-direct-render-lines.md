@@ -107,10 +107,14 @@ the old frame elsewhere. The same holds for a release or a style change in a
 callback. Promoting only at the full repaint keeps every path on one frame.
 Two exceptions show `Static` content at once: a failed controller restyle,
 as amendment P defines, and a display-only rebuild that raises, which logs
-with `_log.exception`. Neither draws a mixed frame: `render_lines` resolves
-the served frame before it draws any line, and when that gives `None` it
-clears the styles cache (step 2 below), so no cached row of the dropped
-frame stays beside `Static` content.
+with `_log.exception`. `render_lines` resolves the served frame before it
+draws any line, and when that gives `None` it clears the styles cache (step 2
+below), so every line it returns is `Static` content. That does not cover the
+terminal: a partial compositor update writes only its dirty rows
+(`textual/_compositor.py:1165-1186`), so inside a clock callback the terminal
+can keep rows of the dropped frame beside `Static` content until the clock's
+flush. This declared exception is limited to these two logged failure
+paths.
 
 Ledger: `swap` and `_release_displayed_worker_text` remove the previous
 displayed frame from the controller's ledger at once. Until the next full
@@ -197,10 +201,11 @@ the decoration callback, and reads no controller state except through
 | Any enabled filter other than `ANSIToTruecolor` (for example `Monochrome` under `NO_COLOR`, or `DimFilter`) | Styles-cache path |
 | `app.ansi_color = True` (no enabled filter) | Direct path; lines equal the styles-cache lines |
 | Base style changed while a frame is displayed | One rebuild per displayed frame, as amendment P; on the direct path the check runs once per `render_lines` call |
-| `restyle` returns `False` or the rebuild raises | Displayed frame cleared; styles cache cleared; `Static` content on every line |
+| `restyle` returns `False` or the rebuild raises | Displayed frame cleared; styles cache cleared; `Static` content in every rendered line |
+| Either failure inside a clock callback, during a partial compositor update | Declared exception: the terminal shows `Static` content in the dirty rows and keeps the dropped frame's other rows until the flush's full repaint |
 | Frame swapped inside a clock callback, before the clock's dirty flush | Every render, full or partial, direct or styles-cache, draws the previously served frame; the new frame shows after the flush's full repaint |
 | Base style changed inside a clock callback while a swap is pending | The served frame is rebuilt in the new style for display only, with no ledger change; after the flush the new frame is restyled once through the controller |
-| Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content on every line, on both paths, with neither the served nor the pending frame's glyphs; the pending frame shows after the flush |
+| Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content in every rendered line, on both paths, with neither the served nor the pending frame's glyphs; the pending frame shows after the flush |
 | Release inside a clock callback, with or without a new swap, before the flush | Every render draws the previously served frame; after the flush the new frame, or `Static` content when none was swapped |
 | `update(...)` outside a clock callback | `Static` content at once |
 | No displayed frame, or rows mode | Unchanged `Static` path |
@@ -241,8 +246,9 @@ the decoration callback, and reads no controller state except through
     three-row frame is drawn with a `red 50%` tint, then inside the
     callback a new frame is swapped, the rebuild raises, the background
     changes, and a row-0 region refresh runs. No row of a full
-    `render_lines` holds either frame's glyphs. After the flush the new
-    frame shows.
+    `render_lines` holds either frame's glyphs. This checks the returned
+    lines only; what a partial compositor update writes is the declared
+    exception above. After the flush the new frame shows.
   - Inside the callback, a release alone keeps the served glyphs on the
     direct path with no `render_widget` call; after `widget.refresh()`,
     `_worker_served` is `None` and the glyphs are gone.
@@ -599,5 +605,25 @@ the five parent pointers match.
   swap". Renumbered.
 
 Per-pass counts after pass 12: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
-0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1. No reviewer has checked the
-pass-12 fixes.
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1.
+
+### Pass 13 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 0 LOW; fixed. The reviewer confirmed again that
+the direct path matches the styles cache, that every citation and count
+matches, and that the pass-12 mutations fail.
+
+- MEDIUM: "Neither draws a mixed frame" held for the lines `render_lines`
+  returns, not for the terminal. A partial compositor update writes only
+  its dirty rows, so after a failed restyle inside a clock callback the
+  terminal keeps rows of the dropped frame until the flush. The reviewer
+  offered two fixes: keep drawing the old frame unrestyled until the flush,
+  or declare the limit. Keeping the old frame would change amendment P's
+  failed-restyle behavior and needs a repaint scheduled outside the
+  render, so the spec declares the limit instead: the Fix paragraph, a
+  behavior row, "every rendered line" in two rows, and the test
+  description. The code is unchanged.
+
+Per-pass counts after pass 13: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0. No reviewer has checked
+the pass-13 fixes.

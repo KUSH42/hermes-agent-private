@@ -12,7 +12,8 @@ Test: `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`. Bot
 line paths draw a served frame that only a full repaint (`_set_dirty()`
 with no region) promotes, so a swap, release, or style change inside a clock
 callback cannot tear. A display-only rebuild that raises logs and shows
-`Static` content until the flush.
+`Static` content until the flush; on that failure path a partial update can
+leave rows of the dropped frame on screen until then.
 
 ## 2026-10-11 — Failed picker opening
 

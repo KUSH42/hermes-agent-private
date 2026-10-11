@@ -140,7 +140,9 @@ with partial implementation; C2 remains separate. See
   rebuild raises it logs and serves `None` (`Static` content).
   `render_lines` resolves the served frame before any line and clears the
   styles cache on `None`, because the cache can still hold the dropped
-  frame's rows inside a callback. `update`
+  frame's rows inside a callback. A partial compositor update still writes
+  only dirty rows, so the terminal can mix rows on that logged failure path
+  until the flush; the spec declares it. `update`
   releases before `Static.update`, so its repaint promotes `None`. Test by
   setting `app._anim_clock.in_callback = True` around the event. The served
   frame can be one uncharged frame until the repaint.
