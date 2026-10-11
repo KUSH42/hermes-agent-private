@@ -820,7 +820,7 @@ async def test_prepared_strips_render_same_cells_as_static_text(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(monkeypatch):
+async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(monkeypatch, caplog):
     """The direct render_lines path must return what the styles cache returns, and yield to it otherwise."""
     from textual.filter import Monochrome
     from textual.geometry import Region
@@ -888,6 +888,7 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
             assert widget._worker_frame is pending and pending.base_style != widget.visual_style.rich_style
             assert controller.frames[('displayed', widget._worker_owner.command.owner_id)] is pending
             assert list(widget.render_line(0))[0].style.bgcolor.name == '#202020'
+            assert list(widget.render_lines(Region(1, 0, 3, 1))[0])[0].style.bgcolor.name == '#202020'
         finally:
             app._anim_clock.in_callback = False
         assert shown is not pending
@@ -895,18 +896,34 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
         assert glyphs() == (chr(0x2801) * 3, chr(0x2801) * 3)
         assert widget._worker_frame.base_style == widget.visual_style.rich_style
         assert list(widget.render_line(0))[0].style.bgcolor.name == '#202020'
+        assert list(widget.render_lines(Region(1, 0, 3, 1))[0])[0].style.bgcolor.name == '#202020'
+        # A raising display-only rebuild logs and shows Static content until the repaint.
+        from hermes_cli.tui import drawbraille_renderer as renderer
+        app._anim_clock.in_callback = True
+        try:
+            apply_frame(widget, controller, ((chr(0x2802) * width, ('#123456',)),))
+            build = renderer.build_palette_strips
+            monkeypatch.setattr(renderer, 'build_palette_strips', Mock(side_effect=RuntimeError('synthetic')))
+            widget.styles.background = '#212121'
+            assert glyphs()[0] != chr(0x2801) * 3 and widget._worker_served is None
+            assert 'animation served frame restyle failed' in caplog.text
+            monkeypatch.setattr(renderer, 'build_palette_strips', build)
+        finally:
+            app._anim_clock.in_callback = False
+        widget.refresh()
+        assert glyphs() == (chr(0x2802) * 3, chr(0x2802) * 3)
         # A release inside the callback keeps the served frame until the full repaint.
         app._anim_clock.in_callback = True
         try:
             widget._release_displayed_worker_text()
             assert widget._worker_frame is None
             calls.clear()
-            assert glyphs() == (chr(0x2801) * 3, chr(0x2801) * 3)
+            assert glyphs() == (chr(0x2802) * 3, chr(0x2802) * 3)
             assert calls == []
         finally:
             app._anim_clock.in_callback = False
         widget.refresh()
-        assert widget._worker_served is None and glyphs()[0] != chr(0x2801) * 3
+        assert widget._worker_served is None and glyphs()[0] != chr(0x2802) * 3
         apply_frame(widget, controller, ((chr(0x2801) * width, ('#123456',)),))
         # A release and a new swap inside the callback keep the served frame on both paths.
         app._anim_clock.in_callback = True

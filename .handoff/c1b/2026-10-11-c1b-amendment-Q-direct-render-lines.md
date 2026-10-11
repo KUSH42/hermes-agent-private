@@ -105,8 +105,9 @@ compositor render in that window, for example when a widget under the
 overlay repaints, would otherwise draw the new frame for the crop only and
 the old frame elsewhere. The same holds for a release or a style change in a
 callback. Promoting only at the full repaint keeps every path on one frame.
-The one exception is a failed controller restyle, which shows `Static`
-content at once, as amendment P defines.
+Two exceptions show `Static` content at once: a failed controller restyle,
+as amendment P defines, and a display-only rebuild that raises, which logs
+with `_log.exception`. Neither draws a mixed frame.
 
 Ledger: `swap` and `_release_displayed_worker_text` remove the previous
 displayed frame from the controller's ledger at once. Until the next full
@@ -193,6 +194,7 @@ the decoration callback, and reads no controller state except through
 | `restyle` returns `False` or the rebuild raises | Displayed frame cleared; `Static` content through the styles cache |
 | Frame swapped inside a clock callback, before the clock's dirty flush | Every render, full or partial, direct or styles-cache, draws the previously served frame; the new frame shows after the flush's full repaint |
 | Base style changed inside a clock callback while a swap is pending | The served frame is rebuilt in the new style for display only, with no ledger change; after the flush the new frame is restyled once through the controller |
+| Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; `Static` content at once; the pending frame shows after the flush |
 | Release inside a clock callback, with or without a new swap, before the flush | Every render draws the previously served frame; after the flush the new frame, or `Static` content when none was swapped |
 | `update(...)` outside a clock callback | `Static` content at once |
 | No displayed frame, or rows mode | Unchanged `Static` path |
@@ -224,6 +226,10 @@ the decoration callback, and reads no controller state except through
     frame's glyphs on a `#202020` background, `_worker_frame` is the
     unrestyled third frame, and the controller's displayed slot holds it.
     After `widget.refresh()` both paths show the third frame, restyled.
+  - Inside the callback, a fifth frame is swapped while `build_palette_strips`
+    raises and the background changes: the glyphs are no longer the served
+    frame's, `_worker_served` is `None`, and the log holds "animation served
+    frame restyle failed". After `widget.refresh()` the fifth frame shows.
   - Inside the callback, a release alone keeps the served glyphs on the
     direct path with no `render_widget` call; after `widget.refresh()`,
     `_worker_served` is `None` and the glyphs are gone.
@@ -255,8 +261,9 @@ the decoration callback, and reads no controller state except through
     served-frame promotion (drawing `_worker_frame` directly); restyling the
     newest frame through the controller while the served frame is stale;
     clearing `_worker_served` on release; gating `render_lines` on
-    `_worker_frame`; or promoting on a region refresh. Twenty-three
-    mutations, twenty-three failures. Two more
+    `_worker_frame`; promoting on a region refresh; drawing a stale served
+    frame unrestyled; letting a raising display-only rebuild propagate; or
+    not logging that failure. Twenty-six mutations, twenty-six failures. Two more
     are caught by `test_prepared_frame_follows_overlay_lifecycle`: releasing
     after `Static.update` in `update`, and keeping the served frame when the
     controller restyle fails.
@@ -359,11 +366,11 @@ Rollback: delete `render_lines`, `_set_dirty`, `_served_worker_frame`,
 `ANSIToTruecolor` import, and the test. Return `render_line` to read
 `_worker_frame` and restyle it as amendment P defines, and return `update` to
 release after `Static.update`. Keep the module-level `Strip` import, which
-`render_line` (`:1039`) now uses. Remove the two amendment Q pointers from
-the parent snapshot: P-1 "Overlay" (the release bullet and the
-`render_line` paragraph), the P-1 lifecycle row for `self.update(...)`, and
-P-3 "Peak storage outside the ledger"; the I6r row is reverted above. Revert the I6r
-row of the parent snapshot to "`render_line` for each row and the
+`render_line` (`:1039`) now uses. Remove four of the five amendment Q pointers
+from the parent snapshot: the P-1 "Overlay" release bullet, the P-1
+`render_line` paragraph, the P-1 lifecycle row for `self.update(...)`, and
+P-3 "Peak storage outside the ledger". Revert the fifth, the P-2 I6r row,
+to "`render_line` for each row and the
 styles-cache work", mark the "Amendment Q" section of
 `docs/animation-workers-c1b.md` as rolled back and rewrite its opening
 paragraph (lines 4-7) to say that the prepared-mode benchmark fails on I6r
@@ -539,5 +546,21 @@ rows mode.
 
 The loop reached 10 passes. Per-pass counts (HIGH/MEDIUM/LOW): 0/1/4,
 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1, 0/0/1, 0/1/2, 0/2/2, 0/0/3. No pass has
-reported zero findings, so the amendment stays DRAFT. No reviewer has
-checked the pass-10 fixes.
+reported zero findings, so the amendment stays DRAFT.
+
+### Pass 11 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 2 LOW; all fixed.
+
+- MEDIUM: the pending-swap step did not assert the `#202020` background on
+  the direct path, so drawing a stale served frame unrestyled survived.
+  Added the assertion and the mutation.
+- LOW: a raising display-only rebuild showed `Static` content at once, an
+  exception the Fix section did not declare. Declared it, added the behavior
+  row, the test step, and two mutations.
+- LOW: the rollback said "the two amendment Q pointers" and listed four,
+  with the I6r row "reverted above". It now names all five pointers.
+
+Per-pass counts after pass 11: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2. No reviewer has checked the pass-11
+fixes.

@@ -136,7 +136,8 @@ with partial implementation; C2 remains separate. See
   from `_worker_frame` (possibly `None`). A swap, release, or style change
   inside a clock callback only marks the overlay dirty (`FrameRefreshMixin`),
   so the served frame stays until the clock flush; a style change rebuilds a
-  stale served frame for display only, without the controller. `update`
+  stale served frame for display only, without the controller; if that
+  rebuild raises it logs and serves `None` (`Static` content). `update`
   releases before `Static.update`, so its repaint promotes `None`. Test by
   setting `app._anim_clock.in_callback = True` around the event. The served
   frame can be one uncharged frame until the repaint.

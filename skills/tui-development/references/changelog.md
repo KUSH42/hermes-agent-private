@@ -11,7 +11,8 @@ an ANSI skin or an ANSI ancestor background) falls back to the styles cache.
 Test: `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`. Both
 line paths draw a served frame that only a full repaint (`_set_dirty()`
 with no region) promotes, so a swap, release, or style change inside a clock
-callback cannot tear.
+callback cannot tear. A display-only rebuild that raises logs and shows
+`Static` content until the flush.
 
 ## 2026-10-11 — Failed picker opening
 
