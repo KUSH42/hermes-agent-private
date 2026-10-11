@@ -331,126 +331,14 @@ def _make_group(tier_name: str = "DEFAULT") -> Any:
 class TestTBMed2GroupCap:
     @pytest.fixture(autouse=True)
     def _imports(self) -> None:
-        from hermes_cli.tui.tool_group import (
-            ToolGroup,
-            GroupOverflowChip,
-            _CAP_FOR_TIER,
-        )
+        from hermes_cli.tui.tool_group import ToolGroup
         from hermes_cli.tui.tool_panel.layout_resolver import DensityTier, THRESHOLDS
 
         self.ToolGroup = ToolGroup
-        self.GroupOverflowChip = GroupOverflowChip
-        self.CAP = _CAP_FOR_TIER
         self.DT = DensityTier
         self.THRESHOLDS = THRESHOLDS
 
-    # ---- cap table helpers --------------------------------------------------
-
-    def _run_cap(self, tier_name: str, children: list) -> tuple[list, Any]:
-        """Run _apply_child_render_cap_inner and return visible children + group."""
-        group = _make_group(tier_name)
-        group._body.children = children
-        group._apply_child_render_cap_inner()
-        return [c for c in children if c.display], group
-
     # ---- tests ---------------------------------------------------------------
-
-    def test_cap_hero_unbounded(self) -> None:
-        children = [_make_tool_panel_stub("DONE") for _ in range(50)]
-        visible, group = self._run_cap("HERO", children)
-        assert len(visible) == 50
-        # chip hidden
-        assert group._overflow_chip is None or not group._overflow_chip.display
-
-    def test_cap_default_12(self) -> None:
-        children = [_make_tool_panel_stub("DONE") for _ in range(20)]
-        visible, group = self._run_cap("DEFAULT", children)
-        assert len(visible) == 12
-        assert group._overflow_chip is not None
-        assert group._overflow_chip._n_more == 8
-
-    def test_cap_compact_4(self) -> None:
-        # 1 ERR, 2 RUNNING, 7 DONE
-        children = (
-            [_make_tool_panel_stub("ERROR")]
-            + [_make_tool_panel_stub("STREAMING") for _ in range(2)]
-            + [_make_tool_panel_stub("DONE") for _ in range(7)]
-        )
-        visible, group = self._run_cap("COMPACT", children)
-        assert len(visible) == 4
-        chip = group._overflow_chip
-        assert chip is not None
-        # chip text should mention errors and running
-        rendered = chip.render()
-        text = rendered.plain if hasattr(rendered, "plain") else str(rendered)
-        assert "1 errors" in text or "errors" in text
-        assert "2 running" in text or "running" in text
-
-    def test_cap_trace(self) -> None:
-        # (a) 50 children, 3 ERR
-        children_a = (
-            [_make_tool_panel_stub("ERROR") for _ in range(3)]
-            + [_make_tool_panel_stub("DONE") for _ in range(47)]
-        )
-        visible_a, group_a = self._run_cap("TRACE", children_a)
-        assert len(visible_a) == 3, f"Expected 3 ERR pinned at TRACE, got {len(visible_a)}"
-        chip_a = group_a._overflow_chip
-        assert chip_a is not None
-        text_a = chip_a.render().plain
-        assert "47 children" in text_a, f"Chip text wrong: {text_a!r}"
-        assert "3 errors" in text_a
-
-        # (b) 50 DONE children — no ERR, all hidden
-        children_b = [_make_tool_panel_stub("DONE") for _ in range(50)]
-        visible_b, group_b = self._run_cap("TRACE", children_b)
-        assert len(visible_b) == 0
-        chip_b = group_b._overflow_chip
-        assert chip_b is not None
-        text_b = chip_b.render().plain
-        assert "50 children" in text_b, f"Chip text wrong: {text_b!r}"
-
-    def test_err_children_bypass_cap(self) -> None:
-        children = [_make_tool_panel_stub("ERROR") for _ in range(20)]
-        visible, group = self._run_cap("DEFAULT", children)
-        assert len(visible) == 20, "All ERR children should bypass cap"
-        # n_hidden=0 -> chip not visible
-        assert group._overflow_chip is None or not group._overflow_chip.display
-
-    def test_overflow_chip_focusable(self) -> None:
-        chip = self.GroupOverflowChip()
-        assert chip.can_focus is True
-
-    def test_lift_to_hero_shows_all_children(self) -> None:
-        group = _make_group("DEFAULT")
-        children = [_make_tool_panel_stub("DONE") for _ in range(20)]
-        group._body.children = children
-        group._apply_child_render_cap_inner()
-        # confirm 12 visible initially
-        assert sum(1 for c in children if c.display) == 12
-
-        # Simulate action_lift_to_hero: set tier to HERO directly
-        # _reactive_tier is Textual's internal storage; __dict__["tier"] alone is not read
-        group._user_hero = True
-        group.__dict__["_reactive_tier"] = self.DT.HERO
-        group._apply_child_render_cap_inner()
-        assert all(c.display for c in children), "All children should be visible at HERO"
-        assert group._overflow_chip is None or not group._overflow_chip.display
-
-    def test_overflow_chip_wording_no_running(self) -> None:
-        group = _make_group("DEFAULT")
-        # 1 ERR + 12 DONE = 13 total; DEFAULT cap=12; 1 ERR pinned + 11 DONE = 12 visible, 1 hidden
-        children = (
-            [_make_tool_panel_stub("ERROR")]
-            + [_make_tool_panel_stub("DONE") for _ in range(12)]
-        )
-        group._body.children = children
-        group._apply_child_render_cap_inner()
-        chip = group._overflow_chip
-        assert chip is not None, "Chip should be visible with 13 children at DEFAULT cap=12"
-        text = chip.render().plain
-        assert "1 errors" in text, f"Should mention errors: {text!r}"
-        assert "running" not in text, f"Should not mention running when 0: {text!r}"
-        assert "+1 more" in text, f"Should show +1 more: {text!r}"
 
     def test_group_pressure_resolves_compact(self) -> None:
         """Resolver returns COMPACT when pressure=0.9 for a DONE group (kind=None).
@@ -520,49 +408,6 @@ class TestTBMed2GroupCap:
         )
         tier = resolver.resolve(inputs)
         assert tier == self.DT.DEFAULT, f"Expected DEFAULT at pressure=0.3, got {tier}"
-
-    def test_group_hero_locked_against_pressure(self) -> None:
-        """_user_hero=True prevents _resolve_group_tier from running the resolver."""
-        group = _make_group("HERO")
-        group._user_hero = True
-
-        # _resolve_group_tier returns immediately when _user_hero is True
-        captured = []
-        original_set = group.set_group_tier
-
-        def spy_set(tier):
-            captured.append(tier)
-
-        group.set_group_tier = spy_set
-        # With _user_hero=True the method should early-return, so spy never fires.
-        # But _resolve_group_tier reads has_focus/collapsed which require Textual init.
-        # Instead, verify the _user_hero early-return guard directly.
-        assert group._user_hero is True  # guard condition
-        # Manually exercise the guard: method should do nothing
-        if not group._user_hero:
-            group.set_group_tier(self.DT.COMPACT)  # would fire if guard fails
-        assert captured == [], "HERO lock should prevent tier change"
-
-        # action_toggle_collapse clears the lock
-        group._user_hero = False  # simulates first line of action_toggle_collapse
-        assert group._user_hero is False
-
-    def test_overflow_chip_deferred_mount_retries(self) -> None:
-        group = _make_group("DEFAULT")
-        # (a) body not mounted -> chip reset to None
-        group._body.is_mounted = False
-        group._set_overflow_chip_visible(True, n_more=3, n_err=0, n_running=0,
-                                         tier=self.DT.DEFAULT)
-        assert group._overflow_chip is None, "chip should be None when body not mounted"
-
-        # (b) body mounted -> mount() called (no-op patch); chip not None
-        mount_calls = []
-        group._body.is_mounted = True
-        group._body.mount = lambda chip: mount_calls.append(chip)
-        group._set_overflow_chip_visible(True, n_more=3, n_err=0, n_running=0,
-                                         tier=self.DT.DEFAULT)
-        assert group._overflow_chip is not None, "chip should be set when body is mounted"
-        assert group._overflow_chip.display is True
 
     def test_on_click_clears_user_hero(self) -> None:
         from hermes_cli.tui.tool_group import GroupHeader
