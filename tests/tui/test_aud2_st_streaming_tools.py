@@ -21,7 +21,7 @@ import time
 import weakref
 from collections import deque
 from typing import Any
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock, PropertyMock, patch, call
 
 import pytest
 
@@ -197,6 +197,8 @@ class TestHST3TurnAbortMarshall:
         app = MagicMock()
         app._event_loop = event_loop or MagicMock()
         app._output_queue = queue or MagicMock()
+        app._stream_ingress = None  # legacy queue path; ingress/transcript paths do not use call_soon_threadsafe
+        app._svc_transcript = None
         svc = IOService.__new__(IOService)
         svc.app = app
         return svc, app
@@ -891,6 +893,7 @@ class TestMSTSmallFixes:
         from hermes_cli.tui.services.io import IOService
         app = MagicMock()
         app._event_loop = MagicMock()
+        app._stream_ingress = None  # legacy queue path; ingress path bypasses call_soon_threadsafe
         app._output_queue = MagicMock()
         app._io_dropped_event = MagicMock()
         app._io_dropped_event.is_set.return_value = False
@@ -1019,8 +1022,10 @@ class TestLSTPolish:
         block._render_timer = None
         block._replace_timer = MagicMock(return_value=MagicMock())
 
-        for i in range(200):
-            block.append_line(f"line {i}")
+        # append_line reads self.app for the anim clock; a bare stub has no active app.
+        with patch.object(StreamingToolBlock, "app", new_callable=PropertyMock, return_value=MagicMock()):
+            for i in range(200):
+                block.append_line(f"line {i}")
 
         # _flush_line_messages hasn't been called yet (timer hasn't fired);
         # pending count should be 200 but zero messages posted
