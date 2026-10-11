@@ -377,76 +377,41 @@ class TestKindOverrideCaption:
 # ---------------------------------------------------------------------------
 
 class TestGroupTabOrder:
-    def test_tab_order_collapsed_group_skips_body(self):
-        """on_descendant_focus should refocus the group itself when collapsed."""
+    """Keyboard focus must not land inside a collapsed group's hidden body (ML-5).
+
+    These call the real ToolGroup.on_descendant_focus on a stand-in, so
+    deleting or changing the method fails them.
+    """
+
+    @staticmethod
+    def _run(collapsed, widget_is_self=False):
         from hermes_cli.tui.tool_group import ToolGroup
 
         focused_calls = []
+        fake = types.SimpleNamespace(
+            collapsed=collapsed, focus=lambda: focused_calls.append(True)
+        )
+        widget = fake if widget_is_self else MagicMock()
+        event = types.SimpleNamespace(widget=widget, stop=MagicMock())
+        ToolGroup.on_descendant_focus(fake, event)
+        return focused_calls, event
 
-        class FakeGroup:
-            collapsed = True
-
-            def focus(self):
-                focused_calls.append(True)
-
-            def on_descendant_focus(self, event):
-                widget = getattr(event, "widget", None)
-                if self.collapsed and widget is not self:
-                    self.focus()
-                    if hasattr(event, "stop"):
-                        event.stop()
-
-        fg = FakeGroup()
-        child = MagicMock()
-        event = types.SimpleNamespace(widget=child, stop=MagicMock())
-        fg.on_descendant_focus(event)
+    def test_tab_order_collapsed_group_skips_body(self):
+        """Collapsed group refocuses itself, so Tab never enters the hidden body."""
+        focused_calls, event = self._run(collapsed=True)
         assert focused_calls, "group.focus() should be called when collapsed + descendant focused"
         event.stop.assert_called_once()
 
     def test_tab_order_expanded_group_visits_first_child(self):
-        """When expanded, on_descendant_focus should NOT intercept."""
-        focused_calls = []
-
-        class FakeGroup:
-            collapsed = False
-
-            def focus(self):
-                focused_calls.append(True)
-
-            def on_descendant_focus(self, event):
-                widget = getattr(event, "widget", None)
-                if self.collapsed and widget is not self:
-                    self.focus()
-                    if hasattr(event, "stop"):
-                        event.stop()
-
-        fg = FakeGroup()
-        child = MagicMock()
-        event = types.SimpleNamespace(widget=child, stop=MagicMock())
-        fg.on_descendant_focus(event)
+        """Expanded group must not intercept, or children become unreachable."""
+        focused_calls, event = self._run(collapsed=False)
         assert not focused_calls, "group.focus() should NOT be called when expanded"
         event.stop.assert_not_called()
 
     def test_tab_into_group_then_shift_tab_out(self):
-        """on_descendant_focus self-focus guard: event.widget == self → no intercept."""
-        focused_calls = []
-
-        class FakeGroup:
-            collapsed = True
-
-            def focus(self):
-                focused_calls.append(True)
-
-            def on_descendant_focus(self, event):
-                widget = getattr(event, "widget", None)
-                if self.collapsed and widget is not self:
-                    self.focus()
-                    if hasattr(event, "stop"):
-                        event.stop()
-
-        fg = FakeGroup()
-        # event.widget == fg itself (tab lands on the group, not a child)
-        event = types.SimpleNamespace(widget=fg, stop=MagicMock())
-        fg.on_descendant_focus(event)
-        assert not focused_calls, "No re-focus when widget is the group itself"
+        """Self-focus must not intercept, or focus would loop on the group."""
+        focused_calls, event = self._run(collapsed=True, widget_is_self=True)
+        assert not focused_calls
         event.stop.assert_not_called()
+
+
