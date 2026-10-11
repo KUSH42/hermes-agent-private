@@ -60,10 +60,10 @@ So I6r measures work that is an identity on prepared frames.
 ### Fix
 
 `DrawbrailleOverlay` (`hermes_cli/tui/drawbraille_overlay.py`) gains a
-`render_lines(crop)` override (`:1042`), a `_set_dirty` override (`:1004`),
+`render_lines(crop)` override (`:1044`), a `_set_dirty` override (`:1004`),
 and three helpers: `_truecolor_fixed` (`:398`), `_served_worker_frame`
-(`:1010`), and `_worker_direct_fill` (`:1073`). `render_line` (`:1032`),
-`_restyle_worker_frame` (`:1096`), `_release_displayed_worker_text`
+(`:1010`), and `_worker_direct_fill` (`:1074`). `render_line` (`:1034`),
+`_restyle_worker_frame` (`:1097`), `_release_displayed_worker_text`
 (`:993`), `update` (`:1114`), and `on_unmount` (`:619`) are amendment P's. Q
 changes `render_line` to read the served frame (below), changes
 `_restyle_worker_frame`, `_release_displayed_worker_text`, `update`, and
@@ -83,6 +83,7 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | A refresh inside a clock callback (swap, release, style change): `FrameRefreshMixin.refresh` only marks the overlay dirty | unchanged until the flush |
 | `_release_displayed_worker_text()` (`:993`) | unchanged; `_worker_frame` becomes `None` |
 | `update(...)` (`:1114`), prepared mode | releases first, then `Static.update` refreshes: `None` at that full repaint |
+| `update(...)`, prepared mode, `Static.update` raises | The exception propagates; `controller.replaced` was called once; `_worker_frame` is `None`; `_worker_served` is unchanged and uncharged until the next full repaint (the declared uncharged frame). Untested |
 | `update(...)`, rows mode or before the worker starts | amendment P's order: `Static.update`, then release; a raising `Static.update` keeps the charge |
 | `_restyle_worker_frame` keeps a rebuilt frame | the rebuilt frame |
 | `_restyle_worker_frame` fails (`restyle` returns `False` or the build raises) | `None` at once; `Static` content shows |
@@ -99,7 +100,7 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | otherwise (a stale served frame: a swap or release is pending) | a display-only copy `replace(served, strips=build_palette_strips(served.rows, style), base_style=style)`, stored as `_worker_served`; no controller call and no ledger change. A raising build logs with `_log.exception` and gives `None` |
 
 Reason: `_tick` step 10 swaps a frame and calls `refresh()`
-(`drawbraille_overlay.py:1261`). Inside a clock callback,
+(`drawbraille_overlay.py:1264`). Inside a clock callback,
 `FrameRefreshMixin.refresh` (`animation.py:698-708`) only marks the overlay
 dirty; the real `Widget.refresh` runs at the clock's dirty flush
 (`animation.py:685`), which the frame budget can delay by event-loop turns.
@@ -111,9 +112,14 @@ callback. Promoting only at the full repaint keeps every path on one frame.
 Two exceptions show `Static` content at once: a failed controller restyle,
 as amendment P defines (a raising build logs with `_log.exception`; `restyle`
 returning `False` is silent), and a display-only rebuild that raises, which
-logs with `_log.exception`. `render_lines` resolves the served frame before it
-draws any line, and when that gives `None` it clears the styles cache (step 2
-below), so every line it returns is `Static` content. That does not cover the
+logs with `_log.exception`. Every transition of `_worker_served` to `None`
+outside `_set_dirty` (both failure branches) clears the styles cache, because
+inside a clock callback the cache can still hold the dropped frame's rows.
+The failure can be reached from `render_lines` or from a direct
+`render_line` call, such as the compositor's hit test
+(`textual/_compositor.py:930`). `render_lines` resolves the served frame
+before it draws any line (step 2 below), so every line it returns is
+`Static` content. That does not cover the
 terminal: a partial compositor update writes only its dirty rows
 (`textual/_compositor.py:1165-1186`), so inside a clock callback the terminal
 can keep rows of the dropped frame beside `Static` content until the
@@ -123,8 +129,9 @@ these two failure paths.
 Independently of Q, after `_set_dirty()` promotes a frame and before the screen
 handles the overlay's `messages.Update` (`textual/widget.py:4564-4567`), a
 partial compositor update for another widget writes the new frame only in
-its own dirty spans, so the terminal can show rows of two frames for up to
-one screen update period, on every path. This is Textual's refresh latency;
+its own dirty spans, so the terminal can show rows of two frames
+until the screen composites the overlay's own `messages.Update` (normally
+the next screen update), on every path. This is Textual's refresh latency;
 amendment P has it too, and Q does not close it.
 
 Ledger: `swap` and `_release_displayed_worker_text` remove the previous
@@ -165,10 +172,8 @@ An empty filter list (native ANSI color) also gives identity.
    `super().render_lines(crop)`.
 2. Read `style = self.visual_style.rich_style` and
    `frame = self._served_worker_frame(style)`, once for the call. If it is
-   `None` (a failed restyle or display-only rebuild), call
-   `self._styles_cache.clear()` and return `super().render_lines(crop)`:
-   inside a clock callback the cache can still hold rows of the dropped
-   frame.
+   `None`, return `super().render_lines(crop)`; a failed restyle or
+   display-only rebuild has already cleared the styles cache.
 3. `fill = self._worker_direct_fill(style)`. If `fill` is `None`, return
    `super().render_lines(crop)`; the styles cache then calls `render_line`
    per line, which reads the frame resolved in step 2.
@@ -214,7 +219,8 @@ the decoration callback, and reads no controller state except through
 | Base style changed while a frame is displayed | One rebuild per displayed frame, as amendment P; on the direct path the check runs once per `render_lines` call |
 | `restyle` returns `False` or the rebuild raises | Displayed frame cleared; styles cache cleared; `Static` content in every rendered line |
 | Either failure inside a clock callback, during a partial compositor update | Declared exception: the terminal shows `Static` content in the dirty rows and keeps the dropped frame's other rows until the overlay's update after the flush |
-| Any promotion (swap, release, style change, `update`), before the screen handles the overlay's `messages.Update` | Textual refresh latency, not Q's: a partial update for another widget writes the new frame only in its dirty spans, for up to one screen update period |
+| Any promotion (swap, release, style change, `update`), before the screen handles the overlay's `messages.Update` | Textual refresh latency, not Q's: a partial update for another widget writes the new frame only in its dirty spans, until the screen composites the overlay's own `messages.Update` (normally the next screen update) |
+| Restyle failure reached through a direct `render_line` call inside a clock callback (compositor hit test) | Styles cache cleared in the failure branch; the next `render_lines` returns `Static` content in every line |
 | Frame swapped inside a clock callback, before the clock's dirty flush | Every render, full or partial, direct or styles-cache, draws the previously served frame; the new frame shows after the flush's full repaint |
 | Base style changed inside a clock callback while a swap is pending | The served frame is rebuilt in the new style for display only, with no ledger change; after the flush the new frame is restyled once through the controller |
 | Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content in every rendered line, on both paths, with neither the served nor the pending frame's glyphs; the pending frame shows after the flush |
@@ -223,7 +229,7 @@ the decoration callback, and reads no controller state except through
 | Rows mode, `Static.update` raises inside `update(...)` | The exception propagates; `controller.replaced` is not called; `_worker_display_owner` is unchanged |
 | No displayed frame, or rows mode | Unchanged `Static` path |
 
-### Tests (1)
+### Tests (2)
 
 - `test_prepared_render_lines_bypasses_styles_cache_only_when_identity` —
   mounted prepared overlay with `StylesCache.render_widget` wrapped to record
@@ -258,10 +264,17 @@ the decoration callback, and reads no controller state except through
   - The same failure on the styles-cache path with a warm cache: a
     three-row frame is drawn with a `red 50%` tint, then inside the
     callback a new frame is swapped, the rebuild raises, the background
-    changes, and a row-0 region refresh runs. No row of a full
+    changes, `render_line(1)` runs as the compositor's hit test would, and a
+    row-0 region refresh runs. No row of a full
     `render_lines` holds either frame's glyphs. This checks the returned
     lines only; what a partial compositor update writes is the declared
     exception above. After the flush the new frame shows.
+  - The controller-restyle failure through `render_line`: a three-row
+    frame drawn with the tint and a warm cache; inside the callback
+    `controller.restyle` returns `False`, the background changes,
+    `render_line(1)` and a row-0 region refresh run. `_worker_served` and
+    `_worker_frame` are `None`, and no row of a full `render_lines` holds
+    the frame's glyphs. After the flush the glyphs stay gone.
   - Inside the callback, a release alone keeps the served glyphs on the
     direct path with no `render_widget` call; after `widget.refresh()`,
     `_worker_served` is `None` and the glyphs are gone.
@@ -296,8 +309,9 @@ the decoration callback, and reads no controller state except through
     `_worker_frame`; promoting on a region refresh; drawing a stale served
     frame unrestyled; letting a raising display-only rebuild propagate; not
     logging that failure; returning the pending frame after that failure;
-    or skipping the styles-cache clear when the served frame resolves to
-    `None`. Twenty-eight mutations, twenty-eight failures. Three more
+    skipping the styles-cache clear in the display-only rebuild's failure
+    branch; or skipping it in the controller restyle's failure branch.
+    Twenty-nine mutations, twenty-nine failures. Three more
     are caught by `test_prepared_frame_follows_overlay_lifecycle`: releasing
     after `Static.update` in `update`, and keeping the served frame when the
     controller restyle fails; and by
@@ -376,7 +390,7 @@ review fixes to confirm.
 
 ## Implementation order
 
-One step: the helpers, the override, then the test. It depends only on
+One step: the helpers, the override, then the tests. It depends only on
 amendment P.
 
 ## Scope and rollback
@@ -405,10 +419,13 @@ pointer to this amendment at that row.
 
 Rollback: delete `render_lines`, `_set_dirty`, `_served_worker_frame`,
 `_worker_direct_fill`, `_truecolor_fixed`, the `_worker_served` writes, the
-`ANSIToTruecolor` import, and the test. Return `render_line` to read
+`ANSIToTruecolor` import, the `_styles_cache.clear()` calls in both failure
+branches, and `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
+Keep `test_rows_update_keeps_charge_when_static_update_raises`, which passes
+under amendment P's order. Return `render_line` to read
 `_worker_frame` and restyle it as amendment P defines, and return `update` to
 release after `Static.update`. Keep the module-level `Strip` import, which
-`render_line` (`:1039`) now uses. Remove four of the five amendment Q pointers
+`render_line` (`:1041`) now uses. Remove four of the five amendment Q pointers
 from the parent snapshot: the P-1 "Overlay" release bullet, the P-1
 `render_line` paragraph, the P-1 lifecycle row for `self.update(...)`, and
 P-3 "Peak storage outside the ledger". Revert the fifth, the P-2 I6r row,
@@ -670,5 +687,31 @@ path, every citation, the counts, the parent pointers, and the rollback.
   mutation.
 
 Per-pass counts after pass 14: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
-0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3. No reviewer has
-checked the pass-14 fixes.
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3.
+
+### Pass 15 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 4 LOW; all fixed. The reviewer confirmed the
+pass-14 `update` branch with two mutations, the direct path, every
+citation, and the counts.
+
+- MEDIUM: the cache clear ran only in `render_lines`, but the compositor's
+  hit test calls `render_line` directly (`textual/_compositor.py:930`). A
+  failure reached that way left the cache holding the dropped frame, and
+  the next `render_lines` mixed it with `Static` content. Both failure
+  branches now clear the cache; `render_lines` no longer needs its own
+  clear. Added two test steps and replaced one mutation with two.
+- LOW: "Tests (1)", "then the test", and the rollback's "the test" were
+  stale after pass 14. Fixed; the rollback names which test to delete.
+- LOW: no behavior row for a raising `Static.update` in prepared mode.
+  Added it, marked untested.
+- LOW: the evidence document and changelog said a failed controller
+  restyle shows `Static` content "until the flush"; it stays until the next
+  swap. Reworded.
+- LOW: "up to one screen update period" is not a bound Textual guarantees.
+  Replaced with "until the screen composites the overlay's own
+  `messages.Update`" everywhere.
+
+Per-pass counts after pass 15: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3, 0/1/4. No reviewer
+has checked the pass-15 fixes.

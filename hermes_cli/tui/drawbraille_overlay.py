@@ -1026,6 +1026,8 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         except Exception:
             _log.exception("animation served frame restyle failed")
             frame = None
+            # The cache can still hold the dropped frame's rows inside a callback.
+            self._styles_cache.clear()
         self.__dict__["_worker_served"] = frame
         return frame
 
@@ -1044,11 +1046,10 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         if self.__dict__.get("_worker_served") is None:
             return super().render_lines(crop)
         style = self.visual_style.rich_style
-        # Resolve the served frame before any line: a failed restyle must not
-        # leave cached rows of the dropped frame beside Static content.
+        # Resolve the served frame before any line, so a failed restyle clears
+        # the styles cache before it serves a row of the dropped frame.
         frame = self._served_worker_frame(style)
         if frame is None:
-            self._styles_cache.clear()
             return super().render_lines(crop)
         fill = self._worker_direct_fill(style)
         if fill is None:
@@ -1106,6 +1107,8 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         if not kept:
             self._release_displayed_worker_text()
             self.__dict__["_worker_served"] = None
+            # The cache can still hold the dropped frame's rows inside a callback.
+            self._styles_cache.clear()
             return None
         self.__dict__["_worker_frame"] = rebuilt
         self.__dict__["_worker_served"] = rebuilt
