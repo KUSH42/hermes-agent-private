@@ -92,9 +92,12 @@ class TestEmojiSuffixDedup:
             eng._write_prose(Text("foo"), "foo")
             assert eng._last_prose_idx == 0
 
-            # A separator commit via _commit_to_log must clear _last_prose_idx.
+            # STR4-1: commit_paragraph re-anchors _last_prose_idx on every non-blank
+            # prose line, so the separator becomes the anchor. The invariant that
+            # matters: the anchor must never still point at the pre-separator line,
+            # or an emoji-suffix write would rewrite text above the separator.
             eng._commit_to_log(Text("─" * 40), "─" * 40)
-            assert eng._last_prose_idx is None
+            assert eng._last_prose_idx != 0
 
             # Now an emoji-suffix write for an unrelated line should NOT route
             # through _apply_write_to_log — it becomes a new commit.
@@ -103,6 +106,7 @@ class TestEmojiSuffixDedup:
 
         # Log now has 3 entries: foo, separator, bar :snake:
         assert len(eng._log_texts) == 3
+        assert eng._log_plains[0] == "foo"
 
     def test_genuinely_new_line_still_commits(self) -> None:
         """'foo' then unrelated 'bar :snake:' → 2 commits, no routing."""
@@ -157,7 +161,9 @@ class TestEmojiSuffixDedup:
         bold_text = Text("foo")
         bold_text.stylize("bold")
 
-        with patch("hermes_cli.tui.inline_prose.ImageSpan", MagicMock()), \
+        # ImageSpan must stay a type: the prev-line check runs isinstance() against
+        # the styled Text's rich Spans.
+        with patch("hermes_cli.tui.inline_prose.ImageSpan", MagicMock), \
              patch("hermes_cli.tui.inline_prose.TextSpan", MagicMock()):
             eng._commit_to_log(bold_text, "foo")
             eng._last_prose_idx = 0

@@ -2405,8 +2405,11 @@ class ResponseFlowEngine:
             )
             if not prev_has_image:
                 # D-6 (I-1): ring check before rewrite blocks cross-turn duplicates.
+                # The slot being rewritten is always in the ring under the same norm
+                # (emoji-suffix decoration keeps the norm), so exclude it; otherwise
+                # the in-place upgrade of the last prose line is dropped.
                 _new_norm = _ring_norm(plain)
-                if _new_norm in self._dup_body_ring:
+                if _new_norm != _ring_norm(prev_plain) and _new_norm in self._dup_body_ring:
                     return True  # ring-blocked: content already emitted in a prior turn
                 # Route through _apply_write_to_log so no duplicate log entry is created.
                 self._apply_write_to_log(prev_idx, rich_text)
