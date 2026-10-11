@@ -91,7 +91,6 @@ def _make_reasoning_engine(*, skin_vars: dict | None = None):
     """Build a ReasoningFlowEngine with a fake panel+app."""
     from hermes_cli.tui.response_flow import ReasoningFlowEngine
 
-    log = _FakeLog()
     plain_lines: list[str] = []
     reasoning_log = MagicMock()
     live_line = MagicMock()
@@ -323,14 +322,12 @@ class TestA5FlushPendingSourceLine:
         callback.assert_called_once_with("hello callback")
 
     def test_mid_turn_drain_does_not_clear_list_cont_indent(self):
-        """Mid-turn drain via footnote branch leaves _list_cont_indent untouched until
+        """A footnote definition mid-turn leaves _list_cont_indent untouched until
         the next _dispatch_prose call clears it."""
         eng, log = _make_engine()
         eng._list_cont_indent = "  "
-        eng._pending_source_line = "x = 1"
-        # Footnote arrives mid-turn — triggers _drain_pending_source() inside process_line
         eng.process_line("[^1]: note")
-        # Stale indent preserved — _emit_prose_line does not clear it
+        # Stale indent preserved — the footnote branch does not clear it
         assert eng._list_cont_indent == "  "
         # Next non-indented non-list prose line clears it via _dispatch_prose
         eng._block_buf.process_line = lambda raw: raw  # bypass setext buffering
@@ -364,15 +361,17 @@ class TestA5FlushPendingSourceLine:
 # ---------------------------------------------------------------------------
 
 
-class TestA6PendingSourceVsFootnote:
-    def test_pending_source_then_footnote_emits_source_before_footer(self):
+class TestA6SourceLikeLineVsFootnote:
+    """Source-like unfenced lines are plain prose since PFR-1; they must still precede the footer."""
+
+    def test_source_like_line_then_footnote_emits_line_before_footer(self):
         eng, log = _make_engine()
         for line in ["x = 1", "[^1]: note", "tail"]:
             eng.process_line(line)
         eng.flush()
         plain = log._plain_lines
         # "x = 1" plain text appears somewhere before the separator "───..."
-        source_idx = next((i for i, p in enumerate(plain) if "x = 1" in p or "x" in p), None)
+        source_idx = next((i for i, p in enumerate(plain) if "x = 1" in p), None)
         sep_idx = next((i for i, p in enumerate(plain) if "─" in p), None)
         if sep_idx is not None and source_idx is not None:
             assert source_idx < sep_idx, (
@@ -382,16 +381,16 @@ class TestA6PendingSourceVsFootnote:
         # At minimum x=1 content was emitted somewhere
         assert source_idx is not None, f"x=1 not found in plain_lines={plain}"
 
-    def test_pending_source_then_citation_emits_source_before_sources_bar(self):
+    def test_source_like_line_then_citation_emits_line_before_sources_bar(self):
         eng, log = _make_engine()
         for line in ["x = 1", "[CITE:1 Title — http://x]", "tail"]:
             eng.process_line(line)
         # Citation should be collected
         assert 1 in eng._cite_entries
-        # x = 1 should be in plain lines (drained before citation processing)
+        # x = 1 should be in plain lines
         eng.flush()
         plain = log._plain_lines
-        assert any("x" in p for p in plain), f"x=1 content not in plain_lines={plain}"
+        assert any("x = 1" in p for p in plain), f"x=1 content not in plain_lines={plain}"
 
 
 # ---------------------------------------------------------------------------

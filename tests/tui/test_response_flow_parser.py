@@ -2,7 +2,7 @@
 
 Groups:
   P1 (3): _code_fence_buffer init — lives in __init__, not reset by _write_prose
-  P2 (2): flush() missing imports — no NameError when _pending_source_line at turn end
+  P2 (1): flush() missing imports — no NameError when a trailing partial line is flushed at turn end
   P3 (6): _commit_prose_line wired — InlineCodeFence accumulates and mounts correctly
   P4 (1): _mount_math_image stray flush removed
   P5 (5): _looks_like_source_line =‑heuristic tightened
@@ -77,10 +77,10 @@ class TestCodeFenceBufferInit:
 # ---------------------------------------------------------------------------
 
 class TestFlushImport:
-    def test_p2a_flush_no_error_with_pending_source_line(self) -> None:
-        """flush() must not raise NameError when _pending_source_line is set."""
+    def test_p2a_flush_no_error_with_trailing_partial(self) -> None:
+        """flush() must not raise NameError when a trailing partial line is flushed."""
         engine = _make_engine()
-        engine._pending_source_line = "x = foo(bar)"
+        engine._partial = "x = foo(bar)"
         try:
             engine.flush()
         except NameError as e:

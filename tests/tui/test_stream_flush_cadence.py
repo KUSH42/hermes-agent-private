@@ -201,7 +201,6 @@ class TestSF03FenceStateTimer:
         engine._open_code_block = MagicMock(return_value=mock_block)
         engine._flush_block_buf = MagicMock()
         engine._flush_code_fence_buffer = MagicMock()
-        engine._pending_source_line = None
         engine._pending_code_intro = False
         return engine
 
