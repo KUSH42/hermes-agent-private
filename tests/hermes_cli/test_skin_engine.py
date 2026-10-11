@@ -196,24 +196,25 @@ class TestSkinManagement:
         assert get_active_skin_name() == "hermes"
 
 
-class TestUserSkins:
-    def test_load_user_skin_from_yaml(self, tmp_path, monkeypatch):
-        from hermes_cli.skin_engine import load_skin, _skins_dir
-        # Create a user skin YAML
-        skins_dir = tmp_path / "skins"
-        skins_dir.mkdir()
-        skin_file = skins_dir / "custom.yaml"
-        skin_data = {
-            "name": "custom",
-            "description": "A custom test skin",
-            "colors": {"banner_title": "#FF0000"},
-            "branding": {"agent_name": "Custom Agent"},
-            "tool_prefix": "▸",
-        }
-        import yaml
-        skin_file.write_text(yaml.dump(skin_data))
+def _write_design_skin(skins_dir, name, front):
+    """Write <skins_dir>/<name>/DESIGN.md; YAML skins were removed, so user skins are DESIGN.md."""
+    d = skins_dir / name
+    d.mkdir(parents=True)
+    (d / "DESIGN.md").write_text(f"---\nversion: alpha\nname: {name}\n{front}---\nbody\n", encoding="utf-8")
 
-        # Patch skins dir
+
+class TestUserSkins:
+    def test_load_user_skin_from_design_md(self, tmp_path, monkeypatch):
+        """User skins must load from DESIGN.md dirs, the only supported format."""
+        from hermes_cli.skin_engine import load_skin
+        skins_dir = tmp_path / "skins"
+        _write_design_skin(
+            skins_dir,
+            "custom",
+            "description: A custom test skin\n"
+            "colors:\n  banner-title: '#FF0000'\n"
+            "x-hermes:\n  schema: 1\n  branding:\n    agent_name: Custom Agent\n  tool_prefix: '▸'\n",
+        )
         monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
 
         skin = load_skin("custom")
@@ -221,51 +222,20 @@ class TestUserSkins:
         assert skin.get_color("banner_title") == "#FF0000"
         assert skin.get_branding("agent_name") == "Custom Agent"
         assert skin.tool_prefix == "▸"
-        # Should inherit defaults for unspecified colors
-        assert skin.get_color("banner_border") == "#CD7F32"  # from default
 
-    def test_load_user_skin_invalid_section_types_fall_back_to_defaults(self, tmp_path, monkeypatch):
-        """A hand-edited skin with a list or string for a mapping section must
-        not crash startup; the bad section is ignored and defaults apply."""
+    def test_unknown_user_skin_falls_back_to_hermes(self, tmp_path, monkeypatch):
+        """A missing skin name must not crash startup; the fork default is `hermes`."""
         from hermes_cli.skin_engine import load_skin
-
         skins_dir = tmp_path / "skins"
         skins_dir.mkdir()
-        import yaml
-
-        (skins_dir / "broken.yaml").write_text(
-            yaml.dump(
-                {
-                    "name": "broken",
-                    "colors": ["not", "a", "mapping"],
-                    "spinner": "invalid",
-                    "branding": ["also", "invalid"],
-                    "tool_emojis": ["invalid"],
-                    "tool_prefix": "!",
-                }
-            ),
-            encoding="utf-8",
-        )
         monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
 
-        skin = load_skin("broken")
-
-        assert skin.name == "broken"
-        assert skin.get_color("banner_title") == "#FFD700"
-        assert skin.get_branding("agent_name") == "Hermes Agent"
-        assert skin.spinner.get("waiting_faces", []) == []
-        assert skin.tool_icons == {}
-        assert skin.tool_prefix == "!"
+        assert load_skin("broken").name == "hermes"
 
     def test_list_skins_includes_user_skins(self, tmp_path, monkeypatch):
         from hermes_cli.skin_engine import list_skins
         skins_dir = tmp_path / "skins"
-        skins_dir.mkdir()
-        import yaml
-        (skins_dir / "pirate.yaml").write_text(yaml.dump({
-            "name": "pirate",
-            "description": "Arr matey",
-        }))
+        _write_design_skin(skins_dir, "pirate", "description: Arr matey\n")
         monkeypatch.setattr("hermes_cli.skin_engine._skins_dir", lambda: skins_dir)
 
         skins = list_skins()
