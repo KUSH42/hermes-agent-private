@@ -101,15 +101,15 @@ class TestM2PhaseVocabulary:
             start_s=time.monotonic(),
         )
 
-    def test_phase_pending_no_renderer_mount(self) -> None:
-        """ToolCallState.PENDING exists and does not appear in _TERMINAL_STATES."""
+    def test_generated_view_has_no_block(self) -> None:
+        """A GENERATED view is not terminal and has no renderer mounted yet.
+
+        H-TB-6 removed ToolCallState.PENDING; GENERATED is the earliest state.
+        """
         from hermes_cli.tui.services.tools import ToolCallState, _TERMINAL_STATES
-        assert ToolCallState.PENDING not in _TERMINAL_STATES, (
-            "M-2: PENDING is an alloc-only sentinel — not terminal; must not be in _TERMINAL_STATES"
-        )
-        # PENDING state view has no block (renderer not mounted)
-        view = self._make_view(ToolCallState.PENDING)
-        assert view.block is None, "M-2: PENDING view must have no block (no renderer mounted)"
+        assert ToolCallState.GENERATED not in _TERMINAL_STATES
+        view = self._make_view(ToolCallState.GENERATED)
+        assert view.block is None, "M-2: GENERATED view must have no block (no renderer mounted)"
 
     def test_phase_removed_archives_view_state(self) -> None:
         """REMOVED state is in _TERMINAL_STATES (post-preemption archive)."""
@@ -135,12 +135,7 @@ class TestM2PhaseVocabulary:
         """_TERMINAL_STATES must contain REMOVED (regression guard)."""
         from hermes_cli.tui.services.tools import ToolCallState, _TERMINAL_STATES
         assert ToolCallState.REMOVED in _TERMINAL_STATES, (
-            "M-2: _TERMINAL_STATES must include REMOVED; "
-            "PENDING is intentionally NOT included (alloc-only pre-allocation sentinel)"
-        )
-        # PENDING is explicitly NOT in _TERMINAL_STATES
-        assert ToolCallState.PENDING not in _TERMINAL_STATES, (
-            "M-2: PENDING must NOT be in _TERMINAL_STATES"
+            "M-2: _TERMINAL_STATES must include REMOVED"
         )
 
 
@@ -345,33 +340,39 @@ class TestM7RetryCount:
         view = self._make_view()
         assert view.retry_count == 0, "M-7: retry_count must default to 0"
 
+    @staticmethod
+    def _retry_count_writes():
+        """Return (assign_node, enclosing_if_test_src) for each retry_count write in start_tool_call."""
+        import ast
+        from hermes_cli.tui.services.tools import ToolRenderingService
+        tree = ast.parse(textwrap.dedent(inspect.getsource(ToolRenderingService.start_tool_call)))
+        found = []
+
+        def walk(node, tests):
+            for child in ast.iter_child_nodes(node):
+                t = tests + [ast.unparse(child.test)] if isinstance(child, ast.If) else tests
+                if (isinstance(child, ast.Assign)
+                        and any(isinstance(x, ast.Attribute) and x.attr == "retry_count"
+                                for x in child.targets)):
+                    found.append((ast.unparse(child), tests))
+                walk(child, t)
+
+        walk(tree, [])
+        return found
+
     def test_retry_count_increments_on_user_retry(self) -> None:
-        """action_retry source increments retry_count."""
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
-        src = textwrap.dedent(inspect.getsource(_ToolPanelActionsMixin.action_retry))
-        assert "retry_count" in src, (
-            "M-7: action_retry must increment retry_count"
-        )
-        assert "+= 1" in src, (
-            "M-7: action_retry must increment retry_count by 1"
+        """An r-initiated retry shows 'retry × N'; N must grow from the prior attempt."""
+        writes = self._retry_count_writes()
+        assert any("stored.retry_count + 1" in w for w, _ in writes), (
+            "M-7: start_tool_call must set retry_count = prior retry_count + 1 on retry"
         )
 
     def test_retry_count_not_incremented_by_preemption(self) -> None:
-        """start_tool_call preemption branch must not reference retry_count."""
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = textwrap.dedent(inspect.getsource(ToolRenderingService.start_tool_call))
-        # Preemption branch ends at _terminalize_tool_view call; retry_count should not appear
-        # in the preemption block. We verify by checking the class field + source contract.
-        # (Preemption increments nothing; new view starts at retry_count=0)
-        view = self._make_view()
-        assert view.retry_count == 0  # new view starts at 0
-        # Additional: verify preemption code does not write retry_count
-        # The preemption block ends before 'label = get_display_name'; check it's not there
-        preemption_end = src.find("label = get_display_name")
-        preemption_block = src[:preemption_end] if preemption_end > 0 else src
-        assert "retry_count" not in preemption_block, (
-            "M-7: preemption branch must not touch retry_count"
-        )
+        """Preemption is not a user retry (concept.md `r` row); only the is_retry branch may write."""
+        writes = self._retry_count_writes()
+        assert writes, "M-7: expected a retry_count write in start_tool_call"
+        for w, tests in writes:
+            assert "is_retry" in tests, f"M-7: retry_count write outside `if is_retry`: {w}"
 
     def test_retry_chip_renders_when_count_positive(self) -> None:
         """_header.py source must reference retry_count and 'retry × ' text."""
@@ -541,12 +542,17 @@ class TestL3RegistryDedup:
         )
 
     def test_registry_no_streaming_duplicates(self) -> None:
-        """REGISTRY must not list any class twice."""
+        """REGISTRY must not list a class twice, except tool_name-keyed renderers.
+
+        SkillRenderer sits in both the Phase-C and streaming tuples on purpose
+        (test_skill_renderer_precedes_fallback_and_agent); it ignores KIND, so
+        the second entry is never reached for a different result.
+        """
         from hermes_cli.tui.body_renderers import REGISTRY
         seen = set()
         dupes = []
         for cls in REGISTRY:
-            if cls in seen:
+            if cls in seen and getattr(cls, "_kind_axis_keyed", True):
                 dupes.append(cls.__name__)
             seen.add(cls)
         assert not dupes, (
@@ -572,8 +578,8 @@ class TestL5PlanSyncMatchArms:
                 f"L-5: on_view_state match missing explicit arm for {arm_pattern}"
             )
 
-        # Default wildcard arm should either be absent or raise AssertionError
+        # Default wildcard arm must fail loud: assert_exhaustive raises AssertionError
         if "case _:" in src:
-            assert "raise AssertionError" in src, (
-                "L-5: 'case _:' arm in on_view_state must raise AssertionError (fail loud)"
+            assert "raise AssertionError" in src or "assert_exhaustive(" in src, (
+                "L-5: 'case _:' arm in on_view_state must fail loud (assert_exhaustive)"
             )
