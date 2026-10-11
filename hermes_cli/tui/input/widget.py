@@ -806,6 +806,9 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 return
             try:
                 if self.app.dismiss_top_modal():
+                    # prevent_default() does not stop bubbling; without stop() the
+                    # app key handler sees the same Esc and enters browse mode.
+                    event.stop()
                     return
             except Exception:  # il-ex-1-exempt: dismiss_top_modal absent in tests — proceed to next escape handler, intentional_fire_and_forget
                 pass
