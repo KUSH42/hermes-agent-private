@@ -39,7 +39,7 @@ class TestApvE1ViewStateKwarg:
     def test_apv_e_1_view_state_stored(self):
         """view_state kwarg is stored as self._view_state."""
         from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
-        view = SimpleNamespace(awaiting_user_input=False)
+        view = SimpleNamespace(awaiting_user_input=False, state=_STATE, density=_DENSITY)
         r = FallbackRenderer(_make_payload(), _make_cls_result(), view_state=view)
         assert r._view_state is view
 
@@ -54,6 +54,13 @@ class TestApvE1ViewStateKwarg:
 # APV-E-2: view_state threaded through _swap_renderer
 # ---------------------------------------------------------------------------
 
+from hermes_cli.tui.services.tools import ToolCallState as _TCS
+from hermes_cli.tui.tool_panel.density import DensityTier as _DT
+
+_STATE = _TCS.COMPLETING
+_DENSITY = _DT.DEFAULT
+
+
 class TestApvE2InstantiationThreading:
     """Verify the two _swap_renderer instantiation sites pass view_state."""
 
@@ -64,12 +71,15 @@ class TestApvE2InstantiationThreading:
         host = MagicMock(spec=_ToolPanelCompletionMixin)
         # Bind the real _swap_renderer to the mock.
         host._swap_renderer = _ToolPanelCompletionMixin._swap_renderer.__get__(host, _ToolPanelCompletionMixin)
+        # _swap_renderer delegates to _swap_renderer_impl; a spec'd mock would swallow the call.
+        host._swap_renderer_impl = _ToolPanelCompletionMixin._swap_renderer_impl.__get__(host, _ToolPanelCompletionMixin)
         host._body_pane = MagicMock()
         host._body_pane._err_body_locked = False
         host._body_pane._renderer = None
         host._block = MagicMock()
         host._block._renderer_swapped = False
         host._block._visible_cap = None
+        host._block._owns_rendering = False  # MagicMock attr is truthy and would skip the swap
         host._view_state = view_state
         host._lookup_view_state = MagicMock(return_value=None)
         host.app = MagicMock()
@@ -77,7 +87,7 @@ class TestApvE2InstantiationThreading:
 
     def test_apv_e_2_view_state_passed_on_primary_instantiation(self):
         """Primary renderer construction receives view_state kwarg."""
-        view = SimpleNamespace(awaiting_user_input=False)
+        view = SimpleNamespace(awaiting_user_input=False, state=_STATE, density=_DENSITY)
         host = self._make_panel(view)
         captured = {}
 
@@ -85,7 +95,7 @@ class TestApvE2InstantiationThreading:
             supports_streaming = True
             visible_cap_override = None
 
-            def __init__(self, payload, cls_result, *, app=None, view_state=None):
+            def __init__(self, payload, cls_result, *, app=None, view_state=None, **kw):
                 captured["view_state"] = view_state
 
             def build_widget(self):
@@ -96,7 +106,7 @@ class TestApvE2InstantiationThreading:
 
     def test_apv_e_2_view_state_passed_on_fallback_instantiation(self):
         """When primary build_widget raises, FallbackRenderer is constructed with the same view_state."""
-        view = SimpleNamespace(awaiting_user_input=True, failed_renderer_classes=set())
+        view = SimpleNamespace(awaiting_user_input=True, failed_renderer_classes=set(), state=_STATE, density=_DENSITY)
         host = self._make_panel(view)
         fallback_captured = {}
 
