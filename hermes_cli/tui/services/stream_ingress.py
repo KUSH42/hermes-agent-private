@@ -221,7 +221,7 @@ class StreamIngress:
             charge = history.ledger.reserve('stream-detach', size)
             detached = replace(event, payload=copy.deepcopy(event.payload))
             return self._insert(detached, size, charge, pipe=pipe)
-        except CapacityError:  # il-ex-1-exempt: route pressure to required failure or optional omission
+        except CapacityError:  # il-ex-1-exempt: optional capacity loss is omitted while required loss fails the stream
             # Nonwaiting reservation failure follows the required or optional policy.
             return self._insert(event, size, None, pipe=pipe)
         except Exception:
@@ -332,7 +332,7 @@ class StreamIngress:
                 self.retained += 1
                 self.condition.notify_all()
                 return Acceptance(True, event.sequence)
-            except CapacityError:  # il-ex-1-exempt: required loss latches interruption; optional loss omits preview
+            except CapacityError:  # il-ex-1-exempt: optional preview loss is omitted while required loss latches interruption
                 # Required loss is explicit; omitted previews rebuild at final start.
                 if workspace is not None:
                     workspace.release()
