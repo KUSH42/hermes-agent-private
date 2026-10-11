@@ -112,12 +112,11 @@ callback. Promoting only at the full repaint keeps every path on one frame.
 Two exceptions show `Static` content at once: a failed controller restyle,
 as amendment P defines (a raising build logs with `_log.exception`; `restyle`
 returning `False` is silent), and a display-only rebuild that raises, which
-logs with `_log.exception`. Both failure branches, the only transitions of
-`_worker_served` to `None` outside `_set_dirty` that a later render can see,
-clear the styles cache, because inside a clock callback the cache can still
-hold the dropped frame's rows. `on_unmount` also sets it to `None` and
-clears the styles cache, because Textual keeps `Widget._size` across removal,
-so a remount at the same size calls no `_set_dirty()`.
+logs with `_log.exception`. The three transitions of `_worker_served` to `None` outside `_set_dirty`
+clear the styles cache. The two failure branches do it because inside a
+clock callback the cache can still hold the dropped frame's rows.
+`on_unmount` does it because Textual keeps `Widget._size` across removal, so
+a remount at the same size calls no `_set_dirty()`.
 The failure can be reached from `render_lines` or from a direct
 `render_line` call, such as the compositor's hit test
 (`textual/_compositor.py:930`). `render_lines` resolves the served frame
@@ -777,5 +776,19 @@ yes; every citation, count, parent pointer, and rollback step matched.
 
 Per-pass counts after pass 17: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
 0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3, 0/1/4, 0/0/4,
-0/0/3. No reviewer has checked the pass-17 fixes. Pass 17 was the last pass
-under the user's cap; the approval decision is the user's.
+0/0/3. Pass 17 was the last pass under the user's cap.
+
+### Pass 18 — fresh reviewer
+
+Found 0 HIGH, 0 MEDIUM, 1 LOW; fixed. The reviewer confirmed the pass-17
+fixes (including, by probe, that a same-size remount reuses cached rows),
+rechecked earlier mutations, and answered both main questions yes.
+
+- LOW: the Fix section still called the two failure branches "the only
+  transitions ... that a later render can see", beside the `on_unmount`
+  sentence. It now names all three transitions and why each clears the
+  styles cache. Wording only; no code or test change.
+
+Per-pass counts after pass 18: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3, 0/1/4, 0/0/4,
+0/0/3, 0/0/1. The approval decision is the user's.
