@@ -8,7 +8,11 @@ every line; in the direct benchmark I6r cost 2 ms to 36 ms p95 per frame on
 the cloud VM. Any gutter, outline, hatch, tint, opacity, text opacity, non-
 default filter, dim base style, or non-triplet base or fill color (for example
 an ANSI skin or an ANSI ancestor background) falls back to the styles cache.
-Test: `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`. Both
+Tests: `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`,
+`test_rows_update_keeps_charge_when_static_update_raises`,
+`test_prepared_update_releases_first_when_static_update_raises` (patch
+`Static.update` to raise to pin the release order), and
+`test_prepared_unmount_drops_served_frame_and_styles_cache`. Both
 line paths draw a served frame that only a full repaint (`_set_dirty()`
 with no region) promotes, so a swap, release, or style change inside a clock
 callback cannot tear beyond Textual's refresh-to-update window. A failed controller restyle or a

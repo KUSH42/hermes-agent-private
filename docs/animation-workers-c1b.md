@@ -182,13 +182,14 @@ repaint the overlay can hold one frame that the ledger no longer charges. The us
 
 ### Test evidence
 
-The 13 verification files report **742 passed, 3 failed** in the cloud
+The 13 verification files report **743 passed, 3 failed** in the cloud
 session; the three failures are the unchanged ones named above. The amendment
-adds three tests,
+adds four tests,
 `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`,
-`test_rows_update_keeps_charge_when_static_update_raises`, and
-`test_prepared_update_releases_first_when_static_update_raises`.
-Thirty-two deliberate mutations of the new code each make a named test fail,
+`test_rows_update_keeps_charge_when_static_update_raises`,
+`test_prepared_update_releases_first_when_static_update_raises`, and
+`test_prepared_unmount_drops_served_frame_and_styles_cache`.
+Thirty-five deliberate mutations of the new code each make a named test fail,
 as the amendment records. The ruff count for F841, F821, and F811 stays 39. No
 tests ran on the user's host.
 

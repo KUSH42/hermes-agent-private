@@ -9,7 +9,7 @@ input latency are unmeasured
 (P-1 "Overlay", P-2 interval I6r, decision 7)
 **Source revision:** `c0d23acb32f`
 **Test file:** `tests/tui/test_animation_worker_publication.py`
-**Estimated tests:** 3
+**Estimated tests:** 4
 
 It was written and implemented in one cloud session at the user's request.
 It stays DRAFT until a review pass reports zero issues and the user approves
@@ -60,11 +60,11 @@ So I6r measures work that is an identity on prepared frames.
 ### Fix
 
 `DrawbrailleOverlay` (`hermes_cli/tui/drawbraille_overlay.py`) gains a
-`render_lines(crop)` override (`:1044`), a `_set_dirty` override (`:1004`),
+`render_lines(crop)` override (`:1048`), a `_set_dirty` override (`:1008`),
 and three helpers: `_truecolor_fixed` (`:398`), `_served_worker_frame`
-(`:1010`), and `_worker_direct_fill` (`:1074`). `render_line` (`:1034`),
-`_restyle_worker_frame` (`:1097`), `_release_displayed_worker_text`
-(`:993`), `update` (`:1117`), and `on_unmount` (`:619`) are amendment P's. Q
+(`:1014`), and `_worker_direct_fill` (`:1078`). `render_line` (`:1038`),
+`_restyle_worker_frame` (`:1101`), `_release_displayed_worker_text`
+(`:997`), `update` (`:1121`), and `on_unmount` (`:619`) are amendment P's. Q
 changes `render_line` to read the served frame (below), changes
 `_restyle_worker_frame`, `_release_displayed_worker_text`, `update`, and
 `on_unmount` as the served-frame table states, and moves `render_line`'s
@@ -78,19 +78,19 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 
 | Event | `_worker_served` becomes |
 | --- | --- |
-| `_set_dirty()` with no region (`:1004`): `Widget.refresh()` with no region outside a clock callback, the clock's dirty flush, a size change (`Widget._size_updated`), a style reset | `_worker_frame`, which can be `None` |
+| `_set_dirty()` with no region (`:1008`): `Widget.refresh()` with no region outside a clock callback, the clock's dirty flush, a size change (`Widget._size_updated`), a style reset | `_worker_frame`, which can be `None` |
 | `_set_dirty(*regions)` with regions | unchanged |
 | A refresh inside a clock callback (swap, release, style change): `FrameRefreshMixin.refresh` only marks the overlay dirty | unchanged until the flush |
-| `_release_displayed_worker_text()` (`:993`) | unchanged; `_worker_frame` becomes `None` |
-| `update(...)` (`:1117`), prepared mode | releases first, then `Static.update` refreshes: `None` at that full repaint |
+| `_release_displayed_worker_text()` (`:997`) | unchanged; `_worker_frame` becomes `None` |
+| `update(...)` (`:1121`), prepared mode | releases first, then `Static.update` refreshes: `None` at that full repaint |
 | `update(...)`, prepared mode, `Static.update` raises | The exception propagates; `controller.replaced` was called once; `_worker_frame` is `None`; `_worker_served` is unchanged and uncharged until the next full repaint (the declared uncharged frame). Test: `test_prepared_update_releases_first_when_static_update_raises` |
 | `update(...)`, rows mode or before the worker starts | amendment P's order: `Static.update`, then release; a raising `Static.update` keeps the charge |
 | `_restyle_worker_frame` keeps a rebuilt frame | the rebuilt frame |
 | `_restyle_worker_frame` fails (`restyle` returns `False` or the build raises) | `None` at once; `Static` content shows |
 | A display-only rebuild of a stale served frame (below) | the rebuilt copy; `None` if the build raises |
-| `on_unmount` (`:619`) | `None` |
+| `on_unmount` (`:619`) | `None`; the styles cache is cleared, because a remount at the same size calls no `_set_dirty()`. Test: `test_prepared_unmount_drops_served_frame_and_styles_cache` |
 
-`_served_worker_frame(style)` (`:1010`), first matching row:
+`_served_worker_frame(style)` (`:1014`), first matching row:
 
 | Condition | Result |
 | --- | --- |
@@ -100,7 +100,7 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | otherwise (a stale served frame: a swap or release is pending) | a display-only copy `replace(served, strips=build_palette_strips(served.rows, style), base_style=style)`, stored as `_worker_served`; no controller call and no ledger change. A raising build logs with `_log.exception` and gives `None` |
 
 Reason: `_tick` step 10 swaps a frame and calls `refresh()`
-(`drawbraille_overlay.py:1264`). Inside a clock callback,
+(`drawbraille_overlay.py:1268`). Inside a clock callback,
 `FrameRefreshMixin.refresh` (`animation.py:698-708`) only marks the overlay
 dirty; the real `Widget.refresh` runs at the clock's dirty flush
 (`animation.py:685`), which the frame budget can delay by event-loop turns.
@@ -115,9 +115,9 @@ returning `False` is silent), and a display-only rebuild that raises, which
 logs with `_log.exception`. Both failure branches, the only transitions of
 `_worker_served` to `None` outside `_set_dirty` that a later render can see,
 clear the styles cache, because inside a clock callback the cache can still
-hold the dropped frame's rows. (`on_unmount` also sets it to `None`, but
-nothing renders afterwards, and a remount's size update calls
-`_set_dirty()`.)
+hold the dropped frame's rows. `on_unmount` also sets it to `None` and
+clears the styles cache, because Textual keeps `Widget._size` across removal,
+so a remount at the same size calls no `_set_dirty()`.
 The failure can be reached from `render_lines` or from a direct
 `render_line` call, such as the compositor's hit test
 (`textual/_compositor.py:930`). `render_lines` resolves the served frame
@@ -227,13 +227,13 @@ the decoration callback, and reads no controller state except through
 | Frame swapped inside a clock callback, before the clock's dirty flush | Every render, full or partial, direct or styles-cache, draws the previously served frame; the new frame shows after the flush's full repaint |
 | Base style changed inside a clock callback while a swap is pending | The served frame is rebuilt in the new style for display only, with no ledger change; after the flush the new frame is restyled once through the controller |
 | Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content in every rendered line, on both paths, with neither the served nor the pending frame's glyphs; the pending frame shows after the flush |
-| Display-only rebuild raises while only a release is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content in every rendered line, and still after the flush |
+| Display-only rebuild raises while only a release is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content in every rendered line, and still after the flush. Test: the release-only raising step |
 | Release inside a clock callback, with or without a new swap, before the flush | Every render draws the previously served frame; after the flush the new frame, or `Static` content when none was swapped |
 | `update(...)` outside a clock callback | `Static` content at once |
 | Rows mode, `Static.update` raises inside `update(...)` | The exception propagates; `controller.replaced` is not called; `_worker_display_owner` is unchanged |
 | No displayed frame, or rows mode | Unchanged `Static` path |
 
-### Tests (3)
+### Tests (4)
 
 - `test_prepared_render_lines_bypasses_styles_cache_only_when_identity` —
   mounted prepared overlay with `StylesCache.render_widget` wrapped to record
@@ -282,6 +282,10 @@ the decoration callback, and reads no controller state except through
   - Inside the callback, a release alone keeps the served glyphs on the
     direct path with no `render_widget` call; after `widget.refresh()`,
     `_worker_served` is `None` and the glyphs are gone.
+  - Inside the callback, a release alone, then a raising
+    `build_palette_strips` and a background change: no frame glyph shows,
+    `_worker_served` is `None`, and the log holds "animation served frame
+    restyle failed"; after `widget.refresh()` still no frame glyph.
   - Inside the callback, a release and a fifth swap keep the served glyphs,
     also with a `red 50%` tint that forces the styles-cache path; after
     `widget.refresh()` the fifth frame shows.
@@ -314,14 +318,17 @@ the decoration callback, and reads no controller state except through
     frame unrestyled; letting a raising display-only rebuild propagate; not
     logging that failure; returning the pending frame after that failure;
     skipping the styles-cache clear in the display-only rebuild's failure
-    branch; or skipping it in the controller restyle's failure branch.
-    Twenty-nine mutations, twenty-nine failures. Three more
+    branch; skipping it in the controller restyle's failure branch; or
+    keeping the stale served frame when its display-only rebuild raises
+    while only a release is pending. Thirty mutations, thirty failures. Three more
     are caught by `test_prepared_frame_follows_overlay_lifecycle`: releasing
     after `Static.update` in prepared-mode `update` (also caught by
     `test_prepared_update_releases_first_when_static_update_raises`), and keeping the served frame when the
     controller restyle fails; and by
     `test_rows_update_keeps_charge_when_static_update_raises`: releasing
-    first in rows mode.
+    first in rows mode. Two more are caught by
+    `test_prepared_unmount_drops_served_frame_and_styles_cache`: dropping
+    the served-frame reset in `on_unmount`, and dropping its cache clear.
 
 - `test_rows_update_keeps_charge_when_static_update_raises` — mounted
   rows-mode overlay with one published frame; `Static.update` patched to
@@ -332,6 +339,10 @@ the decoration callback, and reads no controller state except through
   patched to raise. `widget.update('x')` raises, `controller.replaced` has
   one call, `_worker_frame` is `None`, and `_worker_served` is still the
   served frame; after `widget.refresh()` it is `None`.
+- `test_prepared_unmount_drops_served_frame_and_styles_cache` — mounted
+  prepared overlay with one frame drawn through the styles cache (`red 50%`
+  tint); after `await widget.remove()`, `_worker_served` is `None` and
+  `_styles_cache._cache` is empty.
 
 The existing amendment P tests cover the restyle path through
 `render_lines`: `test_prepared_frame_follows_overlay_lifecycle` and
@@ -430,13 +441,15 @@ pointer to this amendment at that row.
 Rollback: delete `render_lines`, `_set_dirty`, `_served_worker_frame`,
 `_worker_direct_fill`, `_truecolor_fixed`, the `_worker_served` writes, the
 `ANSIToTruecolor` import, the `_styles_cache.clear()` calls in both failure
-branches, `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`,
-and `test_prepared_update_releases_first_when_static_update_raises`.
+branches and in `on_unmount`,
+`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`,
+`test_prepared_update_releases_first_when_static_update_raises`, and
+`test_prepared_unmount_drops_served_frame_and_styles_cache`.
 Keep `test_rows_update_keeps_charge_when_static_update_raises`, which passes
 under amendment P's order. Return `render_line` to read
 `_worker_frame` and restyle it as amendment P defines, and return `update` to
 release after `Static.update`. Keep the module-level `Strip` import, which
-`render_line` (`:1041`) now uses. Remove four of the five amendment Q pointers
+`render_line` (`:1045`) now uses. Remove four of the five amendment Q pointers
 from the parent snapshot: the P-1 "Overlay" release bullet, the P-1
 `render_line` paragraph, the P-1 lifecycle row for `self.update(...)`, and
 P-3 "Peak storage outside the ledger". Revert the fifth, the P-2 I6r row,
@@ -743,5 +756,26 @@ Textual caller that can reach a failure branch and the pass-15 mutations.
   `test_prepared_update_releases_first_when_static_update_raises`.
 
 Per-pass counts after pass 16: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
-0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3, 0/1/4, 0/0/4. No
-reviewer has checked the pass-16 fixes.
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3, 0/1/4, 0/0/4.
+
+### Pass 17 — fresh reviewer
+
+Found 0 HIGH, 0 MEDIUM, 3 LOW; all fixed. Both main questions came out
+yes; every citation, count, parent pointer, and rollback step matched.
+
+- LOW: the pass-16 reason for `on_unmount` was false: Textual keeps
+  `Widget._size` across removal, so a same-size remount calls no
+  `_set_dirty()` and could draw cached rows of the dropped frame. Production
+  composes the overlay once, so this could not happen today. `on_unmount`
+  now clears the styles cache; added
+  `test_prepared_unmount_drops_served_frame_and_styles_cache` and two
+  mutations.
+- LOW: the pass-16 release-only row was untested. Added the step and its
+  mutation.
+- LOW: the skill changelog named one of the tests. It now names all four
+  and the `Static.update` raising pattern.
+
+Per-pass counts after pass 17: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3, 0/1/4, 0/0/4,
+0/0/3. No reviewer has checked the pass-17 fixes. Pass 17 was the last pass
+under the user's cap; the approval decision is the user's.

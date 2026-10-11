@@ -969,6 +969,22 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
             app._anim_clock.in_callback = False
         widget.refresh()
         assert widget._worker_served is None and glyphs()[0] != chr(0x2802) * 3
+        # A raising display-only rebuild while only a release is pending keeps Static content.
+        apply_frame(widget, controller, ((chr(0x2802) * width, ('#123456',)),))
+        app._anim_clock.in_callback = True
+        try:
+            widget._release_displayed_worker_text()
+            monkeypatch.setattr(renderer, 'build_palette_strips', Mock(side_effect=RuntimeError('synthetic')))
+            caplog.clear()
+            widget.styles.background = '#252525'
+            assert chr(0x2802) not in ''.join(glyphs())
+            assert widget._worker_served is None
+            assert 'animation served frame restyle failed' in caplog.text
+            monkeypatch.setattr(renderer, 'build_palette_strips', build)
+        finally:
+            app._anim_clock.in_callback = False
+        widget.refresh()
+        assert widget._worker_served is None and chr(0x2802) not in ''.join(glyphs())
         apply_frame(widget, controller, ((chr(0x2801) * width, ('#123456',)),))
         # A release and a new swap inside the callback keep the served frame on both paths.
         app._anim_clock.in_callback = True
@@ -1195,6 +1211,23 @@ async def test_prepared_update_releases_first_when_static_update_raises(monkeypa
         assert widget._worker_frame is None and widget._worker_served is served
         widget.refresh()
         assert widget._worker_served is None
+
+
+@pytest.mark.asyncio
+async def test_prepared_unmount_drops_served_frame_and_styles_cache(monkeypatch):
+    """A same-size remount calls no _set_dirty(), so unmount must drop the served frame and cached rows."""
+    from textual.geometry import Region
+    controller = FrozenController(adapters=ADAPTERS, publication='strips')
+    app = prepared_app(controller)
+    async with app.run_test(size=(40, 12)) as pilot:
+        widget = await start_mounted(app, pilot, monkeypatch)
+        apply_frame(widget, controller)
+        widget.styles.tint = 'red 50%'
+        widget.refresh()
+        widget.render_lines(Region(0, 0, widget.size.width, widget.size.height))
+        assert widget._worker_served is not None and widget._styles_cache._cache
+        await widget.remove()
+        assert widget._worker_served is None and not widget._styles_cache._cache
 
 
 @pytest.mark.asyncio

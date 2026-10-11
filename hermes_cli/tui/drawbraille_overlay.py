@@ -620,6 +620,10 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         self._stop_anim()
         self._release_displayed_worker_text()
         self.__dict__["_worker_served"] = None
+        # A remount at the same size calls no _set_dirty(), so drop cached frame rows now.
+        styles_cache = self.__dict__.get("_styles_cache")
+        if styles_cache is not None:
+            styles_cache.clear()
         if self._auto_hide_handle is not None:
             self._deregister_timer(self._auto_hide_handle)
             self._auto_hide_handle = None
