@@ -234,30 +234,46 @@ class TestM4ErrorTaxonomy:
 # ---------------------------------------------------------------------------
 
 class TestM5PreemptionRaceLoserFlash:
+    """FC-2: the user must see which block lost a same-id race (concept.md, Preemption).
+
+    _terminalize_tool_view owns this flash (M-TB-7); callers must not duplicate it.
+    """
+
+    @staticmethod
+    def _terminalize(terminal_state):
+        from unittest.mock import MagicMock
+        from hermes_cli.tui.services.tools import ToolRenderingService
+
+        calls = []
+        svc = ToolRenderingService.__new__(ToolRenderingService)
+        svc.app = MagicMock()
+        svc.app.feedback.flash.side_effect = lambda *a, **k: calls.append(("flash", a, k))
+        svc._capture_history = MagicMock()
+        svc._set_view_state = MagicMock(side_effect=lambda *a, **k: calls.append(("state", a, k)))
+        svc._tool_views_by_id = {"tc-1": object()}
+        svc._tool_views_history_by_id = {}
+        view = MagicMock(attempt=1)
+        svc._terminalize_tool_view(
+            "tc-1", terminal_state=terminal_state, is_error=False,
+            remove_visual=False, delete_view=False, view=view,
+        )
+        return calls
+
     def test_preemption_fires_race_loser_flash(self) -> None:
-        """start_tool_call source must contain tone='preempted' in preemption branch."""
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = textwrap.dedent(inspect.getsource(ToolRenderingService.start_tool_call))
-        assert "tone=\"preempted\"" in src or "tone='preempted'" in src, (
-            "M-5: start_tool_call preemption branch must fire flash with tone='preempted' "
-            "(concept §Preemption FC-2)"
-        )
+        """REMOVED (preemption) flashes the replaced block's header, before the state change."""
+        from hermes_cli.tui.services.tools import ToolCallState
+        calls = self._terminalize(ToolCallState.REMOVED)
+        kinds = [c[0] for c in calls]
+        assert kinds == ["flash", "state"], f"flash must precede state change: {kinds}"
+        _, args, kwargs = calls[0]
+        assert args[0] == "tool-header::tc-1"
+        assert kwargs["tone"] == "err-enter"
 
-    def test_preemption_flash_falls_back_to_hint_bar(self) -> None:
-        """start_tool_call source must contain hint-bar fallback for preemption flash."""
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = textwrap.dedent(inspect.getsource(ToolRenderingService.start_tool_call))
-        assert "hint-bar" in src, (
-            "M-5: preemption flash must fall back to hint-bar when per-block channel not registered"
-        )
-
-    def test_preemption_flash_priority_warn(self) -> None:
-        """start_tool_call source must use WARN priority for preemption flash."""
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = textwrap.dedent(inspect.getsource(ToolRenderingService.start_tool_call))
-        assert "_fb.WARN" in src or "feedback.WARN" in src or "WARN" in src, (
-            "M-5: preemption flash must use WARN priority"
-        )
+    def test_non_preemption_terminalize_does_not_flash(self) -> None:
+        """Only preemption is a race loss; a normal cancel must stay silent."""
+        from hermes_cli.tui.services.tools import ToolCallState
+        calls = self._terminalize(ToolCallState.CANCELLED)
+        assert [c[0] for c in calls] == ["state"]
 
 
 # ---------------------------------------------------------------------------

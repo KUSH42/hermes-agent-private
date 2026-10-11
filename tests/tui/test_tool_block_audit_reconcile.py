@@ -190,39 +190,6 @@ class TestTB4_PreemptionFlash:
         svc._tool_views_by_id["tc-preempt"] = existing_view
         return svc, app, existing_view
 
-    def test_preemption_fires_race_loser_flash(self) -> None:
-        """start_tool_call must post a flash before terminalization on preemption."""
-        svc, app, existing_view = self._make_service()
-
-        flash_calls_before = []
-        terminalize_calls = []
-
-        def _record_flash(*args, **kwargs) -> None:
-            flash_calls_before.append((args, kwargs))
-
-        app.feedback.flash.side_effect = _record_flash
-
-        # Patch _terminalize_tool_view to avoid full execution
-        def _fake_terminalize(tc_id, *, terminal_state, is_error, mark_plan,
-                               remove_visual, delete_view, view=None) -> None:
-            terminalize_calls.append(terminal_state)
-
-        svc._terminalize_tool_view = _fake_terminalize
-        svc._compute_parent_depth = MagicMock(return_value=(None, 0))
-        svc._make_view_category = MagicMock(return_value="shell")
-        svc._pop_pending_gen_for = MagicMock(return_value=None)
-        svc.open_streaming_tool_block = MagicMock()
-
-        # Simulate preemption by calling start_tool_call for same id
-        try:
-            svc.start_tool_call("tc-preempt", "bash", {})
-        except Exception:
-            pass  # may fail due to minimal stub; we only care about flash ordering
-
-        assert len(flash_calls_before) > 0, (
-            "No feedback flash was posted before terminalization on preemption"
-        )
-
     def test_preemption_terminal_state(self) -> None:
         """Prior view must terminate as REMOVED (not CANCELLED) on preemption."""
         from hermes_cli.tui.services.tools import ToolCallState
