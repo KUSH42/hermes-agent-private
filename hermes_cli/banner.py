@@ -21,6 +21,7 @@ from rich.table import Table
 from rich.text import Text
 
 from hermes_cli.tui.animation import lerp_color
+from hermes_cli.tui.env import is_truthy_env
 from prompt_toolkit import print_formatted_text as _pt_print
 from prompt_toolkit.formatted_text import ANSI as _PT_ANSI
 
@@ -895,6 +896,8 @@ def build_welcome_banner(console: Console, model: str, cwd: str,
     ctx_str = f" [dim {dim}]·[/] [dim {dim}]{_format_context_length(context_length)} context[/]" if context_length else ""
     left_meta: list = []
     left_meta.append(Text.from_markup(f"[{accent}]{model_short}[/]{ctx_str} [dim {dim}]·[/] [dim {dim}]Nous Research[/]"))
+    if is_truthy_env("HERMES_YOLO_MODE"):
+        left_meta.append(Text.from_markup(f"[bold red]⚠ YOLO mode[/] [dim {dim}]— all approval prompts bypassed[/]"))
     cwd_display = _format_cwd(cwd, max_len=_hero_width)
     left_meta.append(Text.from_markup(f"[dim {dim}]{cwd_display}[/]"))
     if session_id:

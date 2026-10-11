@@ -72,6 +72,38 @@ def test_build_welcome_banner_uses_normalized_toolset_names():
     assert "web_tools:" not in output
 
 
+def _render_banner_text() -> str:
+    with (
+        patch.object(model_tools, "check_tool_availability", return_value=(["web"], [])),
+        patch.object(banner, "get_available_skills", return_value={}),
+        patch.object(banner, "get_update_result", return_value=None),
+        patch.object(tools.mcp_tool, "get_mcp_status", return_value=[]),
+    ):
+        console = Console(record=True, force_terminal=False, color_system=None, width=160)
+        banner.build_welcome_banner(
+            console=console,
+            model="anthropic/test-model",
+            cwd="/tmp/project",
+            tools=[{"function": {"name": "web_search"}}],
+            get_toolset_for_tool=lambda name: "web",
+        )
+    return console.export_text()
+
+
+def test_banner_warns_when_yolo_mode_is_active(monkeypatch):
+    """YOLO bypasses every approval prompt; the startup banner must say so (upstream b6e07417c5)."""
+    monkeypatch.setenv("HERMES_YOLO_MODE", "1")
+    assert "YOLO mode" in _render_banner_text()
+
+
+def test_banner_is_silent_when_yolo_mode_is_off(monkeypatch):
+    """The default case must add no YOLO line, and a value of 0 must not count as on."""
+    monkeypatch.delenv("HERMES_YOLO_MODE", raising=False)
+    assert "YOLO" not in _render_banner_text()
+    monkeypatch.setenv("HERMES_YOLO_MODE", "0")
+    assert "YOLO" not in _render_banner_text()
+
+
 def test_resolve_banner_logo_assets_strips_rich_markup(monkeypatch):
     # Pin the active skin to "hermes" so this test is robust against
     # leaked state from earlier tests that may have set _active_skin_name.
