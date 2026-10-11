@@ -991,6 +991,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
 
     def _release_displayed_worker_text(self):
         self.__dict__["_worker_frame"] = None
+        self.__dict__["_worker_served"] = None
         previous = self.__dict__.pop("_worker_display_owner", None)
         if previous is not None:
             controller, owner_id = previous
@@ -999,33 +1000,47 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
     def _worker_prepared(self):
         return self._worker_controller.publication == "strips"
 
+    def _set_dirty(self, *regions):
+        # A full repaint clears the styles cache; only then may the lines show a newer frame.
+        if not regions:
+            self.__dict__["_worker_served"] = self.__dict__.get("_worker_frame")
+        return super()._set_dirty(*regions)
+
+    def _served_worker_frame(self, style):
+        """Return the frame to draw, restyled for ``style``; None shows Static content.
+
+        A swap inside a clock callback defers the real refresh, so the served frame
+        stays the one of the last full repaint until that refresh runs.
+        """
+        if self.__dict__.get("_worker_frame") is None:
+            return None
+        frame = self.__dict__.get("_worker_served")
+        if frame is None or style == frame.base_style:
+            return frame
+        # A style change repaints in full; a stale served frame here takes the newest.
+        return self._restyle_worker_frame(self.__dict__["_worker_frame"], style)
+
     def render_line(self, y):
         """Serve a prepared worker frame; Static content shows when none is displayed."""
-        frame = self.__dict__.get("_worker_frame")
+        style = self.visual_style.rich_style
+        frame = self._served_worker_frame(style)
         if frame is None:
             return super().render_line(y)
-        style = self.visual_style.rich_style
-        if style != frame.base_style:
-            frame = self._restyle_worker_frame(frame, style)
-            if frame is None:
-                return super().render_line(y)
         if y >= len(frame.strips):
             return Strip.blank(self.size.width, style)
         return frame.strips[y]
 
     def render_lines(self, crop):
         """Serve prepared frame lines without the styles cache when that cache is an identity."""
-        frame = self.__dict__.get("_worker_frame")
-        if frame is None:
+        if self.__dict__.get("_worker_frame") is None:
             return super().render_lines(crop)
         style = self.visual_style.rich_style
         fill = self._worker_direct_fill(style)
         if fill is None:
             return super().render_lines(crop)
-        if style != frame.base_style:
-            frame = self._restyle_worker_frame(frame, style)
-            if frame is None:
-                return super().render_lines(crop)
+        frame = self._served_worker_frame(style)
+        if frame is None:
+            return super().render_lines(crop)
         width, height = self.size
         strips = frame.strips
         count = len(strips)
@@ -1080,6 +1095,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             self._release_displayed_worker_text()
             return None
         self.__dict__["_worker_frame"] = rebuilt
+        self.__dict__["_worker_served"] = rebuilt
         return rebuilt
 
     def update(self, content="", *, layout=True):

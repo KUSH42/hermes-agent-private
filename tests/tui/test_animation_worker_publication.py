@@ -858,6 +858,19 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
         # Rows that fill the content width are served as the prepared strip objects.
         apply_frame(widget, controller, ((chr(0x28ff) * width, ('#abcdef',)),))
         assert widget.render_lines(Region(0, 0, width, 1))[0] is widget._worker_frame.strips[0]
+        # A swap inside a clock callback defers the repaint: every path keeps the served frame.
+        served = widget._worker_frame
+        app._anim_clock.in_callback = True
+        try:
+            apply_frame(widget, controller, ((chr(0x2836) * width, ('#123456',)),))
+        finally:
+            app._anim_clock.in_callback = False
+        assert widget._worker_frame is not served
+        assert widget.render_lines(Region(1, 0, 3, 1))[0].text == chr(0x28ff) * 3
+        assert widget.render_line(0) is served.strips[0]
+        widget.refresh()
+        assert widget.render_lines(Region(0, 0, width, 1))[0] is widget._worker_frame.strips[0]
+        assert widget.render_line(0) is widget._worker_frame.strips[0]
 
         # Each styles-cache effect, and any filter that is not an identity, uses the styles cache.
         cases = (
