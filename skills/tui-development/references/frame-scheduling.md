@@ -131,6 +131,13 @@ with partial implementation; C2 remains separate. See
   after a shrink; `adjust_cell_length(width, fill)` for frame rows; blanks
   past the strip count in the base style; and the `crop.column_span` crop. The test compares against
   `Static.render_lines(widget, crop)` after `widget._styles_cache.clear()`.
+- Served frame: `render_line` and `render_lines` draw `_worker_served`, which
+  `_set_dirty()` with no region promotes from `_worker_frame`. A swap inside
+  a clock callback only marks the overlay dirty (`FrameRefreshMixin`), so
+  without this a partial render before the clock flush tears between the new
+  frame and the styles cache's old lines. Test it by setting
+  `app._anim_clock.in_callback = True` around the swap. The served frame
+  can be one uncharged frame until the flush.
 - Test pattern: wrap `StylesCache.render_widget` with `monkeypatch` to prove
   which path ran; toggle each style condition and `app._filters` (append
   `Monochrome()`), `await pilot.pause()`, then assert the fallback.
