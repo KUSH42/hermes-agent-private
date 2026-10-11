@@ -65,6 +65,7 @@ def _make_nonstream_cli():
     cli._on_reasoning_tui_opened = False
     cli.show_reasoning = True
     cli._rich_reasoning = False
+    cli._collapser = None  # reset path calls _collapser.reset() when set
     return cli
 
 

@@ -231,7 +231,7 @@ class TestReasoningPanelDimRestoration:
             f"Expected 3 calls to _apply_block_line, got {len(captured_kwargs)}"
         )
         for rs in captured_kwargs:
-            assert rs == _DIM, (
+            assert str(rs) == str(cli_mod._DIM), (
                 f"_apply_block_line called with reset_suffix={rs!r}, expected {_DIM!r}"
             )
 
@@ -291,7 +291,7 @@ class TestReasoningPanelDimRestoration:
             f"Expected 2 calls to _apply_block_line, got {len(captured_kwargs)}"
         )
         for rs in captured_kwargs:
-            assert rs == _DIM, (
+            assert str(rs) == str(cli_mod._DIM), (
                 f"_apply_block_line called with reset_suffix={rs!r}, expected {_DIM!r}"
             )
 
