@@ -619,6 +619,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
     def on_unmount(self) -> None:
         self._stop_anim()
         self._release_displayed_worker_text()
+        self.__dict__["_worker_served"] = None
         if self._auto_hide_handle is not None:
             self._deregister_timer(self._auto_hide_handle)
             self._auto_hide_handle = None
@@ -990,8 +991,8 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         return service.store.session_id or "", service.session_generation
 
     def _release_displayed_worker_text(self):
+        # The served frame stays drawn until the next full repaint (_set_dirty).
         self.__dict__["_worker_frame"] = None
-        self.__dict__["_worker_served"] = None
         previous = self.__dict__.pop("_worker_display_owner", None)
         if previous is not None:
             controller, owner_id = previous
@@ -1009,16 +1010,24 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
     def _served_worker_frame(self, style):
         """Return the frame to draw, restyled for ``style``; None shows Static content.
 
-        A swap inside a clock callback defers the real refresh, so the served frame
-        stays the one of the last full repaint until that refresh runs.
+        A swap, release, or style change inside a clock callback defers the real
+        refresh, so the served frame stays the one of the last full repaint until
+        that refresh runs.
         """
-        if self.__dict__.get("_worker_frame") is None:
-            return None
         frame = self.__dict__.get("_worker_served")
         if frame is None or style == frame.base_style:
             return frame
-        # A style change repaints in full; a stale served frame here takes the newest.
-        return self._restyle_worker_frame(self.__dict__["_worker_frame"], style)
+        if frame is self.__dict__.get("_worker_frame"):
+            return self._restyle_worker_frame(frame, style)
+        # A stale served frame is display-only: rebuild it without a ledger change.
+        from hermes_cli.tui.drawbraille_renderer import build_palette_strips
+        try:
+            frame = replace(frame, strips=build_palette_strips(frame.rows, style), base_style=style)
+        except Exception:
+            _log.exception("animation served frame restyle failed")
+            frame = None
+        self.__dict__["_worker_served"] = frame
+        return frame
 
     def render_line(self, y):
         """Serve a prepared worker frame; Static content shows when none is displayed."""
@@ -1032,7 +1041,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
 
     def render_lines(self, crop):
         """Serve prepared frame lines without the styles cache when that cache is an identity."""
-        if self.__dict__.get("_worker_frame") is None:
+        if self.__dict__.get("_worker_served") is None:
             return super().render_lines(crop)
         style = self.visual_style.rich_style
         fill = self._worker_direct_fill(style)
@@ -1093,6 +1102,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             kept = False
         if not kept:
             self._release_displayed_worker_text()
+            self.__dict__["_worker_served"] = None
             return None
         self.__dict__["_worker_frame"] = rebuilt
         self.__dict__["_worker_served"] = rebuilt
@@ -1100,9 +1110,9 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
 
     def update(self, content="", *, layout=True):
         """Track the lifetime of worker Text retained by Static."""
-        result = super().update(content, layout=layout)
+        # Release first, so the full repaint of this update promotes no frame.
         self._release_displayed_worker_text()
-        return result
+        return super().update(content, layout=layout)
 
     def _read_worker_mailbox(self, owner, params):
         state, result = self._worker_controller.read(

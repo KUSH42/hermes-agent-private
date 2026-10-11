@@ -871,6 +871,55 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
         widget.refresh()
         assert widget.render_lines(Region(0, 0, width, 1))[0] is widget._worker_frame.strips[0]
         assert widget.render_line(0) is widget._worker_frame.strips[0]
+        # A style change inside the callback restyles the served frame for display only.
+        def glyphs():
+            return widget.render_lines(Region(1, 0, 3, 1))[0].text, widget.render_line(0).text[:3]
+        shown = widget._worker_frame
+        app._anim_clock.in_callback = True
+        try:
+            apply_frame(widget, controller, ((chr(0x2801) * width, ('#123456',)),))
+            pending = widget._worker_frame
+            widget.styles.background = '#202020'
+            assert glyphs() == (chr(0x2836) * 3, chr(0x2836) * 3)
+            assert widget._worker_frame is pending and pending.base_style != widget.visual_style.rich_style
+            assert controller.frames[('displayed', widget._worker_owner.command.owner_id)] is pending
+            assert list(widget.render_line(0))[0].style.bgcolor.name == '#202020'
+        finally:
+            app._anim_clock.in_callback = False
+        assert shown is not pending
+        widget.refresh()
+        assert glyphs() == (chr(0x2801) * 3, chr(0x2801) * 3)
+        assert widget._worker_frame.base_style == widget.visual_style.rich_style
+        assert list(widget.render_line(0))[0].style.bgcolor.name == '#202020'
+        # A release inside the callback keeps the served frame until the full repaint.
+        app._anim_clock.in_callback = True
+        try:
+            widget._release_displayed_worker_text()
+            assert widget._worker_frame is None
+            calls.clear()
+            assert glyphs() == (chr(0x2801) * 3, chr(0x2801) * 3)
+            assert calls == []
+        finally:
+            app._anim_clock.in_callback = False
+        widget.refresh()
+        assert widget._worker_served is None and glyphs()[0] != chr(0x2801) * 3
+        apply_frame(widget, controller, ((chr(0x2801) * width, ('#123456',)),))
+        # A release and a new swap inside the callback keep the served frame on both paths.
+        app._anim_clock.in_callback = True
+        try:
+            widget._release_displayed_worker_text()
+            apply_frame(widget, controller, ((chr(0x2803) * width, ('#123456',)),))
+            assert glyphs() == (chr(0x2801) * 3, chr(0x2801) * 3)
+            widget.styles.tint = 'red 50%'
+            assert widget._worker_direct_fill(widget.visual_style.rich_style) is None
+            assert glyphs() == (chr(0x2801) * 3, chr(0x2801) * 3)
+            widget.styles.tint = 'red 0%'
+        finally:
+            app._anim_clock.in_callback = False
+        widget.refresh()
+        assert glyphs() == (chr(0x2803) * 3, chr(0x2803) * 3)
+        widget.styles.clear_rule('background')
+        await pilot.pause()
 
         # Each styles-cache effect, and any filter that is not an identity, uses the styles cache.
         cases = (

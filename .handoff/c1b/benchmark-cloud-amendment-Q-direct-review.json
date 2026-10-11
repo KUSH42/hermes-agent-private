@@ -1,0 +1,44 @@
+{
+ "dense-single-200x60": {
+  "I6": 0.274,
+  "I6r": 0.108,
+  "sum_p95": 0.37,
+  "pass": true
+ },
+ "dense-single-240x80": {
+  "I6": 0.289,
+  "I6r": 0.116,
+  "sum_p95": 0.387,
+  "pass": true
+ },
+ "dense-gradient-200x60": {
+  "I6": 0.281,
+  "I6r": 0.107,
+  "sum_p95": 0.38,
+  "pass": true
+ },
+ "dense-gradient-240x80": {
+  "I6": 0.428,
+  "I6r": 0.16,
+  "sum_p95": 0.587,
+  "pass": true
+ },
+ "dense-multicolor-200x60": {
+  "I6": 0.351,
+  "I6r": 0.136,
+  "sum_p95": 0.458,
+  "pass": true
+ },
+ "dense-multicolor-240x80": {
+  "I6": 0.418,
+  "I6r": 0.149,
+  "sum_p95": 0.554,
+  "pass": true
+ },
+ "exact-policy-240x80": {
+  "I6": 0.422,
+  "I6r": 0.165,
+  "sum_p95": 0.57,
+  "pass": true
+ }
+}

@@ -793,7 +793,8 @@ frame in one instance attribute.
   to rows mode. Any `self.update(...)` call therefore
   returns the overlay to its `Static` content.
 
-`render_line(y)` returns `super().render_line(y)` when the overlay holds no
+(Draft amendment Q, `2026-10-11-c1b-amendment-Q-direct-render-lines.md`,
+changes this paragraph: both line paths draw a served frame.) `render_line(y)` returns `super().render_line(y)` when the overlay holds no
 displayed frame. Otherwise it reads `style = self.visual_style.rich_style`. If
 `style` differs from the frame's `base_style`, it builds a new `PreparedFrame`
 from the same `rows` with `build_palette_strips(rows, style)` and the same
@@ -1299,7 +1300,8 @@ running reservation covers the unpickled rows and the strips under
 construction in the UI process. Logical charges are not resident memory.
 Diagnostic (a) records about 8.5 to 9 resident bytes per display-charge byte
 for built strips. The benchmark reports the traced peak (P-2). No resident
-limit is proposed.
+limit is proposed. Draft amendment Q adds at most one uncharged served frame per
+overlay until the next full repaint.
 
 **Boundary behavior.** A geometry is displayable when `displayable(cw, ch)`
 is true, which is `76 * cw * ch + 32 * ch <= aggregate_bytes_max`. One
