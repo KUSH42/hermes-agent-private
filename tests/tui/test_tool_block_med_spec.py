@@ -343,7 +343,6 @@ class TestM7RetryCount:
     @staticmethod
     def _retry_count_writes():
         """Return (assign_node, enclosing_if_test_src) for each retry_count write in start_tool_call."""
-        import ast
         from hermes_cli.tui.services.tools import ToolRenderingService
         tree = ast.parse(textwrap.dedent(inspect.getsource(ToolRenderingService.start_tool_call)))
         found = []
