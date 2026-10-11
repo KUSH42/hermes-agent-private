@@ -165,7 +165,7 @@ Focus is therefore a *qualifier*, not an override. The only override that bypass
 ▸ shell · mkdir -p build · 0.0s · DONE
 ```
 
-**Binary (kind=binary) — payload not safely renderable as text.** Body is a one-line header chip (`<bytes> · <mime?> · <sha-prefix>`), no hex dump by default; binary has no dedicated renderer — summarised via header chip only. `c` copies a path/data-URI sentinel; pressing `t` does not cycle to text renderers (binary is a terminal kind unless user overrides explicitly).
+**Binary (kind=binary) — payload not safely renderable as text.** Body is a one-line header chip (`<bytes> · <mime?> · <sha-prefix>`), no hex dump by default; `BinaryRenderer` (`body_renderers/binary.py`) renders the header chip only. `c` copies a path/data-URI sentinel; pressing `t` does not cycle to text renderers (binary is a terminal kind unless user overrides explicitly).
 
 ```
 ▸ shell · cat /usr/bin/ls · 142 KB · application/x-executable · DONE
@@ -1083,6 +1083,10 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### 2026-10-11 — Binary renderer wording (factual correction, no version bump)
+
+The Binary block mock said binary has no dedicated renderer. `BinaryRenderer` exists and renders the one-line chip. No new clause, no version bump.
 
 ### 2026-10-10 — Worker hand-off wording (factual correction, no version bump)
 
