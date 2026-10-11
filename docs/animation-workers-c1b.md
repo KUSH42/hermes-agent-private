@@ -1,9 +1,11 @@
 # Animation workers C1b implementation evidence
 
-C1b publication and lifecycle code is present. Acceptance is **failed**. The
-rows-mode conversion exceeds the 2 ms threshold, and the prepared-mode direct
-gate of amendment P fails on line rendering (see "Amendment P" below). Every
-real adapter remains disabled. The user approved amendment P on 2026-10-11, so
+C1b publication and lifecycle code is present. The rows-mode conversion
+exceeds the 2 ms threshold and stays failed. The prepared-mode publication
+benchmark of amendment P failed on line rendering (see "Amendment P" below)
+and passes for all seven fixtures after draft amendment Q (see "Amendment Q"
+below). Amendment Q is DRAFT and not yet approved. Every real adapter remains
+disabled and production keeps rows mode. The user approved amendment P on 2026-10-11, so
 C1b is APPROVED with partial implementation; the spec prohibits IMPLEMENTED
 until every real adapter is eligible.
 
@@ -153,3 +155,50 @@ for that fixture. Interval maxima reach 250 ms to 510 ms for the multicolor
 fixtures; the cause is not verified. Paint (I7), live CPU, and input latency
 are unmeasured. The complete record with raw samples is
 `~/.hermes/c1b-verification/amendment-p/benchmark-run1.json`.
+
+## Amendment Q: prepared lines without the styles cache (DRAFT)
+
+Amendment Q (`.handoff/c1b/2026-10-11-c1b-amendment-Q-direct-render-lines.md`,
+commit `fe33f02c3c6`) adds `DrawbrailleOverlay.render_lines`. In prepared
+mode it serves the displayed frame's strips directly when the styles cache and
+the line filters would not change them. Otherwise it falls back to amendment
+P's `render_line` path. The I6r failures above came from Textual's default
+`ANSIToTruecolor` line filter, which rebuilt every segment of every new frame,
+and from per-line styles-cache work. The user has not approved the amendment.
+
+### Test evidence
+
+The 13 verification files report **740 passed, 3 failed** in the cloud
+session; the three failures are the unchanged ones named above. The amendment
+adds one test,
+`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`; nine
+deliberate mutations of the new code each make it fail. The ruff count for
+F841, F821, and F811 stays 39. No tests ran on the user's host.
+
+### Publication benchmark (P-2), after amendment Q
+
+Record time `2026-10-11T19:28:30Z`; Intel(R) Core(TM) i7-14700K, Python
+3.11.13, Textual 8.2.8, Rich 14.3.3; 30 warm-ups and 200 measurements; the
+unchanged benchmark script at `fe33f02c3c6`. The threshold is 2 ms. Values
+are nearest-rank p95 in milliseconds.
+
+| Fixture | Direct I6 | Direct I6r | Direct I6 + I6r | Direct gate | Ordinary I6 | Ordinary verdict |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| dense-single 200 × 60 | 0.152 | 0.061 | 0.213 | pass | 0.665 | passed |
+| dense-single 240 × 80 | 0.139 | 0.055 | 0.198 | pass | 0.591 | passed |
+| dense-gradient 200 × 60 | 0.329 | 0.115 | 0.447 | pass | 0.653 | passed |
+| dense-gradient 240 × 80 | 0.436 | 0.164 | 0.569 | pass | 0.646 | passed |
+| dense-multicolor 200 × 60 | 0.116 | 0.044 | 0.162 | pass | 0.628 | passed |
+| dense-multicolor 240 × 80 | 0.105 | 0.041 | 0.146 | pass | 0.637 | passed |
+| exact-policy 240 × 80 | 0.117 | 0.044 | 0.160 | pass | no ordinary run | — |
+
+Result: top-level `accepted: true`. Every ordinary run completes 230
+applications with no suspension. The raw record is
+`.handoff/c1b/benchmark-pc-amendment-Q.json`.
+
+This passes the publication benchmark only. It does not enable adapters:
+C1a's limit and adapter gate, the removal of rows mode, and the live run that
+measures paint (I7), CPU, and input latency are still open. The direct path
+applies only with Textual's default line filters and an overlay without
+padding, border, outline, hatch, tint, or opacity; other cases keep amendment
+P's line-rendering cost.

@@ -2,7 +2,9 @@
 
 **Status:** DRAFT
 **Implementation:** complete (prepared mode only)
-**Acceptance:** unverified
+**Acceptance:** partial: the P-2 publication benchmark passed on the user's
+host (all seven fixtures, `2026-10-11T19:28:30Z`); paint (I7), live CPU, and
+input latency are unmeasured
 **Parent:** `2026-10-11-textual-animation-workers-spec-C1b.md`, amendment P
 (P-1 "Overlay", P-2 interval I6r, decision 7)
 **Source revision:** `c0d23acb32f`
@@ -182,6 +184,15 @@ returns `(True, "passed")` with 230 applications and no suspension; its I6
 p95 is 0.396 ms to 0.577 ms and its ungated I6r p95 is 0.169 ms to
 0.207 ms. The raw record is `.handoff/c1b/benchmark-cloud-amendment-Q.json`.
 It is cloud evidence only and does not replace the user's local run.
+
+### Evidence (user's host)
+
+The unchanged benchmark script at `fe33f02c3c6` on the user's
+i7-14700K reports top-level `accepted: true` at `2026-10-11T19:28:30Z`. The
+direct I6 + I6r p95 is 0.146 ms to 0.569 ms for the seven fixtures, against
+1.634 ms to 10.876 ms before this change. Every ordinary run passes with 230
+applications and no suspension. Table: `docs/animation-workers-c1b.md`,
+"Amendment Q". Raw record: `.handoff/c1b/benchmark-pc-amendment-Q.json`.
 
 ## Implementation order
 
