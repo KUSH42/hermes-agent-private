@@ -60,3 +60,25 @@ The deterministic fixture has 100 calls, 20 animated owners, 1,000 settled
 owners, and 698 ordered chunks over 19.18 simulated seconds. The unslept fixture
 checks admission limits. Headless tests do not establish live-terminal CPU or
 latency acceptance.
+
+## Animation compute workers C1a
+
+- 2026-10-11: `animation_workers.py` owns `WORKER_POLICY`, `ENGINE_ADAPTERS`,
+  immutable `Command` schemas, and `AnimationWorkerController`. Real adapters
+  remain disabled until C1b. `HermesApp.animation_workers()` constructs without
+  spawning; the controller thread starts at the first eligible owner create.
+- Pending sample replacement drops payloads and retains queue-position
+  tombstones. Updates coalesce at the earlier position only across uninterrupted
+  updates. Release capacity remains reserved until acknowledgement.
+- `DrawbrailleRenderer.evaluate_fade()` steps UI fade state; `render_resolved()`
+  converts rows without fade mutation. Static worker ticks still run heat, fade,
+  hide, and time advancement. Session changes replace the owner.
+- Real spawn tests keep fake factories in an importable test module with no
+  top-level widget imports. Inspect worker `sys.modules` to detect forbidden
+  widget/app imports. Standalone overlay fixtures modify `_classes` directly
+  because a bare app namespace cannot service Textual `update_styles`.
+- Use a Rich `Console` for `Text.get_style_at_offset`. Force failure redaction
+  before taking the mailbox lock. C1b owns visual publication and failure
+  counting; C2 owns timeout, recovery, and shutdown deadline.
+- Evidence: `docs/animation-workers-c1a.md`. Corrective individual tests do not
+  imply a green combined suite or live CPU acceptance.

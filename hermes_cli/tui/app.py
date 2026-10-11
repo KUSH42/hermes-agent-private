@@ -1231,11 +1231,20 @@ class HermesApp(App):
             bd = existing.first(MinSizeBackdrop)
             bd.remove()  # ModalOverlayMixin.on_unmount handles pop_modal
 
+    def animation_workers(self):
+        """Construct the optional compute controller without starting processes."""
+        from hermes_cli.tui.animation_workers import AnimationWorkerController
+        if getattr(self, "_animation_workers", None) is None:
+            self._animation_workers = AnimationWorkerController()
+        return self._animation_workers
+
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     async def on_unmount(self) -> None:
         from hermes_cli.tui.app_utils import shutdown_lag_logger, log_app_failure
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
+        if getattr(self, "_animation_workers", None) is not None:
+            self._animation_workers.close()
         await self._svc_transcript.prepare_close()
         self._lifecycle_hooks_wired = False
         log_app_failure(self)

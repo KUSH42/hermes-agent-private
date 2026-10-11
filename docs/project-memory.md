@@ -15,3 +15,4 @@
 - [Textual stream isolation acceptance boundary](~/.codex/memories/hermes-agent/project_stream_isolation_boundary.md): external spec, evidence limits, and concept publication drift.
 - [Textual frame pipeline acceptance boundary](~/.codex/memories/hermes-agent/project_frame_pipeline_boundary.md): Frame B verification limits and live-terminal measurement gap.
 - [Upstream gap follow-up](~/.codex/memories/hermes-agent/project_upstream_gap_follow_up.md): two verified fixes; nine pre-existing failures; gateway removal needs a dependency inventory.
+- [Animation workers C1a evidence](~/.codex/memories/hermes-agent/reference_animation_workers_c1a.md): external spec, disabled adapters, and acceptance evidence.

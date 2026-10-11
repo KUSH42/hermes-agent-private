@@ -112,6 +112,13 @@ class DrawbrailleRenderer:
         The caller must call cancel_fade_out() before this method if _waiting=True
         to prevent the None-return hide signal.
         """
+        alpha, fade_in_active, hide = self.evaluate_fade(cfg, visibility_state)
+        if hide:
+            return None
+        return self.render_resolved(frame_str, t, gradient, hue_shift_speed, alpha, fade_in_active)
+
+    def evaluate_fade(self, cfg, visibility_state):
+        """Step UI fade once and return alpha, fade-in, and hide values."""
         # Extract alpha scalar and fade_in flag; applied uniformly to all color branches.
         alpha = 1.0
         fade_in_active = False
@@ -120,7 +127,7 @@ class DrawbrailleRenderer:
             self._fade_step -= 1
             if self._fade_step <= 0:
                 # Signal to caller: time to _do_hide()
-                return None
+                return alpha, fade_in_active, True
             alpha = self._fade_step / max(cfg.fade_out_frames, 1)
             self._fade_alpha = alpha
         elif self._fade_state == "in" and self._fade_step > 0:
@@ -136,6 +143,10 @@ class DrawbrailleRenderer:
         else:
             self._fade_state = "stable"
 
+        return alpha, fade_in_active, False
+
+    def render_resolved(self, frame_str, t, gradient, hue_shift_speed, alpha, fade_in_active):
+        """Convert a frame with pre-evaluated fade values; do not step the fade."""
         # Hue-shift applied AFTER alpha; rotation preserves the dim because
         # _hue_rotate rotates in HSV without changing value when V is already scaled.
         if self._resolved_multi_colors:

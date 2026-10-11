@@ -815,6 +815,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         self._visibility_state = "active"
         self.add_class("-visible")
         self._apply_scrim()
+        self._compare_worker_signature(restart=False)
         self._start_anim()
         if cfg.auto_hide_delay > 0:
             if self._auto_hide_handle is not None:
@@ -950,6 +951,134 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             return None
         return self._orchestrator.pick_carousel_candidate(phase, cfg)
 
+    def _worker_eligibility(self):
+        from hermes_cli.tui.animation_workers import ENGINE_ADAPTERS
+        cfg = self._cfg
+        if cfg is None:
+            return (False, None)
+        signature = (cfg.carousel, cfg.layer_b, cfg.animation)
+        layered = cfg.layer_b and cfg.layer_b != cfg.animation and cfg.layer_b in _ENGINES
+        adapter = ENGINE_ADAPTERS.get(cfg.animation)
+        eligible = bool(not cfg.carousel and not layered and cfg.animation != "sdf_morph"
+                        and adapter is not None and adapter.eligible)
+        if eligible:
+            eligible = callable(getattr(self.app, "animation_workers", None))
+        return eligible, signature
+
+    def _worker_snapshot(self):
+        from hermes_cli.tui.animation_workers import SNAPSHOT_FIELDS
+        values = dict(engine_key=self._cfg.animation, trail_decay=self._cfg.trail_decay,
+                      color=self._renderer._resolved_color, color_b=self._renderer._resolved_color_b,
+                      multi_colors=tuple(self._renderer._resolved_multi_colors),
+                      gradient=self.gradient, hue_shift_speed=self.hue_shift_speed)
+        return tuple((key, values[key]) for key in SNAPSHOT_FIELDS)
+
+    def _worker_session(self):
+        service = getattr(self.app, "_svc_transcript", None)
+        if service is None:
+            return "", 0
+        return service.store.session_id or "", service.session_generation
+
+    def _release_worker_owner(self):
+        owner = self.__dict__.get("_worker_owner")
+        if owner is not None:
+            self._worker_controller.release(owner)
+        self.__dict__["_worker_owner"] = None
+        self.__dict__["_worker_rows"] = None
+
+    def _start_worker_owner(self):
+        eligible, signature = self._worker_eligibility()
+        self.__dict__["_worker_sig"] = signature
+        self.__dict__["_worker_mode"] = eligible
+        if not eligible:
+            return
+        # Drop all UI engine state before the first worker sample.
+        self._orchestrator.reset()
+        self._orchestrator._carousel_engines = []
+        self.__dict__["_worker_generation"] = self.__dict__.get("_worker_generation", 0) + 1
+        self._worker_controller = self.app.animation_workers()
+        snapshot = self._worker_snapshot()
+        session_id, generation = self._worker_session()
+        self._worker_owner = self._worker_controller.create(
+            snapshot, session_id, generation, self._worker_generation)
+        self._worker_sent_snapshot = snapshot
+        self._worker_revision = 0
+        self._worker_tick = 0
+
+    def _compare_worker_signature(self, *, restart=True):
+        eligible, signature = self._worker_eligibility()
+        old_mode = self.__dict__.get("_worker_mode", False)
+        old_signature = self.__dict__.get("_worker_sig")
+        pair = (eligible != old_mode or (eligible and self.__dict__.get("_worker_owner") is None
+                                        and signature != old_signature))
+        if pair:
+            self._stop_anim()
+            if restart:
+                self._start_anim()
+            return True
+        self.__dict__["_worker_sig"] = signature
+        return False
+
+    def _tick_worker(self, params, cfg):
+        from dataclasses import fields, replace
+        from hermes_cli.tui.animation_workers import Command
+        owner = self.__dict__.get("_worker_owner")
+        if owner is not None:
+            snapshot = self._worker_snapshot()
+            if snapshot != self._worker_sent_snapshot:
+                self._worker_revision += 1
+                command = replace(owner.command, kind="update", config_revision=self._worker_revision,
+                                  snapshot=snapshot)
+                if not self._worker_controller.submit(owner, command):
+                    self._release_worker_owner()
+                    owner = None
+                else:
+                    self._worker_sent_snapshot = snapshot
+        result = None
+        if owner is not None:
+            state, result = self._worker_controller.read(owner)
+            if state == "dead":
+                self._release_worker_owner()
+                owner = None
+            if self._failsafe_disable:
+                return
+        if owner is not None:
+            session = self._worker_session()
+            if session != (owner.command.session_id, owner.command.session_generation):
+                self._release_worker_owner()
+                self._start_worker_owner()
+                owner = self._worker_owner
+                result = None
+        if self._update_heat_and_burst(params, cfg):
+            return
+        try:
+            if self._waiting and self._renderer._fade_state == "out":
+                self._renderer.cancel_fade_out()
+            alpha, fade_in, hide = self._renderer.evaluate_fade(cfg, self._visibility_state)
+            if hide:
+                self._do_hide()
+                return
+            if owner is None:
+                return
+            self._worker_tick += 1
+            command = Command("sample", owner.command.owner_id, owner.command.session_id,
+                              owner.command.session_generation, owner.command.owner_generation,
+                              self._worker_revision, params=tuple((field.name, getattr(params, field.name))
+                                                                 for field in fields(params)),
+                              tick=self._worker_tick, render_t=params.t + params.dt,
+                              alpha=alpha, fade_in_active=fade_in)
+            if not self._worker_controller.submit(owner, command):
+                self._release_worker_owner()
+                return
+            # C1b supplies prepared visual publication and engine-failure accounting.
+            if (result is not None and result.command.kind == "sample"
+                    and result.command.config_revision == self._worker_revision
+                    and result.geometry == (params.width, params.height)
+                    and not result.failure):
+                self.__dict__["_worker_rows"] = result.rows
+        finally:
+            params.t += params.dt
+
     # ── Phase D helpers ────────────────────────────────────────────────────────────────────
 
     def _transition_to_active(self) -> None:
@@ -969,7 +1098,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             return
         self._visibility_state = "ambient"
         self._heat_target = 0.0
-        if cfg.ambient_engine in _ENGINES:
+        if not self.__dict__.get("_worker_mode", False) and cfg.ambient_engine in _ENGINES:
             self._orchestrator.set_ambient_engine(cfg.ambient_engine)
         # NOTE: does NOT call add_class("-visible") — overlay is already visible
 
@@ -994,6 +1123,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             if not _motion.should_animate(_Ch.DRAWBRAILLE, _Ti.AMBIENT):
                 return
             _motion.register(_Ch.DRAWBRAILLE)
+        self._start_worker_owner()
         clock = None
         try:
             clock = getattr(self.app, "_anim_clock", None)
@@ -1010,6 +1140,8 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
                 pass
 
     def _stop_anim(self) -> None:
+        self._release_worker_owner()
+        self.__dict__["_worker_sig"] = None
         _motion = getattr(getattr(self, "app", None), "motion", None)
         if _motion is not None:
             from hermes_cli.tui.services.motion import Channel as _Ch
@@ -1127,6 +1259,11 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         if params is None:
             return
         cfg = self._cfg
+        if self._compare_worker_signature():
+            return
+        if self.__dict__.get("_worker_mode", False):
+            self._tick_worker(params, cfg)
+            return
 
         if self._update_heat_and_burst(params, cfg):
             return
