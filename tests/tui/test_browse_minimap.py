@@ -14,6 +14,8 @@ Covers:
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import MagicMock, patch, PropertyMock
 
@@ -27,8 +29,11 @@ def _make_minimap_unit(anchors=None, cursor=0, vh=24, virtual_h=100):
     mm._accent_dirty = False
     mm._full_miss_warned = False
     mock_app = MagicMock()
-    mock_app._browse_anchors = anchors or []
-    mock_app._browse_cursor = cursor
+    # BrowseService owns anchor state; render_line reads app._svc_browse (MMP-M4).
+    mock_app._svc_browse = SimpleNamespace(browse_anchors=anchors or [], browse_cursor=cursor)
+    mock_app._svc_transcript = None
+    # render_line re-reads this flag every call; a bare MagicMock is truthy.
+    mock_app._browse_minimap_viewport_rect = False
     mock_app.get_css_variables.return_value = {"accent": "#7aa2f7"}
     mock_output = MagicMock()
     type(mock_output).virtual_size = PropertyMock(return_value=Size(1, virtual_h))
@@ -64,7 +69,7 @@ async def test_minimap_mounts_on_backslash():
     """BrowseMinimap mounts on \\ key press while browse mode active."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
     from textual.css.query import NoMatches
-    app = _make_app(_browse_markers_enabled=True)
+    app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.browse_mode = True
@@ -86,7 +91,7 @@ async def test_minimap_unmounts_on_second_backslash():
     """Second \\ unmounts BrowseMinimap."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
     from textual.css.query import NoMatches
-    app = _make_app(_browse_markers_enabled=True)
+    app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.browse_mode = True
@@ -205,7 +210,7 @@ async def test_minimap_blocked_when_markers_disabled():
     """action_toggle_minimap is no-op when _browse_markers_enabled=False."""
     from hermes_cli.tui.browse_minimap import BrowseMinimap
     from textual.css.query import NoMatches
-    app = _make_app(_browse_markers_enabled=False)
+    app = _make_app(_browse_markers_enabled=False, _browse_minimap_default=False)
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.browse_mode = True
