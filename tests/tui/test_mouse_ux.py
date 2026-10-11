@@ -109,18 +109,22 @@ class TestB1MiddleClickPaste:
         from unittest.mock import PropertyMock
         widget = object.__new__(HermesInput)
         inserted = []
-        widget.insert = lambda text: inserted.append(text)
+        widget.insert_text = lambda text: inserted.append(text)
+        widget._paste_in_flight = False
+        widget._paste_source = None
         ev = _make_click(button=2)
         ev.stop = MagicMock()
 
         # on_click now delegates to safe_run; patch it and invoke on_success synchronously.
-        # is_mounted is a read-only Textual property; patch it via the class.
+        # is_mounted and disabled are Textual properties/reactives; patch them via the class.
         def _fake_safe_run(caller, cmd, *, timeout, on_success=None, on_error=None, **kw):
             if on_success:
                 on_success("hello world", "", 0)
 
         with patch("hermes_cli.tui.input.widget.safe_run", side_effect=_fake_safe_run), \
-             patch.object(type(widget), "is_mounted", new_callable=PropertyMock, return_value=True):
+             patch("hermes_cli.tui.input.widget._primary_selection_cmd", return_value=["xclip"]), \
+             patch.object(type(widget), "is_mounted", new_callable=PropertyMock, return_value=True), \
+             patch.object(type(widget), "disabled", new_callable=PropertyMock, return_value=False):
             widget.on_click(ev)
 
         assert inserted == ["hello world"]
@@ -129,9 +133,12 @@ class TestB1MiddleClickPaste:
     @pytest.mark.skipif(sys.platform != "linux", reason="Primary selection is Linux/X11 only")
     def test_middle_click_silent_when_xclip_absent(self) -> None:
         from hermes_cli.tui.input import HermesInput
+        from unittest.mock import PropertyMock
         widget = object.__new__(HermesInput)
         inserted = []
-        widget.insert = lambda text: inserted.append(text)
+        widget.insert_text = lambda text: inserted.append(text)
+        widget._paste_in_flight = False
+        widget._paste_source = None
         ev = _make_click(button=2)
         ev.stop = MagicMock()
 
@@ -141,10 +148,14 @@ class TestB1MiddleClickPaste:
                 on_error(FileNotFoundError("xclip not found"), "")
             # on_success not called — nothing inserted
 
-        with patch("hermes_cli.tui.input.widget.safe_run", side_effect=_fake_safe_run):
+        with patch("hermes_cli.tui.input.widget.safe_run", side_effect=_fake_safe_run), \
+             patch("hermes_cli.tui.input.widget._primary_selection_cmd", return_value=["xclip"]), \
+             patch.object(type(widget), "is_mounted", new_callable=PropertyMock, return_value=True), \
+             patch.object(type(widget), "disabled", new_callable=PropertyMock, return_value=False):
             widget.on_click(ev)
 
-        assert inserted == []
+        # Error path calls insert_text("") (a no-op); the user must see no pasted text.
+        assert [t for t in inserted if t] == []
         ev.stop.assert_called_once()
 
     def test_left_click_not_intercepted(self) -> None:
@@ -241,8 +252,7 @@ class TestB2CtrlClickInvert:
         svc_ctx = MagicMock()
         svc_theme = MagicMock()
         app = MagicMock()
-        app._svc_context = svc_ctx
-        app._svc_theme = svc_theme
+        app.ctx = svc_ctx
         svc_ctx.on_copyable_rich_log_link_clicked.side_effect = (
             lambda e: svc_theme.copy_text_with_hint(e.url) if not e.ctrl else None
         )
@@ -259,7 +269,7 @@ class TestB2CtrlClickInvert:
         svc_ctx = MagicMock()
         svc_theme = MagicMock()
         app = MagicMock()
-        app._svc_context = svc_ctx
+        app.ctx = svc_ctx
 
         from hermes_cli.tui.app import HermesApp
         HermesApp.on_copyable_rich_log_link_clicked(app, ev)
@@ -436,7 +446,7 @@ class TestD1TooltipSystem:
 
 class TestD2CopyButtonTooltip:
     def test_copy_btn_class_has_tooltip(self) -> None:
-        from hermes_cli.tui.widgets import _CopyBtn
+        from hermes_cli.tui.widgets.renderers import _CopyBtn
         from hermes_cli.tui.tooltip import TooltipMixin
         assert issubclass(_CopyBtn, TooltipMixin)
         assert _CopyBtn._tooltip_text == "Copy block"
@@ -451,7 +461,8 @@ class TestE1DoubleClick:
         from hermes_cli.tui.widgets import StreamingCodeBlock
         _app = MagicMock()
         copied = []
-        _app._copy_text_with_hint = lambda t: copied.append(t)
+        _app.theming.copy_text_with_hint = lambda t: copied.append(t)
+        _app._svc_transcript = None  # legacy copy path; archive_copy returns False
 
         class _SCB(StreamingCodeBlock):
             @property
@@ -522,7 +533,7 @@ class TestE1DoubleClick:
         from hermes_cli.tui.tool_blocks import ToolHeader
         _app = MagicMock()
         copied = []
-        _app._copy_text_with_hint = lambda t: copied.append(t)
+        _app.theming.copy_text_with_hint = lambda t: copied.append(t)
 
         class _TH(ToolHeader):
             @property
@@ -651,13 +662,14 @@ class TestF1ShiftClickRangeSelect:
 
 class TestF2ContextMenuPosition:
     def test_show_context_menu_at_method_exists(self) -> None:
-        from hermes_cli.tui.app import HermesApp
-        assert hasattr(HermesApp, "_show_context_menu_at")
-        assert hasattr(HermesApp, "_show_context_menu_for_focused")
+        from hermes_cli.tui.services.context_menu import ContextMenuService
+        assert hasattr(ContextMenuService, "show_context_menu_at")
+        assert hasattr(ContextMenuService, "show_context_menu_for_focused")
 
     def test_show_context_menu_for_focused_uses_widget_center(self) -> None:
+        """Keyboard-opened menus must anchor at the focused widget's center, not (0, 0)."""
         import asyncio
-        from hermes_cli.tui.app import HermesApp
+        from hermes_cli.tui.services.context_menu import ContextMenuService
 
         widget = MagicMock()
         widget.content_region.x = 10
@@ -665,20 +677,16 @@ class TestF2ContextMenuPosition:
         widget.content_region.y = 5
         widget.content_region.height = 2
 
-        class _App(HermesApp):
-            @property
-            def focused(self):
-                return widget
-
-        app = object.__new__(_App)
+        app = MagicMock()
+        app.focused = widget
+        svc = ContextMenuService(app)
+        svc.build_context_items = lambda ev: ["item"]
         shown_at = []
 
-        async def _fake_show_focused():
-            shown_at.append((20, 6))
+        async def _fake_show_at(items, x, y):
+            shown_at.append((x, y))
 
-        svc_ctx = MagicMock()
-        svc_ctx.show_context_menu_for_focused = _fake_show_focused
-        app._svc_context = svc_ctx
+        svc.show_context_menu_at = _fake_show_at
 
-        asyncio.run(app.ctx.show_context_menu_for_focused())
+        asyncio.run(svc.show_context_menu_for_focused())
         assert shown_at == [(20, 6)]  # 10+20//2=20, 5+2//2=6
