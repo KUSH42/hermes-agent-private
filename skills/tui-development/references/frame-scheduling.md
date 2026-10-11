@@ -150,7 +150,9 @@ with partial implementation; C2 remains separate. See
   prepared mode `update` releases before `Static.update`, so its repaint
   promotes `None`; rows mode keeps release-after. Test by
   setting `app._anim_clock.in_callback = True` around the event. The served
-  frame can be one uncharged frame until the repaint.
+  frame can be one uncharged frame until the repaint. `on_unmount` clears
+  the styles cache: Textual keeps `Widget._size` across removal, so a
+  same-size remount calls no `_set_dirty()`.
 - Test pattern: wrap `StylesCache.render_widget` with `monkeypatch` to prove
   which path ran; toggle each style condition and `app._filters` (append
   `Monochrome()`), `await pilot.pause()`, then assert the fallback.
