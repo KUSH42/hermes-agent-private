@@ -220,8 +220,10 @@ raw JSON (e.g. `{"success": true, ...}`) left in a `CopyableRichLog` would persi
 alongside or above the clean Phase-C render, confusing the user.
 
 **If `build_widget` raises:** The swap still clears streaming-tier children (the clear runs
-before `build_widget`), and the fallback `FallbackRenderer` output is mounted. Raw JSON must
-never reach the user even on renderer failure.
+before `build_widget`). The swap then tries `FallbackRenderer` and mounts its output. If the
+fallback build also raises, `_swap_renderer` logs a warning, restores the previous renderer,
+and keeps the existing body. A `CapacityError` or a `replace_body_widget` failure also keeps
+the existing body.
 
 **Renderers currently requiring this guarantee:** `SkillRenderer`, `BrowserNavigateRenderer`,
 `BrowserSnapshotRenderer` (all declare `supports_streaming=False`).
@@ -1082,6 +1084,10 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### 2026-10-11 — Renderer-swap failure wording (factual correction, no version bump)
+
+The "If `build_widget` raises" paragraph said the swap always mounts the fallback. The code in `_swap_renderer_impl` keeps the old body when the fallback build also fails, on `CapacityError`, and when `replace_body_widget` fails. The paragraph now states this. No new clause, no version bump.
 
 ### 2026-10-11 — PENDING phase removed from PHASE table and cube (factual correction, no version bump)
 
