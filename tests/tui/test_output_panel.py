@@ -440,3 +440,18 @@ async def test_evict_old_turns_removes_beyond_threshold():
         # UserMessagePanel count should also be reduced
         ump_count = len(output.query(UserMessagePanel))
         assert ump_count <= output._MAX_TURNS
+
+
+@pytest.mark.asyncio
+async def test_output_panel_content_width_stable_when_overflow_starts():
+    """Content width must not shrink when output first overflows (stable gutter, e9898e72220 D19)."""
+    app = HermesApp(cli=_legacy_cli())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        panel = app.query_one(OutputPanel)
+        before = panel.scrollable_content_region.width
+        assert panel.styles.scrollbar_gutter == "stable"
+        for _ in range(60):
+            app.write_output("line")
+        await pilot.pause()
+        assert panel.scrollable_content_region.width == before

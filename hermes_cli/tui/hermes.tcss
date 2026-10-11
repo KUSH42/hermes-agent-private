@@ -214,6 +214,7 @@ HermesApp {
 OutputPanel {
     scrollbar-size-vertical: 1;
     scrollbar-color: $scrollbar 60%;
+    scrollbar-gutter: stable;      /* reserve the column so content width does not shift when overflow starts */
 }
 
 /* F2: restore slim scrollbars on overlay scroll areas so users can tell
