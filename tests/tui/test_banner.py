@@ -77,8 +77,8 @@ def test_tui_startup_path_has_no_welcome_print() -> None:
 def test_welcome_skin_branding_field_still_present_in_skins() -> None:
     """The skin 'welcome' branding field must still be loadable — we only removed print calls."""
     import pathlib
-    skin_dir = pathlib.Path(__file__).parent.parent.parent / "skins"
-    # At least one skin should have a component_vars section (they all do)
-    assert any(p.suffix in {".yaml", ".json"} for p in skin_dir.iterdir()), (
+    skin_dir = pathlib.Path(__file__).parent.parent.parent / "hermes_cli" / "skins"
+    # Bundled skins are DESIGN.md directories (YAML/JSON skins were removed)
+    assert any((p / "DESIGN.md").is_file() for p in skin_dir.iterdir() if p.is_dir()), (
         "No skin files found — something is very wrong"
     )

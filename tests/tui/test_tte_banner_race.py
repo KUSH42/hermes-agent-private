@@ -50,6 +50,10 @@ class TestStartupBannerEventLifecycle:
         from textual.app import App, ComposeResult
 
         class _Host(App):
+            # StartupBannerWidget CSS uses $app-bg, which only HermesApp's theme manager defines.
+            def get_css_variables(self) -> dict[str, str]:
+                return {**super().get_css_variables(), "app-bg": "#1e1e1e"}
+
             def compose(self) -> ComposeResult:
                 yield StartupBannerWidget()
 
@@ -64,6 +68,10 @@ class TestStartupBannerEventLifecycle:
         from textual.app import App, ComposeResult
 
         class _Host(App):
+            # StartupBannerWidget CSS uses $app-bg, which only HermesApp's theme manager defines.
+            def get_css_variables(self) -> dict[str, str]:
+                return {**super().get_css_variables(), "app-bg": "#1e1e1e"}
+
             def compose(self) -> ComposeResult:
                 yield StartupBannerWidget()
 
@@ -76,6 +84,11 @@ class TestStartupBannerEventLifecycle:
 # ---------------------------------------------------------------------------
 # CLI worker gate
 # ---------------------------------------------------------------------------
+
+def _call_from_thread_stub(fn):
+    """Mimic App.call_from_thread: the worker passes both async (timer install) and plain (scroll) callables."""
+    return asyncio.run(fn()) if asyncio.iscoroutinefunction(fn) else fn()
+
 
 def _make_cli_mock() -> MagicMock:
     """Minimal mock for HermesCLI instance used as 'self' in the worker."""
@@ -104,7 +117,7 @@ def _make_mock_app_with_timer():
 
     mock_app.set_interval.side_effect = _capture_set_interval
     # call_from_thread(async_fn) — run it synchronously via asyncio.run
-    mock_app.call_from_thread.side_effect = lambda fn: asyncio.run(fn())
+    mock_app.call_from_thread.side_effect = _call_from_thread_stub
 
     return mock_app, tick_fn_ref, timer_mock
 
@@ -284,7 +297,7 @@ class TestTTEWorkerWaitGate:
 
         mock_self = _make_cli_mock()
         mock_app = MagicMock()
-        mock_app.call_from_thread.side_effect = lambda fn: asyncio.run(fn())
+        mock_app.call_from_thread.side_effect = _call_from_thread_stub
 
         timer_mock = MagicMock()
         tick_fn_ref: list = []
@@ -324,7 +337,7 @@ class TestTTEWorkerWaitGate:
                     break
                 import time; time.sleep(0.01)
 
-            # drain 5 anim + 1 static + 1 stop tick
+            # drain 5 anim + 1 stop tick (+1 spare)
             for _ in range(7):
                 _r = tick_fn_ref[0]()
                 if asyncio.iscoroutine(_r):
@@ -333,5 +346,5 @@ class TestTTEWorkerWaitGate:
             done.wait(timeout=3.0)
 
         assert result_ref and result_ref[0] is True
-        # widget.set_frame called exactly 6 times (5 anim + 1 static)
-        assert widget_mock.set_frame.call_count == 6
+        # widget.set_frame called exactly 5 times: the banner freezes on the last TTE frame (de01a08d074), no static frame
+        assert widget_mock.set_frame.call_count == 5

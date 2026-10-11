@@ -108,6 +108,9 @@ def cli_instance(mock_app):
     cli._render_startup_banner_text = MagicMock(return_value=MagicMock())
     cli._startup_banner_template = None
     cli._startup_banner_static = None
+    # Real lock/event state: a MagicMock event makes _ensure_startup_banner_artefacts wait instead of build.
+    cli._artefacts_lock = threading.Lock()
+    cli._artefacts_built_event = None
     # Template dict must use the keys _splice_startup_banner_frame actually reads
     cli._build_startup_banner_template = MagicMock(return_value={
         "lines": [], "hero_row": 0, "hero_col": 0, "hero_width": 10, "hero_height": 5
@@ -133,42 +136,33 @@ def cli_instance(mock_app):
 # Phase 1 — Pre-flight static frame (A-1)
 # ---------------------------------------------------------------------------
 
-def test_T_SBP_01_preflight_fires_even_with_no_tte_frames(cli_instance):
-    """T-SBP-01: _play_tte_in_output_panel calls _queue_frame at least once even
-    if iter_frames yields nothing (pre-flight fires unconditionally)."""
+def test_T_SBP_01_no_preflight_frame_when_no_tte_frames(cli_instance):
+    """T-SBP-01: With 0 TTE frames nothing is spliced or shown. The widget stays
+    hidden until the first TTE frame (26f7af00afd), so no blank-hero flash."""
     cli, cli_module, mock_app = cli_instance
 
     with patch("hermes_cli.tui.tte_runner.iter_frames", return_value=iter([])):
-        cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
+        result = cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
 
-    cli._splice_startup_banner_frame.assert_called()
-    # call_later must have been called (to dispatch _drain_latest non-blocking)
-    mock_app.call_later.assert_called()
+    assert result is False
+    cli._splice_startup_banner_frame.assert_not_called()
 
 
-def test_T_SBP_02_preflight_sends_nonempty_text(cli_instance):
-    """T-SBP-02: With 0-frame effect, widget receives a non-empty Text from
-    _render_startup_banner_text (pre-flight frame)."""
-    from rich.text import Text
-
+def test_T_SBP_02_first_tte_frame_is_the_first_splice(cli_instance, monkeypatch):
+    """T-SBP-02: The first spliced frame is a TTE frame, not a pre-flight placeholder,
+    so the banner never shows a blank hero before the animation starts."""
     cli, cli_module, mock_app = cli_instance
-    preflight_text = Text("startup banner text")
-    cli._render_startup_banner_text.return_value = preflight_text
+    monkeypatch.setattr("cli.time.monotonic", lambda: 0.0)
+    monkeypatch.setattr("cli.time.sleep", MagicMock())
 
-    frames_received = []
+    def one_frame(name, text, params):
+        yield "frame line 1"
 
-    def fake_drain():
-        # Simulate StartupBannerWidget.set_frame being called
-        pass
-
-    # Capture what gets queued via call_from_thread
-    queued_frames = []
-    original_render = cli._render_startup_banner_text
-
-    with patch("hermes_cli.tui.tte_runner.iter_frames", return_value=iter([])):
+    with patch("hermes_cli.tui.tte_runner.iter_frames", one_frame):
         cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
 
-    assert cli._splice_startup_banner_frame.call_count >= 1
+    first_call = cli._splice_startup_banner_frame.call_args_list[0]
+    assert "frame line 1" in first_call.args
 
 
 # ---------------------------------------------------------------------------
@@ -229,9 +223,9 @@ def test_T_SBP_04_max_frames_guard_still_works(cli_instance, monkeypatch):
 # Phase 3 — Hold-frame beat after TTE (B-1)
 # ---------------------------------------------------------------------------
 
-def test_T_SBP_05_hold_frame_queues_static_after_tte(cli_instance, monkeypatch):
-    """T-SBP-05: When iter_frames yields >= 1 frame, _play_tte_in_output_panel
-    calls _render_startup_banner_text and _queue_frame after the loop."""
+def test_T_SBP_05_banner_freezes_on_last_tte_frame(cli_instance, monkeypatch):
+    """T-SBP-05: After TTE the banner freezes on the last TTE frame (de01a08d074):
+    its smooth gradient looks better than the static banner, so no hold frame is spliced."""
     cli, cli_module, mock_app = cli_instance
 
     monkeypatch.setattr("cli.time.monotonic", lambda: 0.0)
@@ -244,12 +238,12 @@ def test_T_SBP_05_hold_frame_queues_static_after_tte(cli_instance, monkeypatch):
         result = cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
 
     assert result is True
-    assert cli._splice_startup_banner_frame.call_count >= 3
+    assert cli._splice_startup_banner_frame.call_count == 1
 
 
 def test_T_SBP_06_no_tte_frames_skips_hold_frame(cli_instance, monkeypatch):
-    """T-SBP-06: When iter_frames yields nothing (rendered_any=False),
-    playback aborts before the hold loop; producer still builds the final static frame."""
+    """T-SBP-06: When iter_frames yields nothing (rendered_any=False), playback
+    aborts without splicing or sleeping; the static banner fallback is the caller's job."""
     cli, cli_module, mock_app = cli_instance
 
     monkeypatch.setattr("cli.time.monotonic", lambda: 0.0)
@@ -260,8 +254,7 @@ def test_T_SBP_06_no_tte_frames_skips_hold_frame(cli_instance, monkeypatch):
         result = cli._play_tte_in_output_panel(_tte_cfg(cli_module), "hero")
 
     assert result is False
-    assert cli._splice_startup_banner_frame.call_count == 2
-    # sleep should not have been called
+    assert cli._splice_startup_banner_frame.call_count == 0
     sleep_mock.assert_not_called()
 
 
@@ -547,8 +540,9 @@ def test_T_SBP_15_panel_width_zero_falls_back(monkeypatch):
         assert captured_widths[0] == 120, f"Expected fallback to 120, got {captured_widths[0]}"
 
 
-def test_T_SBP_15b_startup_banner_uses_app_bg(monkeypatch):
-    """T-SBP-15b: TUI startup banner applies app-bg over captured banner text."""
+def test_T_SBP_15b_startup_banner_has_no_explicit_bg_span(monkeypatch):
+    """T-SBP-15b: Startup banner text carries no explicit bg span; StartupBannerWidget CSS
+    (`background: $app-bg`) paints it, so no residual reset codes cut the background (cli.py:5644)."""
     sys.path.insert(0, str(REPO_ROOT))
     import cli as cli_module
     from rich.text import Text
@@ -575,10 +569,9 @@ def test_T_SBP_15b_startup_banner_uses_app_bg(monkeypatch):
         result = cli._render_startup_banner_text(print_hero=True)
 
     assert result is banner_text
-    assert any(
-        span.style == "on #202224" and span.start == 0 and span.end == len("banner")
-        for span in result.spans
-    ), "Expected app-bg background span on startup banner text"
+    assert not any(
+        "on #" in str(span.style) for span in result.spans
+    ), "Banner text must not embed a background; the widget CSS owns app-bg"
 
 
 # ---------------------------------------------------------------------------
@@ -752,21 +745,19 @@ def test_T_SBP_21_use_compact_banner_prefers_panel_width(
 
 
 def test_T_SBP_22_plain_hero_gets_gradient():
-    """T-SBP-22: unstyled hero lines receive accent/text/dim buckets."""
+    """T-SBP-22: unstyled hero glyphs each get a gradient color; rows differ so the hero
+    reads as shaded art, not flat text."""
     from hermes_cli.banner import render_banner_hero_text
 
     hero = "l0\nl1\nl2\nl3\nl4\nl5"
     rendered = render_banner_hero_text(hero)
     spans = [(span.start, span.end, str(span.style)) for span in rendered.spans]
 
-    assert spans == [
-        (0, 2, "#FFBF00"),
-        (3, 5, "#FFBF00"),
-        (6, 8, "#FFF8DC"),
-        (9, 11, "#FFF8DC"),
-        (12, 14, "#B8860B"),
-        (15, 17, "#B8860B"),
-    ]
+    covered = {i for s, e, _ in spans for i in range(s, e)}
+    assert covered == {i for i, ch in enumerate(rendered.plain) if ch != "\n"}
+    row_colors = [{c for s, e, c in spans if s >= r * 3 and e <= r * 3 + 2} for r in range(6)]
+    assert all(len(c) == 1 for c in row_colors), "each short row has one color"
+    assert len({next(iter(c)) for c in row_colors}) > 1, "rows must not all share one color"
 
 
 def test_T_SBP_23_styled_hero_lines_are_preserved():
@@ -783,18 +774,17 @@ def test_T_SBP_23_styled_hero_lines_are_preserved():
 
 
 def test_T_SBP_24_mixed_hero_gets_partial_gradient():
-    """T-SBP-24: mixed markup preserves styled lines and gradients plain ones."""
+    """T-SBP-24: mixed markup keeps the explicitly styled line and gradients the plain ones."""
     from hermes_cli.banner import render_banner_hero_text
 
     rendered = render_banner_hero_text("l0\nl1\n[dim red]l2[/]\nl3\nl4\nl5")
     spans = [(span.start, span.end, str(span.style)) for span in rendered.spans]
 
-    assert spans[0] == (0, 2, "#FFBF00")
-    assert spans[1] == (3, 5, "#FFBF00")
-    assert spans[2] == (6, 8, "dim red")
-    assert spans[3] == (9, 11, "#FFF8DC")
-    assert spans[4] == (12, 14, "#B8860B")
-    assert spans[5] == (15, 17, "#B8860B")
+    assert (6, 8, "dim red") in spans
+    gradient = [s for s in spans if s[2] != "dim red"]
+    assert gradient, "plain lines must still get gradient spans"
+    assert all(not (6 <= s < 8) for s, _, _ in gradient), "styled line must not be re-colored"
+    assert {s for s, _, _ in gradient} >= {0, 3, 9, 12, 15}
 
 
 def test_T_SBP_25_hero_width_cached_per_skin(monkeypatch):
