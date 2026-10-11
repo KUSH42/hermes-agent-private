@@ -2283,3 +2283,7 @@ with partial implementation; C2 remains separate. See
   Keep the two checks separate. Never enable adapters from a smaller fixture.
 - Baseline: 591 passed, 3 failed. Verification: 604 passed, the same 3 failed.
   All 13 named tests pass; no skips. Live CPU and latency remain unmeasured.
+- Prepared mode serves frames through `DrawbrailleOverlay.render_lines` and
+  skips `StylesCache` when `_worker_direct_fill` proves it an identity; the
+  default `ANSIToTruecolor` filter otherwise rebuilds every segment per frame.
+  See "Prepared-mode `render_lines`" in `references/frame-scheduling.md`.

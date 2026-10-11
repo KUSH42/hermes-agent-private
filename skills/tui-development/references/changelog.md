@@ -1,3 +1,14 @@
+## 2026-10-11 — Prepared frames skip the styles cache
+
+C1b amendment Q (DRAFT): `DrawbrailleOverlay.render_lines` serves prepared
+strips without `StylesCache.render_widget` when that cache and the line
+filters are an identity (`_worker_direct_fill`). The default
+`ANSIToTruecolor` filter rebuilt every segment of every new frame; in the
+direct benchmark that cost 2 ms to 36 ms per frame on the cloud VM. Any
+gutter, outline, hatch, tint, opacity, non-default filter, dim, or ANSI base
+color falls back to the styles cache. Test:
+`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
+
 ## 2026-10-11 — Failed picker opening
 
 `HermesInput._resolve_assist_to_none()` removes a partial picker and clears

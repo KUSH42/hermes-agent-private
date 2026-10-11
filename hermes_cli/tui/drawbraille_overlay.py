@@ -18,7 +18,9 @@ from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
 from textual.css.query import NoMatches
 from textual.events import Resize
+from textual.filter import ANSIToTruecolor
 from textual.reactive import reactive
+from textual.strip import Strip
 from textual.timer import Timer
 from textual.widget import Widget
 from textual.widgets import Input, Static
@@ -391,6 +393,13 @@ _POS_TO_RC: dict[str, tuple[int, int]] = {
     for row, rowlist in enumerate(_POS_GRID)
     for col, name in enumerate(rowlist)
 }
+
+
+def _truecolor_fixed(style) -> bool:
+    """True when ANSIToTruecolor returns ``style`` and any style adding a hex foreground unchanged."""
+    color, bgcolor = style.color, style.bgcolor
+    return (not style.dim and (color is None or color.triplet is not None)
+            and (bgcolor is None or bgcolor.triplet is not None))
 
 
 def _nearest_anchor(ox: int, oy: int, w: int, h: int, tw: int, th: int) -> str:
@@ -1001,9 +1010,58 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             if frame is None:
                 return super().render_line(y)
         if y >= len(frame.strips):
-            from textual.strip import Strip
             return Strip.blank(self.size.width, style)
         return frame.strips[y]
+
+    def render_lines(self, crop):
+        """Serve prepared frame lines without the styles cache when that cache is an identity."""
+        frame = self.__dict__.get("_worker_frame")
+        if frame is None:
+            return super().render_lines(crop)
+        style = self.visual_style.rich_style
+        fill = self._worker_direct_fill(style)
+        if fill is None:
+            return super().render_lines(crop)
+        if style != frame.base_style:
+            frame = self._restyle_worker_frame(frame, style)
+            if frame is None:
+                return super().render_lines(crop)
+        width = self.size.width
+        strips = frame.strips
+        count = len(strips)
+        lines = []
+        for y in crop.line_range:
+            if y < count:
+                lines.append(strips[y].adjust_cell_length(width, fill))
+            else:
+                lines.append(Strip.blank(width, style))
+        if crop.column_span != (0, width):
+            x1, x2 = crop.column_span
+            lines = [line.crop(x1, x2) for line in lines]
+        return lines
+
+    def _worker_direct_fill(self, style):
+        """Return the styles cache fill style when its line work is an identity, else None.
+
+        The styles cache adds nothing to a prepared line when the overlay has no
+        gutter, outline, hatch, tint, opacity, or text opacity, and every line
+        filter is ANSIToTruecolor over truecolor styles without dim. Prepared
+        segments carry no link id, so the hover link restyle is a no-op too.
+        """
+        styles = self.styles
+        if any(styles.gutter) or any(edge for edge, _ in styles.outline):
+            return None
+        if styles.tint.a or styles.text_opacity != 1.0 or self.opacity != 1.0:
+            return None
+        if styles.has_rule("hatch") and styles.hatch != "none":
+            return None
+        fill = self._styles_cache.get_inner_outer(*self.background_colors)[0].rich_style
+        for line_filter in self.get_line_filters():
+            if type(line_filter) is not ANSIToTruecolor:
+                return None
+            if not (_truecolor_fixed(style) and _truecolor_fixed(fill)):
+                return None
+        return fill
 
     def _restyle_worker_frame(self, frame, style):
         """Rebuild a displayed frame once after a base-style change; None shows Static content."""

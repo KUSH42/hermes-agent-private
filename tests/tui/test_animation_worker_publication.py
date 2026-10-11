@@ -819,6 +819,86 @@ async def test_prepared_strips_render_same_cells_as_static_text(monkeypatch):
             (chr(0x2836), '#123456'), (' ', '#654321'), (chr(0x28ff), '#fedcba')]
 
 
+@pytest.mark.asyncio
+async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(monkeypatch):
+    """The direct render_lines path must return what the styles cache returns, and yield to it otherwise."""
+    from textual.filter import Monochrome
+    from textual.geometry import Region
+    from textual.widgets import Static
+    from textual._styles_cache import StylesCache
+
+    calls = []
+    render_widget = StylesCache.render_widget
+    monkeypatch.setattr(StylesCache, 'render_widget',
+                        lambda self, widget, crop: calls.append(widget.id) or render_widget(self, widget, crop))
+    rows = ((chr(0x28ff) * 12, ('#abcdef',)), (),
+            (chr(0x2836) + ' ' + chr(0x28ff), ('#123456', '#654321', '#fedcba')))
+    controller = FrozenController(adapters=ADAPTERS, publication='strips')
+    app = prepared_app(controller)
+    async with app.run_test(size=(40, 12)) as pilot:
+        widget = await start_mounted(app, pilot, monkeypatch)
+        apply_frame(widget, controller, rows)
+        frame = widget._worker_frame
+        assert frame is not None and widget._worker_direct_fill(widget.visual_style.rich_style) is not None
+        width, height = widget.size
+
+        def through_cache(crop):
+            widget._styles_cache.clear()
+            return Static.render_lines(widget, crop)
+
+        def segments(lines):
+            return [(line.cell_length, list(line)) for line in lines]
+
+        for crop in (Region(0, 0, width, height), Region(1, 0, 3, 3), Region(0, 2, width, 4)):
+            calls.clear()
+            direct = widget.render_lines(crop)
+            assert calls == []
+            assert segments(direct) == segments(through_cache(crop)), crop
+        # Rows that fill the content width are served as the prepared strip objects.
+        apply_frame(widget, controller, ((chr(0x28ff) * width, ('#abcdef',)),))
+        assert widget.render_lines(Region(0, 0, width, 1))[0] is widget._worker_frame.strips[0]
+
+        # Each styles-cache effect, and any filter that is not an identity, uses the styles cache.
+        cases = (
+            ('padding', lambda: setattr(widget.styles, 'padding', (0, 1)),
+             lambda: setattr(widget.styles, 'padding', 0)),
+            ('border', lambda: setattr(widget.styles, 'border', ('round', 'red')),
+             lambda: setattr(widget.styles, 'border', ('none', 'red'))),
+            ('outline', lambda: setattr(widget.styles, 'outline', ('round', 'red')),
+             lambda: setattr(widget.styles, 'outline', ('none', 'red'))),
+            ('tint', lambda: setattr(widget.styles, 'tint', 'red 50%'),
+             lambda: setattr(widget.styles, 'tint', 'red 0%')),
+            ('opacity', lambda: setattr(widget.styles, 'opacity', 0.5),
+             lambda: setattr(widget.styles, 'opacity', 1.0)),
+            ('text-opacity', lambda: setattr(widget.styles, 'text_opacity', 0.5),
+             lambda: setattr(widget.styles, 'text_opacity', 1.0)),
+            ('hatch', lambda: setattr(widget.styles, 'hatch', ('/', 'red')),
+             lambda: widget.styles.clear_rule('hatch')),
+            ('dim', lambda: setattr(widget.styles, 'text_style', 'dim'),
+             lambda: setattr(widget.styles, 'text_style', 'none')),
+            ('ansi background', lambda: setattr(widget.styles, 'background', 'ansi_red'),
+             lambda: setattr(widget.styles, 'background', '#000000')),
+            ('monochrome filter', lambda: app._filters.append(Monochrome()),
+             lambda: app._filters.pop()),
+        )
+        for name, apply, undo in cases:
+            apply()
+            await pilot.pause()
+            calls.clear()
+            crop = Region(0, 0, *widget.size)
+            assert widget._worker_direct_fill(widget.visual_style.rich_style) is None, name
+            served = widget.render_lines(crop)
+            assert calls == [widget.id], name
+            assert segments(served) == segments(through_cache(crop)), name
+            undo()
+            await pilot.pause()
+            assert widget._worker_direct_fill(widget.visual_style.rich_style) is not None, name
+        # With the effects removed the direct path serves the frame again.
+        calls.clear()
+        widget.render_lines(Region(0, 0, *widget.size))
+        assert calls == []
+
+
 def test_strip_build_runs_off_event_loop_outside_mailbox_lock(monkeypatch):
     """The decoration budget and the mailbox read time depend on where Rich construction runs."""
     from hermes_cli.tui import animation_workers as module
