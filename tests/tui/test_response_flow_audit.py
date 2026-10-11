@@ -27,6 +27,11 @@ class _FakeLog:
         self._plain_lines: list[str] = []
         self.written_plain: list[str] = []
         self.inline_calls: list = []
+        # flush() calls these when present; __getattr__ below would return None.
+        self._inline_emit_seen: set = set()
+
+    def set_streaming(self, active: bool) -> None:
+        pass
 
     def write_with_source(self, rich_text, plain: str) -> None:
         self.written_plain.append(plain)
