@@ -167,8 +167,9 @@ the line filters would not change them. Otherwise it falls back to amendment
 P's `render_line` path. The I6r failures above came from Textual's default
 `ANSIToTruecolor` line filter, which rebuilt every segment of every new frame,
 and from per-line styles-cache work. Both line paths draw a served frame that
-only a full repaint promotes, so a swap inside a clock callback cannot show a
-torn frame before the clock's flush. The user has not approved the amendment.
+only a full repaint promotes, so a swap, release, or style change inside a
+clock callback cannot show a torn frame before the clock's flush. Until that
+repaint the overlay can hold one frame that the ledger no longer charges. The user has not approved the amendment.
 
 ### Test evidence
 
@@ -176,7 +177,7 @@ The 13 verification files report **740 passed, 3 failed** in the cloud
 session; the three failures are the unchanged ones named above. The amendment
 adds one test,
 `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
-Nineteen deliberate mutations of the new code each make it fail, as the
+Twenty-five deliberate mutations of the new code each make a named test fail, as the
 amendment records.
 The ruff count for
 F841, F821, and F811 stays 39. No tests ran on the user's host.
