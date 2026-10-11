@@ -203,7 +203,7 @@ async def test_copyable_block_hover_idempotent():
 
 @pytest.mark.asyncio
 async def test_copyable_block_copy_button_click_calls_copy():
-    """Clicking the ⎘ button on a CopyableBlock fires _copy_text_with_hint."""
+    """Clicking the ⎘ button on a CopyableBlock fires theming.copy_text_with_hint."""
     from rich.text import Text
     from textual.widgets import Static
 
@@ -223,7 +223,9 @@ async def test_copyable_block_copy_button_click_calls_copy():
         block.on_mouse_enter(MagicMock())
         await _pause(pilot)
 
-        with patch.object(app, "_copy_text_with_hint") as mock_copy:
+        # archive_copy owns copies when the transcript service is on; force the legacy path.
+        with patch("hermes_cli.tui.transcript.copy.archive_copy", return_value=False), \
+             patch.object(app.theming, "copy_text_with_hint") as mock_copy:
             btn = block.query_one("#copy-btn")
             ev = MagicMock()
             ev.widget = btn
@@ -303,11 +305,10 @@ async def test_tool_header_renders_expand_chevron_when_expanded():
         await _pause(pilot)
 
         header = block.query_one(ToolHeader)
-        # Tier-based gutter: ▸ │ for DEFAULT — doesn't change with collapsed state.
-        # Just verify block is expanded and header renders without ▾ (old indicator gone).
+        # DSR-3a: the tier gutter glyph is ▸ when collapsed and ▾ when expanded.
         assert not header.collapsed, "After toggle, block should be expanded"
         rendered = str(header.render())
-        assert "▾" not in rendered, "▾ is the old expand chevron — removed in tier-gutter migration"
+        assert "▾" in rendered, "Expanded block must show the ▾ gutter glyph (DSR-3a)"
         assert "cat" in rendered
 
 
@@ -349,9 +350,8 @@ async def test_tool_header_no_affordances_for_small_block():
         assert not header._has_affordances, "Block at COLLAPSE_THRESHOLD should have no affordances"
         rendered = str(header.render())
         assert "⎘" not in rendered
-        assert "▾" not in rendered
-        # Note: ▸ appears in the tier-based gutter glyph (▸ │) regardless of affordances;
-        # the old "no chevron for small blocks" contract no longer applies to the gutter.
+        # A small block is never collapsed, so the DSR-3a gutter shows ▾, not ▸.
+        assert "▸" not in rendered
 
 
 # ---------------------------------------------------------------------------
@@ -422,7 +422,9 @@ async def test_code_block_copy_flashes_border():
         await asyncio.sleep(0.05)
         await _pause(pilot)
 
-        with patch.object(app._svc_theme, "copy_text_with_hint") as mock_copy:
+        # archive_copy owns copies when the transcript service is on; force the legacy path.
+        with patch("hermes_cli.tui.services.context_menu.archive_copy", return_value=False), \
+             patch.object(app._svc_theme, "copy_text_with_hint") as mock_copy:
             app.ctx.copy_code_block(block)
             await _pause(pilot)
 
@@ -530,7 +532,7 @@ async def test_right_click_on_copyable_block_routes_to_message_panel_items():
         mp = output.new_message()
         await _pause(pilot)
 
-        with patch.object(app, "_get_selected_text", return_value=None):
+        with patch.object(app.theming, "get_selected_text", return_value=None):
             await app.on_click(_right_click(mp._response_block, 20, 10))
         await _pause(pilot)
 
