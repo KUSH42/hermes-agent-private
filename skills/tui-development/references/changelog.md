@@ -2,13 +2,13 @@
 
 C1b amendment Q (DRAFT): `DrawbrailleOverlay.render_lines` serves prepared
 strips without `StylesCache.render_widget` when that cache and the line
-filters are an identity (`_worker_direct_fill`). The default
-`ANSIToTruecolor` filter rebuilt every segment of every new frame; in the
-direct benchmark that cost 2 ms to 36 ms per frame on the cloud VM. Any
-gutter, outline, hatch, tint, opacity, text opacity, non-default filter, dim
-base style, or non-triplet base or fill color (for example an ANSI skin or
-an ANSI ancestor background) falls back to the styles cache. Test:
-`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
+filters are an identity (`_worker_direct_fill`). The default `ANSIToTruecolor`
+filter rebuilt every segment of every new frame, and the styles cache rebuilt
+every line; in the direct benchmark I6r cost 2 ms to 36 ms p95 per frame on
+the cloud VM. Any gutter, outline, hatch, tint, opacity, text opacity, non-
+default filter, dim base style, or non-triplet base or fill color (for example
+an ANSI skin or an ANSI ancestor background) falls back to the styles cache.
+Test: `test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
 
 ## 2026-10-11 — Failed picker opening
 

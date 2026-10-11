@@ -382,3 +382,12 @@ mutations, and found every citation and benchmark number correct.
 
 - LOW: the skill changelog entry listed an incomplete fallback set and was
   missing from the scope and the rollback. Fixed in all three places.
+
+### Pass 7 — fresh reviewer
+
+Found 0 HIGH, 0 MEDIUM, 1 LOW; fixed. The reviewer confirmed the direct path
+against Textual 8.2.8 with a further probe and found every citation, number,
+rollback step, and fallback list consistent.
+
+- LOW: the skill changelog put the whole I6r cost on the filter; for the
+  80-segment fixtures the per-line styles-cache work dominates. Reworded.
