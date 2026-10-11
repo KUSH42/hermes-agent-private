@@ -311,6 +311,12 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
+        from hermes_cli.tui.perf import measure
+
+        with measure("tool_panel_v3_mount_ms", budget_ms=8.0, silent=True):
+            self._on_mount_impl()
+
+    def _on_mount_impl(self) -> None:
         from hermes_cli.tui.tool_category import _CATEGORY_DEFAULTS
 
         self.add_class(f"category-{self._category.value}")

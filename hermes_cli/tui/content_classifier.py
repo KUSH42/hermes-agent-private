@@ -199,7 +199,11 @@ def classify_content(payload: object) -> ClassificationResult:
         if not query:
             query = str(args.get("path", "")) or None
     # STR-7: truncate before passing to cached function; prevents large string cache pinning
-    return _cached_classify(output_raw[:_CLASSIFY_MAX_BYTES], tool_name, query)
+    from hermes_cli.tui.perf import measure
+
+    label = "content_classify_worker_ms" if output_raw.count("\n") > 200 else "content_classify_ms"
+    with measure(label, budget_ms=30.0 if label.endswith("worker_ms") else 3.0, silent=True):
+        return _cached_classify(output_raw[:_CLASSIFY_MAX_BYTES], tool_name, query)
 
 
 # Expose cache_clear + cache_info for tests (mirrors lru_cache interface).

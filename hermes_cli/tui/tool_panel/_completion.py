@@ -306,6 +306,17 @@ class _ToolPanelCompletionMixin:
         payload: "ToolPayload",
         cls_result: "ClassificationResult",
     ) -> None:
+        from hermes_cli.tui.perf import measure
+
+        with measure("renderer_swap_ms", budget_ms=50.0, silent=True):
+            self._swap_renderer_impl(new_renderer_cls, payload, cls_result)
+
+    def _swap_renderer_impl(
+        self,
+        new_renderer_cls: type,
+        payload: "ToolPayload",
+        cls_result: "ClassificationResult",
+    ) -> None:
         if getattr(self._body_pane, "_err_body_locked", False):  # type: ignore[attr-defined]
             return  # TB3-6: don't disturb err-locked body
         if self._body_pane is None:  # type: ignore[attr-defined]

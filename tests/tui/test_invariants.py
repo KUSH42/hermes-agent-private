@@ -8456,7 +8456,7 @@ def test_renderer_swap_clears_streaming_when_target_non_streaming() -> None:
     """
     import inspect
     from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
-    src = inspect.getsource(_ToolPanelCompletionMixin._swap_renderer)
+    src = inspect.getsource(_ToolPanelCompletionMixin._swap_renderer_impl)
     assert "clear_streaming_lines" in src, (
         "_swap_renderer must call clear_streaming_lines() "
         "for non-streaming renderers (AUD7-JSON H-JSON-2)"
