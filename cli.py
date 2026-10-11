@@ -4188,7 +4188,13 @@ class HermesCLI:
 
         def _expand_ref(match):
             path = Path(match.group(1))
-            return path.read_text(encoding="utf-8") if path.exists() else match.group(0)
+            # try/except instead of path.exists(): the paste file may vanish
+            # between the check and the read (#17666).
+            try:
+                return path.read_text(encoding="utf-8")
+            except OSError:
+                logger.warning("Paste file gone or unreadable, keeping placeholder: %s", path, exc_info=True)
+                return match.group(0)
 
         return paste_ref_re.sub(_expand_ref, text)
 
@@ -17449,8 +17455,8 @@ class HermesCLI:
                         except Exception:
                             pass  # Non-fatal — don't break the main loop
 
-                except Exception as e:
-                    _cprint(f"Error: {e}")
+                except Exception:
+                    logger.warning("process_loop unhandled error (message may be lost)", exc_info=True)
 
         # Start processing thread
         process_thread = threading.Thread(target=process_loop, daemon=True)
