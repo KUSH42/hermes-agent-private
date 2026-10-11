@@ -240,6 +240,12 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
     def _run_tool(index, tool_call, function_name, function_args):
         """Worker function executed in a thread."""
+        # A worker can start after the batch deadline already gave its slot a
+        # timeout result (cancel() fails once the future is RUNNING). Skip the
+        # tool so it cannot add side effects the turn no longer accounts for.
+        with results_lock:
+            if index in expired_indices:
+                return
         # TERM-8: stamp the per-worker tool_call_id ContextVar so the
         # foreground terminal path and the code_execution reader-spawner
         # resolve to the correct entry in the streaming-callback registry.

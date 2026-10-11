@@ -2206,6 +2206,61 @@ class TestConcurrentToolExecution:
         assert "result_slow" not in messages[0]["content"]
         assert "result_fast" in messages[1]["content"]
 
+    def test_expired_slot_worker_does_not_start_tool(self, agent):
+        """A worker that starts after its slot expired must not run the tool:
+        the model already got a timeout error, so a late start would add side
+        effects (file writes, commands) the turn no longer accounts for."""
+        import contextvars
+        import threading
+
+        gate = threading.Event()
+        worker_done = threading.Event()
+        started = []
+        real_copy_context = contextvars.copy_context
+
+        class _GatedContext:
+            """Hold slot 0 after the executor marks the future RUNNING."""
+
+            def __init__(self, ctx):
+                self._ctx = ctx
+
+            def run(self, fn, index, *rest):
+                if index == 0:
+                    assert gate.wait(5), "test must release the gated worker"
+                try:
+                    return self._ctx.run(fn, index, *rest)
+                finally:
+                    if index == 0:
+                        worker_done.set()
+
+        calls = [
+            _mock_tool_call(name="web_search", arguments='{"q":"late"}', call_id="c1"),
+            _mock_tool_call(name="web_search", arguments='{"q":"fast"}', call_id="c2"),
+        ]
+        messages = []
+
+        def fake_handle(name, args, task_id, **kwargs):
+            started.append(args["q"])
+            return f"result_{args['q']}"
+
+        agent._tool_call_timeout = 0.2
+        try:
+            with (
+                patch("run_agent.handle_function_call", side_effect=fake_handle),
+                patch("agent.tool_executor.contextvars.copy_context",
+                      side_effect=lambda: _GatedContext(real_copy_context())),
+            ):
+                agent._execute_tool_calls_concurrent(_mock_assistant_msg(content="", tool_calls=calls), messages, "synthetic-task")
+                # Release the expired slot's worker while the patches still apply.
+                gate.set()
+                assert worker_done.wait(5), "gated worker must finish"
+        finally:
+            gate.set()
+
+        assert "timed out" in messages[0]["content"]
+        assert "result_fast" in messages[1]["content"]
+        assert started == ["fast"], f"expired slot's tool started: {started}"
+
     def test_tool_call_timeout_default_is_no_limit(self, agent):
         """The shipped default (0) must keep the old wait-for-all behaviour:
         slow but legitimate tools (long builds, crawls) must not be cut off
