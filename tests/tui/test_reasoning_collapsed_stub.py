@@ -17,14 +17,16 @@ class _App(App):
 
 @pytest.mark.asyncio
 async def test_collapsed_stub_contains_glyph():
-    """Collapsed stub starts with ▸ glyph."""
+    """Collapsed stub shows the shared chevron, the expand affordance used by tool headers."""
+    from hermes_cli.tui.constants import GLYPH_CHEVRON
+
     async with _App().run_test() as pilot:
         panel = pilot.app.query_one(ReasoningPanel)
         panel._plain_lines = ["line1", "line2", "line3"]
         panel._update_collapsed_stub()
         await pilot.pause()
         stub_text = panel._collapsed_stub._Static__content
-        assert "▸" in stub_text.plain
+        assert GLYPH_CHEVRON in stub_text.plain
 
 
 @pytest.mark.asyncio

@@ -1016,7 +1016,7 @@ def test_normalize_ansi_preserves_multi_param_csi():
     (consuming the 'M'), causing the first character of heading content to
     disappear from the rendered output.
     """
-    from hermes_cli.tui.response_flow import _normalize_ansi_for_render, _strip_ansi
+    from hermes_cli.tui.ansi import normalize_ansi_for_render as _normalize_ansi_for_render, strip_ansi as _strip_ansi
     from rich.text import Text
     from agent.rich_output import apply_block_line, apply_inline_markdown
 
@@ -1040,7 +1040,7 @@ def test_normalize_ansi_preserves_multi_param_csi():
 
 def test_normalize_ansi_strips_true_orphan_fragments():
     """_normalize_ansi_for_render should still strip truly orphaned CSI fragments."""
-    from hermes_cli.tui.response_flow import _normalize_ansi_for_render
+    from hermes_cli.tui.ansi import normalize_ansi_for_render as _normalize_ansi_for_render
 
     # A truly orphaned [0m (no preceding \x1b or digit) should be stripped
     result = _normalize_ansi_for_render("hello[0mworld")
@@ -1051,7 +1051,7 @@ def test_normalize_ansi_strips_true_orphan_fragments():
 
 def test_normalize_ansi_preserves_rgb_color():
     """24-bit color sequences (\x1b[38;2;R;G;Bm) must not be corrupted."""
-    from hermes_cli.tui.response_flow import _normalize_ansi_for_render, _strip_ansi
+    from hermes_cli.tui.ansi import normalize_ansi_for_render as _normalize_ansi_for_render, strip_ansi as _strip_ansi
     from rich.text import Text
 
     # RGB + bold: \x1b[1;38;2;88;166;255m
