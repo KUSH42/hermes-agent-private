@@ -8466,8 +8466,13 @@ class HermesCLI:
         except Exception:
             pass
 
-    def new_session(self, silent=False):
-        """Start a fresh session with a new session ID and cleared agent state."""
+    def new_session(self, silent=False, title=None):
+        """Start a fresh session with a new session ID and cleared agent state.
+
+        If ``title`` is given, set it as the new session's title. A rejected
+        title (invalid or already in use) prints the reason and leaves the
+        session untitled.
+        """
         transition = self._prepare_output_history_transition('new')
         if self.agent and self.conversation_history:
             # Trigger memory extraction on the old session before session_id rotates.
@@ -8520,6 +8525,8 @@ class HermesCLI:
                     )
                 except Exception:
                     pass
+                if title:
+                    title = self._apply_new_session_title(title)
             # Notify memory providers that session_id rotated to a fresh
             # conversation. reset=True signals providers to flush accumulated
             # per-session state (_session_turns, _turn_counter, _document_id).
@@ -8540,7 +8547,36 @@ class HermesCLI:
 
         self._finish_output_history_transition(transition,self.session_id)
         if not silent:
-            _cprint("(^_^)v New session started!")
+            if title:
+                _cprint(f"(^_^)v New session started: {title}")
+            else:
+                _cprint("(^_^)v New session started!")
+
+    def _apply_new_session_title(self, title: str):
+        """Set the title on the current session; return the stored title or None.
+
+        Prints the reason when the title is rejected. Never returns a rejected
+        title, so the caller cannot echo it back as the session name.
+        """
+        from hermes_state import SessionDB
+        try:
+            sanitized = SessionDB.sanitize_title(title)
+        except ValueError as e:
+            _cprint(f"  Title rejected: {e}")
+            return None
+        if not sanitized:
+            _cprint("  Title is empty after cleanup — session started untitled.")
+            return None
+        try:
+            self._session_db.set_session_title(self.session_id, sanitized)
+        except ValueError as e:
+            _cprint(f"  {e} — session started untitled.")
+            return None
+        except Exception:
+            logger.warning("Could not set title for new session", exc_info=True)
+            return None
+        self._pending_title = None
+        return sanitized
 
     def _handle_resume_command(self, cmd_original: str) -> None:
         """Handle /resume <session_id_or_title> — switch to a previous session mid-conversation."""
@@ -10333,7 +10369,8 @@ class HermesCLI:
                 else:
                     _cprint("  Session database not available.")
         elif canonical == "new":
-            self.new_session()
+            parts = cmd_original.split(maxsplit=1)
+            self.new_session(title=parts[1].strip() if len(parts) > 1 else None)
         elif canonical == "resume":
             self._handle_resume_command(cmd_original)
         elif canonical == "sessions":
