@@ -109,3 +109,28 @@ with partial implementation; C2 remains separate. See
   Keep the two checks separate. Never enable adapters from a smaller fixture.
 - Baseline: 591 passed, 3 failed. Verification: 604 passed, the same 3 failed.
   All 13 named tests pass; no skips. Live CPU and latency remain unmeasured.
+
+### Prepared-mode `render_lines` (C1b amendment Q, DRAFT)
+
+- `Widget.render_lines` goes through `StylesCache.render_widget`, which wraps
+  every dirty line in a new `Strip` and then runs each app line filter on it.
+  `Strip.apply_filter` caches per strip object, so a new frame never hits the
+  cache. The default filter `ANSIToTruecolor` rebuilds every `Segment` even
+  when it changes nothing; with 19,200 segments per frame that dominated I6r.
+- `DrawbrailleOverlay.render_lines` serves the displayed prepared frame
+  directly when `_worker_direct_fill(style)` returns the styles-cache fill
+  style: no gutter, outline, hatch, tint, opacity, or text opacity, and every
+  filter is exactly `ANSIToTruecolor` over truecolor, non-dim base and fill
+  styles (`_truecolor_fixed`). Otherwise it calls `super().render_lines` and
+  the per-line `render_line` path of amendment P runs.
+- Direct lines must equal the styles-cache lines: `adjust_cell_length(width,
+  fill)`, blank lines past the strip count in the base style, and the
+  `crop.column_span` crop. The test compares against
+  `Static.render_lines(widget, crop)` after `widget._styles_cache.clear()`.
+- Test pattern: wrap `StylesCache.render_widget` with `monkeypatch` to prove
+  which path ran; toggle each style condition and `app._filters` (append
+  `Monochrome()`), `await pilot.pause()`, then assert the fallback.
+- Textual internals used: `_styles_cache.get_inner_outer`, the
+  `ANSIToTruecolor` identity for triplet colors. Rerun the test on upgrade.
+- The cloud relative result and the open I7 paint cost live in
+  `.handoff/c1b/2026-10-11-c1b-amendment-Q-direct-render-lines.md`.
