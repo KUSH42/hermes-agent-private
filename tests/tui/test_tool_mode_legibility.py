@@ -106,50 +106,41 @@ class TestKindRevertBinding:
         assert ("T", "kind_revert") in bindings
 
     def test_action_kind_revert_clears_user_kind_override(self):
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
+        """T must drop the manual kind and re-render with the auto kind."""
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelKindMixin
         from hermes_cli.tui.tool_payload import ResultKind
 
-        _flashes = []
+        swaps = []
+        view = types.SimpleNamespace(user_kind_override=ResultKind.CODE, kind=ResultKind.TEXT)
 
         class FakePanel:
-            _view_state = types.SimpleNamespace(user_kind_override=ResultKind.CODE)
+            _view_state = view
 
-            def _lookup_view_state(self):
-                return self._view_state
+            def _maybe_swap_renderer(self, kind, payload):
+                swaps.append(kind)
 
-            def force_renderer(self, kind):
-                pass
+        with patch("hermes_cli.tui.tool_panel._actions._build_panel_payload", return_value=None), \
+             patch("hermes_cli.tui.services.tools.set_user_kind_override",
+                   side_effect=lambda v, val: setattr(v, "user_kind_override", val)):
+            _ToolPanelKindMixin.action_kind_revert(FakePanel())
 
-            def _flash_header(self, msg, tone="success"):
-                _flashes.append((msg, tone))
+        assert view.user_kind_override is None
+        assert swaps == [ResultKind.TEXT], "renderer must be re-resolved after revert"
 
-        panel = FakePanel()
-        _ToolPanelActionsMixin.action_kind_revert(panel)
+    def test_action_kind_revert_no_op_without_view_state(self):
+        """T before the panel has view state must not raise or swap a renderer."""
+        from hermes_cli.tui.tool_panel._actions import _ToolPanelKindMixin
 
-        assert panel._view_state.user_kind_override is None
-        assert any("auto" in m for m, _ in _flashes)
-
-    def test_action_kind_revert_no_op_when_no_override(self):
-        from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
-
-        _flashes = []
+        swaps = []
 
         class FakePanel:
-            _view_state = types.SimpleNamespace(user_kind_override=None)
+            _view_state = None
 
-            def _lookup_view_state(self):
-                return self._view_state
+            def _maybe_swap_renderer(self, kind, payload):
+                swaps.append(kind)
 
-            def _flash_header(self, msg, tone="success"):
-                _flashes.append((msg, tone))
-
-        panel = FakePanel()
-        _ToolPanelActionsMixin.action_kind_revert(panel)
-
-        # override still None
-        assert panel._view_state.user_kind_override is None
-        # flash says "no override"
-        assert any("no override" in m for m, _ in _flashes)
+        _ToolPanelKindMixin.action_kind_revert(FakePanel())
+        assert swaps == []
 
     def test_revert_hint_in_contextual_when_override_active(self):
         """When user_kind_override is set, hint text should show 'T auto'."""
@@ -215,12 +206,12 @@ class TestNextKindHint:
     def test_next_kind_label_advances(self):
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         from hermes_cli.tui.tool_payload import ResultKind
-        assert _ToolPanelActionsMixin._next_kind_label(ResultKind.CODE) == "json"
-        assert _ToolPanelActionsMixin._next_kind_label(ResultKind.LOG) == "search"
-        assert _ToolPanelActionsMixin._next_kind_label(ResultKind.SEARCH) == "auto"
+        assert _ToolPanelActionsMixin._next_kind_label(ResultKind.CODE) == "diff"
+        assert _ToolPanelActionsMixin._next_kind_label(ResultKind.LOG) == "json"
+        assert _ToolPanelActionsMixin._next_kind_label(ResultKind.TABLE) == "auto"
 
     def test_hint_label_uses_next_kind(self):
-        """Mocked view.user_kind_override=JSON → hint text 'as diff'."""
+        """Mocked view.user_kind_override=JSON → hint text 'as table' (TB-10 cycle)."""
         from hermes_cli.tui.tool_panel._actions import _ToolPanelActionsMixin
         from hermes_cli.tui.tool_payload import ResultKind
 
@@ -266,8 +257,8 @@ class TestNextKindHint:
         panel = FakePanel()
         text = _ToolPanelActionsMixin._build_hint_text(panel)
         plain = text.plain
-        # JSON override → next kind is DIFF → hint text "as diff"
-        assert "diff" in plain, f"Expected 'diff' in hint text, got: {plain!r}"
+        # JSON override → next kind is TABLE in the canonical cycle
+        assert "table" in plain, f"Expected 'table' in hint text, got: {plain!r}"
 
 
 # ---------------------------------------------------------------------------
