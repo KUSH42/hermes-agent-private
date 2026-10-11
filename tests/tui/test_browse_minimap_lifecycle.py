@@ -177,6 +177,19 @@ class TestUnifiedMountPath:
             # Flag must be False because mock returned False
             assert app._browse_minimap is False
 
+    @pytest.mark.asyncio
+    async def test_default_mount_skipped_when_markers_disabled(self):
+        """Markers off blocks the toggle, so auto-mount must not show a minimap the user cannot toggle."""
+        from hermes_cli.tui.browse_minimap import BrowseMinimap
+
+        app = _make_app(_browse_markers_enabled=False, _browse_minimap_default=True)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.browse_mode = True
+            await pilot.pause(0.2)
+            assert app._browse_minimap is False
+            assert len(list(app.query(BrowseMinimap))) == 0
+
     def test_mount_minimap_default_symbol_removed(self):
         """mount_minimap_default no longer exists on BrowseService (MMP-M6 deletion)."""
         from hermes_cli.tui.services.browse import BrowseService

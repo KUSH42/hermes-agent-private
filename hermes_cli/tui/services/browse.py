@@ -67,7 +67,12 @@ class BrowseService(AppService):
             app.add_class("--browse-active")
             self.rebuild_browse_anchors()
             self.apply_browse_pips()
-            if getattr(app, "_browse_minimap_default", False) and getattr(app, "_browse_minimap", False) is not True:
+            # Markers off blocks the toggle (action_toggle_minimap), so it blocks auto-mount too.
+            if (
+                getattr(app, "_browse_minimap_default", False)
+                and app._browse_markers_enabled
+                and getattr(app, "_browse_minimap", False) is not True
+            ):
                 app.call_after_refresh(self._mount_minimap)  # MMP-M6: unified mount path
         else:
             app._browse_hint = ""
