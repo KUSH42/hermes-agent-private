@@ -1,6 +1,8 @@
 """Tests for BrowseMinimap viewport pinning and indicator — MMP-H3, MMP-H4, MMP-L1."""
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import MagicMock, PropertyMock, patch
 
@@ -45,8 +47,11 @@ def _make_minimap(
     mm._viewport_bg_cached = viewport_bg
 
     mock_app = MagicMock()
-    mock_app._browse_anchors = anchors if anchors is not None else []
-    mock_app._browse_cursor = cursor
+    # BrowseService owns anchor state; render_line reads app._svc_browse (MMP-M4).
+    mock_app._svc_browse = SimpleNamespace(browse_anchors=anchors if anchors is not None else [], browse_cursor=cursor)
+    mock_app._svc_transcript = None
+    # render_line re-reads this flag every call (M-OV2-8); a bare MagicMock is truthy.
+    mock_app._browse_minimap_viewport_rect = viewport_rect_enabled
     mock_app.get_css_variables.return_value = {"accent": "#7aa2f7", "panel-darken-1": viewport_bg}
 
     mock_output = MagicMock()

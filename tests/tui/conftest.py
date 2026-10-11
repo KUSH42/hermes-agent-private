@@ -69,3 +69,16 @@ def _disable_tte_cache_for_tui_tests():
     except Exception:
         # Module may not be importable in all test environments; yield anyway.
         yield
+
+
+@pytest.fixture(autouse=True)
+def _restore_browse_minimap_class_attrs():
+    """Minimap tests build `BrowseMinimap.__new__` stubs that set `app` and `size`
+    PropertyMocks on the class. Remove them so later tests see the Textual originals."""
+    yield
+    import sys
+    module = sys.modules.get("hermes_cli.tui.browse_minimap")
+    cls = getattr(module, "BrowseMinimap", None)
+    for name in ("app", "size"):
+        if cls is not None and name in cls.__dict__:
+            delattr(cls, name)

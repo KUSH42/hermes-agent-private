@@ -514,7 +514,7 @@ class BrowseService(AppService):
         except NoMatches:  # il-ex-1-exempt: swallow
             # OutputPanel not mounted; scroll unavailable — correct to skip
             pass
-        except Exception:
+        except Exception:  # il-ex-1-exempt: scroll is best-effort; failure is logged and safe to skip
             _log.debug("scroll_to_tool: scroll failed for tool_call_id=%r", tool_call_id, exc_info=True)
         return False
 

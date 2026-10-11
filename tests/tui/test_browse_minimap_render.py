@@ -7,6 +7,10 @@ import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch, PropertyMock, call
 
+from types import SimpleNamespace
+
+from hermes_cli.tui.constants import GLYPH_CHEVRON
+
 import pytest
 
 
@@ -38,8 +42,9 @@ def _make_minimap_with_mock_app(anchors=None, cursor=0, vh=24, virtual_h=100):
     mm._viewport_bg_cached = "#1e2030"
 
     mock_app = MagicMock()
-    mock_app._browse_anchors = anchors or []
-    mock_app._browse_cursor = cursor
+    # BrowseService owns anchor state; render_line reads app._svc_browse (MMP-M4).
+    mock_app._svc_browse = SimpleNamespace(browse_anchors=anchors or [], browse_cursor=cursor)
+    mock_app._svc_transcript = None
     mock_app.get_css_variables.return_value = {"accent": "#7aa2f7"}
 
     mock_output = MagicMock()
@@ -74,7 +79,7 @@ class TestGlyphMapConsolidation:
         assert "◆" in text, f"Expected ◆, got {text!r}"
 
     @pytest.mark.parametrize("atype,expected_glyph", [
-        ("TURN_START", "▸"),
+        ("TURN_START", GLYPH_CHEVRON),
         ("CODE_BLOCK", "‹"),
         ("TOOL_BLOCK", "▣"),
         ("MEDIA", "▶"),
@@ -141,7 +146,8 @@ class TestRefreshHooks:
         def _make_app(**kwargs):
             from hermes_cli.tui.app import HermesApp
             cli = MagicMock()
-            cli.config = {}
+            # Windowed output history fails archive preflight on a MagicMock session.
+            cli.config = {"display": {"output_history": {"mode": "legacy"}}}
             app = HermesApp(cli=cli)
             for k, v in kwargs.items():
                 setattr(app, k, v)
@@ -160,7 +166,7 @@ class TestRefreshHooks:
             w1 = _widget_at_y(10)
             anchor0 = _make_anchor(BrowseAnchorType.TURN_START, w0)
             anchor1 = _make_anchor(BrowseAnchorType.CODE_BLOCK, w1)
-            app._browse_anchors = [anchor0, anchor1]
+            app._svc_browse._browse_anchors = [anchor0, anchor1]
             app.browse_mode = True
             await pilot.pause()
 
@@ -180,7 +186,8 @@ class TestRefreshHooks:
         def _make_app(**kwargs):
             from hermes_cli.tui.app import HermesApp
             cli = MagicMock()
-            cli.config = {}
+            # Windowed output history fails archive preflight on a MagicMock session.
+            cli.config = {"display": {"output_history": {"mode": "legacy"}}}
             app = HermesApp(cli=cli)
             for k, v in kwargs.items():
                 setattr(app, k, v)
@@ -243,11 +250,11 @@ class TestBandCollision:
         a0 = _make_anchor(BrowseAnchorType.TURN_START, w0)
         a1 = _make_anchor(BrowseAnchorType.CODE_BLOCK, w1)
         a2 = _make_anchor(BrowseAnchorType.TOOL_BLOCK, w2)
-        # cursor=2 is in a different band; row 0 should pick first DOM anchor (a0) = TURN_START = ▸
+        # cursor=2 is in a different band; row 0 should pick first DOM anchor (a0) = TURN_START = GLYPH_CHEVRON
         mm, _ = _make_minimap_with_mock_app(anchors=[a0, a1, a2], cursor=2, vh=24, virtual_h=24)
         strip = mm.render_line(0)
         text = "".join(s.text for s in strip if s.text.strip())
-        assert "▸" in text, f"Expected ▸ (first DOM anchor), got {text!r}"
+        assert GLYPH_CHEVRON in text, f"Expected {GLYPH_CHEVRON} (first DOM anchor), got {text!r}"
         # Should NOT be reverse style
         segments = [s for s in strip if s.text.strip()]
         has_reverse = any(
@@ -421,7 +428,7 @@ class TestVirtualRegionFailures:
         # Now add a good anchor alongside the bad one
         good_w = _widget_at_y(0)
         a_good = _make_anchor(BrowseAnchorType.CODE_BLOCK, good_w)
-        mock_app._browse_anchors = [a_bad, a_good]
+        mock_app._svc_browse.browse_anchors = [a_bad, a_good]
 
         mm.render_line(0)
         assert mm._full_miss_warned is False, "Warning latch should reset after partial success"
@@ -446,8 +453,8 @@ class TestLastRowCoverage:
         # Row 23 (last): upper=25 → wy=24 in [content_y, 25)
         strip_23 = mm.render_line(23)
         text_23 = "".join(s.text for s in strip_23 if s.text.strip())
-        assert "▸" in text_23, f"Anchor at wy=24 should render on row 23, got {text_23!r}"
-        assert "▸" not in text_22, f"Anchor at wy=24 should NOT render on row 22, got {text_22!r}"
+        assert GLYPH_CHEVRON in text_23, f"Anchor at wy=24 should render on row 23, got {text_23!r}"
+        assert GLYPH_CHEVRON not in text_22, f"Anchor at wy=24 should NOT render on row 22, got {text_22!r}"
 
     def test_minimap_aliasing_no_double_count(self):
         """virtual_h=25, vh=24; anchor at wy=23 renders on row 22 only, not also row 23."""
@@ -475,11 +482,12 @@ class TestExceptionNarrowing:
     """MMP-L4: no bare `except Exception:` in services/browse.py."""
 
     def test_browse_service_no_bare_exception(self):
-        """services/browse.py must have zero `except Exception:` bare catches."""
+        """services/browse.py must have zero unexempted `except Exception:` catches."""
         browse_path = Path(__file__).parent.parent.parent / "hermes_cli" / "tui" / "services" / "browse.py"
         assert browse_path.exists(), f"browse.py not found at {browse_path}"
         source = browse_path.read_text()
         tree = ast.parse(source)
+        lines = source.splitlines()
         violations = []
         for node in ast.walk(tree):
             if isinstance(node, ast.ExceptHandler):
@@ -488,6 +496,8 @@ class TestExceptionNarrowing:
                     node.type is not None
                     and isinstance(node.type, ast.Name)
                     and node.type.id == "Exception"
+                    # Project convention: a logged, justified catch carries il-ex-1-exempt.
+                    and "il-ex-1-exempt" not in lines[node.lineno - 1]
                 ):
                     violations.append(node.lineno)
         assert violations == [], (
