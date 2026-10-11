@@ -1171,6 +1171,33 @@ async def test_rows_update_keeps_charge_when_static_update_raises(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_prepared_update_releases_first_when_static_update_raises(monkeypatch):
+    """Prepared mode releases before Static.update; a raising update leaves one uncharged served frame."""
+    from textual.widgets import Static
+    controller = FrozenController(adapters=ADAPTERS, publication='strips')
+    app = prepared_app(controller)
+    async with app.run_test(size=(40, 12)) as pilot:
+        widget = await start_mounted(app, pilot, monkeypatch)
+        apply_frame(widget, controller)
+        widget.refresh()
+        served = widget._worker_served
+        assert served is not None
+        replaced = Mock(wraps=controller.replaced)
+        controller.replaced = replaced
+        update = Static.update
+        Static.update = Mock(side_effect=RuntimeError('synthetic'))
+        try:
+            with pytest.raises(RuntimeError):
+                widget.update('x')
+        finally:
+            Static.update = update
+        assert replaced.call_count == 1
+        assert widget._worker_frame is None and widget._worker_served is served
+        widget.refresh()
+        assert widget._worker_served is None
+
+
+@pytest.mark.asyncio
 async def test_prepared_frame_follows_overlay_lifecycle(monkeypatch, caplog):
     """Each lifecycle event must leave the frame slots and their charges as the amendment's table states."""
     from hermes_cli.tui import drawbraille_renderer as renderer
