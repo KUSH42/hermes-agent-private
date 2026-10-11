@@ -188,7 +188,7 @@ async def test_swap_renderer_on_failure_keeps_old():
 
         # Pass a renderer that fails on build_widget() (the protected failure path)
         class BrokenRenderer:
-            def __init__(self, payload, cls_result, *, app=None):
+            def __init__(self, payload, cls_result, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 raise RuntimeError("intentional failure")
@@ -214,6 +214,7 @@ async def test_swap_renderer_on_failure_keeps_old():
 # SWAP-1/2/3 tests: fallback wrapping in _completion.py
 # ---------------------------------------------------------------------------
 
+import functools
 import types
 from unittest.mock import MagicMock, patch
 
@@ -236,13 +237,22 @@ def _make_panel_stub(renderer=None, saved_renderer=None):
     body_pane = types.SimpleNamespace(_renderer=renderer)
     block = MagicMock()
     block.replace_body_widget = MagicMock()
+    block._owns_rendering = False  # MagicMock attr is truthy; real blocks default to False
 
     panel = types.SimpleNamespace(
         _body_pane=body_pane,
         _block=block,
         _view_state=None,
         _lookup_view_state=lambda: None,
+        _resolver=None,
+        _has_footer_content=lambda: False,
+        _emit_diff_stat_for_renderer=lambda _r: None,
         app=MagicMock(),
+    )
+    # _swap_renderer delegates to _swap_renderer_impl (measure() wrapper).
+    from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
+    panel._swap_renderer_impl = functools.partial(
+        _ToolPanelCompletionMixin._swap_renderer_impl, panel,
     )
     return panel, cls_result, payload
 
@@ -251,63 +261,60 @@ class TestSwapRendererRawTextFallback:
     """SWAP-1/2/3: _swap_renderer fallback wrapping behavior."""
 
     def test_fallback_raises_reverts_renderer(self):
-        """primary raises, fallback raises → _body_pane._renderer reverted to saved_renderer; no new widget mounted.
+        """primary raises, fallback raises → _body_pane._renderer stays the pre-swap renderer; no widget mounted.
 
-        saved_renderer is captured AFTER the primary renderer is written to body_pane._renderer,
-        so on double-failure it reverts to the primary renderer instance (not the pre-swap initial).
+        Why it matters: a failed swap must leave the existing body usable.
+        Production assigns a renderer only after its widget builds (STR-1).
         """
-        import dataclasses
         from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
-        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
 
-        panel, cls_result, payload = _make_panel_stub()
-
-        primary_instance_ref = []
+        original = object()
+        panel, cls_result, payload = _make_panel_stub(renderer=original)
 
         class PrimaryBroken:
-            def __init__(self, p, cr, *, app=None):
-                primary_instance_ref.append(self)
+            def __init__(self, p, cr, *, app=None, **_kw):
+                pass
             def build_widget(self):
                 raise RuntimeError("primary fail")
 
         with patch("hermes_cli.tui.body_renderers.fallback.FallbackRenderer") as MockFallback:
             fb_instance = MockFallback.return_value
             fb_instance.build_widget.side_effect = RuntimeError("fallback fail")
-
-            # Bind the mixin method to panel
             _ToolPanelCompletionMixin._swap_renderer(panel, PrimaryBroken, payload, cls_result)
 
-        # Both raised: saved_renderer was captured as the primary renderer instance (set before try)
-        # so _renderer is reverted to the primary renderer instance.
-        assert len(primary_instance_ref) == 1
-        assert panel._body_pane._renderer is primary_instance_ref[0]
-        # replace_body_widget was NOT called (early return)
+        assert panel._body_pane._renderer is original
         panel._block.replace_body_widget.assert_not_called()
 
     def test_fallback_succeeds_replaces_body(self):
-        """primary raises, fallback succeeds → _body_pane._renderer is fallback instance."""
-        import dataclasses
+        """primary raises, fallback succeeds → _body_pane._renderer is the fallback instance.
+
+        Why it matters: users must see fallback output instead of a blank body.
+        """
         from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
-        from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
+        from hermes_cli.tui.body_renderers import fallback as _fb_mod
 
         panel, cls_result, payload = _make_panel_stub()
+        built = []
 
         class PrimaryBroken:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 raise RuntimeError("primary fail")
 
-        fallback_widget = MagicMock(name="fallback_widget")
-        with patch("hermes_cli.tui.body_renderers.fallback.FallbackRenderer") as MockFallback:
-            fb_instance = MockFallback.return_value
-            fb_instance.build_widget.return_value = fallback_widget
-            fb_instance.copy_text = MagicMock(return_value="fb text")
+        class FakeFallback:
+            def __init__(self, p, cr, *, app=None, **_kw):
+                built.append(self)
+            def build_widget(self):
+                return MagicMock(name="fallback_widget")
+            def copy_text(self):
+                return "fb text"
 
+        with patch.object(_fb_mod, "FallbackRenderer", FakeFallback):
             _ToolPanelCompletionMixin._swap_renderer(panel, PrimaryBroken, payload, cls_result)
 
-        # Renderer is now the fallback instance
-        assert panel._body_pane._renderer is fb_instance
+        assert len(built) == 1
+        assert panel._body_pane._renderer is built[0]
 
     def test_fallback_logs_warning_on_secondary_raise(self):
         """primary raises, fallback raises → _log.warning called with exc_info=True."""
@@ -317,7 +324,7 @@ class TestSwapRendererRawTextFallback:
         panel, cls_result, payload = _make_panel_stub()
 
         class PrimaryBroken:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 raise RuntimeError("primary fail")
@@ -350,7 +357,7 @@ class TestSwapRendererPreservesClsResult:
         captured_cls = []
 
         class PrimaryBroken:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 raise RuntimeError("primary fail")
@@ -359,7 +366,7 @@ class TestSwapRendererPreservesClsResult:
         original_FR = _fb_mod.FallbackRenderer
 
         class CapturingFR:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 captured_cls.append(cr)
             def build_widget(self):
                 return MagicMock()
@@ -396,7 +403,7 @@ class TestFallbackResetsDisclosure:
         captured_cls = []
 
         class PrimaryBroken:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 raise RuntimeError("primary fail")
@@ -404,7 +411,7 @@ class TestFallbackResetsDisclosure:
         from hermes_cli.tui.body_renderers import fallback as _fb_mod
 
         class CapturingFR:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 captured_cls.append(cr)
             def build_widget(self):
                 return MagicMock()
@@ -435,13 +442,13 @@ class TestSwapCopyTextFollowsEffectiveRenderer:
         panel, cls_result, payload = _make_panel_stub()
 
         class PrimaryBroken:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 raise RuntimeError("primary fail")
 
         class FakeFallback:
-            def __init__(self, p, cr, *, app=None):
+            def __init__(self, p, cr, *, app=None, **_kw):
                 pass
             def build_widget(self):
                 return MagicMock()
@@ -519,6 +526,7 @@ class TestSlowKillFallbackResilience:
         )
         body_pane.mount = lambda w: mounted.append(w)
         body_pane.query = MagicMock(return_value=MagicMock())
+        body_pane._clear_slow_placeholder = MagicMock()
 
         import dataclasses
         from hermes_cli.tui.tool_panel import _footer as _footer_mod
@@ -550,6 +558,9 @@ class TestKindCycleNoMidStreamSwap:
         )
         panel = types.SimpleNamespace(
             _view_state=view,
+            _category=ToolCategory.SHELL,
+            _tool_args={},
+            _body_line_count=lambda: 0,
         )
         panel._maybe_swap_renderer = MagicMock()
 
@@ -596,11 +607,14 @@ class TestKindCycleNoMidStreamSwap:
 class TestSlowRendererUnmountRace:
     """SWAP-8: _render_in_worker and _swap_in_real_widget handle unmount races."""
 
-    def test_worker_skips_call_from_thread_after_unmount(self):
-        """is_mounted=False → app.call_from_thread NOT called; _slow_worker_active=False."""
+    def test_worker_marshals_swap_to_event_loop_even_when_unmounted(self):
+        """is_mounted=False → worker still marshals via call_from_thread; mount decision is on the loop.
+
+        Why it matters (THR2-5): the worker thread must not read widget state;
+        _swap_in_real_widget re-checks is_mounted on the event loop.
+        """
         from hermes_cli.tui.tool_panel._footer import BodyPane
         from hermes_cli.tui.tool_payload import ClassificationResult, ResultKind
-        import dataclasses
 
         cls_result = ClassificationResult(kind=ResultKind.TEXT, confidence=0.9)
         renderer = MagicMock()
@@ -615,15 +629,17 @@ class TestSlowRendererUnmountRace:
             is_mounted=False,
             app=app_mock,
         )
+        pane._do_swap_from_thread = functools.partial(BodyPane._do_swap_from_thread, pane)
+        pane._swap_in_real_widget = MagicMock()
+        fb_widget = MagicMock()
 
         with patch("hermes_cli.tui.body_renderers.fallback.FallbackRenderer") as MockFR:
-            MockFR.return_value.build_widget.return_value = MagicMock()
+            MockFR.return_value.build_widget.return_value = fb_widget
             with patch("hermes_cli.tui.tool_panel.layout_resolver._clamp_for_tier", return_value=50):
-                # Call the underlying function body (bypassing @work decorator)
                 BodyPane._render_in_worker.__wrapped__(pane, MagicMock())
 
-        app_mock.call_from_thread.assert_not_called()
-        assert pane._slow_worker_active is False
+        app_mock.call_from_thread.assert_called_once_with(pane._swap_in_real_widget, fb_widget)
+        pane._swap_in_real_widget.assert_not_called()  # runs on the loop, not in the worker
 
     def test_swap_in_real_widget_skips_mount_when_unmounted(self):
         """_slow_worker_active=True, is_mounted=False → mount NOT called; _slow_worker_active=False."""
@@ -636,6 +652,7 @@ class TestSlowRendererUnmountRace:
         )
         pane.query = MagicMock(return_value=MagicMock())
         pane.mount = MagicMock()
+        pane._clear_slow_placeholder = MagicMock()
 
         widget = MagicMock()
         BodyPane._swap_in_real_widget(pane, widget)
@@ -645,10 +662,15 @@ class TestSlowRendererUnmountRace:
 
 
 class TestUserForcedKindStampPropagates:
-    """SWAP-9: pick_renderer stamps _user_forced on incoming cls_result when override set."""
+    """SWAP-9/KO-C: pick_renderer stamps a copy, never the caller's cls_result."""
 
-    def test_text_override_to_fallback_keeps_stamp(self):
-        """call pick_renderer with user_kind_override=ResultKind.TEXT; original cls_result gets _user_forced=True."""
+    def test_text_override_to_fallback_does_not_mutate_input(self):
+        """TEXT override routes to Fallback and leaves the caller's cls_result unstamped.
+
+        Why it matters: classifier results can be module-level singletons
+        (_STREAMING_EMPTY_CLS); stamping them would leak a user-forced flag
+        into every later tool call.
+        """
         from hermes_cli.tui.body_renderers import pick_renderer, FallbackRenderer
         from hermes_cli.tui.services.tools import ToolCallState
         from hermes_cli.tui.tool_panel.density import DensityTier
@@ -664,7 +686,7 @@ class TestUserForcedKindStampPropagates:
             user_kind_override=ResultKind.TEXT,
         )
         assert result is FallbackRenderer
-        assert getattr(cls_result, "_user_forced", False) is True
+        assert getattr(cls_result, "_user_forced", False) is False
 
 
 @pytest.mark.asyncio

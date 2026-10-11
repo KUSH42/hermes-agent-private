@@ -630,16 +630,29 @@ class TestSettledSuppressionReason:
         assert reasons == [ExpireReason.SUPPRESSED]
 
     def test_settled_exempt_tones_unaffected(self) -> None:
+        """err-enter encodes a state change, so it must flash on a settled block.
+
+        "focus" is not exempt (dropped as a dead tone in TB-5); the next test pins that.
+        """
         sched = FakeScheduler()
         svc = FeedbackService(sched)
         ad = FakeAdapter(settled=True)
         svc.register_channel("c1", ad)
-        for tone in ("focus", "err-enter"):
-            reasons: list[ExpireReason] = []
-            h = svc.flash("c1", "hi", tone=tone, on_expire=lambda r, _r=reasons: _r.append(r))
-            assert h.displayed is True, f"{tone} should bypass settled-suppression"
-            assert reasons == []
-            svc.cancel("c1")
+        reasons: list[ExpireReason] = []
+        h = svc.flash("c1", "hi", tone="err-enter", on_expire=lambda r: reasons.append(r))
+        assert h.displayed is True, "err-enter should bypass settled-suppression"
+        assert reasons == []
+
+    def test_settled_focus_tone_is_suppressed(self) -> None:
+        """focus is incidental motion; it must not flash on a settled block."""
+        sched = FakeScheduler()
+        svc = FeedbackService(sched)
+        ad = FakeAdapter(settled=True)
+        svc.register_channel("c1", ad)
+        reasons: list[ExpireReason] = []
+        h = svc.flash("c1", "hi", tone="focus", on_expire=lambda r: reasons.append(r))
+        assert h.displayed is False
+        assert reasons == [ExpireReason.SUPPRESSED]
 
 
 # ---------------------------------------------------------------------------
