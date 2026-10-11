@@ -104,7 +104,7 @@ class TestH2MountSourcesBarLogging:
 
         panel.call_after_refresh.side_effect = _capture_refresh
         with patch("hermes_cli.tui.widgets.SourcesBar", MagicMock(return_value=MagicMock())):
-            engine._mount_sources_bar()
+            engine._mount_sources_bar(dropped=0)
         return captured_fn
 
     def test_h2_sources_bar_mount_failure_logs_warning(self):
