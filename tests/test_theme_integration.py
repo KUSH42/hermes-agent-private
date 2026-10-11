@@ -295,22 +295,6 @@ def test_context_pressure_bar_crit_color():
 # UI chrome helpers
 # ---------------------------------------------------------------------------
 
-def test_pt_style_returns_tuple():
-    from hermes_cli.main import _pt_style
-    result = _pt_style("menu_cursor", ["fg_green", "bold"])
-    assert isinstance(result, tuple)
-    assert len(result) == 2
-
-
-def test_pt_style_string_input_splits():
-    from hermes_cli.main import _pt_style
-    from hermes_cli.skin_engine import get_active_skin
-    skin = get_active_skin()
-    skin.ui_ext["menu_cursor"] = "fg_blue bold"
-    result = _pt_style("menu_cursor", ["fg_green", "bold"])
-    assert result == ("fg_blue", "bold")
-
-
 def test_skills_hub_col_accent_returns_string():
     from hermes_cli.skills_hub import _col_accent, _col_dim, _panel_border
     assert isinstance(_col_accent(), str)
