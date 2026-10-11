@@ -481,103 +481,6 @@ class TestStreamingCodeBlockHighlighter:
 # format_response
 # ---------------------------------------------------------------------------
 
-class TestFormatResponse:
-    def test_plain_text_unchanged(self):
-        text = "No code here, just text."
-        result = format_response(text)
-        assert "No code here, just text." in result
-
-    def test_code_block_highlighted(self):
-        text = "Here:\n```python\ndef foo(): pass\n```\nDone."
-        result = format_response(text)
-        assert "foo" in result
-        assert "Here:" in result
-        assert "Done." in result
-
-    def test_multiple_code_blocks(self):
-        text = "First:\n```python\nx = 1\n```\nSecond:\n```javascript\nvar y = 2;\n```"
-        result = format_response(text)
-        assert "x" in result
-        assert "y" in result
-
-    def test_no_code_blocks_returns_original(self):
-        text = "Just a response with no fences."
-        assert format_response(text) == text
-
-    def test_empty_string(self):
-        assert format_response("") == ""
-
-    def test_code_block_without_language(self):
-        text = "```\nSELECT * FROM t;\n```"
-        result = format_response(text)
-        assert "SELECT" in result
-
-    def test_no_lang_hint_calls_content_detection(self):
-        """Fence with no lang tag should call LanguageDetector.detect_from_content."""
-        from unittest.mock import patch, MagicMock
-        with patch("agent.rich_output.LanguageDetector") as MockLD:
-            mock_instance = MagicMock()
-            mock_instance.detect_from_content.return_value = None
-            MockLD.return_value = mock_instance
-            format_response("```\nSELECT * FROM t;\n```")
-        mock_instance.detect_from_content.assert_called_once()
-
-    def test_fence_delimiters_not_in_output(self):
-        """format_response must not include raw ``` in the highlighted output."""
-        text = "```python\ndef foo(): pass\n```"
-        result = format_response(text)
-        import re as _re
-        plain = _re.sub(r"\x1b\[[0-9;]*m", "", result)
-        for line in plain.splitlines():
-            assert not line.strip().startswith("```"), f"fence leaked: {line!r}"
-
-    def test_four_backtick_fence_consumed(self):
-        """format_response handles 4-backtick fences via backreference."""
-        text = "Intro.\n````python\nx = 1\n````\nDone."
-        result = format_response(text)
-        assert "Intro." in result
-        assert "Done." in result
-        assert "x" in result
-        import re as _re
-        plain = _re.sub(r"\x1b\[[0-9;]*m", "", result)
-        for line in plain.splitlines():
-            assert not line.strip().startswith("````"), f"4-backtick fence leaked: {line!r}"
-
-    @pytest.mark.parametrize("lang", ["c++", "objective-c", "shell-session", "f#"])
-    def test_fence_info_strings_accept_common_punctuation(self, lang):
-        plain = _strip(format_response(f"```{lang}\nint x;\n```\n"))
-        assert "```" not in plain
-        assert "int x;" in plain
-
-    def test_inline_code_in_prose_styled(self):
-        """Inline code spans in prose get ANSI styling."""
-        text = "Use `foo()` to call it."
-        result = format_response(text)
-        assert "\033[" in result
-        import re as _re
-        plain = _re.sub(r"\x1b\[[0-9;]*m", "", result)
-        assert "foo()" in plain
-
-    def test_inline_code_not_applied_inside_fenced_block(self):
-        """Backtick spans inside fenced code blocks are not double-styled."""
-        text = "```python\nx = `foo`\n```"
-        result = format_response(text)
-        # The fenced block content should not contain the inline-code ANSI prefix
-        # (48;5;237 is the inline code background index)
-        assert "48;5;237" not in result
-
-    def test_inline_code_preserved_in_plain_text(self):
-        """Inline code content survives styling."""
-        import re as _re
-        text = "The `fmap` function maps over a functor."
-        result = format_response(text)
-        plain = _re.sub(r"\x1b\[[0-9;]*m", "", result)
-        assert "fmap" in plain
-
-    def test_prose_without_backticks_unchanged(self):
-        """Plain prose with no backticks is returned verbatim."""
-        text = "Just a response with no fences."
-        assert format_response(text) == text
 
 
 # ---------------------------------------------------------------------------
@@ -907,6 +810,12 @@ class TestFormatResponse:
         # Blockquote gutter must appear; raw > must not lead these lines
         assert "▌" in plain
         assert "After." in plain
+
+    @pytest.mark.parametrize("lang", ["c++", "objective-c", "shell-session", "f#"])
+    def test_fence_info_strings_accept_common_punctuation(self, lang):
+        plain = _strip(format_response(f"```{lang}\nint x;\n```\n"))
+        assert "```" not in plain
+        assert "int x;" in plain
 
 
 # ---------------------------------------------------------------------------
