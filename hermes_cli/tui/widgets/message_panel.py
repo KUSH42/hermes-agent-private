@@ -217,7 +217,6 @@ class ReasoningPanel(Widget):
             self._reasoning_engine._block_buf = StreamingBlockBuffer()
             self._reasoning_engine._state = "NORMAL"
             self._reasoning_engine._active_block = None
-            self._reasoning_engine._pending_source_line = None
             self._reasoning_engine._pending_code_intro = False
             self._reasoning_engine._list_cont_indent = ""
             self._reasoning_engine._fence_char = "`"

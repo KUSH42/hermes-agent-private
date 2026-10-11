@@ -1505,7 +1505,6 @@ class ResponseFlowEngine:
                 # STR2-7: tail-window partial rewrite — O(1) for NEP/ISPD/emoji-suffix
                 # updates which only ever touch _last_prose_idx (the tail).
                 # Earlier entries are already scrolled off screen; no clear needed.
-                tail_start = max(0, len(self._log_texts) - 32)
                 # H-SR-2: if any inline-image line exists in the tail window,
                 # use single-entry in-place patch to avoid destroying ImageSpans.
                 has_inline_anywhere = bool(getattr(self._prose_log, "_inline_lines", {}))
