@@ -410,37 +410,31 @@ class TestTBMed2GroupCap:
         assert tier == self.DT.DEFAULT, f"Expected DEFAULT at pressure=0.3, got {tier}"
 
     def test_on_click_clears_user_hero(self) -> None:
-        from hermes_cli.tui.tool_group import GroupHeader
+        """A header click is an explicit collapse choice, so it must release the HERO lock."""
+        from unittest.mock import PropertyMock, patch
+        from hermes_cli.tui.tool_group import GroupHeader, ToolGroup
 
         group = _make_group("HERO")
         group._user_hero = True
-        header_stub = MagicMock(spec=GroupHeader)
+        event = SimpleNamespace(button=1, widget=MagicMock(spec=GroupHeader), stop=MagicMock())
 
-        event = SimpleNamespace(button=1, widget=header_stub)
-
-        # Replicate on_click body (guards + hero clear), bypassing Textual's
-        # collapsed reactive setter which requires full widget init.
-        if getattr(event, "button", 1) != 1:
-            pass  # right-click guard
-        elif not isinstance(getattr(event, "widget", None), GroupHeader):
-            pass  # non-header guard
-        else:
-            group._user_hero = False  # this is the line under test
+        # `collapsed` is a Textual reactive that needs full widget init; patch it on the class.
+        with patch.object(ToolGroup, "collapsed", new_callable=PropertyMock, return_value=False):
+            group.on_click(event)
 
         assert group._user_hero is False
+        event.stop.assert_called_once()
 
     def test_on_click_right_click_does_not_clear_user_hero(self) -> None:
+        """A non-left click must not release the HERO lock, or context-menu clicks would collapse it."""
+        from unittest.mock import PropertyMock, patch
+        from hermes_cli.tui.tool_group import GroupHeader, ToolGroup
+
         group = _make_group("HERO")
         group._user_hero = True
-        from hermes_cli.tui.tool_group import GroupHeader
+        event = SimpleNamespace(button=2, widget=MagicMock(spec=GroupHeader), stop=MagicMock())
 
-        header_stub = MagicMock(spec=GroupHeader)
-        event = SimpleNamespace(button=2, widget=header_stub)
-
-        # Replicate on_click guard: button != 1 -> return immediately
-        if getattr(event, "button", 1) != 1:
-            pass  # right click returns before clearing hero
-        else:
-            group._user_hero = False
+        with patch.object(ToolGroup, "collapsed", new_callable=PropertyMock, return_value=False):
+            group.on_click(event)
 
         assert group._user_hero is True, "Right-click should not clear _user_hero"
