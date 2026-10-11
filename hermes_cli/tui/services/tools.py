@@ -1410,6 +1410,30 @@ class ToolRenderingService(AppService):
         panel._attach_axis_watcher(view)
         panel._replay_pending_layout(view)
         panel._sync_footer_streaming(view)
+        self._refresh_previewable(view)
+
+    def _refresh_previewable(self, view: "ToolCallViewState") -> None:
+        """L-A1: sole writer of view.previewable_renderer.
+
+        True only while the view awaits approval and its panel's BodyPane has a
+        previewable renderer installed. TUI thread only.
+        """
+        installed = None
+        pane = getattr(getattr(view, "panel", None), "_body_pane", None)
+        if pane is not None:
+            installed = getattr(pane, "installed_renderer", None)
+        view.previewable_renderer = bool(
+            getattr(view, "awaiting_user_input", False)
+            and installed is not None
+            and getattr(type(installed), "previewable", False)
+        )
+
+    def on_installed_renderer_changed(self, body_pane: "Any") -> None:
+        """L-A1: BodyPane calls this after it changes installed_renderer."""
+        for view in self._tool_views_by_id.values():
+            if getattr(getattr(view, "panel", None), "_body_pane", None) is body_pane:
+                self._refresh_previewable(view)
+                return
 
     def append_tool_output(self, tool_call_id: str, line: str, *, attempt: "str | None" = None) -> None:
         """Append a line to a streaming block; transition STARTED→STREAMING on first call."""  # il-glyph-exempt: pre-DSR literal
@@ -1819,6 +1843,7 @@ class ToolRenderingService(AppService):
         # APV-C-5: clear approval-pending state on result arrival.
         if getattr(view, "awaiting_user_input", False):
             view.awaiting_user_input = False
+            self._refresh_previewable(view)
             block = view.block
             if block is not None and hasattr(block, "set_awaiting_approval"):
                 block.set_awaiting_approval(False)
@@ -2184,6 +2209,7 @@ class ToolRenderingService(AppService):
             logger.debug("mark_awaiting_user_input: no live view for %s", tool_id)
             return
         view.awaiting_user_input = value
+        self._refresh_previewable(view)
         block = view.block
         if block is not None and hasattr(block, "set_awaiting_approval"):
             block.set_awaiting_approval(value)
@@ -2202,6 +2228,7 @@ class ToolRenderingService(AppService):
             return
         view.denied = True
         view.awaiting_user_input = False
+        self._refresh_previewable(view)
         block = view.block
         if block is not None and hasattr(block, "set_denied"):
             block.set_denied()

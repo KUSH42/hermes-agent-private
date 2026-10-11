@@ -356,9 +356,6 @@ class _ToolPanelCompletionMixin:
                 reason="swap-pre-resolve", clamp_rows=None,
             )
         renderer = new_renderer_cls(payload, cls_result, app=self.app, view_state=view_state, decision=decision)  # type: ignore[attr-defined]
-        # APV-OP-3: track whether the bound renderer is previewable during awaiting_user_input
-        if view_state is not None and getattr(view_state, "awaiting_user_input", False):
-            view_state.previewable_renderer = bool(getattr(new_renderer_cls, "previewable", False))
         # AUD7-JSON: clear streaming-tier raw content before building the Phase-C widget
         # when the incoming renderer cannot meaningfully stream (supports_streaming=False).
         # This prevents raw result JSON from persisting alongside or above the clean render.
@@ -371,6 +368,8 @@ class _ToolPanelCompletionMixin:
             body_pane = self._body_pane  # type: ignore[attr-defined]
             if body_pane is not None and hasattr(body_pane, "clear_streaming_lines"):
                 body_pane.clear_streaming_lines()
+                # L-A1: the clear removed the old body's logs; it is no longer previewable.
+                body_pane._set_installed_renderer(None)
         # AUD8-SNP H-SNP-1: apply per-renderer visible_cap_override before building
         # the Phase-C body widget so OmissionBar thresholds fire correctly.
         override = getattr(renderer, "visible_cap_override", None)
@@ -454,6 +453,8 @@ class _ToolPanelCompletionMixin:
                 self.post_message(BlockSwapped(panel_id=_panel_id, new_block=new_widget))  # type: ignore[attr-defined]
             except Exception:
                 _log.debug("TB5-11: BlockSwapped post failed", exc_info=True)
+        # L-A1: replace/mount returned; the effective renderer's body is attached.
+        self._body_pane._set_installed_renderer(effective_renderer)  # type: ignore[attr-defined]
         self._body_pane._history_renderer_owned = True  # type: ignore[attr-defined]
         # AUD8-SKL H-SKL-2: second clear after mount/build to sweep any lines that
         # arrived between the pre-mount clear and the DOM mutation completing.

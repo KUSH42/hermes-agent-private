@@ -1165,6 +1165,7 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
         except Exception:  # il-ex-1-exempt: live_awaiting_view is best-effort; preview is non-critical
             _log.debug("action_open_proposed: live_awaiting_view raised", exc_info=True)
         if view is None or not getattr(view, "previewable_renderer", False):
+            self.app._flash_hint("No preview for this approval")  # type: ignore[attr-defined]
             return
         try:
             from hermes_cli.tui.overlays.proposed_preview import ProposedPreviewModal

@@ -163,6 +163,8 @@ class BodyPane(Widget):
         self._hard_timer: "Timer | None" = None
         self._last_tier: "object | None" = None
         self._err_body_locked: bool = False
+        # L-A1: renderer whose body this pane has attached (None when no such body).
+        self._installed_renderer: "object | None" = None
         if category is not None:
             try:
                 # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
@@ -200,6 +202,25 @@ class BodyPane(Widget):
     def on_mount(self) -> None:
         if self._renderer_degraded:
             self.add_class("--body-degraded")
+        self._set_installed_renderer(self._renderer)
+
+    @property
+    def installed_renderer(self) -> "object | None":
+        """L-A1: renderer whose body is attached, or None. Single writer: _set_installed_renderer."""
+        return self._installed_renderer
+
+    def _set_installed_renderer(self, renderer: "object | None") -> None:
+        """L-A1: record the installed renderer and tell ToolRenderingService to refresh eligibility."""
+        self._installed_renderer = renderer
+        if not self.is_attached:
+            return  # detached widget has no app to notify
+        svc = getattr(self.app, "_svc_tools", None)  # il-gal-exempt: _svc_tools assigned in app.py HermesApp.__init__, not within hermes_cli/tui/
+        if svc is None:
+            return
+        try:
+            svc.on_installed_renderer_changed(self)
+        except Exception:
+            _log.warning("on_installed_renderer_changed failed", exc_info=True)
 
     def _update_preview(self, preview_widget: "Any") -> None:
         block = self._block
@@ -247,6 +268,7 @@ class BodyPane(Widget):
                 parent._block = None
         self.query("*").remove()
         self.mount(widget)
+        self._set_installed_renderer(None)
         self._err_body_locked = True
         # TB5-3: BlockRemoved must carry the PANEL's tool_call_id (the registry key),
         # not the old block's id. The panel is self.parent here.
@@ -272,6 +294,7 @@ class BodyPane(Widget):
         except Exception:  # il-ex-1-exempt: widget already absent; safe no-op; intentional_fire_and_forget
             pass
         self._renderer = None     # force rebuild
+        self._set_installed_renderer(None)
 
     def apply_density(self, tier: "object") -> None:
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier, DensityTier
@@ -297,6 +320,7 @@ class BodyPane(Widget):
         clamp = _clamp_for_tier(tier)  # type: ignore[arg-type]
         if clamp == 0:
             self.query("*").remove()
+            self._set_installed_renderer(None)
             return
         if tier == DensityTier.COMPACT:
             self._render_compact_body()
@@ -337,6 +361,7 @@ class BodyPane(Widget):
             raise
         self.query("*").remove()
         self.mount(widget)
+        self._set_installed_renderer(None)  # compact frame is not the renderer's body
 
     def _make_slow_placeholder(self, icon: str) -> Widget:
         reservation = reserve_components(self, ("slow-placeholder",))
@@ -379,6 +404,7 @@ class BodyPane(Widget):
             # Streaming blocks own their renderer state; don't mount a separate
             # renderer widget on top.
             if not getattr(self._block, "_completed", True):
+                self._set_installed_renderer(self._renderer)
                 return
         renderer = self._renderer
         clamp = _clamp_for_tier(tier)  # type: ignore[arg-type]
@@ -395,6 +421,7 @@ class BodyPane(Widget):
             return
 
         start = time.monotonic()
+        built_by: "object | None" = renderer
         try:
             widget = build_renderer_widget(self, renderer, density=tier, clamp_rows=clamp)
         except CapacityError:
@@ -405,9 +432,11 @@ class BodyPane(Widget):
             _log.exception("renderer %s raised; falling back", type(renderer).__name__)
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             widget = build_renderer_widget(self, FallbackRenderer(renderer.payload, renderer.cls_result), density=tier, clamp_rows=clamp)
+            built_by = None
         elapsed = time.monotonic() - start
         self.query("*").remove()
         self.mount(widget)
+        self._set_installed_renderer(built_by)
         if elapsed > _SLOW_DEADLINE_S:
             _log.warning(
                 "renderer %s exceeded %.0fms on first build; future re-renders will use worker path",
@@ -433,6 +462,7 @@ class BodyPane(Widget):
             return
         self.query("*").remove()
         self.mount(placeholder)
+        self._set_installed_renderer(None)
         self._slow_worker_active = True
         self._render_in_worker(tier)
         self._hard_timer = self.set_timer(_HARD_DEADLINE_S, self._slow_kill)  # il-timer-exempt: stored in handle; one-shot hard deadline
@@ -470,6 +500,7 @@ class BodyPane(Widget):
             self._hard_timer = None
         self._clear_slow_placeholder()
         self.mount(fallback_widget)
+        self._set_installed_renderer(None)
 
     # il-w1: non-raising preamble (imports + clamp) before try; widget assigned inside try
     @work(thread=True, exclusive=True, group="slow-render")
@@ -477,6 +508,7 @@ class BodyPane(Widget):
         from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier
         renderer = self._renderer
         clamp = _clamp_for_tier(tier)  # type: ignore[arg-type]
+        built_by: "object | None" = renderer
         try:
             widget = build_renderer_widget(self, renderer, density=tier, clamp_rows=clamp)
         except CapacityError:
@@ -488,11 +520,12 @@ class BodyPane(Widget):
             from hermes_cli.tui.body_renderers.fallback import FallbackRenderer
             cls_result = dataclasses.replace(renderer.cls_result, confidence=0.0)
             widget = build_renderer_widget(self, FallbackRenderer(renderer.payload, cls_result), density=tier, clamp_rows=clamp)
+            built_by = None
         # Do NOT clear _slow_worker_active here — _swap_in_real_widget owns that flag.
         # THR2-5: always marshal; _swap_in_real_widget re-checks is_mounted on the event loop.
-        self._do_swap_from_thread(widget)
+        self._do_swap_from_thread(widget, built_by)
 
-    def _do_swap_from_thread(self, widget: "Widget") -> None:
+    def _do_swap_from_thread(self, widget: "Widget", renderer: "object | None" = None) -> None:
         """Marshal widget swap to event loop. Called from @work thread.
 
         THR2-5: uses safe_call_from_thread; if app is shut down the call is
@@ -504,12 +537,12 @@ class BodyPane(Widget):
             self._slow_worker_active = False
             release_renderer_widget(widget)
             return
-        safe_call_from_thread(app, self._swap_in_real_widget, widget)
+        safe_call_from_thread(app, self._swap_in_real_widget, widget, renderer)
         if not getattr(app, "_is_running", True):
             self._slow_worker_active = False
             release_renderer_widget(widget)
 
-    def _swap_in_real_widget(self, widget: Widget) -> None:
+    def _swap_in_real_widget(self, widget: Widget, renderer: "object | None" = None) -> None:
         if not self._slow_worker_active:
             release_renderer_widget(widget)
             return
@@ -523,6 +556,7 @@ class BodyPane(Widget):
             release_renderer_widget(widget)
             return
         self.mount(widget)
+        self._set_installed_renderer(renderer)
 
     def clear_streaming_lines(self) -> None:
         """AUD7-JSON: remove CopyableRichLog widgets from self and all descendants.
