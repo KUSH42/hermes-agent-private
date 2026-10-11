@@ -14200,15 +14200,8 @@ class HermesCLI:
             while True:
                 try:
                     result = response_queue.get(timeout=1)
-                    try:
-                        tui.call_from_thread(setattr, tui, "approval_state", None)
-                    except Exception:
-                        pass
-                    # APV-C-1: clear approval-pending state on overlay dismiss.
-                    try:
-                        tui.call_from_thread(tui.mark_tool_awaiting_approval, _current_tool_id_var.get(None), False)
-                    except Exception:
-                        _wcblog.debug("write_approval: mark_tool_awaiting_approval(False) on result failed", exc_info=True)
+                    # APV-C-1: clear approval state and the pending flag on overlay dismiss.
+                    _clear_published()
                     if result == "session":
                         self._write_session_allowlist.add(norm)
                         return "allow"  # apv-b: user-chose-session
@@ -14223,17 +14216,10 @@ class HermesCLI:
                     try:
                         tui.call_from_thread(tui.invalidate)
                     except Exception:
-                        pass
+                        _wcblog.debug("write_approval: tui.invalidate failed", exc_info=True)
 
-            try:
-                tui.call_from_thread(setattr, tui, "approval_state", None)
-            except Exception:
-                pass
-            # APV-C-1: clear approval-pending state on timeout.
-            try:
-                tui.call_from_thread(tui.mark_tool_awaiting_approval, _current_tool_id_var.get(None), False)
-            except Exception:
-                pass
+            # APV-C-1: clear approval state and the pending flag on timeout.
+            _clear_published()
             return "deny"  # timeout → deny
 
     def _handle_approval_selection(self) -> None:
