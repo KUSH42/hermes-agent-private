@@ -22,8 +22,13 @@ from hermes_cli.tui.widgets import OutputPanel, StatusBar, StreamingCodeBlock, U
 # ---------------------------------------------------------------------------
 
 def _make_app() -> HermesApp:
+    """App on the legacy output-history path.
+
+    Paged mode rebuilds anchors on a worker; these tests assert the
+    synchronous DOM-walk rebuild, which only runs in legacy mode.
+    """
     cli = MagicMock()
-    cli.config = {}
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
     return HermesApp(cli=cli)
 
 
