@@ -122,14 +122,6 @@ class TestPartialRouting:
         eng.feed("prose text")
         block.feed_partial.assert_not_called()
 
-    def test_b5_in_source_like_routes(self):
-        eng = _make_engine()
-        block = _make_mock_block()
-        eng._state = "IN_SOURCE_LIKE"
-        eng._active_block = block
-        eng.feed("fragment")
-        block.feed_partial.assert_called_once_with("fragment")
-
 
 # ---------------------------------------------------------------------------
 # Group C — StreamingCodeBlock.feed_partial / clear_partial

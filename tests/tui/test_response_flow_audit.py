@@ -290,9 +290,17 @@ class TestA4UnknownState:
 
 
 class TestA5FlushPendingSourceLine:
-    def test_flush_pending_source_line_runs_inline_emoji_path(self):
+    """Turn-end flush of the trailing line.
+
+    PFR-1 (ab6561d7c51) removed the IN_SOURCE_LIKE heuristic and `_pending_source_line`.
+    The trailing text of a turn now lives in `_partial` and flush() replays it through
+    process_line. These tests pin that the last line of a turn is not lost and takes
+    the same route as any other prose line.
+    """
+
+    def test_flush_trailing_partial_runs_inline_emoji_path(self):
+        """The last line of a turn has no newline; flush() must still send it through the emoji path."""
         eng, log = _make_engine()
-        eng._pending_source_line = "hi there"
         called = []
 
         def fake_emoji_path(rich_text, plain):
@@ -300,57 +308,19 @@ class TestA5FlushPendingSourceLine:
             return True  # signal emoji path taken
 
         eng._write_prose_inline_emojis = fake_emoji_path
-        # Bypass block_buf setext-lookahead buffering so the line isn't held
-        eng._block_buf.process_line = lambda raw: raw
+        eng.feed("hi there")
         eng.flush()
-        assert eng._pending_source_line is None
-        assert called, "emoji path (_write_prose_inline_emojis) was not invoked"
+        assert eng._partial == ""
+        assert called == ["hi there"], "emoji path (_write_prose_inline_emojis) was not invoked"
 
-    def test_flush_pending_source_line_runs_numbered_code_buffer(self):
+    def test_flush_trailing_partial_fires_prose_callback(self):
+        """The prose callback drives downstream consumers; a dropped last line would hide it from them."""
         eng, log = _make_engine()
-        eng._code_fence_buffer = ["  1| existing"]
-        eng._pending_source_line = "  2| new"
-        mounted_fences: list = []
-
-        def fake_mount(widget):
-            mounted_fences.append(widget)
-
-        eng._panel._mount_nonprose_block = fake_mount
-        eng.flush()
-        assert eng._pending_source_line is None
-        # Either InlineCodeFence mounted or both lines in plain log
-        # (depends on whether block_buf buffers; just assert no crash + cleared)
-        assert len(mounted_fences) >= 0  # main check: no exception
-
-    def test_flush_pending_source_line_fires_prose_callback(self):
-        eng, log = _make_engine()
-        eng._pending_source_line = "hello callback"
         callback = MagicMock()
         eng._prose_callback = callback
-        # Mock _block_buf.process_line to return input unchanged so _emit_prose_line
-        # emits immediately (not buffered for setext); pins that the callback fires
-        # via _emit_prose_line and not via _flush_block_buf.
-        eng._block_buf.process_line = lambda raw: raw
+        eng.feed("hello callback")
         eng.flush()
-        assert eng._pending_source_line is None
-        assert callback.called
-        args = callback.call_args[0][0]
-        assert "hello" in args
-
-    def test_emit_prose_line_does_not_clear_list_cont_indent(self):
-        """_emit_prose_line deliberately leaves _list_cont_indent untouched (EOT path).
-        Force _block_buf to emit immediately so the trailing _flush_block_buf() in
-        flush() has nothing left to drain — isolating the _emit_prose_line code path."""
-        eng, log = _make_engine()
-        eng._list_cont_indent = "  "
-        eng._pending_source_line = "x = 1"
-        # Bypass setext-lookahead buffering so the line is emitted by _emit_prose_line
-        # directly and not deferred to the trailing _flush_block_buf() (which would
-        # clear _list_cont_indent via its own non-indented-line branch).
-        eng._block_buf.process_line = lambda raw: raw
-        eng.flush()
-        # list_cont_indent NOT cleared by _emit_prose_line
-        assert eng._list_cont_indent == "  "
+        callback.assert_called_once_with("hello callback")
 
     def test_mid_turn_drain_does_not_clear_list_cont_indent(self):
         """Mid-turn drain via footnote branch leaves _list_cont_indent untouched until
@@ -367,35 +337,14 @@ class TestA5FlushPendingSourceLine:
         eng.process_line("plain prose")
         assert eng._list_cont_indent == ""
 
-    def test_flush_pending_source_with_partial_setext_candidate_does_not_misroute_emoji(self):
-        """R-18 guard: leading _flush_block_buf() drains setext-buffered state so that
-        _emit_prose_line's _block_buf call receives only the pending source line.
+    def test_flush_drains_setext_buffer_before_trailing_partial(self):
+        """R-18 guard: a setext-buffered line must be emitted before the trailing partial.
 
-        Without R-18: "Heading" setext-buffered in _block_buf; _emit_prose_line("hi :smile:")
-        gets "Heading" back first → wrong ordering.
-
-        With R-18: leading _flush_block_buf() drains "Heading" BEFORE _emit_prose_line,
-        then "hi :smile:" goes through the emoji path.
-        Both lines now route through _write_prose_inline_emojis; the invariant is ordering.
+        "Heading" is held by the setext lookahead in _block_buf. flush() replays the
+        partial "hi :smile:" through process_line; "Heading" must reach the emoji path
+        first or the two lines swap order in the log.
         """
         eng, log = _make_engine()
-
-        # Simulate pre-existing setext-buffer state: flush() returns "Heading" on the
-        # first call (the R-18 leading drain); returns None after (buffer empty).
-        flush_calls = [0]
-        orig_flush = eng._block_buf.flush
-
-        def stubbed_flush():
-            flush_calls[0] += 1
-            if flush_calls[0] == 1:
-                return "Heading"  # leading _flush_block_buf() drains this
-            return orig_flush()  # trailing drain: empty buffer
-
-        eng._block_buf.flush = stubbed_flush
-        # Process_line returns input immediately — no secondary setext-buffering so
-        # _emit_prose_line does not return early from block_result is None.
-        eng._block_buf.process_line = lambda raw: raw
-
         emoji_path_calls: list = []
 
         def fake_emoji(rich_text, plain):
@@ -403,23 +352,11 @@ class TestA5FlushPendingSourceLine:
             return True
 
         eng._write_prose_inline_emojis = fake_emoji
-        eng._pending_source_line = "hi :smile:"
+        eng.process_line("Heading")
+        assert emoji_path_calls == [], "precondition: Heading is held by setext lookahead"
+        eng.feed("hi :smile:")
         eng.flush()
-        # With R-18 fix: leading _flush_block_buf() drains "Heading" first, then
-        # "hi :smile:" goes through _emit_prose_line → emoji path.
-        # Both now route through _write_prose_inline_emojis (emoji check for all lines).
-        # R-18 invariant: "Heading" must appear BEFORE "hi :smile:" in the call order.
-        assert any("smile" in p or "hi" in p for p in emoji_path_calls), (
-            f"Pending source line did not reach emoji path; emoji_path_calls={emoji_path_calls}"
-        )
-        assert any("Heading" in p for p in emoji_path_calls), (
-            f"'Heading' should have reached emoji path via _flush_block_buf; calls={emoji_path_calls}"
-        )
-        heading_idx = next(i for i, p in enumerate(emoji_path_calls) if "Heading" in p)
-        smile_idx = next(i for i, p in enumerate(emoji_path_calls) if "smile" in p or "hi" in p)
-        assert heading_idx < smile_idx, (
-            f"'Heading' must be emitted before 'hi :smile:'; calls={emoji_path_calls}"
-        )
+        assert emoji_path_calls == ["Heading", "hi :smile:"]
 
 
 # ---------------------------------------------------------------------------
@@ -584,10 +521,16 @@ class TestB3DimProxyWrite:
         proxy = _DimRichLogProxy(real_log, plain_list)
         return proxy, real_log, plain_list
 
-    def test_dim_proxy_write_does_not_append_plain_list_by_design(self):
+    def test_dim_proxy_write_is_rejected_to_keep_plain_list_in_sync(self):
+        """AUD4-ST M-ST4-9: write() would add a visible row without a plain-list entry.
+
+        Callers must use write_with_source so the copy buffer matches the log.
+        """
         proxy, real_log, plain_list = self._make_proxy()
-        proxy.write(Text("x"))
-        assert len(plain_list) == 0
+        with pytest.raises(NotImplementedError):
+            proxy.write(Text("x"))
+        assert plain_list == []
+        real_log.write.assert_not_called()
 
     def test_dim_proxy_write_with_source_appends_plain(self):
         proxy, real_log, plain_list = self._make_proxy()
@@ -760,7 +703,6 @@ class TestD6EmitRuleViaWriteWithSource:
         assert log._plain_lines[-1] == "---"
 
     def test_reasoning_engine_emit_rule_styles_rule_dim_italic(self):
-        from hermes_cli.tui.response_flow import _DimRichLogProxy
         from rich.text import Text as RichText
 
         # proxy.write_with_source wraps the rule in dim italic and calls
@@ -774,15 +716,22 @@ class TestD6EmitRuleViaWriteWithSource:
             def write(self, renderable, **kw):
                 captured_writes.append(renderable)
 
+            def set_streaming(self, active):
+                # __getattr__ returns None, so hasattr() passes and a call would raise.
+                pass
+
             def __getattr__(self, name):
                 return None
 
         cap_log = _CapLog()
-        proxy = _DimRichLogProxy(cap_log, plain_list)
 
-        # Build a minimal reasoning engine with this proxy as prose_log
+        # _emit_rule calls _sync_prose_log() first (CSDP-2.B), which rebuilds the dim
+        # proxy from the panel. A MagicMock panel has no current_prose_log() on its
+        # type, so the base class reads panel.response_log: set both attributes.
         eng, panel, engine_plain_lines = _make_reasoning_engine()
-        eng._prose_log = proxy
+        panel._reasoning_log = cap_log
+        panel.response_log = cap_log
+        panel._plain_lines = plain_list
 
         eng._emit_rule()
 

@@ -64,16 +64,6 @@ class TestHigh1FenceBufferFlushed:
         assert "StreamingCodeBlock" in names
         assert names.index("InlineCodeFence") < names.index("StreamingCodeBlock")
 
-    def test_high1_numbered_lines_before_source_like(self):
-        engine, log, panel = _make_engine()
-        engine._code_fence_buffer = ["1 | a", "2 | b"]
-        engine._pending_source_line = "foo();"
-        engine.process_line("bar();")
-        names = [type(c.args[0]).__name__ for c in panel._mount_nonprose_block.call_args_list]
-        assert "InlineCodeFence" in names
-        assert "StreamingCodeBlock" in names
-        assert names.index("InlineCodeFence") < names.index("StreamingCodeBlock")
-
     def test_high1_numbered_lines_before_math(self):
         engine, log, panel = _make_engine()
         engine._math_enabled = True
@@ -178,16 +168,19 @@ class TestMed2OrphanStateReset:
 
 class TestMed3RegexHoisting:
     def test_med3_strip_ansi_module_constants_exist(self):
-        import hermes_cli.tui.response_flow as m
-        assert hasattr(m, "_ANSI_STRIP_RE")
-        assert hasattr(m, "_STRIP_ORPHAN_RE")
-        assert hasattr(m, "_NORM_ORPHAN_RE")
-        assert callable(m.threading.get_ident)
-        assert m._strip_ansi("\x1b[31mhello\x1b[0m") == "hello"
+        """Compiled once at import: re-compiling per streamed line would cost on the hot path.
+
+        ARC-1 moved the owner to hermes_cli.tui.ansi.
+        """
+        import re
+        import hermes_cli.tui.ansi as m
+        for name in ("_ANSI_RE", "_STRIP_ORPHAN_RE", "_NORM_ORPHAN_RE"):
+            assert isinstance(getattr(m, name), re.Pattern), name
+        assert m.strip_ansi("\x1b[31mhello\x1b[0m") == "hello"
 
     def test_med3_normalize_ansi_no_regression(self):
-        from hermes_cli.tui.response_flow import _normalize_ansi_for_render
-        out = _normalize_ansi_for_render("\x1b[1;37mtext\x1b[0m")
+        from hermes_cli.tui.ansi import normalize_ansi_for_render
+        out = normalize_ansi_for_render("\x1b[1;37mtext\x1b[0m")
         assert "text" in out
 
 

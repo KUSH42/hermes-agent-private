@@ -10,6 +10,16 @@ from hermes_cli.tui.widgets import OutputPanel, ReasoningPanel, StreamingCodeBlo
 from textual.widgets import RichLog
 
 
+def _legacy_cli():
+    """Windowed output history owns reasoning capture and skips direct panel routing.
+
+    Tests that drive app.tools.open_reasoning need the legacy display path.
+    """
+    cli = MagicMock()
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    return cli
+
+
 def _ensure_message(app):
     """Create a MessagePanel so ReasoningPanel is in the DOM."""
     panel = app.query_one(OutputPanel)
@@ -184,7 +194,7 @@ async def test_safe_widget_call_swallows_no_matches():
 @pytest.mark.asyncio
 async def test_app_reasoning_helpers():
     """HermesApp convenience methods for reasoning panel work correctly."""
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         msg = _ensure_message(app)

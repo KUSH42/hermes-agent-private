@@ -86,16 +86,6 @@ class TestFlushImport:
         except NameError as e:
             pytest.fail(f"flush() raised NameError — missing import: {e}")
 
-    def test_p2b_flush_writes_pending_source_line_to_log(self) -> None:
-        engine = _make_engine()
-        engine._pending_source_line = "result = compute()"
-        written: list[str] = []
-        engine._prose_log.write_with_source.side_effect = lambda t, p: written.append(p)
-        engine.flush()
-        assert any("result" in w or "compute" in w for w in written), (
-            "flush() did not write pending source line to prose log"
-        )
-
 
 # ---------------------------------------------------------------------------
 # P3 — _commit_prose_line wired into prose path

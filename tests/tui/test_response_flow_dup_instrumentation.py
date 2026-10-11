@@ -179,7 +179,7 @@ class TestDupTraceLogging:
 
 class TestInvariantGuard:
     def test_invariant_guard_no_warning_on_clean_commits(self, caplog) -> None:
-        """50-line clean feed: no log_invariant_violation or log_index_violation."""
+        """50-line clean feed: no log_invariant_violation or I-3 divergence warning."""
         eng, _, _ = _make_engine_with_stubs()
         with caplog.at_level(logging.WARNING, logger="hermes_cli.tui.response_flow"):
             for i in range(50):
@@ -187,12 +187,15 @@ class TestInvariantGuard:
         violation_records = [
             r for r in caplog.records
             if "log_invariant_violation" in r.getMessage()
-            or "log_index_violation" in r.getMessage()
+            or "I-3 divergence" in r.getMessage()
         ]
         assert violation_records == []
 
     def test_invariant_guard_warns_on_manually_desynced_lists(self, caplog) -> None:
-        """Manually append to _log_texts without bumping _logical_index → log_index_violation."""
+        """Manually append to _log_texts without bumping _logical_index → I-3 divergence.
+
+        M-SR-5: the check is unconditional; it renamed log_index_violation to "I-3 divergence".
+        """
         eng, _, _ = _make_engine_with_stubs()
         eng._DUP_TRACE_ENABLED = True
         # Desync: append extra entry to _log_texts without touching _logical_index.
@@ -203,7 +206,7 @@ class TestInvariantGuard:
             eng._commit_to_log(Text("real"), "real")
         violation_records = [
             r for r in caplog.records
-            if "log_index_violation" in r.getMessage()
+            if "I-3 divergence" in r.getMessage()
         ]
         assert len(violation_records) >= 1
 
