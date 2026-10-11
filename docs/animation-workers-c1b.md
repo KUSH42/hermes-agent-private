@@ -172,7 +172,8 @@ clock callback cannot tear beyond Textual's refresh-to-update window (until
 the screen composites the overlay's own update, as under amendment P). When
 a controller restyle fails or a display-only rebuild raises, the overlay
 clears the styles cache and shows `Static` content in every rendered line;
-after a failed display-only rebuild the pending frame shows at the flush,
+after a failed display-only rebuild the flush shows the pending frame, or
+`Static` content when only a release was pending;
 after a failed controller restyle `Static` content stays until the next
 swap. Before the flush a partial
 compositor update in that window can leave rows of the dropped frame on
@@ -181,11 +182,12 @@ repaint the overlay can hold one frame that the ledger no longer charges. The us
 
 ### Test evidence
 
-The 13 verification files report **741 passed, 3 failed** in the cloud
+The 13 verification files report **742 passed, 3 failed** in the cloud
 session; the three failures are the unchanged ones named above. The amendment
-adds two tests,
-`test_prepared_render_lines_bypasses_styles_cache_only_when_identity` and
-`test_rows_update_keeps_charge_when_static_update_raises`.
+adds three tests,
+`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`,
+`test_rows_update_keeps_charge_when_static_update_raises`, and
+`test_prepared_update_releases_first_when_static_update_raises`.
 Thirty-two deliberate mutations of the new code each make a named test fail,
 as the amendment records. The ruff count for F841, F821, and F811 stays 39. No
 tests ran on the user's host.

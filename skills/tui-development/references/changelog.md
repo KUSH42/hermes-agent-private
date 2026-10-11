@@ -13,7 +13,8 @@ line paths draw a served frame that only a full repaint (`_set_dirty()`
 with no region) promotes, so a swap, release, or style change inside a clock
 callback cannot tear beyond Textual's refresh-to-update window. A failed controller restyle or a
 display-only rebuild that raises clears the styles cache and shows `Static`
-content (the pending frame at the flush after a rebuild failure; `Static`
+content (after a rebuild failure the flush shows the pending frame, or
+`Static` when only a release was pending; `Static`
 until the next swap after a restyle failure); before the flush a partial
 update can leave rows of the dropped frame on screen. Rows-mode `update` keeps release-after.
 
