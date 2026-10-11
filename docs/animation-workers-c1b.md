@@ -158,8 +158,10 @@ are unmeasured. The complete record with raw samples is
 
 ## Amendment Q: prepared lines without the styles cache (DRAFT)
 
-Amendment Q (`.handoff/c1b/2026-10-11-c1b-amendment-Q-direct-render-lines.md`,
-commit `fe33f02c3c6`) adds `DrawbrailleOverlay.render_lines`. In prepared
+Amendment Q (`.handoff/c1b/2026-10-11-c1b-amendment-Q-direct-render-lines.md`)
+adds `DrawbrailleOverlay.render_lines` in commit `fe33f02c3c6`; its review
+fixes follow in a later commit, and the benchmark below measures
+`fe33f02c3c6`. In prepared
 mode it serves the displayed frame's strips directly when the styles cache and
 the line filters would not change them. Otherwise it falls back to amendment
 P's `render_line` path. The I6r failures above came from Textual's default
@@ -171,8 +173,10 @@ and from per-line styles-cache work. The user has not approved the amendment.
 The 13 verification files report **740 passed, 3 failed** in the cloud
 session; the three failures are the unchanged ones named above. The amendment
 adds one test,
-`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`; nine
-deliberate mutations of the new code each make it fail. The ruff count for
+`test_prepared_render_lines_bypasses_styles_cache_only_when_identity`.
+Eighteen deliberate mutations of the new code each make it fail, as the
+amendment records.
+The ruff count for
 F841, F821, and F811 stays 39. No tests ran on the user's host.
 
 ### Publication benchmark (P-2), after amendment Q
@@ -196,9 +200,12 @@ Result: top-level `accepted: true`. Every ordinary run completes 230
 applications with no suspension. The raw record is
 `.handoff/c1b/benchmark-pc-amendment-Q.json`.
 
-This passes the publication benchmark only. It does not enable adapters:
-C1a's limit and adapter gate, the removal of rows mode, and the live run that
+This passes the publication benchmark only. It does not enable adapters: C1a's
+limit and adapter gate, the removal of rows mode, and the live run that
 measures paint (I7), CPU, and input latency are still open. The direct path
-applies only with Textual's default line filters and an overlay without
-padding, border, outline, hatch, tint, or opacity; other cases keep amendment
-P's line-rendering cost.
+applies with Textual's default line filters or with none (`ansi_color`). It
+falls back to amendment P's line-rendering cost under any of: padding or
+border, outline, hatch, tint, opacity, or text opacity on the overlay; any
+enabled filter other than `ANSIToTruecolor` (for example under `NO_COLOR` or
+`TEXTUAL_FILTERS=dim`); a dim base style; or a non-triplet base or fill color,
+such as an ANSI-colored skin or an ANSI ancestor background.

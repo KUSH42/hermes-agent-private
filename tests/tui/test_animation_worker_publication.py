@@ -849,7 +849,8 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
         def segments(lines):
             return [(line.cell_length, list(line)) for line in lines]
 
-        for crop in (Region(0, 0, width, height), Region(1, 0, 3, 3), Region(0, 2, width, 4)):
+        for crop in (Region(0, 0, width, height), Region(1, 0, 3, 3), Region(0, 2, width, 4),
+                     Region(0, height - 1, width, 2)):
             calls.clear()
             direct = widget.render_lines(crop)
             assert calls == []
@@ -876,8 +877,12 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
              lambda: widget.styles.clear_rule('hatch')),
             ('dim', lambda: setattr(widget.styles, 'text_style', 'dim'),
              lambda: setattr(widget.styles, 'text_style', 'none')),
+            ('ansi foreground', lambda: setattr(widget.styles, 'color', 'ansi_red'),
+             lambda: widget.styles.clear_rule('color')),
             ('ansi background', lambda: setattr(widget.styles, 'background', 'ansi_red'),
-             lambda: setattr(widget.styles, 'background', '#000000')),
+             lambda: widget.styles.clear_rule('background')),
+            ('ansi ancestor background', lambda: setattr(app.screen.styles, 'background', 'ansi_blue'),
+             lambda: app.screen.styles.clear_rule('background')),
             ('monochrome filter', lambda: app._filters.append(Monochrome()),
              lambda: app._filters.pop()),
         )
@@ -897,6 +902,29 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
         calls.clear()
         widget.render_lines(Region(0, 0, *widget.size))
         assert calls == []
+        # Native ANSI color disables ANSIToTruecolor; no enabled filter is still an identity.
+        app.ansi_color = True
+        await pilot.pause()
+        assert app.get_line_filters() == []
+        assert widget._worker_direct_fill(widget.visual_style.rich_style) is not None
+        crop = Region(0, 0, *widget.size)
+        calls.clear()
+        direct = widget.render_lines(crop)
+        assert calls == []
+        assert segments(direct) == segments(through_cache(crop))
+        app.ansi_color = False
+        await pilot.pause()
+        # Frame rows below a shrunken content height are fill blanks, as the styles cache gives.
+        apply_frame(widget, controller, ((chr(0x28ff) * width, ('#abcdef',)),) * 6)
+        widget.styles.height = 3
+        await pilot.pause()
+        width, height = widget.size
+        assert height < 6 and len(widget._worker_frame.strips) == 6
+        calls.clear()
+        crop = Region(0, height - 1, width, 3)
+        direct = widget.render_lines(crop)
+        assert calls == []
+        assert segments(direct) == segments(through_cache(crop))
 
 
 def test_strip_build_runs_off_event_loop_outside_mailbox_lock(monkeypatch):
