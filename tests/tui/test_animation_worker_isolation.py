@@ -25,7 +25,7 @@ class CountingEngine:
         if multiprocessing.current_process().name != 'MainProcess':
             assert not any(name == 'hermes_cli.tui.app' or name == 'hermes_cli.tui.widgets'
                            or name.startswith('hermes_cli.tui.widgets.') for name in sys.modules)
-        return str(len(self.times))
+        return chr(0x2800 + len(self.times))
 
 
 class SlowEngine(CountingEngine):
@@ -232,10 +232,10 @@ def test_stateful_engine_has_one_mutation_owner():
         wait_for(lambda: owner.command.owner_id in controller.results)
         state, result = controller.read(owner)
         assert state == 'live' and not result.failure
-        assert result.rows[0][0][0] == '1'
+        assert result.rows[0][0][0] == chr(0x2801)
         assert controller.submit(owner, sample(owner, tick=2, t=0.1))
         wait_for(lambda: owner.command.owner_id in controller.results)
-        assert controller.read(owner)[1].rows[0][0][0] == '2'
+        assert controller.read(owner)[1].rows[0][0][0] == chr(0x2802)
     finally:
         stop(controller)
 
@@ -289,7 +289,7 @@ def test_spawn_never_runs_on_ui_thread():
 
 def test_ineligible_overlay_stays_synchronous(monkeypatch):
     assert set(ENGINE_ADAPTERS) == set(ENGINES)
-    assert not any(adapter.eligible or adapter.stateful for adapter in ENGINE_ADAPTERS.values())
+    assert all(adapter.factory is ENGINES[key] for key, adapter in ENGINE_ADAPTERS.items())
     widget, app, controller = overlay(monkeypatch)
     for changes in ({'carousel':True}, {'layer_b':'dna'}, {'animation':'sdf_morph'}, {'animation':'unknown'}):
         widget._stop_anim()
@@ -375,7 +375,7 @@ def test_tick_step_order_and_session_change_recreate_owner(monkeypatch):
         controller.results[owner.command.owner_id] = Result(stale, rows=((('old', '#abcdef'),),), failure=failure)
         widget._tick()
         assert widget._worker_rows is None and widget._engine_failure_count == 0
-    def disable(owner):
+    def disable(owner, **kwargs):
         widget._failsafe_disable = True
         return 'live', None
     controller.read = disable

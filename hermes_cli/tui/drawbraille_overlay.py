@@ -609,6 +609,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
 
     def on_unmount(self) -> None:
         self._stop_anim()
+        self._release_displayed_worker_text()
         if self._auto_hide_handle is not None:
             self._deregister_timer(self._auto_hide_handle)
             self._auto_hide_handle = None
@@ -979,6 +980,41 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             return "", 0
         return service.store.session_id or "", service.session_generation
 
+    def _release_displayed_worker_text(self):
+        previous = self.__dict__.pop("_worker_display_owner", None)
+        if previous is not None:
+            controller, owner_id = previous
+            controller.replaced(owner_id)
+
+    def update(self, content="", *, layout=True):
+        """Track the lifetime of worker Text retained by Static."""
+        result = super().update(content, layout=layout)
+        self._release_displayed_worker_text()
+        return result
+
+    def _read_worker_mailbox(self, owner, params):
+        state, result = self._worker_controller.read(
+            owner, geometry=(params.width, params.height),
+            config_revision=self._worker_revision, session=self._worker_session(),
+            visible=self.has_class("-visible"),
+        )
+        if state == "dead":
+            self._failsafe_disable = True
+            self._release_worker_owner()
+            return None
+        if result is not None:
+            if result.failure:
+                self._engine_failure_count += 1
+                _log.error("animation worker owner %d failed (count=%d): %s",
+                           owner.command.owner_id, self._engine_failure_count,
+                           "\n".join(result.failure))
+                if self._engine_failure_count >= 3:
+                    self._failsafe_disable = True
+                    self._release_worker_owner()
+                return None
+            self._engine_failure_count = 0
+        return result
+
     def _release_worker_owner(self):
         owner = self.__dict__.get("_worker_owner")
         if owner is not None:
@@ -990,7 +1026,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         eligible, signature = self._worker_eligibility()
         self.__dict__["_worker_sig"] = signature
         self.__dict__["_worker_mode"] = eligible
-        if not eligible:
+        if not eligible or self._failsafe_disable:
             return
         # Drop all UI engine state before the first worker sample.
         self._orchestrator.reset()
@@ -1034,14 +1070,9 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
                     owner = None
                 else:
                     self._worker_sent_snapshot = snapshot
-        result = None
-        if owner is not None:
-            state, result = self._worker_controller.read(owner)
-            if state == "dead":
-                self._release_worker_owner()
-                owner = None
-            if self._failsafe_disable:
-                return
+        result = self._read_worker_mailbox(owner, params) if owner is not None else None
+        if self._failsafe_disable:
+            return
         if owner is not None:
             session = self._worker_session()
             if session != (owner.command.session_id, owner.command.session_generation):
@@ -1049,35 +1080,39 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
                 self._start_worker_owner()
                 owner = self._worker_owner
                 result = None
-        if self._update_heat_and_burst(params, cfg):
-            return
         try:
-            if self._waiting and self._renderer._fade_state == "out":
-                self._renderer.cancel_fade_out()
-            alpha, fade_in, hide = self._renderer.evaluate_fade(cfg, self._visibility_state)
-            if hide:
-                self._do_hide()
+            if self._update_heat_and_burst(params, cfg):
                 return
-            if owner is None:
-                return
-            self._worker_tick += 1
-            command = Command("sample", owner.command.owner_id, owner.command.session_id,
-                              owner.command.session_generation, owner.command.owner_generation,
-                              self._worker_revision, params=tuple((field.name, getattr(params, field.name))
-                                                                 for field in fields(params)),
-                              tick=self._worker_tick, render_t=params.t + params.dt,
-                              alpha=alpha, fade_in_active=fade_in)
-            if not self._worker_controller.submit(owner, command):
-                self._release_worker_owner()
-                return
-            # C1b supplies prepared visual publication and engine-failure accounting.
-            if (result is not None and result.command.kind == "sample"
-                    and result.command.config_revision == self._worker_revision
-                    and result.geometry == (params.width, params.height)
-                    and not result.failure):
-                self.__dict__["_worker_rows"] = result.rows
+            try:
+                if self._waiting and self._renderer._fade_state == "out":
+                    self._renderer.cancel_fade_out()
+                alpha, fade_in, hide = self._renderer.evaluate_fade(cfg, self._visibility_state)
+                if hide:
+                    self._do_hide()
+                    return
+                if owner is None:
+                    return
+                self._worker_tick += 1
+                command = Command("sample", owner.command.owner_id, owner.command.session_id,
+                                  owner.command.session_generation, owner.command.owner_generation,
+                                  self._worker_revision, params=tuple((field.name, getattr(params, field.name))
+                                                                     for field in fields(params)),
+                                  tick=self._worker_tick, render_t=params.t + params.dt,
+                                  alpha=alpha, fade_in_active=fade_in)
+                if not self._worker_controller.submit(owner, command):
+                    self._release_worker_owner()
+                    return
+                if result is not None:
+                    def publish(text):
+                        self.update(text)
+                        self._release_displayed_worker_text()
+                        self._worker_display_owner = (self._worker_controller, owner.command.owner_id)
+                    self._worker_controller.apply(owner, result, publish)
+            finally:
+                params.t += params.dt
         finally:
-            params.t += params.dt
+            if owner is not None:
+                self._worker_controller.discard(owner)
 
     # ── Phase D helpers ────────────────────────────────────────────────────────────────────
 
@@ -1115,6 +1150,10 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
     # ── clock subscription ──────────────────────────────────────────────────────
 
     def _start_anim(self) -> None:
+        owner = self.__dict__.get("_worker_owner")
+        if owner is not None and self._worker_controller.states[owner.process] == "dead":
+            self._failsafe_disable = True
+            self._release_worker_owner()
         if self._anim_handle is not None:
             return
         _motion = getattr(getattr(self, "app", None), "motion", None)
@@ -1140,6 +1179,9 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
                 pass
 
     def _stop_anim(self) -> None:
+        owner = self.__dict__.get("_worker_owner")
+        if owner is not None and self._worker_controller.states[owner.process] == "dead":
+            self._failsafe_disable = True
         self._release_worker_owner()
         self.__dict__["_worker_sig"] = None
         _motion = getattr(getattr(self, "app", None), "motion", None)

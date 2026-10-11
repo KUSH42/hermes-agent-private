@@ -2256,3 +2256,30 @@ heat = 2.0 * self.progress - 1.0
   counting; C2 owns timeout, recovery, and shutdown deadline.
 - Evidence: `docs/animation-workers-c1a.md`. Corrective individual tests do not
   imply a green combined suite or live CPU acceptance.
+
+## Animation publication C1b
+
+C1b acceptance is failed. The required maximum-frame mounted benchmark has
+p95 36.96838 ms against 2 ms. Real adapters remain disabled. C1b stays APPROVED
+with partial implementation; C2 remains separate. See
+`docs/animation-workers-c1b.md` for commands and evidence.
+
+- `resolve_frame_rows` owns pure row/color calculations for both render paths.
+  `rows_to_text` builds one UI-owned Text. Workers never create widget content.
+- Controller dispatch reserves the maximum result size. Receive validates rows
+  and exact dispatched commands before releasing the in-flight reservation.
+  UI reads consume sequences once and check session, geometry, and revision.
+- Admission reserves conversion before resetting failures. Step-7 early return
+  and completed fade hide discard accepted rows and conversion reservations.
+  A later application cancellation does not undo the accepted-success reset.
+- The logical ledger counts each row object once and charges Text separately.
+  Clearing row caches or releasing owners does not free Static's Text charge.
+  `DrawbrailleOverlay.update` and unmount release the retained-content charge.
+- Three consumed failures disable one overlay. Unread replacements do not count.
+  Process death disables bound owners on their next mailbox read. App shutdown
+  requests termination after archive preparation; only the controller joins.
+- Deterministic tests inject elapsed time to check B suspension. A mounted
+  maximum-frame benchmark measures Textual update cost, which a Mock hides.
+  Keep the two checks separate. Never enable adapters from a smaller fixture.
+- Baseline: 591 passed, 3 failed. Verification: 604 passed, the same 3 failed.
+  All 13 named tests pass; no skips. Live CPU and latency remain unmeasured.

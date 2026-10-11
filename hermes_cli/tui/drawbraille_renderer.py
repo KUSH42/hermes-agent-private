@@ -87,13 +87,7 @@ class DrawbrailleRenderer:
 
     def _apply_alpha(self, hex_color: str, alpha: float, fade_in: bool) -> str:
         """Dim hex_color by alpha scalar; lerp from black when fade_in=True."""
-        if alpha >= 1.0:
-            return hex_color  # L-STA-9: full opacity short-circuits both branches
-        if fade_in:
-            return lerp_color("#000000", hex_color, alpha)  # il-hex-1-exempt: CSS var fallback default
-        r, g, b = _hex_to_rgb(hex_color)
-        # LNK-1: round() to avoid off-by-1 chroma truncation in multi-step fades
-        return "#{:02x}{:02x}{:02x}".format(round(r * alpha), round(g * alpha), round(b * alpha))
+        return _apply_frame_alpha(hex_color, alpha, fade_in)
 
     # ── frame rendering ────────────────────────────────────────────────────
 
@@ -146,98 +140,92 @@ class DrawbrailleRenderer:
         return alpha, fade_in_active, False
 
     def render_resolved(self, frame_str, t, gradient, hue_shift_speed, alpha, fade_in_active):
-        """Convert a frame with pre-evaluated fade values; do not step the fade."""
-        # Hue-shift applied AFTER alpha; rotation preserves the dim because
-        # _hue_rotate rotates in HSV without changing value when V is already scaled.
+        """Use the same row calculation as the process worker."""
+        rows = resolve_frame_rows(
+            frame_str, t, gradient, hue_shift_speed, alpha, fade_in_active,
+            self._resolved_color, self._resolved_color_b,
+            tuple(self._resolved_multi_colors),
+        )
         if self._resolved_multi_colors:
-            return self._render_multi_color(frame_str, t, hue_shift_speed, alpha, fade_in_active)
-        elif gradient:
-            hue_delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0
-            color_a = self._apply_alpha(self._resolved_color, alpha, fade_in_active)
-            color_b = self._apply_alpha(self._resolved_color_b, alpha, fade_in_active)
-            if hue_delta:
-                color_a = _hue_rotate(color_a, hue_delta)
-                color_b = _hue_rotate(color_b, hue_delta)
-            rows = frame_str.split("\n")
-            n = max(len(rows), 1)
-            pieces: list[tuple[str, Style]] = []
-            # PRF2-6: decode hex once before the loop; lerp_color_rgb avoids per-iteration parse
-            rgb_a = _rgb_cached(color_a)
-            rgb_b = _rgb_cached(color_b)
-            for i, row in enumerate(rows):
-                hex_c = lerp_color_rgb(rgb_a, rgb_b, i / n)
-                suffix = "\n" if i < n - 1 else ""
-                pieces.append((row + suffix, Style(color=hex_c)))
-            return Text.assemble(*pieces)
-        else:
-            hue_delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0
-            render_color = self._apply_alpha(self._resolved_color, alpha, fade_in_active)
-            # LNK-1: round() in _apply_alpha avoids off-by-1 chroma truncation
-            if hue_delta:
-                render_color = _hue_rotate(render_color, hue_delta)
-            style = Style(color=render_color)
-            return Text(frame_str, style=style)
+            nonempty = [row for row in frame_str.split("\n") if row]
+            if nonempty:
+                self._multi_color_row_buf = [""] * len(nonempty[-1])
+        text = rows_to_text(rows)
+        if not gradient and not self._resolved_multi_colors and rows and rows[0]:
+            text.style = Style(color=rows[0][0][1])
+        return text
 
-    def _render_multi_color(self, frame_str: str, t: float, hue_shift_speed: float, alpha: float = 1.0, fade_in: bool = False) -> Text:
-        """Per-character N-stop gradient with time-based hue-shift drift.
+    def _render_multi_color(self, frame_str, t, hue_shift_speed, alpha=1.0, fade_in=False):
+        """Preserve the synchronous renderer entry point."""
+        return self.render_resolved(frame_str, t, False, hue_shift_speed, alpha, fade_in)
 
-        Each character's column position maps to a position on the gradient.
-        A sinusoidal drift (hue_shift_speed) oscillates the gradient left/right
-        over time, creating the shifting-hue effect.
-        """
-        colors = self._resolved_multi_colors
-        n_stops = len(colors)
+
+def resolve_frame_rows(frame_str, t, gradient, hue_shift_speed, alpha,
+                       fade_in_active, color, color_b, multi_colors):
+    """Resolve immutable row runs without widget state or Rich allocation."""
+    rows = frame_str.split("\n")
+    if multi_colors:
+        stops = tuple(_rgb_cached(value) for value in multi_colors)
+        if fade_in_active or alpha < 1.0:
+            stops = tuple(tuple(round(ch * alpha) for ch in rgb) for rgb in stops)
         drift = math.sin(t * hue_shift_speed) * 0.25
-
-        # Use pre-parsed RGB tuples (cached at resolve time, not per-frame).
-        stop_rgbs = self._resolved_multi_color_rgbs
-        if stop_rgbs is None:
-            stop_rgbs = [_rgb_cached(c) for c in colors]
-
-        # Apply alpha dim to every stop before rendering.
-        if fade_in or alpha < 1.0:
-            stop_rgbs = [tuple(round(ch * alpha) for ch in rgb) for rgb in stop_rgbs]
-
-        rows = frame_str.split("\n")
-        pieces: list[tuple[str, Style]] = []
-        for row_idx, row in enumerate(rows):
-            row_len = len(row)
-            if row_len == 0:
-                if row_idx < len(rows) - 1:
-                    pieces.append(("\n", Style()))
-                continue
-
-            # Pre-compute color per position
-            row_inv = 1.0 / max(row_len - 1, 1)
-            if len(self._multi_color_row_buf) != row_len:
-                self._multi_color_row_buf = [""] * row_len
-            row_colors = self._multi_color_row_buf
-            for char_idx in range(row_len):
-                pos = char_idx * row_inv + drift
-                pos = abs(pos % 2.0)
+        resolved = []
+        for row in rows:
+            runs = []
+            inverse = 1.0 / max(len(row) - 1, 1)
+            for index, char in enumerate(row):
+                pos = abs((index * inverse + drift) % 2.0)
                 if pos > 1.0:
                     pos = 2.0 - pos
-
-                if n_stops == 1:
-                    hex_c = "#{:02x}{:02x}{:02x}".format(*stop_rgbs[0])
+                if len(stops) == 1:
+                    foreground = "#{:02x}{:02x}{:02x}".format(*stops[0])
                 else:
-                    segment = pos * (n_stops - 1)
-                    seg_idx = min(int(segment), n_stops - 2)
-                    seg_t = segment - seg_idx
-                    hex_c = lerp_color_rgb(stop_rgbs[seg_idx], stop_rgbs[seg_idx + 1], seg_t)
-                row_colors[char_idx] = hex_c
+                    segment = pos * (len(stops) - 1)
+                    offset = min(int(segment), len(stops) - 2)
+                    foreground = lerp_color_rgb(stops[offset], stops[offset + 1], segment - offset)
+                if runs and runs[-1][1] == foreground:
+                    runs[-1] = (runs[-1][0] + char, foreground)
+                else:
+                    runs.append((char, foreground))
+            resolved.append(tuple(runs))
+        return tuple(resolved)
+    delta = (t * hue_shift_speed * 0.05) % 1.0 if hue_shift_speed > 0 else 0.0
+    first, last = (_apply_frame_alpha(color, alpha, fade_in_active),
+                   _apply_frame_alpha(color_b, alpha, fade_in_active))
+    if delta:
+        first, last = _hue_rotate(first, delta), _hue_rotate(last, delta)
+    rgb_a, rgb_b = _rgb_cached(first), _rgb_cached(last)
+    return tuple(((row, lerp_color_rgb(rgb_a, rgb_b, index / max(len(rows), 1))
+                   if gradient else first),) if row else ()
+                 for index, row in enumerate(rows))
 
-            # Batch consecutive same-color runs
-            run_start = 0
-            run_color = row_colors[0]
-            for i in range(1, row_len + 1):
-                c = row_colors[i] if i < row_len else None
-                if c != run_color:
-                    span = row[run_start:i]
-                    pieces.append((span, Style(color=run_color)))
-                    run_start = i
-                    run_color = c
 
-            if row_idx < len(rows) - 1:
-                pieces.append(("\n", Style()))
-        return Text.assemble(*pieces)
+def rows_to_text(rows):
+    """Build one UI-owned Text from validated rows; no frame calculations."""
+    from rich.text import Span
+    pieces = []
+    spans = []
+    styles = {}
+    offset = 0
+    for index, row in enumerate(rows):
+        if index:
+            pieces.append("\n")
+            offset += 1
+        for text, foreground in row:
+            pieces.append(text)
+            end = offset + len(text)
+            style = styles.get(foreground)
+            if style is None:
+                style = styles[foreground] = Style(color=foreground)
+            spans.append(Span(offset, end, style))
+            offset = end
+    return Text("".join(pieces), spans=spans)
+
+
+def _apply_frame_alpha(color, alpha, fade_in):
+    """Own the shared fade color calculation for synchronous and worker paths."""
+    if alpha >= 1.0:
+        return color
+    if fade_in:
+        return lerp_color("#000000", color, alpha)  # il-hex-1-exempt: fade starts at black
+    return "#{:02x}{:02x}{:02x}".format(*(round(ch * alpha) for ch in _hex_to_rgb(color)))

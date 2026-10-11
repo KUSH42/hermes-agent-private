@@ -1243,9 +1243,9 @@ class HermesApp(App):
         from hermes_cli.tui.app_utils import shutdown_lag_logger, log_app_failure
         # APP-L3: gate any late resize timer arming before the sweep below.
         self._unmounting = True
+        await self._svc_transcript.prepare_close()
         if getattr(self, "_animation_workers", None) is not None:
             self._animation_workers.close()
-        await self._svc_transcript.prepare_close()
         self._lifecycle_hooks_wired = False
         log_app_failure(self)
         shutdown_lag_logger()
