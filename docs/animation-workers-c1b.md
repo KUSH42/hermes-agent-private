@@ -170,7 +170,9 @@ and from per-line styles-cache work. Both line paths draw a served frame that
 only a full repaint promotes, so a swap, release, or style change inside a
 clock callback cannot show a torn frame before the clock's flush. A
 display-only rebuild that raises is logged, clears the styles cache, and
-shows `Static` content on every line until that flush. Until that
+shows `Static` content in every rendered line until that flush; a partial
+compositor update in that window can leave rows of the dropped frame on
+the terminal, a declared limit of that logged failure path. Until that
 repaint the overlay can hold one frame that the ledger no longer charges. The user has not approved the amendment.
 
 ### Test evidence
