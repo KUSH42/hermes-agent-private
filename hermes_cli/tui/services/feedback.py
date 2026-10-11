@@ -749,6 +749,8 @@ class HintBarAdapter(ChannelAdapter):
 
     def __init__(self, app: Any) -> None:
         self._app = app
+        self._prior: str = ""
+        self._flashed: str | None = None  # message of the flash in progress; None = idle
 
     def _get_bar(self) -> Any:
         # FB-M1 companion: narrow to NoMatches only. Render errors / AttributeError
@@ -766,12 +768,22 @@ class HintBarAdapter(ChannelAdapter):
 
     def apply(self, state: FlashState) -> None:
         bar = self._get_bar()
+        if self._flashed is None:
+            # Save the resting hint once; a preempting flash must not save the prior flash text.
+            self._prior = bar.hint
+        self._flashed = state.message
         bar.hint = state.message
 
     def restore(self) -> None:
+        flashed, prior = self._flashed, self._prior
+        self._flashed, self._prior = None, ""  # reset first so an unmounted bar cannot leave stale state
         try:
             bar = self._get_bar()
-            bar.hint = ""
+            if flashed is None:
+                bar.hint = ""  # lifecycle restore with no flash: resting state
+            elif bar.hint == flashed:
+                bar.hint = prior
+            # else: a newer hint replaced the flash; keep it
         except ChannelUnmountedError:  # il-ex-1-exempt: swallow
             pass  # HintBar not mounted — teardown swallow is correct
         except Exception:  # unexpected error restoring hint bar — log but don't crash

@@ -684,6 +684,55 @@ class TestSettledProtocol:
 # ---------------------------------------------------------------------------
 
 
+class TestHintBarAdapterRestore:
+    """The hint bar must return to the hint the user saw before a flash, because blanking it hides context."""
+
+    @staticmethod
+    def _adapter(hint: str):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from hermes_cli.tui.services.feedback import HintBarAdapter
+
+        bar = SimpleNamespace(hint=hint, is_mounted=True)
+        ad = HintBarAdapter(MagicMock())
+        ad._get_bar = lambda: bar  # type: ignore[method-assign]
+        return ad, bar
+
+    @staticmethod
+    def _state(msg: str):
+        from unittest.mock import MagicMock
+        st = MagicMock()
+        st.message = msg
+        return st
+
+    def test_restore_returns_prior_hint(self) -> None:
+        ad, bar = self._adapter("resting")
+        ad.apply(self._state("flash"))
+        ad.restore()
+        assert bar.hint == "resting"
+
+    def test_restore_keeps_newer_hint(self) -> None:
+        """A hint set during the flash is newer than the saved one; restore must not overwrite it."""
+        ad, bar = self._adapter("resting")
+        ad.apply(self._state("flash"))
+        bar.hint = "newer"
+        ad.restore()
+        assert bar.hint == "newer"
+
+    def test_preempting_flash_keeps_original_prior(self) -> None:
+        """Back-to-back flashes must not save the first flash text as the resting hint."""
+        ad, bar = self._adapter("resting")
+        ad.apply(self._state("one"))
+        ad.apply(self._state("two"))
+        ad.restore()
+        assert bar.hint == "resting"
+
+    def test_lifecycle_restore_without_flash_clears(self) -> None:
+        ad, bar = self._adapter("stale")
+        ad.restore()
+        assert bar.hint == ""
+
+
 class TestAdapterWidgetContract:
     def test_hint_bar_adapter_widget_is_none(self) -> None:
         from unittest.mock import MagicMock
