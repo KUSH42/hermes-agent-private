@@ -285,7 +285,7 @@ class CommandsService(AppService):
             try:
                 overlay = app.query_one(UsageOverlay)
                 overlay.refresh_data(agent)
-                overlay.add_class("--visible")
+                overlay.show_overlay()  # registers in the modal stack so Esc dismisses
             except NoMatches:  # il-ex-1-exempt: swallow
                 pass
             return True

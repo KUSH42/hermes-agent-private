@@ -53,10 +53,19 @@ from textual.widgets import Input, Static
 # Helpers
 # ---------------------------------------------------------------------------
 
+def _open_input_gate(app: HermesApp) -> HermesApp:
+    """A MagicMock CLI fails the archive preflight, which gates all input.
+
+    Open the gate so these tests exercise slash dispatch, not storage state.
+    """
+    app._svc_transcript.permit_input = lambda text=None: True
+    return app
+
+
 def _make_app() -> HermesApp:
     cli = MagicMock()
     cli.agent = None  # default: no agent
-    return HermesApp(cli=cli)
+    return _open_input_gate(HermesApp(cli=cli))
 
 
 def _make_app_with_agent() -> HermesApp:
@@ -78,7 +87,7 @@ def _make_app_with_agent() -> HermesApp:
     )
     agent.get_rate_limit_state.return_value = None
     cli.agent = agent
-    return HermesApp(cli=cli)
+    return _open_input_gate(HermesApp(cli=cli))
 
 
 async def _submit(pilot, app, cmd: str) -> None:
@@ -335,7 +344,7 @@ async def test_dismiss_all_hides_every_overlay():
         await pilot.pause()
         app.query_one(HelpOverlay).add_class("--visible")
         app.query_one(CommandsOverlay).add_class("--visible")
-        app._dismiss_all_info_overlays()
+        app.ctx.dismiss_all_info_overlays()
         await pilot.pause()
         assert not app.query_one(HelpOverlay).has_class("--visible")
         assert not app.query_one(CommandsOverlay).has_class("--visible")
@@ -350,12 +359,12 @@ async def test_title_with_arg_flashes_and_forwards():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
-        with patch.object(app, "_flash_hint") as mock_flash:
+        with patch.object(app._svc_sessions, "get_active_session_id", return_value="sid-1"), \
+                patch.object(app._svc_commands, "_dispatch_title_worker") as mock_dispatch:
             result = app._svc_commands.handle_tui_command("/title my-session")
-        assert result is False
-        mock_flash.assert_called_once()
-        args = mock_flash.call_args[0][0]
-        assert "my-session" in args
+        # /title persists through the session worker; the TUI owns it, so it is handled here.
+        assert result is True
+        mock_dispatch.assert_called_once_with("sid-1", "my-session")
 
 
 @pytest.mark.asyncio
@@ -365,7 +374,7 @@ async def test_title_no_arg_flashes_usage():
         await pilot.pause()
         with patch.object(app, "_flash_hint") as mock_flash:
             result = app._svc_commands.handle_tui_command("/title")
-        assert result is False
+        assert result is True
         mock_flash.assert_called_once()
         assert "Usage" in mock_flash.call_args[0][0]
 
@@ -401,7 +410,8 @@ async def test_clear_returns_true():
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
-        with patch.object(app, "_handle_clear_tui"):
+        with patch.object(app._svc_commands, "handle_clear_tui"), \
+                patch.object(app, "run_worker"):
             result = app._svc_commands.handle_tui_command("/clear")
         assert result is True
 
@@ -470,7 +480,7 @@ async def test_session_overlay_escape_closes():
         await pilot.pause()
         from hermes_cli.tui.overlays import SessionOverlay
         session_overlay = app.query_one(SessionOverlay)
-        session_overlay.add_class("--visible")
+        session_overlay.open_sessions()  # registers in the modal stack, as /sessions does
         await pilot.pause()
         assert session_overlay.has_class("--visible")
         await pilot.press("escape")
@@ -486,12 +496,14 @@ async def test_session_overlay_escape_restores_focus():
         await pilot.pause()
         from hermes_cli.tui.overlays import SessionOverlay
         from hermes_cli.tui.input import HermesInput
+        inp = app.query_one(HermesInput)
+        inp.focus()  # the overlay restores focus to whoever held it when it opened
+        await pilot.pause()
         session_overlay = app.query_one(SessionOverlay)
-        session_overlay.add_class("--visible")
+        session_overlay.open_sessions()
         await pilot.pause()
         await pilot.press("escape")
         await pilot.pause()
-        inp = app.query_one(HermesInput)
         assert inp.has_focus
 
 
@@ -685,13 +697,17 @@ async def test_commands_overlay_refreshes_on_open():
 
 @pytest.mark.asyncio
 async def test_unknown_slash_command_flash_hint():
-    """Test 39: /foobar submit → HintBar.hint contains 'Unknown command'."""
+    """Test 39: /foobar submit → hint says unknown, so a typo is not silently sent to the agent.
+
+    The unknown-command hint comes from dispatch_input_submitted, not handle_tui_command.
+    """
+    from types import SimpleNamespace
     app = _make_app()
     async with app.run_test(size=(80, 30)) as pilot:
         await pilot.pause()
+        assert app._svc_commands.handle_tui_command("/foobar") is False
         with patch.object(app, "_flash_hint") as mock_flash:
-            result = app._svc_commands.handle_tui_command("/foobar")
-        assert result is False
+            app._svc_keys.dispatch_input_submitted(SimpleNamespace(value="/foobar"))
         mock_flash.assert_called()
         # The flash hint should mention "Unknown command"
         hint_msg = mock_flash.call_args[0][0]
@@ -722,7 +738,8 @@ async def test_gateway_only_commands_excluded_from_slash_completion():
         await pilot.pause()
         inp = app.query_one(HermesInput)
         # After mount, slash_commands should be populated without gateway_only entries
-        gateway_only_names = ["/approve", "/deny", "/status"]
+        # /status is a shared command now (not gateway_only), so it is not listed here.
+        gateway_only_names = ["/approve", "/deny"]
         for name in gateway_only_names:
             assert name not in inp._slash_commands, \
                 f"{name} (gateway_only) should not be in TUI completion list"
@@ -750,7 +767,10 @@ async def test_populate_slash_commands_includes_keybind_hint():
         await pilot.pause()
         inp = app.query_one(HermesInput)
         assert "/sessions" in inp._slash_keybind_hints
-        assert inp._slash_keybind_hints["/sessions"] == "Ctrl+Shift+H"
+        from hermes_cli.commands import COMMAND_REGISTRY
+        registry_hint = next(c.keybind_hint for c in COMMAND_REGISTRY if c.name == "sessions")
+        assert registry_hint  # the registry owns the hint; the input must mirror it
+        assert inp._slash_keybind_hints["/sessions"] == registry_hint
 
 
 @pytest.mark.asyncio
