@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import types
 from unittest.mock import MagicMock, patch
 
@@ -15,11 +16,16 @@ import pytest
 def _make_app(maxsize: int = 8) -> types.SimpleNamespace:
     """Minimal app stub for IOService tests."""
     loop = asyncio.new_event_loop()
+    loop.call_soon_threadsafe = lambda fn, *a: fn(*a)  # run _put_or_drop inline
     app = types.SimpleNamespace(
         _output_queue=asyncio.Queue(maxsize=maxsize),
         _event_loop=loop,
         status_output_dropped=False,
         status_output_pressure=False,
+        _io_dropped_event=threading.Event(),
+        _io_pressure_event=threading.Event(),
+        _io_dropped_lock=threading.Lock(),
+        _io_dropped_chunks_this_turn=0,
     )
     return app
 
@@ -49,8 +55,7 @@ class TestDropLogging:
         _fill_queue(app._output_queue, 4)  # queue now full
 
         with patch("hermes_cli.tui.services.io.logger") as mock_log, \
-             patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+             patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("overflow")
 
         mock_log.warning.assert_called_once()
@@ -63,8 +68,7 @@ class TestDropLogging:
         _fill_queue(app._output_queue, 4)
 
         with patch("hermes_cli.tui.services.io.logger") as mock_log, \
-             patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+             patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("overflow1")
             svc.write_output("overflow2")
 
@@ -76,14 +80,14 @@ class TestDropLogging:
         _fill_queue(app._output_queue, 4)
 
         with patch("hermes_cli.tui.services.io.logger") as mock_log, \
-             patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+             patch("hermes_cli.tui.perf._queue_probe"):
             # First drop-run
             svc.write_output("overflow1")
             # Drain queue to allow next write to succeed
             while not app._output_queue.empty():
                 app._output_queue.get_nowait()
-            # Successful write resets gate
+            # The app mirrors status_output_dropped into this event; a successful write clears the flag only when it is set
+            app._io_dropped_event.set()
             svc.write_output("success")
             # Drain again (removes the "success" item) before refill
             while not app._output_queue.empty():
@@ -99,8 +103,7 @@ class TestDropLogging:
         svc, app = self._make_service_and_app(maxsize=8)
 
         with patch("hermes_cli.tui.services.io.logger") as mock_log, \
-             patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+             patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("hello")
 
         mock_log.warning.assert_not_called()
@@ -177,20 +180,21 @@ class TestFlushSentinelRetry:
         assert None in items
 
     def test_flush_sentinel_logs_warning_when_both_tries_fail(self):
-        """When queue stays full through both tries, logger.warning is called."""
+        """A full queue after 10 retries head-drops one chunk and warns, so the turn-end sentinel is never lost."""
         svc, app = self._make_service_and_app(maxsize=4)
         loop = app._event_loop
         _fill_queue(app._output_queue, 4)
 
-        with patch("hermes_cli.tui.services.io.logger") as mock_log:
+        with patch("hermes_cli.tui.services.io._log") as mock_log, \
+             patch("hermes_cli.tui.perf._queue_probe"):
             # Call flush_output; coroutine runs via run_coroutine_threadsafe
             svc.flush_output()
-            # Run the scheduled coroutine to completion (queue stays full — no drain)
-            loop.run_until_complete(asyncio.sleep(0.01))
+            # Run the coroutine past its 10 x 5ms retries (queue stays full — no drain)
+            loop.run_until_complete(asyncio.sleep(0.2))
 
         mock_log.warning.assert_called_once()
         call_msg = mock_log.warning.call_args[0][0]
-        assert "sentinel dropped after retry" in call_msg
+        assert "to make room for sentinel" in call_msg
         loop.close()
 
     def test_flush_sentinel_no_warning_on_success(self):
@@ -219,14 +223,12 @@ class TestFlushSentinelRetry:
             return MagicMock()
 
         with patch("hermes_cli.tui.services.io.asyncio.run_coroutine_threadsafe",
-                   side_effect=_consuming_mock) as mock_rcts, \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+                   side_effect=_consuming_mock) as mock_rcts:
             svc.flush_output()
             assert mock_rcts.call_count == 1
 
         with patch("hermes_cli.tui.services.io.asyncio.run_coroutine_threadsafe",
-                   side_effect=_consuming_mock) as mock_rcts, \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", False):
+                   side_effect=_consuming_mock) as mock_rcts:
             svc.flush_output()
             assert mock_rcts.call_count == 1
 
@@ -296,8 +298,7 @@ class TestPressureMetric:
         svc, app = self._make_service_and_app(maxsize=8)
         _fill_queue(app._output_queue, 5)
 
-        with patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+        with patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("item6")
 
         assert app.status_output_pressure is True
@@ -307,10 +308,10 @@ class TestPressureMetric:
         """maxsize=8, clear=4; flag True; drain to 2 items; write → qsize=3 < 4 → cleared."""
         svc, app = self._make_service_and_app(maxsize=8)
         app.status_output_pressure = True
+        app._io_pressure_event.set()  # app mirrors the flag into this event
         _fill_queue(app._output_queue, 2)
 
-        with patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+        with patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("item3")
 
         assert app.status_output_pressure is False
@@ -321,8 +322,7 @@ class TestPressureMetric:
         svc, app = self._make_service_and_app(maxsize=100)
         _fill_queue(app._output_queue, 73)
 
-        with patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+        with patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("item74")
 
         assert app.status_output_pressure is False
@@ -332,10 +332,10 @@ class TestPressureMetric:
         """maxsize=8; flag True; 5 items; write → qsize=6 ≥ 4 → flag unchanged (True)."""
         svc, app = self._make_service_and_app(maxsize=8)
         app.status_output_pressure = True
+        app._io_pressure_event.set()
         _fill_queue(app._output_queue, 5)
 
-        with patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+        with patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("item6")
 
         assert app.status_output_pressure is True
@@ -348,8 +348,7 @@ class TestPressureMetric:
         _fill_queue(app._output_queue, 8)
 
         with patch("hermes_cli.tui.services.io.logger"), \
-             patch("hermes_cli.tui.perf._queue_probe"), \
-             patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True):
+             patch("hermes_cli.tui.perf._queue_probe"):
             svc.write_output("overflow")
 
         assert app.status_output_dropped is True

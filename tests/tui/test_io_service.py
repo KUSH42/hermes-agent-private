@@ -12,6 +12,8 @@ def _make_mock_app():
     """Build a minimal mock HermesApp-like object for IOService tests."""
     app = MagicMock()
     app._event_loop = MagicMock()
+    app._event_loop.call_soon_threadsafe.side_effect = lambda fn, *a: fn(*a)  # run _put_or_drop inline
+    app._stream_ingress = None  # legacy queue path; ingress path raises StreamDeliveryError
     app._io_dropped_chunks_this_turn = 0
     app._io_dropped_lock = threading.Lock()
     # threading.Event mirrors
@@ -33,16 +35,11 @@ def test_io_dropped_counter_thread_safe():
 
     app = _make_mock_app()
 
-    # Patch _CPYTHON_FAST_PATH to True so the put_nowait path is taken
-    with patch("hermes_cli.tui.services.io._CPYTHON_FAST_PATH", True), \
-         patch("hermes_cli.tui.perf._queue_probe") as mock_probe:
+    with patch("hermes_cli.tui.perf._queue_probe") as mock_probe:
         mock_probe.record_drop = MagicMock()
 
         svc = IOService.__new__(IOService)
-        svc._app = app  # bypass AppService.__init__
-
-        # Override the app property to return our mock directly
-        type(svc).app = property(lambda self: app)
+        svc.app = app  # bypass AppService.__init__; plain instance attribute, no class-level patch
 
         # safe_call_from_thread must be a no-op so it doesn't attempt real Textual calls
         with patch("hermes_cli.tui.services.io.safe_call_from_thread"):

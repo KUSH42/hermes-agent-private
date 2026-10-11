@@ -15,6 +15,8 @@ def _make_app_with_full_queue():
     q.maxsize = 4096
     app._output_queue = q
     app._event_loop = MagicMock()
+    app._event_loop.call_soon_threadsafe.side_effect = lambda fn, *a: fn(*a)  # run _put_or_drop inline
+    app._stream_ingress = None  # legacy queue path
     app.status_output_dropped = False
     app.status_output_pressure = False
     app._io_dropped_chunks_this_turn = 0
@@ -36,8 +38,7 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
         with patch.object(io_mod, 'logger') as mock_logger:
             with patch('hermes_cli.tui.services.io._queue_probe', mock_probe, create=True):
                 with patch('hermes_cli.tui.perf._queue_probe', mock_probe, create=True):
-                    with patch('hermes_cli.tui.services.io._CPYTHON_FAST_PATH', True):
-                        svc.write_output("some text")
+                    svc.write_output("some text")
 
         self.assertEqual(app._io_dropped_chunks_this_turn, 1)
 
@@ -55,8 +56,7 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
         with patch.object(io_mod, 'logger') as mock_logger:
             with patch('hermes_cli.tui.services.io._queue_probe', mock_probe, create=True):
                 with patch('hermes_cli.tui.perf._queue_probe', mock_probe, create=True):
-                    with patch('hermes_cli.tui.services.io._CPYTHON_FAST_PATH', True):
-                        svc.write_output("some text")
+                    svc.write_output("some text")
 
         mock_logger.warning.assert_called_once()
         warning_text = str(mock_logger.warning.call_args)
@@ -64,7 +64,8 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
 
     def test_turn_end_logs_drop_count_and_resets(self):
         """_lc_clear_output_dropped logs drop count and resets counter."""
-        import hermes_cli.tui.app as app_mod
+        import hermes_cli.tui.services.lifecycle_hooks as app_mod
+        from hermes_cli.tui.services.lifecycle_hooks import LifecycleService
 
         # Build minimal HermesApp-like namespace
         fake_app = types.SimpleNamespace(
@@ -72,9 +73,9 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
             status_output_dropped=True,
         )
 
-        with patch.object(app_mod, 'logger') as mock_logger:
+        with patch.object(app_mod, '_log') as mock_logger:
             # Call the method bound to our fake object
-            app_mod.HermesApp._lc_clear_output_dropped(fake_app)
+            LifecycleService.lc_clear_output_dropped(types.SimpleNamespace(app=fake_app))
 
         mock_logger.warning.assert_called_once()
         warning_text = str(mock_logger.warning.call_args)
@@ -84,15 +85,16 @@ class TestIOServiceQueueOverflow(unittest.TestCase):
 
     def test_turn_end_no_drops_no_warning(self):
         """_lc_clear_output_dropped with 0 drops does not log warning."""
-        import hermes_cli.tui.app as app_mod
+        import hermes_cli.tui.services.lifecycle_hooks as app_mod
+        from hermes_cli.tui.services.lifecycle_hooks import LifecycleService
 
         fake_app = types.SimpleNamespace(
             _io_dropped_chunks_this_turn=0,
             status_output_dropped=False,
         )
 
-        with patch.object(app_mod, 'logger') as mock_logger:
-            app_mod.HermesApp._lc_clear_output_dropped(fake_app)
+        with patch.object(app_mod, '_log') as mock_logger:
+            LifecycleService.lc_clear_output_dropped(types.SimpleNamespace(app=fake_app))
 
         mock_logger.warning.assert_not_called()
         self.assertFalse(fake_app.status_output_dropped)

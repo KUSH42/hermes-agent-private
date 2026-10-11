@@ -384,7 +384,8 @@ def test_underscore_module_filenames_renamed():
 
     import hermes_cli.tui.app_utils as au_mod
     assert hasattr(au_mod, "_log_lag")
-    assert hasattr(au_mod, "_CPYTHON_FAST_PATH")
+    # _CPYTHON_FAST_PATH was removed (see test_aud2_st_streaming_tools); the module must stay free of it
+    assert not hasattr(au_mod, "_CPYTHON_FAST_PATH")
 
     # _ansi shim still present — re-exports from canonical ansi module
     import hermes_cli.tui._ansi as _ansi_mod

@@ -44,6 +44,7 @@ from hermes_cli.tui.tool_panel.density import DensityTier
 if TYPE_CHECKING:
     from hermes_cli.tui.app import HermesApp
     from hermes_cli.tui.body_renderers import RendererKind
+    from textual.strip import Strip
 
 
 # ---------------------------------------------------------------------------

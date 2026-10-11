@@ -278,6 +278,8 @@ class TestQueueDepthProbe:
         from hermes_cli.tui.services import io as io_module
         mock_app = MagicMock()
         mock_app._event_loop = MagicMock()
+        mock_app._event_loop.call_soon_threadsafe.side_effect = lambda fn, *a: fn(*a)
+        mock_app._stream_ingress = None  # legacy queue path
         mock_app.status_output_dropped = False
         mock_app._output_queue = MagicMock()
         mock_app._output_queue.put_nowait.side_effect = asyncio.QueueFull()
@@ -286,8 +288,7 @@ class TestQueueDepthProbe:
         svc.app = mock_app
 
         with patch("hermes_cli.tui.perf._queue_probe") as mock_probe:
-            with patch.object(io_module, "_CPYTHON_FAST_PATH", True):
-                svc.write_output("hello")
+            svc.write_output("hello")
         mock_probe.record_drop.assert_called_once()
 
 
