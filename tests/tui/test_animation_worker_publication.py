@@ -905,12 +905,36 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
             build = renderer.build_palette_strips
             monkeypatch.setattr(renderer, 'build_palette_strips', Mock(side_effect=RuntimeError('synthetic')))
             widget.styles.background = '#212121'
-            assert glyphs()[0] != chr(0x2801) * 3 and widget._worker_served is None
+            shown_glyphs = glyphs()
+            assert widget._worker_served is None
+            assert not set(''.join(shown_glyphs)) & {chr(0x2801), chr(0x2802)}, shown_glyphs
             assert 'animation served frame restyle failed' in caplog.text
             monkeypatch.setattr(renderer, 'build_palette_strips', build)
         finally:
             app._anim_clock.in_callback = False
         widget.refresh()
+        assert glyphs() == (chr(0x2802) * 3, chr(0x2802) * 3)
+        # On the styles-cache path a failed rebuild drops every cached row of the served frame.
+        apply_frame(widget, controller, tuple((chr(0x2804) * width, ('#123456',)) for _ in range(3)))
+        widget.styles.tint = 'red 50%'
+        widget.refresh()
+        widget.render_lines(Region(0, 0, width, height))
+        app._anim_clock.in_callback = True
+        try:
+            apply_frame(widget, controller, ((chr(0x2805) * width, ('#123456',)),))
+            monkeypatch.setattr(renderer, 'build_palette_strips', Mock(side_effect=RuntimeError('synthetic')))
+            widget.styles.background = '#232323'
+            widget.refresh(Region(0, 0, width, 1))
+            texts = [line.text for line in widget.render_lines(Region(0, 0, width, height))]
+            assert widget._worker_served is None
+            assert not any(set(text) & {chr(0x2804), chr(0x2805)} for text in texts), texts
+            monkeypatch.setattr(renderer, 'build_palette_strips', build)
+        finally:
+            app._anim_clock.in_callback = False
+        widget.styles.tint = 'red 0%'
+        widget.refresh()
+        assert glyphs() == (chr(0x2805) * 3, chr(0x2805) * 3)
+        apply_frame(widget, controller, ((chr(0x2802) * width, ('#123456',)),))
         assert glyphs() == (chr(0x2802) * 3, chr(0x2802) * 3)
         # A release inside the callback keeps the served frame until the full repaint.
         app._anim_clock.in_callback = True
