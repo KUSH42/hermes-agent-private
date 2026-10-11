@@ -384,7 +384,7 @@ class _kanban_bridge:
         env = os.environ.copy()
         if board:
             env["HERMES_KANBAN_BOARD"] = board  # MED-3: env pin guards against board drift mid-call
-        cp = subprocess.run(
+        cp = subprocess.run(  # allow-sync-io: called only from the _async_delegate worker thread
             ["hermes", "kanban", *args],
             env=env, capture_output=True, text=True,
             timeout=_KANBAN_TIMEOUT_SECS,

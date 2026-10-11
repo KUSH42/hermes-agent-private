@@ -57,7 +57,7 @@ class _curator_bridge:
         Console script per pyproject.toml:213; NOT ``python -m hermes_cli``.
         """
         env = os.environ.copy()
-        cp = subprocess.run(
+        cp = subprocess.run(  # allow-sync-io: called only from the _async_delegate worker thread
             ["hermes", "curator", *args],
             env=env, capture_output=True, text=True,
             timeout=_CURATOR_TIMEOUT_SECS,

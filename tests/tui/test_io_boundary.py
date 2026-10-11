@@ -21,7 +21,6 @@ from hermes_cli.tui.io_boundary import (
     ValidationError,
     SuspendBusyError,
     FileTooLargeError,
-    SpawnError,
     _validate_url,
     _validate_path,
     _resolve_app,
@@ -160,16 +159,15 @@ class TestTURL05:
 
 
 # ---------------------------------------------------------------------------
-# T-PATH-01  rejects shell metachars, newlines, null bytes
+# T-PATH-01  rejects newlines, carriage returns, null bytes (L-AL-2: shell
+# metachars are legal filename chars; commands use argv lists, never a shell)
 # ---------------------------------------------------------------------------
 
 class TestTPATH01:
     @pytest.mark.parametrize("bad_path", [
-        "/tmp/foo; rm -rf /",
         "/tmp/foo\nbar",
         "/tmp/foo\x00bar",
-        "/tmp/foo|bar",
-        "/tmp/foo$HOME",
+        "/tmp/foo\rbar",
     ])
     def test_rejects(self, bad_path):
         with pytest.raises(ValidationError):
@@ -230,12 +228,12 @@ async def test_trun01_safe_run_on_success():
     def on_success(out, err, rc):
         success_args.append((out, err, rc))
 
-    fake_result = MagicMock()
-    fake_result.returncode = 0
-    fake_result.stdout = b"hello"
-    fake_result.stderr = b""
+    fake_proc = MagicMock()
+    fake_proc.pid = 4242
+    fake_proc.returncode = 0
+    fake_proc.communicate.return_value = (b"hello", b"")
 
-    with patch("hermes_cli.tui.io_boundary.subprocess.run", return_value=fake_result):
+    with patch("hermes_cli.tui.io_boundary.subprocess.Popen", return_value=fake_proc):
         async with app.run_test(size=(80, 24)) as pilot:
             w = safe_run(app, ["echo", "hello"], timeout=5, on_success=on_success)
             assert w is not None
@@ -262,12 +260,12 @@ async def test_trun02_safe_run_on_error_nonzero():
     def on_error(exc, stderr):
         error_args.append((exc, stderr))
 
-    fake_result = MagicMock()
-    fake_result.returncode = 1
-    fake_result.stdout = b""
-    fake_result.stderr = b"error text"
+    fake_proc = MagicMock()
+    fake_proc.pid = 4243
+    fake_proc.returncode = 1
+    fake_proc.communicate.return_value = (b"", b"error text")
 
-    with patch("hermes_cli.tui.io_boundary.subprocess.run", return_value=fake_result):
+    with patch("hermes_cli.tui.io_boundary.subprocess.Popen", return_value=fake_proc):
         async with app.run_test(size=(80, 24)) as pilot:
             safe_run(app, ["false"], timeout=5, on_error=on_error)
             await pilot.pause(delay=0.2)
@@ -630,7 +628,7 @@ def test_twrite02_metachar_path_sync_error():
 
     with patch("hermes_cli.tui.io_boundary._dispatch_worker") as mock_dw:
         safe_write_file(
-            app, "/tmp/foo;bar", "data",
+            app, "/tmp/foo\nbar", "data",
             on_error=lambda exc: errors.append(exc),
         )
 
@@ -806,7 +804,7 @@ def test_tedit06_metachar_path():
 
     with patch("hermes_cli.tui.io_boundary._resolve_app", return_value=app):
         safe_edit_cmd(
-            app, ["nvim"], "/tmp/foo;bar",
+            app, ["nvim"], "/tmp/foo\nbar",
             on_error=lambda exc: errors.append(exc),
         )
 

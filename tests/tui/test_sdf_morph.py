@@ -47,7 +47,6 @@ from hermes_cli.tui.sdf_morph import (
     _noise_grid,
     _apply_render_mode,
     _resize_sdf,
-    _mask_to_canvas,
     _apply_ansi_color,
     _resolve_color,
 )
@@ -234,17 +233,13 @@ class TestNoiseGrid:
         assert not np.array_equal(n1, n2)
 
     def test_cache_hit_identical_array(self):
-        """Cache hit returns identical array for same (w, h, t_quantized)."""
-        _noise_cache_clear()
-        # 0.0 and 0.01 both quantize to 0.0 (round(0.5) = 0 in Python)
+        """Same (w, h, t_q) returns the cached array object, so the dissolve
+        frame loop does not recompute noise every frame. Callers quantize t."""
+        _noise_grid.cache_clear()
         n1 = _noise_grid(40, 20, 0.0)
-        n2 = _noise_grid(40, 20, 0.01)  # quantizes to 0.0
-        np.testing.assert_array_equal(n1, n2)
-
-
-def _noise_cache_clear():
-    from hermes_cli.tui.sdf_morph import _noise_cache
-    _noise_cache.clear()
+        n2 = _noise_grid(40, 20, 0.0)
+        assert n1 is n2
+        assert _noise_grid.cache_info().hits == 1
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
