@@ -924,6 +924,8 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
             apply_frame(widget, controller, ((chr(0x2805) * width, ('#123456',)),))
             monkeypatch.setattr(renderer, 'build_palette_strips', Mock(side_effect=RuntimeError('synthetic')))
             widget.styles.background = '#232323'
+            # The compositor's hit test calls render_line directly (_compositor.py:930).
+            widget.render_line(1)
             widget.refresh(Region(0, 0, width, 1))
             texts = [line.text for line in widget.render_lines(Region(0, 0, width, height))]
             assert widget._worker_served is None
@@ -931,9 +933,28 @@ async def test_prepared_render_lines_bypasses_styles_cache_only_when_identity(mo
             monkeypatch.setattr(renderer, 'build_palette_strips', build)
         finally:
             app._anim_clock.in_callback = False
-        widget.styles.tint = 'red 0%'
         widget.refresh()
         assert glyphs() == (chr(0x2805) * 3, chr(0x2805) * 3)
+        # A failed controller restyle reached through render_line clears the cache the same way.
+        apply_frame(widget, controller, tuple((chr(0x2804) * width, ('#123456',)) for _ in range(3)))
+        widget.refresh()
+        widget.render_lines(Region(0, 0, width, height))
+        restyle = controller.restyle
+        app._anim_clock.in_callback = True
+        try:
+            controller.restyle = Mock(return_value=False)
+            widget.styles.background = '#242424'
+            widget.render_line(1)
+            widget.refresh(Region(0, 0, width, 1))
+            texts = [line.text for line in widget.render_lines(Region(0, 0, width, height))]
+            assert widget._worker_served is None and widget._worker_frame is None
+            assert not any(chr(0x2804) in text for text in texts), texts
+        finally:
+            app._anim_clock.in_callback = False
+            controller.restyle = restyle
+        widget.styles.tint = 'red 0%'
+        widget.refresh()
+        assert not any(chr(0x2804) in text for text in glyphs())
         apply_frame(widget, controller, ((chr(0x2802) * width, ('#123456',)),))
         assert glyphs() == (chr(0x2802) * 3, chr(0x2802) * 3)
         # A release inside the callback keeps the served frame until the full repaint.

@@ -139,13 +139,14 @@ with partial implementation; C2 remains separate. See
   stale served frame for display only, without the controller; if that
   rebuild or the controller restyle fails it serves `None` (`Static`
   content).
-  `render_lines` resolves the served frame before any line and clears the
-  styles cache on `None`, because the cache can still hold the dropped
-  frame's rows inside a callback. A partial compositor update still writes
+  Both failure branches clear the styles cache, because inside a callback
+  it can still hold the dropped frame's rows and the compositor's hit test
+  calls `render_line` directly (`_compositor.py:930`); `render_lines`
+  resolves the served frame before any line. A partial compositor update still writes
   only dirty rows, so the terminal can mix rows on those two failure paths
   until the overlay's update; the spec declares it. Any promotion can also
-  show two frames for up to one screen update period before the screen
-  handles the overlay's `messages.Update` (Textual refresh latency). In
+  show two frames until the screen composites the overlay's own
+  `messages.Update` (Textual refresh latency). In
   prepared mode `update` releases before `Static.update`, so its repaint
   promotes `None`; rows mode keeps release-after. Test by
   setting `app._anim_clock.in_callback = True` around the event. The served
