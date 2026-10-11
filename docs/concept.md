@@ -2,7 +2,7 @@
 
 **Status:** Active (freeze lifted 2026-05-11)
 **Version:** 3.9
-**Last updated:** 2026-10-10
+**Last updated:** 2026-10-11
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -71,7 +71,7 @@ Every tool block is the product of **three orthogonal axes**:
 
 | Axis | Values | Question |
 |------|--------|----------|
-| **PHASE** | `GENERATED → STARTED → STREAMING → COMPLETING → {DONE, ERR, CANCEL, REMOVED}` (PENDING is alloc-only; REMOVED is the post-preemption archive sentinel — neither publishes renderer events.) | When in life? |
+| **PHASE** | `GENERATED → STARTED → STREAMING → COMPLETING → {DONE, ERR, CANCEL, REMOVED}` (REMOVED is the post-preemption archive sentinel and publishes no renderer events.) | When in life? |
 | **KIND** | `shell, code, json, diff, table, log, search, empty, binary, text, browser_navigate, browser_snapshot, browser_console` | What is the content? |
 | **DENSITY** | `HERO (T0), DEFAULT (T1), COMPACT (T2), TRACE (T3)` | How much real estate? |
 
@@ -533,7 +533,6 @@ Not all `(PHASE, KIND, DENSITY)` cells are legal. KIND resolves once at COMPLETI
 
 | PHASE | KIND reachable | DENSITY reachable | Notes |
 |-------|----------------|-------------------|-------|
-| PENDING | `?` only | none | Pre-allocation, no widget mounted. KIND unresolved; tier irrelevant; no axis-bus events except the initial PENDING write. |
 | GENERATED | `?` only | DEFAULT, COMPACT, TRACE | No body yet — HERO threshold gate fails. |
 | STARTED | `?` only | DEFAULT, COMPACT, TRACE | Same as GENERATED. |
 | STREAMING | `?` only | all four | HERO becomes eligible once live tail crosses `HERO_MIN_BODY_ROWS`. Mid-stream classification is out of scope (see "where the frame does not fit"). |
@@ -1083,6 +1082,10 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### 2026-10-11 — PENDING phase removed from PHASE table and cube (factual correction, no version bump)
+
+`ToolCallState` has no PENDING value; H-TB-6 removed it, and `test_no_unused_tool_call_state_values` enforces that. The PHASE row and the Cube reachability table still listed it. Both now start at GENERATED. `ToolGroupState.PENDING` is a separate enum and stays. The v3.x "Vocabulary additions" entry that names PHASE PENDING is history and stays. No new clause, no version bump.
 
 ### 2026-10-11 — Binary renderer wording (factual correction, no version bump)
 

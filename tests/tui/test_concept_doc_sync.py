@@ -53,10 +53,16 @@ class TestConceptV37:
     # B-2: PHASE vocabulary
     # -----------------------------------------------------------------------
 
-    def test_concept_phase_row_includes_pending(self, concept_text: str) -> None:
-        """PHASE vocabulary must mention PENDING."""
-        # The PHASE row lives in the frame-at-a-glance table.
-        assert "PENDING" in concept_text, "PHASE vocabulary must include PENDING"
+    def test_concept_phase_row_matches_tool_call_state(self, concept_text: str) -> None:
+        """The PHASE row must list exactly the ToolCallState phases, so readers do not code to a removed PENDING."""
+        from hermes_cli.tui.services.tools import ToolCallState
+
+        assert not hasattr(ToolCallState, "PENDING"), "H-TB-6 removed PENDING; update this test if it returns"
+        phase_row = next(
+            line for line in concept_text.splitlines() if line.startswith("| **PHASE**")
+        )
+        assert "PENDING" not in phase_row, "PHASE row must not list the removed PENDING state"
+        assert "GENERATED" in phase_row
 
     def test_concept_phase_row_includes_removed(self, concept_text: str) -> None:
         """PHASE vocabulary must mention REMOVED."""
