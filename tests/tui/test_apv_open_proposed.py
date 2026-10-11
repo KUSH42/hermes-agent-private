@@ -223,32 +223,57 @@ def test_modal_dismiss_binding_present():
 # ---------------------------------------------------------------------------
 
 
+def _swap_with_real_code(view_state, renderer_cls):
+    """Run the real _swap_renderer on a minimal host and return nothing."""
+    from types import SimpleNamespace
+    from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
+
+    host = MagicMock(spec=_ToolPanelCompletionMixin)
+    host._swap_renderer = _ToolPanelCompletionMixin._swap_renderer.__get__(host, _ToolPanelCompletionMixin)
+    host._swap_renderer_impl = _ToolPanelCompletionMixin._swap_renderer_impl.__get__(host, _ToolPanelCompletionMixin)
+    host._body_pane = MagicMock()
+    host._body_pane._err_body_locked = False
+    host._body_pane._renderer = None
+    host._block = MagicMock()
+    host._block._renderer_swapped = False
+    host._block._visible_cap = None
+    host._block._owns_rendering = False  # MagicMock attr is truthy and would skip the swap
+    host._view_state = view_state
+    host._lookup_view_state = MagicMock(return_value=None)
+    host.app = MagicMock()
+
+    class _Renderer(renderer_cls):
+        def __init__(self, *a, **kw):
+            pass
+
+        def build_widget(self):
+            return MagicMock()
+
+    payload = SimpleNamespace(output_raw="", tool_name="write_file")
+    host._swap_renderer(_Renderer, payload, MagicMock())
+
+
 def test_swap_renderer_sets_previewable_renderer_when_awaiting():
-    """_swap_renderer sets view_state.previewable_renderer=True when FileRenderer is bound during awaiting."""
+    """The user can press `o` to preview a proposed write only if the real swap marks FileRenderer previewable while awaiting approval."""
     from hermes_cli.tui.body_renderers.streaming import FileRenderer
 
     view_state = MagicMock()
     view_state.awaiting_user_input = True
     view_state.previewable_renderer = False
 
-    # Simulate the wiring logic (extracted from _swap_renderer)
-    new_renderer_cls = FileRenderer
-    if view_state is not None and getattr(view_state, "awaiting_user_input", False):
-        view_state.previewable_renderer = bool(getattr(new_renderer_cls, "previewable", False))
+    _swap_with_real_code(view_state, FileRenderer)
 
     assert view_state.previewable_renderer is True
 
 
 def test_swap_renderer_does_not_set_previewable_when_not_awaiting():
-    """_swap_renderer leaves previewable_renderer unchanged when awaiting_user_input=False."""
+    """A swap outside approval must not flip the flag, or `o` would open a preview for a finished tool."""
     from hermes_cli.tui.body_renderers.streaming import FileRenderer
 
     view_state = MagicMock()
     view_state.awaiting_user_input = False
     view_state.previewable_renderer = False
 
-    new_renderer_cls = FileRenderer
-    if view_state is not None and getattr(view_state, "awaiting_user_input", False):
-        view_state.previewable_renderer = bool(getattr(new_renderer_cls, "previewable", False))
+    _swap_with_real_code(view_state, FileRenderer)
 
     assert view_state.previewable_renderer is False

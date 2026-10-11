@@ -343,103 +343,73 @@ class TestPhaseC:
 
     def test_C01_y_on_undo_dismisses_y(self):
         """T-C01: pressing "y" on UNDO calls dismiss_current("y")."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
         ov = _make_overlay()
         payload = _make_undo_payload()
         ov._current_payload = payload
         ov.dismiss_current = MagicMock()
 
         event = self._make_key_event("y")
-        if payload.kind in (InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL) \
-                and len(event.key) == 1 and event.key.isalpha():
-            for choice in payload.choices:
-                if event.key == choice.id or event.key == choice.id[:1]:
-                    ov.dismiss_current(choice.id)
-                    event.prevent_default()
-                    break
+        InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_called_once_with("y")
         event.prevent_default.assert_called_once()
 
     def test_C02_n_on_undo_dismisses_n(self):
         """T-C02: pressing "n" on UNDO calls dismiss_current("n")."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
         ov = _make_overlay()
         payload = _make_undo_payload()
         ov._current_payload = payload
         ov.dismiss_current = MagicMock()
 
         event = self._make_key_event("n")
-        if payload.kind in (InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL) \
-                and len(event.key) == 1 and event.key.isalpha():
-            for choice in payload.choices:
-                if event.key == choice.id or event.key == choice.id[:1]:
-                    ov.dismiss_current(choice.id)
-                    event.prevent_default()
-                    break
+        InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_called_once_with("n")
 
     def test_C03_o_on_approval_dismisses_once(self):
         """T-C03: pressing "o" on APPROVAL (choices: once/session/always/deny) calls dismiss_current("once")."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
         ov = _make_overlay()
         payload = _make_approval_payload()
         ov._current_payload = payload
         ov.dismiss_current = MagicMock()
 
         event = self._make_key_event("o")
-        if payload.kind in (InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL) \
-                and len(event.key) == 1 and event.key.isalpha():
-            for choice in payload.choices:
-                if event.key == choice.id or event.key == choice.id[:1]:
-                    ov.dismiss_current(choice.id)
-                    event.prevent_default()
-                    break
+        InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_called_once_with("once")
 
     def test_C04_d_on_approval_dismisses_deny(self):
         """T-C04: pressing "d" on APPROVAL calls dismiss_current("deny")."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
         ov = _make_overlay()
         payload = _make_approval_payload()
         ov._current_payload = payload
         ov.dismiss_current = MagicMock()
 
         event = self._make_key_event("d")
-        if payload.kind in (InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL) \
-                and len(event.key) == 1 and event.key.isalpha():
-            for choice in payload.choices:
-                if event.key == choice.id or event.key == choice.id[:1]:
-                    ov.dismiss_current(choice.id)
-                    event.prevent_default()
-                    break
+        InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_called_once_with("deny")
 
     def test_C05_z_on_approval_does_nothing(self):
         """T-C05: pressing "z" on APPROVAL (no matching choice) does nothing."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
         ov = _make_overlay()
         payload = _make_approval_payload()
         ov._current_payload = payload
         ov.dismiss_current = MagicMock()
 
         event = self._make_key_event("z")
-        if payload.kind in (InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL) \
-                and len(event.key) == 1 and event.key.isalpha():
-            for choice in payload.choices:
-                if event.key == choice.id or event.key == choice.id[:1]:
-                    ov.dismiss_current(choice.id)
-                    event.prevent_default()
-                    break
+        InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_not_called()
 
     def test_C06_accelerator_does_not_fire_for_sudo(self):
         """T-C06: accelerator does NOT fire for SUDO/SECRET kinds."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
         ov = _make_overlay()
         payload = _make_payload(kind_str="sudo", countdown_s=30.0, urgency="warn")
         ov._current_payload = payload
@@ -447,12 +417,7 @@ class TestPhaseC:
 
         event = MagicMock()
         event.key = "y"
-        if payload.kind in (InterruptKind.UNDO, InterruptKind.CLARIFY, InterruptKind.APPROVAL) \
-                and len(event.key) == 1 and event.key.isalpha():
-            for choice in payload.choices:
-                if event.key == choice.id or event.key == choice.id[:1]:
-                    ov.dismiss_current(choice.id)
-                    break
+        InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_not_called()
 
