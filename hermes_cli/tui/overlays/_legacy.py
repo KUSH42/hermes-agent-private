@@ -191,8 +191,8 @@ class SessionOverlay(ModalOverlayMixin, Widget):
         except NoMatches:  # il-ex-1-exempt: swallow
             pass
         self._load_sessions()
-        # C3: take keyboard focus so ↑↓ navigation works immediately after opening.
-        self.focus()
+        # No focus() here: can_focus is False, so it is a no-op. Keys reach the
+        # overlay through the focused input / app key handler, not its own focus.
 
     def dismiss_overlay(self) -> None:
         """Permanent-widget dismiss: hide without removing from DOM."""

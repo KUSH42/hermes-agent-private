@@ -793,16 +793,19 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             event.prevent_default()  # DA-F C6: stop() is redundant when prevent_default() halts propagation
             if self.error_state is not None:
                 self.error_state = None
+                event.stop()
                 return
             if self._rev_mode:
                 # Esc = ACCEPT (mirrors persistent hint "Esc accept · Ctrl+G abort").
                 # On no-match, _exit_rev_mode restores the pre-search draft (CMP-2 path).
                 self._exit_rev_search()
+                event.stop()
                 return
             # WID2-6: dismiss completion overlay before generic modal pipeline so
             # stale modals on the stack don't misroute the escape.
             if self._completion_overlay_active_for_navigation():
                 self._resolve_assist(AssistKind.NONE)
+                event.stop()
                 return
             try:
                 if self.app.dismiss_top_modal():
