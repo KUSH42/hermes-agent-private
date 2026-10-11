@@ -21,6 +21,10 @@ HERMES_MARKDOWN=0  →  MARKDOWN_ENABLED = False  →  engine not created in
 on_mount()  →  raw text path used (no markdown processing).
 MARKDOWN_ENABLED is read once at module import time; monkeypatch-safe because
 MessagePanel.on_mount() imports it fresh each time it runs.
+
+The /markdown [on|off] command is a different switch. It keeps the engine and
+only skips block and inline styling per line (app._markdown_enabled, config
+display.markdown). See ResponseFlowEngine._style_prose_line.
 """
 
 from __future__ import annotations
