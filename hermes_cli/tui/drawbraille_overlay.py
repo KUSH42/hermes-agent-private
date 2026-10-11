@@ -1044,11 +1044,14 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         if self.__dict__.get("_worker_served") is None:
             return super().render_lines(crop)
         style = self.visual_style.rich_style
-        fill = self._worker_direct_fill(style)
-        if fill is None:
-            return super().render_lines(crop)
+        # Resolve the served frame before any line: a failed restyle must not
+        # leave cached rows of the dropped frame beside Static content.
         frame = self._served_worker_frame(style)
         if frame is None:
+            self._styles_cache.clear()
+            return super().render_lines(crop)
+        fill = self._worker_direct_fill(style)
+        if fill is None:
             return super().render_lines(crop)
         width, height = self.size
         strips = frame.strips

@@ -137,7 +137,10 @@ with partial implementation; C2 remains separate. See
   inside a clock callback only marks the overlay dirty (`FrameRefreshMixin`),
   so the served frame stays until the clock flush; a style change rebuilds a
   stale served frame for display only, without the controller; if that
-  rebuild raises it logs and serves `None` (`Static` content). `update`
+  rebuild raises it logs and serves `None` (`Static` content).
+  `render_lines` resolves the served frame before any line and clears the
+  styles cache on `None`, because the cache can still hold the dropped
+  frame's rows inside a callback. `update`
   releases before `Static.update`, so its repaint promotes `None`. Test by
   setting `app._anim_clock.in_callback = True` around the event. The served
   frame can be one uncharged frame until the repaint.

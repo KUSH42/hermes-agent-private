@@ -60,9 +60,9 @@ So I6r measures work that is an identity on prepared frames.
 `DrawbrailleOverlay` (`hermes_cli/tui/drawbraille_overlay.py`) gains a
 `render_lines(crop)` override (`:1042`), a `_set_dirty` override (`:1004`),
 and three helpers: `_truecolor_fixed` (`:398`), `_served_worker_frame`
-(`:1010`), and `_worker_direct_fill` (`:1070`). `render_line` (`:1032`),
-`_restyle_worker_frame` (`:1093`), `_release_displayed_worker_text`
-(`:993`), `update` (`:1111`), and `on_unmount` (`:619`) are amendment P's. Q
+(`:1010`), and `_worker_direct_fill` (`:1073`). `render_line` (`:1032`),
+`_restyle_worker_frame` (`:1096`), `_release_displayed_worker_text`
+(`:993`), `update` (`:1114`), and `on_unmount` (`:619`) are amendment P's. Q
 changes `render_line` to read the served frame (below), changes
 `_restyle_worker_frame`, `_release_displayed_worker_text`, `update`, and
 `on_unmount` as the served-frame table states, and moves `render_line`'s
@@ -80,7 +80,7 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | `_set_dirty(*regions)` with regions | unchanged |
 | A refresh inside a clock callback (swap, release, style change): `FrameRefreshMixin.refresh` only marks the overlay dirty | unchanged until the flush |
 | `_release_displayed_worker_text()` (`:993`) | unchanged; `_worker_frame` becomes `None` |
-| `update(...)` (`:1111`) | releases first, then `Static.update` refreshes: `None` at that full repaint |
+| `update(...)` (`:1114`) | releases first, then `Static.update` refreshes: `None` at that full repaint |
 | `_restyle_worker_frame` keeps a rebuilt frame | the rebuilt frame |
 | `_restyle_worker_frame` fails (`restyle` returns `False` or the build raises) | `None` at once; `Static` content shows |
 | A display-only rebuild of a stale served frame (below) | the rebuilt copy; `None` if the build raises |
@@ -96,7 +96,7 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | otherwise (a stale served frame: a swap or release is pending) | a display-only copy `replace(served, strips=build_palette_strips(served.rows, style), base_style=style)`, stored as `_worker_served`; no controller call and no ledger change. A raising build logs with `_log.exception` and gives `None` |
 
 Reason: `_tick` step 10 swaps a frame and calls `refresh()`
-(`drawbraille_overlay.py:1252`). Inside a clock callback,
+(`drawbraille_overlay.py:1255`). Inside a clock callback,
 `FrameRefreshMixin.refresh` (`animation.py:698-708`) only marks the overlay
 dirty; the real `Widget.refresh` runs at the clock's dirty flush
 (`animation.py:685`), which the frame budget can delay by event-loop turns.
@@ -107,7 +107,10 @@ the old frame elsewhere. The same holds for a release or a style change in a
 callback. Promoting only at the full repaint keeps every path on one frame.
 Two exceptions show `Static` content at once: a failed controller restyle,
 as amendment P defines, and a display-only rebuild that raises, which logs
-with `_log.exception`. Neither draws a mixed frame.
+with `_log.exception`. Neither draws a mixed frame: `render_lines` resolves
+the served frame before it draws any line, and when that gives `None` it
+clears the styles cache (step 2 below), so no cached row of the dropped
+frame stays beside `Static` content.
 
 Ledger: `swap` and `_release_displayed_worker_text` remove the previous
 displayed frame from the controller's ledger at once. Until the next full
@@ -146,11 +149,14 @@ An empty filter list (native ANSI color) also gives identity.
 1. With no served frame (`_worker_served` is `None`), return
    `super().render_lines(crop)`.
 2. Read `style = self.visual_style.rich_style` and
-   `fill = self._worker_direct_fill(style)`. If `fill` is `None`, return
+   `frame = self._served_worker_frame(style)`, once for the call. If it is
+   `None` (a failed restyle or display-only rebuild), call
+   `self._styles_cache.clear()` and return `super().render_lines(crop)`:
+   inside a clock callback the cache can still hold rows of the dropped
+   frame.
+3. `fill = self._worker_direct_fill(style)`. If `fill` is `None`, return
    `super().render_lines(crop)`; the styles cache then calls `render_line`
-   per line as amendment P defines.
-3. `frame = self._served_worker_frame(style)`, once for the call. If it is
-   `None`, return `super().render_lines(crop)`.
+   per line, which reads the frame resolved in step 2.
 4. For each `y` in `crop.line_range`, with `(width, height) = self.size`,
    the first matching row gives the line:
 
@@ -191,10 +197,10 @@ the decoration callback, and reads no controller state except through
 | Any enabled filter other than `ANSIToTruecolor` (for example `Monochrome` under `NO_COLOR`, or `DimFilter`) | Styles-cache path |
 | `app.ansi_color = True` (no enabled filter) | Direct path; lines equal the styles-cache lines |
 | Base style changed while a frame is displayed | One rebuild per displayed frame, as amendment P; on the direct path the check runs once per `render_lines` call |
-| `restyle` returns `False` or the rebuild raises | Displayed frame cleared; `Static` content through the styles cache |
+| `restyle` returns `False` or the rebuild raises | Displayed frame cleared; styles cache cleared; `Static` content on every line |
 | Frame swapped inside a clock callback, before the clock's dirty flush | Every render, full or partial, direct or styles-cache, draws the previously served frame; the new frame shows after the flush's full repaint |
 | Base style changed inside a clock callback while a swap is pending | The served frame is rebuilt in the new style for display only, with no ledger change; after the flush the new frame is restyled once through the controller |
-| Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; `Static` content at once; the pending frame shows after the flush |
+| Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content on every line, on both paths, with neither the served nor the pending frame's glyphs; the pending frame shows after the flush |
 | Release inside a clock callback, with or without a new swap, before the flush | Every render draws the previously served frame; after the flush the new frame, or `Static` content when none was swapped |
 | `update(...)` outside a clock callback | `Static` content at once |
 | No displayed frame, or rows mode | Unchanged `Static` path |
@@ -226,16 +232,23 @@ the decoration callback, and reads no controller state except through
     frame's glyphs on a `#202020` background, `_worker_frame` is the
     unrestyled third frame, and the controller's displayed slot holds it.
     After `widget.refresh()` both paths show the third frame, restyled.
-  - Inside the callback, a fifth frame is swapped while `build_palette_strips`
-    raises and the background changes: the glyphs are no longer the served
-    frame's, `_worker_served` is `None`, and the log holds "animation served
-    frame restyle failed". After `widget.refresh()` the fifth frame shows.
+  - Inside the callback, a fourth frame is swapped while `build_palette_strips`
+    raises and the background changes: neither path shows the served or the
+    pending frame's glyphs, `_worker_served` is `None`, and the log holds
+    "animation served frame restyle failed". After `widget.refresh()` the
+    fourth frame shows.
+  - The same failure on the styles-cache path with a warm cache: a
+    three-row frame is drawn with a `red 50%` tint, then inside the
+    callback a new frame is swapped, the rebuild raises, the background
+    changes, and a row-0 region refresh runs. No row of a full
+    `render_lines` holds either frame's glyphs. After the flush the new
+    frame shows.
   - Inside the callback, a release alone keeps the served glyphs on the
     direct path with no `render_widget` call; after `widget.refresh()`,
     `_worker_served` is `None` and the glyphs are gone.
-  - Inside the callback, a release and a fourth swap keep the served glyphs,
+  - Inside the callback, a release and a fifth swap keep the served glyphs,
     also with a `red 50%` tint that forces the styles-cache path; after
-    `widget.refresh()` the fourth frame shows.
+    `widget.refresh()` the fifth frame shows.
   - Each of padding, border, outline, tint, opacity, text opacity, hatch,
     `dim` text style, an `ansi_red` foreground, an `ansi_red` background, an
     `ansi_blue` screen background under the overlay's default background, and
@@ -262,8 +275,10 @@ the decoration callback, and reads no controller state except through
     newest frame through the controller while the served frame is stale;
     clearing `_worker_served` on release; gating `render_lines` on
     `_worker_frame`; promoting on a region refresh; drawing a stale served
-    frame unrestyled; letting a raising display-only rebuild propagate; or
-    not logging that failure. Twenty-six mutations, twenty-six failures. Two more
+    frame unrestyled; letting a raising display-only rebuild propagate; not
+    logging that failure; returning the pending frame after that failure;
+    or skipping the styles-cache clear when the served frame resolves to
+    `None`. Twenty-eight mutations, twenty-eight failures. Two more
     are caught by `test_prepared_frame_follows_overlay_lifecycle`: releasing
     after `Static.update` in `update`, and keeping the served frame when the
     controller restyle fails.
@@ -324,8 +339,9 @@ Both benchmark records measure `fe33f02c3c6`, before the review passes. Pass
 one integer comparison per line and changes no benchmark fixture's output,
 because the fixtures fill the content exactly. Passes 8 and 9 added the
 `_set_dirty` override and the served-frame lookup to every render, a few
-dictionary reads per call. On the cloud VM the direct procedure after pass 9
-gives I6 + I6r p95 of 0.370 ms to 0.587 ms for the seven fixtures, all passing
+dictionary reads per call; pass 12 moved that lookup ahead of the identity
+check. On the cloud VM the direct procedure after pass 12 gives I6 + I6r
+p95 of 0.302 ms to 0.567 ms for the seven fixtures, all passing
 (`.handoff/c1b/benchmark-cloud-amendment-Q-direct-review.json`, p95 summary
 only, direct procedure only). Inference, not measured on the user's host:
 the cost change is negligible. The user reruns
@@ -562,5 +578,26 @@ Found 0 HIGH, 1 MEDIUM, 2 LOW; all fixed.
   with the I6r row "reverted above". It now names all five pointers.
 
 Per-pass counts after pass 11: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
-0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2. No reviewer has checked the pass-11
-fixes.
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2.
+
+### Pass 12 — fresh reviewer
+
+Found 0 HIGH, 2 MEDIUM, 1 LOW; all fixed. The reviewer confirmed line by
+line that the direct path matches the styles cache where
+`_worker_direct_fill` returns a fill style, and that every citation and
+the five parent pointers match.
+
+- MEDIUM: on the styles-cache path inside a clock callback, a failed
+  restyle or display-only rebuild set `_worker_served` to `None` from
+  `render_line` while the cache still held the served frame's rows; a
+  region refresh then drew `Static` content in one row and the old frame
+  in the rest. `render_lines` now resolves the frame first and clears the
+  cache on `None`. Added the warm-cache test step and the mutation.
+- MEDIUM: the raising-rebuild step accepted a render of the pending frame.
+  It now rejects both frames' glyphs on both paths. Added the mutation.
+- LOW: the test description named a "fifth frame" before the "fourth
+  swap". Renumbered.
+
+Per-pass counts after pass 12: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1. No reviewer has checked the
+pass-12 fixes.
