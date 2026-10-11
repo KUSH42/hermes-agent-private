@@ -81,6 +81,13 @@ not delete gateway code. Removal is a separate, optional task.
 - Spec template: `~/.hermes/spec-template.md`
 - Specs live in `~/.hermes/`
 - Every spec header must include `**Status:** DRAFT | APPROVED | IMPLEMENTED`
+- Status meanings: `DRAFT` is being written or under review. `APPROVED` means
+  the review loop ended with zero remaining issues. `IMPLEMENTED` means code
+  and tests are merged.
+- The template also has `Implementation` (`not started | partial | complete`)
+  and `Acceptance` (`unverified | partial | passed | failed`) fields. Set
+  `Acceptance` from evidence, not from `Status`. A behavior change to an
+  `APPROVED` spec returns it to `DRAFT`.
 - Update the spec header when a lifecycle transition completes. Do not leave a
   reviewed spec at `DRAFT`, or an implemented spec at `APPROVED`.
 - During "review spec / fix spec / loop" work, edit the spec only. Do not
