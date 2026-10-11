@@ -1113,14 +1113,16 @@ class ResponseFlowEngine:
 
         _norm = _ring_norm(plain) if plain else plain
         # D-2 (I-1): ISPD-2 at single chokepoint — exact-equal adjacent dedup.
-        if self._log_plains and plain.strip() and self._log_plains[-1] == plain:
+        # EOPD-2: separators, pure punctuation and emoji shortcodes may repeat.
+        if self._log_plains and _is_dedup_candidate(plain) and self._log_plains[-1] == plain:
             _log.debug("ISPD-2 (commit_paragraph): exact-equal adjacent prose dup; dropping %r", plain[:40])
             return False
         # M-ST-1 (I-1): ISPD-1 centralised here as single chokepoint for trailing-emoji dedup.
         # Gated on kind in ("prose", "inline") only — "rewrite_append" intentionally re-emits.
         # STR2-2 (ImageSpan rewrite guard) stays in _commit_to_log_inline since commit_paragraph
         # has no access to the span list.
-        if kind in ("prose", "inline") and self._log_plains:
+        # EOPD-2: a bare shortcode normalises to "" and would match any other shortcode.
+        if kind in ("prose", "inline") and self._log_plains and _is_dedup_candidate(plain):
             _last = self._log_plains[-1]
             _norm_last = _ring_norm(_last)
             _norm_incoming = _ring_norm(plain)

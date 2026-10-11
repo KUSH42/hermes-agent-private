@@ -406,8 +406,9 @@ class TestEOPD3Ratchet:
         # Commit prose "foo prefix"
         eng.commit_paragraph(Text("foo prefix"), "foo prefix", kind="prose")
         assert eng._last_prose_idx == 0
-        # Commit inline (kind="inline") — advances tail but NOT _last_prose_idx
-        eng.commit_paragraph(Text("foo prefix extended"), "foo prefix extended", kind="inline")
+        # Commit a non-prose, non-inline kind — advances tail but NOT _last_prose_idx.
+        # (D-3: kind="inline" now updates _last_prose_idx, so it cannot model this case.)
+        eng.commit_paragraph(Text("foo prefix extended"), "foo prefix extended", kind="block")
         assert eng._last_prose_idx == 0  # unchanged
         assert len(eng._log_plains) == 2
         # Now commit prose "foo prefix extended more" — should NOT ratchet (idx mismatch)
