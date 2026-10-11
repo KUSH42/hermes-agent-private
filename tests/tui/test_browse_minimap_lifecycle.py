@@ -21,7 +21,8 @@ from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
 def _make_app(**kwargs):
     from hermes_cli.tui.app import HermesApp
     cli = MagicMock()
-    cli.config = {}
+    # Windowed output history fails archive preflight on a MagicMock session.
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
     app = HermesApp(cli=cli)
     for k, v in kwargs.items():
         setattr(app, k, v)
@@ -40,57 +41,23 @@ def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
 # ---------------------------------------------------------------------------
 
 class TestStateOwnership:
-    """Property shims on HermesApp proxy to BrowseService (MMP-M4)."""
+    """BrowseService is the single owner of anchor state (MMP-M4)."""
 
-    def test_anchors_property_proxies_to_service(self):
-        """Setting app._browse_anchors writes through to BrowseService._browse_anchors."""
+    def test_service_exposes_anchors_and_cursor(self):
+        """Renderers read anchors through the service, so its public views must track its fields."""
         from hermes_cli.tui.browse_types import BrowseAnchorType
         app = _make_app()
         a1 = _make_anchor(BrowseAnchorType.TURN_START)
-        app._browse_anchors = [a1]
-        assert app._svc_browse._browse_anchors == [a1]
-
-    def test_cursor_property_proxies_to_service(self):
-        """Setting app._browse_cursor writes through to BrowseService._browse_cursor."""
-        app = _make_app()
-        app._browse_cursor = 7
-        assert app._svc_browse._browse_cursor == 7
-
-    def test_app_reset_clears_service_state(self):
-        """The reset path (app._browse_anchors = []) clears the service anchor list."""
-        from hermes_cli.tui.browse_types import BrowseAnchorType
-        app = _make_app()
-        a1 = _make_anchor(BrowseAnchorType.TURN_START)
-        # Prime the service with some state
         app._svc_browse._browse_anchors = [a1]
         app._svc_browse._browse_cursor = 3
-        # Simulate the reset path in handle_session_resume
-        app._browse_anchors = []
-        app._browse_cursor = 0
-        assert app._svc_browse._browse_anchors == []
-        assert app._svc_browse._browse_cursor == 0
+        assert app._svc_browse.browse_anchors == [a1]
+        assert app._svc_browse.browse_cursor == 3
 
-    def test_render_reads_through_property(self):
-        """app._browse_anchors property proxies correctly to BrowseService state."""
-        from hermes_cli.tui.browse_types import BrowseAnchorType
-
+    def test_app_holds_no_duplicate_anchor_state(self):
+        """A second copy on the app would go stale (MMP-M4 removed the write-through shims)."""
         app = _make_app()
-        a1 = _make_anchor(BrowseAnchorType.CODE_BLOCK)
-
-        # Start empty
-        assert app._browse_anchors == []
-
-        # Write via service directly — property read should reflect it
-        app._svc_browse._browse_anchors = [a1]
-        assert app._browse_anchors is app._svc_browse._browse_anchors
-
-        # Write via app property — service should reflect it
-        a2 = _make_anchor(BrowseAnchorType.TURN_START)
-        app._browse_anchors = [a2]
-        assert app._svc_browse._browse_anchors == [a2]
-
-        # Identity is preserved in both directions
-        assert app._browse_anchors == app._svc_browse._browse_anchors
+        assert not hasattr(app, "_browse_anchors")
+        assert not hasattr(app, "_browse_cursor")
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +73,7 @@ class TestToggleSerialization:
         from hermes_cli.tui.browse_minimap import BrowseMinimap
         from textual.css.query import NoMatches
 
-        app = _make_app(_browse_markers_enabled=True)
+        app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.pause()
             app.browse_mode = True
@@ -133,7 +100,7 @@ class TestToggleSerialization:
     @pytest.mark.asyncio
     async def test_toggle_mount_failure_reverts_flag(self):
         """If mount raises, _browse_minimap stays False."""
-        app = _make_app(_browse_markers_enabled=True)
+        app = _make_app(_browse_markers_enabled=True, _browse_minimap_default=False)
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.pause()
             app.browse_mode = True
@@ -253,7 +220,7 @@ class TestBlockedToggleHint:
         from hermes_cli.tui.browse_minimap import BrowseMinimap
         from textual.css.query import NoMatches
 
-        app = _make_app(_browse_markers_enabled=False)
+        app = _make_app(_browse_markers_enabled=False, _browse_minimap_default=False)
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.pause()
             app.browse_mode = True
