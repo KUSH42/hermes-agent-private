@@ -132,5 +132,7 @@ with partial implementation; C2 remains separate. See
   `Monochrome()`), `await pilot.pause()`, then assert the fallback.
 - Textual internals used: `_styles_cache.get_inner_outer`, the
   `ANSIToTruecolor` identity for triplet colors. Rerun the test on upgrade.
-- The cloud relative result and the open I7 paint cost live in
-  `.handoff/c1b/2026-10-11-c1b-amendment-Q-direct-render-lines.md`.
+- Result on the user's host (`2026-10-11T19:28:30Z`): the P-2 benchmark
+  accepts all seven fixtures; direct I6 + I6r p95 is 0.146 ms to 0.569 ms.
+  Amendment Q stays DRAFT until approved; adapters stay disabled; I7 paint
+  is unmeasured. Evidence: `docs/animation-workers-c1b.md`, "Amendment Q".
