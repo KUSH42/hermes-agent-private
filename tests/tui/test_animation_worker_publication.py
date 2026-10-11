@@ -1126,6 +1126,30 @@ def test_strip_build_runs_off_event_loop_outside_mailbox_lock(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_rows_update_keeps_charge_when_static_update_raises(monkeypatch):
+    """Rows mode keeps amendment P's update order: release only after Static holds the new Text."""
+    from textual.widgets import Static
+    controller = FrozenController(adapters=ADAPTERS, publication='rows')
+    app = prepared_app(controller)
+    async with app.run_test(size=(40, 12)) as pilot:
+        widget = await start_mounted(app, pilot, monkeypatch)
+        owner = widget._worker_owner
+        widget._tick()
+        command = take_sample(controller, owner)
+        controller.receive(Result(command, ROWS))
+        widget._tick()
+        shown = widget._worker_display_owner
+        assert shown == (controller, owner.command.owner_id)
+        replaced = Mock(wraps=controller.replaced)
+        monkeypatch.setattr(controller, 'replaced', replaced)
+        monkeypatch.setattr(Static, 'update', Mock(side_effect=RuntimeError('synthetic')))
+        with pytest.raises(RuntimeError):
+            widget.update('x')
+        assert replaced.call_count == 0 and widget._worker_display_owner == shown
+        monkeypatch.undo()
+
+
+@pytest.mark.asyncio
 async def test_prepared_frame_follows_overlay_lifecycle(monkeypatch, caplog):
     """Each lifecycle event must leave the frame slots and their charges as the amendment's table states."""
     from hermes_cli.tui import drawbraille_renderer as renderer

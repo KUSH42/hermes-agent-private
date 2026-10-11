@@ -9,11 +9,13 @@ input latency are unmeasured
 (P-1 "Overlay", P-2 interval I6r, decision 7)
 **Source revision:** `c0d23acb32f`
 **Test file:** `tests/tui/test_animation_worker_publication.py`
-**Estimated tests:** 1
+**Estimated tests:** 2
 
 It was written and implemented in one cloud session at the user's request.
 It stays DRAFT until a review pass reports zero issues and the user approves
-it; see "Review record". It changes prepared mode only.
+it; see "Review record". It changes prepared-mode rendering. Rows mode
+keeps amendment P's `update` order (release after `Static.update`); a test
+pins that.
 Production keeps `publication="rows"` and all 28 adapters stay disabled.
 Motion policy stays owned by `docs/motion-concept.md`; this amendment
 changes no motion gate, channel, tier, or frame owner.
@@ -80,7 +82,8 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | `_set_dirty(*regions)` with regions | unchanged |
 | A refresh inside a clock callback (swap, release, style change): `FrameRefreshMixin.refresh` only marks the overlay dirty | unchanged until the flush |
 | `_release_displayed_worker_text()` (`:993`) | unchanged; `_worker_frame` becomes `None` |
-| `update(...)` (`:1114`) | releases first, then `Static.update` refreshes: `None` at that full repaint |
+| `update(...)` (`:1114`), prepared mode | releases first, then `Static.update` refreshes: `None` at that full repaint |
+| `update(...)`, rows mode or before the worker starts | amendment P's order: `Static.update`, then release; a raising `Static.update` keeps the charge |
 | `_restyle_worker_frame` keeps a rebuilt frame | the rebuilt frame |
 | `_restyle_worker_frame` fails (`restyle` returns `False` or the build raises) | `None` at once; `Static` content shows |
 | A display-only rebuild of a stale served frame (below) | the rebuilt copy; `None` if the build raises |
@@ -96,7 +99,7 @@ repaint. `_worker_frame` stays the frame that the controller's ledger holds.
 | otherwise (a stale served frame: a swap or release is pending) | a display-only copy `replace(served, strips=build_palette_strips(served.rows, style), base_style=style)`, stored as `_worker_served`; no controller call and no ledger change. A raising build logs with `_log.exception` and gives `None` |
 
 Reason: `_tick` step 10 swaps a frame and calls `refresh()`
-(`drawbraille_overlay.py:1255`). Inside a clock callback,
+(`drawbraille_overlay.py:1261`). Inside a clock callback,
 `FrameRefreshMixin.refresh` (`animation.py:698-708`) only marks the overlay
 dirty; the real `Widget.refresh` runs at the clock's dirty flush
 (`animation.py:685`), which the frame budget can delay by event-loop turns.
@@ -106,15 +109,23 @@ overlay repaints, would otherwise draw the new frame for the crop only and
 the old frame elsewhere. The same holds for a release or a style change in a
 callback. Promoting only at the full repaint keeps every path on one frame.
 Two exceptions show `Static` content at once: a failed controller restyle,
-as amendment P defines, and a display-only rebuild that raises, which logs
-with `_log.exception`. `render_lines` resolves the served frame before it
+as amendment P defines (a raising build logs with `_log.exception`; `restyle`
+returning `False` is silent), and a display-only rebuild that raises, which
+logs with `_log.exception`. `render_lines` resolves the served frame before it
 draws any line, and when that gives `None` it clears the styles cache (step 2
 below), so every line it returns is `Static` content. That does not cover the
 terminal: a partial compositor update writes only its dirty rows
 (`textual/_compositor.py:1165-1186`), so inside a clock callback the terminal
-can keep rows of the dropped frame beside `Static` content until the clock's
-flush. This declared exception is limited to these two logged failure
-paths.
+can keep rows of the dropped frame beside `Static` content until the
+overlay's update after the clock's flush. This declared exception covers
+these two failure paths.
+
+Independently of Q, after `_set_dirty()` promotes a frame and before the screen
+handles the overlay's `messages.Update` (`textual/widget.py:4564-4567`), a
+partial compositor update for another widget writes the new frame only in
+its own dirty spans, so the terminal can show rows of two frames for up to
+one screen update period, on every path. This is Textual's refresh latency;
+amendment P has it too, and Q does not close it.
 
 Ledger: `swap` and `_release_displayed_worker_text` remove the previous
 displayed frame from the controller's ledger at once. Until the next full
@@ -202,12 +213,14 @@ the decoration callback, and reads no controller state except through
 | `app.ansi_color = True` (no enabled filter) | Direct path; lines equal the styles-cache lines |
 | Base style changed while a frame is displayed | One rebuild per displayed frame, as amendment P; on the direct path the check runs once per `render_lines` call |
 | `restyle` returns `False` or the rebuild raises | Displayed frame cleared; styles cache cleared; `Static` content in every rendered line |
-| Either failure inside a clock callback, during a partial compositor update | Declared exception: the terminal shows `Static` content in the dirty rows and keeps the dropped frame's other rows until the flush's full repaint |
+| Either failure inside a clock callback, during a partial compositor update | Declared exception: the terminal shows `Static` content in the dirty rows and keeps the dropped frame's other rows until the overlay's update after the flush |
+| Any promotion (swap, release, style change, `update`), before the screen handles the overlay's `messages.Update` | Textual refresh latency, not Q's: a partial update for another widget writes the new frame only in its dirty spans, for up to one screen update period |
 | Frame swapped inside a clock callback, before the clock's dirty flush | Every render, full or partial, direct or styles-cache, draws the previously served frame; the new frame shows after the flush's full repaint |
 | Base style changed inside a clock callback while a swap is pending | The served frame is rebuilt in the new style for display only, with no ledger change; after the flush the new frame is restyled once through the controller |
 | Display-only rebuild raises while a swap is pending | `_log.exception`; `_worker_served` is `None`; styles cache cleared; `Static` content in every rendered line, on both paths, with neither the served nor the pending frame's glyphs; the pending frame shows after the flush |
 | Release inside a clock callback, with or without a new swap, before the flush | Every render draws the previously served frame; after the flush the new frame, or `Static` content when none was swapped |
 | `update(...)` outside a clock callback | `Static` content at once |
+| Rows mode, `Static.update` raises inside `update(...)` | The exception propagates; `controller.replaced` is not called; `_worker_display_owner` is unchanged |
 | No displayed frame, or rows mode | Unchanged `Static` path |
 
 ### Tests (1)
@@ -284,10 +297,17 @@ the decoration callback, and reads no controller state except through
     frame unrestyled; letting a raising display-only rebuild propagate; not
     logging that failure; returning the pending frame after that failure;
     or skipping the styles-cache clear when the served frame resolves to
-    `None`. Twenty-eight mutations, twenty-eight failures. Two more
+    `None`. Twenty-eight mutations, twenty-eight failures. Three more
     are caught by `test_prepared_frame_follows_overlay_lifecycle`: releasing
     after `Static.update` in `update`, and keeping the served frame when the
-    controller restyle fails.
+    controller restyle fails; and by
+    `test_rows_update_keeps_charge_when_static_update_raises`: releasing
+    first in rows mode.
+
+- `test_rows_update_keeps_charge_when_static_update_raises` — mounted
+  rows-mode overlay with one published frame; `Static.update` patched to
+  raise. `widget.update('x')` raises, `controller.replaced` has no call, and
+  `_worker_display_owner` is still `(controller, owner_id)`.
 
 The existing amendment P tests cover the restyle path through
 `render_lines`: `test_prepared_frame_follows_overlay_lifecycle` and
@@ -625,5 +645,30 @@ matches, and that the pass-12 mutations fail.
   description. The code is unchanged.
 
 Per-pass counts after pass 13: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
-0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0. No reviewer has checked
-the pass-13 fixes.
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0.
+
+### Pass 14 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 3 LOW; all fixed. The reviewer confirmed the direct
+path, every citation, the counts, the parent pointers, and the rollback.
+
+- MEDIUM: promotion happens when the full repaint is requested, but the
+  screen composites the overlay only when it handles `messages.Update`. A
+  partial update for another widget in that window writes the new frame in
+  its dirty spans only, on every path. This is Textual's refresh latency
+  and amendment P has it too. Declared it in the Fix section and the
+  behavior table, and qualified "cannot tear" in the evidence document, the
+  skill reference, and the changelog.
+- LOW: the spec called the failed controller restyle "logged"; `restyle`
+  returning `False` is silent. Reworded.
+- LOW: the evidence document, skill reference, and changelog declared the
+  terminal limit for one failure path; the spec declares two. Named both.
+- LOW: the `update` reorder also ran in rows mode, the production path, so
+  a raising `Static.update` released the charge early. `update` now keeps
+  amendment P's order outside prepared mode. Added
+  `test_rows_update_keeps_charge_when_static_update_raises` and its
+  mutation.
+
+Per-pass counts after pass 14: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
+0/0/1, 0/1/2, 0/2/2, 0/0/3, 0/1/2, 0/2/1, 0/1/0, 0/1/3. No reviewer has
+checked the pass-14 fixes.

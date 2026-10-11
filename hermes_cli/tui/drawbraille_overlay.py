@@ -1113,7 +1113,13 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
 
     def update(self, content="", *, layout=True):
         """Track the lifetime of worker Text retained by Static."""
-        # Release first, so the full repaint of this update promotes no frame.
+        controller = self.__dict__.get("_worker_controller")
+        if controller is None or controller.publication != "strips":
+            # Rows mode keeps amendment P's order: the charge lasts until Static holds the new Text.
+            result = super().update(content, layout=layout)
+            self._release_displayed_worker_text()
+            return result
+        # Prepared mode releases first, so the full repaint of this update promotes no frame.
         self._release_displayed_worker_text()
         return super().update(content, layout=layout)
 
