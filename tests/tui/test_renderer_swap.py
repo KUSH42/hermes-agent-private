@@ -665,3 +665,34 @@ class TestUserForcedKindStampPropagates:
         )
         assert result is FallbackRenderer
         assert getattr(cls_result, "_user_forced", False) is True
+
+
+@pytest.mark.asyncio
+async def test_body_line_count_survives_replace_body_widget():
+    """Completion density reads _body_line_count() after a renderer swap.
+
+    If the swap reset the block's counters, auto-collapse would see 0 lines and
+    pick the wrong tier (historical bug 3b27726d195, item 4).
+    """
+    from textual.app import App
+    from textual.widgets import Static
+
+    from hermes_cli.tui.tool_blocks import StreamingToolBlock
+    from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
+
+    class _Host(App):
+        def compose(self):
+            yield StreamingToolBlock(label="read_file", tool_name="read_file")
+
+    app = _Host()
+    async with app.run_test() as pilot:
+        block = app.query_one(StreamingToolBlock)
+        for i in range(30):
+            block.append_line(f"line {i}")
+        await pilot.pause()
+        stub = MagicMock()
+        stub._block = block
+        assert _ToolPanelCompletionMixin._body_line_count(stub) == 30
+        block.replace_body_widget(Static("x"), plain_text="a\nb")
+        await pilot.pause()
+        assert _ToolPanelCompletionMixin._body_line_count(stub) == 30
