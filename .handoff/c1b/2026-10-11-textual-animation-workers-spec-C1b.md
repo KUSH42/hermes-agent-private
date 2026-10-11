@@ -791,7 +791,10 @@ frame in one instance attribute.
   (`drawbraille_overlay.py:612`), the `update` override (`:989-993`), step 10
   above, and the two `render_line` paths below. The call at `:1108` belongs
   to rows mode. Any `self.update(...)` call therefore
-  returns the overlay to its `Static` content.
+  returns the overlay to its `Static` content. (Draft amendment Q keeps the
+  served frame until the next full repaint and reaches this release from
+  both line paths through the restyle; see
+  `2026-10-11-c1b-amendment-Q-direct-render-lines.md`.)
 
 (Draft amendment Q, `2026-10-11-c1b-amendment-Q-direct-render-lines.md`,
 changes this paragraph: both line paths draw a served frame.) `render_line(y)` returns `super().render_line(y)` when the overlay holds no
@@ -837,7 +840,7 @@ today" means the rows-mode behavior of the same code path.
 | Step-8 hide (`_do_hide` calls `_stop_anim`) | As owner release | As owner release | Dropped by the release and by `discard` | Stays charged; the overlay is hidden |
 | `_failsafe_disable` set | As owner release | As owner release | As owner release | Stays shown and charged |
 | `_start_anim` | No change | No change | No change | No change; the frame of an earlier owner stays until the new owner's first swap |
-| `self.update(...)` by any caller | No change | No change | No change | Cleared; charge released; `Static` content shows |
+| `self.update(...)` by any caller | No change | No change | No change | Cleared; charge released; `Static` content shows (draft amendment Q: at the next full repaint) |
 | Overlay unmount | As owner release | As owner release | As owner release | Cleared; charge released |
 
 AW-2 says that `_start_anim` in worker mode clears the prepared cache only.

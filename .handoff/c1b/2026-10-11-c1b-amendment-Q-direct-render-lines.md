@@ -215,6 +215,10 @@ the decoration callback, and reads no controller state except through
     old frame's glyphs and `render_line(0)` is the old frame's strip. After
     `widget.refresh()` outside the callback, both return the new frame's
     strip. Serving `_worker_frame` without promotion fails this step.
+  - Inside that callback, a region refresh (`widget.refresh(Region(0, 0,
+    width, 1))`) passes through `FrameRefreshMixin`; `render_line(0)` is
+    still the served frame's strip and a partial crop shows its glyphs.
+    Promoting on a region refresh fails this step.
   - Inside the callback, a third frame is swapped and the background is
     set to `#202020`: a partial crop and `render_line(0)` show the second
     frame's glyphs on a `#202020` background, `_worker_frame` is the
@@ -251,7 +255,8 @@ the decoration callback, and reads no controller state except through
     served-frame promotion (drawing `_worker_frame` directly); restyling the
     newest frame through the controller while the served frame is stale;
     clearing `_worker_served` on release; gating `render_lines` on
-    `_worker_frame`. Twenty-three mutations, twenty-three failures. Two more
+    `_worker_frame`; or promoting on a region refresh. Twenty-three
+    mutations, twenty-three failures. Two more
     are caught by `test_prepared_frame_follows_overlay_lifecycle`: releasing
     after `Static.update` in `update`, and keeping the served frame when the
     controller restyle fails.
@@ -331,9 +336,10 @@ Scope: `hermes_cli/tui/drawbraille_overlay.py`,
 `tests/tui/test_animation_worker_publication.py`, this file, the cloud and
 PC benchmark records in `.handoff/c1b/` (including
 `benchmark-pc-amendment-Q.md` and
-`benchmark-cloud-amendment-Q-direct-review.json`), the I6r row and the P-1
-"Overlay" and P-3 "Peak storage outside the ledger" pointers of the parent
-snapshot
+`benchmark-cloud-amendment-Q-direct-review.json`), the five amendment Q
+pointers of the parent snapshot (P-1 release bullet, P-1 `render_line`
+paragraph, P-1 lifecycle row for `self.update(...)`, P-2 I6r row, P-3 "Peak
+storage outside the ledger")
 `.handoff/c1b/2026-10-11-textual-animation-workers-spec-C1b.md`,
 `docs/animation-workers-c1b.md`, and the `tui-development` skill files
 (`SKILL.md`, `references/frame-scheduling.md`, `references/changelog.md`). The
@@ -354,8 +360,9 @@ Rollback: delete `render_lines`, `_set_dirty`, `_served_worker_frame`,
 `_worker_frame` and restyle it as amendment P defines, and return `update` to
 release after `Static.update`. Keep the module-level `Strip` import, which
 `render_line` (`:1039`) now uses. Remove the two amendment Q pointers from
-the parent snapshot's P-1 "Overlay" and P-3 "Peak storage outside the
-ledger" paragraphs. Revert the I6r
+the parent snapshot: P-1 "Overlay" (the release bullet and the
+`render_line` paragraph), the P-1 lifecycle row for `self.update(...)`, and
+P-3 "Peak storage outside the ledger"; the I6r row is reverted above. Revert the I6r
 row of the parent snapshot to "`render_line` for each row and the
 styles-cache work", mark the "Amendment Q" section of
 `docs/animation-workers-c1b.md` as rolled back and rewrite its opening
@@ -512,3 +519,25 @@ Found 0 HIGH, 2 MEDIUM, 2 LOW; all fixed.
   storage outside the ledger". Added both.
 - LOW: the evidence named only pass 2 as a change after the records. Added
   passes 8 and 9 with a cloud direct summary.
+
+### Pass 10 — fresh reviewer
+
+Found 0 HIGH, 0 MEDIUM, 3 LOW; all fixed. The reviewer confirmed both main
+questions: every render draws one consistent frame, and the direct path
+matches the styles cache. It checked every Textual caller of `_set_dirty`,
+the clock flush, hide and show, resize, unmount, release and re-swap, and
+rows mode.
+
+- LOW: the mutation record listed 22 mutations while claiming 23. The
+  region-refresh mutation below makes it 23; the evidence document's 25
+  adds the two lifecycle-test mutations.
+- LOW: the parent's P-1 release bullet and `self.update(...)` lifecycle row
+  contradicted the served frame without a pointer. Added both pointers, and
+  both to the scope and the rollback.
+- LOW: no test covered "region refresh promotes nothing". Added the step and
+  the mutation.
+
+The loop reached 10 passes. Per-pass counts (HIGH/MEDIUM/LOW): 0/1/4,
+0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1, 0/0/1, 0/1/2, 0/2/2, 0/0/3. No pass has
+reported zero findings, so the amendment stays DRAFT. No reviewer has
+checked the pass-10 fixes.
