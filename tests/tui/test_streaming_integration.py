@@ -25,6 +25,17 @@ def _legacy_cli():
     return cli
 
 
+def _legacy_app():
+    """HermesApp on the legacy queue path (no StreamIngress).
+
+    The legacy path is the fallback that runs when ``_stream_ingress`` is None.
+    Tests that assert its queue and call_soon_threadsafe behaviour need it.
+    """
+    app = HermesApp(cli=_legacy_cli())
+    app._stream_ingress = None
+    return app
+
+
 async def _pause(pilot, n=5):
     """Give Textual enough ticks to process queue + layout."""
     for _ in range(n):
@@ -578,7 +589,7 @@ async def test_chunks_render_incrementally_on_new_message():
 @pytest.mark.asyncio
 async def test_write_output_uses_call_soon_threadsafe():
     """write_output routes through call_soon_threadsafe, not raw put_nowait."""
-    app = HermesApp(cli=_legacy_cli())
+    app = _legacy_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         with patch.object(app._event_loop, "call_soon_threadsafe", wraps=app._event_loop.call_soon_threadsafe) as spy:
@@ -644,7 +655,7 @@ async def test_user_echo_has_no_plain_rules():
 @pytest.mark.asyncio
 async def test_user_echo_does_not_pollute_response_log():
     """User echo content should NOT appear in the MessagePanel's RichLog."""
-    app = HermesApp(cli=_legacy_cli())
+    app = _legacy_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -675,7 +686,7 @@ async def test_user_echo_does_not_pollute_response_log():
 @pytest.mark.asyncio
 async def test_backpressure_does_not_crash():
     """Queue overflow is handled gracefully."""
-    app = HermesApp(cli=_legacy_cli())
+    app = _legacy_app()
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
