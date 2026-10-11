@@ -241,7 +241,6 @@ class TestM5PreemptionRaceLoserFlash:
 
     @staticmethod
     def _terminalize(terminal_state):
-        from unittest.mock import MagicMock
         from hermes_cli.tui.services.tools import ToolRenderingService
 
         calls = []
