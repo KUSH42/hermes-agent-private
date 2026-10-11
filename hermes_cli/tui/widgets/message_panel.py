@@ -5,6 +5,7 @@ Contains: MessagePanel, ThinkingWidget, _EchoBullet, UserMessagePanel, Reasoning
 
 from __future__ import annotations
 
+import datetime
 import itertools
 import logging
 import threading
@@ -916,9 +917,18 @@ class _EchoBullet(PulseMixin, Widget):
         self._turn_started: bool = False
         self._turn_complete: bool = False
         self._watcher_registered: bool = False
+        # Local send time; shown as dim HH:MM only when display.timestamps is on.
+        self._sent_at = datetime.datetime.now()
+        self._show_timestamp: bool = False
 
     # il-super-chain-1-exempt: pre-existing leaf widget; parent has no on_mount/on_unmount to chain
     def on_mount(self) -> None:
+        try:
+            cfg = getattr(getattr(self.app, "cli", None), "_cfg", None)
+            display = cfg.get("display", {}) if isinstance(cfg, dict) else {}
+            self._show_timestamp = bool(display.get("timestamps", False))
+        except Exception:
+            _log.warning("echo bullet: display.timestamps lookup failed", exc_info=True)
         try:
             v = self.app.get_css_variables()
             self._bullet_peak = (
@@ -978,19 +988,23 @@ class _EchoBullet(PulseMixin, Widget):
         t = Text()
         t.append("● ", style=f"bold {color}")  # il-glyph-exempt: pre-DSR literal
         msg = self._message
+        ts = f" {self._sent_at.strftime('%H:%M')}" if self._show_timestamp else ""
         if "\n" in msg:
             lines = msg.split("\n")
             line_count = len(lines)
             if self._expanded:
                 t.append(lines[0], style="bold")
+                t.append(ts, style="dim")
                 for line in lines[1:]:
                     t.append(f"\n  {line}", style="bold")
                 t.append(f"\n  ▴ collapse", style="dim")
             else:
                 t.append(lines[0], style="bold")
+                t.append(ts, style="dim")
                 t.append(f" (+{line_count - 1} lines)", style="dim")
         else:
             t.append(msg, style="bold")
+            t.append(ts, style="dim")
         return t
 
     def get_text(self) -> Text:
