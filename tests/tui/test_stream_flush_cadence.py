@@ -35,6 +35,8 @@ def _make_engine():
     # Stub out write/mount helpers
     engine._write_prose = MagicMock()
     engine._sync_prose_log = MagicMock()
+    # _sync_prose_log is what assigns _prose_log; stubbed out, so supply it.
+    engine._prose_log = MagicMock()
     engine._mount_nonprose_block = MagicMock()
     engine._panel._mount_nonprose_block = MagicMock()
     return engine
@@ -191,6 +193,7 @@ class TestSF03FenceStateTimer:
         clf.is_indented_code.return_value = None
         clf.is_block_math_oneline.return_value = None
         clf.is_block_math_open.return_value = False
+        clf.block_math_open_with_head.return_value = None
         clf.is_inline_code_label.return_value = None
         clf.looks_like_source_line.return_value = False
         engine._clf = clf

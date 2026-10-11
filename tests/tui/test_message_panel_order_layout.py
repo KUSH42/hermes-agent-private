@@ -34,7 +34,10 @@ async def _pause(pilot, n: int = 3) -> None:
 
 async def _start_app():
     from hermes_cli.tui.app import HermesApp
-    return HermesApp(cli=MagicMock())
+    # Legacy output-history mode: paged mode defers eviction to history_window.
+    cli = MagicMock()
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    return HermesApp(cli=cli)
 
 
 def _output_panel(app):
