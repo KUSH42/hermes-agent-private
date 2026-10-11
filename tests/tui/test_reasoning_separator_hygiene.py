@@ -159,7 +159,10 @@ class TestApvD2HeaderHint:
         panel, header, _, _ = self._make_swap_panel()
 
         # Patch build_widget so Textual DOM is not needed; FallbackRenderer is instantiated normally
-        with patch.object(FallbackRenderer, "build_widget", return_value=MagicMock()):
+        # The history lease check in build_renderer_widget treats a MagicMock panel
+        # as a released lease and aborts the swap before the APV-D-2 block runs.
+        with patch("hermes_cli.tui.tool_panel._completion.build_renderer_widget",
+                   return_value=MagicMock()):
             _ToolPanelCompletionMixin._swap_renderer(
                 panel, FallbackRenderer, payload, cls_result
             )

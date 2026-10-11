@@ -29,6 +29,17 @@ from hermes_cli.tui.widgets import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+def _legacy_history_cli() -> MagicMock:
+    """Mock CLI with output history off.
+
+    The default policy is windowed. Its preflight rejects a MagicMock session
+    and drops stream output, which hides the response-flow behavior under test.
+    """
+    cli = MagicMock()
+    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    return cli
+
+
 def make_engine():
     """Create a ResponseFlowEngine with mocked DOM dependencies.
 
@@ -54,14 +65,23 @@ def make_engine():
     return engine, log, flow_panel
 
 
+async def _settle(pilot, delay: float = 0.3) -> None:
+    """Wait for stream ingress to deliver queued output to the widgets.
+
+    Delivery runs through the shared frame scheduler, so a 0.05 s sleep fails
+    when the machine is busy.
+    """
+    await asyncio.sleep(delay)
+    await pilot.pause()
+
+
 async def _run_turn(app: HermesApp, pilot, *, chunks: list[str] | None = None) -> None:
     """Simulate one agent turn: activate → optional output → deactivate."""
     app.agent_running = True
     await pilot.pause()
     for chunk in (chunks or []):
         app.write_output(chunk)
-    await asyncio.sleep(0.05)
-    await pilot.pause()
+    await _settle(pilot)
     app.agent_running = False
     await pilot.pause()
 
@@ -136,12 +156,11 @@ def test_markdown_disabled(monkeypatch):
     monkeypatch.setattr("hermes_cli.tui.response_flow.MARKDOWN_ENABLED", False)
 
     async def _inner():
-        app = HermesApp(cli=MagicMock())
+        app = HermesApp(cli=_legacy_history_cli())
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.pause()
             app.write_output("**bold**\n")
-            await asyncio.sleep(0.05)
-            await pilot.pause()
+            await _settle(pilot)
             panel = app.query_one(OutputPanel).current_message
             assert panel is not None
             # engine was not created — raw text stored
@@ -181,15 +200,14 @@ async def test_horizontal_rule_emits_rich_rule():
     """
     from rich.rule import Rule as RichRule
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # start a turn so MessagePanel exists
         app.agent_running = True
         await pilot.pause()
         app.write_output("---\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         # End turn — triggers flush_live() → engine.flush() → _flush_block_buf()
         app.agent_running = False
         await pilot.pause()
@@ -205,14 +223,13 @@ async def test_code_block_opens_streaming_block():
     """Opening a code fence mounts a StreamingCodeBlock in MessagePanel."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
         await pilot.pause()
         app.write_output("```python\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
 
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
@@ -226,7 +243,7 @@ async def test_code_block_streams_lines():
     """Lines inside a code fence go to StreamingCodeBlock._code_lines."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -235,8 +252,7 @@ async def test_code_block_streams_lines():
         app.write_output("x = 1\n")
         app.write_output("y = 2\n")
         app.write_output("z = 3\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
 
         msg = app.query_one(OutputPanel).current_message
         assert msg is not None
@@ -250,7 +266,7 @@ async def test_code_block_complete_on_close():
     """Closing fence transitions StreamingCodeBlock to COMPLETE state."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -259,8 +275,7 @@ async def test_code_block_complete_on_close():
         app.write_output("line1\n")
         app.write_output("line2\n")
         app.write_output("```\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()  # let call_after_refresh fire
 
         msg = app.query_one(OutputPanel).current_message
@@ -279,7 +294,7 @@ async def test_code_block_flush_incomplete():
     """engine.flush() on mid-fence transition marks StreamingCodeBlock FLUSHED with rich.Syntax."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -287,8 +302,7 @@ async def test_code_block_flush_incomplete():
         app.write_output("```python\n")
         app.write_output("x = 1\n")
         app.write_output("y = 2\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         # end the turn without closing the fence
         app.agent_running = False
         await pilot.pause()
@@ -306,7 +320,7 @@ async def test_multiple_code_blocks_in_one_turn():
     """Two code fences produce two StreamingCodeBlocks, both COMPLETE."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -314,8 +328,7 @@ async def test_multiple_code_blocks_in_one_turn():
         app.write_output("```python\nfoo\n```\n")
         app.write_output("between\n")
         app.write_output("```bash\necho hi\n```\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()  # let call_after_refresh fire
 
         msg = app.query_one(OutputPanel).current_message
@@ -330,7 +343,7 @@ async def test_code_fence_after_pending_prose():
     """Setext lookahead line is flushed to prose before code block opens."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -340,8 +353,7 @@ async def test_code_fence_after_pending_prose():
         app.write_output("```python\n")
         app.write_output("x = 1\n")
         app.write_output("```\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()
 
         msg = app.query_one(OutputPanel).current_message
@@ -357,7 +369,7 @@ async def test_prose_after_code_block_in_new_section():
     """Post-code prose renders below the code block in timeline order."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -366,8 +378,7 @@ async def test_prose_after_code_block_in_new_section():
         app.write_output("x = 1\n")
         app.write_output("```\n")
         app.write_output("post-code prose\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()
         # End turn — flushes the buffered "post-code prose" line
         app.agent_running = False
@@ -385,7 +396,7 @@ async def test_multiple_fences_correct_prose_sections():
     """prose1 → fence1 → prose2 → fence2 → prose3 lands in 3 separate sections."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -395,8 +406,7 @@ async def test_multiple_fences_correct_prose_sections():
         app.write_output("prose2\n")
         app.write_output("```bash\ncode2\n```\n")
         app.write_output("prose3\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()
         # End turn — flushes buffered prose lines (setext lookahead)
         app.agent_running = False
@@ -424,7 +434,7 @@ async def test_multiple_fences_correct_prose_sections():
 async def test_all_prose_text_empty_sections():
     """Consecutive fences with no prose keep prose storage empty."""
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
@@ -432,8 +442,7 @@ async def test_all_prose_text_empty_sections():
         # fence immediately followed by fence — no prose between them
         app.write_output("```python\nfoo\n```\n")
         app.write_output("```bash\nbar\n```\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()
 
         msg = app.query_one(OutputPanel).current_message
@@ -450,7 +459,7 @@ async def test_all_prose_text_empty_sections():
 @pytest.mark.asyncio
 async def test_streaming_bold_visible_in_log():
     """**bold** text has no ** markers in the stored plain line."""
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["**bold** text\n"])
 
@@ -463,14 +472,13 @@ async def test_streaming_bold_visible_in_log():
 @pytest.mark.asyncio
 async def test_raw_response_text_preserves_unprocessed_tail():
     """Turn-end raw capture keeps the original unprocessed text, including no-newline tails."""
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
         await pilot.pause()
         app.write_output("**bold** tail")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         app.agent_running = False
         await pilot.pause()
 
@@ -485,15 +493,14 @@ async def test_code_block_streams_live():
     """Lines inside a code fence appear in StreamingCodeBlock before fence closes."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
         await pilot.pause()
         app.write_output("```python\n")
         app.write_output("print('hello')\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         await pilot.pause()
 
         msg = app.query_one(OutputPanel).current_message
@@ -508,7 +515,7 @@ async def test_code_block_finalizes_on_close():
     """Complete code block: COMPLETE state; plain lines hold raw source code."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["```python\n", "x = 1\n", "```\n"])
         await pilot.pause()  # let call_after_refresh fire
@@ -527,15 +534,14 @@ async def test_code_block_flush_on_agent_stop():
     """Agent stops mid-fence → FLUSHED, content preserved with rich.Syntax."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
         await pilot.pause()
         app.write_output("```python\n")
         app.write_output("x = 1\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
         app.agent_running = False  # triggers flush_live → engine.flush()
         await pilot.pause()
 
@@ -549,7 +555,7 @@ async def test_code_block_flush_on_agent_stop():
 @pytest.mark.asyncio
 async def test_copy_prose_plain_text():
     """Plain text stored in _plain_lines has no ** markers and no ANSI codes."""
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["**bold** text\n"])
 
@@ -565,7 +571,7 @@ async def test_complete_code_block_has_syntax():
     """Completed code block has --complete class and renders rich.Syntax."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["```python\nfoo\n```\n"])
         await pilot.pause()
@@ -581,15 +587,14 @@ async def test_footer_absent_during_streaming():
     """No controls row is rendered while still streaming."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         app.agent_running = True
         await pilot.pause()
         app.write_output("```python\n")
         app.write_output("x = 1\n")
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
 
         block = app.query_one(OutputPanel).current_message.query_one(StreamingCodeBlock)
         assert block._state == "STREAMING"
@@ -604,7 +609,7 @@ async def test_copy_flashes_border_class():
     from unittest.mock import patch
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["```python\nfoo = 42\n```\n"])
         await pilot.pause()
@@ -626,7 +631,7 @@ async def test_footer_toggle_collapses_code_log():
     """toggle_collapsed() collapses then re-expands the code log."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["```python\nfoo\nbar\n```\n"])
         await pilot.pause()
@@ -650,7 +655,7 @@ async def test_block_toggle_collapsed_updates_footer_and_log():
     """StreamingCodeBlock.toggle_collapsed() drives integrated controls + body."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["```python\nfoo\nbar\n```\n"])
         await pilot.pause()
@@ -674,7 +679,7 @@ async def test_single_line_code_block_no_controls():
     """Single-line code block has empty controls text, cannot toggle."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await _run_turn(app, pilot, chunks=["```python\nfoo\n```\n"])
         await pilot.pause()
@@ -689,7 +694,7 @@ async def test_code_block_followed_by_prose():
     """Code block and trailing prose both render correctly."""
     from hermes_cli.tui.widgets import StreamingCodeBlock, CopyableBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -715,7 +720,7 @@ async def test_indented_code_block_mounts_widget():
     """Markdown-style indented code blocks should render as StreamingCodeBlock widgets."""
     from hermes_cli.tui.widgets import StreamingCodeBlock, CopyableBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -755,7 +760,7 @@ async def test_source_like_prose_routes_to_prose_not_code():
     """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -802,7 +807,7 @@ async def test_unfenced_source_and_bullets_all_route_to_prose():
     """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 50)) as pilot:
         await _run_turn(
             app,
@@ -845,7 +850,7 @@ async def test_source_like_lines_followed_by_prose_all_route_to_prose():
     """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -872,7 +877,7 @@ async def test_output_label_promotes_single_plain_line_to_code_block():
     """`Output:` followed by a single plain line should still get a code block."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -898,7 +903,7 @@ async def test_inline_output_label_value_promotes_single_line_code_block():
     """`Output: value` on one line should still render a one-line code block."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -926,7 +931,7 @@ async def test_prenumbered_source_lines_route_to_prose():
     """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -957,7 +962,7 @@ async def test_space_separated_prenumbered_lines_route_to_prose():
     """
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await _run_turn(
             app,
@@ -985,7 +990,7 @@ async def test_code_block_copy_content_strips_ansi_sequences():
     """Code-block clipboard content must use plain source text, not terminal escapes."""
     from hermes_cli.tui.widgets import StreamingCodeBlock
 
-    app = HermesApp(cli=MagicMock())
+    app = HermesApp(cli=_legacy_history_cli())
     async with app.run_test(size=(100, 40)) as pilot:
         await pilot.pause()
         msg = app.query_one(OutputPanel).new_message()
@@ -996,8 +1001,7 @@ async def test_code_block_copy_content_strips_ansi_sequences():
         block.append_line("\x1b[97mprint('hello')\x1b[39m")
         block.append_line("\x1b[31mvalue = 42\x1b[0m")
         block.complete(app.get_css_variables())
-        await asyncio.sleep(0.05)
-        await pilot.pause()
+        await _settle(pilot)
 
         assert block.copy_content() == "print('hello')\nvalue = 42"
 
