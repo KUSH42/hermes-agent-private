@@ -64,6 +64,7 @@ class PerlinFlowEngine(_BaseEngine):
         self._noise_default: float = 1.0
         self._trail: object | None = None
         self._trail_decay: float = -1.0
+        self._trail_geometry: tuple[int, int] | None = None
 
     def on_signal(self, signal: str, value: float = 1.0) -> None:
         if signal == "tool":
@@ -89,9 +90,11 @@ class PerlinFlowEngine(_BaseEngine):
         threshold = 0.4 + 0.3 * math.sin(t * (0.5 + params.heat * 2.0))
 
         decay = 0.9 if params.trail_decay <= 0 else params.trail_decay
-        if self._trail is None or self._trail_decay != decay:
+        if (self._trail is None or self._trail_decay != decay
+                or self._trail_geometry != (w, h)):
             self._trail = _make_trail_canvas(decay)
             self._trail_decay = decay
+            self._trail_geometry = (w, h)
         canvas = self._trail
 
         freqs = [1.0 * ns, 2.0 * ns, 4.0 * ns]

@@ -89,6 +89,29 @@ def test_stateful_engines_reinitialise_on_resize() -> None:
     assert all(0 <= col["x"] < 7 for col in matrix._columns)
 
 
+def test_perlin_flow_resize_discards_old_canvas_extent() -> None:
+    """A retained engine must fit each new canvas: byte and run limits cannot protect resize."""
+    from dataclasses import replace
+    from hermes_cli.tui.animation_workers import ENGINE_ADAPTERS, WorkerEngine, cell_geometry
+    from tests.tui.test_animation_worker_isolation import FrozenController, sample, snapshot
+
+    adapters = {"perlin_flow": replace(ENGINE_ADAPTERS["perlin_flow"], eligible=True)}
+    owner = FrozenController(adapters=adapters).create(snapshot(
+        engine_key="perlin_flow", trail_decay=0.8, hue_shift_speed=0.3,
+        multi_colors=("#ff0000", "#00ff00", "#0000ff")))
+    random.seed(20261011)
+    worker = WorkerEngine(owner.command, adapters)
+    engine = worker.orchestrator._current_engine_instance
+    cells = ((80, 24), (200, 60), (120, 40), (240, 80), (80, 24))
+    for tick, (cw, ch) in enumerate(cells, start=1):
+        result = worker.sample(sample(owner, tick, (tick - 1) / 15, params={
+            "width": cw * 2, "height": ch * 4, "dt": 1 / 15, "heat": 1.0, "trail_decay": 0.8}))
+        assert cell_geometry(*result.geometry) == (cw, ch)
+        assert len(result.rows) <= ch, tick
+        assert all(sum(len(text) for text, _ in row) <= cw for row in result.rows), tick
+    assert worker.orchestrator._current_engine_instance is engine
+
+
 # ── D1: WireframeCubeEngine ────────────────────────────────────────────────────
 
 class TestWireframeCubeEngine:

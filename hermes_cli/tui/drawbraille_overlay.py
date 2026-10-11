@@ -981,10 +981,45 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         return service.store.session_id or "", service.session_generation
 
     def _release_displayed_worker_text(self):
+        self.__dict__["_worker_frame"] = None
         previous = self.__dict__.pop("_worker_display_owner", None)
         if previous is not None:
             controller, owner_id = previous
             controller.replaced(owner_id)
+
+    def _worker_prepared(self):
+        return self._worker_controller.publication == "strips"
+
+    def render_line(self, y):
+        """Serve a prepared worker frame; Static content shows when none is displayed."""
+        frame = self.__dict__.get("_worker_frame")
+        if frame is None:
+            return super().render_line(y)
+        style = self.visual_style.rich_style
+        if style != frame.base_style:
+            frame = self._restyle_worker_frame(frame, style)
+            if frame is None:
+                return super().render_line(y)
+        if y >= len(frame.strips):
+            from textual.strip import Strip
+            return Strip.blank(self.size.width, style)
+        return frame.strips[y]
+
+    def _restyle_worker_frame(self, frame, style):
+        """Rebuild a displayed frame once after a base-style change; None shows Static content."""
+        from hermes_cli.tui.drawbraille_renderer import build_palette_strips
+        try:
+            rebuilt = replace(frame, strips=build_palette_strips(frame.rows, style), base_style=style)
+            controller, owner_id = self._worker_display_owner
+            kept = controller.restyle(owner_id, frame, rebuilt)
+        except Exception:
+            _log.exception("animation frame restyle failed")
+            kept = False
+        if not kept:
+            self._release_displayed_worker_text()
+            return None
+        self.__dict__["_worker_frame"] = rebuilt
+        return rebuilt
 
     def update(self, content="", *, layout=True):
         """Track the lifetime of worker Text retained by Static."""
@@ -997,6 +1032,7 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             owner, geometry=(params.width, params.height),
             config_revision=self._worker_revision, session=self._worker_session(),
             visible=self.has_class("-visible"),
+            base_style=self.visual_style.rich_style if self._worker_prepared() else None,
         )
         if state == "dead":
             self._failsafe_disable = True
@@ -1033,13 +1069,27 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
         self._orchestrator._carousel_engines = []
         self.__dict__["_worker_generation"] = self.__dict__.get("_worker_generation", 0) + 1
         self._worker_controller = self.app.animation_workers()
+        self.__dict__["_worker_boundary_warned"] = False
         snapshot = self._worker_snapshot()
         session_id, generation = self._worker_session()
         self._worker_owner = self._worker_controller.create(
-            snapshot, session_id, generation, self._worker_generation)
+            snapshot, session_id, generation, self._worker_generation,
+            base_style=self.visual_style.rich_style if self._worker_prepared() else None)
         self._worker_sent_snapshot = snapshot
         self._worker_revision = 0
         self._worker_tick = 0
+
+    def _worker_geometry_displayable(self, params):
+        """Prepared mode: a geometry above the storage boundary submits no sample."""
+        from hermes_cli.tui.animation_workers import cell_geometry, displayable
+        cw, ch = cell_geometry(params.width, params.height)
+        if displayable(cw, ch):
+            return True
+        if not self.__dict__.get("_worker_boundary_warned"):
+            self.__dict__["_worker_boundary_warned"] = True
+            _log.warning("animation canvas of %d x %d cells exceeds the worker storage bound; "
+                         "the overlay keeps its current content", cw, ch)
+        return False
 
     def _compare_worker_signature(self, *, restart=True):
         eligible, signature = self._worker_eligibility()
@@ -1092,17 +1142,28 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
                     return
                 if owner is None:
                     return
-                self._worker_tick += 1
-                command = Command("sample", owner.command.owner_id, owner.command.session_id,
-                                  owner.command.session_generation, owner.command.owner_generation,
-                                  self._worker_revision, params=tuple((field.name, getattr(params, field.name))
-                                                                     for field in fields(params)),
-                                  tick=self._worker_tick, render_t=params.t + params.dt,
-                                  alpha=alpha, fade_in_active=fade_in)
-                if not self._worker_controller.submit(owner, command):
-                    self._release_worker_owner()
-                    return
-                if result is not None:
+                prepared = self._worker_prepared()
+                if not prepared or self._worker_geometry_displayable(params):
+                    self._worker_tick += 1
+                    command = Command("sample", owner.command.owner_id, owner.command.session_id,
+                                      owner.command.session_generation, owner.command.owner_generation,
+                                      self._worker_revision, params=tuple((field.name, getattr(params, field.name))
+                                                                         for field in fields(params)),
+                                      tick=self._worker_tick, render_t=params.t + params.dt,
+                                      alpha=alpha, fade_in_active=fade_in)
+                    if not self._worker_controller.submit(owner, command):
+                        self._release_worker_owner()
+                        return
+                if result is not None and prepared:
+                    frame = self._worker_controller.swap(owner, result)
+                    if frame is not None:
+                        display_owner = (self._worker_controller, owner.command.owner_id)
+                        if self.__dict__.get("_worker_display_owner") != display_owner:
+                            self._release_displayed_worker_text()
+                        self.__dict__["_worker_frame"] = frame
+                        self._worker_display_owner = display_owner
+                        self.refresh()
+                elif result is not None:
                     def publish(text):
                         self.update(text)
                         self._release_displayed_worker_text()

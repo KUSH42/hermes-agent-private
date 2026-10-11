@@ -1,9 +1,11 @@
 # Animation workers C1b implementation evidence
 
 C1b publication and lifecycle code is present. Acceptance is **failed**. The
-mounted maximum-frame conversion exceeds the approved 2 ms threshold. Every
-real adapter remains disabled. C1b remains APPROVED with partial implementation;
-the spec prohibits IMPLEMENTED until every real adapter is eligible.
+rows-mode conversion exceeds the 2 ms threshold, and the prepared-mode direct
+gate of amendment P fails on line rendering (see "Amendment P" below). Every
+real adapter remains disabled. The user approved amendment P on 2026-10-11, so
+C1b is APPROVED with partial implementation; the spec prohibits IMPLEMENTED
+until every real adapter is eligible.
 
 The owning spec is
 [`2026-10-11-textual-animation-workers-spec-C1b.md`](../../2026-10-11-textual-animation-workers-spec-C1b.md).
@@ -93,3 +95,61 @@ TUI skill notes and reference memory record the publication rules and failed
 conversion gate. User-authored Codex skill changes, feedback memory, and user
 memory are skipped because the task adds no reusable preference or qualifying
 Codex skill knowledge beyond the required TUI skill update.
+
+## Amendment P: prepared strips and geometry charging
+
+Amendment P is implemented behind `publication="strips"`. Production keeps
+`publication="rows"`, the approved `WorkerPolicy` values, and 28 disabled
+adapters. The sections above describe rows mode and its failed benchmark; the
+benchmark script no longer holds that rows-mode procedure.
+
+In prepared mode the worker returns palette rows
+(`drawbraille_renderer.compact_palette_rows`). The controller thread validates
+them and builds `Strip` tuples that include the overlay base style
+(`build_palette_strips`), outside the mailbox lock. `_tick` swaps the frame and
+calls `refresh()`; `DrawbrailleOverlay.render_line` serves the strips. Limits
+and the ledger depend on the sampled cell geometry (`rows_bytes_max`,
+`display_bytes_max`, `displayable`). `PerlinFlowEngine` recreates its trail
+when the pixel geometry changes (P-4).
+
+### Test evidence
+
+The baseline for the 13 verification files reports **671 passed, 3 failed**.
+The run after the change reports **739 passed, 3 failed**. The three failures
+are the unchanged failures that "Test evidence" above names. The amendment adds
+12 tests. Two of them, the coverage tests, run once per coverage group (dense
+fixtures and each of the 28 adapter keys), because the suite limits one test to
+30 seconds. All 28 keys pass the resize sequence under the cell-bound rule.
+Logs: `~/.hermes/c1b-verification/amendment-p/`.
+
+### Publication benchmark (P-2)
+
+Record time `2026-10-11T18:44:27Z`; Intel(R) Core(TM) i7-14700K, Python
+3.11.13, Textual 8.2.8, Rich 14.3.3; 30 warm-ups and 200 measurements. The
+threshold is 2 ms. Values are nearest-rank p95 in milliseconds.
+
+| Fixture | Direct I6 | Direct I6r | Direct I6 + I6r | Direct gate | Ordinary I6 | Ordinary verdict |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| dense-single 200 × 60 | 0.225 | 1.404 | 1.634 | pass | 0.627 | passed |
+| dense-single 240 × 80 | 0.492 | 3.317 | 3.809 | fail | 0.652 | passed |
+| dense-gradient 200 × 60 | 0.502 | 2.512 | 3.089 | fail | 0.642 | passed |
+| dense-gradient 240 × 80 | 0.562 | 4.342 | 4.899 | fail | 0.630 | passed |
+| dense-multicolor 200 × 60 | 0.327 | 4.858 | 5.021 | fail | 0.474 | passed |
+| dense-multicolor 240 × 80 | 0.474 | 9.974 | 10.208 | fail | 0.462 | passed |
+| exact-policy 240 × 80 | 0.537 | 10.295 | 10.876 | fail | no ordinary run | — |
+
+Result: **failed**. The apply step (I6) is below the threshold for every
+fixture, and every ordinary run completes 230 applications with no suspension.
+The direct gate fails for six of seven fixtures on I6r, the `render_lines`
+cost of a new frame. The amendment recorded this cost as an unmeasured design
+risk. The ordinary dense-multicolor runs hold at least `(cw - 1) * ch` runs
+(11,940 and 19,120).
+
+Other p95 values of the ordinary dense-multicolor 240 × 80 run: receipt (I3)
+0.150 ms, validation (I4) 0.252 ms, strip build (I5) 9.935 ms on the controller
+thread. Worker preparation (I1) is 15.492 ms and the pickled result (I2) has
+61,801 bytes. The traced peak of 30 direct applications is 113,277,192 bytes
+for that fixture. Interval maxima reach 250 ms to 510 ms for the multicolor
+fixtures; the cause is not verified. Paint (I7), live CPU, and input latency
+are unmeasured. The complete record with raw samples is
+`~/.hermes/c1b-verification/amendment-p/benchmark-run1.json`.

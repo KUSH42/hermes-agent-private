@@ -171,6 +171,18 @@ class Owner:
     released: bool = False
     consumed_tick: int = 0
     visible: bool = True
+    base_style: object = None
+
+
+@dataclass(frozen=True, eq=False)
+class PreparedFrame:
+    """One immutable prepared-mode frame; identity, not value, names a frame."""
+    rows: tuple
+    strips: tuple
+    geometry: tuple
+    base_style: object
+    rows_charge: int
+    display_charge: int
 
 
 class CommandQueue:
@@ -213,10 +225,11 @@ class CommandQueue:
 class WorkerEngine:
     """One process owns engine mutations, trail state, and row conversion."""
 
-    def __init__(self, command, adapters):
+    def __init__(self, command, adapters, publication="rows"):
         from hermes_cli.tui.anim_orchestrator import AnimOrchestrator
         from hermes_cli.tui.drawbraille_renderer import DrawbrailleRenderer
         self.adapters = adapters
+        self.publication = publication
         self.orchestrator = AnimOrchestrator(SimpleNamespace())
         self.renderer = DrawbrailleRenderer()
         self.last_tick = None
@@ -250,17 +263,19 @@ class WorkerEngine:
             frame = engine.next_frame(replace(params, t=params.t - (steps - 1 - index) * params.dt))
         cfg = SimpleNamespace(trail_decay=self.snapshot["trail_decay"])
         frame = self.orchestrator.apply_external_trail(frame, params, cfg)
-        from hermes_cli.tui.drawbraille_renderer import resolve_frame_rows
+        from hermes_cli.tui.drawbraille_renderer import compact_palette_rows, resolve_frame_rows
         rows = resolve_frame_rows(
             frame, command.render_t, self.snapshot["gradient"],
             self.snapshot["hue_shift_speed"], command.alpha, command.fade_in_active,
             self.snapshot["color"], self.snapshot["color_b"], self.snapshot["multi_colors"],
         )
+        if self.publication == "strips":
+            rows = compact_palette_rows(rows)
         self.last_tick = command.tick
         return Result(command, rows)
 
 
-def _worker_main(connection, adapters):
+def _worker_main(connection, adapters, publication="rows"):
     """Spawn target imports no widgets or application modules."""
     engines = {}
     try:
@@ -272,7 +287,7 @@ def _worker_main(connection, adapters):
             try:
                 command.validate()
                 if command.kind == "create":
-                    engines[command.owner_id] = WorkerEngine(command, adapters)
+                    engines[command.owner_id] = WorkerEngine(command, adapters, publication)
                 elif command.kind == "update":
                     engines[command.owner_id].configure(command)
                 elif command.kind == "release":
@@ -299,7 +314,10 @@ def _worker_main(connection, adapters):
 class AnimationWorkerController:
     """UI submissions use a short mailbox lock; only the controller performs I/O."""
 
-    def __init__(self, *, adapters=None, context=None):
+    def __init__(self, *, adapters=None, context=None, publication="rows"):
+        if publication not in ("rows", "strips"):
+            raise ValueError("unknown animation publication mode")
+        self.publication = publication
         self.adapters = ENGINE_ADAPTERS if adapters is None else adapters
         self.context = context or multiprocessing.get_context("spawn")
         self.lock = threading.Lock()
@@ -316,6 +334,9 @@ class AnimationWorkerController:
         self.row_slots = {}
         self.conversions = {}
         self.displayed = {}
+        # Prepared mode: (slot, owner_id) -> PreparedFrame; slots are mail, accepted, displayed.
+        self.frames = {}
+        self.mail_order = {}
         self.publication_sequence = 0
         self.processes = {}
         self.thread = None
@@ -329,7 +350,8 @@ class AnimationWorkerController:
             self.thread.start()
         self.wake.set()
 
-    def create(self, snapshot, session_id="", session_generation=0, owner_generation=0):
+    def create(self, snapshot, session_id="", session_generation=0, owner_generation=0, *,
+               base_style=None):
         with self.lock:
             if self.closed or len(self.owners) >= WORKER_POLICY.owner_limit:
                 return None
@@ -350,7 +372,7 @@ class AnimationWorkerController:
                 return None
             if not self.queues[slot].put(command):
                 return None
-            owner = Owner(command, slot, state=self.states[slot])
+            owner = Owner(command, slot, state=self.states[slot], base_style=base_style)
             self.owners[command.owner_id] = owner
             self.wake.set()
             return owner
@@ -379,6 +401,12 @@ class AnimationWorkerController:
         return bool(accepted)
 
     def _usage(self):
+        if self.publication == "strips":
+            # A frame that several slots hold counts once.
+            frames = {id(frame): frame.rows_charge + frame.display_charge for frame in self.frames.values()}
+            return sum(frames.values()) + sum(
+                _frame_bytes_max(*cell_geometry(*Result(command).geometry))
+                for command in self.running.values())
         rows = {id(value[0]): value[1] for value in self.row_slots.values()}
         return (sum(rows.values()) + len(self.running) * WORKER_POLICY.result_bytes_max
                 + sum(self.conversions.values()) + sum(self.displayed.values()))
@@ -406,13 +434,39 @@ class AnimationWorkerController:
                 return True
         return self._usage() + charge <= WORKER_POLICY.aggregate_bytes_max
 
+    def _admit_reservation(self, owner_id, charge):
+        """Prepared mode: evict only unshared mail frames of other owners."""
+        limit = WORKER_POLICY.aggregate_bytes_max
+        if self._usage() + charge <= limit:
+            return True
+        candidates = sorted(
+            (other for slot, other in self.frames if slot == "mail" and other != owner_id),
+            key=lambda other: (self.owners.get(other) is not None and self.owners[other].visible,
+                               self.mail_order[other], other))
+        for other in candidates:
+            frame = self.frames[("mail", other)]
+            if any(key != ("mail", other) and held is frame for key, held in self.frames.items()):
+                continue
+            self.frames.pop(("mail", other))
+            self.mail_order.pop(other, None)
+            self.results.pop(other, None)
+            if self._usage() + charge <= limit:
+                return True
+        return False
+
     def dispatch(self, command):
         """Reserve the worst-case result before the controller sends a sample."""
         if command.kind != "sample":
             return True
         owner = self.owners.get(command.owner_id)
-        if (owner is None or owner.released or command.owner_id in self.running
-                or not self._admit(WORKER_POLICY.result_bytes_max)):
+        if owner is None or owner.released or command.owner_id in self.running:
+            return False
+        if self.publication == "strips":
+            admitted = self._admit_reservation(
+                command.owner_id, _frame_bytes_max(*cell_geometry(*Result(command).geometry)))
+        else:
+            admitted = self._admit(WORKER_POLICY.result_bytes_max)
+        if not admitted:
             return False
         self.running[command.owner_id] = command
         return True
@@ -444,10 +498,65 @@ class AnimationWorkerController:
         if not result.failure:
             self.row_slots[("mail", owner_id)] = (result.rows, size, self.publication_sequence)
 
+    def receive_prepared(self, result):
+        """Prepared-mode receipt: validation and the strip build hold no lock."""
+        from hermes_cli.tui.drawbraille_renderer import build_palette_strips
+        command = result.command
+        owner_id = command.owner_id
+        with self.lock:
+            if self.running.get(owner_id) != command:
+                return
+            owner = self.owners.get(owner_id)
+            if owner is None or owner.released:
+                self.running.pop(owner_id)
+                return
+            base_style = owner.base_style
+            reference = next((self.frames[(slot, owner_id)] for slot in ("mail", "accepted", "displayed")
+                              if (slot, owner_id) in self.frames), None)
+        # The command stays in running, so its reservation covers this work.
+        frame = None
+        try:
+            rows_charge, display_charge = validate_palette_result(result)
+            outcome = result
+        except ValueError:
+            _log.exception("animation result validation failed (owner=%d)", owner_id)
+            outcome = Result(command, failure=("ValidationError",))
+        if not outcome.failure:
+            if (reference is not None and reference.geometry == result.geometry
+                    and reference.base_style == base_style and reference.rows == result.rows):
+                frame = reference
+            else:
+                try:
+                    frame = PreparedFrame(result.rows, build_palette_strips(result.rows, base_style),
+                                          result.geometry, base_style, rows_charge, display_charge)
+                except Exception:
+                    _log.exception("animation strip build failed (owner=%d)", owner_id)
+                    outcome = Result(command, failure=("ValidationError",))
+            if frame is not None:
+                outcome = Result(command, frame.rows)
+        with self.lock:
+            held = self.running.get(owner_id) == command
+            if held:
+                self.running.pop(owner_id)
+            if self.closed or owner.released or not held:
+                return
+            # The frame charge never exceeds the released reservation: no admission.
+            self.outcome_ticks[owner_id] = command.tick
+            self.publication_sequence += 1
+            self.results[owner_id] = outcome
+            self.frames.pop(("mail", owner_id), None)
+            self.mail_order.pop(owner_id, None)
+            if frame is not None:
+                self.frames[("mail", owner_id)] = frame
+                self.mail_order[owner_id] = self.publication_sequence
+
     def release(self, owner):
         with self.lock:
             owner_id = owner.command.owner_id
             self.results.pop(owner_id, None)
+            self.frames.pop(("mail", owner_id), None)
+            self.frames.pop(("accepted", owner_id), None)
+            self.mail_order.pop(owner_id, None)
             self.begins.pop(owner_id, None)
             self.outcome_ticks.pop(owner_id, None)
             self.conversions.pop(owner_id, None)
@@ -463,14 +572,19 @@ class AnimationWorkerController:
                 self.queues[owner.process].put(replace(owner.command, kind="release", snapshot=()))
         self.wake.set()
 
-    def read(self, owner, *, geometry=None, config_revision=None, session=None, visible=True):
+    def read(self, owner, *, geometry=None, config_revision=None, session=None, visible=True,
+             base_style=None):
         with self.lock:
             owner_id = owner.command.owner_id
             state = self.states[owner.process]
             owner.state = state
             owner.visible = visible
+            owner.base_style = base_style
             result = self.results.pop(owner_id, None)
             entry = self.row_slots.pop(("mail", owner_id), None)
+            if self.publication == "strips":
+                entry = self.frames.pop(("mail", owner_id), None)
+                self.mail_order.pop(owner_id, None)
             if result is None or owner.released:
                 return state, None
             command = result.command
@@ -490,6 +604,10 @@ class AnimationWorkerController:
                 return state, None
             owner.consumed_tick = command.tick
             if result.failure:
+                return state, result
+            if self.publication == "strips":
+                # The frame is already charged: no conversion reservation.
+                self.frames[("accepted", owner_id)] = entry
                 return state, result
             cached = self.row_slots.get(("cache", owner_id))
             equal = cached is not None and cached[0] == result.rows
@@ -526,15 +644,39 @@ class AnimationWorkerController:
             self.row_slots.pop(("accepted", owner_id), None)
         return True
 
+    def swap(self, owner, result):
+        """Make the accepted frame the displayed frame; return it when it is new."""
+        owner_id = owner.command.owner_id
+        with self.lock:
+            frame = self.frames.get(("accepted", owner_id))
+            if owner.released or frame is None or frame.rows is not result.rows:
+                return None
+            self.frames.pop(("accepted", owner_id))
+            previous = self.frames.get(("displayed", owner_id))
+            self.frames[("displayed", owner_id)] = frame
+            return None if frame is previous else frame
+
+    def restyle(self, owner_id, old, new):
+        """Replace a displayed frame in every slot of its owner; the charge is equal."""
+        with self.lock:
+            if self.frames.get(("displayed", owner_id)) is not old:
+                return False
+            for slot in ("displayed", "mail", "accepted"):
+                if self.frames.get((slot, owner_id)) is old:
+                    self.frames[(slot, owner_id)] = new
+            return True
+
     def discard(self, owner):
         with self.lock:
             self.row_slots.pop(("accepted", owner.command.owner_id), None)
             self.conversions.pop(owner.command.owner_id, None)
+            self.frames.pop(("accepted", owner.command.owner_id), None)
 
     def replaced(self, owner_id):
         """Release the Static content charge only after replacement or unmount."""
         with self.lock:
             self.displayed.pop(owner_id, None)
+            self.frames.pop(("displayed", owner_id), None)
 
     def close(self):
         """Request termination; the controller owns process joins, never the UI."""
@@ -544,6 +686,10 @@ class AnimationWorkerController:
             self.results.clear()
             self.row_slots.clear()
             self.conversions.clear()
+            # A displayed frame stays charged until replaced().
+            for key in [key for key in self.frames if key[0] != "displayed"]:
+                self.frames.pop(key)
+            self.mail_order.clear()
         self.wake.set()
 
     def _dead(self, slot):
@@ -554,6 +700,8 @@ class AnimationWorkerController:
                 if owner.process == slot:
                     self.results.pop(owner_id, None)
                     self.running.pop(owner_id, None)
+                    self.frames.pop(("mail", owner_id), None)
+                    self.mail_order.pop(owner_id, None)
                     if owner.released:
                         self.owners.pop(owner_id)
 
@@ -569,7 +717,7 @@ class AnimationWorkerController:
                 for slot in due:
                     parent, child = self.context.Pipe()
                     try:
-                        process = self.context.Process(target=_worker_main, args=(child, self.adapters), daemon=True)
+                        process = self.context.Process(target=_worker_main, args=(child, self.adapters, self.publication), daemon=True)
                         process.start()
                         child.close()
                         processes[slot] = (process, parent)
@@ -600,12 +748,15 @@ class AnimationWorkerController:
                                     if kind == "ack" and payload.kind == "release":
                                         self.running.pop(payload.owner_id, None)
                                         self.owners.pop(payload.owner_id, None)
-                                    elif kind == "result":
+                                    elif kind == "result" and self.publication == "rows":
                                         owner = self.owners.get(payload.command.owner_id)
                                         if owner is not None and not owner.released:
                                             self.receive(payload)
                                     if kind != "begin":
                                         self.begins.pop(payload.command.owner_id if kind == "result" else payload.owner_id, None)
+                                if (kind == "result" and self.publication == "strips"
+                                        and payload.command.kind == "sample"):
+                                    self.receive_prepared(payload)
                         from multiprocessing.connection import wait
                         if wait([process.sentinel], timeout=0):
                             self._dead(slot)
@@ -645,16 +796,22 @@ class AnimationWorkerController:
                 process.join()
 
 
-def validate_result(result):
-    """Validate the wire result before Rich construction or failure counting."""
-    command = result.command
-    command.validate()
-    width, height = result.geometry
+def validate_result_envelope(result):
+    """Own the envelope, failure-payload, and geometry checks of both wire forms."""
+    result.command.validate()
     if result.failure:
         if result.rows or not isinstance(result.failure, tuple) or not all(
                 isinstance(value, str) for value in result.failure):
             raise ValueError("invalid animation failure payload")
+        return True
+    return False
+
+
+def validate_result(result):
+    """Validate the wire result before Rich construction or failure counting."""
+    if validate_result_envelope(result):
         return 0
+    width, height = result.geometry
     if not isinstance(result.rows, tuple) or len(result.rows) > height:
         raise ValueError("invalid animation row geometry")
     count = size = 0
@@ -667,7 +824,7 @@ def validate_result(result):
                 raise ValueError("invalid animation run")
             text, foreground = run
             if (not isinstance(text, str) or not text or not isinstance(foreground, str)
-                    or re.fullmatch(r"#[0-9a-fA-F]{6}", foreground) is None
+                    or _FOREGROUND.fullmatch(foreground) is None
                     or any(char != " " and not "\u2800" <= char <= "\u28ff" for char in text)):
                 raise ValueError("invalid animation text or foreground")
             columns += len(text)
@@ -678,3 +835,85 @@ def validate_result(result):
     if size > WORKER_POLICY.result_bytes_max or count > WORKER_POLICY.result_runs_max:
         raise ValueError("animation result exceeds policy")
     return size
+
+
+_FOREGROUND = re.compile(r"#[0-9a-fA-F]{6}")
+_PALETTE_TEXT = re.compile("[ \u2800-\u28ff]+")
+
+
+def cell_geometry(width, height):
+    """Return the cell geometry (cw, ch) of a sampled pixel geometry."""
+    return (width + 1) // 2, (height + 3) // 4
+
+
+def rows_bytes_max(cw, ch):
+    return 19 * cw * ch + 16 * ch
+
+
+def display_bytes_max(cw, ch):
+    return 19 * cw * ch
+
+
+def display_runs_max(cw, ch):
+    return cw * ch
+
+
+def _frame_bytes_max(cw, ch):
+    """The largest charge of one frame; the dispatch reservation of prepared mode."""
+    return rows_bytes_max(cw, ch) + display_bytes_max(cw, ch)
+
+
+def displayable(cw, ch):
+    """One displayed frame and one more frame or reservation must fit together."""
+    return 2 * _frame_bytes_max(cw, ch) <= WORKER_POLICY.aggregate_bytes_max
+
+
+def palette_charges(palette_rows):
+    """Return (rows_charge, display_charge, runs) without expanding the rows."""
+    counts = {}
+    text_bytes = nonempty = runs = 0
+    for row in palette_rows:
+        if not row:
+            continue
+        text, foregrounds = row
+        text_bytes += len(text.encode("utf-8"))
+        nonempty += 1
+        # Keyed by identity: the charge counts each distinct object once.
+        entry = counts.get(id(foregrounds))
+        if entry is None:
+            entry = counts[id(foregrounds)] = (len(foregrounds), 1 + sum(
+                foregrounds[index] != foregrounds[index - 1] for index in range(1, len(foregrounds))))
+        runs += entry[1]
+    entries = sum(entry[0] for entry in counts.values())
+    return text_bytes + 16 * nonempty + 16 * entries, text_bytes + 16 * runs, runs
+
+
+def validate_palette_result(result):
+    """Validate palette rows before Rich construction; return the two charges."""
+    if validate_result_envelope(result):
+        return 0, 0
+    cw, ch = cell_geometry(*result.geometry)
+    rows = result.rows
+    if not isinstance(rows, tuple) or len(rows) > ch:
+        raise ValueError("invalid animation row geometry")
+    checked = set()
+    for row in rows:
+        if row == ():
+            continue
+        if not isinstance(row, tuple) or len(row) != 2:
+            raise ValueError("invalid animation palette row")
+        text, foregrounds = row
+        if not isinstance(text, str) or _PALETTE_TEXT.fullmatch(text) is None:
+            raise ValueError("invalid animation text")
+        if len(text) > cw:
+            raise ValueError("animation row exceeds sample width")
+        if not isinstance(foregrounds, tuple) or len(foregrounds) not in (1, len(text)):
+            raise ValueError("invalid animation foreground count")
+        # The entry format of each distinct object is checked once.
+        if id(foregrounds) not in checked:
+            checked.add(id(foregrounds))
+            for foreground in foregrounds:
+                if not isinstance(foreground, str) or _FOREGROUND.fullmatch(foreground) is None:
+                    raise ValueError("invalid animation foreground")
+    rows_charge, display_charge, _ = palette_charges(rows)
+    return rows_charge, display_charge

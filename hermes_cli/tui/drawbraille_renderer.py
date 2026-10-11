@@ -222,6 +222,77 @@ def rows_to_text(rows):
     return Text("".join(pieces), spans=spans)
 
 
+def compact_palette_rows(rows):
+    """Change run rows to palette rows; structure only, no color calculation."""
+    shared = {}
+    result = []
+    for row in rows:
+        if not row:
+            result.append(())
+            continue
+        if len(row) == 1:
+            foregrounds = (row[0][1],)
+        else:
+            foregrounds = tuple(foreground for text, foreground in row for _ in text)
+        # Equal color sequences share one object; pickle keeps that sharing.
+        foregrounds = shared.setdefault(foregrounds, foregrounds)
+        result.append(("".join(text for text, _ in row), foregrounds))
+    return tuple(result)
+
+
+def _palette_runs(foregrounds, length):
+    """Return (start, end, foreground) for each maximal run of equal foregrounds."""
+    if len(foregrounds) == 1:
+        return ((0, length, foregrounds[0]),)
+    runs = []
+    start = 0
+    for index in range(1, length):
+        if foregrounds[index] != foregrounds[start]:
+            runs.append((start, index, foregrounds[start]))
+            start = index
+    runs.append((start, length, foregrounds[start]))
+    return tuple(runs)
+
+
+def expand_palette_rows(palette_rows):
+    """Change palette rows to run rows; structure only, no color calculation."""
+    return tuple(
+        tuple((row[0][start:end], foreground)
+              for start, end, foreground in _palette_runs(row[1], len(row[0]))) if row else ()
+        for row in palette_rows)
+
+
+def build_palette_strips(palette_rows, base_style=None):
+    """Build one Strip per validated palette row; reads no widget or skin state."""
+    # The worker process imports this module and does not need Textual.
+    from rich.segment import Segment
+    from textual.strip import Strip
+    styles = {}
+    bounds = {}
+    strips = []
+    for row in palette_rows:
+        if not row:
+            strips.append(Strip([], 0))
+            continue
+        text, foregrounds = row
+        # Rows of equal length that share one foregrounds object share its runs.
+        key = (id(foregrounds), len(text))
+        runs = bounds.get(key)
+        if runs is None:
+            runs = []
+            for start, end, foreground in _palette_runs(foregrounds, len(text)):
+                style = styles.get(foreground)
+                if style is None:
+                    style = Style(color=foreground)
+                    if base_style is not None:
+                        style = base_style + style
+                    styles[foreground] = style
+                runs.append((start, end, style))
+            bounds[key] = runs
+        strips.append(Strip([Segment(text[start:end], style) for start, end, style in runs], len(text)))
+    return tuple(strips)
+
+
 def _apply_frame_alpha(color, alpha, fade_in):
     """Own the shared fade color calculation for synchronous and worker paths."""
     if alpha >= 1.0:
