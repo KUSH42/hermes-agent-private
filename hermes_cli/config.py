@@ -1051,6 +1051,8 @@ DEFAULT_CONFIG = {
     "display": {
         "output_history": _OUTPUT_HISTORY_POLICY.config_defaults(),
         "compact": False,
+        # Master toggle for markdown styling of assistant prose (/markdown).
+        "markdown": True,
         "personality": "kawaii",
         "resume_display": "full",
         "busy_input_mode": "interrupt",  # interrupt | queue | steer

@@ -583,6 +583,8 @@ class HermesApp(App):
         # R2 pane layout — read from display.layout in cli config
         _display_cfg = (getattr(self.cli, "_cfg", None) or {}).get("display", {})
         self._display_layout: str = _display_cfg.get("layout", "v1")
+        # /markdown toggle; default on. Read per line by ResponseFlowEngine._style_prose_line.
+        self._markdown_enabled: bool = bool(_display_cfg.get("markdown", True))
         # Pre-construct OutputPanel so v2 can re-parent it into the center pane
         self._output_panel: OutputPanel = OutputPanel(id="output-panel")
         # PaneManager — owns layout mode, pane-width math, state persistence

@@ -247,6 +247,10 @@ class CommandsService(AppService):
             self.handle_reload_mcp()
             return True
 
+        if stripped.split(maxsplit=1)[0] in ("/markdown", "/md"):
+            self.handle_markdown_command(stripped.partition(" ")[2].strip())
+            return True
+
         if stripped.startswith("/layout"):
             args = stripped[len("/layout"):].strip()
             self.handle_layout_command(args)
@@ -1420,6 +1424,32 @@ class CommandsService(AppService):
             return
         text = " ".join(text_parts)
         delegate_kanban_async(app, ["comment", task_id, text], overlay=overlay)  # type: ignore[arg-type]
+
+    def handle_markdown_command(self, args: str) -> None:
+        """Handle /markdown [on|off] — toggle markdown styling of prose.
+
+        ResponseFlowEngine reads ``app._markdown_enabled`` per line, so the
+        change applies to the next line without a restart.
+        """
+        app = self.app
+        current = bool(getattr(app, "_markdown_enabled", True))
+        arg = args.lower()
+        if arg not in ("", "on", "off"):
+            app._flash_hint("Usage: /markdown [on|off]", 3.0)
+            return
+        if arg == "":
+            app._flash_hint(f"Markdown is {'on' if current else 'off'}. Use /markdown on|off.", 3.0)
+            return
+        enabled = arg == "on"
+        app._markdown_enabled = enabled
+        try:
+            from hermes_cli.config import read_raw_config, save_config
+            cfg = read_raw_config()
+            cfg.setdefault("display", {})["markdown"] = enabled
+            save_config(cfg)
+        except Exception:
+            _log.warning("handle_markdown_command: save_config failed", exc_info=True)
+        app._flash_hint(f"Markdown {'on' if enabled else 'off'}.", 2.0)
 
     def handle_layout_command(self, args: str) -> None:
         """Handle /layout subcommands."""

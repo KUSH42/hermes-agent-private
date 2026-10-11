@@ -1725,6 +1725,18 @@ class ResponseFlowEngine:
             self._flush_pending_heading()
             self._commit_prose_line(inline_ansi, plain)
 
+    def _style_prose_line(self, line: str) -> str:
+        """Return *line* styled by the markdown pipeline, or unchanged when off.
+
+        ``app._markdown_enabled`` is set by the /markdown command and read per
+        line so a toggle applies to the next line.
+        """
+        from agent.rich_output import apply_block_line, apply_inline_markdown
+        app = getattr(self._panel, "app", None)
+        if getattr(app, "_markdown_enabled", True) is False:
+            return line
+        return apply_inline_markdown(apply_block_line(line, width=self._get_prose_width()))
+
     def _get_prose_width(self) -> int:
         """Return current prose log column width for pre-wrap calculations.  # il-glyph-exempt: pre-DSR literal
 
@@ -2126,7 +2138,6 @@ class ResponseFlowEngine:
         _dispatch_non_normal_state).  _apply_inline_math may produce new $ markers
         but does NOT change _state — the math substitution is purely textual.
         """
-        from agent.rich_output import apply_block_line, apply_inline_markdown
         # M-ST-8: assert stripped by python -O; use explicit guard so stale state is
         # detected in optimised builds too.
         if self._state != "NORMAL":
@@ -2161,8 +2172,7 @@ class ResponseFlowEngine:
                 self._list_cont_indent = ""
             elif self._list_cont_indent and not block_result[0:1].isspace():
                 self._list_cont_indent = ""
-        block_ansi = apply_block_line(block_result, width=self._get_prose_width())
-        inline_ansi = apply_inline_markdown(block_ansi)
+        inline_ansi = self._style_prose_line(block_result)
         # Pre-wrap after rendering so apply_block_line sees a single-line input.
         # Uses ANSI-aware width measurement and adapts to actual prose log width.
         if list_ci:
@@ -2889,15 +2899,13 @@ class ResponseFlowEngine:
 
     def _emit_prose_line(self, raw: str) -> None:
         """Render one already-resolved prose line through the full inline pipeline."""
-        from agent.rich_output import apply_block_line, apply_inline_markdown
         block_result = self._block_buf.process_line(raw)
         if block_result is None:
             return
         if _is_horizontal_rule(block_result):
             self._emit_rule()
             return
-        block_ansi = apply_block_line(block_result, width=self._get_prose_width())
-        inline_ansi = apply_inline_markdown(block_ansi)
+        inline_ansi = self._style_prose_line(block_result)
         self._sync_prose_log()
         plain = strip_ansi(inline_ansi)
         rich_text = Text.from_ansi(normalize_ansi_for_render(inline_ansi))
@@ -2957,7 +2965,6 @@ class ResponseFlowEngine:
 
     def _flush_block_buf(self) -> None:
         """Emit any pending StreamingBlockBuffer state to the prose log."""
-        from agent.rich_output import apply_block_line, apply_inline_markdown
         result = self._block_buf.flush()
         if result is not None:
             # result may be multi-line (e.g. rendered table) — split and emit each
@@ -2979,8 +2986,7 @@ class ResponseFlowEngine:
                         self._list_cont_indent = ""
                     elif self._list_cont_indent and not line[0:1].isspace():
                         self._list_cont_indent = ""
-                block_ansi = apply_block_line(line, width=self._get_prose_width())
-                inline_ansi = apply_inline_markdown(block_ansi)
+                inline_ansi = self._style_prose_line(line)
                 if list_ci:
                     inline_ansi = _apply_cont_indent_ansi(inline_ansi, list_ci, self._get_prose_width())
                 self._sync_prose_log()
