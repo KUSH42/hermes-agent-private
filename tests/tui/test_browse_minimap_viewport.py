@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 # ---------------------------------------------------------------------------
 
 def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
-    from hermes_cli.tui._browse_types import BrowseAnchor
+    from hermes_cli.tui.browse_types import BrowseAnchor
     w = widget or MagicMock()
     w.is_mounted = True
     return BrowseAnchor(anchor_type=anchor_type, widget=w, label=label, turn_id=turn_id)
@@ -94,7 +94,7 @@ class TestViewportPinning:
         The minimap is a full-document overview. content_y for row 0 must always
         be 0 regardless of how far the document is scrolled.
         """
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         # anchor at wy=0 — should always hit row 0 in the minimap
         anchor = _make_anchor(BrowseAnchorType.TURN_START, widget=_widget_at_y(0))
         mm, _, _ = _make_minimap(anchors=[anchor], vh=24, virtual_h=240, scroll_y=120)
@@ -176,7 +176,7 @@ class TestViewportRectangle:
 
     def test_viewport_band_combined_with_anchor(self):
         """Non-cursor anchor inside viewport: segment has glyph AND viewport bg color."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         # vh=10, virtual_h=100, scroll_y=40 → viewport covers doc rows 40-49
         # anchor at wy=45, maps to y=4 (content_y=40..49)
         # cursor=1 so anchor[0] is NOT the cursor → gets accent fg + vp bg
@@ -277,7 +277,7 @@ class TestViewportRectangle:
 
     def test_viewport_rect_disabled_anchor_unaffected(self):
         """Gate off: anchors still render glyph + accent fg (overview-only path)."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         anchor = _make_anchor(BrowseAnchorType.TURN_START, widget=_widget_at_y(50))
         mm, _, _ = _make_minimap(
             anchors=[anchor],

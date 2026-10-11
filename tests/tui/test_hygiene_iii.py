@@ -442,10 +442,9 @@ class TestHYG312BrowseTypesRename:
     def test_browse_types_canonical_exists(self):
         assert (TUI_ROOT / "browse_types.py").exists(), "browse_types.py must exist"
 
-    def test_underscore_browse_types_is_shim(self):
-        src = (TUI_ROOT / "_browse_types.py").read_text()
-        assert "from hermes_cli.tui.browse_types import" in src or "from .browse_types import" in src
-        assert "Retire when:" in src
+    def test_underscore_browse_types_shim_retired(self):
+        """The shim passed its 2026-06-01 retire date; callers import browse_types directly."""
+        assert not (TUI_ROOT / "_browse_types.py").exists()
 
     def test_old_underscore_shims_retire_dated(self):
         """Every _-prefixed shim file must carry a 'Retire when: YYYY-MM-DD' comment."""

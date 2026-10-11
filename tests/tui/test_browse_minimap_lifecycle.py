@@ -29,7 +29,7 @@ def _make_app(**kwargs):
 
 
 def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
-    from hermes_cli.tui._browse_types import BrowseAnchor
+    from hermes_cli.tui.browse_types import BrowseAnchor
     w = widget or MagicMock()
     w.is_mounted = True
     return BrowseAnchor(anchor_type=anchor_type, widget=w, label=label, turn_id=turn_id)
@@ -44,7 +44,7 @@ class TestStateOwnership:
 
     def test_anchors_property_proxies_to_service(self):
         """Setting app._browse_anchors writes through to BrowseService._browse_anchors."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         app = _make_app()
         a1 = _make_anchor(BrowseAnchorType.TURN_START)
         app._browse_anchors = [a1]
@@ -58,7 +58,7 @@ class TestStateOwnership:
 
     def test_app_reset_clears_service_state(self):
         """The reset path (app._browse_anchors = []) clears the service anchor list."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         app = _make_app()
         a1 = _make_anchor(BrowseAnchorType.TURN_START)
         # Prime the service with some state
@@ -72,7 +72,7 @@ class TestStateOwnership:
 
     def test_render_reads_through_property(self):
         """app._browse_anchors property proxies correctly to BrowseService state."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         app = _make_app()
         a1 = _make_anchor(BrowseAnchorType.CODE_BLOCK)

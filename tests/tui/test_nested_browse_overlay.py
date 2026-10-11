@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from unittest.mock import MagicMock, patch
 
-from hermes_cli.tui._browse_types import BrowseAnchorType, _BROWSE_TYPE_GLYPH
+from hermes_cli.tui.browse_types import BrowseAnchorType, _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH
 from hermes_cli.tui.tools_overlay import ToolsScreen
 
 
@@ -165,7 +165,7 @@ def test_tools_overlay_children_field_used():
 def test_collapsed_panel_children_skipped():
     """COLLAPSED SubAgentPanel children are not emitted as browse anchors."""
     from hermes_cli.tui.sub_agent_panel import SubAgentPanel
-    from hermes_cli.tui._browse_types import BrowseAnchor
+    from hermes_cli.tui.browse_types import BrowseAnchor
 
     panel = SubAgentPanel(depth=0)
     panel._header = MagicMock()

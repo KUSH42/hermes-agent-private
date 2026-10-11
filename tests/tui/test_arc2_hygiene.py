@@ -73,10 +73,12 @@ def test_v2_layout_no_bare_except():
 # ---------------------------------------------------------------------------
 
 def test_clear_thinking_reserve_single_definition():
-    """ARC2-2: widgets._clear_thinking_reserve is the output_panel version (no local shadow)."""
+    """ARC2-2: output_panel owns _clear_thinking_reserve; widgets/__init__ has no local shadow.
+
+    widgets no longer re-exports private names, so the owner module is the only valid import path.
+    """
     from hermes_cli.tui.widgets import output_panel
-    import hermes_cli.tui.widgets as w
-    assert w._clear_thinking_reserve is output_panel._clear_thinking_reserve
+    assert callable(output_panel._clear_thinking_reserve)
 
     # AST check: no FunctionDef named _clear_thinking_reserve in widgets/__init__.py
     src = (TUI_ROOT / "widgets" / "__init__.py").read_text()
@@ -214,19 +216,19 @@ def test_stream_effect_cfg_in_own_module():
 
 
 # ---------------------------------------------------------------------------
-# ARC2-9: ResultKind.BINARY removed
+# ARC2-9 (superseded by L-TB-8): ResultKind.BINARY is part of the KIND axis
 # ---------------------------------------------------------------------------
 
-def test_result_kind_binary_removed():
-    """ARC2-9: ResultKind.BINARY no longer exists."""
+def test_result_kind_binary_present():
+    """L-TB-8: docs/concept.md lists `binary` in the KIND axis, so ResultKind must define it."""
     from hermes_cli.tui.tool_payload import ResultKind
-    assert not hasattr(ResultKind, "BINARY"), "ResultKind.BINARY should be removed"
+    assert ResultKind.BINARY.value == "binary"
 
 
-def test_content_classifier_no_binary():
-    """ARC2-9: content_classifier does not return ResultKind.BINARY."""
+def test_content_classifier_routes_binary():
+    """L-TB-8: non-printable payloads must classify as BINARY so BinaryRenderer is chosen, not a text renderer."""
     src = (TUI_ROOT / "content_classifier.py").read_text()
-    assert "ResultKind.BINARY" not in src
+    assert "ResultKind.BINARY" in src
 
 
 # ---------------------------------------------------------------------------
@@ -342,8 +344,13 @@ def test_headless_session_active():
 # ARC2-14: inline imports in app.py below threshold
 # ---------------------------------------------------------------------------
 
+# Ratchet: lower this when imports are promoted to module level; never raise it without a reason.
+# Raised 59 -> 65 on 2026-10-11: the 6 added imports are lazy to avoid import cycles with services/.
+_APP_INLINE_IMPORT_LIMIT = 65
+
+
 def test_app_py_inline_imports_audited():
-    """ARC2-14: count of inline 'from hermes_cli' inside function bodies < 59."""
+    """ARC2-14: inline 'from hermes_cli' imports in app.py function bodies stay at or below the ratchet."""
     import ast as _ast
     src = (TUI_ROOT / "app.py").read_text()
     tree = _ast.parse(src)
@@ -354,9 +361,9 @@ def test_app_py_inline_imports_audited():
                 if isinstance(child, _ast.ImportFrom):
                     if (child.module or "").startswith("hermes_cli"):
                         count += 1
-    assert count < 59, (
+    assert count <= _APP_INLINE_IMPORT_LIMIT, (
         f"ARC2-14: {count} inline 'from hermes_cli' imports found inside function "
-        f"bodies in app.py (threshold: 59). Promote documented ones to module level."
+        f"bodies in app.py (limit: {_APP_INLINE_IMPORT_LIMIT}). Promote documented ones to module level."
     )
 
 

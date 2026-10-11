@@ -109,7 +109,7 @@ async def test_minimap_unmounts_on_second_backslash():
 
 def test_minimap_render_line_glyph_for_anchor():
     """render_line returns correct glyph when anchor Y falls in band (unit)."""
-    from hermes_cli.tui._browse_types import BrowseAnchorType
+    from hermes_cli.tui.browse_types import BrowseAnchorType
     w = MagicMock()
     region = MagicMock()
     region.y = 0
@@ -134,7 +134,7 @@ def test_minimap_render_line_blank_for_empty_anchors():
 
 def test_minimap_cursor_row_uses_reverse_style():
     """Anchor at cursor position uses reverse style (unit)."""
-    from hermes_cli.tui._browse_types import BrowseAnchorType
+    from hermes_cli.tui.browse_types import BrowseAnchorType
     from rich.style import Style
     w = MagicMock()
     region = MagicMock()
@@ -168,7 +168,7 @@ async def test_minimap_default_true_auto_mounts():
 
 def test_minimap_does_not_raise_on_default_state():
     """render_line does not raise on default/typical app state (unit)."""
-    from hermes_cli.tui._browse_types import BrowseAnchorType
+    from hermes_cli.tui.browse_types import BrowseAnchorType
     w = MagicMock()
     region = MagicMock()
     region.y = 0
@@ -185,7 +185,7 @@ def test_minimap_does_not_raise_on_default_state():
 
 def test_minimap_zero_virtual_height_returns_blank():
     """render_line returns blank when OutputPanel has zero virtual height (unit)."""
-    from hermes_cli.tui._browse_types import BrowseAnchorType
+    from hermes_cli.tui.browse_types import BrowseAnchorType
     from textual.geometry import Size
     w = MagicMock()
     region = MagicMock()

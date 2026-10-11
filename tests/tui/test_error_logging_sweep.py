@@ -10,14 +10,14 @@ from unittest.mock import MagicMock, Mock, PropertyMock, patch
 import pytest
 
 
-# ── EL-1: _browse_types._is_in_reasoning ──────────────────────────────────────
+# ── EL-1: browse_types._is_in_reasoning ──────────────────────────────────────
 
 class TestBrowseTypesIsInReasoning:
     def test_is_in_reasoning_returns_false_on_exception(self):
-        from hermes_cli.tui._browse_types import _is_in_reasoning
+        from hermes_cli.tui.browse_types import _is_in_reasoning
         widget = MagicMock()
         type(widget).ancestors_with_self = PropertyMock(side_effect=RuntimeError("dom error"))
-        with patch("hermes_cli.tui._browse_types.logger") as mock_log:
+        with patch("hermes_cli.tui.browse_types.logger") as mock_log:
             result = _is_in_reasoning(widget)
         assert result is False
         mock_log.debug.assert_called_once()
@@ -25,12 +25,12 @@ class TestBrowseTypesIsInReasoning:
         assert kwargs.get("exc_info") is True
 
     def test_is_in_reasoning_no_log_on_success(self):
-        from hermes_cli.tui._browse_types import _is_in_reasoning
+        from hermes_cli.tui.browse_types import _is_in_reasoning
         from hermes_cli.tui.widgets import ReasoningPanel
         widget = MagicMock()
         rp = MagicMock(spec=ReasoningPanel)
         type(widget).ancestors_with_self = PropertyMock(return_value=[rp])
-        with patch("hermes_cli.tui._browse_types.logger") as mock_log:
+        with patch("hermes_cli.tui.browse_types.logger") as mock_log:
             result = _is_in_reasoning(widget)
         assert result is True
         mock_log.debug.assert_not_called()

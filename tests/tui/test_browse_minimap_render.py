@@ -13,7 +13,7 @@ import pytest
 # ---- helpers ----------------------------------------------------------------
 
 def _make_anchor(anchor_type, widget=None, label="Test", turn_id=1):
-    from hermes_cli.tui._browse_types import BrowseAnchor
+    from hermes_cli.tui.browse_types import BrowseAnchor
     w = widget or MagicMock()
     w.is_mounted = True
     return BrowseAnchor(anchor_type=anchor_type, widget=w, label=label, turn_id=turn_id)
@@ -65,7 +65,7 @@ class TestGlyphMapConsolidation:
 
     def test_minimap_glyph_subagent_root(self):
         """SUBAGENT_ROOT anchor renders ◆, not · fallback."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         w = _widget_at_y(0)
         anchor = _make_anchor(BrowseAnchorType.SUBAGENT_ROOT, w)
         mm, _ = _make_minimap_with_mock_app(anchors=[anchor], cursor=0, vh=24, virtual_h=24)
@@ -82,7 +82,7 @@ class TestGlyphMapConsolidation:
     ])
     def test_minimap_glyph_all_types(self, atype, expected_glyph):
         """Each anchor type maps to the correct _BROWSE_TYPE_GLYPH_NARROW value."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         anchor_type = BrowseAnchorType[atype]
         w = _widget_at_y(0)
         anchor = _make_anchor(anchor_type, w)
@@ -93,13 +93,13 @@ class TestGlyphMapConsolidation:
 
     def test_status_bar_glyph_unchanged(self):
         """_BROWSE_TYPE_GLYPH still returns ‹› and 🤖 — no regression to status bar."""
-        from hermes_cli.tui._browse_types import _BROWSE_TYPE_GLYPH
+        from hermes_cli.tui.browse_types import _BROWSE_TYPE_GLYPH_WIDE as _BROWSE_TYPE_GLYPH
         assert _BROWSE_TYPE_GLYPH["code_block"] == "‹›"
         assert _BROWSE_TYPE_GLYPH["subagent_root"] == "🤖"
 
     def test_minimap_glyph_unknown_type(self):
         """Unknown anchor_type.value falls back to ·."""
-        from hermes_cli.tui._browse_types import BrowseAnchor, BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchor, BrowseAnchorType
         w = _widget_at_y(0)
         # Build a real-ish anchor but with an anchor_type whose .value is unrecognised
         anchor_type_mock = MagicMock()
@@ -136,7 +136,7 @@ class TestRefreshHooks:
     async def test_minimap_refresh_on_focus_anchor(self):
         """After focus_anchor, minimap.refresh() is called."""
         from hermes_cli.tui.browse_minimap import BrowseMinimap
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         def _make_app(**kwargs):
             from hermes_cli.tui.app import HermesApp
@@ -216,7 +216,7 @@ class TestBandCollision:
     def test_minimap_band_collision_cursor_first(self):
         """Two anchors in same band; cursor on second → reverse style on strip."""
         from rich.style import Style
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         # Put both anchors at y=0 so they share band when virtual_h=24, vh=24
         w0 = _widget_at_y(0)
@@ -235,7 +235,7 @@ class TestBandCollision:
     def test_minimap_band_collision_cursor_outside(self):
         """Two anchors in band 0, cursor on anchor 2 (different band) → first DOM wins."""
         from rich.style import Style
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         w0 = _widget_at_y(0)
         w1 = _widget_at_y(0)
@@ -259,7 +259,7 @@ class TestBandCollision:
     def test_minimap_band_collision_no_cursor_match(self):
         """Collision band with cursor=-1; first DOM-order anchor wins."""
         from rich.style import Style
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         w0 = _widget_at_y(0)
         w1 = _widget_at_y(0)
@@ -280,7 +280,7 @@ class TestAccentCache:
 
     def test_minimap_accent_cached_once_per_repaint(self):
         """get_css_variables called at most once across 24 render_line calls."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         from textual.geometry import Size
 
         w = _widget_at_y(0)
@@ -373,7 +373,7 @@ class TestVirtualRegionFailures:
 
     def test_minimap_partial_unmounted_anchors_render(self):
         """3 anchors, first raises AttributeError; remaining 2 render correctly."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         a0 = _make_anchor(BrowseAnchorType.TURN_START, self._make_bad_widget())
         w1 = _widget_at_y(0)
@@ -389,7 +389,7 @@ class TestVirtualRegionFailures:
 
     def test_minimap_full_miss_logs_warning_once(self):
         """All anchors raise; WARNING logged exactly once across multiple render_line calls."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         bad_w = self._make_bad_widget()
         a0 = _make_anchor(BrowseAnchorType.TURN_START, bad_w)
@@ -407,7 +407,7 @@ class TestVirtualRegionFailures:
 
     def test_minimap_full_miss_resets_after_recovery(self):
         """Full miss sets _full_miss_warned; partial success resets it."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
 
         bad_w = self._make_bad_widget()
         a_bad = _make_anchor(BrowseAnchorType.TURN_START, bad_w)
@@ -436,7 +436,7 @@ class TestLastRowCoverage:
 
     def test_minimap_last_row_covers_tail(self):
         """virtual_h=25, vh=24, anchor at wy=24; renders on row 23."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         w = _widget_at_y(24)
         anchor = _make_anchor(BrowseAnchorType.TURN_START, w)
         mm, _ = _make_minimap_with_mock_app(anchors=[anchor], cursor=0, vh=24, virtual_h=25)
@@ -451,7 +451,7 @@ class TestLastRowCoverage:
 
     def test_minimap_aliasing_no_double_count(self):
         """virtual_h=25, vh=24; anchor at wy=23 renders on row 22 only, not also row 23."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         w = _widget_at_y(23)
         anchor = _make_anchor(BrowseAnchorType.CODE_BLOCK, w)
         mm, _ = _make_minimap_with_mock_app(anchors=[anchor], cursor=0, vh=24, virtual_h=25)
@@ -504,7 +504,7 @@ class TestZeroHeightCoverage:
 
     def test_minimap_does_not_raise_on_default_state(self):
         """render_line does not raise on typical app state with anchors (unit)."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         w = _widget_at_y(0)
         anchor = _make_anchor(BrowseAnchorType.CODE_BLOCK, w)
         mm, _ = _make_minimap_with_mock_app(anchors=[anchor], cursor=0)
@@ -516,7 +516,7 @@ class TestZeroHeightCoverage:
 
     def test_minimap_zero_virtual_height_returns_blank(self):
         """render_line returns blank strip when virtual_h resolves to 0."""
-        from hermes_cli.tui._browse_types import BrowseAnchorType
+        from hermes_cli.tui.browse_types import BrowseAnchorType
         from textual.geometry import Size
 
         w = _widget_at_y(0)
