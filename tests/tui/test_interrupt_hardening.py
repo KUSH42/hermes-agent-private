@@ -368,18 +368,21 @@ class TestPhaseC:
 
         ov.dismiss_current.assert_called_once_with("n")
 
-    def test_C03_o_on_approval_dismisses_once(self):
-        """T-C03: pressing "o" on APPROVAL (choices: once/session/always/deny) calls dismiss_current("once")."""
-        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
+    def test_C03_o_on_approval_opens_preview_not_once(self):
+        """T-C03 (L-A2): `o` on APPROVAL opens the preview. It must not answer once,
+        so one stray key cannot authorize a write."""
+        from hermes_cli.tui.overlays.interrupt import InterruptOverlay
         ov = _make_overlay()
-        payload = _make_approval_payload()
-        ov._current_payload = payload
+        ov._current_payload = _make_approval_payload()
         ov.dismiss_current = MagicMock()
+        ov.action_open_proposed = MagicMock()
 
         event = self._make_key_event("o")
         InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
-        ov.dismiss_current.assert_called_once_with("once")
+        ov.action_open_proposed.assert_called_once_with()
+        ov.dismiss_current.assert_not_called()
+        event.prevent_default.assert_called_once()
 
     def test_C04_d_on_approval_dismisses_deny(self):
         """T-C04: pressing "d" on APPROVAL calls dismiss_current("deny")."""
@@ -420,6 +423,52 @@ class TestPhaseC:
         InterruptOverlay.on_key(ov, event)  # real handler: tests must fail if on_key changes
 
         ov.dismiss_current.assert_not_called()
+
+
+class TestApprovalPreviewKeyPolicy:
+    """L-A2: `o` is the preview key in APPROVAL and never authorizes a write."""
+
+    def _run_o(self, view, payload=None):
+        from hermes_cli.tui.overlays.interrupt import InterruptKind, InterruptOverlay
+        ov = _make_overlay()
+        ov.current_kind = InterruptKind.APPROVAL
+        ov._current_payload = payload or _make_approval_payload()
+        ov.dismiss_current = MagicMock()
+        ov.action_open_proposed = lambda: InterruptOverlay.action_open_proposed(ov)
+        ov.app._svc_tools.live_awaiting_view.return_value = view
+        event = MagicMock()
+        event.key = "o"
+        InterruptOverlay.on_key(ov, event)
+        return ov
+
+    def test_regression_l_a2_preview_key_never_authorizes_a_write(self):
+        """Pressing `o` with a previewable view opens the preview and answers nothing."""
+        view = MagicMock(previewable_renderer=True)
+        ov = self._run_o(view)
+        ov.dismiss_current.assert_not_called()
+        ov.app.push_screen.assert_called_once()
+
+    def test_unavailable_preview_key_leaves_approval_pending(self):
+        """With no previewable body, `o` flashes a hint and the approval stays pending."""
+        ov = self._run_o(MagicMock(previewable_renderer=False))
+        ov.dismiss_current.assert_not_called()
+        ov.app.push_screen.assert_not_called()
+        ov.app._flash_hint.assert_called_once_with("No preview for this approval")
+
+    def test_explicit_once_choice_still_resolves_after_preview(self):
+        """The explicit `once` choice keeps its allow result after `o` was pressed."""
+        from hermes_cli.tui.overlays.interrupt import InterruptOverlay
+        ov = self._run_o(MagicMock(previewable_renderer=True))
+        ov.dismiss_current.assert_not_called()
+        assert ov._current_payload.choices[ov._current_payload.selected].id == "once"
+        InterruptOverlay.confirm_choice(ov)
+        ov.dismiss_current.assert_called_once_with("once")
+
+    def test_command_approval_o_is_noop_with_hint(self):
+        """A command approval has no tool view; `o` flashes the hint and stays pending."""
+        ov = self._run_o(None)
+        ov.dismiss_current.assert_not_called()
+        ov.app._flash_hint.assert_called_once_with("No preview for this approval")
 
 
 # ---------------------------------------------------------------------------

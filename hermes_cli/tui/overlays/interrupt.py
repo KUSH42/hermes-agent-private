@@ -925,6 +925,13 @@ class InterruptOverlay(ModalOverlayMixin, Widget, can_focus=True):
                 event.prevent_default()
                 return
 
+        # L-A2: `o` is reserved for preview in APPROVAL. It never answers once;
+        # the explicit `once` choice (Up/Down/Enter) still allows.
+        if payload.kind == InterruptKind.APPROVAL and event.key == "o":
+            self.action_open_proposed()
+            event.prevent_default()
+            return
+
         # F-2: single-char accelerators for choice-driven kinds
         # CMO3-20: two-pass — exact id wins; first-char only when unambiguous.
         if payload.kind in (

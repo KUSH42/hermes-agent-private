@@ -1,6 +1,6 @@
 """ProposedPreviewModal — ephemeral ModalScreen for APV-OP-2.
 
-Opened by InterruptOverlay.[o] when the current awaiting tool block has a
+Opened by the `o` key in InterruptOverlay (APPROVAL) when the current awaiting tool block has a
 FileRenderer (previewable=True). Shows proposed content before user decides.
 """
 from __future__ import annotations
