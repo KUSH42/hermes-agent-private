@@ -868,6 +868,47 @@ class TestFormatResponse:
         assert format_response(text) == text
 
 
+    def test_code_block_content_not_markdown_rendered(self):
+        """Code fence content must not have apply_block_line/apply_inline_markdown applied.
+
+        Pygments plain-text lexer emits some lines without ANSI codes; those
+        lines must still be skipped by pass 2 so markdown markers stay literal.
+        """
+        text = "```\n### raw heading\n**raw bold**\n- raw item\n```\nDone."
+        result = format_response(text)
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", result)
+        # Code block content must appear literally
+        assert "### raw heading" in plain
+        assert "**raw bold**" in plain
+        assert "- raw item" in plain
+        # Prose after the block still renders
+        assert "Done." in plain
+
+    def test_nested_three_in_four_backtick_fence(self):
+        """3-backtick inner content inside a 4-backtick fence is highlighted as code."""
+        text = "````markdown\n```python\ndef foo(): pass\n```\n````\nAfter."
+        result = format_response(text)
+        assert "After." in result
+        # The outer 4-backtick block is consumed; inner ``` lines are code content
+        for line in result.splitlines():
+            assert not line.strip() == "````", f"4-backtick fence leaked: {line!r}"
+
+    def test_code_fence_inside_blockquote_not_consumed(self):
+        """Fences prefixed with > must not be treated as code block openers.
+
+        Regression: the old un-anchored regex matched ``` mid-line, causing
+        > ```python lines to be syntax-highlighted and the \x1b guard to then
+        skip apply_block_line — so blockquote lines rendered with raw > instead
+        of the ▌ gutter.
+        """
+        text = "> ```python\n> x = 1\n> ```\nAfter."
+        result = format_response(text)
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", result)
+        # Blockquote gutter must appear; raw > must not lead these lines
+        assert "▌" in plain
+        assert "After." in plain
+
+
 # ---------------------------------------------------------------------------
 # _highlight_inline_code unit tests
 # ---------------------------------------------------------------------------
@@ -987,6 +1028,11 @@ class TestParseDiffFilename:
 
     def test_devnull_no_fallback_returns_question(self):
         assert _parse_diff_filename("/dev/null") == "?"
+
+
+    def test_preserves_distinct_relative_paths(self):
+        """Distinct relative paths must stay distinct so two same-named files in different dirs are not merged."""
+        assert _parse_diff_filename("b/src/foo.py") != _parse_diff_filename("b/tests/foo.py")
 
 
 # ---------------------------------------------------------------------------
@@ -1259,6 +1305,14 @@ class TestDiffRendererTruncation:
         lines = self.dr.to_lines(diff, max_lines=10)
         assert len(lines) == 11  # 10 content + footer
         assert "omitted" in _ANSI_RE.sub("", lines[-1])
+
+
+    def test_width_zero_uses_terminal_fallback(self, monkeypatch):
+        """Width 0 must fall back to the terminal width so a missing size never truncates output to nothing."""
+        diff = "--- a/f.py\n+++ b/f.py\n@@ -1 +1 @@\n-old\n+new\n"
+        monkeypatch.setattr("agent.rich_output.shutil.get_terminal_size", lambda _fallback=(220, 24): os.terminal_size((120, 24)))
+        lines = self.dr.to_lines(diff, width=0)
+        assert lines
 
 
 # ---------------------------------------------------------------------------
