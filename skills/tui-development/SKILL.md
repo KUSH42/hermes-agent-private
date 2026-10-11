@@ -2155,11 +2155,11 @@ heat = 2.0 * self.progress - 1.0
   wrap it in `list()` before a second pass. (4) A `Static` queried right
   after `push_screen()` may not exist yet; wait for `screen.query(...)`.
 
-- 2026-10-06: `ReasoningPanel` holds prose sections in `_prose_logs`;
+- 2026-10-06: `ReasoningPanel` holds prose sections in `_reasoning_logs`;
   `add_prose_section()` mounts a new `InlineProseLog` after each reasoning
   code block. Use `current_prose_log()` for the live section. A check that
   reads only `_reasoning_log` misses text after a block; for example,
-  `open_thinking_block` reuse must also require `len(_prose_logs) == 1`.
+  `open_thinking_block` reuse must also require `len(_reasoning_logs) == 1`.
   `LiveLineWidget._commit_lines` buffers lines in `_pre_engine_lines` when
   no engine exists (EOPD-1). With `HERMES_MARKDOWN=0` no engine attaches,
   so `_write_raw_line` writes them; it is on the EOPD-4 allowlist
