@@ -791,7 +791,7 @@ def test_T_SBP_25_hero_width_cached_per_skin(monkeypatch):
     """T-SBP-25: repeated hero-width lookups reuse the per-skin cache."""
     from hermes_cli import banner as banner_module
 
-    banner_module._HERO_CACHE.clear()
+    monkeypatch.setattr(banner_module, "_HERO_CACHE", {})  # isolated: fake heroes must not leak into later banner tests
     resolver = MagicMock(return_value=("markup", "abc\ndef"))
     monkeypatch.setattr(banner_module, "resolve_banner_hero_assets", resolver)
 
@@ -806,7 +806,7 @@ def test_T_SBP_26_hero_cache_invalidated_on_skin_reload(monkeypatch):
     """T-SBP-26: invalidation callback clears the width cache for the active skin."""
     from hermes_cli import banner as banner_module
 
-    banner_module._HERO_CACHE.clear()
+    monkeypatch.setattr(banner_module, "_HERO_CACHE", {})  # isolated: fake heroes must not leak into later banner tests
     resolver = MagicMock(side_effect=[("markup-1", "abc"), ("markup-2", "wxyz")])
     monkeypatch.setattr(banner_module, "resolve_banner_hero_assets", resolver)
 
