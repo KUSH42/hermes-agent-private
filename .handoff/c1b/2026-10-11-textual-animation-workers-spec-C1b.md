@@ -1042,7 +1042,7 @@ the named call to its return. Never subtract timestamps from two processes.
 | I5 | Strip build | `build_palette_strips(rows, base_style)` at receipt | UI, the thread that calls `receive_prepared` | `Style`, `Segment`, `Strip` construction |
 | I5t | Receipt total | `receive_prepared(result)` | UI, the thread that calls it | I4, I5, the equality comparison, and both locked steps |
 | I6 | UI apply | `DrawbrailleOverlay._tick()` | UI, event loop | Mailbox read, failure counting, sample submit, `swap`, `refresh()`. In the ordinary run `refresh()` only marks the overlay dirty (`animation.py:698-707`); the clock calls the real `Widget.refresh` later, outside I6, and that call is unmeasured. In the direct run I6 includes the real `Widget.refresh` |
-| I6r | Line render | `overlay.render_lines(Region(0, 0, w, h))`, where `(w, h)` is the overlay content size | UI, event loop | `render_line` for each row and the styles-cache work |
+| I6r | Line render | `overlay.render_lines(Region(0, 0, w, h))`, where `(w, h)` is the overlay content size | UI, event loop | `render_line` for each row and the styles-cache work; draft amendment Q (`2026-10-11-c1b-amendment-Q-direct-render-lines.md`) serves identity cases without the styles cache |
 | I7 | Paint | `Screen._on_timer_update()`, for a call that starts with the overlay in `Screen._dirty_widgets` | UI, event loop | Compositor update, `render_line`, terminal sequence build, hand-over to the driver's writer thread |
 
 UI decoding is zero by design: I6 contains no unpickling and no Rich

@@ -11,9 +11,9 @@ input latency are unmeasured
 **Test file:** `tests/tui/test_animation_worker_publication.py`
 **Estimated tests:** 1
 
-This draft has had no review loop. It was written and implemented in one
-cloud session at the user's request, so it stays DRAFT until a reviewer
-reports zero issues and the user approves it. It changes prepared mode only.
+It was written and implemented in one cloud session at the user's request.
+It stays DRAFT until a review pass reports zero issues and the user approves
+it; see "Review record". It changes prepared mode only.
 Production keeps `publication="rows"` and all 28 adapters stay disabled.
 Motion policy stays owned by `docs/motion-concept.md`; this amendment
 changes no motion gate, channel, tier, or frame owner.
@@ -32,7 +32,7 @@ direct procedure, 240 × 80 cells, cloud VM):
 | Fixture | Segments per frame | Dominant cost |
 | --- | ---: | --- |
 | dense-single, dense-gradient | 80 | Per-line work of `StylesCache.render_line`: style property reads (`styles.border`, `outline`, `padding`, `gutter`), two `Strip` constructions, the line-filter call |
-| dense-multicolor, exact-policy | 19,200 | `ANSIToTruecolor.apply` (`textual/filter.py:264-288`): a list comprehension that builds a new `Segment` for every segment; about 85 % of profiled time |
+| dense-multicolor, exact-policy | 19,200 | `ANSIToTruecolor.apply` (`textual/filter.py:264-288`): a list comprehension that builds a new `Segment` for every segment; about 88 % of profiled time |
 
 Causes, in Textual 8.2.8:
 
@@ -58,7 +58,11 @@ So I6r measures work that is an identity on prepared frames.
 ### Fix
 
 `DrawbrailleOverlay` (`hermes_cli/tui/drawbraille_overlay.py`) gains a
-`render_lines(crop)` override and two helpers. `render_line(y)` stays as
+`render_lines(crop)` override (`:1016`) and two helpers: `_truecolor_fixed`
+(`:398`) and `_worker_direct_fill` (`:1046`). `render_line` (`:1002`) and
+`_restyle_worker_frame` (`:1069`) are amendment P's. Q moves `render_line`'s
+local `from textual.strip import Strip` to module level; its behavior is
+unchanged. `render_line(y)` stays as
 amendment P defines it and serves the styles-cache path.
 
 **`_truecolor_fixed(style)`**, module function: returns true when
@@ -81,6 +85,7 @@ returns `None`.
 | Text opacity | `styles.text_opacity` is 1.0 |
 | Line filters | every enabled filter is exactly `ANSIToTruecolor`, and `_truecolor_fixed` holds for the base style and the fill style |
 | Hover link restyle | always: prepared segments carry no link id, so `Strip.style_links` returns the strip (`textual/strip.py:483-484`) |
+| `BLANK` short cut (`textual/widget.py:4280-4283`) | always: `DrawbrailleOverlay.BLANK` is the `Widget` default, false |
 
 An empty filter list (native ANSI color) also gives identity.
 
@@ -94,17 +99,30 @@ An empty filter list (native ANSI color) also gives identity.
 3. If `style` differs from the frame's `base_style`, call
    `_restyle_worker_frame` once for the call (amendment P, "Overlay"). If it
    returns `None`, return `super().render_lines(crop)`.
-4. For each `y` in `crop.line_range`: strip `y` of the frame, passed through
-   `adjust_cell_length(self.size.width, fill)`; or `Strip.blank(width, style)`
-   when `y` is at or beyond the strip count. These are the lines that the
-   styles cache builds for this widget when the table holds.
+4. For each `y` in `crop.line_range`, with `(width, height) = self.size`,
+   the first matching row gives the line:
+
+   | Row | Line | Styles-cache source |
+   | --- | --- | --- |
+   | `y >= height` | `Strip.blank(width, fill)` | below the content (`textual/_styles_cache.py:457-458`) |
+   | `y < len(frame.strips)` | `frame.strips[y].adjust_cell_length(width, fill)` | `render_line(y)` then `:456` |
+   | otherwise | `Strip.blank(width, style)` | `render_line(y)` past the frame |
+
+   These are the lines that the styles cache builds for this widget when the
+   identity table holds. A frame can hold more rows than `height` after the
+   overlay shrinks and before the next frame.
 5. If `crop.column_span` is not `(0, width)`, crop each line to it, as
    `StylesCache.render` does (`textual/_styles_cache.py:251-253`).
 
 When a frame row is exactly the content width, step 4 returns the prepared
-strip object itself. The direct path does not touch the styles cache, so its
-dirty lines stay dirty. A later fallback to `super().render_lines` therefore
-renders every line that changed since the styles cache last ran.
+strip object itself. Each frame publish calls `refresh()`
+(`drawbraille_overlay.py:1226`, `_tick` step 10). Outside a clock callback
+this is `Widget.refresh`, which with no region calls `Widget._set_dirty()`
+and clears the styles cache (`textual/widget.py:2699-2702`). Inside one,
+`FrameRefreshMixin.refresh` (`animation.py:698-708`) defers that call to the
+clock's dirty flush (`animation.py:685`). The direct path adds no cache
+entries, so it never serves stale lines. A fallback render in the window
+before the flush behaves as in amendment P.
 
 Thread rules do not change: `render_lines` runs on the event loop, outside
 the decoration callback, and reads no controller state except through
@@ -117,10 +135,13 @@ the decoration callback, and reads no controller state except through
 | Displayed frame, default skin and filters, no gutter, outline, hatch, tint, opacity, or text opacity | Direct path; `StylesCache.render_widget` not called; lines equal the styles-cache lines segment for segment |
 | Same, row width equals the content width | The returned line is the prepared strip object |
 | Same, partial crop | Lines cropped to `crop.column_span`, equal to the styles-cache result |
-| `y` beyond the strip count | Blank strip of the content width in the base style |
+| `y` beyond the strip count, inside the content height | Blank strip of the content width in the base style |
+| `y` at or beyond the content height, including frame rows after a shrink | Blank strip of the content width in the fill style |
 | Padding or border, outline, hatch, tint, opacity below 1, text opacity below 1 | Styles-cache path through `render_line` |
-| A `dim` base style, or an ANSI (non-triplet) base background | Styles-cache path |
+| A `dim` base style, or an ANSI (non-triplet) base foreground or background | Styles-cache path |
+| A truecolor base style over an ANSI ancestor background (non-triplet fill) | Styles-cache path |
 | Any enabled filter other than `ANSIToTruecolor` (for example `Monochrome` under `NO_COLOR`, or `DimFilter`) | Styles-cache path |
+| `app.ansi_color = True` (no enabled filter) | Direct path; lines equal the styles-cache lines |
 | Base style changed while a frame is displayed | One rebuild per displayed frame, as amendment P; on the direct path the check runs once per `render_lines` call |
 | `restyle` returns `False` or the rebuild raises | Displayed frame cleared; `Static` content through the styles cache |
 | No displayed frame, or rows mode | Unchanged `Static` path |
@@ -130,26 +151,44 @@ the decoration callback, and reads no controller state except through
 - `test_prepared_render_lines_bypasses_styles_cache_only_when_identity` —
   mounted prepared overlay with `StylesCache.render_widget` wrapped to record
   calls.
-  - For three crops (full region, `Region(1, 0, 3, 3)`, and
-    `Region(0, 2, width, 4)`, which reaches beyond the strip count) the direct
-    path records no `render_widget` call, and its `(cell_length, segments)`
-    list equals `Static.render_lines` after `_styles_cache.clear()`.
+  - For four crops (full region, `Region(1, 0, 3, 3)`,
+    `Region(0, 2, width, 4)`, which reaches beyond the strip count, and
+    `Region(0, height - 1, width, 2)`, which reaches below the content) the
+    direct path records no `render_widget` call, and its
+    `(cell_length, segments)` list equals `Static.render_lines` after
+    `_styles_cache.clear()`.
   - A frame whose row fills the content width returns the prepared strip
     object (`is`).
   - Each of padding, border, outline, tint, opacity, text opacity, hatch,
-    `dim` text style, an `ansi_red` background, and an appended `Monochrome`
-    filter makes `_worker_direct_fill` return `None`, records exactly one
-    `render_widget` call, and returns lines equal to the styles-cache lines.
-    Undoing each condition restores the direct path.
-  - Mutation record: removing any one identity check (gutter and outline,
-    opacity, hatch, filter type, base-style truecolor, `dim`), serving blank
-    lines in the fill style, skipping the column crop, or skipping
-    `adjust_cell_length` makes this test fail. Nine mutations, nine failures.
+    `dim` text style, an `ansi_red` foreground, an `ansi_red` background, an
+    `ansi_blue` screen background under the overlay's default background, and
+    an appended `Monochrome` filter makes `_worker_direct_fill` return
+    `None`, records exactly one `render_widget` call, and returns lines equal
+    to the styles-cache lines. Undoing each condition restores the direct
+    path.
+  - With `app.ansi_color = True`, `app.get_line_filters()` is empty,
+    `_worker_direct_fill` returns a fill style, and the direct lines record
+    no `render_widget` call and equal the styles-cache lines.
+  - After a six-row frame and a shrink below six rows, a crop from the last
+    content row past the content records no `render_widget` call and equals
+    the styles-cache lines.
+  - Mutation record, each applied alone: dropping the gutter check, the
+    outline check, the tint check, the text-opacity check, the opacity check,
+    the hatch check, the filter-type check, the base-style `_truecolor_fixed`
+    call, the `dim` clause, the foreground-triplet clause, or the
+    background-triplet clause; serving blanks past the frame in the fill
+    style; serving blanks below the content in the base style; serving frame
+    rows below the content; skipping the column crop; or skipping
+    `adjust_cell_length`; returning `None` for an empty filter list; or
+    dropping the fill-style `_truecolor_fixed` call. Eighteen mutations,
+    eighteen failures.
 
 The existing amendment P tests cover the restyle path through
 `render_lines`: `test_prepared_frame_follows_overlay_lifecycle` and
 `test_prepared_strips_render_same_cells_as_static_text` read cells through
-`widget.render_lines` and now run on the direct path.
+`widget.render_lines` and now run on the direct path. Removing the restyle
+step from `render_lines` makes `test_prepared_frame_follows_overlay_lifecycle`
+fail.
 
 ### Evidence (cloud VM, relative only)
 
@@ -194,6 +233,14 @@ direct I6 + I6r p95 is 0.146 ms to 0.569 ms for the seven fixtures, against
 applications and no suspension. Table: `docs/animation-workers-c1b.md`,
 "Amendment Q". Raw record: `.handoff/c1b/benchmark-pc-amendment-Q.json`.
 
+Both benchmark records measure `fe33f02c3c6`, before the review passes. Pass
+2 changed `render_lines` to serve fill blanks for `y >= height`; that adds
+one integer comparison per line and changes no benchmark fixture's output,
+because the fixtures fill the content exactly. Inference, not measured: the
+cost change is negligible. The user reruns
+`scripts/benchmark_animation_publication.py` on the commit that contains the
+review fixes to confirm.
+
 ## Implementation order
 
 One step: the helpers, the override, then the test. It depends only on
@@ -202,13 +249,34 @@ amendment P.
 ## Scope and rollback
 
 Scope: `hermes_cli/tui/drawbraille_overlay.py`,
-`tests/tui/test_animation_worker_publication.py`, this file, the cloud
-benchmark record, and the `tui-development` skill files. The
+`tests/tui/test_animation_worker_publication.py`, this file, the cloud and
+PC benchmark records in `.handoff/c1b/` (including
+`benchmark-pc-amendment-Q.md`), the I6r row of the parent snapshot
+`.handoff/c1b/2026-10-11-textual-animation-workers-spec-C1b.md`,
+`docs/animation-workers-c1b.md`, and the `tui-development` skill files
+(`SKILL.md`, `references/frame-scheduling.md`, `references/changelog.md`). The
 benchmark script does not change: I6r still times `overlay.render_lines` on
 the full content region.
 
+Q changes the "Included work" of I6r in amendment P-2's interval table (parent
+spec, P-2 "Fix"): when `_worker_direct_fill` returns a fill style, I6r is the
+direct `render_lines` path of this amendment; otherwise it stays "`render_line`
+for each row and the styles-cache work". The parent's design-evidence remark
+that a full `render_lines` call runs the styles cache and the line filters
+holds only for the fallback. The repo snapshot of the parent spec carries a
+pointer to this amendment at that row.
+
 Rollback: delete `render_lines`, `_worker_direct_fill`, `_truecolor_fixed`,
-the two new imports (`ANSIToTruecolor`, `Strip`), and the test. Amendment P
+the `ANSIToTruecolor` import, and the test. Keep the module-level `Strip`
+import, which amendment P's `render_line` (`:1013`) now uses. Revert the I6r
+row of the parent snapshot to "`render_line` for each row and the
+styles-cache work", mark the "Amendment Q" section of
+`docs/animation-workers-c1b.md` as rolled back, and remove the `render_lines`
+bullet from `skills/tui-development/SKILL.md` and the "Prepared-mode
+`render_lines`" section from
+`skills/tui-development/references/frame-scheduling.md`. Add a
+`references/changelog.md` entry that records the rollback, and keep the
+original entry as history. Amendment P
 then serves every line through the styles cache again.
 
 ## What this does not settle
@@ -216,12 +284,101 @@ then serves every line through the styles cache again.
 - I7 (paint) stays unmeasured. The compositor still turns every segment into
   terminal output; this change only removes the styles-cache work before
   that. The live run of Frame B, §FS-3 owns I7.
-- Under `NO_COLOR`, `TEXTUAL_FILTERS=dim`, a dim or ANSI-colored skin, or an
-  overlay with padding, border, outline, tint, or opacity, the overlay takes
-  the styles-cache path and keeps amendment P's I6r cost. The benchmark
-  fixtures use the default filters and a fill overlay without a border.
+- The overlay takes the styles-cache path, and keeps amendment P's I6r cost,
+  under any of: padding or border, outline, hatch, tint, opacity, or text
+  opacity on the overlay; any enabled filter other than `ANSIToTruecolor` (for
+  example under `NO_COLOR` or `TEXTUAL_FILTERS=dim`); a dim base style; or a
+  non-triplet base or fill color, such as an ANSI-colored skin or an ANSI
+  ancestor background. The benchmark fixtures use the default filters and a
+  fill overlay without a border.
 - This draft depends on Textual internals: `Widget._styles_cache`,
   `StylesCache.get_inner_outer`, and the identity of `ANSIToTruecolor` for
   truecolor styles. A Textual upgrade must rerun the test above.
 - Enabling adapters still needs C1a's full acceptance gate on the user's
   host, and the later change that removes rows mode.
+
+## Review record
+
+### Pass 1 — author self-review
+
+Found 0 HIGH, 1 MEDIUM, 4 LOW; all fixed.
+
+- MEDIUM: a crop line at or below the content height got the base style; the
+  styles cache gives the fill style there. Fixed in code and test (fourth
+  crop).
+- LOW: the profile share was 88 %, not 85 %.
+- LOW: the `BLANK` short cut of `Widget.render_lines` was not listed.
+- LOW: no test showed that the restyle step on the direct path is covered;
+  the mutation record now names the lifecycle test.
+- LOW: the scope omitted the PC record and the evidence document.
+
+### Pass 2 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 3 LOW; all fixed.
+
+- MEDIUM: no test case gave the base style a non-triplet foreground, and the
+  mutation record overstated coverage. Added the `ansi_red` foreground case,
+  reran every mutation, and rewrote the record.
+- LOW: frame rows at or below the content height were served as frame rows;
+  the styles cache serves fill blanks there. Code now tests `y >= height`
+  first; the test adds a shrink case.
+- LOW: the `tui-development` skill reference still described the old blank
+  rule. Updated.
+- LOW: the dirty-line explanation named the wrong mechanism; `refresh()`
+  clears the styles cache. Reworded.
+
+### Pass 3 — fresh reviewer
+
+Found 0 HIGH, 0 MEDIUM, 5 LOW; all fixed. The reviewer traced the direct
+path against Textual 8.2.8 and probed 17 further style configurations; every
+configuration that takes the direct path matched the styles cache.
+
+- LOW: the refresh citation named `StylesCache.set_dirty`; the real path is
+  `Widget._set_dirty` (`textual/widget.py:2699-2702`). Added line numbers for
+  the new code.
+- LOW: `docs/animation-workers-c1b.md` still said nine mutations. Updated.
+- LOW: the evidence did not say that both benchmark records predate the
+  pass-2 change. Added.
+- LOW: the empty-filter-list identity had no table row and no test. Added
+  both, and the mutation that would break it.
+- LOW: amendment P-2's I6r definition did not point to this amendment.
+  Stated the change here and added a pointer in the parent snapshot.
+
+### Pass 4 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 2 LOW; all fixed. The reviewer re-applied all 17
+mutations, probed 15 further style configurations, and confirmed every line
+citation and benchmark number.
+
+- MEDIUM: the rollback deleted the module-level `Strip` import, which
+  amendment P's `render_line` now uses. Rollback keeps it; Fix states the
+  move.
+- LOW: the refresh mechanism held only outside a clock callback; inside one,
+  `FrameRefreshMixin` defers the real refresh. Reworded.
+- LOW: the scope omitted the parent snapshot and the PC benchmark note.
+  Added.
+
+### Pass 5 — fresh reviewer
+
+Found 0 HIGH, 1 MEDIUM, 2 LOW; all fixed. The reviewer probed 11 further
+style configurations and checked that the rollback leaves the other 75 tests
+of the publication file passing.
+
+- MEDIUM: the fill-style `_truecolor_fixed` check is reachable (an ANSI
+  ancestor background under the overlay's default background gives a
+  triplet base style and a non-triplet fill), and the spec's reason for its
+  surviving mutation was false. Added the test case and table row; the
+  mutation now fails; eighteen mutations in the record.
+- LOW: the fallback set was described three different ways. The spec and
+  the evidence document now list the full set.
+- LOW: the rollback left the parent pointer, the evidence section, and the
+  skill notes describing removed code. The rollback now covers them.
+
+### Pass 6 — fresh reviewer
+
+Found 0 HIGH, 0 MEDIUM, 1 LOW; fixed. The reviewer confirmed the direct path
+against Textual 8.2.8, probed 11 further configurations, spot-checked the
+mutations, and found every citation and benchmark number correct.
+
+- LOW: the skill changelog entry listed an incomplete fallback set and was
+  missing from the scope and the rollback. Fixed in all three places.

@@ -122,10 +122,14 @@ with partial implementation; C2 remains separate. See
   style: no gutter, outline, hatch, tint, opacity, or text opacity, and every
   filter is exactly `ANSIToTruecolor` over truecolor, non-dim base and fill
   styles (`_truecolor_fixed`). Otherwise it calls `super().render_lines` and
-  the per-line `render_line` path of amendment P runs.
-- Direct lines must equal the styles-cache lines: `adjust_cell_length(width,
-  fill)`, blank lines past the strip count in the base style, and the
-  `crop.column_span` crop. The test compares against
+  the per-line `render_line` path of amendment P runs. Check the fill style
+  too: an ANSI ancestor background (`app.screen.styles.background =
+  'ansi_blue'`) under the overlay's default background gives a triplet base
+  style but a non-triplet fill.
+- Direct lines must equal the styles-cache lines: fill blanks at or below
+  the content height (`_styles_cache.py:457-458`), even for frame rows left
+  after a shrink; `adjust_cell_length(width, fill)` for frame rows; blanks
+  past the strip count in the base style; and the `crop.column_span` crop. The test compares against
   `Static.render_lines(widget, crop)` after `widget._styles_cache.clear()`.
 - Test pattern: wrap `StylesCache.render_widget` with `monkeypatch` to prove
   which path ran; toggle each style condition and `app._filters` (append

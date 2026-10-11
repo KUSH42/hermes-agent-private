@@ -1026,12 +1026,15 @@ class DrawbrailleOverlay(FrameRefreshMixin, ManagedTimerMixin, Static):
             frame = self._restyle_worker_frame(frame, style)
             if frame is None:
                 return super().render_lines(crop)
-        width = self.size.width
+        width, height = self.size
         strips = frame.strips
         count = len(strips)
         lines = []
         for y in crop.line_range:
-            if y < count:
+            # The styles cache fills below the content; render_line fills past the frame.
+            if y >= height:
+                lines.append(Strip.blank(width, fill))
+            elif y < count:
                 lines.append(strips[y].adjust_cell_length(width, fill))
             else:
                 lines.append(Strip.blank(width, style))
