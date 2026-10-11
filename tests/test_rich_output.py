@@ -273,208 +273,6 @@ class TestDiffRenderer:
 # StreamingCodeBlockHighlighter
 # ---------------------------------------------------------------------------
 
-class TestStreamingCodeBlockHighlighter:
-    def setup_method(self):
-        self.hl = StreamingCodeBlockHighlighter()
-
-    def test_plain_lines_pass_through(self):
-        # Lines with no inline code are returned verbatim.
-        assert self.hl.process_line("Hello world") == "Hello world"
-        assert self.hl.process_line("Another line") == "Another line"
-
-    def test_plain_line_with_inline_code_styled(self):
-        line = "Use `foo()` here."
-        result = self.hl.process_line(line)
-        assert result is line  # identity preserved so cli.py applies full pipeline
-        assert "foo()" in result
-
-    def test_streaming_pipeline_bold_and_code_on_same_line(self):
-        # Regression: lines with inline code spans must still render bold/italic.
-        # The cli.py streaming path is: out = process_line(line); if out is line:
-        #     emit(apply_inline_markdown(apply_block_line(line)))
-        # If process_line returned a new string, the identity check failed and
-        # bold/italic were silently dropped (only code-span ANSI was emitted).
-        cases = [
-            "**Line 230**: `eocd.writeUInt32LE(cdSize, 8)` - EOCD should have **CD total size**",
-            "**Line 185**: `currentCDOffset` is calculated incrementally",
-            "1. **bold item** with `code` here",
-        ]
-        for line in cases:
-            out = self.hl.process_line(line)
-            assert out is line, f"process_line must return original line for prose: {line!r}"
-            rendered = apply_inline_markdown(apply_block_line(out))
-            assert "\033[1m" in rendered, f"bold ANSI missing for: {line!r}"
-            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
-            assert "**" not in rendered, f"bold markers leaked into output for: {line!r}"
-
-    def test_streaming_pipeline_italic_and_code_on_same_line(self):
-        cases = [
-            "*note*: see `foo()` for details",
-            "Use *italic* alongside `code` here",
-        ]
-        for line in cases:
-            out = self.hl.process_line(line)
-            assert out is line, f"process_line must return original line: {line!r}"
-            rendered = apply_inline_markdown(apply_block_line(out))
-            assert "\033[3m" in rendered, f"italic ANSI missing for: {line!r}"
-            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
-
-    def test_streaming_pipeline_strikethrough_and_code_on_same_line(self):
-        cases = [
-            "~~deprecated~~ use `new_api()` instead",
-            "~~old_func~~ replaced by `new_func()`",
-        ]
-        for line in cases:
-            out = self.hl.process_line(line)
-            assert out is line, f"process_line must return original line: {line!r}"
-            rendered = apply_inline_markdown(apply_block_line(out))
-            assert "\033[9m" in rendered, f"strikethrough ANSI missing for: {line!r}"
-            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
-            assert "~~" not in rendered, f"strikethrough markers leaked for: {line!r}"
-
-    def test_streaming_pipeline_underline_and_code_on_same_line(self):
-        cases = [
-            "<u>important</u>: call `init()` first",
-            "<u>note</u> — `foo` must be set before use",
-        ]
-        for line in cases:
-            out = self.hl.process_line(line)
-            assert out is line, f"process_line must return original line: {line!r}"
-            rendered = apply_inline_markdown(apply_block_line(out))
-            assert "\033[4m" in rendered, f"underline ANSI missing for: {line!r}"
-            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
-            assert "<u>" not in rendered, f"<u> tag leaked for: {line!r}"
-
-    def test_streaming_pipeline_bold_italic_and_code_on_same_line(self):
-        cases = [
-            "***critical***: run `setup()` now",
-            "***warning*** — `dangerous_op()` is irreversible",
-        ]
-        for line in cases:
-            out = self.hl.process_line(line)
-            assert out is line
-            rendered = apply_inline_markdown(apply_block_line(out))
-            assert "\033[1;3m" in rendered, f"bold-italic ANSI missing for: {line!r}"
-            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
-            assert "***" not in rendered, f"bold-italic markers leaked for: {line!r}"
-
-    def test_streaming_pipeline_unordered_list_with_bold_and_code(self):
-        line = "- **important**: run `setup()` first"
-        out = self.hl.process_line(line)
-        assert out is line
-        rendered = apply_inline_markdown(apply_block_line(out))
-        assert "\033[1m" in rendered        # bold applied
-        assert "\033[97m" in rendered  # code span applied
-        assert "**" not in rendered
-        assert "•" in rendered              # bullet rendered by apply_block_line
-
-    def test_opening_fence_suppressed(self):
-        assert self.hl.process_line("```python") is None
-
-    def test_code_lines_buffered(self):
-        self.hl.process_line("```python")
-        assert self.hl.process_line("x = 1") is None
-        assert self.hl.process_line("y = 2") is None
-
-    def test_closing_fence_flushes_highlighted(self):
-        self.hl.process_line("```python")
-        self.hl.process_line("x = 1")
-        result = self.hl.process_line("```")
-        assert result is not None
-        assert "x" in result
-
-    def test_full_code_block_sequence(self):
-        lines = ["Here is code:", "```python", "def foo(): pass", "```", "Done."]
-        outputs = []
-        for line in lines:
-            out = self.hl.process_line(line)
-            if out is not None:
-                outputs.append(out)
-        tail = self.hl.flush()
-        if tail:
-            outputs.append(tail)
-
-        combined = "\n".join(outputs)
-        assert "Here is code:" in combined
-        assert "foo" in combined
-        assert "Done." in combined
-
-    def test_flush_returns_none_when_no_open_block(self):
-        assert self.hl.flush() is None
-
-    def test_flush_returns_content_for_unclosed_block(self):
-        self.hl.process_line("```python")
-        self.hl.process_line("x = 1")
-        result = self.hl.flush()
-        assert result is not None
-        assert "x" in result
-
-    def test_reset_clears_state(self):
-        self.hl.process_line("```python")
-        self.hl.process_line("x = 1")
-        self.hl.reset()
-        assert self.hl.flush() is None
-        # Should behave as fresh after reset
-        assert self.hl.process_line("normal line") == "normal line"
-
-    def test_multiple_blocks_in_sequence(self):
-        lines = [
-            "Block one:", "```python", "a = 1", "```",
-            "Block two:", "```javascript", "var b = 2;", "```",
-        ]
-        outputs = [self.hl.process_line(l) for l in lines]
-        non_none = [o for o in outputs if o is not None]
-        assert len(non_none) == 4  # "Block one:", highlighted, "Block two:", highlighted
-
-    def test_no_language_hint_still_works(self):
-        self.hl.process_line("```")
-        self.hl.process_line("SELECT * FROM users;")
-        result = self.hl.process_line("```")
-        assert result is not None
-        assert "SELECT" in result
-
-    def test_lang_hint_passed_to_highlighter(self):
-        """Opening fence ```python should call to_ansi with language='python'."""
-        with patch.object(self.hl._hl, "to_ansi", return_value="highlighted") as mock_ansi:
-            self.hl.process_line("```python")
-            self.hl.process_line("x = 1")
-            self.hl.process_line("```")
-        mock_ansi.assert_called_once()
-        _, kwargs = mock_ansi.call_args
-        assert kwargs.get("language") == "python"
-
-    def test_no_lang_hint_calls_content_detection(self):
-        """Opening fence with no hint should fall back to detect_from_content."""
-        with patch.object(self.hl._det, "detect_from_content", return_value=None) as mock_det:
-            self.hl.process_line("```")
-            self.hl.process_line("x = 1")
-            self.hl.process_line("```")
-        mock_det.assert_called_once()
-
-    def test_four_backtick_fence_opened_and_closed(self):
-        """4-backtick opening fence is handled; 4-backtick closing fence closes it."""
-        assert self.hl.process_line("````python") is None
-        assert self.hl.process_line("x = 1") is None
-        result = self.hl.process_line("````")
-        assert result is not None
-        assert "x" in result
-
-    def test_four_backtick_fence_three_backtick_close_ignored(self):
-        """3-backtick closing fence inside a 4-backtick block is buffered, not a close."""
-        assert self.hl.process_line("````python") is None
-        assert self.hl.process_line("x = 1") is None
-        assert self.hl.process_line("```") is None  # still buffering
-        result = self.hl.flush()
-        assert result is not None
-        assert "x" in result
-
-    def test_prose_after_four_backtick_block_rendered(self):
-        """Lines after a properly-closed 4-backtick block pass through as prose."""
-        self.hl.process_line("````python")
-        self.hl.process_line("x = 1")
-        self.hl.process_line("````")
-        out = self.hl.process_line("plain text")
-        assert out == "plain text"
 
 
 # ---------------------------------------------------------------------------
@@ -487,61 +285,12 @@ class TestStreamingCodeBlockHighlighter:
 # _highlight_inline_code unit tests
 # ---------------------------------------------------------------------------
 
-class TestHighlightInlineCode:
-    def _strip(self, s: str) -> str:
-        import re
-        return re.sub(r"\x1b\[[0-9;]*m", "", s)
-
-    def test_single_span_styled(self):
-        result = _highlight_inline_code("Use `foo()` here.")
-        assert "\033[" in result
-        assert "foo()" in self._strip(result)
-
-    def test_multiple_spans_styled(self):
-        result = _highlight_inline_code("`a` and `b`")
-        plain = self._strip(result)
-        assert "a" in plain and "b" in plain
-        assert result.count("\033[48;5;237m") == 2
-
-    def test_no_backticks_unchanged(self):
-        text = "No inline code here."
-        assert _highlight_inline_code(text) == text
-
-    def test_backtick_content_preserved(self):
-        result = _highlight_inline_code("`m :: f (a -> Either e a)`")
-        assert "m :: f (a -> Either e a)" in self._strip(result)
-
-    def test_multiline_span_not_matched(self):
-        """A backtick span crossing a newline must NOT be treated as inline code."""
-        text = "`line one\nline two`"
-        result = _highlight_inline_code(text)
-        assert result == text  # no ANSI injected across a newline
 
 
 # ---------------------------------------------------------------------------
 # clean_command_output
 # ---------------------------------------------------------------------------
 
-class TestCleanCommandOutput:
-    def test_strips_venv_paths(self):
-        noisy = "/home/user/venv/lib/python3.11/site-packages/foo.py\nActual output"
-        result = clean_command_output(noisy)
-        assert "site-packages" not in result
-        assert "Actual output" in result
-
-    def test_keeps_meaningful_lines(self):
-        output = "Build succeeded\n3 tests passed\nDone."
-        result = clean_command_output(output)
-        assert "Build succeeded" in result
-        assert "3 tests passed" in result
-
-    def test_empty_string(self):
-        assert clean_command_output("") == ""
-
-    def test_removes_excessive_blank_lines(self):
-        output = "line1\n\n\n\n\nline2"
-        result = clean_command_output(output)
-        assert result.count("\n") < 3
 
 
 # ---------------------------------------------------------------------------
@@ -672,6 +421,86 @@ class TestStreamingCodeBlockHighlighter:
         self.hl.process_line("````")
         out = self.hl.process_line("plain text")
         assert out == "plain text"
+
+    def test_streaming_pipeline_bold_and_code_on_same_line(self):
+        # Regression: lines with inline code spans must still render bold/italic.
+        # The cli.py streaming path is: out = process_line(line); if out is line:
+        #     emit(apply_inline_markdown(apply_block_line(line)))
+        # If process_line returned a new string, the identity check failed and
+        # bold/italic were silently dropped (only code-span ANSI was emitted).
+        cases = [
+            "**Line 230**: `eocd.writeUInt32LE(cdSize, 8)` - EOCD should have **CD total size**",
+            "**Line 185**: `currentCDOffset` is calculated incrementally",
+            "1. **bold item** with `code` here",
+        ]
+        for line in cases:
+            out = self.hl.process_line(line)
+            assert out is line, f"process_line must return original line for prose: {line!r}"
+            rendered = apply_inline_markdown(apply_block_line(out))
+            assert "\033[1m" in rendered, f"bold ANSI missing for: {line!r}"
+            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
+            assert "**" not in rendered, f"bold markers leaked into output for: {line!r}"
+
+    def test_streaming_pipeline_italic_and_code_on_same_line(self):
+        cases = [
+            "*note*: see `foo()` for details",
+            "Use *italic* alongside `code` here",
+        ]
+        for line in cases:
+            out = self.hl.process_line(line)
+            assert out is line, f"process_line must return original line: {line!r}"
+            rendered = apply_inline_markdown(apply_block_line(out))
+            assert "\033[3m" in rendered, f"italic ANSI missing for: {line!r}"
+            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
+
+    def test_streaming_pipeline_strikethrough_and_code_on_same_line(self):
+        cases = [
+            "~~deprecated~~ use `new_api()` instead",
+            "~~old_func~~ replaced by `new_func()`",
+        ]
+        for line in cases:
+            out = self.hl.process_line(line)
+            assert out is line, f"process_line must return original line: {line!r}"
+            rendered = apply_inline_markdown(apply_block_line(out))
+            assert "\033[9m" in rendered, f"strikethrough ANSI missing for: {line!r}"
+            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
+            assert "~~" not in rendered, f"strikethrough markers leaked for: {line!r}"
+
+    def test_streaming_pipeline_underline_and_code_on_same_line(self):
+        cases = [
+            "<u>important</u>: call `init()` first",
+            "<u>note</u> — `foo` must be set before use",
+        ]
+        for line in cases:
+            out = self.hl.process_line(line)
+            assert out is line, f"process_line must return original line: {line!r}"
+            rendered = apply_inline_markdown(apply_block_line(out))
+            assert "\033[4m" in rendered, f"underline ANSI missing for: {line!r}"
+            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
+            assert "<u>" not in rendered, f"<u> tag leaked for: {line!r}"
+
+    def test_streaming_pipeline_bold_italic_and_code_on_same_line(self):
+        cases = [
+            "***critical***: run `setup()` now",
+            "***warning*** — `dangerous_op()` is irreversible",
+        ]
+        for line in cases:
+            out = self.hl.process_line(line)
+            assert out is line
+            rendered = apply_inline_markdown(apply_block_line(out))
+            assert "\033[1;3m" in rendered, f"bold-italic ANSI missing for: {line!r}"
+            assert "\033[97m" in rendered, f"code-span style missing for: {line!r}"
+            assert "***" not in rendered, f"bold-italic markers leaked for: {line!r}"
+
+    def test_streaming_pipeline_unordered_list_with_bold_and_code(self):
+        line = "- **important**: run `setup()` first"
+        out = self.hl.process_line(line)
+        assert out is line
+        rendered = apply_inline_markdown(apply_block_line(out))
+        assert "\033[1m" in rendered        # bold applied
+        assert "\033[97m" in rendered  # code span applied
+        assert "**" not in rendered
+        assert "•" in rendered              # bullet rendered by apply_block_line
 
 
 # ---------------------------------------------------------------------------
