@@ -786,6 +786,7 @@ class TestReasoningShownThisTurnFlag(unittest.TestCase):
         cli._in_reasoning_block = False
         cli._reasoning_preview_buf = ""
         cli._stream_code_hl = SimpleNamespace(reset=lambda: None)
+        cli._collapser = None
         return cli
 
     @patch("cli._cprint")
@@ -1242,6 +1243,7 @@ class TestRichReasoningConfig(unittest.TestCase):
         cli._reasoning_buf = ""
         cli._reasoning_preview_buf = ""
         cli._deferred_content = ""
+        cli._collapser = None
 
         with patch("cli._RICH_RESPONSE", True):
             cli._reset_stream_state()
@@ -1267,6 +1269,7 @@ class TestRichReasoningConfig(unittest.TestCase):
         cli._reasoning_buf = ""
         cli._reasoning_preview_buf = ""
         cli._deferred_content = ""
+        cli._collapser = None
 
         mock_rbuf = MagicMock()
         mock_rhl  = MagicMock()
