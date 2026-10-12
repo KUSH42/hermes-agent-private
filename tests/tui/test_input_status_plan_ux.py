@@ -112,7 +112,7 @@ class TestInputLegendCompact:
             assert "--legend-locked" in legend.classes
             assert "--visible" in legend.classes
             rendered = str(legend.render())
-            assert "Ctrl+C" in rendered
+            assert "Esc" in rendered
             # locked legend must NOT be hidden in compact mode
             assert legend.display
 

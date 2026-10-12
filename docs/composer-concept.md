@@ -1,7 +1,7 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.6
+**Version:** 1.7
 **Last updated:** 2026-10-12
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
@@ -111,7 +111,7 @@ An auto-close timer then dismisses the overlay (`AutoDismiss`, P0-B). The delay 
 
 ### Keys by state
 
-In the Locked column, only printable keys are verified as ignored (`_on_key` returns early when the composer is disabled). The other Locked cells say "Ignored" by expectation and were not traced.
+In the Locked column, only printable keys are verified as ignored (`_on_key` returns early when the composer is disabled). The other Locked cells say "Ignored" by expectation and were not traced. The Esc Locked cell is traced to `hermes_cli/tui/services/keys.py:320-323` (browse mode, when no modal, assist overlay or side pane takes Esc first) and to `overlays/interrupt.py:234-235`, `overlays/_adapters.py:162, 172` and `services/keys.py:158-161` (undo prompt); the other Locked cells stay "Ignored by expectation, not traced".
 
 | Key | Typing | Overlay open | Ghost showing | Rev-search | Locked |
 |---|---|---|---|---|---|
@@ -121,7 +121,7 @@ In the Locked column, only printable keys are verified as ignored (`_on_key` ret
 | → | Move cursor | Move cursor | Accept the ghost | — | Ignored |
 | ↑ / ↓ | Move through history at the first or last row; otherwise move the cursor | Move the highlight; while browsing history under a slash overlay, move through history | Same as Typing | Previous or next match | Ignored |
 | PgUp / PgDn | Default text-area paging | Page the list | Default text-area paging | — | Ignored |
-| Esc | Clear an error flash; otherwise pass to the app (cancel an overlay, interrupt a running agent, or enter browse mode) | Close the overlay | Pass to the app | Accept the match | Ignored |
+| Esc | Clear an error flash; otherwise pass to the app (cancel an overlay, interrupt a running agent, or enter browse mode) | Close the overlay | Pass to the app | Accept the match | Close the undo prompt or exit browse mode (when no modal, assist overlay or side pane takes Esc first) |
 | Ctrl+R | Start rev-search | — | — | — | Ignored |
 | Ctrl+G | — | — | — | Abort and restore the draft | — |
 | Ctrl+U / Ctrl+K | Cut to line start / line end | Same | Same | — | Ignored |
@@ -140,7 +140,7 @@ Ctrl+C is an app-level key (`services/keys.py`) with this order. The first row t
 6. No agent is running: clear the line if it has text; otherwise exit the app.
 7. An agent is running: nothing happens.
 
-To interrupt a running agent, press Esc (with no overlay open) or Ctrl+Shift+C. A second Ctrl+Shift+C within 2 seconds exits the app. See drift §18.
+To interrupt a running agent, press Esc (with no overlay open) or Ctrl+Shift+C. A second Ctrl+Shift+C within 2 seconds exits the app.
 
 ### Not yet stated
 
@@ -191,12 +191,14 @@ REV_SEARCH · NATURAL · GHOST_BIDIR        (Ctrl+R recall)
 └─────────────────────────────────────────────────────────────┘
   rev-search  ·  ↑↓ cycle  ·  Esc accept  ·  ⌃G abort  ·  1/3 matches  ← legend + status
 
-LOCKED · — · NONE                         (agent streaming)
+LOCKED · — · NONE                         (browse mode or undo prompt)
 ┌─────────────────────────────────────────────────────────────┐
-│ ⊘ running…  ·  Ctrl+C to interrupt                            │
+│ ⊘ locked  ·  Esc to close                                   │
 └─────────────────────────────────────────────────────────────┘
-  ⌃C interrupt                                                    ← legend
+  Esc close                                                       ← legend
 ```
+
+Note: browse mode sets `disabled` without refreshing the placeholder or `_mode`. In the undo prompt the interrupt-overlay hint wins the placeholder. The text displayed in each live state is unverified.
 
 These mocks are not skinned; every shipped skin substitutes hue, never structure or glyph.
 
@@ -220,7 +222,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 | `BASH` | text begins with `!` plus a word character, matched by `_BASH_PREFIX_RE` (`!\w`, no `lstrip()`; toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab path  ·  Enter run  ·  ⌃C clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND is structurally unreachable because `^/` cannot match text that starts with `!` (no explicit mode guard; drift §8) |
 | `REV_SEARCH` | `Ctrl+R` action sets `_rev_mode = True` | `getattr(self, "_rev_mode", False)` | `⟲` | `rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort` | `_idle_placeholder` (RSG-5: status flash on hint-bar instead) | Bidirectional ghost reflects matched entry; overlay disabled; saves draft to `_rev_saved_value` |
 | `COMPLETION` | `_show_completion_overlay()` mounts overlay with `--visible` | `self._completion_overlay_visible()` is true | `⊞` | `@file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel` | (unchanged from underlying mode) | Asymmetric: this is the only mode where the placeholder does **not** change — see drift §1 |
-| `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). |
+| `LOCKED` | the undo prompt (`services/watchers.py`) and browse mode (`services/browse.py`) set `self.disabled = True`; an agent run does not set it (grep-verified; live-app behavior unverified) | `self.disabled` | `⊘` | `Esc close` | `locked  ·  Esc to close` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). The placeholder is written only when `_refresh_placeholder` runs with `disabled`; live display unverified. |
 
 **`_compute_mode` priority table** (higher rows win):
 
@@ -359,7 +361,7 @@ The composer is not self-contained; it routes through the app for several capabi
 | Submission dispatch | input → app → services | `HermesInput.Submitted` → `_svc_keys.dispatch_input_submitted()` |
 | Feedback flashes | input → app | `app.feedback.flash()` / `app._flash_hint()` |
 | History file I/O | input → disk | `~/.hermes/.hermes_history`, rewritten atomically via tempfile + `os.replace` on every submit; duplicates deduplicated at write time (corrected 2026-05-12; see drift §10 closed) |
-| Lock from streaming | services → app → input | `app` calls `input._set_input_locked(True/False)` around streaming. `_set_input_locked(True)` sets `self.disabled = True` (stashing prior state) and triggers `_compute_mode()` to resolve `MODE = LOCKED`. No separate `disabled` flip is needed by the caller. |
+| Lock from undo or browse | services → input | `watchers.py` (undo prompt) and `browse.py` (browse mode) set `disabled`; the undo path also calls `_set_input_locked(True)`. No code path locks the composer because an agent run started (live-app behavior unverified). |
 | Drag-drop file paths | terminal → input | `parse_dragged_file_paste()` → `FilesDropped` message |
 
 **TextArea inheritance.** `HermesInput` extends Textual's `TextArea`. This gives undo/redo (50 checkpoints), multi-line, paste handling, and the `suggestion` field for ghost text. Most TextArea API is used as-is; the composer overrides `_on_paste`, `action_cursor_right`, and key bindings.
@@ -370,7 +372,7 @@ The composer is not self-contained; it routes through the app for several capabi
 
 The composer is one of several surfaces with cross-cutting rules. Where this doc and another concept overlap, the **other** concept owns the rule and this doc cites it.
 
-- **Lock/streaming contract.** When the agent is streaming, `MODE = LOCKED`. This is owned by the *services* layer (`services/tools.py` and friends), not by the composer. The composer only renders the lock; it does not decide it. See `docs/concept.md` §"PHASE — when in life" for the upstream lifecycle.
+- **Lock contract.** `MODE = LOCKED` is set by the undo prompt and by browse mode. No code path locks the composer because an agent run started (live-app behavior unverified).
 - **Hint flash queue.** `app.feedback.flash()` is the same service the tool-block subsystem uses. Composer hints share the queue; double-flashes are deduplicated by the feedback service, not by `HermesInput`.
 - **Focus ring on overlay.** `CompletionOverlay` and any future input-adjacent overlays MUST follow the F7 focus-ring pattern (`.--focus-highlight`) once UX Audit F is implemented. Today the overlay does not have a focus ring distinct from the list-row highlight.
 - **Skin tokens.** Chevron colors, ghost-text dim, legend muted color all resolve through the active skin (`SkinColors` / `DESIGN.md`). New tokens specific to the composer must follow the A4 opacity tier rule (UX Audit A).
@@ -386,7 +388,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
    **1b.** ~~Related: opening the skill picker (`PICKER` ASSIST) on a `$`-fragment does not explicitly dismiss an inline overlay if one is somehow still mounted. Coexistence is structurally improbable but not guarded.~~ **CLOSED 2026-05-02** — `_resolve_assist()` is now the single write site and tears down the previous ASSIST state (calling `_hide_completion_overlay()` when current is OVERLAY) before activating PICKER.  *Owner: composer.*
 
-2. ~~**`--locked` CSS class is decoupled from `disabled` (and from MODE).** `_set_input_locked()` adds the `--locked` class and re-runs `_refresh_placeholder()`, but the locked-text branch only fires when `disabled=True` — and `_set_input_locked` does **not** flip `self.disabled`.~~ **CLOSED 2026-05-12** — `_set_input_locked(True)` sets `self.disabled = True`; `_set_input_locked(False)` always sets `self.disabled = False`. Lock and disabled are coupled; `_compute_mode()` resolves `LOCKED` from `self.disabled` as before. External `disabled` state is not preserved across lock cycles (CMP-M3, 2026-05-12).  *Owner: composer + services.*
+2. ~~**`--locked` CSS class is decoupled from `disabled` (and from MODE).** `_set_input_locked()` adds the `--locked` class and re-runs `_refresh_placeholder()`, but the locked-text branch only fires when `disabled=True` — and `_set_input_locked` does **not** flip `self.disabled`.~~ **CLOSED 2026-05-12** — `_set_input_locked(True)` sets `self.disabled = True`; `_set_input_locked(False)` restores the stashed `disabled` value (`input/widget.py:464-465, 481`, CMP-4); see drift §20 for the possible stuck lock. Lock and disabled are coupled; `_compute_mode()` resolves `LOCKED` from `self.disabled` as before.  *Owner: composer + services.*
 
 3. *(Removed in v0.2 — was misdescribed; the equality guard does not block delete-and-retype because intermediate keystrokes change the trigger.)*
 
@@ -418,7 +420,11 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 17. **Alt+Up / Alt+Down in composer = output-pane turn jump.** These bindings delegate to `app.action_jump_turn_prev()` / `app.action_jump_turn_next()`. They are composer-owned bindings that proxy the app-level turn navigation; they do not navigate history entries. `_history_navigate_skip_cmds` (which would have skipped `/` and `!` entries) was removed in TAUD-7 as it had no binding and no production callers.
 
-18. **LOCKED legend and placeholder promise Ctrl+C interrupt, but plain Ctrl+C does nothing while an agent runs.** `LEGEND_ENTRIES["locked"]` is `⌃C interrupt` and the locked placeholder is `running…  ·  Ctrl+C to interrupt`. In `services/keys.py` the Ctrl+C branch acts only when no agent runs (it clears or exits). The working interrupt keys are Esc and Ctrl+Shift+C. Found 2026-10-12 by code reading; not confirmed in the live app. Fix the text or the key. *Owner: composer + services.*
+18. ~~**No code path locks the composer because an agent run started; the LOCKED legend and placeholder named a dead key.** `LEGEND_ENTRIES["locked"]` was `⌃C interrupt` and the placeholder was `running…  ·  Ctrl+C to interrupt`, but plain Ctrl+C does nothing while an agent runs, and `disabled` is set only by the undo prompt and browse mode. Live-app behavior unverified.~~ **CLOSED 2026-10-12** — `2026-10-12-composer-locked-interrupt-text-spec.md` changed the text to `Esc close` and `locked  ·  Esc to close`. *Owner: composer + services.*
+
+19. **Status bar and keymap help name `Ctrl+C` as interrupt.** `status_bar.py:137, 231, 599` (`KEY_CTRL_C`), and the help tables `Interrupt agent  Ctrl+C` (wide) and `Interrupt  Ctrl+C` (narrow) at `hermes_cli/tui/widgets/overlays.py:315-320` and `:372-378`. Same false promise as §18. Not fixed here; check `test_help_keymap_wiring.py` when fixed. *Owner: status bar and help overlay.*
+
+20. **Possible stuck lock after the undo prompt.** `services/watchers.py:743-745` sets `disabled = True` before `_set_input_locked(True)`, so `_pre_lock_disabled` stashes `True`; `:749-751` then restores `disabled = True` on dismissal (`input/widget.py:464-465, 481`). Derived from reading the code; not run. Not fixed here. *Owner: input lock service.*
 
 ---
 
@@ -432,7 +438,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 - **CompletionContext** — enum in `completion_context.py`. Values listed in this doc in **semantic-group order**: `NONE, NATURAL, SLASH_COMMAND, SLASH_SUBCOMMAND, PATH_REF, PLAIN_PATH_REF, ABSOLUTE_PATH_REF, SKILL_INVOKE`. The source file declares them in numeric-enum order (`NONE, SLASH_COMMAND, PATH_REF, NATURAL, PLAIN_PATH_REF, ABSOLUTE_PATH_REF, SLASH_SUBCOMMAND, SKILL_INVOKE`); both orders are valid, but the doc uses semantic order throughout for readability.
 - **Slash-only mode** — `CompletionOverlay` CSS class that hides the preview pane and shows the `SlashDescPanel` instead.
 - **A12 gate** — the one-shot ghost-legend show flag (`_ghost_legend_shown`).
-- **Lock** — composer state set by `_set_input_locked()` (toggles `--locked` CSS class, sets `self.disabled = True`). Coupled to `self.disabled`: `_compute_mode()` resolves `MODE = LOCKED` solely from `self.disabled`. Unlock always sets `self.disabled = False` — external `disabled` state is not preserved across lock cycles. Corrected 2026-05-12; see drift §2 (closed) and CMP-M3.
+- **Lock** — composer state set by `_set_input_locked()` (toggles `--locked` CSS class, sets `self.disabled = True`). Coupled to `self.disabled`: `_compute_mode()` resolves `MODE = LOCKED` solely from `self.disabled`. Unlock restores the stashed `disabled` value (`input/widget.py:464-465, 481`, CMP-4); see drift §20 for the possible stuck lock. Corrected 2026-05-12; see drift §2 (closed) and CMP-M3.
 - **`error_state`** — reactive `str | None` on `HermesInput`. Drives ERROR_FLASH placeholder takeover. Cleared by Esc.
 - **`_rev_mode`** — boolean instance flag set by `Ctrl+R` and cleared on accept/abort. Read by `_compute_mode()` to resolve `MODE = REV_SEARCH`.
 
@@ -442,6 +448,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **v1.7 (2026-10-12)** — LOCKED text spec. Axis changes: none (MODE trigger text corrected: undo prompt and browse mode lock the composer; no agent-run lock found). Drift: §18 closed; §19 and §20 added. Code references touched: `input/widget.py`, `widgets/input_legend_bar.py`. Inter-concept boundary changes: none. Also corrected the LOCKED Legend cell, the Esc Locked cell, and the unlock-restore statements.
 - **v1.6 (2026-10-12)** — user-perspective audit, approved by the user. Added §"User view" (sigil table, completion-list empty states, keys-by-state table, Ctrl+C order) and drift §18 (locked legend promises Ctrl+C interrupt; code does not). Also made these factual corrections: ASSIST axis row, ASSIST intro, and the "no central resolver" sentences now match `_resolve_assist()` and `AssistKind` (drift §4 closed 2026-05-02); `GHOST_BIDIR` listed; BASH trigger is `!\w` with no `lstrip()`; drift §8 reopened as "structural, not an explicit gate" because `_autocomplete.py` has no `InputMode.BASH` guard; header version aligned with the v1.5 changelog entry.
 - **v1.5 (2026-05-17)** — RSG (rev-search inline ghost spec):
   - Updated `suggestion_prefix` reactive field added to `HermesInput`; parallel to `TextArea.suggestion`; drives bidir ghost prefix rendering via `render_line` override.

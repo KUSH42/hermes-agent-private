@@ -398,7 +398,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
                 self.placeholder = "Tab · Enter confirm · Esc dismiss"
                 return
             if self.disabled:
-                self.placeholder = "running…  ·  Ctrl+C to interrupt"
+                self.placeholder = "locked  ·  Esc to close"
                 return
             if self.assist == AssistKind.PICKER:           # PICKER wins over rev-search, bash
                 self.placeholder = "(skill)"

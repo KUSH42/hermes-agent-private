@@ -114,7 +114,7 @@ class TestPlaceholderPriority:
         """disabled=True with no overlay → streaming hint."""
         stub = _make_stub(interrupt_visible=False, disabled=True)
         stub._refresh_placeholder()
-        assert stub._placeholder_written[-1] == "running…  ·  Ctrl+C to interrupt"
+        assert stub._placeholder_written[-1] == "locked  ·  Esc to close"
 
     def test_idle_hint_default(self):
         """Neither disabled nor overlay → idle placeholder."""
@@ -146,7 +146,7 @@ class TestOverlayDetection:
         # Overlay closed, still streaming
         stub_closed = _make_stub(interrupt_visible=False, disabled=True)
         stub_closed._refresh_placeholder()
-        assert stub_closed._placeholder_written[-1] == "running…  ·  Ctrl+C to interrupt"
+        assert stub_closed._placeholder_written[-1] == "locked  ·  Esc to close"
 
 
 # ---------------------------------------------------------------------------
@@ -173,5 +173,5 @@ class TestRegression:
 
         last = stub._placeholder_written[-1]
         assert last == "Tab · Enter confirm · Esc dismiss"
-        assert last != "running…  ·  Ctrl+C to interrupt"
+        assert "Esc to close" not in last
         assert "Type a message" not in last

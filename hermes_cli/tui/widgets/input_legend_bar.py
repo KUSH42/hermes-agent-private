@@ -39,7 +39,7 @@ class InputLegendBar(Static):
         "rev_search": [(None, "rev-search"), ("↑↓", "cycle"), ("Esc", "accept"), ("⌃G", "abort")],
         "completion": [(None, "@file"), ("Tab", "accept"), ("Enter", "accept"), ("Esc", "cancel"), ("Ctrl+U", "clear line"), ("Ctrl+K", "cut to end")],  # CMP-3/CMP-15
         "ghost":      [(None, "suggestion"), ("Tab", "accept"), ("→", "accept")],  # il-glyph-exempt: pre-DSR literal
-        "locked":     [("⌃C", "interrupt")],
+        "locked":     [("Esc", "close")],
         "picker":     [("Enter", "run"), ("Tab", "paste"), ("?", "docs"), ("Esc", "cancel")],
     }
 
