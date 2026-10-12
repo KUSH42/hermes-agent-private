@@ -415,3 +415,28 @@ class TestWorkerDedup:
                     ov._populate_model_list("openrouter", "gpt-4o")
 
             assert run_worker_calls == 1
+
+
+# ─── Local endpoints from config appear in the picker ────────────────────────
+
+
+class TestLocalEndpointRows:
+    def test_only_localhost_endpoints_become_picker_rows(self):
+        """Users asked for their localhost config endpoints in /model; remote ones must stay out of this list."""
+        rows = [
+            {"slug": "custom:local-a", "name": "Local A", "api_url": "http://localhost:8080/v1", "models": ["m1", "m2"]},
+            {"slug": "custom:loop", "name": "Loop", "api_url": "http://127.0.0.1:5001/v1", "models": ["m3"]},
+            {"slug": "custom:remote", "name": "Remote", "api_url": "https://example.proxy.net/v1", "models": ["m4"]},
+            {"slug": "openrouter", "name": "OpenRouter", "models": ["m5"]},
+        ]
+        with patch("hermes_cli.inventory.load_picker_context"), patch(
+            "hermes_cli.inventory.build_models_payload", return_value={"providers": rows}
+        ):
+            providers, models = ConfigOverlay._local_endpoint_rows()
+        assert [p["id"] for p in providers] == ["custom:local-a", "custom:loop"]
+        assert models == {"custom:local-a": ["m1", "m2"], "custom:loop": ["m3"]}
+
+    def test_endpoint_build_failure_yields_no_rows(self):
+        """A broken config must not stop the built-in providers from loading."""
+        with patch("hermes_cli.inventory.load_picker_context", side_effect=RuntimeError("bad config")):
+            assert ConfigOverlay._local_endpoint_rows() == ([], {})
