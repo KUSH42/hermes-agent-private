@@ -472,6 +472,6 @@ class TestInputModeCSSVars:
     def test_locked_legend_key_in_input_legend_bar(self):
         from hermes_cli.tui.widgets.input_legend_bar import InputLegendBar
         assert "locked" in InputLegendBar.LEGEND_ENTRIES
-        # locked tier shows Ctrl+C interrupt affordance (⌃C glyph)
+        # locked tier shows the Esc close affordance
         keys = [k for k, _ in InputLegendBar.LEGEND_ENTRIES["locked"] if k]
-        assert any("C" in k for k in keys), f"locked legend missing Ctrl+C: {keys}"
+        assert keys == ["Esc"], f"locked legend must name Esc: {keys}"

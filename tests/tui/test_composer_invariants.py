@@ -97,7 +97,7 @@ def test_set_input_locked_without_disabled_resolves_locked_mode() -> None:
     HermesInput._set_input_locked(inp, True)
     assert inp.disabled is True
     assert inp._compute_mode() is InputMode.LOCKED
-    assert inp.placeholder.startswith("running")
+    assert inp.placeholder.startswith("locked")
 
 
 def test_unlock_restores_prior_disabled_state() -> None:

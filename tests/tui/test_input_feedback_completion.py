@@ -444,7 +444,7 @@ class TestErrorStatePlaceholder:
         h.error_state = "bad thing"
         _H._refresh_placeholder(h)
         # Locked takes priority
-        assert "running" in h.placeholder or "Ctrl+C" in h.placeholder
+        assert "Esc to close" in h.placeholder
 
     def test_error_snippet_truncated_to_40_chars(self):
         h = _H()
@@ -511,7 +511,7 @@ class TestLockedInput:
         h = _H()
         h.disabled = True
         _H._refresh_placeholder(h)
-        assert "running" in h.placeholder or "Ctrl+C" in h.placeholder
+        assert "Esc to close" in h.placeholder
 
     def test_locked_placeholder_restored_when_enabled(self):
         h = _H()
@@ -548,7 +548,7 @@ class TestLockedInput:
         h.disabled = True
         h.error_state = "some error"
         _H._refresh_placeholder(h)
-        assert "running" in h.placeholder or "Ctrl+C" in h.placeholder
+        assert "Esc to close" in h.placeholder
 
     def test_refresh_placeholder_priority_error_beats_idle(self):
         h = _H()
