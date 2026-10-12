@@ -309,3 +309,10 @@ Approving them would close the limit part of the gate only. Every adapter
 stays disabled: rows mode is still the production path, C2 (timeouts, crash
 recovery, shutdown deadline) is DRAFT, and input latency and the CPU
 comparison against an in-process baseline are unmeasured.
+
+The user chose to exclude collection time (2026-10-12). Frame B amendment GC
+(`.handoff/frame-b/2026-10-12-frame-b-amendment-GC-overrun-excludes-collection.md`,
+implemented in `2e78ad5`) subtracts garbage-collection time on any thread that
+overlaps a decoration callback before the suspension check. The limit values
+stay unapproved until the user's benchmark reruns after `2e78ad5` are all
+accepted with no suspension.
