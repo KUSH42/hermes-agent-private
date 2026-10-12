@@ -360,3 +360,10 @@ tests, and every mutation row failed at the named case.
   re-registration. The setup paragraph now says the order does not matter
   there.
 - LOW: rollback now removes the test file's new imports.
+
+### Pass 5 — fresh reviewer, with the prototype re-checked against this text
+
+Zero findings. Baseline passes (the existing file plus the three new tests,
+24 passed), every mutation row fails at its named case, and every line
+reference and anchor holds. The loop ends here; the spec waits on the
+user's approval.
