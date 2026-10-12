@@ -400,14 +400,10 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
             return
         cached = self._provider_list_cache
         if cached is None:
-            # Cache miss: prefetch not done yet — fall back to synchronous call.
-            # This is intentional degraded behaviour on first open before the
-            # prefetch worker finishes; subsequent opens hit the cache.
-            try:
-                providers = list_available_providers()
-            except Exception:
-                _log.warning("_populate_provider_list: list_available_providers() failed", exc_info=True)
-                providers = []
+            # Cache miss: the prefetch worker has not finished. list_available_providers()
+            # takes seconds, so never call it on the event loop; show the active
+            # provider only and let _install_prefetch repopulate the list.
+            providers = []
         else:
             providers = list(cached)  # copy — do not mutate the shared cache
         active_norm = normalize_provider(active_provider)
@@ -497,6 +493,8 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         self._provider_list_cache = providers
         self._model_cache.update(models)
         self._model_prefetch_done = True
+        if self.active_tab == "model" and self.has_class("--visible"):
+            self._populate_provider_list(self._browsed_provider)
 
     def _install_model_cache_entry(self, provider: str, ids: list) -> None:
         """Install a single provider's model list into cache. Event-loop only."""

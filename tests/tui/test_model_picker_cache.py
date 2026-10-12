@@ -207,22 +207,34 @@ class TestProviderListCache:
             mock_lap.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_provider_list_fallback_when_cache_empty(self):
-        """_provider_list_cache is None → falls back to live call."""
+    async def test_regression_model_overlay_never_blocks_loop_on_cache_miss(self):
+        """list_available_providers takes ~5 s; calling it on the event loop froze the UI on /model."""
         async with _make_app().run_test() as pilot:
             ov = pilot.app.query_one(ConfigOverlay)
             ov._provider_list_cache = None
-            fake_providers = [_fake_provider("openrouter")]
             with patch(
                 "hermes_cli.tui.overlays.config._cfg_read_raw_config",
                 return_value=_fake_cfg(),
             ), patch(
-                "hermes_cli.models.list_available_providers", return_value=fake_providers
+                "hermes_cli.models.list_available_providers", return_value=[]
             ) as mock_lap, patch(
                 "hermes_cli.models.normalize_provider", side_effect=lambda s: s
             ):
                 ov._populate_provider_list("openrouter")
-            mock_lap.assert_called_once()
+            mock_lap.assert_not_called()
+            assert ov._provider_slugs == ["openrouter"]
+
+    @pytest.mark.asyncio
+    async def test_regression_install_prefetch_repopulates_visible_model_tab(self):
+        """After the background fetch, an already open model tab must show the full provider list."""
+        async with _make_app().run_test() as pilot:
+            ov = pilot.app.query_one(ConfigOverlay)
+            ov.active_tab = "model"
+            ov.add_class("--visible")
+            ov._browsed_provider = "openrouter"
+            with patch("hermes_cli.models.normalize_provider", side_effect=lambda s: s):
+                ov._install_prefetch([_fake_provider("openrouter"), _fake_provider("nous")], {})
+            assert ov._provider_slugs == ["openrouter", "nous"]
 
     @pytest.mark.asyncio
     async def test_prefetch_stores_provider_list(self):
@@ -236,25 +248,6 @@ class TestProviderListCache:
             ), patch("hermes_cli.models.provider_model_ids", return_value=iter([])):
                 ov._prefetch_all_providers.__wrapped__(ov)
             assert ov._provider_list_cache is providers
-
-    @pytest.mark.asyncio
-    async def test_provider_list_fallback_logs_warning(self):
-        """Live call raises → _log.warning called and empty list used (no crash)."""
-        async with _make_app().run_test() as pilot:
-            ov = pilot.app.query_one(ConfigOverlay)
-            ov._provider_list_cache = None
-            with patch(
-                "hermes_cli.tui.overlays.config._cfg_read_raw_config",
-                return_value=_fake_cfg(),
-            ), patch(
-                "hermes_cli.models.list_available_providers", side_effect=RuntimeError("net fail")
-            ), patch(
-                "hermes_cli.models.normalize_provider", side_effect=lambda s: s
-            ), patch(
-                "hermes_cli.tui.overlays.config._log"
-            ) as mock_log:
-                ov._populate_provider_list("openrouter")
-            mock_log.warning.assert_called()
 
 
 # ─── MPC-M1: dismiss resets prefetch flag ────────────────────────────────────
