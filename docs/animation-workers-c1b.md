@@ -278,16 +278,29 @@ the user's `~/.hermes` and was not readable from the cloud session.
 | --- | --- | --- |
 | Coverage equivalence | `test_prepared_publication_preserves_required_foregrounds`, one case per group: 12 dense frames, and for each of the 28 `ENGINE_ADAPTERS` keys 144 frames (8 orientation and trail sequences plus 10 color configurations, 8 ticks each) whose worker result equals the in-process engine, trail, and `resolve_frame_rows` output exactly | 29 groups pass |
 | Charge contract | `test_result_limits_preserve_required_overlay_coverage`, the same frames within all three geometry limits; `test_maximum_fixture_reaches_both_result_limits` | pass |
-| Exact-policy and dense mounted timing | User's host, `.handoff/c1b/benchmark-pc-amendment-Q.json`, direct procedure, all seven fixtures; reruns above | recorded run `accepted: true`; later reruns: 4 of 6 passed, two suspended (42 ms and 52.970 ms overruns) |
+| Exact-policy and dense mounted timing | User's host, `.handoff/c1b/benchmark-pc-amendment-Q.json`, direct procedure, all seven fixtures; reruns above | recorded run `accepted: true`; of the reruns since, the 02:07:42Z run passed and the four in `rerun-1.json` to `rerun-4.json` failed |
 | Ordinary subscriber | Same record, six fixtures (exact-policy has no ordinary run by design) | passed, no suspension |
 | Retained-engine resize | `test_result_limits_preserve_required_overlay_coverage`, every key through five geometries on one engine instance; `test_perlin_flow_resize_discards_old_canvas_extent` | pass |
 | Supported-domain boundary | `test_geometry_charge_boundary_skips_samples_without_failure` | pass |
 
 Not yet approved. Every gate passes except mounted timing, which did not
-reproduce: of six reruns on the user's host, two suspended the decoration
-after one callback overran the 4 ms budget by a 42 ms and a 52.970 ms stall
-(the 2026-10-12T02:07:42Z run passed). The cause of the stalls is not
-verified. The values under review, unchanged from the implementation: `rows_bytes_max(cw, ch) =
+reproduce on the user's host. The direct procedure passes every fixture in
+every rerun (I6 + I6r p95 0.141 ms to 0.798 ms). The ordinary-subscriber
+procedure suspended once in each of the four reruns of 2026-10-12
+(`rerun-1.json` to `rerun-4.json`, 02:11:52Z to 02:17:54Z), always on a
+dense-single fixture (200 × 60 or 240 × 80, reason `incomplete`), after one
+callback overran the 4 ms budget by 45.901 ms to 56.187 ms. An earlier rerun
+suspended after 42 ms; the 02:07:42Z run passed.
+
+Cause, reproduced in the cloud session (timings not comparable): one
+suspension after a 70.6 ms callback, of which 70.3 ms was a single
+generation-2 garbage collection that ran inside the callback (`gc.callbacks`
+timing around `AnimationClock._invoke`). Freezing the heap (`gc.freeze()`)
+before each procedure did not prevent it. Between fixtures the harness keeps
+about 150,000 to 340,000 extra tracked objects, mostly `Strip`, `Segment`,
+and their `FIFOCache` objects, so the pause is not a harness hoard. The fix
+needs a frame-policy decision: exclude garbage-collection time from the
+decoration overrun, or tune collection in the app. The values under review, unchanged from the implementation: `rows_bytes_max(cw, ch) =
 19 * cw * ch + 16 * ch`, `display_bytes_max(cw, ch) = 19 * cw * ch`,
 `display_runs_max(cw, ch) = cw * ch`, `displayable(cw, ch) = 2 * F(cw, ch) <=
 aggregate_bytes_max`, and `WorkerPolicy.aggregate_bytes_max = 16 MiB`.
