@@ -1,8 +1,8 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.4
-**Last updated:** 2026-05-16
+**Version:** 1.5
+**Last updated:** 2026-10-12
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
 
@@ -58,11 +58,11 @@ Every observable state of the composer is the product of **three orthogonal axes
 |------|--------|----------|
 | **MODE** | `NORMAL, BASH, REV_SEARCH, COMPLETION, LOCKED` (resolver: `_compute_mode()`) | What regime is the composer in? |
 | **KIND** | `NONE, NATURAL, SLASH_COMMAND, SLASH_SUBCOMMAND, PATH_REF, PLAIN_PATH_REF, ABSOLUTE_PATH_REF, SKILL_INVOKE` (resolver: `detect_context()`) | What is the user typing? |
-| **ASSIST** | `NONE, GHOST, OVERLAY, PICKER, HINT_FLASH, ERROR_FLASH` (no central resolver — see drift §4) | What is the composer offering back? |
+| **ASSIST** | `NONE, GHOST, GHOST_BIDIR, OVERLAY, PICKER` persistent (`AssistKind`; single write site `_resolve_assist()`), plus transient `HINT_FLASH, ERROR_FLASH` (feedback channels, not `AssistKind` values) | What is the composer offering back? |
 
-Each axis has a **resolver** (decides the value) and **subscribers** (react to it). MODE is published on `HermesInput._mode` (reactive); KIND lives on `_current_trigger.context` (`CompletionTrigger`, never `None` — initialized to a `NONE`-context trigger); ASSIST is implicit — it is the union of `suggestion`, `CompletionOverlay --visible`, app skill-picker visibility, and active feedback flashes. Every render decision is a lookup into the (mode, kind, assist) cube. Every part of the composer (chevron, placeholder, legend, ghost, overlay) is a function of those three values, written in shared channels.
+Each axis has a **resolver** (decides the value) and **subscribers** (react to it). MODE is published on `HermesInput._mode` (reactive); KIND lives on `_current_trigger.context` (`CompletionTrigger`, never `None` — initialized to a `NONE`-context trigger); ASSIST persistent state lives on the `HermesInput.assist` reactive (`AssistKind`); transient flashes are feedback-service concerns outside it. Every render decision is a lookup into the (mode, kind, assist) cube. Every part of the composer (chevron, placeholder, legend, ghost, overlay) is a function of those three values, written in shared channels.
 
-> **Note on terminology.** "Mode" already exists in code as `InputMode`; the axis is named to match. "Kind" generalises the existing `CompletionTrigger.context` field — the doc uses **KIND** as the axis name and prints the actual enum values verbatim to keep the indirection thin. "Assist" is a new umbrella for the four ways the composer offers feedback; it has no single source field today and that absence is part of the drift this doc names.
+> **Note on terminology.** "Mode" already exists in code as `InputMode`; the axis is named to match. "Kind" generalises the existing `CompletionTrigger.context` field — the doc uses **KIND** as the axis name and prints the actual enum values verbatim to keep the indirection thin. "Assist" is a new umbrella for the four ways the composer offers feedback; its persistent values live on the `assist` reactive; flashes stay in the feedback service.
 
 ### UX intent per axis
 
@@ -144,7 +144,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 | MODE | Cause (user/service action) | Resolver gate (`_compute_mode()`) | Chevron | Legend (canonical from `LEGEND_ENTRIES`) | Placeholder source | Notes |
 |------|-----------------------------|-----------------------------------|---------|-----------------------------------|--------------------|-------|
 | `NORMAL` | default | (no other gate true) | `❯` (accent) | (hidden, except A12 ghost legend) | `_idle_placeholder` | KIND axis still active; ghost may show |
-| `BASH` | text after `lstrip()` begins with `!` (toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab=path  ·  Enter=run  ·  Ctrl+C=clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND not explicitly suppressed but structurally unreachable (drift §8 names this fragility) |
+| `BASH` | text begins with `!` plus a word character, matched by `_BASH_PREFIX_RE` (`!\w`, no `lstrip()`; toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab=path  ·  Enter=run  ·  Ctrl+C=clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND is structurally unreachable because `^/` cannot match text that starts with `!` (no explicit mode guard; drift §8) |
 | `REV_SEARCH` | `Ctrl+R` action sets `_rev_mode = True` | `getattr(self, "_rev_mode", False)` | `⟲` | `rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort` | `_idle_placeholder` (RSG-5: status flash on hint-bar instead) | Bidirectional ghost reflects matched entry; overlay disabled; saves draft to `_rev_saved_value` |
 | `COMPLETION` | `_show_completion_overlay()` mounts overlay with `--visible` | `self._completion_overlay_visible()` is true | `⊞` | `@file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel` | (unchanged from underlying mode) | Asymmetric: this is the only mode where the placeholder does **not** change — see drift §1 |
 | `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). |
@@ -177,7 +177,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 |---|---|---|---|
 | `NONE` | pre-detect sentinel; first keystroke replaces it | (none) | — |
 | `NATURAL` | none of the sigil patterns below | no overlay; ghost text may apply | — |
-| `SLASH_COMMAND` | `^/[\w-]*$` (entire value; fragment = `value[1:]` — no capture group, sliced by hand) at pos 0 (early branch in `_update_autocomplete`, single-line only — `'\n' not in value` guard). The branch explicitly checks `self._mode is not InputMode.BASH`; suppression in BASH is structural (drift §8 CLOSED). REV_SEARCH and LOCKED suppress detection upstream by gating `_update_autocomplete` itself. | `_show_slash_completions(fragment)` — fuzzy rank against `_slash_commands` | `--slash-only` (hides preview, shows `SlashDescPanel`) |
+| `SLASH_COMMAND` | `^/[\w-]*$` (entire value; fragment = `value[1:]` — no capture group, sliced by hand) at pos 0 (early branch in `_update_autocomplete`, single-line only — `'\n' not in value` guard). `detect_context()` has no BASH guard for this kind; suppression in BASH is structural, because `^/` cannot match text that starts with `!` (drift §8). REV_SEARCH and LOCKED suppress detection upstream by gating `_update_autocomplete` itself. | `_show_slash_completions(fragment)` — fuzzy rank against `_slash_commands` | `--slash-only` (hides preview, shows `SlashDescPanel`) |
 | `SLASH_SUBCOMMAND` | `^/([\w-]+)\s+([\w-]*)$` | `_show_subcommand_completions()` — per-command subcommand list | `--slash-only` |
 | `PATH_REF` | `@<fragment>` at token boundary | `_show_path_completions(fragment)` — `PathSearchProvider.search()` (debounced 120ms, threaded). Fragment's leading sigil is recovered from `_current_trigger.start`. | (no class) |
 | `PLAIN_PATH_REF` | `./`, `../`, `~/` at token start | same path provider | same |
@@ -187,7 +187,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 **Re-entry guard.** `_AutocompleteMixin._update_autocomplete()` returns early if `new_trigger == self._current_trigger`. The comment in code calls it out explicitly: *"prevents `watch_items` → refresh → `watch_value` re-entry loop"*. This is **not** a debounce (the debounce is the separate 120ms timer on the path branch); it only suppresses redundant dispatch when the same trigger is re-derived from the same text+cursor. Each typed/deleted character produces a different fragment, so deletion-and-retype walks through a sequence of distinct triggers and refires dispatch normally.
 
 **KIND is partially gated by MODE.**
-- In `BASH`: `SKILL_INVOKE` is suppressed at the `detect_context(bash_mode=True)` level. `SLASH_COMMAND` is **not** suppressed — the early-branch matcher in `_update_autocomplete` runs unconditionally, so a leading `/cmd` typed after `!` will still mount the slash overlay. PATH kinds remain eligible. (See drift §8 — this is half-deliberate, half-historical.)
+- In `BASH`: `SKILL_INVOKE` is suppressed at the `detect_context(bash_mode=True)` level. `SLASH_COMMAND` has no explicit gate: the pattern `^/` needs `/` at column 0, and BASH mode needs `!` at column 0, so the two cannot both match. PATH kinds remain eligible. (See drift §8.)
 - In `REV_SEARCH` and `LOCKED`: `_update_autocomplete` early-returns; no detection happens.
 - In `NORMAL` and `COMPLETION`: all kinds are eligible.
 
@@ -197,7 +197,7 @@ Path completions (triggered by a trailing `/` or `~/`) defer the OVERLAY transit
 
 ## ASSIST axis — what the composer offers back
 
-ASSIST is the umbrella for the four feedback channels. It is the only axis with no single source field today; it is the *union* of:
+ASSIST is the umbrella for what the composer offers back. The persistent values (`NONE`, `GHOST`, `GHOST_BIDIR`, `OVERLAY`, `PICKER`) live on the `assist` reactive; the two flash rows are transient feedback-service channels. The table lists:
 
 | ASSIST | Surface | Source state | Mutually exclusive with |
 |--------|---------|--------------|-------------------------|
@@ -209,7 +209,7 @@ ASSIST is the umbrella for the four feedback channels. It is the only axis with 
 | `HINT_FLASH` | transient row via `app.feedback.flash()` | no observable predicate — fire-and-forget through the feedback service queue (composer cannot answer "is HINT_FLASH active?"); see drift §4 | (overlays others) |
 | `ERROR_FLASH` | placeholder takeover (with leading `⚠` glyph) | `error_state: str \| None` reactive | overridden by BASH placeholder; LOCKED overrides both (priority chain in `_refresh_placeholder()` is `disabled > --bash-mode > error_state > idle`) |
 
-**Mutual exclusion is enforced at write-time, not by a resolver.** Opening the overlay clears `suggestion`; entering REV_SEARCH clears `suggestion`. The `SKILL_INVOKE` branch opens the picker but does **not** explicitly call `_hide_completion_overlay`, relying on the prior `_show_path_completions` / `_show_slash_completions` not having run for a `$`-prefixed fragment — coexistence is structurally improbable rather than guarded (see drift §1b). There is no central `assist_resolver()` that picks one and suppresses the rest. This is the largest gap the frame exposes — see drift §4.
+**Mutual exclusion is enforced at write-time, not by a resolver.** Opening the overlay clears `suggestion`; entering REV_SEARCH clears `suggestion`. The `SKILL_INVOKE` branch opens the picker but does **not** explicitly call `_hide_completion_overlay`, relying on the prior `_show_path_completions` / `_show_slash_completions` not having run for a `$`-prefixed fragment — coexistence is structurally improbable rather than guarded (see drift §1b). `_resolve_assist()` is the central single write site (drift §4, closed); flashes sit outside it.
 
 **GHOST eligibility rules** (`_HistoryMixin.update_suggestion()`):
 
@@ -325,9 +325,9 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 7. **ERROR_FLASH carries on a11y placeholder + a single inline `⚠` glyph; no border, no motion, and it is suppressed under BASH or LOCKED.** The leading `⚠` is one glyph signal but it does not survive when BASH or LOCKED takes over the placeholder, so the redundancy gap is mode-conditional. A misclick on Esc clears it silently regardless.  *Owner: composer + feedback service.*
 
-8. ~~**BASH suppression of SLASH is coincidental, not explicit.**~~ **CLOSED 2026-05-16** — `_autocomplete.py` now includes an explicit `if self._mode is not InputMode.BASH` guard in the early SLASH branch; suppression is structural, not coincidental. The value-shape predicate remains in place as a secondary filter; the mode predicate is the primary gate.  *Owner: composer.*
+8. **BASH suppression of SLASH is structural, not an explicit gate.** Corrected 2026-10-12: the earlier "CLOSED 2026-05-16" claim of a `self._mode is not InputMode.BASH` guard does not match the code. `detect_context()` takes `bash_mode` only for `SKILL_INVOKE`. SLASH is suppressed because `^/` and `!\w` cannot both match at column 0. The fragility remains: a future SLASH pattern that allows a leading `!` would reach BASH mode.  *Owner: composer.*
 
-9. ~~**Bash mode triggers on any leading `!`.**~~ **CLOSED 2026-05-16 (audit LOW-1)** — Bash mode triggers on `!\w` (any `!` followed by a word character). CMP-11 added a first-entry hint and Backspace-at-col-1 escape hatch. Pasting `! foo` (space after `!`) no longer trips BASH; `!important` still does. **Evidence:** `widget.py:841` — `_re.match(r"!\w", self.text)`.  *Owner: composer.*
+9. ~~**Bash mode triggers on any leading `!`.**~~ **CLOSED 2026-05-16 (audit LOW-1)** — Bash mode triggers on `!\w` (any `!` followed by a word character). CMP-11 added a first-entry hint and Backspace-at-col-1 escape hatch. Pasting `! foo` (space after `!`) no longer trips BASH; `!important` still does. **Evidence:** `_BASH_PREFIX_RE = re.compile(r"!\w")` in `input/_constants.py`, applied in `on_text_area_changed` (`widget.py`).  *Owner: composer.*
 
 10. ~~**History dedup is in-memory only; the on-disk file accumulates duplicates.** `_save_to_history()` appends to `~/.hermes/.hermes_history` (no rewrite). Duplicates are collapsed only at next `_load_history()`.~~ **CLOSED 2026-05-12** — `_save_to_history()` deduplicates at write time: removes the prior identical entry from the in-memory `self._history` list, then rewrites the file atomically via tempfile + `os.replace`. No append path remains; no duplicate can accumulate on disk. Cost is O(N) per submit (N = history length), acceptable up to the default 5000-entry cap. Comparison remains content-exact (`==`); trailing-whitespace variants still create distinct slots.  *(Note: chord trigger via `Alt+$` REMOVED 2026-05-02 — use `$` prefix only. `SkillPickerOverlay` docstring updated to remove chord references.)*  *Owner: composer (`_history.py`).*
 
@@ -367,6 +367,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **2026-10-12 (no version change)** — factual corrections found by a user-perspective audit: ASSIST axis row, ASSIST intro, and the "no central resolver" sentences now match `_resolve_assist()` and `AssistKind` (drift §4 closed 2026-05-02); `GHOST_BIDIR` listed; BASH trigger is `!\w` with no `lstrip()`; drift §8 reopened as "structural, not an explicit gate" because `_autocomplete.py` has no `InputMode.BASH` guard; header version aligned with the v1.5 changelog entry.
 - **v1.5 (2026-05-17)** — RSG (rev-search inline ghost spec):
   - Updated `suggestion_prefix` reactive field added to `HermesInput`; parallel to `TextArea.suggestion`; drives bidir ghost prefix rendering via `render_line` override.
   - Added `GHOST_BIDIR` row to ASSIST table: source state `suggestion_prefix non-empty OR (suggestion non-empty AND _rev_mode)`; rendering via `Strip.join` in `render_line`.
