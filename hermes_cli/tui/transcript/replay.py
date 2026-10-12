@@ -223,12 +223,59 @@ class HistoricalSegment(Widget):
         return strip
 
 
-def projected_widget_count(descriptor, segments, *, header=True, controller=True):
+REASONING_CONTINUED = "Reasoning (continued)"
+
+
+def is_empty_prose(descriptor):
+    """Exclude legacy blank paragraphs without excluding segment-free media."""
+    return (descriptor["kind"] == "prose" and descriptor.get("sealed")
+            and descriptor.get("segment_count") == 0
+            and descriptor["metadata"].get("projection_kind", "prose") == "prose")
+
+
+class HistoricalTurn(Vertical):
+    """A passive shell for the loaded entries of one archived turn."""
+    DEFAULT_CSS = "HistoricalTurn { height: auto; }"
+    can_focus = False
+
+    def __init__(self, turn_id):
+        super().__init__()
+        self.turn_id = self._history_turn_id = turn_id
+        self._header = None
+        self._rule = None
+
+    async def set_header(self, value):
+        if value == self._header:
+            return
+        from datetime import datetime
+        from ..widgets.renderers import TitledRule
+        if self._rule is not None:
+            await self._rule.remove()
+            self._rule = None
+        self._header = None
+        if value is None:
+            return
+        rule = None
+        try:
+            rule = TitledRule(title=value["title"], created_at=datetime.fromisoformat(value["created_at"]).astimezone())
+            rule.title_text = value["title"]
+            rule.set_response_metrics(tok_s=value["tok_s"], elapsed_s=value["elapsed_s"], streaming=False)
+            await self.mount(rule, before=self.children[0] if self.children else None)
+            self._rule, self._header = rule, dict(value)
+        except BaseException:
+            if rule is not None and rule.is_attached:
+                await rule.remove()
+            raise
+
+
+def projected_widget_count(descriptor, segments, *, header=True, controller=True, collapsed=None, unavailable=None):
     """Own the exact passive subtree count used before any history mount."""
     metadata = descriptor["metadata"]
     kind = metadata.get("projection_kind", descriptor["kind"])
     count = 1 + int(header and (kind != "prose" or metadata.get("channel") == "reasoning"))
     count += int(kind == "code" or descriptor["kind"] == "tool")
+    if unavailable:
+        return count + 1
     if descriptor["format_version"] > FORMAT_VERSION:
         return count + 1
     if kind == "user":
@@ -236,7 +283,7 @@ def projected_widget_count(descriptor, segments, *, header=True, controller=True
     if kind == "media":
         count += 1 + int(bool(metadata.get("media_unavailable")))
     count += int(bool(metadata.get("paged_output")))
-    if metadata.get("user_collapse_override"):
+    if bool(metadata.get("user_collapse_override")) if collapsed is None else collapsed:
         return count
     if controller and segments:
         count += int(segments[0]["segment_seq"] > 0)
@@ -277,13 +324,14 @@ class HistoricalEntry(Vertical):
             return self.runtime_retry_view is not None
         return True
 
-    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, **kwargs):
+    def __init__(self, descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None, **kwargs):
         super().__init__(**kwargs)
         self.descriptor = descriptor
         self.segments = tuple(segments)
         self.unavailable = unavailable
         self.header = header
         self.controller = controller
+        self.collapsed = bool(descriptor["metadata"].get("user_collapse_override")) if collapsed is None else collapsed
         entry = descriptor["entry_id"]
         revision = descriptor["current_revision"]
         self._history_entries = {entry: revision}
@@ -328,13 +376,19 @@ class HistoricalEntry(Vertical):
     async def on_button_pressed(self, event):
         if 'history-reasoning-toggle' in event.button.classes:
             event.stop()
-            collapsed = not getattr(self, '_reasoning_collapsed', False)
-            self._reasoning_collapsed = collapsed
+            collapsed = not self.collapsed
             for child in self.children:
                 if child is not event.button:
                     child.display = not collapsed
             title = self.descriptor['metadata'].get('title', 'Reasoning')
-            event.button.label = f"{'▸' if collapsed else '▾'} {title}"
+            event.button.label = f"{'▸' if collapsed else '▾'} {title}"  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
+            if self.controller is not None:
+                self.controller.local_collapse[self.descriptor['entry_id']] = collapsed
+                service = self.controller.service
+                service.defer(service.update_overrides, self.descriptor['entry_id'], None, collapsed)
+                self.controller.schedule()
+            else:
+                self.collapsed = collapsed
             return
         if 'history-retry-attempt' in event.button.classes:
             event.stop()
@@ -358,7 +412,7 @@ class HistoricalEntry(Vertical):
         selected_phase = phases.get(phase, ToolCallState.CANCELLED)
         selected_kind = next((value for value in ResultKind if value.value == kind), None)
         category = spec_for(metadata.get("tool_name") or "historical_tool").category
-        collapsed = bool(metadata.get("user_collapse_override"))
+        collapsed = self.collapsed
         inputs = LayoutInputs(
             phase=selected_phase, kind=selected_kind, is_error=selected_phase == ToolCallState.ERROR,
             has_focus=self.has_focus, user_scrolled_up=True, user_override=collapsed,
@@ -381,8 +435,10 @@ class HistoricalEntry(Vertical):
         label = f"{title} · {phase}" if phase else str(title)
         if recorded_kind:
             label += f" · {recorded_kind}"
-        if self.header and (kind == "reasoning" or (kind == "prose" and metadata.get("channel") == "reasoning")):
-            yield Button(f"▾ {title}", classes="history-reasoning-toggle")
+        if self.header and self.descriptor["kind"] == "reasoning":
+            yield Button(f"{'▸' if self.collapsed else '▾'} {title}", classes="history-reasoning-toggle")  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
+        elif self.header and metadata.get("channel") == "reasoning":
+            yield Static(REASONING_CONTINUED, markup=False)
         elif self.header and kind != "prose":
             yield Static(label, markup=False)
         if kind == "code" or self.descriptor["kind"] == "tool":
@@ -406,7 +462,7 @@ class HistoricalEntry(Vertical):
         if metadata.get("paged_output"):
             from .resources import PAGED_CAPTION
             yield Static(PAGED_CAPTION, markup=False)
-        if metadata.get("user_collapse_override"):
+        if self.collapsed:
             return
         count = self.descriptor.get("segment_count", len(self.segments))
         total_rows = self.descriptor.get("logical_rows", sum(s["logical_rows"] for s in self.segments))
@@ -425,11 +481,11 @@ class HistoricalEntry(Vertical):
             yield BodyRangeSpacer(self.controller, self.descriptor["entry_id"], position, "forward", (count - position) * average)
 
 
-def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None):
+def historical_factory(descriptor, segments, *, unavailable=None, header=True, controller=None, collapsed=None):
     """Construct only passive header/body views, including bash and unfinished tools."""
     if descriptor["kind"] not in ENTRY_KINDS:
         unavailable = "History unavailable · unknown entry kind"
-    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller)
+    return HistoricalEntry(descriptor, segments, unavailable=unavailable, header=header, controller=controller, collapsed=collapsed)
 
 
 class ManualHistoryReader(Button):

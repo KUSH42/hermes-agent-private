@@ -159,7 +159,9 @@ class ArchiveParser(ResponseFlowEngine):
             self.initial_used = True
             entry = self.initial_entry
         else:
-            entry = self.service.reserve_entry(kind, parent=self.initial_entry if self.service._entries[self.initial_entry]["metadata"].get("title") else None)
+            metadata = self.service._entries[self.initial_entry]["metadata"]
+            entry = self.service.reserve_entry(kind, parent=self.initial_entry
+                if metadata.get("channel") == "reasoning" or metadata.get("title") else None)
         self.service._entries[entry]["metadata"]["projection_kind"] = kind
         channel = self.service._entries[self.initial_entry]["metadata"].get("channel")
         if channel:
@@ -214,20 +216,21 @@ class ArchiveParser(ResponseFlowEngine):
         previous = self._logical_index
         accepted = super().commit_paragraph(rich_text, plain, kind=kind, **kwargs)
         if accepted and self._logical_index > previous:
-            entry = self.new_entry("prose")
+            entry = self.new_entry("prose") if plain.strip() else None
             self.keys.append(entry)
-            self.project(entry, plain, annotations=semantic_annotations(rich_text), sealed=True, map_source=True)
+            if entry is not None:
+                self.project(entry, plain, annotations=semantic_annotations(rich_text), sealed=True, map_source=True)
         return accepted
 
     def _apply_write_to_log(self, logical_index, new_text):
         super()._apply_write_to_log(logical_index, new_text)
-        if 0 <= logical_index < len(self.keys):
+        if 0 <= logical_index < len(self.keys) and self.keys[logical_index] is not None:
             self.project(self.keys[logical_index], new_text.plain, replace=True,
                          annotations=semantic_annotations(new_text), sealed=True, map_source=True)
 
     def _rewrite_prose_at_index(self, idx, new_plain):
         super()._rewrite_prose_at_index(idx, new_plain)
-        if 0 <= idx < len(self.keys):
+        if 0 <= idx < len(self.keys) and self.keys[idx] is not None:
             self.project(self.keys[idx], new_plain, replace=True, sealed=True, map_source=True)
 
     def _reset_log_state(self):

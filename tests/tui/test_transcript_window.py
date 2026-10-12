@@ -5,6 +5,7 @@ import asyncio
 from dataclasses import replace
 from types import SimpleNamespace
 import threading
+from unittest.mock import Mock
 
 import pytest
 from textual.app import App
@@ -76,7 +77,8 @@ class WindowApp(App):
 
 async def setup_window(app, store):
     panel = app.query_one(WindowPanel)
-    service = SimpleNamespace(store=store, ledger=ResidentLedger(store.policy), generation=1)
+    service = SimpleNamespace(store=store, ledger=ResidentLedger(store.policy), generation=1,
+                              defer=lambda fn, *args: fn(*args), update_overrides=Mock())
     controller = TranscriptWindowController(panel, service)
     panel.history_window = controller
     await controller.start()
@@ -418,15 +420,31 @@ async def test_reasoning_can_collapse_without_internal_prose_labels():
         store = WindowStore(1, kind="reasoning")
         descriptor = store.descriptor
         store.descriptor = lambda sequence: dict(descriptor(sequence), metadata={"channel": "reasoning", "projection_kind": "prose"})
-        window, _ = await setup_window(pilot.app, store)
+        window, service = await setup_window(pilot.app, store)
         view = window.views["1"]
         toggle = view.query_one(".history-reasoning-toggle", Button)
         body = view.query_one(HistoricalSegment)
         await pilot.click(toggle)
         assert not body.display
+        pilot.app.set_focus(None)
+        window.schedule()
         await pilot.pause(0.4)
+        await window.task
+        view = window.views["1"]
+        assert view.collapsed
+        assert not list(view.query(HistoricalSegment))
+        toggle = view.query_one(".history-reasoning-toggle", Button)
         await pilot.click(toggle)
-        assert body.display
+        pilot.app.set_focus(None)
+        window.schedule()
+        await pilot.pause()
+        await window.task
+        view = window.views["1"]
+        assert not view.collapsed
+        assert view.query_one(HistoricalSegment).display
+        assert not list(view.query(Static))
+        assert service.update_overrides.call_args_list == [
+            (("1", None, True),), (("1", None, False),)]
         window.close()
 
 

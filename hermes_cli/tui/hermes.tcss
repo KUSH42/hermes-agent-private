@@ -229,7 +229,7 @@ CommandsOverlay > #commands-content {
 
 /* --- Message turns --- */
 
-MessagePanel {
+MessagePanel, HistoricalTurn {
     margin: 0;             /* trailing gap owned by margin-bottom: 1 rule (LP-RHYTHM-1) */
     transition: opacity 0.3s in_out_cubic;
 }
@@ -912,6 +912,7 @@ ToolPanel BodyPane {
    renderers; they no longer control inter-block spacing. */
 ToolPanel,
 MessagePanel,
+HistoricalTurn,
 UserMessagePanel {
     margin-bottom: 1;
 }

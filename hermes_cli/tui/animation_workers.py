@@ -299,7 +299,7 @@ def _worker_main(connection, adapters, publication="rows"):
                     connection.send(("result", engines[command.owner_id].sample(command)))
                     continue
                 connection.send(("ack", command))
-            except Exception as exc:  # il-ex-1-exempt: failure is returned for controller redaction
+            except Exception as exc:  # il-ex-1-exempt: failure is returned with traceback locations for controller redaction before publication
                 # The controller redacts these frame locations before publication.
                 frames = tuple(f"{frame.filename}:{frame.lineno}:{frame.name}"
                                for frame in traceback.extract_tb(exc.__traceback__))

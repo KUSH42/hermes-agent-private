@@ -389,7 +389,7 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [Handover index](/home/xush/.codex/memories/hermes-agent/reference_handover_index.md) — "continue handover" = read ONE entry point `~/.hermes/HANDOVER.md` and resume; update it, don't add dated handover files
 - [_get_prose_width canonical](/home/xush/.codex/memories/hermes-agent/reference_get_prose_width.md) — ResponseFlowEngine._get_prose_width; cascades scrollable_content_region → size → app.size−6 → _LIST_WRAP_WIDTH; always positive
 - [Single-level CSS var resolution](/home/xush/.codex/memories/hermes-agent/reference_single_level_css_var.md) — COMPONENT_VAR_DEFAULTS values must be bare hex; $-refs silently fall back to #00d7ff
-- [TUI concept docs map](/home/xush/.codex/memories/hermes-agent/reference_concept_docs.md) — Multiple concept docs in `docs/`: `concept.md` (tool blocks, FROZEN v3.6 thru 2026-05-11), `composer-concept.md` (input MODE×KIND×ASSIST), output pane / thinking / skin specs
+- [TUI concept docs map](/home/xush/.codex/memories/hermes-agent/reference_concept_docs.md) — Multiple concept docs in `docs/`: `concept.md` (tool blocks, Active v3.10; freeze lifted 2026-05-11), `composer-concept.md` (input MODE×KIND×ASSIST), output pane / thinking / skin specs
 - [Textual impl gotchas](/home/xush/.codex/memories/hermes-agent/reference_textual_impl_gotchas.md) — Textual 8.x gotchas: widget lifecycle, reactive, DOM queries, CSS
 - [Textual mount order](/home/xush/.codex/memories/hermes-agent/reference_textual_mount_order.md) — Mount ordering guarantees and patterns
 - [TUI facts](/home/xush/.codex/memories/hermes-agent/reference_tui_facts.md) — Key TUI architecture facts; _visual_row_offsets incremental in write(), full rebuild in on_resize/_do_reflow only; stale-array guard in _owner_line_for_visual_y for test compat
@@ -503,3 +503,5 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [feedback_spec_review_pass_limits.md](/home/xush/.codex/memories/hermes-agent/feedback_spec_review_pass_limits.md): User correction dated 2026-10-11; ten initial spec-review passes, then five per requested continuation.
 - [Runtime rendering acceptance](/home/xush/.codex/memories/hermes-agent/project_runtime_rendering_acceptance.md): headless turn visibility and thinking fallback pass; desktop restart and live acceptance remain unverified.
 - [Textual attachment checks](/home/xush/.codex/memories/hermes-agent/feedback_textual_attachment_state.md): model-inferred pattern; recheck `is_attached` after asynchronous frame work.
+
+- [Transcript panel integration](/home/xush/.codex/memories/hermes-agent/reference_transcript_panel_integration.md): implementation complete; 454 passed, 1 skipped; terminal evidence and harness constraints.

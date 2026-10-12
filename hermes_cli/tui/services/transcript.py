@@ -211,6 +211,7 @@ class TranscriptService(AppService):
         self._display_condition = threading.Condition()
         self._display_sealed = {}
         self._turn_widgets = weakref.WeakValueDictionary()
+        self._header_entry = (None, None)
         self._entry_turn = {}
         self._entry_widgets = weakref.WeakValueDictionary()
         self._sources: dict[str, dict] = {}
@@ -731,6 +732,8 @@ class TranscriptService(AppService):
                                            metadata=metadata or {}, committed=None)
             self._bound_metadata(entry_id, parent=parent)
             self._entry_turn[entry_id] = self.turn_id
+            if self.turn_id is not None and kind != "user" and self._header_entry[0] != self.turn_id:
+                self._header_entry = (self.turn_id, entry_id)
             self._post(self.bind_turn_entry, entry_id)
             return entry_id
 
@@ -751,7 +754,7 @@ class TranscriptService(AppService):
         for key in ("tool_name", "phase", "kind", "outcome", "exit_code", "duration_ms", "title",
                     "channel", "projection_kind", "user_kind_override", "user_collapse_override",
                     "paged_output", "arguments_source_id", "stream_source_id", "result_source_id",
-                    "final_display_source_id", "stderr_source_id", "retry_of_entry_id"):
+                    "final_display_source_id", "stderr_source_id", "retry_of_entry_id", "response_header"):
             if key in metadata:
                 candidate = {**bounded, key: metadata[key]}
                 if encoded_size_up_to(candidate, budget) <= budget:
@@ -1280,10 +1283,14 @@ class TranscriptService(AppService):
                 charge.release()
 
     def track_message(self, widget):
-        widget._history_turn_id = self.turn_id
-        self._turn_widgets[self.turn_id] = widget
+        turn = self.turn_id
+        widget._history_turn_id = turn
+        self._turn_widgets[turn] = widget
+        controller = getattr(self.app._output_panel, "history_window", None)
+        if turn is not None and controller is not None:
+            self._post(controller.mount_turn, turn, widget)
         for entry_id, turn_id in self._entry_turn.items():
-            if turn_id == self.turn_id and self._entries[entry_id]["metadata"].get("projection_kind"):
+            if turn_id == turn and (turn is not None or self._entries[entry_id]["metadata"].get("projection_kind")):
                 self._post(self.bind_turn_entry, entry_id)
 
     def bind_turn_entry(self, entry_id):
@@ -1294,11 +1301,9 @@ class TranscriptService(AppService):
         if turn_id is None and self._entries[entry_id]["metadata"].get("projection_kind"):
             widget = self.app._output_panel.current_message
         receipt = self._entries[entry_id]["committed"]
-        if widget is not None and receipt is not None and receipt.done() and self._entries[entry_id]["metadata"].get("projection_kind"):
+        if widget is not None and receipt is not None and receipt.done() and (turn_id is not None or self._entries[entry_id]["metadata"].get("projection_kind")):
             entries = getattr(widget, "_history_entries", {})
-            # Archive views own individual prose ranges; the turn shell owns one identity.
-            if not entries or entry_id in entries:
-                entries[entry_id] = self._entries[entry_id]["revision"]
+            entries[entry_id] = self._entries[entry_id]["revision"]
             widget._history_entries = entries
             widget._history_shell_only = True
 
@@ -1309,13 +1314,8 @@ class TranscriptService(AppService):
         widget._history_entries = {entry_id: self._entries[entry_id]["revision"]}
         widget._history_shell_only = True
         controller = getattr(self.app._output_panel, "history_window", None)
-        body = getattr(widget, "_body_pane", None)
-        if body is None and type(widget).__name__ == "UserMessagePanel":
-            body = widget
-        if body is None and type(widget).__name__ == "BashOutputBlock":
-            body = getattr(getattr(widget, "_body", None), "parent", None)
-        if controller is not None and body is not None:
-            controller.mount_body(entry_id, body)
+        if controller is not None and (hasattr(widget, "_body_pane") or type(widget).__name__ in ("UserMessagePanel", "BashOutputBlock")):
+            controller.mount_body(entry_id, widget)
         view = getattr(widget, "_view_state", None) or getattr(widget, "_tool_call_view_state", None)
         if view is not None:
             view.archive_entry_id = entry_id
@@ -1333,25 +1333,72 @@ class TranscriptService(AppService):
 
     def update_overrides(self, entry_id, kind, collapsed, presentation=None):
         """Publish display preferences without materializing archived body text."""
+        return self.update_metadata(entry_id, dict(presentation or {}, user_kind_override=kind,
+                                                  user_collapse_override=collapsed))
+
+    def update_metadata(self, entry_id, updates):
+        """Publish bounded display metadata for an entry of the current capture."""
         with self._lock:
             entry = self._entries.get(entry_id)
             descriptor = self.store.lookup_entry(self.store.session_id, entry_id) if entry is None else None
             if entry is None and (descriptor is None or descriptor["capture_id"] != self.capture_id):
                 return  # Passive views from an earlier capture do not own live controls.
             metadata = dict(entry["metadata"] if entry is not None else descriptor["metadata"])
-            updates = dict(presentation or {}, user_kind_override=kind, user_collapse_override=collapsed)
             if all(metadata.get(key) == value for key, value in updates.items()):
                 return
             metadata.update(updates)
             revision = (entry["revision"] if entry is not None else descriptor["current_revision"]) + 1
+            budget = self.store.descriptor_metadata_budget(entry_id, self.capture_id,
+                turn_id=self._entry_turn.get(entry_id, descriptor.get("turn_id") if descriptor else self.turn_id),
+                parent=entry["parent_entry_id"] if entry is not None else descriptor.get("parent_entry_id"),
+                kind=entry["kind"] if entry is not None else descriptor["kind"], revision=revision)
+            if "response_header" in metadata:
+                header = dict(metadata["response_header"])
+                metadata["response_header"] = header
+                title = header["title"]
+                header["title"] = ""
+                if encoded_size_up_to(metadata, budget) > budget:
+                    try:
+                        raise ValueError("Response header exceeds metadata budget with an empty title")
+                    except ValueError:
+                        _log.exception("Response header storage failed")
+                    return
+                low, high = 0, len(title)
+                while low < high:
+                    middle = (low + high + 1) // 2
+                    header["title"] = title[:middle]
+                    if encoded_size_up_to(metadata, budget) <= budget:
+                        low = middle
+                    else:
+                        high = middle - 1
+                header["title"] = title[:low]
             sealed = entry["sealed"] if entry is not None else descriptor["sealed"]
             receipt = self._submit([dict(record="revision", entry_id=entry_id, revision=revision,
                                          sealed=sealed, inherit=True, metadata=metadata, segments=[])])
             if entry is not None:
                 entry.update(metadata=metadata, revision=revision, committed=receipt)
+            return metadata
+
+    def update_turn_header(self, turn_id, header, generation):
+        """Store final header evidence and assign its bounded title on the UI thread."""
+        with self._lock:
+            if generation != self.generation or turn_id != self._header_entry[0] or self._turn_widgets.get(turn_id) is None:
+                return
+            metadata = self.update_metadata(self._header_entry[1], {"response_header": header})
+            if metadata is None:
+                return
+            title = metadata["response_header"]["title"]
+            def assign():
+                shell = self._turn_widgets.get(turn_id)
+                if generation == self.generation and turn_id == self._header_entry[0] and shell is not None:
+                    shell._response_rule.title_text = title
+            self._post(assign)
 
     def unloadable(self, widget) -> bool:
         if self.failed or not self.ready or self.closed:
+            return False
+        turn = getattr(widget, "_history_turn_id", None)
+        if turn is not None and turn == self.turn_id:
             return False
         entries = getattr(widget, "_history_entries", {})
         if self._ui_pending or not entries or self.pinned(widget):

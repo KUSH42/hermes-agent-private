@@ -252,3 +252,48 @@ opt-in; stream isolation tests prove reader independence, not latency acceptance
 Sizing walks producer containers without copying them and stops at the limit.
 Reject a payload above the handoff limit before detachment, even when the shared
 ledger could hold the copy. Scalar sizes use the canonical JSON owner.
+
+## Transcript panel integration
+
+`TranscriptWindowController.host_for` owns mount placement. `turn_hosts` holds
+weak live shell references; `cold_turns` holds charged passive shells.
+`body_hosts` holds shells, because `ToolPanel._body_pane` does not exist at
+binding time. `resolve_body` reads the attached body during reconciliation.
+A body that has never composed waits for refresh. A detached composed body
+falls back to its turn shell. Renderer suppression applies only to the
+selected attached live body.
+
+Prepare in-page reasoning roots before their child entries in both paging
+directions. Use `entry_seq` for insertion inside shells and regions. A child
+whose parent is outside the page shows `REASONING_CONTINUED` in its turn shell.
+Collapse writes `user_collapse_override`; prior captures use page-bounded
+`local_collapse`. Rebuild from the effective value and release child charges.
+Recursive `_drop` tolerates entries removed earlier in an eviction snapshot.
+
+`HistoricalTurn` owns its shell and header reservations. Empty-shell cleanup
+runs in reconciliation's `finally`; synchronous `close` also releases charges.
+A late live shell does not take views from an existing cold owner.
+`projected_widget_count` owns all view counts, including unavailable markers.
+Successful empty body reads must replace unavailable views.
+
+`response_header` belongs to the first non-user entry of a turn.
+`finalize_response_metrics` captures title, UTC creation time, and metrics on
+the UI thread. `update_turn_header` stores bounded Unicode title text and
+posts a generation-checked UI assignment. Stored titles bypass constructor
+normalization, including empty titles and leading punctuation.
+
+Drive integration tests through `producer_call_from_thread` and real
+`HermesApp` producers. Await ingress admission, projection, UI admission, and
+writer receipts before inspecting the tree. Same-session transitions abort;
+test resume by switching away and back. Detach a non-user, non-tool entry to
+remove a message shell; a user entry identifies its own live user panel.
+Blank parser rows keep `None` keys so correction indexes remain aligned.
+
+See [integration verification](../../../docs/transcript-panel-integration.md).
+
+Reconciliation must repair keyed sibling order even when body revisions do not
+change. `_entry_order` is the one key lookup for insertion and repair.
+`_order_children` runs after header updates; it moves only inverted keyed
+siblings. Live shells without a page identity wait for the next descriptor
+refresh. Do not change the live producer's legacy mount path to repair an
+archive ordering race.

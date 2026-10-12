@@ -13,18 +13,24 @@ LiveLineWidget        (always present)
 ThinkingWidget        (display:none by default; activated during streaming)
 ```
 
-**All dynamic content mounts use `output._live_anchor()` as the canonical anchor:**
+**Dynamic mount order:** Dynamic content mounts before the live anchor,
+except `MessagePanel`, which mounts after the latest `UserMessagePanel` when
+one exists. Without a user panel, it mounts before the live anchor.
 
 `_live_anchor()` returns the first present of (LiveLineWidget, ThinkingWidget), or None if neither is composed.
 If the anchor is None the mount is skipped (logged at DEBUG).
 
 | Widget | Call | Mount target |
 |---|---|---|
-| MessagePanel | `output.new_message()` | `output.mount(mp, before=output._live_anchor())` |
+| MessagePanel | `output.new_message()` | `output.mount(mp, after=<last UserMessagePanel>)`; without a user panel, `output.mount(mp, before=output._live_anchor())` |
 | UserEchoPanel | `app.echo_user_message()` | `output.mount(uep, before=output._live_anchor())` |
 | InlineMediaWidget | `app._mount_inline_media_widget()` | `anchor = output._live_anchor(); output.mount(widget, before=anchor)` |
 
-**Why this works across turns:** When turn N+1 starts, new content is inserted at `before=output._live_anchor()`. Turn N's ToolBlocks/STBs (already mounted before the live anchor) stay correctly ordered *between* turn N's MessagePanel and turn N+1's UserEchoPanel. No orphaning.
+**Why this works across turns:** The table above owns dynamic mount order.
+Dynamic content mounts before the live anchor, except `MessagePanel`, which
+mounts after the latest `UserMessagePanel` when one exists. Without a user
+panel, it mounts before the live anchor. Each message shell contains the
+archive views of its turn in `entry_seq` order.
 
 **Bugs this prevents:**
 - `before=output.live_line` → STBs land between ThinkingWidget and LiveLineWidget; after next turn they're stranded below the new turn's content

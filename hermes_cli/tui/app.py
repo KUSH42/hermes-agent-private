@@ -2162,6 +2162,14 @@ class HermesApp(App):
         if msg is None:
             return
         msg.set_response_metrics(tok_s=tok_s, elapsed_s=elapsed_s, streaming=False)
+        service = self._svc_transcript
+        turn = getattr(msg, "_history_turn_id", None)
+        if service.enabled and turn is not None:
+            import datetime
+            header = dict(title=msg._response_rule.title_text,
+                          created_at=msg._created_at.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                          tok_s=tok_s, elapsed_s=elapsed_s)
+            service.defer(service.update_turn_header, turn, header, service.generation)
 
     def watch_spinner_label(self, value: str) -> None:
         """Reset per-tool elapsed timer and extract active file path."""
