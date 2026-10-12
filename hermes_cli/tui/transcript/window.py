@@ -86,6 +86,8 @@ class TranscriptWindowController:
         self.body_hosts = {}
         self.top, self.bottom = RangeSpacer("backward"), RangeSpacer("forward")
         self.earlier, self.later = PageControl(self, "backward"), PageControl(self, "forward")
+        # Hidden until the first page load shows the controls that have something to load.
+        self.earlier.display = self.later.display = False
         self.anchor = None
         self._requested_anchor = False
         self.request_id = 0
