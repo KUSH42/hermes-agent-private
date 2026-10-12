@@ -1,8 +1,12 @@
 # Transcript panel integration handover
 
-Write a repair spec before changing production code. Live message panels and
-archive replay do not share complete body ownership. The link to upstream gap
-recovery remains unverified. Live terminal acceptance also remains unverified.
+Last updated: 2026-10-13.
+
+The repair spec exists and has status `DRAFT`:
+`/home/xush/.hermes/2026-10-13-transcript-panel-integration-repair-spec.md`.
+The spec owns the rules, fixes, and tests. This file records the state and the
+open items. No production code, test, or concept doc changed for this repair.
+No review loop ran. Implementation is not authorized.
 
 ## User requirements
 
@@ -15,22 +19,26 @@ The repair must preserve the supported Textual interface.
 - Preserve output when the user scrolls.
 - Integrate tool and message panels through live output, unloading, and replay.
 
-## Confirmed findings
+## Reproduced findings (2026-10-13, commit `ce152470c08`)
 
-The following locations describe the current ownership split. Line numbers
-refer to the checkout examined on 2026-10-13 and can change.
+One mixed turn ran through the `HermesApp` producer entry points under
+`run_test` at 80×24 and 160×48. Both sizes gave the same tree. The spec section
+"Evidence" has the tree and the code sites.
 
-| Location | Current behavior | Repair question |
-| --- | --- | --- |
-| `hermes_cli/tui/services/transcript.py:1283`, `track_message` | Registers one message widget for the current turn. | How does each message section retain its owning panel? |
-| `hermes_cli/tui/services/transcript.py:1290`, `bind_turn_entry` | Marks the message as a shell and records an entry identity without registering a body host. | How must replay restore message content inside the shell? |
-| `hermes_cli/tui/services/transcript.py:1305`, `bind_widget` | Registers a body host when the widget exposes a supported body container. | How must tool and message ownership use compatible attachment rules? |
-| `hermes_cli/tui/transcript/window.py:487` | Mounts replay into a registered host; otherwise mounts a separate entry in OutputPanel. | How must cold replay reconstruct the original grouping and order? |
+- Assistant prose, reasoning, and tool views mount as children of
+  `OutputPanel`. The turn's `MessagePanel` stays empty, and its header never
+  shows.
+- The tool body renders twice: one archive view and one live `ToolPanel`.
+  Likely cause (inference): `bind_widget` runs before `ToolPanel.compose`
+  creates the body pane.
+- `MessagePanel._history_entries` holds only the first entry of the turn.
+- A blank line in assistant text makes `ArchiveParser.commit_paragraph` reserve
+  a prose entry with no segment. The window mounts it with height 0.
+- `tests/tui/test_transcript_rollout.py` drives `TranscriptService` directly
+  and mounts no message or tool panel. Existing tests therefore pass.
 
-These paths permit message content to render separately from its live panel.
-The screenshots show empty message borders and detached reasoning. The
-ownership split is a likely cause; a full mixed-turn reproduction must confirm
-which paths produce each symptom.
+An archive view is the passive widget that paints one stored transcript entry
+(`HistoricalEntry` in `hermes_cli/tui/transcript/replay.py`).
 
 ## Completed symptom repairs
 
@@ -47,54 +55,41 @@ The second commit passes 34 targeted tests with no skips. The first commit's
 verification report records existing failures. Read both reports before
 claiming that all transcript checks pass.
 
-## Required spec scope
+## Spec state
 
-Use `~/.hermes/spec-template.md` and store the repair spec under `~/.hermes/`.
-Start at DRAFT. This handover does not authorize implementation or approve a
-spec. Do not start a review loop unless the user requests one.
+The spec derives all ownership from three archive fields: `turn_id`,
+`parent_entry_id`, and `entry_seq`. One function, `host_for`, selects every
+mount parent. The spec has 9 issues and 23 named tests in
+`tests/tui/test_transcript_panel_integration.py`.
 
-Define one owner for each message shell, reasoning region, tool panel, and
-replayed body. Specify how archive identities map to those owners after a
-shell disappears. Define the chronological order of interleaved prose,
-reasoning, and tool calls. Define collapse-state behavior across unloading,
-reload, session resume, and an active stream.
-
-Specify attachment, detachment, and retry rules when reconciliation yields.
-Preserve bounded archive residency and logical scroll anchors. Define behavior
-for partial body pages and storage failures. Avoid retaining entire turns to
-hide an ownership problem.
-
-Use the existing contracts: `docs/reference_output_panel_mount_order.md` owns
-mount order; `docs/streaming-concept.md` owns streaming; `docs/output-history-c.md`
-describes archive navigation. Before specifying tool behavior, read
-`docs/concept.md` and `docs/renderers-concept.md`. Cite the exact clauses used.
-Report contract drift. New clauses in `docs/concept.md` require user approval.
-
-## Proposed acceptance checks
-
-The spec must give exact fixes and assertions for these proposed tests. Names
-below are acceptance targets, not tests already written.
-
-| Proposed test | Required assertion |
+| Issue | Rule |
 | --- | --- |
-| `test_mixed_turn_keeps_bodies_in_owning_panels` | Prose, reasoning, and tool output remain in their owning panels and chronological order. |
-| `test_cold_replay_restores_panel_grouping` | Unload and reload preserve grouping without duplicate or empty message shells. |
-| `test_reasoning_collapse_survives_history_reload` | Collapse behavior matches the state policy defined by the spec. |
-| `test_scroll_preserves_visible_mixed_turn` | Wheel and keyboard scrolling preserve visible content and the logical anchor. |
-| `test_history_controls_match_unloaded_ranges` | Controls appear only for unloaded ranges; later output follows all messages. |
-| `test_reconciliation_rechecks_detached_host` | A host removed during reconciliation cannot lose or duplicate its body. |
-| `test_resume_restores_mixed_turn_order` | Resume restores panel ownership and output order from committed history. |
+| TPI-1 | The message shell owns every body of its turn, ordered by `entry_seq`. |
+| TPI-2 | The live tool panel hosts its archive body; the body resolves at reconcile time. |
+| TPI-3 | One collapsible region for each reasoning run. |
+| TPI-4 | Reasoning collapse state lives in archive metadata, with a bounded local value after resume. |
+| TPI-5 | Cold replay and resume restore one shell for each turn. The archive stores the header text. |
+| TPI-6 | Host recheck after each yield, no unload of the active shell, visible storage failure. |
+| TPI-7 | History controls: verification only. |
+| TPI-8 | A blank paragraph reserves no archive entry; the window skips stored empty entries. |
+| TPI-9 | Doc changes for three contract drifts. |
 
-Run supported HermesApp acceptance with mixed output at 80×24 and 160×48.
-Include streaming, tool completion, scrolling, unload/reload, and session
-resume. Check the rendered tree and terminal appearance. Use targeted Textual
-test files through `scripts/run_tests.sh`; do not run the entire TUI directory.
+User decisions of 2026-10-13, recorded in the spec:
 
-## Open items (2026-10-13)
+- Reasoning uses the archive view in live and cold states.
+- A new reasoning region starts expanded.
+- The archive stores the header text (`response_header` metadata, TPI-5).
+- The spec fixes the empty prose entries (TPI-8).
+- The doc changes are approved (TPI-9). They include a clause change in
+  `docs/concept.md` with a bump from v3.9 to v3.10. The bump re-opens the
+  tool-block convergence clock (`.claude/CLAUDE.md`, "definition of done").
 
-The repair spec is
-`/home/xush/.hermes/2026-10-13-transcript-panel-integration-repair-spec.md`
-(status `DRAFT`). The IDs below are the IDs in that spec.
+These decisions do not set the status to `APPROVED`. `AGENTS.md`, "Specs",
+reserves that status for a review loop that ends with zero issues.
+
+## Open items
+
+The IDs below are the IDs in the spec.
 
 Paragraph spacing (O2): archive views show no blank row between paragraphs.
 `HistoricalEntry` has no margin rule, and a blank line in assistant text gives
@@ -115,6 +110,10 @@ Still unverified:
 
 ## Next action
 
-Reproduce one mixed turn and trace its archive identities through capture,
-attachment, unloading, and replay. Then write the spec's exact ownership and
-ordering rules. Resolve those rules before choosing implementation changes.
+1. Run a spec review loop when the user asks for one. Each pass uses a fresh
+   reviewer.
+2. After the spec is `APPROVED` and the user asks for implementation, follow
+   the spec section "Implementation order". Step 1 resolves U1 before any code
+   change.
+3. Use targeted Textual test files through `scripts/run_tests.sh`. Do not run
+   the entire TUI directory.
