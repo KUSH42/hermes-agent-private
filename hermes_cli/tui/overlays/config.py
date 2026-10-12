@@ -30,6 +30,7 @@ from textual import work
 from textual.worker import WorkerState as _WorkerState
 
 _WORKER_DONE = {_WorkerState.SUCCESS, _WorkerState.ERROR, _WorkerState.CANCELLED}
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 from hermes_cli.tui.overlays._aliases import register_config_aliases
 from hermes_cli.tui.overlays._legacy import (
@@ -521,8 +522,38 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 _log.warning("_prefetch_all_providers: provider_model_ids(%r) failed", slug, exc_info=True)
                 continue  # Don't cache failure; targeted fetch will retry on highlight
             local_models[slug] = ids
+        providers = list(providers)
+        known = {p["id"] for p in providers}
+        local_rows, local_ids = self._local_endpoint_rows()
+        providers.extend(r for r in local_rows if r["id"] not in known)
+        local_models.update(local_ids)
         from hermes_cli.tui.services._thread_utils import safe_call_from_thread  # lazy: avoid overlays→services circ
         safe_call_from_thread(self.app, self._install_prefetch, providers, local_models)
+
+    @staticmethod
+    def _local_endpoint_rows() -> tuple[list[dict], dict[str, list[str]]]:
+        """Return provider rows and model ids for config endpoints on localhost.
+
+        Worker thread only: model discovery may probe the endpoint over HTTP.
+        """
+        from urllib.parse import urlparse
+        from hermes_cli.inventory import build_models_payload, load_picker_context
+
+        try:
+            rows = build_models_payload(load_picker_context(), max_models=50)["providers"]
+        except Exception:
+            _log.warning("_local_endpoint_rows: building endpoint rows failed", exc_info=True)
+            return [], {}
+        providers: list[dict] = []
+        models: dict[str, list[str]] = {}
+        for row in rows:
+            host = urlparse(str(row.get("api_url") or "")).hostname
+            if host not in _LOCAL_HOSTS:
+                continue
+            slug = row["slug"]
+            providers.append({"id": slug, "label": row.get("name") or slug, "authenticated": True})
+            models[slug] = list(row.get("models") or [])
+        return providers, models
 
     def _fetch_provider_models(self, provider: str, current_model: str) -> None:
         # MUST be called via run_worker(thread=True) — not directly
