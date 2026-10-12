@@ -251,3 +251,16 @@ Running the benchmark script standalone needs
 without the tracker, spawn fails with `ValueError: bad value(s) in fds_to_keep`.
 The unmodified publication benchmark passed 3 of 4 reruns on this host; one
 run suspended after a 42 ms stall.
+
+Second run of the same script on the user's shell, same host, 2026-10-12 (no
+suspension in either run). Values are I7 in ms and CPU as a share of one core.
+
+| Fixture | Frames | I7 p50 | I7 p95 | I7 max | UI CPU | Worker CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| dense-gradient 200 × 60 | 483 | 0.970 | 1.185 | 4.261 | 10.6% | 1.8% |
+| dense-multicolor 240 × 80 | 473 | 1.226 | 1.895 | 36.234 | 19.4% | 37.4% |
+
+The two runs agree on frames and CPU. Multicolor I7 p95 differs by 0.44 ms
+(1.453 and 1.895 ms); the cause is not verified. Both values are below the 2 ms
+threshold of the publication benchmark, which is not an I7 gate. The second
+run's raw lines are in the session record only; the JSON file holds the first.
