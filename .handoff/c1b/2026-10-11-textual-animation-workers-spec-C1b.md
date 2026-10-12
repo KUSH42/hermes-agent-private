@@ -791,12 +791,12 @@ frame in one instance attribute.
   (`drawbraille_overlay.py:612`), the `update` override (`:989-993`), step 10
   above, and the two `render_line` paths below. The call at `:1108` belongs
   to rows mode. Any `self.update(...)` call therefore
-  returns the overlay to its `Static` content. (Amendment Q (approved 2026-10-12) keeps the
+  returns the overlay to its `Static` content. (Amendment Q (implemented 2026-10-12) keeps the
   served frame until the next full repaint and reaches this release from
   both line paths through the restyle; see
   `2026-10-11-c1b-amendment-Q-direct-render-lines.md`.)
 
-(Amendment Q (approved 2026-10-12), `2026-10-11-c1b-amendment-Q-direct-render-lines.md`,
+(Amendment Q (implemented 2026-10-12), `2026-10-11-c1b-amendment-Q-direct-render-lines.md`,
 changes this paragraph: both line paths draw a served frame.) `render_line(y)` returns `super().render_line(y)` when the overlay holds no
 displayed frame. Otherwise it reads `style = self.visual_style.rich_style`. If
 `style` differs from the frame's `base_style`, it builds a new `PreparedFrame`
@@ -840,7 +840,7 @@ today" means the rows-mode behavior of the same code path.
 | Step-8 hide (`_do_hide` calls `_stop_anim`) | As owner release | As owner release | Dropped by the release and by `discard` | Stays charged; the overlay is hidden |
 | `_failsafe_disable` set | As owner release | As owner release | As owner release | Stays shown and charged |
 | `_start_anim` | No change | No change | No change | No change; the frame of an earlier owner stays until the new owner's first swap |
-| `self.update(...)` by any caller | No change | No change | No change | Cleared; charge released; `Static` content shows (amendment Q (approved 2026-10-12): at the next full repaint) |
+| `self.update(...)` by any caller | No change | No change | No change | Cleared; charge released; `Static` content shows (amendment Q (implemented 2026-10-12): at the next full repaint) |
 | Overlay unmount | As owner release | As owner release | As owner release | Cleared; charge released |
 
 AW-2 says that `_start_anim` in worker mode clears the prepared cache only.
@@ -1046,7 +1046,7 @@ the named call to its return. Never subtract timestamps from two processes.
 | I5 | Strip build | `build_palette_strips(rows, base_style)` at receipt | UI, the thread that calls `receive_prepared` | `Style`, `Segment`, `Strip` construction |
 | I5t | Receipt total | `receive_prepared(result)` | UI, the thread that calls it | I4, I5, the equality comparison, and both locked steps |
 | I6 | UI apply | `DrawbrailleOverlay._tick()` | UI, event loop | Mailbox read, failure counting, sample submit, `swap`, `refresh()`. In the ordinary run `refresh()` only marks the overlay dirty (`animation.py:698-707`); the clock calls the real `Widget.refresh` later, outside I6, and that call is unmeasured. In the direct run I6 includes the real `Widget.refresh` |
-| I6r | Line render | `overlay.render_lines(Region(0, 0, w, h))`, where `(w, h)` is the overlay content size | UI, event loop | `render_line` for each row and the styles-cache work; amendment Q (approved 2026-10-12) (`2026-10-11-c1b-amendment-Q-direct-render-lines.md`) serves identity cases without the styles cache |
+| I6r | Line render | `overlay.render_lines(Region(0, 0, w, h))`, where `(w, h)` is the overlay content size | UI, event loop | `render_line` for each row and the styles-cache work; amendment Q (implemented 2026-10-12) (`2026-10-11-c1b-amendment-Q-direct-render-lines.md`) serves identity cases without the styles cache |
 | I7 | Paint | `Screen._on_timer_update()`, for a call that starts with the overlay in `Screen._dirty_widgets` | UI, event loop | Compositor update, `render_line`, terminal sequence build, hand-over to the driver's writer thread |
 
 UI decoding is zero by design: I6 contains no unpickling and no Rich
@@ -1303,7 +1303,7 @@ running reservation covers the unpickled rows and the strips under
 construction in the UI process. Logical charges are not resident memory.
 Diagnostic (a) records about 8.5 to 9 resident bytes per display-charge byte
 for built strips. The benchmark reports the traced peak (P-2). No resident
-limit is proposed. Amendment Q (approved 2026-10-12) adds at most one uncharged served frame per
+limit is proposed. Amendment Q (implemented 2026-10-12) adds at most one uncharged served frame per
 overlay until the next full repaint.
 
 **Boundary behavior.** A geometry is displayable when `displayable(cw, ch)`
