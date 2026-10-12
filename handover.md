@@ -2,118 +2,208 @@
 
 Last updated: 2026-10-13.
 
-The repair spec exists and has status `DRAFT`:
-`/home/xush/.hermes/2026-10-13-transcript-panel-integration-repair-spec.md`.
-The spec owns the rules, fixes, and tests. This file records the state and the
-open items. No production code, test, or concept doc changed for this repair.
-No review loop ran. Implementation is not authorized.
+The implementation is partial and uncommitted on `feat/textual-migration`.
+Final verification has **450 passed, 3 failed, and 1 skipped**.
+The next agent must continue the existing work and fix all three failures,
+including the pre-existing invariant failure.
 
-## User requirements
+## User instruction and scope
 
-The repair must preserve the supported Textual interface.
+The user requested implementation of
+`~/.hermes/2026-10-13-transcript-panel-integration-repair-spec.md`.
+The spec is `APPROVED`; its review loop ended with zero findings.
 
-- Keep reasoning inside a collapsible panel.
-- Omit internal `prose` labels from the transcript.
-- Show transcript load buttons only when output remains unloaded.
-- Place **Load later output** below all messages.
-- Preserve output when the user scrolls.
-- Integrate tool and message panels through live output, unloading, and replay.
+The previous implementation turn stopped at the user's request after final
+verification failed. The user then requested this handover and instructions
+for the next agent to continue and fix all three failures. Continue from the
+retained working tree. Do not restart the implementation or request another
+spec review. This handover update does not fix production code or tests.
 
-## Reproduced findings (2026-10-13, commit `ce152470c08`)
+Preserve Textual as the supported interface. Keep gateway work and Ink out of
+scope. Do not spawn subagents without explicit user approval.
 
-One mixed turn ran through the `HermesApp` producer entry points under
-`run_test` at 80×24 and 160×48. Both sizes gave the same tree. The spec section
-"Evidence" has the tree and the code sites.
+## Retained changes
 
-- Assistant prose, reasoning, and tool views mount as children of
-  `OutputPanel`. The turn's `MessagePanel` stays empty, and its header never
-  shows.
-- The tool body renders twice: one archive view and one live `ToolPanel`.
-  Likely cause (inference): `bind_widget` runs before `ToolPanel.compose`
-  creates the body pane.
-- `MessagePanel._history_entries` holds only the first entry of the turn.
-- A blank line in assistant text makes `ArchiveParser.commit_paragraph` reserve
-  a prose entry with no segment. The window mounts it with height 0.
-- `tests/tui/test_transcript_rollout.py` drives `TranscriptService` directly
-  and mounts no message or tool panel. Existing tests therefore pass.
+The working tree contains these implementation changes:
 
-An archive view is the passive widget that paints one stored transcript entry
-(`HistoricalEntry` in `hermes_cli/tui/transcript/replay.py`).
+- `hermes_cli/tui/transcript/window.py`: turn hosts, cold shell reservations,
+  centralized `host_for`, chronological insertion, reasoning ownership,
+  collapse state, yield checks, capacity state, and unavailable body views.
+- `hermes_cli/tui/transcript/replay.py`: `HistoricalTurn`, reasoning region
+  controls, effective collapse state, stored headers, and subtree counts.
+- `hermes_cli/tui/transcript/live.py`: `resolve_body` reads composed bodies.
+- `hermes_cli/tui/transcript/parser.py`: blank paragraphs keep `None` keys
+  instead of reserving entries. Reasoning children use channel identity even
+  when the captured title is empty.
+- `hermes_cli/tui/services/transcript.py`: complete turn entry tracking,
+  shell-based tool binding, bounded header metadata, and active-turn retention.
+- `hermes_cli/tui/app.py`: final metrics capture the response header for storage.
+- `hermes_cli/tui/hermes.tcss`: shared message and cold shell selectors.
+- `tests/tui/test_transcript_panel_integration.py`: 33 named tests, expanded
+  to 39 cases through parameterization. The file is currently untracked.
+- `docs/concept.md`, `docs/reference_output_panel_mount_order.md`, and
+  `docs/streaming-concept.md`: approved TPI-9 documentation changes.
+- `skills/tui-development/SKILL.md` and its output-history reference:
+  implementation APIs and test details.
 
-## Completed symptom repairs
+Local updates also exist in `.claude/CLAUDE.md` and the external
+`tui-development` skill source. These updates are outside the tracked diff.
+The source and repository skills already differ. Preserve both versions'
+existing knowledge when completing skill synchronization.
 
-Two commits address visibility and controls. Neither commit proves complete
-panel integration.
+Do not reset, discard, or stage all retained changes without reviewing them.
+No implementation commit exists.
 
-- `decceae048f`: restricts automatic paging to user scrolls and reloads detached
-  archive views. Releases nested archive views before detaching their shell.
-- `031bc188350`: adds reasoning toggles, removes prose headings, checks load
-  boundaries, places later controls after messages, and prevents empty spacer
-  ranges from triggering pagination.
+## Three failures to fix
 
-The second commit passes 34 targeted tests with no skips. The first commit's
-verification report records existing failures. Read both reports before
-claiming that all transcript checks pass.
+Each failure below remains open. Read the exact output in `/tmp/tpi-final.log`
+when that local artifact is available.
 
-## Spec state
+### 1. Collapse test service lacks the new API
 
-The spec derives all ownership from three archive fields: `turn_id`,
-`parent_entry_id`, and `entry_seq`. One function, `host_for`, selects every
-mount parent. The spec has 9 issues and 23 named tests in
-`tests/tui/test_transcript_panel_integration.py`.
+The failing test is
+`tests/tui/test_transcript_window.py::test_reasoning_can_collapse_without_internal_prose_labels`.
 
-| Issue | Rule |
-| --- | --- |
-| TPI-1 | The message shell owns every body of its turn, ordered by `entry_seq`. |
-| TPI-2 | The live tool panel hosts its archive body; the body resolves at reconcile time. |
-| TPI-3 | One collapsible region for each reasoning run. |
-| TPI-4 | Reasoning collapse state lives in archive metadata, with a bounded local value after resume. |
-| TPI-5 | Cold replay and resume restore one shell for each turn. The archive stores the header text. |
-| TPI-6 | Host recheck after each yield, no unload of the active shell, visible storage failure. |
-| TPI-7 | History controls: verification only. |
-| TPI-8 | A blank paragraph reserves no archive entry; the window skips stored empty entries. |
-| TPI-9 | Doc changes for three contract drifts. |
+The exception is:
 
-User decisions of 2026-10-13, recorded in the spec:
+```text
+AttributeError: 'types.SimpleNamespace' object has no attribute 'defer'
+```
 
-- Reasoning uses the archive view in live and cold states.
-- A new reasoning region starts expanded.
-- The archive stores the header text (`response_header` metadata, TPI-5).
-- The spec fixes the empty prose entries (TPI-8).
-- The doc changes are approved (TPI-9). They include a clause change in
-  `docs/concept.md` with a bump from v3.9 to v3.10. The bump re-opens the
-  tool-block convergence clock (`.claude/CLAUDE.md`, "definition of done").
+`HistoricalEntry.on_button_pressed` in `transcript/replay.py` calls
+`service.defer(service.update_overrides, entry_id, None, collapsed)`.
+The `setup_window` test fixture supplies only `store`, `ledger`, and
+`generation`. The test also retains the original body and toggle references
+across clicks. Reconciliation can replace those widgets under TPI-4.
 
-These decisions do not set the status to `APPROVED`. `AGENTS.md`, "Specs",
-reserves that status for a review loop that ends with zero issues.
+Update the test service contract and assertions to verify the intended archive
+collapse behavior. Re-query the current view when reconciliation replaces it.
+Preserve the checks for collapse, expansion, and omitted internal prose labels.
+Do not add a production fallback solely to accommodate an incomplete test stub.
+The relevant contract is TPI-4 in the approved repair spec.
 
-## Open items
+### 2. Live message children sometimes appear out of order
 
-The IDs below are the IDs in the spec.
+The failing test is
+`tests/tui/test_transcript_panel_integration.py::TestTurnShellOwnership::test_mixed_turn_keeps_bodies_in_owning_panels[size0]`.
+The case uses an 80×24 application.
 
-Paragraph spacing (O2): archive views show no blank row between paragraphs.
-`HistoricalEntry` has no margin rule, and a blank line in assistant text gives
-no visible row. TPI-8 removes the empty entries but does not add spacing. No
-spec owns this item.
+The assertion reports:
 
-Still unverified:
+```text
+AssertionError: [5, 6, 2, 7]
+expected:       [2, 5, 6, 7]
+```
 
-- U1: live tool completion inside the integrated panel. The reproduction
-  logged `complete_tool_call: no view for call-1`. The cause is unknown.
-- I2: one toggle per reasoning paragraph. Inferred from code; not reproduced.
-- U2: the link between this defect and upstream gap recovery. Not examined.
-- U3: live terminal appearance. No PTY check ran.
-- Interrupted turns: a turn that ends without `finalize_response_metrics`
-  stores no header (TPI-5). Whether an interrupted turn calls it is unchecked.
-- The spec sections added on 2026-10-13 (TPI-5 header storage, TPI-8, TPI-9)
-  have had no review pass.
+The test passes in isolated runs but fails in the combined run. Treat the
+failure as an unresolved ordering defect, not as permission to weaken the test.
+Investigate both archive insertion and live tool insertion during yields.
 
-## Next action
+Start with `TranscriptWindowController._mount_ordered` and the unchanged-view
+shortcut in `transcript/window.py`. Also read
+`MessagePanel._mount_nonprose_block` in `widgets/message_panel.py`; the live
+producer uses its bootstrap and append branches. A live mount can occur while
+archive reconciliation awaits a body read or projection admission.
 
-1. Run a spec review loop when the user asks for one. Each pass uses a fresh
-   reviewer.
-2. After the spec is `APPROVED` and the user asks for implementation, follow
-   the spec section "Implementation order". Step 1 resolves U1 before any code
-   change.
-3. Use targeted Textual test files through `scripts/run_tests.sh`. Do not run
-   the entire TUI directory.
+The exact cause is unverified. Add a deterministic regression that controls
+that interleaving before changing the owner logic. Preserve `entry_seq` as the
+single ordering owner. Do not pin whole turns or raise residency limits.
+The relevant contracts are TPI-1 and TPI-6, plus
+`docs/reference_output_panel_mount_order.md`.
+
+### 3. Pre-existing exception-comment invariant failure
+
+The failing test is
+`tests/tui/test_invariants.py::test_il8_justification_specificity`.
+
+The assertion reports:
+
+```text
+hermes_cli/tui/animation_workers.py: 1 terse justifications (baseline=0)
+```
+
+This failure exists in both baseline and final verification. The user now
+explicitly requests its repair. Find the offending exception comment and add
+an accurate explanation that meets the invariant's word-count rule. Preserve
+runtime behavior. Do not increase the invariant baseline or disable the test.
+
+## Verification evidence and limits
+
+The original baseline has **412 passed, 2 failed, and 1 skipped**.
+Its failures are replay glyph literals and the exception-comment invariant.
+The replay glyph gate passes after the integration changes.
+Final verification has **450 passed, 3 failed, and 1 skipped** in 94.05 seconds.
+The skip is `tests/tui/test_tool_panel.py:1548`:
+`action_copy_html had no rich content to copy`.
+
+The required Ruff selection reports 39 existing diagnostics. Comparison with
+`HEAD` finds the same file, code, and message tuples. Do not claim Ruff is green.
+The new integration test file passes that Ruff selection. The implementation
+turn did not run the whole TUI directory, as project instructions prohibit it.
+
+Real tmux checks used `HermesApp`, `tmux-256color`, and a real pseudo-terminal
+on Linux 6.8.0 at 80×24 and 160×48. Streaming, tool completion, automatic shell
+unload, cold reload, session resume, and keyboard scrolling produced grouped
+views and stored headers. These checks do not disprove the combined-run race.
+Wheel-scroll acceptance was not verified.
+
+Local artifacts are under `/tmp/tpi-pty/`. Successful runs produced JSON tree
+records, SVG screenshots, and terminal captures for `streaming`, `completed`,
+`cold`, and `resumed` states at both sizes. The first scratch attempt failed
+on a screenshot API call; its error logs provide no successful acceptance
+proof. No tmux acceptance session remains running.
+
+U1 is verified: completion reaches `DONE` through the real ingress path with
+the live view's attempt token. The original scratch script's failure cause
+is unknown. U2 remains unproven: inspection found no documented link to
+upstream gap recovery. Paragraph spacing, O2, remains outside this spec.
+
+The spec header is stale: it still says `Implementation: not started` and
+`Acceptance: unverified`. Do not interpret those fields as the working-tree
+state. Update them from evidence when completing the implementation.
+`docs/concept.md` is now v3.10; this change restarts the convergence clock.
+
+## Instructions to continue
+
+Use the retained final result as the known baseline for this working tree.
+Fix the complete failure batch before another combined verification pass.
+
+1. Read the approved spec, project instructions, and each failing test's owners.
+2. Fix the collapse fixture and verify that single test.
+3. Reproduce the ordering interleaving, fix its owner, and verify the regression
+   and both terminal-size cases through the single-test syntax.
+4. Fix the exception comment and verify its invariant test.
+5. Run the combined verification command below once after all three fixes.
+6. Record every remaining failure and skip. Follow the project's test-run limit
+   before starting any further combined run.
+7. Repeat affected terminal acceptance checks, including wheel scrolling.
+8. Complete spec lifecycle fields, documentation evidence, skill updates, and
+   memory synchronization. The new skill reference links to
+   `docs/transcript-panel-integration.md`, but that evidence file does not exist
+   yet. Create the report or correct the link when finishing the documentation.
+9. Review the complete diff and commit verified work at a natural stopping
+   point. Do not push unless the user requests it.
+
+Run the combined pass with the canonical wrapper:
+
+```bash
+scripts/run_tests.sh \
+  tests/tui/test_transcript_window.py \
+  tests/tui/test_transcript_replay.py \
+  tests/tui/test_transcript_live.py \
+  tests/tui/test_transcript_rollout.py \
+  tests/tui/test_transcript_capture.py \
+  tests/tui/test_transcript_lifecycle.py \
+  tests/tui/test_tool_panel.py \
+  tests/tui/test_invariants.py \
+  tests/tui/test_transcript_panel_integration.py -rs
+```
+
+Run the required lint selection separately:
+
+```bash
+ruff check --select=F841,F821,F811 hermes_cli/tui/
+```
+
+Do not run `python -m pytest tests/tui/`. Do not use Ink or npm commands as
+Textual verification. Do not mark acceptance passed while a required test fails.
