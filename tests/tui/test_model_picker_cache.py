@@ -440,3 +440,50 @@ class TestLocalEndpointRows:
         """A broken config must not stop the built-in providers from loading."""
         with patch("hermes_cli.inventory.load_picker_context", side_effect=RuntimeError("bad config")):
             assert ConfigOverlay._local_endpoint_rows() == ([], {})
+
+
+class TestLoadedLocalModel:
+    @staticmethod
+    def _serve(body: bytes):
+        import http.server
+        import threading
+
+        class _H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), _H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        return srv
+
+    def _rows(self, port):
+        return [{"slug": "custom:llama", "name": "Llama", "api_url": f"http://127.0.0.1:{port}/v1",
+                 "models": ["configured-name"]}]
+
+    def test_loaded_model_replaces_configured_name(self):
+        """llama.cpp serves the model it has loaded; a stale config name must not be offered instead."""
+        srv = self._serve(b'{"data": [{"id": "loaded-model.gguf"}]}')
+        try:
+            with patch("hermes_cli.inventory.load_picker_context"), patch(
+                "hermes_cli.inventory.build_models_payload",
+                return_value={"providers": self._rows(srv.server_port)},
+            ):
+                _, models = ConfigOverlay._local_endpoint_rows()
+        finally:
+            srv.shutdown()
+        assert models == {"custom:llama": ["loaded-model.gguf"]}
+
+    def test_unreachable_server_keeps_configured_models(self):
+        """A stopped server must still show its configured models so the user can see the endpoint."""
+        with patch("hermes_cli.inventory.load_picker_context"), patch(
+            "hermes_cli.inventory.build_models_payload",
+            return_value={"providers": self._rows(1)},
+        ):
+            _, models = ConfigOverlay._local_endpoint_rows()
+        assert models == {"custom:llama": ["configured-name"]}

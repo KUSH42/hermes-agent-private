@@ -31,6 +31,7 @@ from textual.worker import WorkerState as _WorkerState
 
 _WORKER_DONE = {_WorkerState.SUCCESS, _WorkerState.ERROR, _WorkerState.CANCELLED}
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_LOCAL_PROBE_TIMEOUT_S = 2.0
 
 from hermes_cli.tui.overlays._aliases import register_config_aliases
 from hermes_cli.tui.overlays._legacy import (
@@ -538,6 +539,7 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
         """
         from urllib.parse import urlparse
         from hermes_cli.inventory import build_models_payload, load_picker_context
+        from hermes_cli.models import fetch_api_models
 
         try:
             rows = build_models_payload(load_picker_context(), max_models=50)["providers"]
@@ -552,7 +554,10 @@ class ConfigOverlay(_DraftStashMixin, ModalOverlayMixin, Widget):
                 continue
             slug = row["slug"]
             providers.append({"id": slug, "label": row.get("name") or slug, "authenticated": True})
-            models[slug] = list(row.get("models") or [])
+            # A local server (llama.cpp) serves the model it has loaded, whatever the
+            # config names; prefer the live /models answer and keep config as fallback.
+            loaded = fetch_api_models("", str(row["api_url"]), timeout=_LOCAL_PROBE_TIMEOUT_S)
+            models[slug] = list(loaded or row.get("models") or [])
         return providers, models
 
     def _fetch_provider_models(self, provider: str, current_model: str) -> None:
