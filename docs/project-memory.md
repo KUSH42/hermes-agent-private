@@ -501,3 +501,5 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [feedback_textual_primary.md](/home/xush/.codex/memories/hermes-agent/feedback_textual_primary.md): User correction dated 2026-10-05; Textual is primary and Ink must not be used.
 - [Existing mouse UX test failures](/home/xush/.codex/memories/hermes-agent/project_mouse_ux_baseline.md): nine unrelated failures exist on the unchanged scroll-lock base.
 - [feedback_spec_review_pass_limits.md](/home/xush/.codex/memories/hermes-agent/feedback_spec_review_pass_limits.md): User correction dated 2026-10-11; ten initial spec-review passes, then five per requested continuation.
+- [Runtime rendering acceptance](/home/xush/.codex/memories/hermes-agent/project_runtime_rendering_acceptance.md): headless turn visibility and thinking fallback pass; desktop restart and live acceptance remain unverified.
+- [Textual attachment checks](/home/xush/.codex/memories/hermes-agent/feedback_textual_attachment_state.md): model-inferred pattern; recheck `is_attached` after asynchronous frame work.

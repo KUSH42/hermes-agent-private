@@ -244,7 +244,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         """
         super().watch_scroll_y(old_y, new_y)
         controller = self.history_window
-        if controller is not None:
+        if (controller is not None and self._user_scroll_token is not None
+                and not self._layout_scroll_active):
             controller.scroll_changed(old_y, new_y)
         if (self._user_scroll_token is not None and not self._layout_scroll_active
                 and old_y != new_y

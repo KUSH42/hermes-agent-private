@@ -24,6 +24,90 @@ def _legacy_cli():
 
 
 @pytest.mark.asyncio
+async def test_layout_scroll_does_not_navigate_away_from_live_messages():
+    """Only user scroll input can move the archive away from incoming content."""
+    app = HermesApp(cli=_legacy_cli())
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.pause()
+        panel = app.query_one(OutputPanel)
+        controller = MagicMock()
+        controller.authored_scroll = False
+        controller.at_live_edge = True
+        panel.history_window = controller
+        panel.watch_scroll_y(10, 5)
+        controller.scroll_changed.assert_not_called()
+        panel._user_scroll_token = object()
+        panel._layout_scroll_active = True
+        panel.watch_scroll_y(10, 5)
+        controller.scroll_changed.assert_not_called()
+        panel._layout_scroll_active = False
+        panel.watch_scroll_y(10, 5)
+        controller.scroll_changed.assert_called_once_with(10, 5)
+        panel.history_window = None
+
+
+@pytest.mark.asyncio
+async def test_windowed_turn_keeps_question_reasoning_and_response_visible(tmp_path):
+    """Live content must remain visible when a long archive unloads old shells."""
+    from tests.tui.test_transcript_store import make_store, batch
+    db, store = make_store(tmp_path)
+    for number in range(1, 41):
+        store.append_batch('synthetic-capture', number, batch(
+            'Synthetic older output\n' * 5, str(number),
+            f'synthetic-source-{number}', f'synthetic-segment-{number}'))
+    store.close_capture('synthetic-capture', 'complete')
+    cli = _legacy_cli()
+    cli.config['display']['output_history']['mode'] = 'windowed'
+    cli.preflight_output_history.return_value = (db, store.session_id)
+    app = HermesApp(cli=cli)
+    try:
+        async with app.run_test(size=(160, 42)) as pilot:
+            for _ in range(50):
+                await pilot.pause(.05)
+                if app._svc_transcript.ready and app._output_panel.history_window is not None:
+                    break
+            app.echo_user_message('Synthetic visible question')
+            await pilot.pause(.2)
+            panel = app.query_one(OutputPanel)
+            panel.new_message()
+            app.agent_running = True
+            history = app._svc_transcript
+            history.reasoning('open', 'Synthetic reasoning')
+            history.reasoning('append', 'Synthetic visible reasoning\n')
+            history.reasoning('close')
+            app.write_output('Synthetic visible response\n\n')
+            app.flush_output()
+            window = panel.history_window
+            expected = ('Synthetic visible question', 'Synthetic visible reasoning',
+                        'Synthetic visible response')
+            for _ in range(100):
+                await pilot.pause(.05)
+                text = '\n'.join(segment['text'] for view in window.views.values()
+                                 for segment in view.segments)
+                if (all(value in text for value in expected) and not window.pending
+                        and window.task.done() and all(view.is_mounted for view in window.views.values())):
+                    break
+            assert all(value in text for value in expected)
+            await pilot.resize_terminal(160, 40)
+            for _ in range(100):
+                await pilot.pause(.05)
+                if (not window.pending and window.task.done()
+                        and all(view.is_mounted for view in window.views.values())):
+                    break
+            assert window.at_live_edge
+            assert not window._failed
+            for value in expected:
+                view = next(view for view in window.views.values()
+                            if any(value in segment['text'] for segment in view.segments))
+                assert view.is_mounted and view.display, (value, view.parent,
+                    [(type(child).__name__, child.is_mounted) for child in panel.children],
+                    window.task, window.pending)
+                assert view.region.intersection(panel.content_region)
+    finally:
+        db.close()
+
+
+@pytest.mark.asyncio
 async def test_output_panel_composes_children():
     """OutputPanel yields a LiveLineWidget."""
     app = HermesApp(cli=_legacy_cli())

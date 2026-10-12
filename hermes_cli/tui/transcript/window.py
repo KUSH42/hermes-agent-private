@@ -345,6 +345,11 @@ class TranscriptWindowController:
                 if self._extent_reservation is None:
                     self._extent_reservation = self.ledger.reserve("history-extent", self.policy.descriptor_metadata_bytes, metadata=1)
                 self._extent = await asyncio.to_thread(self.service.store.history_extent)
+            # A live shell can disappear while a projection waits for a frame.
+            # Detached bodies must reload even when their revision is unchanged.
+            for entry_id in tuple(self.views):
+                if not self.views[entry_id].is_attached:
+                    await self._drop(entry_id)
             await self.prune_offscreen()
             keep = {value["entry_id"] for value in descriptors}
             # Release old bodies before allocating replacements. Spacers retain identity.
@@ -362,7 +367,7 @@ class TranscriptWindowController:
                 entry_id, revision = descriptor["entry_id"], descriptor["current_revision"]
                 host_ref = self.body_hosts.get(entry_id)
                 host = host_ref() if host_ref is not None else None
-                if host is not None and host.is_mounted and getattr(host, "_history_renderer_owned", False):
+                if host is not None and host.is_attached and getattr(host, "_history_renderer_owned", False):
                     if entry_id in self.views:
                         await self._drop(entry_id)
                     retained_rows += max(1, host.size.height)
@@ -443,7 +448,7 @@ class TranscriptWindowController:
                     segments = sorted(selected, key=lambda value: value["segment_seq"])
                     host_ref = self.body_hosts.get(entry_id)
                     host = host_ref() if host_ref is not None else None
-                    if host is not None and not host.is_mounted:
+                    if host is not None and not host.is_attached:
                         host = None
                     from .replay import projected_widget_count
                     widget_count = projected_widget_count(descriptor, segments, header=host is None)
@@ -476,6 +481,9 @@ class TranscriptWindowController:
                             retained_charge.release()
                             return
                     try:
+                        # Projection admission yields; its earlier host may detach.
+                        if host is not None and not host.is_attached:
+                            host = None
                         if host is not None:
                             await host.mount(view)
                         else:
@@ -606,6 +614,14 @@ class TranscriptWindowController:
                 continue
             if not self.service.unloadable(child):
                 continue
+            # Release nested archive views before their live shell unmounts.
+            # Otherwise views retains detached children as later mount anchors.
+            owned = [entry_id for entry_id, view in self.views.items()
+                     if child in view.ancestors]
+            if any(self._pinned(self.views[entry_id]) for entry_id in owned):
+                continue
+            for entry_id in owned:
+                await self._drop(entry_id)
             for entry_id in tuple(child._history_entries):
                 result = detach(entry_id)
                 if inspect.isawaitable(result):

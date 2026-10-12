@@ -339,6 +339,11 @@ class _ClockSubscription:
             return  # already evicted; stop is a no-op
         self._clock.unsubscribe(self._sub_id)
 
+    @property
+    def suspended(self) -> bool:
+        meta = self._clock._metadata.get(self._sub_id)
+        return bool(meta is not None and meta.suspended)
+
 
 @dataclass(frozen=True)
 class FramePolicy:
