@@ -181,7 +181,9 @@ after `_on_gc`; the hook advances `now` by 0.05 s at each `start` phase and
 is removed in the same `finally`. The same `finally` also resets
 `_GcWatch.clock = None`, `_GcWatch.depth = 0`, `_GcWatch.running = None` and
 `_GcWatch.spans.clear()`, so a failed case leaks nothing. Suspension is read
-from the subscriber's metadata (`suspended` and `eligible`).
+from the subscriber's metadata (`suspended` and `eligible`). The third test's
+in-body `_register_gc_watch()` calls come after its hook; it runs no
+collection afterwards, so the order does not matter there.
 
 - `test_decoration_overrun_excludes_garbage_collection(caplog)`, under
   `caplog.at_level(logging.WARNING, logger='hermes_cli.tui.animation')`:
@@ -278,7 +280,8 @@ and two evidence edits:
   after it.
 
 Rollback: remove `_GcWatch`, `_on_gc`, `_gc_overlap`, `_register_gc_watch`,
-its `gc.callbacks` entry, the `import gc`, the `_invoke` changes, the three tests, and both evidence edits.
+its `gc.callbacks` entry, the `import gc`, the `_invoke` changes, the three tests and the test
+file's four new imports, and both evidence edits.
 
 ## What this does not settle
 
@@ -347,3 +350,13 @@ Found 0 HIGH, 2 MEDIUM, 4 LOW; all fixed.
 - LOW: each test appends its hook after any re-registration, so the hook
   runs after `_on_gc`.
 - LOW: the test file's new imports and the `caplog` argument are named.
+
+### Pass 4 — fresh reviewer, with a prototype of the Fix and tests
+
+Found 0 HIGH, 0 MEDIUM, 2 LOW; all fixed. The prototype passed all three
+tests, and every mutation row failed at the named case.
+
+- LOW: the hook-order rule contradicted the third test's in-body
+  re-registration. The setup paragraph now says the order does not matter
+  there.
+- LOW: rollback now removes the test file's new imports.
