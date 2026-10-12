@@ -1,8 +1,8 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.7
-**Last updated:** 2026-10-12
+**Version:** 1.8
+**Last updated:** 2026-10-13
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
 
@@ -111,11 +111,12 @@ An auto-close timer then dismisses the overlay (`AutoDismiss`, P0-B). The delay 
 
 ### Keys by state
 
-In the Locked column, only printable keys are verified as ignored (`_on_key` returns early when the composer is disabled). The other Locked cells say "Ignored" by expectation and were not traced. The Esc Locked cell is traced to `hermes_cli/tui/services/keys.py:320-323` (browse mode, when no modal, assist overlay or side pane takes Esc first) and to `overlays/interrupt.py:234-235`, `overlays/_adapters.py:162, 172` and `services/keys.py:158-161` (undo prompt); the other Locked cells stay "Ignored by expectation, not traced".
+In the Locked column, only printable keys are verified as ignored (`_on_key` returns early when the composer is disabled). The other Locked cells say "Ignored" by expectation and were not traced. The Esc Locked cell is traced to `hermes_cli/tui/services/keys.py:320-323` (browse mode, when no modal, assist overlay or side pane takes Esc first) and to `overlays/interrupt.py:234-235`, `overlays/_adapters.py:162, 172` and `services/keys.py:158-161` (undo prompt); the other Locked cells stay "Ignored by expectation, not traced". The send-now Locked cell is guaranteed by the `disabled` guard in `action_submit_now` (focus loss is not traced).
 
 | Key | Typing | Overlay open | Ghost showing | Rev-search | Locked |
 |---|---|---|---|---|---|
-| Enter | Submit. A dropped file path attaches the file instead. | Accept the highlighted item, unless it already equals the typed command; then submit | Submit | Accept the match and submit | Ignored |
+| Enter | Submit. A dropped file path attaches the file instead. While an agent runs, the message is queued (except /steer, which interrupts then queues). | Accept the highlighted item, unless it already equals the typed command; then submit | Submit | Accept the match and submit | Ignored |
+| Ctrl+Enter / Ctrl+S | Send now: interrupts a running agent and queues the message | Same as Typing (the highlighted item is not accepted) | Same as Typing | Accept the match, then send now | Ignored |
 | Shift+Enter | New line | New line | New line | — | Ignored |
 | Tab | Same as → | Accept the highlighted item | Accept the ghost | — | Ignored |
 | → | Move cursor | Move cursor | Accept the ghost | — | Ignored |
@@ -140,7 +141,7 @@ Ctrl+C is an app-level key (`services/keys.py`) with this order. The first row t
 6. No agent is running: clear the line if it has text; otherwise exit the app.
 7. An agent is running: nothing happens.
 
-To interrupt a running agent, press Esc (with no overlay open) or Ctrl+Shift+C. A second Ctrl+Shift+C within 2 seconds exits the app.
+While an agent runs, Enter queues the message (except `/steer`, which interrupts then queues) and Ctrl+Enter (or Ctrl+S) sends it now and interrupts the agent. Esc (with no overlay open) or Ctrl+Shift+C interrupts without sending. A second Ctrl+Shift+C within 2 seconds exits the app.
 
 ### Not yet stated
 
@@ -372,7 +373,7 @@ The composer is not self-contained; it routes through the app for several capabi
 
 The composer is one of several surfaces with cross-cutting rules. Where this doc and another concept overlap, the **other** concept owns the rule and this doc cites it.
 
-- **Lock contract.** `MODE = LOCKED` is set by the undo prompt and by browse mode. No code path locks the composer because an agent run started (live-app behavior unverified).
+- **Lock contract.** `MODE = LOCKED` is set by the undo prompt and by browse mode. No code path locks the composer because an agent run started (live-app behavior unverified). While an agent runs the composer stays editable: Enter queues (except `/steer`), Ctrl+Enter or Ctrl+S sends now.
 - **Hint flash queue.** `app.feedback.flash()` is the same service the tool-block subsystem uses. Composer hints share the queue; double-flashes are deduplicated by the feedback service, not by `HermesInput`.
 - **Focus ring on overlay.** `CompletionOverlay` and any future input-adjacent overlays MUST follow the F7 focus-ring pattern (`.--focus-highlight`) once UX Audit F is implemented. Today the overlay does not have a focus ring distinct from the list-row highlight.
 - **Skin tokens.** Chevron colors, ghost-text dim, legend muted color all resolve through the active skin (`SkinColors` / `DESIGN.md`). New tokens specific to the composer must follow the A4 opacity tier rule (UX Audit A).
@@ -422,7 +423,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 18. ~~**No code path locks the composer because an agent run started; the LOCKED legend and placeholder named a dead key.** `LEGEND_ENTRIES["locked"]` was `⌃C interrupt` and the placeholder was `running…  ·  Ctrl+C to interrupt`, but plain Ctrl+C does nothing while an agent runs, and `disabled` is set only by the undo prompt and browse mode. Live-app behavior unverified.~~ **CLOSED 2026-10-12** — `2026-10-12-composer-locked-interrupt-text-spec.md` changed the text to `Esc close` and `locked  ·  Esc to close`. *Owner: composer + services.*
 
-19. **Status bar and keymap help name `Ctrl+C` as interrupt.** `status_bar.py:137, 231, 599` (`KEY_CTRL_C`), and the help tables `Interrupt agent  Ctrl+C` (wide) and `Interrupt  Ctrl+C` (narrow) at `hermes_cli/tui/widgets/overlays.py:315-320` and `:372-378`. Same false promise as §18. Not fixed here; check `test_help_keymap_wiring.py` when fixed. *Owner: status bar and help overlay.*
+19. **Status bar and keymap help name `Ctrl+C` as interrupt.** `status_bar.py:137, 231, 599` (`KEY_CTRL_C`), and the help tables `Interrupt agent  Ctrl+C` (wide) and `Interrupt  Ctrl+C` (narrow) at `hermes_cli/tui/widgets/overlays.py:315-320` and `:372-378`. Same false promise as §18. The keymap help tables also omit the send-now keys. Grep finds no running-state placeholder text in `hermes_cli/tui`; do not add a claim about one. Not fixed here; check `test_help_keymap_wiring.py` when fixed. *Owner: status bar and help overlay.*
 
 20. **Possible stuck lock after the undo prompt.** `services/watchers.py:743-745` sets `disabled = True` before `_set_input_locked(True)`, so `_pre_lock_disabled` stashes `True`; `:749-751` then restores `disabled = True` on dismissal (`input/widget.py:464-465, 481`). Derived from reading the code; not run. Not fixed here. *Owner: input lock service.*
 
@@ -448,6 +449,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
+- **v1.8 (2026-10-13)** — queue by default and send-now keys. Axis changes: none. Drift items added or closed: §19 amended (help tables omit the send-now keys). Code references touched: `services/keys.py`, `input/widget.py`. Inter-concept boundary changes: none.
 - **v1.7 (2026-10-12)** — LOCKED text spec. Axis changes: none (MODE trigger text corrected: undo prompt and browse mode lock the composer; no agent-run lock found). Drift: §18 closed; §19 and §20 added. Code references touched: `input/widget.py`, `widgets/input_legend_bar.py`. Inter-concept boundary changes: none. Also corrected the LOCKED Legend cell, the Esc Locked cell, and the unlock-restore statements.
 - **v1.6 (2026-10-12)** — user-perspective audit, approved by the user. Added §"User view" (sigil table, completion-list empty states, keys-by-state table, Ctrl+C order) and drift §18 (locked legend promises Ctrl+C interrupt; code does not). Also made these factual corrections: ASSIST axis row, ASSIST intro, and the "no central resolver" sentences now match `_resolve_assist()` and `AssistKind` (drift §4 closed 2026-05-02); `GHOST_BIDIR` listed; BASH trigger is `!\w` with no `lstrip()`; drift §8 reopened as "structural, not an explicit gate" because `_autocomplete.py` has no `InputMode.BASH` guard; header version aligned with the v1.5 changelog entry.
 - **v1.5 (2026-05-17)** — RSG (rev-search inline ghost spec):
