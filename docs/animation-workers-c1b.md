@@ -278,13 +278,15 @@ the user's `~/.hermes` and was not readable from the cloud session.
 | --- | --- | --- |
 | Coverage equivalence | `test_prepared_publication_preserves_required_foregrounds`, one case per group: 12 dense frames, and for each of the 28 `ENGINE_ADAPTERS` keys 144 frames (8 orientation and trail sequences plus 10 color configurations, 8 ticks each) whose worker result equals the in-process engine, trail, and `resolve_frame_rows` output exactly | 29 groups pass |
 | Charge contract | `test_result_limits_preserve_required_overlay_coverage`, the same frames within all three geometry limits; `test_maximum_fixture_reaches_both_result_limits` | pass |
-| Exact-policy and dense mounted timing | User's host, `.handoff/c1b/benchmark-pc-amendment-Q.json`, direct procedure, all seven fixtures; reruns above | recorded run `accepted: true`; the unmodified benchmark passed 3 of 4 reruns, one suspended after a 42 ms stall |
+| Exact-policy and dense mounted timing | User's host, `.handoff/c1b/benchmark-pc-amendment-Q.json`, direct procedure, all seven fixtures; reruns above | recorded run `accepted: true`; later reruns: 4 of 6 passed, two suspended (42 ms and 52.970 ms overruns) |
 | Ordinary subscriber | Same record, six fixtures (exact-policy has no ordinary run by design) | passed, no suspension |
 | Retained-engine resize | `test_result_limits_preserve_required_overlay_coverage`, every key through five geometries on one engine instance; `test_perlin_flow_resize_discards_old_canvas_extent` | pass |
 | Supported-domain boundary | `test_geometry_charge_boundary_skips_samples_without_failure` | pass |
 
-Not yet approved. Every gate passes except that the mounted timing gate did
-not reproduce on one of four reruns, and the cause of the 42 ms stall is not
+Not yet approved. Every gate passes except mounted timing, which did not
+reproduce: of six reruns on the user's host, two suspended the decoration
+after one callback overran the 4 ms budget by a 42 ms and a 52.970 ms stall
+(the 2026-10-12T02:07:42Z run passed). The cause of the stalls is not
 verified. The values under review, unchanged from the implementation: `rows_bytes_max(cw, ch) =
 19 * cw * ch + 16 * ch`, `display_bytes_max(cw, ch) = 19 * cw * ch`,
 `display_runs_max(cw, ch) = cw * ch`, `displayable(cw, ch) = 2 * F(cw, ch) <=
