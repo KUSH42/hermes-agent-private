@@ -223,3 +223,31 @@ border, outline, hatch, tint, opacity, or text opacity on the overlay; any
 enabled filter other than `ANSIToTruecolor` (for example under `NO_COLOR` or
 `TEXTUAL_FILTERS=dim`); a dim base style; or a non-triplet base or fill color,
 such as an ANSI-colored skin or an ANSI ancestor background.
+
+### Live measurement, headless (I7 and CPU), after amendment Q
+
+Measured on commit `77b274ce0e8`, 2026-10-12, Intel(R) Core(TM) i7-14700K,
+Python 3.11.13, Textual 8.2.8, Rich 14.3.3. The driver is Textual's headless
+`run_test`; no terminal is attached. Each run lasts 30 s after the first 30
+frames, at about 16 Hz, with the real spawn worker and amendment Q's
+`render_lines`. I7 wraps `Screen._on_timer_update` for calls that start with
+the overlay in `_dirty_widgets`. CPU is the `cpu_times` delta of the UI
+process and of its worker child. Raw record:
+`.handoff/c1b/measure-live-amendment-Q.json`; script:
+`.handoff/c1b/measure_live_amendment_Q.py`. Neither run suspended the animation.
+
+| Fixture | Frames | I7 p50 | I7 p95 | I7 max | UI CPU | Worker CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| dense-gradient 200 × 60 | 483 | 0.956 ms | 1.187 ms | 7.589 ms | 10.4% of one core | 1.7% |
+| dense-multicolor 240 × 80 | 473 | 1.131 ms | 1.453 ms | 29.919 ms | 19.7% of one core | 37.2% |
+
+Idle runs of the same app without animation use 0.0% CPU. I7 excludes the
+writer thread, the terminal's own paint, and tty cost. UI CPU includes
+everything the headless app does. The cause of the 29.919 ms maximum is not
+verified. Input latency and a live-terminal paint run remain unmeasured.
+Running the benchmark script standalone needs
+`workers.ENGINE_ADAPTERS = fixture_adapters()` and
+`multiprocessing.resource_tracker.ensure_running()` before `run_test`;
+without the tracker, spawn fails with `ValueError: bad value(s) in fds_to_keep`.
+The unmodified publication benchmark passed 3 of 4 reruns on this host; one
+run suspended after a 42 ms stall.
