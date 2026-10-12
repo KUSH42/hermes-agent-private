@@ -5561,7 +5561,10 @@ class HermesCLI:
 
         if tui:
             logo_tte_cfg = self._get_startup_logo_tte_config()
-            return self._play_tte_in_output_panel(effect_cfg, plain_hero, logo_cfg=logo_tte_cfg)
+            try:
+                return self._play_tte_in_output_panel(effect_cfg, plain_hero, logo_cfg=logo_tte_cfg)
+            finally:
+                self._set_output_startup_hold(False)
 
         # Raw stdout playback cannot preserve the startup banner's two-column
         # layout for multiline hero art, so keep the static banner intact.
@@ -6085,6 +6088,7 @@ class HermesCLI:
             )
             return False
         STARTUP_BANNER_READY.set()
+        self._set_output_startup_hold(True)
         if not OUTPUT_PANEL_WIDTH_READY.wait(timeout=2.0):
             logger.warning("TTE: OutputPanel width not ready within 2s; using terminal width")
 
@@ -6871,6 +6875,22 @@ class HermesCLI:
             self._first_input_seen.wait(timeout=0.25)
 
         return rendered_any_flag[0]
+
+    def _set_output_startup_hold(self, hold: bool) -> None:
+        """Keep the output panel at the top while the startup animation plays."""
+        app = _hermes_app
+        if app is None:
+            return
+
+        def _apply() -> None:
+            from textual.css.query import NoMatches
+            from hermes_cli.tui.widgets.output_panel import OutputPanel
+            try:
+                app.query_one(OutputPanel).set_startup_hold(hold)
+            except NoMatches:
+                logger.debug("startup hold: OutputPanel not mounted")
+
+        app.call_from_thread(_apply)
 
     def _start_prelaunch_banner_worker(self) -> None:
         """Start background thread to pre-render startup banner artefacts.

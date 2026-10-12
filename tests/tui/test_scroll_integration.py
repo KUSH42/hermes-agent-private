@@ -1081,3 +1081,39 @@ async def test_layout_clamp_during_user_animation_preserves_pause():
         await pilot.pause()
         await pilot.wait_for_animation()
         assert output.scroll_state == ScrollState.ANCHORED
+
+
+@pytest.mark.asyncio
+async def test_startup_hold_keeps_banner_at_top_until_user_scrolls():
+    """The startup animation must stay visible from its first row; user scroll must restore normal follow."""
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        output.scroll_home(animate=False)
+        output.set_startup_hold(True)
+        with patch.object(output, "scroll_end", wraps=output.scroll_end) as scroll:
+            output.scroll_end_if_pinned()
+            await pilot.pause()
+            await pilot.pause()
+            scroll.assert_not_called()
+        assert output.scroll_y == 0
+        output._scroll_by_user(output.max_scroll_y, animate=False)
+        assert output._startup_hold is False
+        assert output.scroll_y == output.max_scroll_y
+
+
+@pytest.mark.asyncio
+async def test_startup_hold_release_restores_follow():
+    """After the animation ends, new output must follow the bottom again."""
+    app = _make_app()
+    async with app.run_test(size=(80, 24)) as pilot:
+        output = await _setup(pilot)
+        await _overflow(output, pilot)
+        output.scroll_home(animate=False)
+        output.set_startup_hold(True)
+        output.set_startup_hold(False)
+        output.scroll_end_if_pinned()
+        await pilot.pause()
+        await pilot.pause()
+        assert output.scroll_y == output.max_scroll_y

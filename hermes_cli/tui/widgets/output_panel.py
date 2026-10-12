@@ -90,6 +90,8 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         # W-11: _user_scrolled_up is now a property backed by scroll_state;
         # keep these two extra fields for anchored-badge tracking.
         self._updating_scroll_state: bool = False
+        # True while the startup animation plays: auto-follow stays off so the banner stays at the top.
+        self._startup_hold: bool = False
         self._last_scroll_origin: str | None = None
         self._anchored_pending_count: int = 0
         self._turn_raw_output: str = ""
@@ -295,6 +297,10 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
         if self.is_mounted and self.scroll_state == ScrollState.PINNED:
             self.scroll_end_if_pinned()
 
+    def set_startup_hold(self, hold: bool) -> None:
+        """Keep the view at the top (True) or restore normal follow (False) around startup animation."""
+        self._startup_hold = hold
+
     def _at_live_edge(self) -> bool:
         controller = self.history_window
         return controller is None or (controller.at_live_edge and not controller.authored_scroll)
@@ -305,6 +311,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
     def _scroll_by_user(self, y: float, *, animate: bool = True) -> None:
         """Keep user origin through animation; ineffective input preserves intent."""
+        self._startup_hold = False
         target = min(self.max_scroll_y, max(0, y))
         if target == self.scroll_y:
             return
@@ -434,6 +441,7 @@ class OutputPanel(ManagedTimerMixin, ScrollableContainer):
 
             def follow() -> None:
                 if (generation == self._follow_generation
+                        and not self._startup_hold
                         and self.scroll_state == ScrollState.PINNED
                         and self._user_scroll_token is None
                         and self._at_live_edge()):
