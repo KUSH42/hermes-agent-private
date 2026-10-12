@@ -85,6 +85,51 @@ async def setup_window(app, store):
 
 
 @pytest.mark.asyncio
+async def test_shell_unload_releases_nested_history_before_later_mounts():
+    """A detached live shell must not leave an archive view as a mount anchor."""
+    from textual.containers import Vertical
+    app = WindowApp()
+    async with app.run_test() as pilot:
+        window, service = await setup_window(app, WindowStore(1))
+        view = window.views['1']
+        shell = Vertical()
+        shell._history_entries = {'1': 1}
+        await window.panel.mount(shell)
+        await view.remove()
+        await shell.mount(view)
+        shell.styles.offset = (0, -1000)
+        await pilot.pause()
+        service.unloadable = lambda widget: True
+
+        async def detach(entry_id):
+            assert entry_id not in window.views
+            await shell.remove()
+
+        service.detach_view = detach
+        await window.prune_offscreen()
+        assert '1' not in window.views
+        assert '1' not in window.reservations
+        await window.reconcile()
+        assert window.views['1'].parent is window.panel
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_detached_body_reloads_even_when_archive_revision_is_unchanged():
+    """A shell removal must not make the unchanged-revision shortcut hide content."""
+    async with WindowApp().run_test() as pilot:
+        window, service = await setup_window(pilot.app, WindowStore(1))
+        old = window.views['1']
+        await old.remove()
+        await window.reconcile()
+        replacement = window.views['1']
+        assert replacement is not old
+        assert replacement.is_mounted and replacement.display
+        assert replacement.segments[0]['text'] == 'synthetic 1:0\n'
+        window.close()
+
+
+@pytest.mark.asyncio
 async def test_long_session_keeps_only_the_loaded_window():
     """Cold entries stay in the archive rather than becoming permanent widgets."""
     app = WindowApp()

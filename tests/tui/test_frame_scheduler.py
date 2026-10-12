@@ -37,6 +37,55 @@ class Owner:
             self.clock.advance(self.cost)
 
 
+@pytest.mark.asyncio
+async def test_thinking_overrun_preserves_label_motion_and_restarts_cheaper_braille():
+    """An expensive engine must not freeze both thinking progress signals."""
+    from textual.app import App
+    from unittest.mock import patch
+    from hermes_cli.tui.app import _HermesScreen
+    from hermes_cli.tui.widgets.thinking import ThinkingWidget
+
+    now = FakeTime()
+
+    class Host(App):
+        def __init__(self):
+            super().__init__()
+            self._anim_clock = AnimationClock(app=self, clock=now)
+
+        def get_default_screen(self):
+            return _HermesScreen()
+
+        def _sync_frame_status(self):
+            pass
+
+        def compose(self):
+            yield ThinkingWidget()
+
+    app = Host()
+    async with app.run_test(size=(160, 42)) as pilot:
+        widget = app.query_one(ThinkingWidget)
+        widget.activate(engine='aurora_ribbon', effect='shimmer')
+        await pilot.pause()
+        widget._substate = 'WORKING'
+        surface = widget._anim_surface
+        label = widget._label_line
+        with patch.object(surface, 'tick_anim', side_effect=lambda *a, **kw: now.advance(.005)), \
+                patch.object(label, 'tick_label', wraps=label.tick_label) as animate_label:
+            now.advance(.1)
+            app._anim_clock.frame()
+            assert widget._anim_timer.suspended
+            now.advance(.1)
+            app._anim_clock.frame()
+            assert surface._engine_key == 'dna'
+            assert not widget._anim_timer.suspended
+            assert animate_label.call_count >= 1
+        before = surface._frame_tick
+        now.advance(.1)
+        app._anim_clock.frame()
+        assert surface._frame_tick > before
+        widget.deactivate()
+
+
 def projection(clock, key, records, seen, cost=0):
     def apply():
         seen.append((key, records.popleft()))

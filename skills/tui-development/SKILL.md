@@ -2287,3 +2287,14 @@ with partial implementation; C2 remains separate. See
   skips `StylesCache` when `_worker_direct_fill` proves it an identity; the
   default `ANSIToTruecolor` filter otherwise rebuilds every segment per frame.
   See "Prepared-mode `render_lines`" in `references/frame-scheduling.md`.
+
+## Changelog
+
+- 2026-10-13: Keep transcript paging tied to user-origin scrolls. Release nested
+  archive views before detaching live shells. Use `is_attached` to detect
+  detached views and body hosts; `is_mounted` can remain true after removal.
+  Recheck hosts after frame admission yields. Thinking braille and label
+  effects now have separate subscriptions. `_ClockSubscription.suspended`
+  exposes budget suspension; the state callback replaces an over-budget
+  braille engine with `_DEFAULT_ENGINE` through `_replace_timer`. Verify
+  mounting and reconciliation completion before checking live visibility.

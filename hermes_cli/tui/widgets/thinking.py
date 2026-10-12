@@ -475,6 +475,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         # Children (created in activate())
         self._anim_surface: _AnimSurface | None = None
         self._resolved_engine: str = _DEFAULT_ENGINE
+        self._anim_timer = None
         self._label_line: _LabelLine | None = None
         self._resolved_effect: str = _DEFAULT_EFFECT  # D-2: stored so _tick can swap on STARTED→WORKING
         self._short_engine_pool: tuple[str, ...] = (_DEFAULT_ENGINE,)
@@ -795,6 +796,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         # M8: stop any orphaned timer from a prior activate-without-deactivate cycle
         self._stop_all_managed()
         self._timer = None
+        self._anim_timer = None
 
         resolved_mode = self._resolve_mode(mode)
         if resolved_mode == ThinkingMode.OFF:
@@ -902,7 +904,8 @@ _LabelLine   { height: 1;   width: 1fr; }
             self._timer = self._register_timer(frame_interval(
                 self, interval, self._tick_state, kind='projection',
                 visible=lambda: self._substate is not None))
-            self._register_timer(frame_interval(self, interval, self._tick_decoration))
+            self._anim_timer = self._register_timer(frame_interval(self, interval, self._tick_braille))
+            self._register_timer(frame_interval(self, interval, self._tick_label))
 
     def deactivate(self) -> None:
         """Stop animation timer immediately; schedule 150ms visual fade-out."""
@@ -1042,6 +1045,16 @@ _LabelLine   { height: 1;   width: 1fr; }
 
         elapsed = self.elapsed_s()
 
+        if (getattr(getattr(self, '_anim_timer', None), 'suspended', False)
+                and self._anim_surface is not None
+                and self._anim_surface._engine_key != _DEFAULT_ENGINE):
+            logger.warning("Thinking animation %s exceeded the frame budget; using %s",
+                           self._anim_surface._engine_key, _DEFAULT_ENGINE)
+            self._anim_surface.swap_engine(_DEFAULT_ENGINE)
+            self._anim_timer = self._replace_timer(
+                self._anim_timer,
+                frame_interval(self, self._actual_tick_interval, self._tick_braille))
+
         # ── Substate transitions ───────────────────────────────────────────────
         if self._substate == "STARTED" and self._can_advance_from_started:
             self._substate = "WORKING"
@@ -1110,11 +1123,14 @@ _LabelLine   { height: 1;   width: 1fr; }
             self._label_line.update_static(self._get_label_text(elapsed))
 
     def _tick_decoration(self) -> None:
+        self._tick_braille()
+        self._tick_label()
+
+    def _tick_braille(self) -> None:
         if self._substate is None:
             return
         dt = 1.0 / max(1.0, self._cfg_tick_hz)
         elapsed = self.elapsed_s()
-        label_text = self._get_label_text(elapsed)
         # ── Drive children ─────────────────────────────────────────────────────
         if self._anim_surface is not None:
             if self._chroma_hue_speed == 0.0:
@@ -1132,7 +1148,10 @@ _LabelLine   { height: 1;   width: 1fr; }
                 chroma_b=chroma_b,
             )
 
+    def _tick_label(self) -> None:
+        if self._substate is None:
+            return
         if self._label_line is not None:
             # STARTED: use flash effect for first cycle
             # ABOUT_TO_STREAM: label line still ticks during fade
-            self._label_line.tick_label(label_text, self._accent_hex, self._text_hex)
+            self._label_line.tick_label(self._get_label_text(self.elapsed_s()), self._accent_hex, self._text_hex)

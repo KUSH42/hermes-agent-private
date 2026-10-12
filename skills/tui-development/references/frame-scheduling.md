@@ -179,3 +179,14 @@ with partial implementation; C2 remains separate. See
   accepts all seven fixtures; direct I6 + I6r p95 is 0.146 ms to 0.569 ms.
   Amendment Q was approved and implemented on 2026-10-12; adapters stay disabled; I7 paint
   is unmeasured. Evidence: `docs/animation-workers-c1b.md`, "Amendment Q".
+
+## Changelog
+
+- 2026-10-13: Keep transcript paging tied to user-origin scrolls. Release nested
+  archive views before detaching live shells. Use `is_attached` to detect
+  detached views and body hosts; `is_mounted` can remain true after removal.
+  Recheck hosts after frame admission yields. Thinking braille and label
+  effects now have separate subscriptions. `_ClockSubscription.suspended`
+  exposes budget suspension; the state callback replaces an over-budget
+  braille engine with `_DEFAULT_ENGINE` through `_replace_timer`. Verify
+  mounting and reconciliation completion before checking live visibility.
