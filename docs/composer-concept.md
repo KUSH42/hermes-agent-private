@@ -1,7 +1,7 @@
 # Composer Concept: Three Axes, One Input Surface
 
 **Status:** APPROVED
-**Version:** 1.5
+**Version:** 1.6
 **Last updated:** 2026-10-12
 **Scope:** the prompt-entry surface at the bottom of the OutputPane — chevron, text area, ghost suggestion, legend bar, completion overlay, and the relays that feed it.
 **Audience:** anyone touching `hermes_cli/tui/input/`, `widgets/input_legend_bar.py`, `completion_overlay.py`, `completion_list.py`, `completion_context.py`, `path_search.py`, or app-level routing for those (`HermesApp.on_path_search_provider_batch`, `_open_skill_picker`, `_svc_keys.dispatch_input_submitted`).
@@ -73,6 +73,79 @@ Each axis owns one user-visible question; that ownership is what makes the axes 
 - **ASSIST owns offered help.** "Is the composer suggesting, listing, picking, flashing, or quiet?" ASSIST is the only axis the *user* does not control directly — the composer decides whether to offer help based on (MODE, KIND, content, history, focus, lock). When MODE and KIND are unambiguous and uncontroversial, ASSIST falls to `NONE` and the composer goes silent.
 
 Axis collisions (e.g. should ERROR_FLASH win over BASH placeholder?) are decided by the channel rules, not by axis precedence — see §Channels.
+
+---
+
+## User view — what you type, see, and press
+
+This section states the composer from the user's side. The axes above explain why; these tables state what. Sources: `_on_key` in `input/widget.py`, `services/keys.py`, `InputLegendBar.LEGEND_ENTRIES`, `completion_list.py`. Every row is from a code reading; none was run in the live app.
+
+### Sigils
+
+The idle placeholder names four sigils: `@file · /cmd · $skill · !shell`. Each starts a different assist.
+
+| You type | Where it works | You see | Accept | Cancel |
+|---|---|---|---|---|
+| `/cmd` | `/` at column 0, single line | Slash list and a description panel | Tab or Enter | Esc |
+| `/cmd sub` | one space after a command | Subcommand list | Tab or Enter | Esc |
+| `@path` | at a token start | File list; a shimmer row shows while the search runs | Tab or Enter | Esc |
+| `./`, `../`, `~/`, `/abs/path` | at a token start | Same file list | Tab or Enter | Esc |
+| `$skill` | `$` at column 0, not in shell mode | Full skill picker (not an inline list) | Enter runs it; Tab pastes it | Esc |
+| `!cmd` | `!` plus a word character at column 0 | Chevron `$` and the "shell mode" legend | Enter runs the command | Backspace at column 1 removes the `!`; Ctrl+C clears the line |
+
+`!important` does not start shell mode: the `!` needs a word character after it.
+
+### Empty and waiting states of the completion list
+
+The list shows one of these rows when it has no items (text from `_EMPTY_REASON_TEXT`):
+
+| Reason | Text |
+|---|---|
+| search running | `searching…` or `loading…` |
+| too few characters | `keep typing — 2+ chars to match` |
+| no command match | `no command match — /help for list` |
+| path missing | `path not found — try @ alone` |
+| no results | `no results` |
+
+An auto-close timer then dismisses the overlay (`AutoDismiss`, P0-B). The delay value is not stated here; read `completion_list.py`.
+
+### Keys by state
+
+In the Locked column, only printable keys are verified as ignored (`_on_key` returns early when the composer is disabled). The other Locked cells say "Ignored" by expectation and were not traced.
+
+| Key | Typing | Overlay open | Ghost showing | Rev-search | Locked |
+|---|---|---|---|---|---|
+| Enter | Submit. A dropped file path attaches the file instead. | Accept the highlighted item, unless it already equals the typed command; then submit | Submit | Accept the match and submit | Ignored |
+| Shift+Enter | New line | New line | New line | — | Ignored |
+| Tab | Same as → | Accept the highlighted item | Accept the ghost | — | Ignored |
+| → | Move cursor | Move cursor | Accept the ghost | — | Ignored |
+| ↑ / ↓ | Move through history at the first or last row; otherwise move the cursor | Move the highlight; while browsing history under a slash overlay, move through history | Same as Typing | Previous or next match | Ignored |
+| PgUp / PgDn | Default text-area paging | Page the list | Default text-area paging | — | Ignored |
+| Esc | Clear an error flash; otherwise pass to the app (cancel an overlay, interrupt a running agent, or enter browse mode) | Close the overlay | Pass to the app | Accept the match | Ignored |
+| Ctrl+R | Start rev-search | — | — | — | Ignored |
+| Ctrl+G | — | — | — | Abort and restore the draft | — |
+| Ctrl+U / Ctrl+K | Cut to line start / line end | Same | Same | — | Ignored |
+| Alt+↑ / Alt+↓ | Jump to the previous or next turn in the output pane (not history) | Same | Same | Same | — |
+| Ctrl+Shift+↑ / ↓ | Resize the input (1–6 rows; 3 by default; submit resets it) | Same | Same | Same | — |
+
+### Ctrl+C and interrupt
+
+Ctrl+C is an app-level key (`services/keys.py`) with this order. The first row that applies wins:
+
+1. Text is selected: copy it.
+2. Shell mode and a command is running: kill the command ("Command interrupted").
+3. Shell mode and no command is running: clear the line.
+4. A command is running outside shell mode: kill it.
+5. An interrupt overlay is visible: dismiss it.
+6. No agent is running: clear the line if it has text; otherwise exit the app.
+7. An agent is running: nothing happens.
+
+To interrupt a running agent, press Esc (with no overlay open) or Ctrl+Shift+C. A second Ctrl+Shift+C within 2 seconds exits the app. See drift §18.
+
+### Not yet stated
+
+- Where a `!` command's output appears. The doc does not trace `_svc_bash`.
+- What the user sees for a multi-line paste of more than 80 characters beyond the flash hint.
 
 ---
 
@@ -345,6 +418,8 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 17. **Alt+Up / Alt+Down in composer = output-pane turn jump.** These bindings delegate to `app.action_jump_turn_prev()` / `app.action_jump_turn_next()`. They are composer-owned bindings that proxy the app-level turn navigation; they do not navigate history entries. `_history_navigate_skip_cmds` (which would have skipped `/` and `!` entries) was removed in TAUD-7 as it had no binding and no production callers.
 
+18. **LOCKED legend and placeholder promise Ctrl+C interrupt, but plain Ctrl+C does nothing while an agent runs.** `LEGEND_ENTRIES["locked"]` is `⌃C interrupt` and the locked placeholder is `running…  ·  Ctrl+C to interrupt`. In `services/keys.py` the Ctrl+C branch acts only when no agent runs (it clears or exits). The working interrupt keys are Esc and Ctrl+Shift+C. Found 2026-10-12 by code reading; not confirmed in the live app. Fix the text or the key. *Owner: composer + services.*
+
 ---
 
 ## Glossary
@@ -367,7 +442,7 @@ These are not bugs — they are the gaps the frame exposes. Each is a candidate 
 
 Each version-bump entry must list: axis additions/changes, drift items added or closed, code references touched, and any inter-concept boundary changes.
 
-- **2026-10-12 (no version change)** — factual corrections found by a user-perspective audit: ASSIST axis row, ASSIST intro, and the "no central resolver" sentences now match `_resolve_assist()` and `AssistKind` (drift §4 closed 2026-05-02); `GHOST_BIDIR` listed; BASH trigger is `!\w` with no `lstrip()`; drift §8 reopened as "structural, not an explicit gate" because `_autocomplete.py` has no `InputMode.BASH` guard; header version aligned with the v1.5 changelog entry.
+- **v1.6 (2026-10-12)** — user-perspective audit, approved by the user. Added §"User view" (sigil table, completion-list empty states, keys-by-state table, Ctrl+C order) and drift §18 (locked legend promises Ctrl+C interrupt; code does not). Also made these factual corrections: ASSIST axis row, ASSIST intro, and the "no central resolver" sentences now match `_resolve_assist()` and `AssistKind` (drift §4 closed 2026-05-02); `GHOST_BIDIR` listed; BASH trigger is `!\w` with no `lstrip()`; drift §8 reopened as "structural, not an explicit gate" because `_autocomplete.py` has no `InputMode.BASH` guard; header version aligned with the v1.5 changelog entry.
 - **v1.5 (2026-05-17)** — RSG (rev-search inline ghost spec):
   - Updated `suggestion_prefix` reactive field added to `HermesInput`; parallel to `TextArea.suggestion`; drives bidir ghost prefix rendering via `render_line` override.
   - Added `GHOST_BIDIR` row to ASSIST table: source state `suggestion_prefix non-empty OR (suggestion non-empty AND _rev_mode)`; rendering via `Strip.join` in `render_line`.
