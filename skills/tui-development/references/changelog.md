@@ -1,3 +1,14 @@
+## 2026-10-12 — Decoration overrun excludes garbage collection
+
+Frame B amendment GC (`.handoff/frame-b/2026-10-12-frame-b-amendment-GC-overrun-excludes-collection.md`):
+`AnimationClock._invoke` subtracts garbage-collection time on any thread that
+overlaps the callback before the decoration suspension check. Cause: the C1b
+benchmark's ordinary-subscriber procedure suspended after 46 ms to 56 ms
+overruns that were gen-2 collections. Tests:
+`test_decoration_overrun_excludes_garbage_collection`,
+`test_nested_invoke_excludes_inner_collection`,
+`test_gc_stop_without_start_is_not_counted`.
+
 ## 2026-10-11 — Prepared frames skip the styles cache
 
 C1b amendment Q (IMPLEMENTED 2026-10-12): `DrawbrailleOverlay.render_lines` serves prepared

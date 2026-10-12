@@ -1,8 +1,8 @@
 # Frame B amendment GC: a decoration overrun excludes garbage collection
 
-**Status:** DRAFT
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** unverified (waits on the user's benchmark reruns)
 **Parent:** Frame B (`2026-10-10-textual-frame-pipeline-spec-B.md`, in the
 user's `~/.hermes`; not readable from the cloud session), the decoration
 suspension rule. Implementation evidence: `docs/frame-scheduling-b.md`.
@@ -367,3 +367,10 @@ Zero findings. Baseline passes (the existing file plus the three new tests,
 24 passed), every mutation row fails at its named case, and every line
 reference and anchor holds. The loop ends here; the spec waits on the
 user's approval.
+
+## Approval
+
+The user approved this spec on 2026-10-12 (decision card, "Approve") after
+pass 5 reported zero findings. Implemented in `2e78ad5`: the 15 Verification
+files give 775 passed and the 3 known failures (test_c12 crossfade, SDF bake
+log, IL-8 on `animation_workers.py`), and the ruff gate count is 39.

@@ -24,7 +24,10 @@ Modal and motion changes also update eligibility. Required status continues
 while invisible. Invisible dirty owners retain one combined layout flag and
 flush after reveal. Feedback keeps immediate refresh and one-shot deadlines.
 Unmount removes ownership. Session replacement invalidates delayed work;
-same-session resume preserves pending work.
+same-session resume preserves pending work. A decoration callback that runs
+longer than `FramePolicy.decoration_seconds` is suspended; time spent in garbage
+collection, on any thread, during the call is not counted (Frame B amendment
+GC, `.handoff/frame-b/`).
 
 ## Timer inventory
 
