@@ -90,6 +90,29 @@ Include streaming, tool completion, scrolling, unload/reload, and session
 resume. Check the rendered tree and terminal appearance. Use targeted Textual
 test files through `scripts/run_tests.sh`; do not run the entire TUI directory.
 
+## Open items (2026-10-13)
+
+The repair spec is
+`/home/xush/.hermes/2026-10-13-transcript-panel-integration-repair-spec.md`
+(status `DRAFT`). The IDs below are the IDs in that spec.
+
+Paragraph spacing (O2): archive views show no blank row between paragraphs.
+`HistoricalEntry` has no margin rule, and a blank line in assistant text gives
+no visible row. TPI-8 removes the empty entries but does not add spacing. No
+spec owns this item.
+
+Still unverified:
+
+- U1: live tool completion inside the integrated panel. The reproduction
+  logged `complete_tool_call: no view for call-1`. The cause is unknown.
+- I2: one toggle per reasoning paragraph. Inferred from code; not reproduced.
+- U2: the link between this defect and upstream gap recovery. Not examined.
+- U3: live terminal appearance. No PTY check ran.
+- Interrupted turns: a turn that ends without `finalize_response_metrics`
+  stores no header (TPI-5). Whether an interrupted turn calls it is unchecked.
+- The spec sections added on 2026-10-13 (TPI-5 header storage, TPI-8, TPI-9)
+  have had no review pass.
+
 ## Next action
 
 Reproduce one mixed turn and trace its archive identities through capture,
