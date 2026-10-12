@@ -1,6 +1,6 @@
 # C1b amendment Q — serve prepared lines without the styles cache
 
-**Status:** APPROVED
+**Status:** IMPLEMENTED
 **Implementation:** complete (prepared mode only)
 **Acceptance:** partial: the P-2 publication benchmark passed on the user's
 host (all seven fixtures, `2026-10-11T19:28:30Z`); paint (I7), live CPU, and
@@ -12,8 +12,8 @@ input latency are unmeasured
 **Estimated tests:** 4
 
 It was written and implemented in one cloud session at the user's request.
-The user approved it on 2026-10-12 after 18 review passes; see "Review
-record". It changes prepared-mode rendering. Rows mode
+The user approved it on 2026-10-12 after 18 review passes and marked it
+IMPLEMENTED the same day; see "Review record". It changes prepared-mode rendering. Rows mode
 keeps amendment P's `update` order (release after `Static.update`); a test
 pins that.
 Production keeps `publication="rows"` and all 28 adapters stay disabled.
@@ -798,5 +798,6 @@ Per-pass counts after pass 18: 0/1/4, 0/1/3, 0/0/5, 0/1/2, 0/1/2, 0/0/1,
 The user capped the loop at three passes after pass 14 and approved the
 amendment on 2026-10-12, after pass 18 reported one LOW wording finding
 (fixed) and no reviewer had reported zero findings. Status moved from DRAFT
-to APPROVED. It stays APPROVED, not IMPLEMENTED, until the code and tests
-are merged.
+to APPROVED. The user then asked for IMPLEMENTED: the code and its four tests
+are on `feat/textual-migration` (`8c6c800`). Acceptance stays partial until
+paint (I7), live CPU, and input latency are measured.
