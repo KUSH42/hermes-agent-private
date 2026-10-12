@@ -3,8 +3,8 @@
 C1b publication and lifecycle code is present. The rows-mode conversion
 exceeds the 2 ms threshold and stays failed. The prepared-mode publication
 benchmark of amendment P failed on line rendering (see "Amendment P" below)
-and passes for all seven fixtures after draft amendment Q (see "Amendment Q"
-below). Amendment Q is DRAFT and not yet approved. Every real adapter remains
+and passes for all seven fixtures after amendment Q (see "Amendment Q"
+below). The user approved amendment Q on 2026-10-12. Every real adapter remains
 disabled and production keeps rows mode. The user approved amendment P on 2026-10-11, so
 C1b is APPROVED with partial implementation; the spec prohibits IMPLEMENTED
 until every real adapter is eligible.
@@ -156,7 +156,7 @@ fixtures; the cause is not verified. Paint (I7), live CPU, and input latency
 are unmeasured. The complete record with raw samples is
 `~/.hermes/c1b-verification/amendment-p/benchmark-run1.json`.
 
-## Amendment Q: prepared lines without the styles cache (DRAFT)
+## Amendment Q: prepared lines without the styles cache (APPROVED)
 
 Amendment Q (`.handoff/c1b/2026-10-11-c1b-amendment-Q-direct-render-lines.md`)
 adds `DrawbrailleOverlay.render_lines` in commit `fe33f02c3c6`; its review
@@ -178,7 +178,7 @@ after a failed controller restyle `Static` content stays until the next
 swap. Before the flush a partial
 compositor update in that window can leave rows of the dropped frame on
 the terminal, a declared limit of those two failure paths. Until that
-repaint the overlay can hold one frame that the ledger no longer charges. The user has not approved the amendment.
+repaint the overlay can hold one frame that the ledger no longer charges. The user approved the amendment on 2026-10-12.
 
 ### Test evidence
 
