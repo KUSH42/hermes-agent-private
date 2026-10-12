@@ -1,6 +1,6 @@
 ## 2026-10-11 — Prepared frames skip the styles cache
 
-C1b amendment Q (DRAFT): `DrawbrailleOverlay.render_lines` serves prepared
+C1b amendment Q (APPROVED 2026-10-12): `DrawbrailleOverlay.render_lines` serves prepared
 strips without `StylesCache.render_widget` when that cache and the line
 filters are an identity (`_worker_direct_fill`). The default `ANSIToTruecolor`
 filter rebuilt every segment of every new frame, and the styles cache rebuilt

@@ -110,7 +110,7 @@ with partial implementation; C2 remains separate. See
 - Baseline: 591 passed, 3 failed. Verification: 604 passed, the same 3 failed.
   All 13 named tests pass; no skips. Live CPU and latency remain unmeasured.
 
-### Prepared-mode `render_lines` (C1b amendment Q, DRAFT)
+### Prepared-mode `render_lines` (C1b amendment Q, APPROVED)
 
 - `Widget.render_lines` goes through `StylesCache.render_widget`, which wraps
   every dirty line in a new `Strip` and then runs each app line filter on it.
@@ -160,5 +160,5 @@ with partial implementation; C2 remains separate. See
   `ANSIToTruecolor` identity for triplet colors. Rerun the test on upgrade.
 - Result on the user's host (`2026-10-11T19:28:30Z`): the P-2 benchmark
   accepts all seven fixtures; direct I6 + I6r p95 is 0.146 ms to 0.569 ms.
-  Amendment Q stays DRAFT until approved; adapters stay disabled; I7 paint
+  Amendment Q was approved on 2026-10-12; adapters stay disabled; I7 paint
   is unmeasured. Evidence: `docs/animation-workers-c1b.md`, "Amendment Q".
