@@ -207,11 +207,14 @@ from the subscriber's metadata (`suspended` and `eligible`).
 - `test_nested_invoke_excludes_inner_collection` — clocks A and B share
   `now`. A's callback advances by 0.001 s and calls `b.frame()`; B's callback
   advances by 0.001 s and calls `gc.collect()`. After `a.frame()` neither
-  subscriber is suspended and `_GcWatch.clock is None`. Then a third clock
-  C uses its own `FakeTime` named `other`; A's callback calls `c.frame()`,
-  and C's callback advances `other` by 0.005 s and calls `gc.collect()` (the
-  hook moves `now`, not `other`). After `a.frame()`, C is suspended: a clock
-  with another time source is charged wall time.
+  subscriber is suspended and `_GcWatch.clock is None`. Then a fresh clock
+  A2 on `now` and a clock C on its own `FakeTime` named `other`, with
+  `other.value = now.value` set just before `a2.frame()` so the two time
+  lines overlap. A2's callback advances `now` by 0.001 s and calls
+  `c.frame()`; C's callback advances `other` by 0.005 s and calls
+  `gc.collect()` (the hook moves `now`, not `other`). After `a2.frame()`, C
+  is suspended (a clock with another time source is charged wall time) and
+  A2 is not.
 - `test_gc_stop_without_start_is_not_counted` — with `now.advance(1.0)`,
   open the watch by hand (`_GcWatch.clock = now`, `_GcWatch.running =
   None`, `_GcWatch.spans = []`), call `_on_gc('stop', info)`, and assert no
