@@ -1788,8 +1788,9 @@ class HermesApp(App):
 
         try:
             widget = self.query_one("#input-area")
-            # Input stays enabled when agent is running — user can submit
-            # to interrupt + send new message.  Only overlays disable input.
+            # Input stays enabled when agent is running — Enter queues the
+            # message; Ctrl+Enter or Ctrl+S sends now (interrupt + queue).
+            # Only overlays disable input.
             if not value:
                 if hasattr(widget, "spinner_text"):
                     widget.spinner_text = ""
