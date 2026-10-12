@@ -165,7 +165,7 @@ NORMAL · NATURAL · GHOST                  (history suggestion offered)
 ┌─────────────────────────────────────────────────────────────┐
 │ ❯ git stat·us --short                                       │
 └─────────────────────────────────────────────────────────────┘
-  suggestion  ·  Tab=accept  ·  →=accept                        ← legend (one-shot)
+  suggestion  ·  Tab accept  ·  → accept                        ← legend (one-shot)
 
 NORMAL · SLASH · OVERLAY                  (slash-command picker open)
    ┌───────────────────────┐ ┌───────────────────┐
@@ -182,20 +182,20 @@ BASH · NATURAL · NONE                     (shell passthrough)
 ┌─────────────────────────────────────────────────────────────┐
 │ $ !ls -la                                                   │
 └─────────────────────────────────────────────────────────────┘
-  shell mode · Tab=path · Enter=run · Ctrl+C=clear              ← legend
+  shell mode  ·  Tab path  ·  Enter run  ·  ⌃C clear              ← legend
 
 REV_SEARCH · NATURAL · GHOST_BIDIR        (Ctrl+R recall)
 ┌─────────────────────────────────────────────────────────────┐
 │ ⟲ git commit -m foo                                         │
 │   └─prefix─┘└─query─┘└─suffix─┘                             │
 └─────────────────────────────────────────────────────────────┘
-  rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort  ·  1/3 matches  ← legend + status
+  rev-search  ·  ↑↓ cycle  ·  Esc accept  ·  ⌃G abort  ·  1/3 matches  ← legend + status
 
 LOCKED · — · NONE                         (agent streaming)
 ┌─────────────────────────────────────────────────────────────┐
 │ ⊘ running…  ·  Ctrl+C to interrupt                            │
 └─────────────────────────────────────────────────────────────┘
-  running…  ·  Ctrl+C to interrupt                                ← legend
+  ⌃C interrupt                                                    ← legend
 ```
 
 These mocks are not skinned; every shipped skin substitutes hue, never structure or glyph.
@@ -217,7 +217,7 @@ The "Cause" column names what *makes the gate true*; the "Resolver gate" column 
 | MODE | Cause (user/service action) | Resolver gate (`_compute_mode()`) | Chevron | Legend (canonical from `LEGEND_ENTRIES`) | Placeholder source | Notes |
 |------|-----------------------------|-----------------------------------|---------|-----------------------------------|--------------------|-------|
 | `NORMAL` | default | (no other gate true) | `❯` (accent) | (hidden, except A12 ghost legend) | `_idle_placeholder` | KIND axis still active; ghost may show |
-| `BASH` | text begins with `!` plus a word character, matched by `_BASH_PREFIX_RE` (`!\w`, no `lstrip()`; toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab=path  ·  Enter=run  ·  Ctrl+C=clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND is structurally unreachable because `^/` cannot match text that starts with `!` (no explicit mode guard; drift §8) |
+| `BASH` | text begins with `!` plus a word character, matched by `_BASH_PREFIX_RE` (`!\w`, no `lstrip()`; toggles `--bash-mode` class via `on_text_area_changed`) | `self.has_class("--bash-mode")` | `$` | `shell mode  ·  Tab path  ·  Enter run  ·  ⌃C clear` | `! shell mode  ·  Enter runs  ·  Ctrl+C clear` | KIND restricted: SKILL_INVOKE suppressed at `detect_context` level; SLASH_COMMAND is structurally unreachable because `^/` cannot match text that starts with `!` (no explicit mode guard; drift §8) |
 | `REV_SEARCH` | `Ctrl+R` action sets `_rev_mode = True` | `getattr(self, "_rev_mode", False)` | `⟲` | `rev-search  ·  ↑↓=cycle  ·  Esc=accept  ·  Ctrl+G=abort` | `_idle_placeholder` (RSG-5: status flash on hint-bar instead) | Bidirectional ghost reflects matched entry; overlay disabled; saves draft to `_rev_saved_value` |
 | `COMPLETION` | `_show_completion_overlay()` mounts overlay with `--visible` | `self._completion_overlay_visible()` is true | `⊞` | `@file  ·  Tab=accept  ·  Enter=accept  ·  Esc=cancel` | (unchanged from underlying mode) | Asymmetric: this is the only mode where the placeholder does **not** change — see drift §1 |
 | `LOCKED` | service-side caller sets `self.disabled = True` (typically around streaming) | `self.disabled` | `⊘` | `running…  ·  Ctrl+C to interrupt` | `running…  ·  Ctrl+C to interrupt` | `_set_input_locked(True)` sets `self.disabled = True` and stashes prior value in `_pre_lock_disabled`. `_set_input_locked(False)` restores `disabled` from the stash. Lock and disabled are coupled; the distinction is internal (lock has stash semantics, plain `disabled` assignment does not). Corrected 2026-05-12 (see drift §2). |
