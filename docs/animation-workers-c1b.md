@@ -283,7 +283,7 @@ the user's `~/.hermes` and was not readable from the cloud session.
 | Retained-engine resize | `test_result_limits_preserve_required_overlay_coverage`, every key through five geometries on one engine instance; `test_perlin_flow_resize_discards_old_canvas_extent` | pass |
 | Supported-domain boundary | `test_geometry_charge_boundary_skips_samples_without_failure` | pass |
 
-Not yet approved. Every gate passes except mounted timing, which did not
+Superseded by the approval record at the end of this section. Before the GC amendment: every gate passed except mounted timing, which did not
 reproduce on the user's host. The direct procedure passes every fixture in
 every rerun (I6 + I6r p95 0.141 ms to 0.798 ms). The ordinary-subscriber
 procedure suspended once in each of the four reruns of 2026-10-12
@@ -316,3 +316,14 @@ implemented in `2e78ad5`) subtracts garbage-collection time on any thread that
 overlaps a decoration callback before the suspension check. The limit values
 stay unapproved until the user's benchmark reruns after `2e78ad5` are all
 accepted with no suspension.
+
+### Approval (2026-10-12)
+
+Three benchmark reruns at `c73ab82a80b` on the user's host (11:20:05Z,
+11:22:07Z, 11:24:11Z) were all `accepted: true` with 0 suspensions on all six
+dense fixtures. The user then approved the C1a limit values listed above
+(`rows_bytes_max`, `display_bytes_max`, `display_runs_max`, `displayable`,
+`aggregate_bytes_max = 16 MiB`), unchanged from the implementation. The
+approval closes the limit part of the adapter gate only. Every adapter stays
+disabled, production keeps rows mode, C2 is DRAFT, and input latency and CPU
+against an in-process baseline are unmeasured.
