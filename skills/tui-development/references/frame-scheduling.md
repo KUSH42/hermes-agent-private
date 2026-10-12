@@ -42,6 +42,16 @@ route becomes available. Aggregate exhaustion defers other callbacks fairly.
 A callback cannot be preempted. Required projection and status continue.
 Five callback failures preserve the existing eviction and disposal contract.
 
+Garbage collection is not overrun (Frame B amendment GC). `_invoke` opens the
+module-level `_GcWatch`; `_on_gc` in `gc.callbacks` records each collection on
+any thread as a span in the outermost callback's time source, and
+`_gc_overlap` subtracts the part inside the call. A gen-2 collection on the
+worker controller or asyncio threads holds the GIL and stalls the main thread,
+so own-thread-only counting misses most pauses. The frame budget check keeps
+wall time. A nested `frame()` on another time source (`self.now is not
+_GcWatch.clock`) excludes nothing. Accepted limit: a callback that releases the
+GIL while another thread collects can hide that much of its own overrun.
+
 `perf.FRAME_METRIC_KEYS` owns fixed aggregate names. `PerfRegistry._MAX_SAMPLES`
 owns sample capacity. Export with `export_frame_metrics`; the worker computes
 numeric summaries from a bounded UI-thread snapshot. Never add owner names,
@@ -49,6 +59,13 @@ arguments, URLs, or tool names to frame metrics. Layout, compositor/display,
 reconciliation, and refresh preparation have separate measurements.
 
 ## Test details
+
+GC watch tests: run under `gc.disable()` (restore only if it was enabled); an
+explicit `gc.collect()` still fires `gc.callbacks`. A test hook that advances a
+`FakeTime` at `start` must be appended after `_on_gc` (and after any
+`_register_gc_watch()` call, which moves `_on_gc` to the end). Reset
+`_GcWatch.clock/depth/running/spans` in `finally`. A collection that began
+before the call is simulated by calling `_on_gc('start', info)` by hand.
 
 Use fake monotonic time for launch and fairness assertions. Test real layout
 and modal notifications with `_HermesScreen`, scroll clipping, and `run_test`.
