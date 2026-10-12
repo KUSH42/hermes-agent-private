@@ -187,11 +187,12 @@ def test_bold_link_and_ansi_prose_maps_visible_bytes_to_original_source(tmp_path
         finish(db, service)
 
 
-def test_unrepresentable_prose_transform_preserves_explicit_raw_fallback(tmp_path):
-    """Inserted display symbols must not invent a raw-source cursor mapping."""
+def test_inserted_display_symbols_keep_formatting_and_raw_source(tmp_path):
+    """Inserted display symbols must not drop formatting to plain text; raw source stays exact."""
     from hermes_cli.tui.transcript.parser import map_projection_to_source
+    # Bullets must keep prose formatting: the inserted glyph becomes a gap, not a plain-text fallback.
     assert map_projection_to_source("• synthetic", "- synthetic\n", 0,
-                                    POLICY.descriptor_metadata_bytes) is None
+                                    POLICY.descriptor_metadata_bytes) == [[3, 13, 1]]
     assert map_projection_to_source("ab", "a**b", 0, 1) is None
     db, service = make_capture(tmp_path)
     raw = "$$\n\\alpha + \\beta\n$$\n"
@@ -205,8 +206,8 @@ def test_unrepresentable_prose_transform_preserves_explicit_raw_fallback(tmp_pat
                 continue
             segments.extend(service.store.read_segments(descriptor["entry_id"],
                 descriptor["current_revision"], None, POLICY.read_page_bytes).records)
-        assert any(segment["continuation"].get("formatting_fallback") == "plain-text" for segment in segments)
-        assert "".join(segment["text"] for segment in segments) == raw[len("$$\n"):]
+        # Rendered math keeps its formatting; the raw source stays archived unchanged below.
+        assert "".join(segment["text"] for segment in segments) == "α + β"
         source = segments[0]["source_ranges"][0]["source_id"]
         page = service.store.read_source_bounded(source, 0, POLICY.read_page_bytes)
         assert "".join(record["text"] for record in page.records) == raw
@@ -774,3 +775,23 @@ async def test_history_workloads_meet_local_latency_targets(
     assert cycle_retained[1] - cycle_retained[0] <= growth_limit
     latency_limit = WARM_NAVIGATION_P95_MS if preparation == "warm" else COLD_NAVIGATION_P95_MS
     assert all(_nearest_rank_p95(cycle) <= latency_limit for cycle in samples)
+
+
+def test_regression_bullet_list_keeps_formatting_without_plain_fallback(tmp_path):
+    """A bullet list must not show 'Formatting fallback · plain text': users lose all prose styling."""
+    db, service = make_capture(tmp_path)
+    try:
+        service.begin_turn("synthetic question")
+        service.write_assistant("# Title\n\n**Bold** and `code`\n\n- one\n- two\n")
+        service.flush_assistant()
+        segments = []
+        for descriptor in entries(service):
+            if descriptor["kind"] != "prose":
+                continue
+            segments.extend(service.store.read_segments(descriptor["entry_id"],
+                descriptor["current_revision"], None, POLICY.read_page_bytes).records)
+        assert segments
+        assert not any(s["continuation"].get("formatting_fallback") for s in segments)
+        assert "• one" in "".join(s["text"] for s in segments)
+    finally:
+        finish(db, service)

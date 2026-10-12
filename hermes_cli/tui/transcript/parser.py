@@ -40,6 +40,7 @@ def map_projection_to_source(text, raw, source_start, metadata_limit, *, search_
     used = encoded_size({SOURCE_BYTE_MAP: []})
     for character in text:
         found = False
+        scan_start = (raw_index, source_byte)
         while raw_index < len(raw):
             escape = _ANSI_RE.match(raw, raw_index) if raw[raw_index] == "\x1b" else None
             if escape is not None:
@@ -53,10 +54,14 @@ def map_projection_to_source(text, raw, source_start, metadata_limit, *, search_
                 found = True
                 break
             source_byte += width
-        if not found:
-            return None
         width = len(character.encode("utf-8"))
-        if runs and runs[-1][2] + runs[-1][1] - runs[-1][0] == source_byte:
+        if not found:
+            # The renderer inserted this glyph (for example "•" for "- ").
+            # Leave a gap in the map instead of discarding all formatting.
+            raw_index, source_byte = scan_start
+            projected_byte += width
+            continue
+        if runs and runs[-1][1] == projected_byte and runs[-1][2] + runs[-1][1] - runs[-1][0] == source_byte:
             previous_size = encoded_size(runs[-1])
             runs[-1][1] += width
             used += encoded_size(runs[-1]) - previous_size
@@ -185,6 +190,9 @@ class ArchiveParser(ResponseFlowEngine):
             if mapping:
                 start, end = mapping[0][2], mapping[-1][2] + mapping[-1][1] - mapping[-1][0]
                 self._map_cursor = max(self._map_cursor, end)
+                kwargs["continuation"] = continuation
+            elif mapping is not None:
+                # Every visible character was inserted by the renderer: no source map, keep formatting.
                 kwargs["continuation"] = continuation
             else:
                 buffer = self._block_buf
