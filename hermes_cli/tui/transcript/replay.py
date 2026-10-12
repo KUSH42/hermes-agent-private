@@ -227,7 +227,7 @@ def projected_widget_count(descriptor, segments, *, header=True, controller=True
     """Own the exact passive subtree count used before any history mount."""
     metadata = descriptor["metadata"]
     kind = metadata.get("projection_kind", descriptor["kind"])
-    count = 1 + int(header)
+    count = 1 + int(header and (kind != "prose" or metadata.get("channel") == "reasoning"))
     count += int(kind == "code" or descriptor["kind"] == "tool")
     if descriptor["format_version"] > FORMAT_VERSION:
         return count + 1
@@ -249,7 +249,10 @@ def projected_widget_count(descriptor, segments, *, header=True, controller=True
 
 class HistoricalEntry(Vertical):
     """An isolated display value. No live service or process attaches to this view."""
-    DEFAULT_CSS = "HistoricalEntry { height: auto; }"
+    DEFAULT_CSS = """
+    HistoricalEntry { height: auto; }
+    HistoricalEntry > .history-reasoning-toggle { height: 1; border: none; width: auto; min-width: 0; }
+    """
     can_focus = True
     BINDINGS = [('j','next_tool','Next tool'),('k','previous_tool','Previous tool'),
                 ('d','detail','Details'),('r','retry_attempt','Retry')]
@@ -323,6 +326,16 @@ class HistoricalEntry(Vertical):
             self._runtime_retry_charge = None
 
     async def on_button_pressed(self, event):
+        if 'history-reasoning-toggle' in event.button.classes:
+            event.stop()
+            collapsed = not getattr(self, '_reasoning_collapsed', False)
+            self._reasoning_collapsed = collapsed
+            for child in self.children:
+                if child is not event.button:
+                    child.display = not collapsed
+            title = self.descriptor['metadata'].get('title', 'Reasoning')
+            event.button.label = f"{'▸' if collapsed else '▾'} {title}"
+            return
         if 'history-retry-attempt' in event.button.classes:
             event.stop()
             if self.runtime_retry_view is not None:
@@ -362,13 +375,15 @@ class HistoricalEntry(Vertical):
         if not self.descriptor.get("sealed") or phase.upper() in ("STARTED", "STREAMING", "COMPLETING", "GENERATED", "PENDING"):
             phase = "interrupted"
         kind = metadata.get("projection_kind", self.descriptor["kind"])
-        title = metadata.get("tool_name", metadata.get("title", kind))
+        title = metadata.get("tool_name", metadata.get("title", "Reasoning" if metadata.get("channel") == "reasoning" else kind))
         recorded_kind = metadata.get("user_kind_override") or metadata.get("kind")
         self.view_state.phase, self.view_state.kind = phase, recorded_kind
         label = f"{title} · {phase}" if phase else str(title)
         if recorded_kind:
             label += f" · {recorded_kind}"
-        if self.header:
+        if self.header and (kind == "reasoning" or (kind == "prose" and metadata.get("channel") == "reasoning")):
+            yield Button(f"▾ {title}", classes="history-reasoning-toggle")
+        elif self.header and kind != "prose":
             yield Static(label, markup=False)
         if kind == "code" or self.descriptor["kind"] == "tool":
             yield Button("Copy code" if kind == "code" else "Copy output", classes="history-copy")
