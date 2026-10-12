@@ -164,19 +164,26 @@ loop and must not block; this amendment does not detect one that does.
 
 ### Tests (3)
 
-All three live in `tests/tui/test_frame_scheduler.py`. Each case uses a fresh
+All three live in `tests/tui/test_frame_scheduler.py`, which gains
+`import gc`, `import logging`, `import threading`, and
+`from hermes_cli.tui.animation import _GcWatch, _on_gc, _register_gc_watch`.
+Each case uses a fresh
 `AnimationClock(clock=now)` sharing one `FakeTime` named `now`, subscribes
 its callback with `subscribe(1, cb, interval=0)`, and appends to a `seen`
 list inside the callback; each case asserts its entry in `seen`, so a case
-cannot pass because its callback never ran. Every test runs under
-`gc.disable()` with `gc.enable()` in a `finally`, so no automatic collection
-moves the fake time (an explicit `gc.collect()` still runs and still fires
-`gc.callbacks`). A test hook appended to `gc.callbacks` after `_on_gc`
-advances the fake time by 0.05 s at each `start` phase and is removed in the
-same `finally`. Suspension is read from the subscriber's metadata
-(`suspended` and `eligible`).
+cannot pass because its callback never ran. Every test saves
+`was = gc.isenabled()`, runs under `gc.disable()`, and in a `finally` calls
+`gc.enable()` only if `was` is true, so no automatic collection moves the
+fake time (an explicit `gc.collect()` still runs and still fires
+`gc.callbacks`). Each test appends its own hook to `gc.callbacks` in its
+setup, after any `_register_gc_watch()` call, because the hook must run
+after `_on_gc`; the hook advances `now` by 0.05 s at each `start` phase and
+is removed in the same `finally`. The same `finally` also resets
+`_GcWatch.clock = None`, `_GcWatch.depth = 0`, `_GcWatch.running = None` and
+`_GcWatch.spans.clear()`, so a failed case leaks nothing. Suspension is read
+from the subscriber's metadata (`suspended` and `eligible`).
 
-- `test_decoration_overrun_excludes_garbage_collection`, under
+- `test_decoration_overrun_excludes_garbage_collection(caplog)`, under
   `caplog.at_level(logging.WARNING, logger='hermes_cli.tui.animation')`:
   1. The callback advances by 0.001 s and calls `gc.collect()`. After
      `frame()` it is not suspended.
@@ -193,10 +200,18 @@ same `finally`. Suspension is read from the subscriber's metadata
      `_on_gc('stop', info)`, then advances by 0.005 s. After `frame()` it is
      suspended (5 ms charged), and `_GcWatch.running is None`. `info` is
      `{'generation': 2, 'collected': 0, 'uncollectable': 0}`.
+  6. The callback advances by 0.001 s, calls `_on_gc('start', info)` by hand
+     (a collection still running when the call ends), advances by 0.05 s,
+     and makes no stop call. After `frame()` it is not suspended; the test
+     then sets `_GcWatch.running = None`.
 - `test_nested_invoke_excludes_inner_collection` — clocks A and B share
   `now`. A's callback advances by 0.001 s and calls `b.frame()`; B's callback
   advances by 0.001 s and calls `gc.collect()`. After `a.frame()` neither
-  subscriber is suspended and `_GcWatch.clock is None`.
+  subscriber is suspended and `_GcWatch.clock is None`. Then a third clock
+  C uses its own `FakeTime` named `other`; A's callback calls `c.frame()`,
+  and C's callback advances `other` by 0.005 s and calls `gc.collect()` (the
+  hook moves `now`, not `other`). After `a.frame()`, C is suspended: a clock
+  with another time source is charged wall time.
 - `test_gc_stop_without_start_is_not_counted` — with `now.advance(1.0)`,
   open the watch by hand (`_GcWatch.clock = now`, `_GcWatch.running =
   None`, `_GcWatch.spans = []`), call `_on_gc('stop', info)`, and assert no
@@ -213,9 +228,11 @@ Mutations the tests must catch:
 | Watch not closed at depth 0 (`clock` or `spans` kept) | first test, case 3 |
 | Only the callback's own thread counts | first test, case 4 |
 | Overlap not clipped to the call (`max(start, started)` dropped) | first test, case 5 (`-inf` start makes the return negative, so not suspended) |
-| `running` not cleared at stop | first test, case 5 |
+| `running` not cleared at stop | first test, case 2 (and case 5) |
+| In-progress collection not counted at close (`_gc_overlap` skips `running`) | first test, case 6 |
 | Inner call closes the watch or clears `spans` before depth 0 | second test (A is suspended) |
-| Inner clock opens a new watch instead of joining the outer one | second test (A is suspended) |
+| Inner call saves the outer `spans`, uses a new list, and restores the outer list when it closes | second test (A is suspended) |
+| Time-source check dropped (`_GcWatch.clock is self.now`) | second test (C is not suspended) |
 | A stop without a recorded start is counted | third test |
 | Registration not deduplicated | third test |
 
@@ -310,3 +327,20 @@ Found 1 HIGH, 1 MEDIUM, 2 LOW; all fixed.
   `seen` list.
 - LOW: the "starts before the call" row is reachable only on another thread;
   the table says so.
+
+### Pass 3 — fresh reviewer, with a prototype of the Fix and tests
+
+Found 0 HIGH, 2 MEDIUM, 4 LOW; all fixed.
+
+- MEDIUM: the "inner clock opens a new watch" mutation was ambiguous; one
+  version passed every test. The row now names the save-and-restore
+  version, which the second test catches.
+- MEDIUM: the time-source check and the in-progress count had no test.
+  Case 6 and the third clock in the second test cover them, with two new
+  mutation rows.
+- LOW: "`running` not cleared at stop" fails case 2 first; the row says so.
+- LOW: the `finally` now keeps the caller's GC setting and resets
+  `_GcWatch`.
+- LOW: each test appends its hook after any re-registration, so the hook
+  runs after `_on_gc`.
+- LOW: the test file's new imports and the `caplog` argument are named.
