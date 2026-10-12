@@ -316,3 +316,17 @@ async def test_regression_earlier_control_visible_when_history_exists():
         window, _ = await setup_window(app, WindowStore(3000))
         assert not window.earlier.disabled and window.earlier.display
         window.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_page_controls_hidden_before_first_load():
+    """Users must not see a flash of inert load buttons while the first history page loads."""
+    app = WindowApp()
+    async with app.run_test():
+        panel = app.query_one(WindowPanel)
+        store = WindowStore(3)
+        service = SimpleNamespace(store=store, ledger=ResidentLedger(store.policy), generation=1)
+        window = TranscriptWindowController(panel, service)
+        panel.history_window = window
+        assert not window.earlier.display and not window.later.display
+        window.close()
