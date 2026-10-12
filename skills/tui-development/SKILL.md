@@ -2308,3 +2308,21 @@ with partial implementation; C2 remains separate. See
   the live anchor after reconciliation so new live shells precede them.
   Textual Button suppresses repeat clicks during its active effect; let the
   pilot settle for 0.4 seconds before testing a second toggle click.
+
+- 2026-10-13: Transcript panel integration uses `host_for` for turn, reasoning
+  region, and live-body ownership. Register tool shells before compose and
+  resolve attached bodies through `resolve_body`. `HistoricalTurn` reserves
+  its shell and header together; remove empty shells on every reconcile exit.
+  Collapse values use archive metadata and bounded local state for prior
+  captures. Header title assignment must run on the application thread.
+  See [output history](references/output-history.md).
+
+- 2026-10-13: Transcript order must be repaired after descriptor refresh, even
+  when views are unchanged. `_entry_order` owns archive and live-shell keys;
+  `_order_children` fixes live mounts whose keys were absent during projection
+  admission. Delay `_admit_view`, hide the live key, mount the live shell, and
+  refresh descriptors to reproduce the race. Collapse fixture services need
+  `defer` and `update_overrides`. Release button focus before checking a rebuilt
+  view, then re-query its toggle and body. PTY tests must keep terminal output
+  attached, focus the output pane for PageUp/PageDown, and keep the mixed turn
+  visible during wheel checks.

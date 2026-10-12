@@ -100,6 +100,12 @@ Allowlist members and their justifications live in `tests/tui/test_invariants.py
 
 **Enforced by:** `tests/tui/test_invariants.py::test_eopd_single_chokepoint` — AST walk over `hermes_cli/tui/response_flow.py`, `widgets/renderers.py`, `widgets/prose.py`.
 
+**Archive path.** In `windowed` output history, live assistant text does not
+reach a prose log. `ArchiveParser` (`transcript/parser.py`), a subclass of
+`ResponseFlowEngine`, runs the same grammar against a passive log and writes
+archive entries; `HistoricalSegment` paints them. I-1 still holds: the archive
+path adds no prose-log writer.
+
 ### I-2 — Exactly-once paragraph delivery
 
 For any two emits of the same logical paragraph through the pipeline, exactly one reaches the prose log. "Same logical paragraph" is decided by a normalised key. The unified ring norm is:
@@ -270,6 +276,8 @@ A new clause request during freeze redirects to a successor spec.
 
 ## Changelog
 
+- **0.1f (2026-10-13, archive path note)** — Document the existing windowed
+  archive path under I-1. No clause additions; no version bump.
 - **0.1 (2026-05-17)** — initial draft. Frames pipeline + KIND/SHAPE axes + four invariants + failure-mode catalogue (five confirmed, one suspected). Anchors EOPD spec. APPROVED 2026-05-17 after four review passes (5H/7M/6L → 2H/2M/2L → 1H/2M/0L → 0H, with pass-4 MEDs verified false against current code).
 - **0.1a (2026-05-17, same-day post-impl sync)** — drift sync after EOPD landed: I-1 allowlist expanded from 1 to actual 7 entries with per-row justifications; I-2 norm clause rewritten around the shipped `_ring_norm` helper (one remaining inline-ISPD-1 asymmetry flagged); FM-2 Resolution downgraded to "Partial" because SCP-2/CSDP-2/heading-dedup paths still gate on `_DUP_BODY_MIN_LEN`; dead `_DUP_BODY_RING_SIZE` constant deleted. No clause additions; no version bump.
 - **0.1b (2026-05-17, follow-up close)** — inline ISPD-1 prev-line check unified to `_ring_norm` (drift item 1 closed); the two equivalent `_strip_trailing_emoji_shortcodes(_normalise_trailing_emoji(...))` compositions in `_do_commit` and `_commit_to_log` simplified to `_ring_norm` for consistency. SCP-2 / CSDP-2 / heading-dedup paths (7 sites) migrated off `len(plain) >= _DUP_BODY_MIN_LEN` onto `_is_dedup_candidate(plain)`; FM-2 Resolution upgraded to "Full". `_DUP_BODY_MIN_LEN` constant kept for legacy test imports only. No clause additions; no version bump.

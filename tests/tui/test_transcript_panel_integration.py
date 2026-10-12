@@ -1,0 +1,775 @@
+"""Turn ownership must survive streaming, paging, storage failure, and resume."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import replace
+import threading
+import time
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+import pytest_asyncio
+from textual.widgets import Button, Static
+
+from hermes_cli.tui.services.transcript import producer_call_from_thread
+from hermes_cli.tui.transcript.live import resolve_body
+from hermes_cli.tui.transcript.replay import (
+    HistoricalEntry, HistoricalSegment, HistoricalTurn, REASONING_CONTINUED,
+    projected_widget_count,
+)
+from hermes_cli.tui.transcript.store import Page
+from hermes_cli.tui.widgets.renderers import TitledRule
+from tests.tui.test_transcript_rollout import make_app, ready
+from tests.tui.test_transcript_store import make_store, batch
+
+
+async def settle(ctx):
+    """Wait for producer receipts and real UI projection before inspecting ownership."""
+    app, service, window = ctx.app, ctx.service, ctx.window
+    assert await asyncio.to_thread(app._stream_ingress.drain, time.monotonic() + 5)
+    assert await asyncio.to_thread(app._stream_ingress.wait_projection, time.monotonic() + 5)
+    if service._ui_tail is not None:
+        await service._ui_tail
+    assert await asyncio.to_thread(service.writer.drain, time.monotonic() + 5)
+    await ctx.pilot.pause(.1)
+    if window.task is not None:
+        await window.task
+    assert not service.failed
+
+
+async def produce(ctx, callback, *args, **kwargs):
+    await asyncio.to_thread(producer_call_from_thread, ctx.app, callback, *args, **kwargs)
+
+
+@pytest_asyncio.fixture
+async def ctx(tmp_path, monkeypatch):
+    monkeypatch.setenv('HERMES_REDUCED_MOTION', '1')
+    db, store = make_store(tmp_path)
+    app = make_app(db, store.session_id)
+    async with app.run_test(size=(80, 24)) as pilot:
+        await ready(app)
+        context = SimpleNamespace(app=app, pilot=pilot, service=app._svc_transcript,
+                                  window=app._output_panel.history_window, db=db)
+        await produce(context, app.echo_user_message, 'Synthetic question')
+        app.agent_running = True
+        await settle(context)
+        context.shell = app._output_panel.current_message
+        context.turn = context.service.turn_id
+        assert context.shell is not None
+        yield context
+    db.close()
+
+
+async def mixed(ctx, *, code=True, finalize=False):
+    app = ctx.app
+    await produce(ctx, app.open_reasoning)
+    text = 'First reason\n\nSecond reason\n'
+    if code:
+        text += '\n```python\nprint(1)\n```\n'
+    await produce(ctx, app.append_reasoning, text)
+    await produce(ctx, app.close_reasoning)
+    await produce(ctx, app.write_output, 'Before tool\n')
+    await produce(ctx, app.flush_output)
+    await produce(ctx, app.start_tool_call, 'synthetic-call', 'terminal',
+                  {'command': 'printf synthetic'}, attempt='synthetic-attempt')
+    await settle(ctx)
+    view = ctx.app._svc_tools._tool_views_by_id['synthetic-call']
+    ctx.tool = view.panel or view.block
+    ctx.tool_view = view
+    await produce(ctx, app.append_tool_output, 'synthetic-call', 'Synthetic tool output', attempt=view.attempt)
+    await produce(ctx, app.complete_tool_call, 'synthetic-call', 'terminal', {},
+                  'Synthetic tool output', is_error=False, summary=None, attempt=view.attempt)
+    await produce(ctx, app.write_output, 'After tool\n')
+    await produce(ctx, app.flush_output)
+    await settle(ctx)
+    assert view.state.name == 'DONE'
+    if finalize:
+        app.finalize_response_metrics(42.0, 3.5)
+        await settle(ctx)
+
+
+def turn_views(ctx):
+    return [v for v in ctx.window.views.values()
+            if v.descriptor.get('turn_id') == ctx.turn and v.descriptor['kind'] != 'user']
+
+
+def region(ctx):
+    return next(v for v in turn_views(ctx) if v.descriptor['kind'] == 'reasoning')
+
+
+def texts(ctx):
+    return [s['text'] for v in turn_views(ctx) for s in v.segments]
+
+
+def assert_order(ctx, shell):
+    for parent in (shell, *shell.query(HistoricalEntry)):
+        keys = []
+        for child in parent.children:
+            descriptor = getattr(child, 'descriptor', None)
+            if descriptor:
+                keys.append(descriptor['entry_seq'])
+            else:
+                values = [ctx.window._page_descriptors[e]['entry_seq']
+                          for e in getattr(child, '_history_entries', {})
+                          if e in ctx.window._page_descriptors]
+                if values:
+                    keys.append(min(values))
+        assert keys == sorted(set(keys)), keys
+
+
+async def close_turn(ctx):
+    ctx.service.defer(ctx.service.close_turn)
+    await settle(ctx)
+
+
+async def cold(ctx):
+    await close_turn(ctx)
+    await ctx.window.evict_caches()
+    assert await ctx.service.detach_view(ctx.service._header_entry[1])
+    ctx.window.turn_hosts.pop(ctx.turn, None)
+    ctx.window.schedule()
+    await settle(ctx)
+    return ctx.window.cold_turns[ctx.turn]
+
+
+async def resume(ctx):
+    await close_turn(ctx)
+    sid = ctx.service.store.session_id
+    away = 'synthetic-away'
+    ctx.db.ensure_session(away, source='cli')
+    transition = await ctx.service.prepare_session_transition('resume')
+    ctx.app.cli.session_id = away
+    await ctx.service.complete_session_transition(away, 'resume', transition['token'], sid)
+    transition = await ctx.service.prepare_session_transition('resume')
+    ctx.app.cli.session_id = sid
+    await ctx.service.complete_session_transition(sid, 'resume', transition['token'], away)
+    ctx.window = ctx.app._output_panel.history_window
+    await settle(ctx)
+
+
+async def toggle(ctx):
+    button = region(ctx).query_one('.history-reasoning-toggle', Button)
+    await region(ctx).on_button_pressed(Button.Pressed(button))
+    await settle(ctx)
+
+
+class TestTurnShellOwnership:
+    @pytest.mark.asyncio
+    async def test_live_mount_during_projection_restores_entry_order(self, ctx):
+        """A live shell missing from the read page must not strand earlier reasoning below it."""
+        await mixed(ctx)
+        root = region(ctx)
+        descriptor = root.descriptor
+        await ctx.window._drop(descriptor['entry_id'])
+        reached, release = asyncio.Event(), asyncio.Event()
+        original = ctx.window._admit_view
+
+        async def delayed(item, *args, **kwargs):
+            if item['entry_id'] == descriptor['entry_id']:
+                reached.set()
+                await release.wait()
+            return await original(item, *args, **kwargs)
+
+        entry = ctx.tool_view.archive_entry_id
+        with patch.object(ctx.window, '_admit_view', delayed):
+            task = asyncio.create_task(ctx.window.reconcile())
+            try:
+                await asyncio.wait_for(reached.wait(), 5)
+                # The live producer mounts while its archive identity is not in this page.
+                ctx.window._page_descriptors.pop(entry)
+                later = next(child for child in ctx.shell.children
+                             if getattr(child, 'descriptor', {}).get('entry_seq', 0) > descriptor['entry_seq'])
+                ctx.shell.move_child(ctx.tool, before=later)
+            finally:
+                release.set()
+                await task
+        await ctx.window.reconcile()
+        assert_order(ctx, ctx.shell)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+    async def test_mixed_turn_keeps_bodies_in_owning_panels(self, ctx, size):
+        """Archive bodies must stay inside the live turn border at both terminal sizes."""
+        await ctx.pilot.resize_terminal(*size)
+        threads = []
+        original = ctx.window.mount_turn
+        def record(*args):
+            threads.append(threading.get_ident())
+            return original(*args)
+        with patch.object(ctx.window, 'mount_turn', record):
+            ctx.service.defer(ctx.service.track_message, ctx.shell)
+            await mixed(ctx)
+        assert threads == [threading.get_ident()]
+        assert all(ctx.shell in v.ancestors for v in turn_views(ctx))
+        assert all(v.parent is not ctx.app._output_panel for v in turn_views(ctx))
+        assert_order(ctx, ctx.shell)
+
+    @pytest.mark.asyncio
+    async def test_message_shell_tracks_every_turn_entry(self, ctx):
+        """Unload checks must cover reasoning and tools without projected output."""
+        await mixed(ctx)
+        await produce(ctx, ctx.app.start_tool_call, 'empty-call', 'terminal', {})
+        await settle(ctx)
+        rows = ctx.service.store.page_entries(ctx.service.store.session_id, None, 'forward', 64,
+                                              ctx.service.policy.read_page_bytes).records
+        expected = {r['entry_id'] for r in rows if r.get('turn_id') == ctx.turn}
+        assert set(ctx.shell._history_entries) == expected
+        empty = next(r for r in rows if r['metadata'].get('tool_call_id') == 'empty-call')
+        assert empty['entry_id'] in ctx.window._page_descriptors
+
+    @pytest.mark.asyncio
+    async def test_message_shell_header_shows_on_first_archive_view(self, ctx):
+        """The archive path must reveal the header without the live prose engine."""
+        await produce(ctx, ctx.app.write_output, 'Synthetic prose\n')
+        await produce(ctx, ctx.app.flush_output)
+        await settle(ctx)
+        assert ctx.shell._response_rule.has_class('visible')
+
+
+class TestToolBodyHost:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+    async def test_tool_output_renders_once_in_live_panel(self, ctx, size):
+        """Live completion must keep one tool body and one body reservation."""
+        await ctx.pilot.resize_terminal(*size)
+        await mixed(ctx)
+        entry = ctx.tool_view.archive_entry_id
+        body = resolve_body(ctx.tool)
+        assert ctx.window.body_hosts[entry]() is ctx.tool
+        view = ctx.window.views.get(entry)
+        if getattr(body, '_history_renderer_owned', False):
+            assert view is None
+        else:
+            assert view.parent is body and not view.header
+            assert len([v for v in turn_views(ctx) if v.descriptor['entry_id'] == entry]) == 1
+        assert not [v for v in turn_views(ctx) if v.descriptor['kind'] == 'tool' and v.header]
+
+    @pytest.mark.asyncio
+    async def test_tool_body_bound_before_compose_waits_for_host(self, ctx):
+        """Pre-compose binding must wait instead of mounting a second tool block."""
+        observations = []
+        original = ctx.service.bind_widget
+        def bind(widget, entry):
+            if hasattr(widget, '_body_pane'):
+                observations.append(resolve_body(widget))
+            return original(widget, entry)
+        with patch.object(ctx.service, 'bind_widget', bind):
+            await mixed(ctx)
+        assert observations and observations[0] is None
+        entry = ctx.tool_view.archive_entry_id
+        descriptor = ctx.window._page_descriptors[entry]
+        await ctx.window._drop(entry)
+        ctx.window._body_composed.discard(entry)
+        with patch.object(ctx.tool, '_body_pane', None), patch.object(ctx.window, 'schedule') as schedule:
+            assert ctx.window.host_for(descriptor) == (None, False)
+            await ctx.window.reconcile()
+            assert entry not in ctx.window.views
+            schedule.assert_called_once()
+        ctx.window.schedule()
+        await settle(ctx)
+        assert ctx.window.views[entry].parent is resolve_body(ctx.tool)
+        assert not ctx.window.views[entry].header
+
+
+
+class TestReasoningRegion:
+    @pytest.mark.asyncio
+    async def test_reasoning_run_has_one_toggle_and_nested_paragraphs(self, ctx):
+        """Paragraph and code entries must share one reasoning control."""
+        await mixed(ctx)
+        root = region(ctx)
+        reasoning = [v for v in turn_views(ctx) if v.descriptor['metadata'].get('channel') == 'reasoning']
+        assert len(ctx.shell.query('.history-reasoning-toggle')) == 1
+        assert all(v is root or root in v.ancestors for v in reasoning)
+        assert len(root.query('.history-copy')) == 1
+        assert not any(str(s.content) == 'prose' for s in ctx.shell.query(Static))
+
+    @pytest.mark.asyncio
+    async def test_reasoning_toggle_hides_all_nested_bodies(self, ctx):
+        """Collapse must remove every reasoning paragraph and code body."""
+        await mixed(ctx)
+        await toggle(ctx)
+        root = region(ctx)
+        assert str(root.query_one(Button).label).startswith('▸')
+        assert not list(root.query(HistoricalSegment))
+        assert all(not v.descriptor.get('parent_entry_id') == root.descriptor['entry_id'] for v in turn_views(ctx))
+
+    @pytest.mark.asyncio
+    async def test_backward_page_prepares_reasoning_parent_first(self, ctx):
+        """Backward paging must prepare a region before children and preserve chronology."""
+        await mixed(ctx)
+        await ctx.window.evict_caches()
+        root_id = next(r['entry_id'] for r in ctx.window._page_descriptors.values() if r['kind'] == 'reasoning')
+        original = ctx.window._admit_view
+        seen = []
+        async def admit(descriptor, *args):
+            if descriptor['entry_id'] == root_id:
+                await asyncio.sleep(.05)
+                assert not any(v.descriptor.get('parent_entry_id') == root_id for v in ctx.window.views.values())
+            seen.append(descriptor['entry_id'])
+            return await original(descriptor, *args)
+        with patch.object(ctx.window, '_admit_view', admit):
+            ctx.window.direction = 'backward'
+            ctx.window.schedule()
+            await settle(ctx)
+        assert seen[0] == root_id
+        root = region(ctx)
+        assert all(root in v.ancestors for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == root_id)
+        assert_order(ctx, ctx.shell)
+
+    @pytest.mark.asyncio
+    async def test_page_boundary_reparents_continued_reasoning(self, ctx):
+        """A new page must restore region ownership even when a parent view was retained."""
+        await mixed(ctx)
+        root_id = region(ctx).descriptor['entry_id']
+        original = ctx.service.store.page_entries
+        def without_root(*args, **kwargs):
+            page = original(*args, **kwargs)
+            return replace(page, records=[r for r in page.records if r['entry_id'] != root_id])
+        with patch.object(ctx.service.store, 'page_entries', without_root):
+            ctx.window.schedule()
+            await settle(ctx)
+            children = [v for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == root_id]
+            assert children and all(v.parent is ctx.shell and v.header for v in children)
+            assert all(any(str(s.content) == REASONING_CONTINUED for s in v.query(Static)) for v in children)
+        ctx.window.schedule()
+        await settle(ctx)
+        assert all(region(ctx) in v.ancestors for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == root_id)
+
+
+class TestReasoningCollapse:
+    @pytest.mark.asyncio
+    async def test_reasoning_collapse_survives_history_reload(self, ctx):
+        """Archive reload must preserve the stored user collapse choice."""
+        await mixed(ctx)
+        entry = region(ctx).descriptor['entry_id']
+        await toggle(ctx)
+        await ctx.window.evict_caches()
+        ctx.window.schedule()
+        await settle(ctx)
+        assert region(ctx).collapsed and not list(region(ctx).query(HistoricalSegment))
+        assert ctx.service.store.lookup_entry(ctx.service.store.session_id, entry)['metadata']['user_collapse_override'] is True
+
+    @pytest.mark.asyncio
+    async def test_reasoning_collapse_after_resume_is_local_and_bounded(self, ctx):
+        """Earlier captures stay read-only while local collapse choices remain page bounded."""
+        await mixed(ctx)
+        await toggle(ctx)
+        entry = region(ctx).descriptor['entry_id']
+        await resume(ctx)
+        assert region(ctx).collapsed
+        for expected in (False, True, False):
+            await toggle(ctx)
+            assert region(ctx).collapsed is expected
+            assert bool(list(region(ctx).query(HistoricalSegment))) is not expected
+        assert ctx.window.local_collapse == {entry: False}
+        assert ctx.service.store.lookup_entry(ctx.service.store.session_id, entry)['metadata']['user_collapse_override'] is True
+        original = ctx.service.store.page_entries
+        with patch.object(ctx.service.store, 'page_entries', lambda *a, **kw: replace(original(*a, **kw), records=[])):
+            ctx.window.schedule()
+            await settle(ctx)
+        assert not ctx.window.local_collapse
+
+    @pytest.mark.asyncio
+    async def test_reasoning_collapse_during_stream_loses_no_text(self, ctx):
+        """Capture must continue while the reasoning body is collapsed."""
+        await produce(ctx, ctx.app.open_reasoning)
+        await produce(ctx, ctx.app.append_reasoning, 'First reason\n\n')
+        await settle(ctx)
+        await toggle(ctx)
+        await produce(ctx, ctx.app.append_reasoning, 'Second reason\n')
+        await produce(ctx, ctx.app.close_reasoning)
+        await settle(ctx)
+        await toggle(ctx)
+        assert sum('First reason' in text for text in texts(ctx)) == 1
+        assert sum('Second reason' in text for text in texts(ctx)) == 1
+
+    @pytest.mark.asyncio
+    async def test_collapsed_out_of_page_parent_keeps_continuations_visible(self, ctx):
+        """Collapse must not read parent metadata beyond the bounded descriptor page."""
+        await mixed(ctx)
+        entry = region(ctx).descriptor['entry_id']
+        await toggle(ctx)
+        original = ctx.service.store.page_entries
+        def without_root(*args, **kwargs):
+            page = original(*args, **kwargs)
+            return replace(page, records=[r for r in page.records if r['entry_id'] != entry])
+        with patch.object(ctx.service.store, 'page_entries', without_root):
+            ctx.window.schedule()
+            await settle(ctx)
+        children = [v for v in turn_views(ctx) if v.descriptor.get('parent_entry_id') == entry]
+        assert children and all(v.segments and v.parent is ctx.shell for v in children)
+
+
+class TestColdReplay:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+    async def test_cold_replay_restores_panel_grouping(self, ctx, size):
+        """Cold replay must preserve the same turn grouping at both terminal sizes."""
+        await ctx.pilot.resize_terminal(*size)
+        await mixed(ctx)
+        shell = await cold(ctx)
+        assert len(ctx.app._output_panel.query(HistoricalTurn)) == 1
+        assert all(shell in v.ancestors for v in turn_views(ctx))
+        assert len([v for v in turn_views(ctx) if v.descriptor['kind'] == 'tool' and v.header]) == 1
+        assert_order(ctx, shell)
+
+    @pytest.mark.asyncio
+    async def test_cold_turn_shell_releases_with_last_view(self, ctx):
+        """Recursive reasoning eviction must release the shell and every child charge."""
+        await mixed(ctx)
+        await cold(ctx)
+        shell_charge = ctx.window.cold_reservations[ctx.turn]
+        charges = [c for v in turn_views(ctx) for c in ctx.window.reservations[v.descriptor['entry_id']]]
+        await ctx.window.evict_caches()
+        assert shell_charge.released and all(c.released for c in charges)
+        assert not ctx.window.cold_turns
+        assert not list(ctx.app._output_panel.query(HistoricalTurn))
+
+    @pytest.mark.asyncio
+    async def test_resume_restores_mixed_turn_order(self, ctx):
+        """Resume must restore grouping from committed identities without live producers."""
+        await mixed(ctx)
+        expected = texts(ctx)
+        await resume(ctx)
+        shell = ctx.window.cold_turns[ctx.turn]
+        assert texts(ctx) == expected
+        assert all(shell in v.ancestors for v in turn_views(ctx))
+        assert_order(ctx, shell)
+
+    @pytest.mark.asyncio
+    async def test_cold_turn_shows_stored_header(self, ctx):
+        """Cold headers must use stored title, UTC creation time, and final metrics."""
+        await mixed(ctx, finalize=True)
+        title = ctx.shell._response_rule.title_text
+        shell = await cold(ctx)
+        rows = [r for r in ctx.window._page_descriptors.values() if r.get('turn_id') == ctx.turn and r['kind'] != 'user']
+        headers = [r for r in rows if 'response_header' in r['metadata']]
+        assert len(headers) == 1 and headers[0]['entry_seq'] == min(r['entry_seq'] for r in rows)
+        assert headers[0]['metadata']['response_header']['created_at'].endswith('Z')
+        rules = list(shell.query(TitledRule))
+        assert len(rules) == 1 and shell.children[0] is rules[0]
+        assert rules[0].title_text == title
+        assert rules[0]._response_metrics_text() == ctx.shell._response_rule._response_metrics_text()
+
+    @pytest.mark.asyncio
+    async def test_cold_turn_without_stored_header_shows_no_rule(self, ctx):
+        """Older archives must not invent header timestamps or metrics."""
+        await mixed(ctx)
+        shell = await cold(ctx)
+        assert not list(shell.query(TitledRule))
+
+    @pytest.mark.asyncio
+    async def test_superseded_cold_shell_mount_releases_charge(self, ctx):
+        """Superseded shell attachment must leave no empty shell or widget charge."""
+        await mixed(ctx)
+        await close_turn(ctx)
+        await ctx.window.evict_caches()
+        await ctx.service.detach_view(ctx.service._header_entry[1])
+        ctx.window.turn_hosts.clear()
+        descriptor = next(r for r in ctx.window._page_descriptors.values() if r['kind'] == 'reasoning')
+        before = ctx.service.ledger.widgets
+        original = ctx.window._mount_ordered
+        valid = True
+        async def mount(*args):
+            nonlocal valid
+            await original(*args)
+            valid = False
+        with patch.object(ctx.window, '_mount_ordered', mount):
+            await ctx.window._prepare_turn(descriptor, lambda: valid)
+        assert ctx.service.ledger.widgets == before
+        assert not ctx.window.cold_turns and not list(ctx.app._output_panel.query(HistoricalTurn))
+
+    @pytest.mark.asyncio
+    async def test_late_live_shell_keeps_turn_in_cold_owner(self, ctx):
+        """A late live shell and renderer must not split an already loaded cold turn."""
+        await mixed(ctx)
+        shell = await cold(ctx)
+        ctx.service.turn_id = ctx.turn
+        live = ctx.app._output_panel.new_message()
+        await settle(ctx)
+        ctx.window.mount_turn(ctx.turn, live)
+        await produce(ctx, ctx.app.start_tool_call, 'late-call', 'terminal', {})
+        await settle(ctx)
+        tool = ctx.app._svc_tools._tool_views_by_id['late-call']
+        resolve_body(tool.panel)._history_renderer_owned = True
+        ctx.window.schedule()
+        await settle(ctx)
+        tool_descriptor = ctx.window._page_descriptors[tool.archive_entry_id]
+        assert all(shell in v.ancestors for v in turn_views(ctx))
+        assert ctx.window.host_for(tool_descriptor) == (shell, True)
+        assert ctx.window.views[tool.archive_entry_id].header
+        assert ctx.window.reservations[tool.archive_entry_id][0].widgets == projected_widget_count(tool_descriptor, ())
+
+    @pytest.mark.asyncio
+    async def test_long_turn_header_survives_capture_pruning(self, ctx):
+        """Header storage must recover its descriptor after the capture cache prunes it."""
+        await mixed(ctx)
+        entry = ctx.service._header_entry[1]
+        ctx.service._entries.pop(entry)
+        ctx.service._entry_turn.pop(entry, None)
+        ctx.app.finalize_response_metrics(42.0, 3.5)
+        await settle(ctx)
+        row = ctx.service.store.lookup_entry(ctx.service.store.session_id, entry)
+        assert row['metadata']['response_header']['tok_s'] == 42.0
+        shell = await cold(ctx)
+        assert shell.query_one(TitledRule)._response_tok_s == 42.0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('title', ['界' * 4000, '', '!Synthetic'])
+    async def test_header_title_respects_metadata_budget(self, ctx, title):
+        """Unicode title bounds must preserve stored spelling and use UI-thread assignments."""
+        await mixed(ctx)
+        ctx.shell._response_rule.title_text = title
+        assignments = []
+        original = ctx.service._post
+        def post(callback, *args):
+            if callback.__name__ == 'assign':
+                def record():
+                    assignments.append(threading.get_ident())
+                    callback()
+                original(record)
+            else:
+                original(callback, *args)
+        with patch.object(ctx.service, '_post', post):
+            ctx.app.finalize_response_metrics(42.0, 3.5)
+            await settle(ctx)
+        assert assignments == [threading.get_ident()]
+        shell = await cold(ctx)
+        assert shell.query_one(TitledRule).title_text == ctx.shell._response_rule.title_text
+        assert title.startswith(shell.query_one(TitledRule).title_text)
+        row = next(r for r in ctx.window._page_descriptors.values() if 'response_header' in r['metadata'])
+        from hermes_cli.tui.transcript.policy import encoded_size
+        budget = ctx.service.store.descriptor_metadata_budget(row['entry_id'], row['capture_id'],
+            turn_id=row['turn_id'], parent=row.get('parent_entry_id'), kind=row['kind'], revision=row['current_revision'])
+        assert encoded_size(row['metadata']) <= budget
+        # A queued callback from the retired generation must make no assignment.
+        callbacks = []
+        ctx.service._turn_widgets[ctx.turn] = ctx.shell
+        with patch.object(ctx.service, '_post', lambda callback, *args: callbacks.append((callback, args))):
+            header = dict(row['metadata']['response_header'], title='Synthetic replacement')
+            await asyncio.to_thread(ctx.service.update_turn_header, ctx.turn, header, ctx.service.generation)
+        ctx.service.generation += 1
+        for callback, args in callbacks:
+            callback(*args)
+        assert ctx.shell._response_rule.title_text == shell.query_one(TitledRule).title_text
+
+    @pytest.mark.asyncio
+    async def test_cold_shell_admission_preserves_visible_views_at_limit(self, ctx):
+        """Cold shell admission must preserve visible bodies when the widget budget is full."""
+        await mixed(ctx)
+        before = dict(ctx.window.views)
+        filler = ctx.service.ledger.reserve('synthetic-full-budget', widgets=ctx.service.policy.mounted_widget_limit - ctx.service.ledger.widgets)
+        descriptor = dict(region(ctx).descriptor, turn_id='synthetic-cold-turn')
+        with patch.object(ctx.window, '_release_optional', return_value=False):
+            from hermes_cli.tui.transcript.resources import CapacityError
+            with pytest.raises(CapacityError):
+                await ctx.window._prepare_turn(descriptor, lambda: True)
+        assert dict(ctx.window.views) == before
+        assert not ctx.window.cold_turns
+        filler.release()
+        records = batch('Synthetic capacity body', 'capacity-entry', 'capacity-source', 'capacity-segment')
+        records[0]['turn_id'] = 'synthetic-cold-turn'
+        ctx.service.store.open_capture('capacity-capture')
+        ctx.service.store.append_batch('capacity-capture', 1, records)
+        filler = ctx.service.ledger.reserve('synthetic-shell-only-budget', widgets=ctx.service.policy.mounted_widget_limit - ctx.service.ledger.widgets - 2)
+        with patch.object(ctx.window, '_release_optional', return_value=False):
+            ctx.window.schedule()
+            await settle(ctx)
+        assert dict(ctx.window.views) == before
+        assert not ctx.window.cold_turns and not ctx.window.cold_reservations
+        assert ctx.service.capacity_blocked
+        assert not list(ctx.app._output_panel.query(HistoricalTurn))
+        filler.release()
+
+    @pytest.mark.asyncio
+    async def test_controller_close_releases_cold_shell_charges(self, ctx):
+        """Idle shutdown must release shell reservations without another reconciliation pass."""
+        await mixed(ctx)
+        await cold(ctx)
+        charges = list(ctx.window.cold_reservations.values())
+        ctx.window.close()
+        count = ctx.service.ledger.widgets
+        ctx.window.close()
+        assert ctx.service.ledger.widgets == count
+        assert all(c.released for c in charges)
+        assert not ctx.window.cold_turns and not ctx.window.turn_hosts and not ctx.window.local_collapse
+
+
+class TestYieldAndUnload:
+    @pytest.mark.asyncio
+    async def test_reconciliation_rechecks_detached_host(self, ctx):
+        """A shell detached during body admission must yield one cold owner without charge leaks."""
+        await mixed(ctx)
+        await close_turn(ctx)
+        await ctx.window.evict_caches()
+        original = ctx.window._read
+        removed = False
+        async def read(callback, *args, **kwargs):
+            nonlocal removed
+            result = await original(callback, *args, **kwargs)
+            if callback.__name__ == 'read_body' and not removed:
+                removed = True
+                await ctx.service.detach_view(ctx.service._header_entry[1])
+            return result
+        with patch.object(ctx.window, '_read', read):
+            ctx.window.schedule()
+            await settle(ctx)
+        shell = ctx.window.cold_turns[ctx.turn]
+        assert all(shell in v.ancestors for v in turn_views(ctx))
+        interrupted = ctx.service.ledger.widgets
+        await ctx.window.evict_caches()
+        ctx.window.schedule()
+        await settle(ctx)
+        assert ctx.service.ledger.widgets == interrupted
+
+    @pytest.mark.asyncio
+    async def test_active_turn_shell_is_not_unloadable(self, ctx):
+        """An active turn must retain its live shell even when all current entries are sealed."""
+        await mixed(ctx)
+        assert not ctx.service.unloadable(ctx.shell)
+        ctx.app._output_panel.scroll_to(y=0, animate=False)
+        await ctx.window.prune_offscreen()
+        assert ctx.shell.is_attached
+
+    @pytest.mark.asyncio
+    async def test_scroll_preserves_visible_mixed_turn(self, ctx):
+        """Keyboard and wheel scroll must retain nested bodies and their logical anchor."""
+        await mixed(ctx)
+        for key in ('pageup', 'pagedown'):
+            await ctx.pilot.press(key)
+        panel = ctx.app._output_panel
+        panel.scroll_state = type(panel.scroll_state)('anchored')
+        anchor = ctx.window.capture_anchor()
+        visible = [v for v in ctx.window.views.values() if ctx.window._visible(v)]
+        ctx.window.schedule()
+        await settle(ctx)
+        after = ctx.window.capture_anchor()
+        assert (after.entry_id, after.source_byte_offset) == (anchor.entry_id, anchor.source_byte_offset)
+        assert all(v.is_attached for v in visible)
+
+    @pytest.mark.asyncio
+    async def test_failed_body_read_marks_gap_inside_turn(self, ctx):
+        """Storage failures must show an in-turn marker that an empty successful read clears."""
+        await mixed(ctx)
+        descriptor = next(v.descriptor for v in turn_views(ctx) if v.descriptor['kind'] == 'prose' and not v.descriptor['metadata'].get('channel'))
+        entry = descriptor['entry_id']
+        original_charge = ctx.window.reservations[entry][0].widgets
+        before = ctx.service.ledger.widgets
+        await ctx.window._drop(entry)
+        original = ctx.service.store.read_segments
+        def fail(entry_id, *args, **kwargs):
+            return Page(status='unavailable') if entry_id == entry else original(entry_id, *args, **kwargs)
+        with patch.object(ctx.service.store, 'read_segments', fail):
+            ctx.window.schedule()
+            await settle(ctx)
+            view = ctx.window.views[entry]
+            assert view.unavailable == 'History unavailable · Retry' and ctx.shell in view.ancestors
+            count = projected_widget_count(descriptor, (), unavailable=view.unavailable)
+            assert ctx.window.reservations[entry][0].widgets == count
+            assert ctx.service.ledger.widgets == before - original_charge + count
+        def recover(entry_id, *args, **kwargs):
+            return Page() if entry_id == entry else original(entry_id, *args, **kwargs)
+        with patch.object(ctx.service.store, 'read_segments', recover):
+            ctx.window.schedule()
+            await settle(ctx)
+        view = ctx.window.views[entry]
+        assert view.unavailable is None and not view.segments
+        count = projected_widget_count(descriptor, ())
+        assert ctx.window.reservations[entry][0].widgets == count
+        assert ctx.service.ledger.widgets == before - original_charge + count
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('during_admission', [False, True])
+    async def test_detached_tool_body_rechecks_owner_during_admission(self, ctx, during_admission):
+        """Detached renderer-owned bodies must fall back to one headered turn view."""
+        await mixed(ctx)
+        entry = ctx.tool_view.archive_entry_id
+        body = resolve_body(ctx.tool)
+        body._history_renderer_owned = False
+        await ctx.window._drop(entry)
+        if during_admission:
+            clock = ctx.app._anim_clock
+            original = clock.apply_projection
+            async def apply(factory, **kwargs):
+                view = await original(factory, **kwargs)
+                if isinstance(view, HistoricalEntry) and view.descriptor['entry_id'] == entry:
+                    body._history_renderer_owned = True
+                    await body.remove()
+                return view
+            with patch.object(clock, 'apply_projection', apply):
+                ctx.window.schedule()
+                await settle(ctx)
+        else:
+            body._history_renderer_owned = True
+            await body.remove()
+            ctx.window.schedule()
+            await settle(ctx)
+        view = ctx.window.views[entry]
+        assert view.parent is ctx.shell and view.header
+        assert ctx.window.reservations[entry][0].widgets == projected_widget_count(view.descriptor, view.segments)
+
+
+class TestHistoryControls:
+    @pytest.mark.asyncio
+    async def test_history_controls_match_unloaded_ranges(self, ctx):
+        """Page controls must describe unloaded ranges and stay below message shells."""
+        await mixed(ctx)
+        await close_turn(ctx)
+        for index in range(64):
+            ctx.service.defer(ctx.service.capture_surface, 'status', f'Synthetic history {index}')
+        await settle(ctx)
+        window, panel = ctx.window, ctx.app._output_panel
+        assert window.earlier.display and not window.later.display
+        await window.seek_sequence(1)
+        await settle(ctx)
+        assert not window.earlier.display
+        children = list(panel.children)
+        for shell in (*panel.query(HistoricalTurn), ctx.shell):
+            if shell in children:
+                assert children.index(shell) < children.index(window.bottom) < children.index(panel._live_anchor())
+        assert children.index(window.bottom) < children.index(window.later) < children.index(panel._live_anchor())
+
+
+class TestBlankParagraph:
+    @pytest.mark.asyncio
+    async def test_blank_paragraph_reserves_no_archive_entry(self, ctx):
+        """Blank paragraphs must not consume archive identities or stop source advancement."""
+        for text in ('para one\n', '\n', 'para two\n'):
+            await produce(ctx, ctx.app.write_output, text)
+        await produce(ctx, ctx.app.flush_output)
+        await settle(ctx)
+        rows = [r for r in ctx.window._page_descriptors.values() if r['kind'] == 'prose']
+        assert len(rows) == 2 and all(r['segment_count'] == 1 for r in rows)
+        assert all(s['projected'] == s['offset'] for s in ctx.service._sources.values() if s['selection'] == 'display')
+
+    @pytest.mark.asyncio
+    async def test_blank_paragraph_mounts_no_zero_height_view(self, ctx):
+        """Blank lines must not consume widget residency for invisible bodies."""
+        for text in ('para one\n', '\n', 'para two\n'):
+            await produce(ctx, ctx.app.write_output, text)
+        await produce(ctx, ctx.app.flush_output)
+        await settle(ctx)
+        assert all(v.size.height > 0 for v in ctx.window.views.values())
+        assert len([v for v in turn_views(ctx) if v.descriptor['kind'] == 'prose']) == 2
+
+    @pytest.mark.asyncio
+    async def test_window_skips_stored_empty_prose_entry(self, ctx):
+        """Legacy empty paragraphs must disappear while segment-free media remains visible."""
+        store = ctx.service.store
+        records = batch('Synthetic first', 'stored-first', 'stored-source', 'stored-segment')
+        records[0]['turn_id'] = ctx.turn
+        records.extend([
+            dict(record='entry', entry_id='stored-empty', kind='prose', turn_id=ctx.turn),
+            dict(record='revision', entry_id='stored-empty', sealed=True, metadata={}, segments=[]),
+            dict(record='entry', entry_id='stored-media', kind='prose', turn_id=ctx.turn),
+            dict(record='revision', entry_id='stored-media', sealed=True,
+                 metadata={'projection_kind': 'media', 'reference': 'synthetic.png'}, segments=[]),
+        ])
+        store.open_capture('stored-capture')
+        store.append_batch('stored-capture', 1, records)
+        ctx.window.schedule()
+        await settle(ctx)
+        assert 'stored-first' in ctx.window.views and 'stored-empty' not in ctx.window.views
+        assert 'stored-media' in ctx.window.views

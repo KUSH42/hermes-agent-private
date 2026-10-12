@@ -16,6 +16,7 @@ from .policy import encoded_size
 from .resources import CapacityError, CAPACITY_TEXT
 from .store import SegmentCursor, Page
 from .copy import _worker
+from .live import resolve_body
 
 _log = logging.getLogger(__name__)
 
@@ -84,6 +85,13 @@ class TranscriptWindowController:
         self.height_pages = OrderedDict()
         self.height_reservations = {}
         self.body_hosts = {}
+        self.turn_hosts = {}
+        self.cold_turns = {}
+        self.cold_reservations = {}
+        self.local_collapse = {}
+        self._body_composed = set()
+        self.page_entry_ids = set()
+        self._page_descriptors = {}
         self.top, self.bottom = RangeSpacer("backward"), RangeSpacer("forward")
         self.earlier, self.later = PageControl(self, "backward"), PageControl(self, "forward")
         # Hidden until the first page load shows the controls that have something to load.
@@ -103,6 +111,7 @@ class TranscriptWindowController:
         self.at_live_edge = True
         self._ready = False
         self._failed = False
+        self._capacity_hit = False
         self._extent = None
         self._extent_reservation = None
         self._controls_reservation = None
@@ -122,7 +131,163 @@ class TranscriptWindowController:
     def mount_body(self, entry_id, parent):
         """Register a live shell's body host without retaining the shell."""
         self.body_hosts[entry_id] = weakref.ref(parent)
+        self._body_composed.discard(entry_id)
         self.schedule()
+
+    def mount_turn(self, turn_id, shell):
+        self.turn_hosts[turn_id] = weakref.ref(shell)
+        self.schedule()
+
+    def turn_has_views(self, turn_id):
+        return any(view.descriptor.get("turn_id") == turn_id for view in self.views.values())
+
+    def turn_host(self, turn_id):
+        cold = self.cold_turns.get(turn_id)
+        if cold is not None and cold.is_attached and self.turn_has_views(turn_id):
+            return cold
+        reference = self.turn_hosts.get(turn_id)
+        live = reference() if reference is not None else None
+        if live is not None and live.is_attached:
+            return live
+        return cold if cold is not None and cold.is_attached else None
+
+    def body_has_composed(self, entry_id):
+        return entry_id in self._body_composed
+
+    def host_for(self, descriptor):
+        """Own archive placement through turn, region, and composed-body identities."""
+        entry_id, metadata = descriptor["entry_id"], descriptor["metadata"]
+        turn_id = descriptor.get("turn_id")
+        cold = self.cold_turns.get(turn_id)
+        cold_owner = (descriptor["kind"] != "user" and cold is not None
+                      and cold.is_attached and self.turn_has_views(turn_id))
+        if not cold_owner:
+            reference = self.body_hosts.get(entry_id)
+            shell = reference() if reference is not None else None
+            if shell is not None and shell.is_attached:
+                body = resolve_body(shell)
+                if body is not None and body.is_attached:
+                    self._body_composed.add(entry_id)
+                    return body, False
+                if not self.body_has_composed(entry_id):
+                    return None, False
+        region = descriptor.get("parent_entry_id")
+        if region in self.page_entry_ids and metadata.get("channel") == "reasoning":
+            parent = self.views.get(region)
+            if parent is not None and parent.is_attached and (not cold_owner or cold in parent.ancestors):
+                return parent, False
+            return None, False
+        if cold_owner:
+            return cold, True
+        if turn_id is not None and descriptor["kind"] != "user":
+            return self.turn_host(turn_id), True
+        return self.panel, True
+
+    def _renderer_owned(self, descriptor, parent):
+        reference = self.body_hosts.get(descriptor["entry_id"])
+        shell = reference() if reference is not None else None
+        return (parent is not None and shell is not None and parent is resolve_body(shell)
+                and parent.is_attached and getattr(parent, "_history_renderer_owned", False))
+
+    def _wait_for_body(self, descriptor):
+        reference = self.body_hosts.get(descriptor["entry_id"])
+        shell = reference() if reference is not None else None
+        if shell is not None and shell.is_attached and not self.body_has_composed(descriptor["entry_id"]):
+            shell.call_after_refresh(self.schedule)
+
+    def _entry_order(self, child):
+        value = getattr(child, "descriptor", None)
+        if value:
+            return value.get("entry_seq")
+        keys = [self._page_descriptors[entry]["entry_seq"]
+                for entry in getattr(child, "_history_entries", {}) if entry in self._page_descriptors]
+        return min(keys) if keys else None
+
+    def _order_children(self, parent):
+        """Restore entry order after live mounts acquire their page identities."""
+        ordered = sorted(((key, child) for child in parent.children
+                          if (key := self._entry_order(child)) is not None), key=lambda item: item[0])
+        if not ordered:
+            return
+        before = ordered[-1][1]
+        for _, child in reversed(ordered[:-1]):
+            children = list(parent.children)
+            if children.index(child) > children.index(before):
+                parent.move_child(child, before=before)
+            before = child
+
+    async def _mount_ordered(self, parent, view, descriptor):
+        sequence = descriptor["entry_seq"]
+        if parent is self.panel:
+            later = next((current for current in self.views.values()
+                          if current.descriptor["entry_seq"] > sequence and current.is_attached), None)
+            if later is not None:
+                while later.parent is not self.panel and later.parent is not None:
+                    later = later.parent
+                await parent.mount(view, before=later)
+            else:
+                earlier = next((current for current in reversed(self.views.values())
+                                if current.descriptor["entry_seq"] < sequence and current.is_attached), None)
+                if earlier is not None:
+                    while earlier.parent is not self.panel and earlier.parent is not None:
+                        earlier = earlier.parent
+                    await parent.mount(view, after=earlier)
+                else:
+                    await parent.mount(view, before=self.bottom)
+            return
+        for child in parent.children:
+            key = self._entry_order(child)
+            if key is not None and key > sequence:
+                await parent.mount(view, before=child)
+                break
+        else:
+            await parent.mount(view, before=getattr(parent, "_response_block", None))
+        show = getattr(parent, "show_response_rule", None)
+        if show is not None and not parent._response_rule.has_class("visible"):
+            show()
+
+    async def _prepare_turn(self, descriptor, valid):
+        turn = descriptor.get("turn_id")
+        if turn is None or descriptor["kind"] == "user" or self.turn_host(turn) is not None:
+            return
+        from .replay import HistoricalTurn
+        while True:
+            try:
+                charge = self.ledger.reserve("history-turn:" + turn, widgets=2)
+                break
+            except CapacityError:
+                if not await self._release_optional():
+                    raise
+                if not valid():
+                    return
+                if self.turn_host(turn) is not None:
+                    return
+        shell = HistoricalTurn(turn)
+        try:
+            await self._mount_ordered(self.panel, shell, descriptor)
+            if not valid():
+                await shell.remove()
+                charge.release()
+                return
+            self.cold_turns[turn] = shell
+            self.cold_reservations[turn] = charge
+        except BaseException:
+            if shell.is_attached:
+                await shell.remove()
+            charge.release()
+            raise
+
+    async def _clean_cold_turns(self):
+        for turn, shell in tuple(self.cold_turns.items()):
+            if any(shell in view.ancestors for view in self.views.values()):
+                continue
+            self.cold_turns.pop(turn, None)
+            charge = self.cold_reservations.pop(turn, None)
+            try:
+                await shell.remove()
+            finally:
+                if charge is not None:
+                    charge.release()
 
     def schedule(self):
         if self.closed:
@@ -248,7 +413,7 @@ class TranscriptWindowController:
                 return body._rows(width) if body is not None and hasattr(body, "_rows") else row_offsets(segment["text"], width)
             key, row = resolve_anchor(anchor, view.descriptor, view.segments,
                                       body_width,
-                                      body_visible=not view.descriptor["metadata"].get("user_collapse_override"), row_index=offsets_for)
+                                      body_visible=not view.collapsed, row_index=offsets_for)
             target_widget = view
             position = view.virtual_region.y
             if key is not None:
@@ -286,8 +451,16 @@ class TranscriptWindowController:
         view.descriptor = {}
 
     async def _drop(self, entry_id, *, cache=False):
+        if entry_id not in self.views:
+            return True
         if self._pinned(self.views[entry_id]):
             return False
+        region = self.views[entry_id]
+        owned = [key for key, view in self.views.items() if region in view.ancestors]
+        if any(self._pinned(self.views[key]) for key in owned):
+            return False
+        for key in owned:
+            await self._drop(key)
         view = self.views.pop(entry_id)
         reservations = self.reservations.pop(entry_id)
         if cache and view.parent is self.panel:
@@ -303,6 +476,7 @@ class TranscriptWindowController:
                 await self._dispose(cached, self.cached_reservations.pop(expired))
         else:
             await self._dispose(view, reservations)
+        await self._clean_cold_turns()
         return True
 
     def _pinned(self, view):
@@ -312,6 +486,7 @@ class TranscriptWindowController:
         return view.has_focus or view.has_focus_within
 
     def _capacity(self):
+        self._capacity_hit = True
         show = getattr(self.service, "show_capacity", None)
         if show is not None:
             show()
@@ -319,9 +494,13 @@ class TranscriptWindowController:
             self.top.update(CAPACITY_TEXT)
 
     async def reconcile(self):
+        self._capacity_hit = False
         generation, request = self.service.generation, self.request_id
         session_id = self.service.store.session_id
         request_valid = self._navigation_guard
+        valid = lambda: (not self.closed and generation == self.service.generation
+                         and session_id == self.service.store.session_id and request == self.request_id
+                         and (not request_valid or request_valid()))
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
         entries_limit = min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
         page, descriptors_charge = await self._read(
@@ -341,6 +520,14 @@ class TranscriptWindowController:
                 descriptors = [selected if item['entry_id'] == selected['entry_id'] else item for item in descriptors]
                 if self._requested_anchor:
                     descriptors = [selected]
+            self._page_descriptors = {item["entry_id"]: item for item in descriptors}
+            self.page_entry_ids = set(self._page_descriptors)
+            for item in descriptors:
+                entry = item["entry_id"]
+                if (item.get("capture_id") == getattr(self.service, "capture_id", None)
+                        and entry in self.local_collapse
+                        and bool(item["metadata"].get("user_collapse_override")) == self.local_collapse[entry]):
+                    self.local_collapse.pop(entry)
             if hasattr(self.service.store, "history_extent"):
                 if self._extent_reservation is None:
                     self._extent_reservation = self.ledger.reserve("history-extent", self.policy.descriptor_metadata_bytes, metadata=1)
@@ -348,28 +535,57 @@ class TranscriptWindowController:
             # A live shell can disappear while a projection waits for a frame.
             # Detached bodies must reload even when their revision is unchanged.
             for entry_id in tuple(self.views):
-                if not self.views[entry_id].is_attached:
+                if entry_id in self.views and not self.views[entry_id].is_attached:
                     await self._drop(entry_id)
             await self.prune_offscreen()
             keep = {value["entry_id"] for value in descriptors}
             # Release old bodies before allocating replacements. Spacers retain identity.
             started = time.monotonic()
             for entry_id in tuple(self.views):
-                if entry_id not in keep and not self._visible(self.views[entry_id]):
+                if entry_id in self.views and entry_id not in keep and not self._visible(self.views[entry_id]):
                     await self._drop(entry_id, cache=True)
                     if (time.monotonic() - started) * 1000 >= self.policy.reconcile_slice_ms:
                         await asyncio.sleep(0)
                         started = time.monotonic()
             needed_rows = max(1, self.panel.size.height) * (1 + 2 * self.policy.overscan_viewports)
             ordered = descriptors if self.direction == "forward" else list(reversed(descriptors))
+            # Prepare in-page reasoning roots before their children in either direction.
+            roots = [item for item in ordered if item["kind"] == "reasoning"]
+            ordered = roots + [item for item in ordered if item["kind"] != "reasoning"]
             retained_rows = 0
+            self._failed = False
+            from .replay import is_empty_prose
             for descriptor in ordered:
                 entry_id, revision = descriptor["entry_id"], descriptor["current_revision"]
-                host_ref = self.body_hosts.get(entry_id)
-                host = host_ref() if host_ref is not None else None
-                if host is not None and host.is_attached and getattr(host, "_history_renderer_owned", False):
-                    if entry_id in self.views:
-                        await self._drop(entry_id)
+                if not valid():
+                    return
+                if is_empty_prose(descriptor):
+                    await self._drop(entry_id)
+                    continue
+                region = descriptor.get("parent_entry_id")
+                parent_descriptor = self._page_descriptors.get(region)
+                if (descriptor["metadata"].get("channel") == "reasoning" and parent_descriptor is not None
+                        and self.local_collapse.get(region, bool(parent_descriptor["metadata"].get("user_collapse_override")))):
+                    await self._drop(entry_id)
+                    for key, cached in tuple(self.cached_views.items()):
+                        if key[0] == entry_id:
+                            self.cached_views.pop(key)
+                            await self._dispose(cached, self.cached_reservations.pop(key))
+                    continue
+                try:
+                    await self._prepare_turn(descriptor, valid)
+                except CapacityError:
+                    _log.debug("Cold turn admission preserves visible views", exc_info=True)
+                    self._capacity()
+                    break
+                if not valid():
+                    return
+                host, header = self.host_for(descriptor)
+                if host is None:
+                    self._wait_for_body(descriptor)
+                    continue
+                if self._renderer_owned(descriptor, host):
+                    await self._drop(entry_id)
                     retained_rows += max(1, host.size.height)
                     continue
                 if retained_rows >= needed_rows:
@@ -384,13 +600,13 @@ class TranscriptWindowController:
                     self._capacity()
                     retained_rows += max(1, old.size.height)
                     continue
-                collapsed = bool(descriptor["metadata"].get("user_collapse_override"))
+                collapsed = self.local_collapse.get(entry_id, bool(descriptor["metadata"].get("user_collapse_override")))
                 if collapsed:
                     for key, cached in tuple(self.cached_views.items()):
                         if key[0] == entry_id:
                             self.cached_views.pop(key)
                             await self._dispose(cached, self.cached_reservations.pop(key))
-                if old is not None and old.descriptor["current_revision"] == revision and old.descriptor["metadata"] == descriptor["metadata"] and self.segment_target is None:
+                if old is not None and old.descriptor["current_revision"] == revision and old.descriptor["metadata"] == descriptor["metadata"] and self.segment_target is None and old.parent is host and old.header == header and old.collapsed == collapsed and not old.unavailable:
                     retained_rows += sum(value["logical_rows"] for value in old.segments) + 1
                     continue
                 target = self.segment_target
@@ -398,7 +614,7 @@ class TranscriptWindowController:
                 direction = (target[2] if len(target) > 2 else "forward") if cursor else self.direction
                 cache_key = (entry_id, revision, cursor.position if cursor else 0)
                 cached = self.cached_views.pop(cache_key, None) if direction == "forward" else None
-                if cached is not None and cached.descriptor["metadata"] != descriptor["metadata"]:
+                if cached is not None and (cached.descriptor["metadata"] != descriptor["metadata"] or cached.collapsed != collapsed or cached.header != header or cached.unavailable):
                     await self._dispose(cached, self.cached_reservations.pop(cache_key))
                     cached = None
                 if cached is not None:
@@ -406,17 +622,26 @@ class TranscriptWindowController:
                         self.cached_views[cache_key] = cached
                         self._capacity()
                         continue
-                    cached.display = True
-                    self.views[entry_id] = cached
-                    self.reservations[entry_id] = self.cached_reservations.pop(cache_key)
-                    self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
-                    retained_rows += sum(value["logical_rows"] for value in cached.segments) + 1
-                    continue
+                    await self._prepare_turn(descriptor, valid)
+                    host, header = self.host_for(descriptor)
+                    if not valid() or host is None or self._renderer_owned(descriptor, host):
+                        await self._dispose(cached, self.cached_reservations.pop(cache_key))
+                        continue
+                    if cached.parent is not host:
+                        await self._dispose(cached, self.cached_reservations.pop(cache_key))
+                        cached = None
+                    else:
+                        cached.display = True
+                        self.views[entry_id] = cached
+                        self.reservations[entry_id] = self.cached_reservations.pop(cache_key)
+                        self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
+                        retained_rows += sum(value["logical_rows"] for value in cached.segments) + 1
+                        continue
                 try:
                     # The adapter's direction is keyword-only.
                     def read_body(limit):
                         store = self.service.store
-                        if descriptor.get('source_session_id') and hasattr(store, 'for_session'):
+                        if descriptor.get('source_session_id') and descriptor['source_session_id'] != store.session_id and hasattr(store, 'for_session'):
                             store = store.for_session(descriptor['source_session_id'])
                         return store.read_segments(entry_id, revision, cursor, limit, direction=direction)
                     if collapsed:
@@ -434,7 +659,7 @@ class TranscriptWindowController:
                     if body_page.status != "ok":
                         self._failed = True
                         self.top.update("History unavailable · Retry")
-                        continue
+                    unavailable = "History unavailable · Retry" if body_page.status != "ok" else None
                     segments = sorted(body_page.records, key=lambda value: value["segment_seq"])
                     # Read pages are bounded; optional overscan never consumes the visible budget.
                     selected = []
@@ -446,72 +671,15 @@ class TranscriptWindowController:
                         if rows + retained_rows >= needed_rows:
                             break
                     segments = sorted(selected, key=lambda value: value["segment_seq"])
-                    host_ref = self.body_hosts.get(entry_id)
-                    host = host_ref() if host_ref is not None else None
-                    if host is not None and not host.is_attached:
-                        host = None
-                    from .replay import projected_widget_count
-                    widget_count = projected_widget_count(descriptor, segments, header=host is None)
-                    while True:
-                        try:
-                            charge = self.ledger.reserve("history-widgets:" + entry_id, encoded_size(descriptor),
-                                                         widgets=widget_count)
-                            break
-                        except CapacityError:
-                            if not await self._release_optional(exclude=entry_id):
-                                raise
-                    if old is not None and not await self._drop(entry_id, cache=not collapsed):
-                        charge.release()
-                        self._capacity()
-                        continue
-                    retained_charge = body_charge.transfer("history-body:" + entry_id)
+                    view = await self._admit_view(descriptor, segments, body_charge, collapsed, unavailable, valid)
                     body_charge = None
-                    from .replay import historical_factory
-                    clock = getattr(getattr(self.service, 'app', None), '_anim_clock', None)
-                    if clock is None:
-                        view = historical_factory(descriptor, segments, header=host is None, controller=self)
-                    else:
-                        view = await clock.apply_projection(
-                            lambda: historical_factory(descriptor, segments, header=host is None, controller=self),
-                            valid=lambda: not self.closed and generation == self.service.generation
-                                and session_id == self.service.store.session_id
-                                and request == self.request_id and (not request_valid or request_valid()))
-                        if view is None:
-                            charge.release()
-                            retained_charge.release()
-                            return
-                    try:
-                        # Projection admission yields; its earlier host may detach.
-                        if host is not None and not host.is_attached:
-                            host = None
-                        if host is not None:
-                            await host.mount(view)
-                        else:
-                            later = next((current for current in self.views.values()
-                                          if current.descriptor["entry_seq"] > descriptor["entry_seq"]), None)
-                            if later is not None:
-                                while later.parent is not self.panel and later.parent is not None:
-                                    later = later.parent
-                                await self.panel.mount(view, before=later)
-                            else:
-                                earlier = next((current for current in reversed(self.views.values())
-                                                if current.descriptor["entry_seq"] < descriptor["entry_seq"]), None)
-                                if earlier is not None:
-                                    while earlier.parent is not self.panel and earlier.parent is not None:
-                                        earlier = earlier.parent
-                                    await self.panel.mount(view, after=earlier)
-                                else:
-                                    await self.panel.mount(view, before=self.bottom)
-                    except BaseException:
-                        charge.release()
-                        retained_charge.release()
-                        raise
+                    if view is None:
+                        continue
                     self.views[entry_id] = view
                     self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
-                    self.reservations[entry_id] = (charge, retained_charge)
                     retained_rows += rows + 1
                     key = (entry_id, revision, self.panel.size.width,
-                           getattr(self.panel.app, "theme", None), descriptor["metadata"].get("user_collapse_override"),
+                           getattr(self.panel.app, "theme", None), collapsed,
                            str(view.view_state.density))
                     if key not in self.height_reservations:
                         while len(self.height_pages) >= entries_limit:
@@ -536,7 +704,7 @@ class TranscriptWindowController:
                 last_seq = self._extent["last_seq"] if self._extent else last.descriptor["entry_seq"]
                 average_rows = max(1, self._extent["logical_rows"] // max(1, self._extent["entries"])) if self._extent else 1
                 self.top.set_range(first_seq if first.descriptor["entry_seq"] > first_seq else None, first.descriptor["entry_seq"] - 1,
-                                   max(0, first.descriptor["entry_seq"] - first_seq) * average_rows)
+                                   max(0, first.descriptor["entry_seq"] - first_seq) * average_rows, failed=self._failed)
                 tail_more = self.direction == "forward" and page.has_more
                 self.at_live_edge = self.cursor is None and self.direction == "backward"
                 self.bottom.set_range(last.descriptor["entry_seq"] + 1 if last.descriptor["entry_seq"] < last_seq else None,
@@ -550,23 +718,113 @@ class TranscriptWindowController:
                 # A disabled page control has nothing to load; hide it instead of showing a dead button.
                 self.earlier.display = not self.earlier.disabled
                 self.later.display = not self.later.disabled
-                self._failed = False
+            for turn, shell in tuple(self.cold_turns.items()):
+                value = next((item["metadata"]["response_header"] for item in descriptors
+                              if item.get("turn_id") == turn and "response_header" in item["metadata"]), None)
+                try:
+                    await shell.set_header(value)
+                except Exception:
+                    _log.exception("Cold turn header update failed")
             # Live shells mount before the live anchor after the controls start.
             # Keep the trailing range and its control below those messages.
+            for parent in {view.parent for view in self.views.values()
+                           if view.is_attached and view.parent is not self.panel}:
+                self._order_children(parent)
             self.panel.move_child(self.bottom, before=self.panel._live_anchor())
             self.panel.move_child(self.later, before=self.panel._live_anchor())
             await self.restore_anchor(anchor,request_valid=request_valid)
             self._requested_anchor = False
             clear = getattr(self.service, "clear_capacity", None)
-            if clear is not None and not self._failed and self.views:
+            if clear is not None and not self._failed and not self._capacity_hit and self.views:
                 clear()
         finally:
             self.authored_scroll = False
             descriptors_charge.release()
+            keep = self.page_entry_ids
+            self.local_collapse = {key: value for key, value in self.local_collapse.items() if key in keep}
+            await self._clean_cold_turns()
 
     async def release_optional_capacity(self):
         """Release one optional range while preserving visible and interaction pins."""
         return await self._release_optional()
+
+    async def _admit_view(self, descriptor, segments, body_charge, collapsed, unavailable, valid):
+        """Recheck ownership across admission yields and release unmounted charges."""
+        from .replay import historical_factory, projected_widget_count
+        entry_id = descriptor["entry_id"]
+        charge = retained = view = None
+        mounted = False
+        try:
+            await self._prepare_turn(descriptor, valid)
+            if not valid():
+                return None
+            host, header = self.host_for(descriptor)
+            if host is None or self._renderer_owned(descriptor, host):
+                self._wait_for_body(descriptor)
+                return None
+            while True:
+                count = projected_widget_count(descriptor, segments, header=header,
+                                               collapsed=collapsed, unavailable=unavailable)
+                try:
+                    charge = self.ledger.reserve("history-widgets:" + entry_id,
+                                                 encoded_size(descriptor), widgets=count)
+                    break
+                except CapacityError:
+                    if not await self._release_optional(exclude=entry_id):
+                        raise
+                    await self._prepare_turn(descriptor, valid)
+                    if not valid():
+                        return None
+                    host, header = self.host_for(descriptor)
+                    if host is None or self._renderer_owned(descriptor, host):
+                        self._wait_for_body(descriptor)
+                        return None
+            retained = body_charge.transfer("history-body:" + entry_id)
+            def factory():
+                return historical_factory(descriptor, segments, header=header, collapsed=collapsed,
+                                          unavailable=unavailable, controller=self)
+            clock = getattr(getattr(self.service, "app", None), "_anim_clock", None)
+            view = factory() if clock is None else await clock.apply_projection(factory, valid=valid)
+            if view is None or not valid():
+                return None
+            if entry_id in self.views and not await self._drop(entry_id, cache=not collapsed):
+                self._capacity()
+                return None
+            await self._prepare_turn(descriptor, valid)
+            if not valid():
+                return None
+            host, current_header = self.host_for(descriptor)
+            if host is None or self._renderer_owned(descriptor, host):
+                self._wait_for_body(descriptor)
+                return None
+            if current_header != header:
+                charge.release()
+                header = current_header
+                charge = self.ledger.reserve("history-widgets:" + entry_id, encoded_size(descriptor),
+                    widgets=projected_widget_count(descriptor, segments, header=header,
+                                                   collapsed=collapsed, unavailable=unavailable))
+                view = factory()
+            await self._mount_ordered(host, view, descriptor)
+            if not valid():
+                await view.remove()
+                return None
+            self.reservations[entry_id] = (charge, retained)
+            mounted = True
+            return view
+        except CapacityError:
+            _log.debug("History replacement admission preserves visible views", exc_info=True)
+            self._capacity()
+            return None
+        finally:
+            if not mounted:
+                if view is not None and view.is_attached:
+                    await view.remove()
+                if charge is not None:
+                    charge.release()
+                if retained is not None:
+                    retained.release()
+                else:
+                    body_charge.release()
 
     async def _release_optional(self, exclude=None):
         """Shrink optional overscan before rejecting mandatory visible content."""
@@ -634,6 +892,9 @@ class TranscriptWindowController:
                 result = detach(entry_id)
                 if inspect.isawaitable(result):
                     await result
+            turn = getattr(child, "_history_turn_id", None)
+            if not child.is_attached:
+                self.turn_hosts.pop(turn, None)
             await asyncio.sleep(0)
 
     async def load_page(self, direction):
@@ -763,7 +1024,10 @@ class TranscriptWindowController:
         for key, cached in tuple(self.cached_views.items()):
             if key[0] != entry_id or (revision is not None and key[1] != revision):
                 continue
-            if cached.descriptor["metadata"] != latest["metadata"] or latest["metadata"].get("user_collapse_override"):
+            host, header = self.host_for(latest)
+            collapsed = self.local_collapse.get(entry_id, bool(latest["metadata"].get("user_collapse_override")))
+            if (cached.descriptor["metadata"] != latest["metadata"] or collapsed != cached.collapsed
+                    or cached.parent is not host or cached.header != header or collapsed or cached.unavailable):
                 self.cached_views.pop(key)
                 await self._dispose(cached, self.cached_reservations.pop(key))
                 continue
@@ -921,6 +1185,17 @@ class TranscriptWindowController:
         self.views.clear()
         self.cached_views.clear()
         self.body_hosts.clear()
+        self.turn_hosts.clear()
+        self.local_collapse.clear()
+        self._body_composed.clear()
+        self.page_entry_ids.clear()
+        self._page_descriptors.clear()
+        for shell in self.cold_turns.values():
+            shell.remove()
+        self.cold_turns.clear()
+        for charge in self.cold_reservations.values():
+            charge.release()
+        self.cold_reservations.clear()
         self.height_pages.clear()
         for charge in self.height_reservations.values():
             charge.release()

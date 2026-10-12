@@ -108,6 +108,16 @@ def release_live_shell(widget):
         widget._history_live_lease = None
 
 
+def resolve_body(shell):
+    """Resolve a live archive host after the shell composes its body."""
+    body = getattr(shell, "_body_pane", None)
+    if body is None and type(shell).__name__ == "UserMessagePanel":
+        body = shell
+    if body is None and type(shell).__name__ == "BashOutputBlock":
+        body = getattr(getattr(shell, "_body", None), "parent", None)
+    return body
+
+
 async def detach_live_shell(widget):
     """Keep the charge until Textual acknowledges subtree removal."""
     await widget.remove()

@@ -1,8 +1,8 @@
 # Tool Block Concept: Three Axes, One Pipeline
 
 **Status:** Active (freeze lifted 2026-05-11)
-**Version:** 3.9
-**Last updated:** 2026-10-11
+**Version:** 3.10
+**Last updated:** 2026-10-13
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -975,7 +975,17 @@ Honest limits, worth knowing before extending:
 - **Calls without a clear "completion" event** (long-poll subscriptions, watchers). PHASE collapses badly — STREAMING never ends. Today these are modelled as repeating short calls; a true streaming-forever primitive does not fit.
 - **Cross-block search / filter / find.** With hundreds of blocks per session, "find the diff for auth.py" has no surface. Not on the cube; needs a new surrounding surface (sketch: a `/`-triggered overlay that filters scrollback by category, kind, name, error-state, with focus-jump on Enter). Listed here so the gap is named, not silently absorbed into the cube.
 - **Cross-block diffs / aggregations** (e.g. "show me what changed across these three calls"). Not on the cube; would need a new surrounding surface, likely co-resident with the find overlay.
-- **Persistence and scrollback semantics.** The cube is in-session only. View-state is not durable across restarts; historical blocks remain at whatever tier they last resolved to (typically TRACE) for as long as the scrollback retains them. Cross-session persistence (replay a finished session, scrub through a long-completed plan) is out of scope — would need a serialization contract on `ToolCallViewState` and a scrub-mode that disables resolvers in favour of recorded tiers. Named so that "save my session" requests have a place to land.
+- **Persistence and scrollback semantics.** The cube resolves in-session. In
+  `windowed` output history, the transcript archive records two fields of
+  `ToolCallViewState` on the tool entry: `user_kind_override` and
+  `user_collapse_override`. After unload, restart, or session resume, a
+  historical tool block renders as a passive archive view from the recorded
+  phase and these two fields. No live classifier or producer runs for the
+  archive view. The historical density resolver uses recorded phase, kind,
+  and overrides. The density tier itself is not persisted. No other tool
+  view-state is durable. Scrub-mode and replay of a finished plan stay out of
+  scope — they would need a serialization contract for the full
+  `ToolCallViewState`.
 - **Internationalization.** KIND values, category chips, hint strings are English-source. The frame does not currently route them through a translation layer; a11y strings would need the same. *Stub:* every visible string already routes through a small set of helpers (`chip()`, hint pipeline, a11y label builders) — making them locale-aware is a one-shot wrap rather than a deep refactor. Out of scope until a localized harness target appears.
 
 ---
@@ -1084,6 +1094,16 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### v3.10 — 2026-10-13 — Archive persistence of user overrides (TPI-9)
+
+The old clause states: “The cube is in-session only. View-state is not durable
+across restarts.” The replacement clause above records the archive contract:
+phase, kind, and the two user overrides drive passive historical density.
+Density tiers and other live view-state stay transient. The code owners are
+`services/transcript.py::update_overrides` and
+`transcript/replay.py::HistoricalEntry.resolve_historical_density`.
+The version change restarts the tool-block convergence clock.
 
 ### 2026-10-11 — Renderer-swap failure wording (factual correction, no version bump)
 
