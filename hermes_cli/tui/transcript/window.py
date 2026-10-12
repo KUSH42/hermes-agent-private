@@ -533,6 +533,9 @@ class TranscriptWindowController:
                                       last_seq, max(0, last_seq - last.descriptor["entry_seq"]) * average_rows)
                 self.earlier.disabled = first.descriptor["entry_seq"] <= 1 and not first.segments
                 self.later.disabled = self.at_live_edge
+                # A disabled page control has nothing to load; hide it instead of showing a dead button.
+                self.earlier.display = not self.earlier.disabled
+                self.later.display = not self.later.disabled
                 self._failed = False
             await self.restore_anchor(anchor,request_valid=request_valid)
             self._requested_anchor = False

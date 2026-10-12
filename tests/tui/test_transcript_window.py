@@ -295,3 +295,24 @@ async def test_explicit_follow_resume_restores_latest_window_without_pinning_his
         assert panel.scroll_state == "anchored"
         window.close()
         assert service.ledger.payload_bytes == 0
+
+
+@pytest.mark.asyncio
+async def test_regression_empty_history_hides_dead_page_controls():
+    """A fresh session has no earlier or later output, so the user must not see inert load buttons."""
+    app = WindowApp()
+    async with app.run_test():
+        window, _ = await setup_window(app, WindowStore(3, segments=1))
+        assert window.later.disabled and not window.later.display
+        assert window.earlier.disabled == (not window.earlier.display)
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_earlier_control_visible_when_history_exists():
+    """The earlier-output button must stay visible when older entries can be loaded."""
+    app = WindowApp()
+    async with app.run_test():
+        window, _ = await setup_window(app, WindowStore(3000))
+        assert not window.earlier.disabled and window.earlier.display
+        window.close()
