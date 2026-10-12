@@ -7,6 +7,7 @@ PulseMixin and AnimationClock use duck-typed Textual APIs (set_interval, refresh
 from __future__ import annotations
 
 import functools
+import gc
 import logging
 import math
 import threading
@@ -368,6 +369,43 @@ class _FrameSubscriber:
     suspended: bool = False
 
 
+class _GcWatch:
+    """Collections overlapping running clock callbacks; one per process (Frame B amendment GC)."""
+    clock = None    # time source of the outermost open callback, else None
+    depth = 0       # open _invoke calls
+    running = None  # start of the collection in progress; -inf if it began while closed
+    spans = []      # (start, stop) of collections that ended while the watch was open
+
+
+def _on_gc(phase, info):
+    # CPython reports a raising gc callback to sys.unraisablehook; it never reaches frame().
+    clock = _GcWatch.clock
+    if phase == "start":
+        _GcWatch.running = clock() if clock is not None else float("-inf")
+    elif _GcWatch.running is not None:
+        if clock is not None:
+            _GcWatch.spans.append((_GcWatch.running, clock()))
+        _GcWatch.running = None
+
+
+def _gc_overlap(started, ended):
+    spans = list(_GcWatch.spans)
+    if _GcWatch.running is not None:
+        spans.append((_GcWatch.running, ended))
+    return sum(max(0.0, min(stop, ended) - max(start, started)) for start, stop in spans)
+
+
+def _register_gc_watch():
+    # Drop an earlier module copy's watch (importlib.reload) so one watch runs.
+    gc.callbacks[:] = [cb for cb in gc.callbacks
+                       if getattr(cb, "__module__", None) != __name__
+                       or getattr(cb, "__name__", None) != "_on_gc"]
+    gc.callbacks.append(_on_gc)
+
+
+_register_gc_watch()
+
+
 class AnimationClock:
     """Bounded frame owner with compatible 15 Hz divisor subscriptions.
 
@@ -561,6 +599,9 @@ class AnimationClock:
     def _invoke(self, sub_id, callback):
         started = self.now()
         self.in_callback = True
+        if _GcWatch.clock is None:
+            _GcWatch.clock = self.now
+        _GcWatch.depth += 1
         try:
             callback()
         except Exception:
@@ -581,7 +622,16 @@ class AnimationClock:
             self._subscriber_failures.pop(sub_id, None)
         finally:
             self.in_callback = False
-        return self.now() - started
+            ended = self.now()
+            # Garbage collection on any thread stalls this callback; it is not the callback's overrun.
+            collected = _gc_overlap(started, ended) if _GcWatch.clock is self.now else 0.0
+            _GcWatch.depth -= 1
+            if _GcWatch.depth == 0:
+                _GcWatch.clock = None
+                _GcWatch.spans.clear()
+                if _GcWatch.running is not None:
+                    _GcWatch.running = float("-inf")
+        return ended - started - collected
 
     def tick(self):
         """Compatibility entry point for callers that supply 15 Hz ticks."""

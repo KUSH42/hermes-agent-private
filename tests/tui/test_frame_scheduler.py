@@ -1,4 +1,7 @@
 """Frame B: bounded work must preserve required progress and responsive input."""
+import gc
+import logging
+import threading
 from collections import deque
 from dataclasses import replace
 from types import SimpleNamespace
@@ -7,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from hermes_cli.tui.animation import AnimationClock, FRAME_POLICY
+from hermes_cli.tui.animation import _GcWatch, _on_gc, _register_gc_watch
 
 
 class FakeTime:
@@ -457,3 +461,163 @@ async def test_reduced_motion_preserves_thinking_elapsed_without_engine_frames()
         if surface is not None:
             assert surface._frame_tick == before
         widget.deactivate()
+
+
+_GC_INFO = {'generation': 2, 'collected': 0, 'uncollectable': 0}
+
+
+class _CollectionCosts:
+    """Turn off automatic collection; each explicit collection costs 0.05 s of fake time."""
+
+    def __init__(self, now):
+        self.now = now
+
+    def __enter__(self):
+        self.was = gc.isenabled()
+        gc.disable()
+
+        def hook(phase, info):
+            if phase == 'start':
+                self.now.advance(.05)
+        # Appended after _on_gc, so the watch reads the time before the collection's cost.
+        self.hook = hook
+        gc.callbacks.append(hook)
+        return self
+
+    def __exit__(self, *exc):
+        if self.was:
+            gc.enable()
+        if self.hook in gc.callbacks:
+            gc.callbacks.remove(self.hook)
+        _GcWatch.clock = None
+        _GcWatch.depth = 0
+        _GcWatch.running = None
+        _GcWatch.spans.clear()
+
+
+def _suspended(clock, handle):
+    meta = clock._metadata[handle._sub_id]
+    return meta.suspended and not meta.eligible
+
+
+def _running(clock, handle):
+    meta = clock._metadata[handle._sub_id]
+    return not meta.suspended and meta.eligible
+
+
+def test_decoration_overrun_excludes_garbage_collection(caplog):
+    """Collection overlapping a decoration callback is not charged as its overrun."""
+    now, seen = FakeTime(), []
+    with caplog.at_level(logging.WARNING, logger='hermes_cli.tui.animation'), _CollectionCosts(now):
+        clock = AnimationClock(clock=now)
+        def within():
+            seen.append(1)
+            now.advance(.001)
+            gc.collect()
+        handle = clock.subscribe(1, within, interval=0)
+        clock.frame()
+        assert seen == [1] and _running(clock, handle)
+
+        clock = AnimationClock(clock=now)
+        def over():
+            seen.append(2)
+            now.advance(.005)
+            gc.collect()
+        handle = clock.subscribe(1, over, interval=0)
+        clock.frame()
+        assert seen[-1] == 2 and _suspended(clock, handle)
+        assert '5.000 ms' in caplog.text
+        assert _GcWatch.clock is None and _GcWatch.depth == 0 and _GcWatch.spans == []
+
+        clock = AnimationClock(clock=now)
+        def other_thread():
+            seen.append(4)
+            now.advance(.001)
+            worker = threading.Thread(target=gc.collect)
+            worker.start()
+            worker.join()
+        handle = clock.subscribe(1, other_thread, interval=0)
+        clock.frame()
+        assert seen[-1] == 4 and _running(clock, handle)
+
+        _on_gc('start', _GC_INFO)  # a collection that began before the call
+        clock = AnimationClock(clock=now)
+        def tail_then_over():
+            seen.append(5)
+            now.advance(.05)
+            _on_gc('stop', _GC_INFO)
+            now.advance(.005)
+        handle = clock.subscribe(1, tail_then_over, interval=0)
+        clock.frame()
+        assert seen[-1] == 5 and _suspended(clock, handle)
+        assert _GcWatch.running is None
+
+        clock = AnimationClock(clock=now)
+        def still_running():
+            seen.append(6)
+            now.advance(.001)
+            _on_gc('start', _GC_INFO)
+            now.advance(.05)
+        handle = clock.subscribe(1, still_running, interval=0)
+        clock.frame()
+        assert seen[-1] == 6 and _running(clock, handle)
+        _GcWatch.running = None
+
+
+def test_nested_invoke_excludes_inner_collection():
+    """A nested frame on the same time source excludes the collection in both calls."""
+    now, seen = FakeTime(), []
+    with _CollectionCosts(now):
+        outer, inner = AnimationClock(clock=now), AnimationClock(clock=now)
+        def inner_cb():
+            seen.append('b')
+            now.advance(.001)
+            gc.collect()
+        def outer_cb():
+            seen.append('a')
+            now.advance(.001)
+            inner.frame()
+        inner_handle = inner.subscribe(1, inner_cb, interval=0)
+        outer_handle = outer.subscribe(1, outer_cb, interval=0)
+        outer.frame()
+        assert seen == ['a', 'b']
+        assert _running(outer, outer_handle) and _running(inner, inner_handle)
+        assert _GcWatch.clock is None
+
+        other = FakeTime()
+        outer, foreign = AnimationClock(clock=now), AnimationClock(clock=other)
+        def foreign_cb():
+            seen.append('c')
+            other.advance(.005)
+            gc.collect()
+        def outer_cb2():
+            seen.append('a2')
+            now.advance(.001)
+            foreign.frame()
+        foreign_handle = foreign.subscribe(1, foreign_cb, interval=0)
+        outer_handle = outer.subscribe(1, outer_cb2, interval=0)
+        other.value = now.value
+        outer.frame()
+        assert seen[-2:] == ['a2', 'c']
+        assert _suspended(foreign, foreign_handle) and _running(outer, outer_handle)
+
+
+def test_gc_stop_without_start_is_not_counted():
+    """A stop with no recorded start adds no span; registration keeps one watch."""
+    now = FakeTime()
+    with _CollectionCosts(now):
+        now.advance(1.0)
+        try:
+            _GcWatch.clock = now
+            _GcWatch.running = None
+            _GcWatch.spans = []
+            _on_gc('stop', _GC_INFO)
+            assert _GcWatch.spans == []
+        finally:
+            _GcWatch.clock = None
+        _register_gc_watch()
+        _register_gc_watch()
+        watches = [cb for cb in gc.callbacks
+                   if getattr(cb, '__module__', None) == 'hermes_cli.tui.animation'
+                   and getattr(cb, '__name__', None) == '_on_gc']
+        assert len(watches) == 1
