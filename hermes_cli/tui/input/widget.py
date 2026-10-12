@@ -112,6 +112,8 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
         Binding("ctrl+k",       "kill_line_end",    "",            show=False, priority=True),
         Binding("alt+up",       "jump_turn_prev_from_composer", "", show=False, priority=True),
         Binding("alt+down",     "jump_turn_next_from_composer", "", show=False, priority=True),
+        Binding("ctrl+enter",   "submit_now",       "",            show=False, priority=True),
+        Binding("ctrl+s",       "submit_now",       "",            show=False, priority=True),
     ]
 
     can_focus = True  # WID2-7: class attr; on_focus redirect below handles modal gating
@@ -136,9 +138,10 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
     class Submitted(Message):
         """Emitted when the user submits input."""
 
-        def __init__(self, value: str) -> None:
+        def __init__(self, value: str, interrupt: bool = False) -> None:
             super().__init__()
             self.value = value
+            self.interrupt = interrupt
 
     class FilesDropped(Message):
         """Emitted when terminal drag-and-drop pastes one or more local paths."""
@@ -1033,6 +1036,13 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
 
     def action_submit(self) -> None:
         """Save to history, post Submitted, then clear the input."""
+        self._submit(False)
+
+    def action_submit_now(self) -> None:
+        """Like Enter, but a running agent is interrupted before the message queues."""
+        self._submit(True)
+
+    def _submit(self, interrupt: bool) -> None:
         if self._rev_mode:
             self._exit_rev_mode(accept=True)
         text = self.text.strip()
@@ -1040,7 +1050,7 @@ class HermesInput(_HistoryMixin, _AutocompleteMixin, _PathCompletionMixin, TextA
             return
         self._save_to_history(text)
         self._resolve_assist(AssistKind.NONE)
-        self.post_message(self.Submitted(text))
+        self.post_message(self.Submitted(text, interrupt=interrupt))
         self.load_text("")
         sync_height = getattr(self, "_sync_height_to_content", None)
         if callable(sync_height):

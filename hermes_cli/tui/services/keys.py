@@ -609,8 +609,10 @@ class KeyDispatchService(AppService):
     def dispatch_input_submitted(self, event: Any) -> None:
         """Handle input submission from HermesInput.
 
-        When agent is running: interrupt first, then send new message
-        (except /queue and /btw which queue without interrupting).
+        When agent is running: Enter queues the message without interrupting
+        (except /steer, which interrupts then queues).  A send-now submit
+        (``event.interrupt`` is True: Ctrl+Enter or Ctrl+S) interrupts first,
+        then queues the message.
         """
         if not self.app._svc_transcript.permit_input(event.value):
             return
@@ -708,8 +710,10 @@ class KeyDispatchService(AppService):
 
         if self.app.agent_running and text:
             _cmd = text.lstrip("/").split()[0].lower() if text.startswith("/") else ""
-            if _cmd in ("queue", "btw"):
+            if getattr(event, "interrupt", False) is not True and _cmd != "steer":
                 if hasattr(self.app.cli, "_pending_input"):
+                    if not text.startswith("/"):
+                        self.app._flash_hint("Queued — Ctrl+Enter or Ctrl+S to send now", 2.0)
                     self.app.cli._pending_input.put(payload)
                 return
             try:
