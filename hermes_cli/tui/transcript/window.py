@@ -541,12 +541,20 @@ class TranscriptWindowController:
                 self.at_live_edge = self.cursor is None and self.direction == "backward"
                 self.bottom.set_range(last.descriptor["entry_seq"] + 1 if last.descriptor["entry_seq"] < last_seq else None,
                                       last_seq, max(0, last_seq - last.descriptor["entry_seq"]) * average_rows)
-                self.earlier.disabled = first.descriptor["entry_seq"] <= 1 and not first.segments
-                self.later.disabled = self.at_live_edge
+                self.earlier.disabled = (first.descriptor["entry_seq"] <= first_seq
+                                         and (not first.segments or first.segments[0]["segment_seq"] == 0))
+                self.later.disabled = (last.descriptor["entry_seq"] >= last_seq
+                                       and (not last.segments or last.segments[-1]["segment_seq"] + 1
+                                            >= last.descriptor.get("segment_count", len(last.segments))))
+                self.at_live_edge = self.later.disabled
                 # A disabled page control has nothing to load; hide it instead of showing a dead button.
                 self.earlier.display = not self.earlier.disabled
                 self.later.display = not self.later.disabled
                 self._failed = False
+            # Live shells mount before the live anchor after the controls start.
+            # Keep the trailing range and its control below those messages.
+            self.panel.move_child(self.bottom, before=self.panel._live_anchor())
+            self.panel.move_child(self.later, before=self.panel._live_anchor())
             await self.restore_anchor(anchor,request_valid=request_valid)
             self._requested_anchor = False
             clear = getattr(self.service, "clear_capacity", None)
@@ -845,9 +853,9 @@ class TranscriptWindowController:
     def scroll_changed(self, old_y, new_y):
         if self.closed or self.authored_scroll or self.policy.mode != "windowed":
             return
-        if self.views and new_y < old_y and self.top.region.bottom >= self.panel.content_region.y:
+        if self.views and self.top.start is not None and new_y < old_y and self.top.region.bottom >= self.panel.content_region.y:
             self._queue_scroll(self._spacer_target(self.top, "backward"))
-        elif self.views and new_y > old_y and self.bottom.region.y <= self.panel.content_region.bottom and not self.at_live_edge:
+        elif self.views and self.bottom.start is not None and new_y > old_y and self.bottom.region.y <= self.panel.content_region.bottom and not self.at_live_edge:
             self._queue_scroll(self._spacer_target(self.bottom, "forward"))
 
     def _spacer_target(self, spacer, direction):

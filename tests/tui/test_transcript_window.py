@@ -375,3 +375,68 @@ async def test_regression_page_controls_hidden_before_first_load():
         panel.history_window = window
         assert not window.earlier.display and not window.later.display
         window.close()
+
+
+@pytest.mark.asyncio
+async def test_complete_history_keeps_output_when_user_scrolls():
+    """Scrolling a fully loaded session must not replace messages with an empty page."""
+    async with WindowApp().run_test() as pilot:
+        store = WindowStore(3)
+        store.policy = replace(store.policy, mode="windowed")
+        window, _ = await setup_window(pilot.app, store)
+        assert not window.earlier.display and not window.later.display
+        original = dict(window.views)
+        window.scroll_changed(1, 0)
+        await pilot.pause()
+        assert window._navigation_task is None
+        assert dict(window.views) == original
+        assert all(view.is_attached for view in window.views.values())
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_later_control_follows_messages_mounted_after_window_start():
+    """Later output belongs below all messages, including new live shells."""
+    async with WindowApp().run_test() as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(3000))
+        message = Static("synthetic live message")
+        await window.panel.mount(message, before=window.panel._live_anchor())
+        await window.seek("100")
+        children = list(window.panel.children)
+        assert window.later.display
+        assert children.index(window.later) > children.index(message)
+        assert children.index(window.later) > children.index(window.views["100"])
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_reasoning_can_collapse_without_internal_prose_labels():
+    """Archive reasoning retains a user-controlled panel without exposing entry kinds."""
+    from textual.widgets import Button
+    from hermes_cli.tui.transcript.replay import HistoricalSegment
+    async with WindowApp().run_test() as pilot:
+        store = WindowStore(1, kind="reasoning")
+        descriptor = store.descriptor
+        store.descriptor = lambda sequence: dict(descriptor(sequence), metadata={"channel": "reasoning", "projection_kind": "prose"})
+        window, _ = await setup_window(pilot.app, store)
+        view = window.views["1"]
+        toggle = view.query_one(".history-reasoning-toggle", Button)
+        body = view.query_one(HistoricalSegment)
+        await pilot.click(toggle)
+        assert not body.display
+        await pilot.pause(0.4)
+        await pilot.click(toggle)
+        assert body.display
+        window.close()
+
+
+@pytest.mark.asyncio
+async def test_assistant_text_omits_internal_prose_heading():
+    """The transcript must show assistant content without an internal kind label."""
+    async with WindowApp().run_test() as pilot:
+        window, _ = await setup_window(pilot.app, WindowStore(1))
+        from hermes_cli.tui.transcript.replay import HistoricalSegment, projected_widget_count
+        view = window.views["1"]
+        assert all(isinstance(child, HistoricalSegment) for child in view.children)
+        assert projected_widget_count(view.descriptor, view.segments) == 2
+        window.close()

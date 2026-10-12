@@ -2298,3 +2298,13 @@ with partial implementation; C2 remains separate. See
   exposes budget suspension; the state callback replaces an over-budget
   braille engine with `_DEFAULT_ENGINE` through `_replace_timer`. Verify
   mounting and reconciliation completion before checking live visibility.
+
+- 2026-10-13: Archive reasoning prose uses the metadata `channel` because
+  ArchiveParser sets `projection_kind=prose`. HistoricalEntry provides a
+  reasoning toggle and omits assistant prose headings. Keep
+  `projected_widget_count` aligned with composed headers. Page controls use
+  actual entry and segment boundaries. Empty RangeSpacer ranges must not
+  trigger scroll pagination. Move the bottom spacer and later control before
+  the live anchor after reconciliation so new live shells precede them.
+  Textual Button suppresses repeat clicks during its active effect; let the
+  pilot settle for 0.4 seconds before testing a second toggle click.
