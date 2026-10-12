@@ -264,3 +264,33 @@ The two runs agree on frames and CPU. Multicolor I7 p95 differs by 0.44 ms
 (1.453 and 1.895 ms); the cause is not verified. Both values are below the 2 ms
 threshold of the publication benchmark, which is not an I7 gate. The second
 run's raw lines are in the session record only; the JSON file holds the first.
+
+## C1a limit gate check (2026-10-12)
+
+The user delegated the approval of the result limits on 2026-10-12 ("approve
+the limit values yourself"). C1a approves them only after its limit and
+adapter acceptance gate holds. The cloud session checked the gate as the C1b snapshot
+restates it (`.handoff/c1b/2026-10-11-textual-animation-workers-spec-C1b.md`,
+the P-3 gate table and the rows-mode paragraph). The C1a spec itself lives in
+the user's `~/.hermes` and was not readable from the cloud session.
+
+| Gate | Evidence | Result |
+| --- | --- | --- |
+| Coverage equivalence | `test_prepared_publication_preserves_required_foregrounds`, one case per group: 12 dense frames, and for each of the 28 `ENGINE_ADAPTERS` keys 144 frames (8 orientation and trail sequences plus 10 color configurations, 8 ticks each) whose worker result equals the in-process engine, trail, and `resolve_frame_rows` output exactly | 29 groups pass |
+| Charge contract | `test_result_limits_preserve_required_overlay_coverage`, the same frames within all three geometry limits; `test_maximum_fixture_reaches_both_result_limits` | pass |
+| Exact-policy and dense mounted timing | User's host, `.handoff/c1b/benchmark-pc-amendment-Q.json`, direct procedure, all seven fixtures; reruns above | recorded run `accepted: true`; the unmodified benchmark passed 3 of 4 reruns, one suspended after a 42 ms stall |
+| Ordinary subscriber | Same record, six fixtures (exact-policy has no ordinary run by design) | passed, no suspension |
+| Retained-engine resize | `test_result_limits_preserve_required_overlay_coverage`, every key through five geometries on one engine instance; `test_perlin_flow_resize_discards_old_canvas_extent` | pass |
+| Supported-domain boundary | `test_geometry_charge_boundary_skips_samples_without_failure` | pass |
+
+Not yet approved. Every gate passes except that the mounted timing gate did
+not reproduce on one of four reruns, and the cause of the 42 ms stall is not
+verified. The values under review, unchanged from the implementation: `rows_bytes_max(cw, ch) =
+19 * cw * ch + 16 * ch`, `display_bytes_max(cw, ch) = 19 * cw * ch`,
+`display_runs_max(cw, ch) = cw * ch`, `displayable(cw, ch) = 2 * F(cw, ch) <=
+aggregate_bytes_max`, and `WorkerPolicy.aggregate_bytes_max = 16 MiB`.
+
+Approving them would close the limit part of the gate only. Every adapter
+stays disabled: rows mode is still the production path, C2 (timeouts, crash
+recovery, shutdown deadline) is DRAFT, and input latency and the CPU
+comparison against an in-process baseline are unmeasured.
