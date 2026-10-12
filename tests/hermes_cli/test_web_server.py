@@ -85,11 +85,11 @@ class TestRedactKey:
         assert "..." in result
 
     def test_short_key_fully_masked(self):
-        assert redact_key("short") == "***"
+        assert redact_key("short") == "[REDACTED]"
 
     def test_empty_key(self):
         result = redact_key("")
-        assert "not set" in result.lower() or result == "***" or "\x1b" in result
+        assert "not set" in result.lower() or result == "[REDACTED]" or "\x1b" in result
 
 
 # ---------------------------------------------------------------------------

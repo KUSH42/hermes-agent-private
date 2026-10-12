@@ -20,9 +20,11 @@ test runner at ``scripts/run_tests.sh``.
 """
 
 import asyncio
+import atexit
 import logging
 import os
 import re
+import shutil
 import signal
 import sys
 import tempfile
@@ -30,6 +32,41 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+
+# Sandbox HERMES_HOME before any test module is imported. `cli.py` calls
+# `setup_logging()` at module scope; the handlers resolve `get_hermes_home()`
+# once and keep that absolute path. Fixtures run after collection imports the
+# test modules, so the per-test HERMES_HOME in `_hermetic_environment` is too
+# late: without this block the whole session logs into the real
+# ~/.hermes/logs/agent.log and errors.log. Ported from upstream ef1b06d853.
+if not os.environ.get("HERMES_HOME"):
+    _SESSION_HERMES_HOME = tempfile.mkdtemp(prefix="hermes-test-home-")
+    os.environ["HERMES_HOME"] = _SESSION_HERMES_HOME
+    atexit.register(shutil.rmtree, _SESSION_HERMES_HOME, True)
+
+#: HERMES_HOME when conftest loaded, before any test module could configure
+#: logging. tests/test_log_isolation.py asserts on this value; reading
+#: os.environ inside a test passes even without the block above.
+HERMES_HOME_AT_CONFTEST_IMPORT = os.environ.get("HERMES_HOME", "")
+
+
+@pytest.fixture(autouse=True)
+def _reset_message_panel_counter():
+    """Reset MessagePanel._msg_counter between tests.
+
+    MessagePanel uses a class-level counter to generate unique widget IDs.
+    Without reset, the counter grows across the test suite (600+ tests →
+    counter reaches 100+). High counter values cause cross-test contamination
+    where layout/timer behavior differs from isolation runs.  Reset to 0
+    before each test to guarantee consistent widget IDs.
+    """
+    try:
+        from hermes_cli.tui.widgets import MessagePanel
+        MessagePanel._msg_counter = 0
+    except ImportError:
+        pass
+    yield
 
 # Ensure project root is importable
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -101,6 +138,7 @@ _CREDENTIAL_NAMES = frozenset({
     "RETAINDB_API_KEY",
     "HINDSIGHT_API_KEY",
     "HINDSIGHT_LLM_API_KEY",
+    "TINKER_API_KEY",
     "DAYTONA_API_KEY",
     "TWILIO_AUTH_TOKEN",
     "TELEGRAM_BOT_TOKEN",
@@ -481,17 +519,6 @@ def _reset_module_state():
     except Exception:
         pass
 
-    # --- agent.auxiliary_client — runtime main provider/model override and
-    #     payment-error health cache. Both are process-global in production;
-    #     reset them per test so one worker's fallback/402 test does not make
-    #     later auxiliary-client tests skip otherwise-available providers.
-    try:
-        from agent import auxiliary_client as _aux_mod
-        _aux_mod.clear_runtime_main()
-        _aux_mod._reset_aux_unhealthy_cache()
-    except Exception:
-        pass
-
     # --- tools.file_tools — per-task read history + file-ops cache ---
     # _read_tracker accumulates per-task_id read history for loop detection,
     # capped by _READ_HISTORY_CAP. If entries from a prior test persist, the
@@ -533,12 +560,13 @@ def mock_config():
 
 
 # ── Global test timeout ─────────────────────────────────────────────────────
-# Kill any individual test that takes longer than 30 seconds.
+# Kill any individual test that takes too long.
 # Prevents hanging tests (subprocess spawns, blocking I/O) from stalling the
 # entire test suite.
+_TEST_TIMEOUT_SECONDS = int(os.environ.get("HERMES_TEST_TIMEOUT_SECONDS", "30"))
 
 def _timeout_handler(signum, frame):
-    raise TimeoutError("Test exceeded 30 second timeout")
+    raise TimeoutError(f"Test exceeded {_TEST_TIMEOUT_SECONDS} second timeout")
 
 @pytest.fixture(autouse=True)
 def _ensure_current_event_loop(request):
@@ -548,28 +576,22 @@ def _ensure_current_event_loop(request):
     A number of gateway tests still use asyncio.get_event_loop().run_until_complete(...).
     Ensure they always have a usable loop without interfering with pytest-asyncio's
     own loop management for @pytest.mark.asyncio tests.
-
-    On Python 3.12+, ``asyncio.get_event_loop_policy().get_event_loop()`` with no
-    *running* loop emits DeprecationWarning; skip that path and install a fresh
-    loop via ``new_event_loop()`` instead.
     """
     if request.node.get_closest_marker("asyncio") is not None:
         yield
         return
 
-    loop = None
+    # get_running_loop() raises RuntimeError cleanly when no loop is running
+    # (unlike get_event_loop() which emits DeprecationWarning on Python 3.10+
+    # when there is no current loop set).  Sync test fixtures are never inside
+    # a running loop, so this always results in created=True — that's correct.
     try:
         loop = asyncio.get_running_loop()
+        created = loop.is_closed()
     except RuntimeError:
-        pass
+        loop = None
+        created = True
 
-    if loop is None and sys.version_info < (3, 12):
-        try:
-            loop = asyncio.get_event_loop_policy().get_event_loop()
-        except RuntimeError:
-            loop = None
-
-    created = loop is None or loop.is_closed()
     if created:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
@@ -586,13 +608,13 @@ def _ensure_current_event_loop(request):
 
 @pytest.fixture(autouse=True)
 def _enforce_test_timeout():
-    """Kill any individual test that takes longer than 30 seconds.
+    """Kill any individual test that exceeds the configured timeout.
     SIGALRM is Unix-only; skip on Windows."""
     if sys.platform == "win32":
         yield
         return
     old = signal.signal(signal.SIGALRM, _timeout_handler)
-    signal.alarm(30)
+    signal.alarm(_TEST_TIMEOUT_SECONDS)
     yield
     signal.alarm(0)
     signal.signal(signal.SIGALRM, old)
@@ -621,37 +643,11 @@ def _reset_tool_registry_caches():
         _clear_tool_defs_cache()
     except ImportError:
         pass
+    yield
 
 
-# ── Live-system guard ──────────────────────────────────────────────────────
-#
-# Several test files exercise the gateway-restart / kill code paths
-# (``cmd_update``, ``kill_gateway_processes``, ``stop_profile_gateway``).
-# When a single test forgets to mock either ``os.kill`` or the global
-# ``find_gateway_pids`` helper, the real call leaks out of the hermetic
-# environment and finds the developer's live ``hermes-gateway`` process
-# via ``psutil`` — sending it SIGTERM mid-test. The shutdown forensics in
-# PR #23285 caught this happening 5+ times in 3 days, every time
-# correlated with a ``tests/hermes_cli/`` pytest run starting up.
-#
-# This fixture makes the leak impossible by intercepting the two
-# primitives that actually do damage:
-#
-#  • ``os.kill`` rejects any PID outside the test process subtree with
-#    a hard ``RuntimeError`` so the offending test gets a stack trace
-#    instead of silently murdering the real gateway.
-#  • ``subprocess.run`` / ``subprocess.Popen`` / ``call`` / ``check_call`` /
-#    ``check_output`` reject any ``systemctl ... <verb> hermes-gateway``
-#    invocation that would mutate the live unit. Read-only systemctl
-#    calls (``status``, ``show``, ``list-units``) still pass through.
-#
-# We intentionally do NOT stub ``find_gateway_pids`` / ``_scan_gateway_pids``
-# here — tests of those functions themselves need the real implementation.
-# Even if a test gets the live gateway PID back from a real scan, the
-# ``os.kill`` guard above catches the actual signal call, and the
-# ``systemctl`` guard catches the systemd path. Discovery without
-# delivery is harmless.
-
+# Restore the signal and command guard from upstream 771b8c4a368.
+# Reject process-wide signals as well as signals to foreign processes.
 _LIVE_SYSTEM_GUARD_BYPASS_MARK = "live_system_guard_bypass"
 
 
@@ -669,7 +665,7 @@ def pytest_configure(config):  # noqa: D401 — pytest hook
 def _live_system_guard(request, monkeypatch):
     """Block real os.kill / systemctl / gateway-pid scans during tests.
 
-    See block comment above for the why. Tests that genuinely need
+    Foreign signals can terminate the desktop and live gateway. Tests that need
     real signal delivery (e.g. PTY tests that SIGINT their own child)
     can opt out with ``@pytest.mark.live_system_guard_bypass``.
 
@@ -696,43 +692,29 @@ def _live_system_guard(request, monkeypatch):
     import subprocess as _subprocess
 
     test_pid = _os.getpid()
-    # Capture the test process's existing children at fixture start —
-    # any *new* children spawned by the test are also allowlisted via
-    # the live psutil walk below. Static set keeps the fast path cheap.
+    # Check current ownership on every signal to avoid stale PID allowlists.
     try:
         import psutil as _psutil
-        _initial_children = {
-            c.pid for c in _psutil.Process(test_pid).children(recursive=True)
-        }
     except Exception:
+        # If process discovery fails, deny foreign signals.
         _psutil = None
-        _initial_children = set()
 
     def _is_own_subtree(pid: int) -> bool:
-        # PID 0 means "our own process group"; -1 means "every process we
-        # can signal". Both are dangerous when paired with SIGTERM/SIGKILL,
-        # but pid 0 is technically scoped to our group so allow it; pid -1
-        # is treated as foreign (refuse).
-        if pid == 0:
-            return True
-        if pid < 0:
+        # Zero and negative PIDs can signal the desktop or every user process.
+        if pid <= 0:
             return False
-        if pid == test_pid or pid in _initial_children:
+        if pid == test_pid:
             return True
         if _psutil is None:
             return False
         try:
-            walker = _psutil.Process(pid)
-        except Exception:
-            # Stale PID — kill would be a no-op anyway, allow it.
+            return any(parent.pid == test_pid for parent in _psutil.Process(pid).parents())
+        except _psutil.NoSuchProcess:
+            # A nonexistent process cannot receive a signal.
             return True
-        try:
-            for parent in walker.parents():
-                if parent.pid == test_pid:
-                    return True
-        except Exception:
+        except _psutil.Error:
+            # Unknown ownership must not permit a foreign signal.
             return False
-        return False
 
     real_kill = _os.kill
 
@@ -755,14 +737,13 @@ def _live_system_guard(request, monkeypatch):
     # ``os.killpg`` is the same risk class — sends a signal to every
     # process in a group. The gateway is a session leader (its own
     # PGID == its PID), so killpg(gateway_pid, SIGTERM) is a one-shot
-    # kill of the live process. Allow it only when the target PGID is
-    # the test process's own group.
+    # kill of the live process. Allow only a child-led group, never our inherited group.
     if hasattr(_os, "killpg"):
         real_killpg = _os.killpg
         own_pgid = _os.getpgrp()
 
         def _guarded_killpg(pgid, sig, *args, **kwargs):
-            if int(pgid) == own_pgid or _is_own_subtree(int(pgid)):
+            if int(pgid) > 0 and int(pgid) != own_pgid and _is_own_subtree(int(pgid)):
                 return real_killpg(pgid, sig, *args, **kwargs)
             raise RuntimeError(
                 f"tests/conftest.py live-system guard: blocked "
@@ -792,17 +773,11 @@ def _live_system_guard(request, monkeypatch):
         if cmd is None:
             return ""
         if isinstance(cmd, (bytes, bytearray)):
-            try:
-                return bytes(cmd).decode(errors="replace")
-            except Exception:
-                return ""
+            return bytes(cmd).decode(errors="replace")
         if isinstance(cmd, str):
             return cmd
         if isinstance(cmd, (list, tuple)):
-            try:
-                return " ".join(str(t) for t in cmd)
-            except Exception:
-                return ""
+            return " ".join(str(t) for t in cmd)
         return str(cmd)
 
     def _matches_hermes_gateway(cmd_str: str) -> bool:
@@ -818,6 +793,7 @@ def _live_system_guard(request, monkeypatch):
         try:
             tokens = _shlex.split(cmd_str)
         except ValueError:
+            # Malformed quoting still requires command inspection.
             tokens = cmd_str.split()
         return any(verb in tokens for verb in _MUTATING_VERBS)
 
@@ -826,6 +802,7 @@ def _live_system_guard(request, monkeypatch):
         try:
             tokens = _shlex.split(cmd_str)
         except ValueError:
+            # Malformed quoting still requires command inspection.
             tokens = cmd_str.split()
         if not tokens:
             return False
@@ -890,7 +867,6 @@ def _live_system_guard(request, monkeypatch):
         return _GuardedPopen
 
     real_run = _subprocess.run
-    real_popen = _subprocess.Popen
     real_call = _subprocess.call
     real_check_call = _subprocess.check_call
     real_check_output = _subprocess.check_output
@@ -943,30 +919,28 @@ def _live_system_guard(request, monkeypatch):
                 return real_pty_spawn(argv, *args, **kwargs)
 
             monkeypatch.setattr(_pty, "spawn", _guarded_pty_spawn)
-    except Exception:
+    except ImportError:
+        # pty is unavailable on non-POSIX systems.
         pass
 
     # asyncio.create_subprocess_* — bypasses subprocess module entirely.
-    try:
-        import asyncio as _asyncio
-        real_async_exec = _asyncio.create_subprocess_exec
-        real_async_shell = _asyncio.create_subprocess_shell
+    import asyncio as _asyncio
+    real_async_exec = _asyncio.create_subprocess_exec
+    real_async_shell = _asyncio.create_subprocess_shell
 
-        async def _guarded_async_exec(program, *args, **kwargs):
-            _check_subprocess_cmd(
-                "asyncio.create_subprocess_exec", [program, *args]
-            )
-            return await real_async_exec(program, *args, **kwargs)
-
-        async def _guarded_async_shell(cmd, *args, **kwargs):
-            _check_subprocess_cmd("asyncio.create_subprocess_shell", cmd)
-            return await real_async_shell(cmd, *args, **kwargs)
-
-        monkeypatch.setattr(_asyncio, "create_subprocess_exec", _guarded_async_exec)
-        monkeypatch.setattr(
-            _asyncio, "create_subprocess_shell", _guarded_async_shell
+    async def _guarded_async_exec(program, *args, **kwargs):
+        _check_subprocess_cmd(
+            "asyncio.create_subprocess_exec", [program, *args]
         )
-    except Exception:
-        pass
+        return await real_async_exec(program, *args, **kwargs)
+
+    async def _guarded_async_shell(cmd, *args, **kwargs):
+        _check_subprocess_cmd("asyncio.create_subprocess_shell", cmd)
+        return await real_async_shell(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(_asyncio, "create_subprocess_exec", _guarded_async_exec)
+    monkeypatch.setattr(
+        _asyncio, "create_subprocess_shell", _guarded_async_shell
+    )
 
     yield

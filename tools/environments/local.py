@@ -8,6 +8,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def _msys_to_windows_path(cwd: str) -> str:
 
     No-ops on non-Windows hosts or for paths that aren't in MSYS form.
     Returns the input unchanged when no translation applies. This is
-    idempotent — calling it on an already-Windows path returns it as-is.
+    idempotent: calling it on an already-Windows path returns it as-is.
     """
     if not _IS_WINDOWS or not cwd:
         return cwd
@@ -45,18 +46,18 @@ def _resolve_safe_cwd(cwd: str) -> str:
     path can't find any existing directory (effectively never on a healthy
     filesystem, but cheap belt-and-braces).
 
-    On Windows, also normalizes Git Bash / MSYS-style POSIX paths
-    (``/c/Users/x``) to native Windows form before the isdir check so a
-    perfectly valid ``pwd -P`` result from bash doesn't get rejected as
-    "missing" (see ``_msys_to_windows_path``).
-
     Used by ``_run_bash`` to recover when the configured cwd is gone — most
     commonly because a previous tool call deleted its own working directory
     (issue #17558).  Without this guard, ``subprocess.Popen(..., cwd=...)``
     raises ``FileNotFoundError`` before bash starts, wedging every subsequent
     terminal call until the gateway restarts.
+
+    On Windows, also normalizes Git Bash / MSYS-style POSIX paths
+    (``/c/Users/x``) to native Windows form before the isdir check, so a
+    valid ``pwd -P`` result from bash is not rejected as "missing" (see
+    ``_msys_to_windows_path``).
     """
-    cwd = _msys_to_windows_path(cwd) if _IS_WINDOWS else cwd
+    cwd = _msys_to_windows_path(cwd)
     if cwd and os.path.isdir(cwd):
         return cwd
     parent = os.path.dirname(cwd) if cwd else ""
@@ -317,17 +318,6 @@ def _make_run_env(env: dict) -> dict:
     if _profile_home:
         run_env["HOME"] = _profile_home
 
-    # Inject ContextVar-based session vars into subprocess env.
-    # ContextVars don't propagate to child processes, so we bridge them here.
-    try:
-        from gateway.session_context import get_session_env, _UNSET, _VAR_MAP
-        for var_name, var in _VAR_MAP.items():
-            value = var.get()
-            if value is not _UNSET and value:
-                run_env[var_name] = value
-    except Exception:
-        pass
-
     return run_env
 
 
@@ -498,18 +488,11 @@ class LocalEnvironment(BaseEnvironment):
         # (issue #17558).  Popen would otherwise raise FileNotFoundError on
         # the cwd before bash starts, wedging every subsequent call until the
         # gateway restarts.
-        #
-        # On Windows, ``_resolve_safe_cwd`` also normalises Git Bash-style
-        # POSIX paths (``/c/Users/...``) to native form so a perfectly valid
-        # ``pwd -P`` result from bash isn't mistakenly treated as "missing"
-        # and spammed as a warning on every command.
         safe_cwd = _resolve_safe_cwd(self.cwd)
         if safe_cwd != self.cwd:
-            # MSYS → Windows translation alone shouldn't surface as a warning
-            # (it's a benign normalization, not a recovery). Only warn when
-            # the directory really doesn't exist on disk.
-            normalized = _msys_to_windows_path(self.cwd) if _IS_WINDOWS else self.cwd
-            if safe_cwd != normalized:
+            # MSYS -> Windows translation alone is a benign normalization, not
+            # a recovery. Warn only when the directory is really missing.
+            if safe_cwd != _msys_to_windows_path(self.cwd):
                 logger.warning(
                     "LocalEnvironment cwd %r is missing on disk; "
                     "falling back to %r so terminal commands keep working.",
@@ -624,18 +607,14 @@ class LocalEnvironment(BaseEnvironment):
         file, and propagating it would re-wedge the next ``Popen``.  The
         ``_run_bash`` recovery path will resolve a safe fallback if needed.
 
-        On Windows, the value written by Git Bash's ``pwd -P`` is in
-        MSYS form (``/c/Users/x``). Translate it to native Windows form
-        before validating with ``os.path.isdir`` and before storing on
-        ``self.cwd``; otherwise the isdir check rejects every valid
-        result and ``_run_bash`` later prints a misleading "cwd is
-        missing" warning on every command.
+        On Windows, Git Bash's ``pwd -P`` writes MSYS form (``/c/Users/x``).
+        Translate it to native form before the isdir check and before storing
+        it on ``self.cwd``. Otherwise every valid result is rejected and
+        ``_run_bash`` warns "cwd is missing" on every command.
         """
         try:
             with open(self._cwd_file, encoding="utf-8") as f:
-                cwd_path = f.read().strip()
-            if _IS_WINDOWS:
-                cwd_path = _msys_to_windows_path(cwd_path)
+                cwd_path = _msys_to_windows_path(f.read().strip())
             if cwd_path and os.path.isdir(cwd_path):
                 self.cwd = cwd_path
         except (OSError, FileNotFoundError):
@@ -645,28 +624,128 @@ class LocalEnvironment(BaseEnvironment):
         self._extract_cwd_from_output(result)
 
     def _extract_cwd_from_output(self, result: dict):
-        """Same semantics as the base class, but on Windows the value
-        emitted by ``pwd -P`` inside Git Bash is in MSYS form
-        (``/c/Users/x``). Normalize to native Windows form and validate
-        the directory exists before assigning to ``self.cwd`` — otherwise
-        ``_run_bash``'s safe-cwd recovery would warn on every subsequent
-        command.
+        """Base-class semantics, plus MSYS -> Windows translation and validation.
 
-        Always defers to the base class for stripping the marker text from
-        ``result["output"]`` so output formatting is identical.
+        The base class assigns the marker path to ``self.cwd`` unchecked. Here
+        a path that does not translate to an existing directory rolls back to
+        the previous cwd; ``_run_bash`` resolves a safe fallback on the next
+        call if needed. The base class still strips the marker from the output.
         """
-        # Snapshot pre-existing cwd, defer to base for parsing + marker
-        # stripping, then validate / normalize whatever it assigned.
         prev_cwd = self.cwd
         super()._extract_cwd_from_output(result)
         if self.cwd != prev_cwd:
-            normalized = _msys_to_windows_path(self.cwd) if _IS_WINDOWS else self.cwd
+            normalized = _msys_to_windows_path(self.cwd)
             if normalized and os.path.isdir(normalized):
                 self.cwd = normalized
             else:
-                # Stale / non-existent path — keep previous cwd; _run_bash
-                # will resolve a safe fallback on the next call if needed.
                 self.cwd = prev_cwd
+
+    def execute_streaming(
+        self,
+        command: str,
+        cwd: str = "",
+        *,
+        timeout: int | None = None,
+        on_line=None,
+    ) -> dict:
+        """Execute with incremental line callbacks via Popen + reader thread.
+
+        Each output line is delivered to ``on_line(line)`` as soon as it
+        arrives (before the command finishes).  Returns the same
+        ``{"output": str, "returncode": int}`` dict as ``execute()``.
+        """
+        from tools.interrupt import is_interrupted
+
+        self._before_execute()
+
+        exec_command, sudo_stdin = self._prepare_command(command)
+        effective_timeout = timeout or self.timeout
+        effective_cwd = cwd or self.cwd
+
+        if sudo_stdin is not None and self._stdin_mode == "heredoc":
+            exec_command = self._embed_stdin_heredoc(exec_command, sudo_stdin)
+            sudo_stdin = None
+
+        wrapped = self._wrap_command(exec_command, effective_cwd)
+        login = not self._snapshot_ready
+        proc = self._run_bash(
+            wrapped, login=login, timeout=effective_timeout, stdin_data=sudo_stdin
+        )
+
+        output_chunks: list[str] = []
+
+        def _reader():
+            try:
+                for raw_line in proc.stdout:
+                    output_chunks.append(raw_line)
+                    if on_line:
+                        on_line(raw_line.rstrip("\n"))
+            except (ValueError, OSError):
+                pass
+
+        reader = threading.Thread(target=_reader, daemon=True)
+        reader.start()
+
+        deadline = time.monotonic() + effective_timeout
+        while True:
+            try:
+                proc.wait(timeout=0.05)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            if is_interrupted():
+                self._kill_process(proc)
+                reader.join(timeout=2)
+                # TERM-3 Site A: stream the marker live so the TUI body
+                # explains the abort. Best-effort; the JSON-blob path
+                # still carries the same string for the LLM.
+                if on_line is not None:
+                    try:
+                        on_line("[Command interrupted]")
+                    except Exception:
+                        logger.warning(
+                            "execute_streaming interrupted marker stream raised",
+                            exc_info=True,
+                        )
+                result = {
+                    "output": "".join(output_chunks) + "\n[Command interrupted]",
+                    "returncode": 130,
+                }
+                self._update_cwd(result)
+                return result
+            if time.monotonic() > deadline:
+                self._kill_process(proc)
+                reader.join(timeout=2)
+                # TERM-3 Site B: stream deadline-timeout marker live.
+                if on_line is not None:
+                    try:
+                        on_line(f"[Command timed out after {effective_timeout}s]")
+                    except Exception:
+                        logger.warning(
+                            "execute_streaming deadline-timeout marker stream raised",
+                            exc_info=True,
+                        )
+                partial = "".join(output_chunks)
+                result = {
+                    "output": partial
+                    + f"\n[Command timed out after {effective_timeout}s]",
+                    "returncode": 124,
+                }
+                self._update_cwd(result)
+                return result
+
+        reader.join(timeout=2)
+        try:
+            proc.stdout.close()
+        except Exception:
+            pass
+
+        result = {
+            "output": "".join(output_chunks),
+            "returncode": proc.wait(),
+        }
+        self._update_cwd(result)
+        return result
 
     def cleanup(self):
         """Clean up temp files."""

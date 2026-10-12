@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import contextvars
+import inspect
 import json
 import logging
 import os
@@ -50,6 +51,27 @@ from tools.tool_result_storage import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _declares_attempt(callback: Any) -> bool:
+    """True if ``callback`` has a keyword-only parameter named exactly ``attempt``.
+
+    A ``**kwargs`` parameter does not count.
+    """
+    try:
+        param = inspect.signature(callback).parameters.get("attempt")
+    except (ValueError, TypeError):
+        logger.debug("cannot inspect tool callback signature; calling without attempt", exc_info=True)
+        return False
+    return param is not None and param.kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def _invoke_tool_callback(callback: Any, *args: Any, attempt: Optional[str]) -> None:
+    """Call a tool start/complete callback, passing the attempt token only if it declares ``attempt``."""
+    if attempt is not None and _declares_attempt(callback):
+        callback(*args, attempt=attempt)
+    else:
+        callback(*args)
 
 # Maximum number of concurrent worker threads for parallel tool execution.
 # Mirrors the constant in ``run_agent`` for tests/imports that look here.
@@ -155,28 +177,50 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 args_preview = args_str[:agent.log_prefix_chars] + "..." if len(args_str) > agent.log_prefix_chars else args_str
                 print(f"  📞 Tool {i}: {name}({list(args.keys())}) - {args_preview}")
 
+    # WIRE-CB-BATCH — announce full batch to TUI before per-tool starts.
+    # Excludes plugin- and guardrail-blocked tools (parity with the
+    # per-tool start_callback guard below).
+    if getattr(agent, "tool_batch_callback", None):
+        try:
+            batch = [
+                (tc.id, name, args)
+                for tc, name, args, _block, _blocked in parsed_calls
+                if _block is None
+            ]
+            if batch:
+                agent.tool_batch_callback(batch)
+        except Exception:
+            logger.warning("tool_batch_callback raised; ignoring", exc_info=True)
+
     for tc, name, args, block_result, blocked_by_guardrail in parsed_calls:
         if block_result is not None:
             continue
         if agent.tool_progress_callback:
             try:
                 preview = _build_tool_preview(name, args)
-                agent.tool_progress_callback("tool.started", name, preview, args)
+                agent.tool_progress_callback("tool.started", name, preview, args, tool_call_id=tc.id)
             except Exception as cb_err:
                 logging.debug(f"Tool progress callback error: {cb_err}")
 
-    for tc, name, args, block_result, blocked_by_guardrail in parsed_calls:
+    # One attempt token per call that the start loop does not skip, indexed by position
+    # in parsed_calls (one batch can repeat an ID). A skipped call gets None.
+    from agent.attempt_token import new_attempt_token
+    attempt_tokens = [None if pc[3] is not None else new_attempt_token() for pc in parsed_calls]
+
+    for idx, (tc, name, args, block_result, blocked_by_guardrail) in enumerate(parsed_calls):
         if block_result is not None:
             continue
         if agent.tool_start_callback:
             try:
-                agent.tool_start_callback(tc.id, name, args)
+                _invoke_tool_callback(agent.tool_start_callback, tc.id, name, args, attempt=attempt_tokens[idx])
             except Exception as cb_err:
                 logging.debug(f"Tool start callback error: {cb_err}")
 
     # ── Concurrent execution ─────────────────────────────────────────
     # Each slot holds (function_name, function_args, function_result, duration, error_flag, blocked_flag)
     results = [None] * num_tools
+    results_lock = threading.Lock()
+    expired_indices = set()
     for i, (tc, name, args, block_result, blocked_by_guardrail) in enumerate(parsed_calls):
         if block_result is not None:
             results[i] = (name, args, block_result, 0.0, True, True)
@@ -196,6 +240,25 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
     def _run_tool(index, tool_call, function_name, function_args):
         """Worker function executed in a thread."""
+        # A worker can start after the batch deadline already gave its slot a
+        # timeout result (cancel() fails once the future is RUNNING). Skip the
+        # tool so it cannot add side effects the turn no longer accounts for.
+        with results_lock:
+            if index in expired_indices:
+                return
+        # TERM-8: stamp the per-worker tool_call_id ContextVar so the
+        # foreground terminal path and the code_execution reader-spawner
+        # resolve to the correct entry in the streaming-callback registry.
+        # The worker Context is throwaway (one copy_context() per submit),
+        # so the token is intentionally discarded.
+        try:
+            from tools.terminal_tool import _current_tool_call_id
+            _current_tool_call_id.set(tool_call.id)
+        except Exception:
+            logger.warning(
+                "Failed to set _current_tool_call_id for %s",
+                function_name, exc_info=True,
+            )
         # Register this worker tid so the agent can fan out an interrupt
         # to it — see AIAgent.interrupt().  Must happen first thing, and
         # must be paired with discard + clear in the finally block.
@@ -232,7 +295,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 _set_sudo_password_callback(_parent_sudo_cb)
             except Exception:
                 pass
-        start = time.time()
+        start = time.monotonic()
         try:
             result = agent._invoke_tool(
                 function_name,
@@ -245,13 +308,15 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         except Exception as tool_error:
             result = f"Error executing tool '{function_name}': {tool_error}"
             logger.error("_invoke_tool raised for %s: %s", function_name, tool_error, exc_info=True)
-        duration = time.time() - start
+        duration = time.monotonic() - start
         is_error, _ = _detect_tool_failure(function_name, result)
         if is_error:
             logger.info("tool %s failed (%.2fs): %s", function_name, duration, result[:200])
         else:
             logger.info("tool %s completed (%.2fs, %d chars)", function_name, duration, len(result))
-        results[index] = (function_name, function_args, result, duration, is_error, False)
+        with results_lock:
+            if index not in expired_indices:
+                results[index] = (function_name, function_args, result, duration, is_error, False)
         # Tear down worker-tid tracking.  Clear any interrupt bit we may
         # have set so the next task scheduled onto this recycled tid
         # starts with a clean slate.
@@ -285,7 +350,13 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
         futures = []
         if runnable_calls:
             max_workers = min(len(runnable_calls), _MAX_TOOL_WORKERS)
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+            _call_timeout = agent._tool_call_timeout
+            _batch_deadline = (
+                time.monotonic() + _call_timeout if _call_timeout is not None else None
+            )
+            _batch_timed_out = False
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+            try:
                 for i, tc, name, args in runnable_calls:
                     # Propagate ContextVars (e.g. _approval_session_key); mirrors asyncio.to_thread.
                     ctx = contextvars.copy_context()
@@ -297,13 +368,43 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                 # concurrent tool batches. Also check for user interrupts
                 # so we don't block indefinitely when the user sends /stop
                 # or a new message during concurrent tool execution.
-                _conc_start = time.time()
+                _conc_start = time.monotonic()
                 _interrupt_logged = False
                 while True:
+                    _poll = 5.0
+                    if _batch_deadline is not None:
+                        _poll = max(0.0, min(_poll, _batch_deadline - time.monotonic()))
                     done, not_done = concurrent.futures.wait(
-                        futures, timeout=5.0,
+                        futures, timeout=_poll,
                     )
                     if not not_done:
+                        break
+
+                    # agent.tool_call_timeout: give unfinished tools an error
+                    # result and move on.  Their threads keep running in the
+                    # background. Publication and expiry share a lock, so a
+                    # late worker cannot replace a timeout result.
+                    if _batch_deadline is not None and time.monotonic() >= _batch_deadline:
+                        _batch_timed_out = True
+                        for k, f in enumerate(futures):
+                            if f not in not_done:
+                                continue
+                            with results_lock:
+                                _i, _tc, _name, _args = runnable_calls[k]
+                                # A worker can publish before its future completes.
+                                if results[_i] is not None:
+                                    continue
+                                expired_indices.add(_i)
+                                f.cancel()
+                                logger.warning(
+                                    "tool %s exceeded agent.tool_call_timeout (%.1fs); marking as timed out",
+                                    _name, _call_timeout,
+                                )
+                                results[_i] = (
+                                    _name, _args,
+                                    f"[Tool timed out after {_call_timeout:.0f}s; agent.tool_call_timeout]",
+                                    _call_timeout, True, False,
+                                )
                         break
 
                     # Check for interrupt — the per-thread interrupt signal
@@ -326,7 +427,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                         concurrent.futures.wait(not_done, timeout=3.0)
                         break
 
-                    _conc_elapsed = int(time.time() - _conc_start)
+                    _conc_elapsed = int(time.monotonic() - _conc_start)
                     # Heartbeat every ~30s (6 × 5s poll intervals)
                     if _conc_elapsed > 0 and _conc_elapsed % 30 < 6:
                         _still_running = [
@@ -338,6 +439,9 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
                             f"concurrent tools running ({_conc_elapsed}s, "
                             f"{len(not_done)} remaining: {', '.join(_still_running[:3])})"
                         )
+            finally:
+                # After a timeout, do not block on the still-running threads.
+                executor.shutdown(wait=not _batch_timed_out, cancel_futures=_batch_timed_out)
     finally:
         if spinner:
             # Build a summary message for the spinner stop
@@ -414,7 +518,7 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
         if not blocked and agent.tool_complete_callback:
             try:
-                agent.tool_complete_callback(tc.id, name, args, function_result)
+                _invoke_tool_callback(agent.tool_complete_callback, tc.id, name, args, function_result, attempt=attempt_tokens[i])
             except Exception as cb_err:
                 logging.debug(f"Tool complete callback error: {cb_err}")
 
@@ -467,6 +571,29 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
 
 def execute_tool_calls_sequential(agent, assistant_message, messages: list, effective_task_id: str, api_call_count: int = 0) -> None:
     """Execute tool calls sequentially (original behavior). Used for single calls or interactive tools."""
+    # WIRE-CB-BATCH — announce the (single- or multi-tool) batch to the
+    # TUI for parity with the concurrent path.  Skip on interrupt — the
+    # loop below will no-op and produce skip-result messages instead.
+    if (
+        getattr(agent, "tool_batch_callback", None)
+        and assistant_message.tool_calls
+        and not agent._interrupt_requested
+    ):
+        try:
+            batch = []
+            for _tc in assistant_message.tool_calls:
+                try:
+                    _args = json.loads(_tc.function.arguments) or {}
+                    if not isinstance(_args, dict):
+                        _args = {}
+                except json.JSONDecodeError:
+                    _args = {}
+                batch.append((_tc.id, _tc.function.name, _args))
+            if batch:
+                agent.tool_batch_callback(batch)
+        except Exception:
+            logger.warning("tool_batch_callback raised; ignoring", exc_info=True)
+
     for i, tool_call in enumerate(assistant_message.tool_calls, 1):
         # SAFETY: check interrupt BEFORE starting each tool.
         # If the user sent "stop" during a previous tool's execution,
@@ -550,13 +677,15 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
         if not _execution_blocked and agent.tool_progress_callback:
             try:
                 preview = _build_tool_preview(function_name, function_args)
-                agent.tool_progress_callback("tool.started", function_name, preview, function_args)
+                agent.tool_progress_callback("tool.started", function_name, preview, function_args, tool_call_id=tool_call.id)
             except Exception as cb_err:
                 logging.debug(f"Tool progress callback error: {cb_err}")
 
+        from agent.attempt_token import new_attempt_token
+        _attempt = None if _execution_blocked else new_attempt_token()
         if not _execution_blocked and agent.tool_start_callback:
             try:
-                agent.tool_start_callback(tool_call.id, function_name, function_args)
+                _invoke_tool_callback(agent.tool_start_callback, tool_call.id, function_name, function_args, attempt=_attempt)
             except Exception as cb_err:
                 logging.debug(f"Tool start callback error: {cb_err}")
 
@@ -836,7 +965,7 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
 
         if not _execution_blocked and agent.tool_complete_callback:
             try:
-                agent.tool_complete_callback(tool_call.id, function_name, function_args, function_result)
+                _invoke_tool_callback(agent.tool_complete_callback, tool_call.id, function_name, function_args, function_result, attempt=_attempt)
             except Exception as cb_err:
                 logging.debug(f"Tool complete callback error: {cb_err}")
 

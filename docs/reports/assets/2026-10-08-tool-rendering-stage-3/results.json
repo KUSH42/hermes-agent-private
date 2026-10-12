@@ -1,0 +1,294 @@
+[
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_enter_opens_editor",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_enter_opens_editor",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.38s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_footer_shows_cursor_of_total",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_footer_shows_cursor_of_total",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.37s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_footer_accessibility_ascii",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestVirtualListNav::test_footer_accessibility_ascii",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.37s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_shows_current_group",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_shows_current_group",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.34s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_hidden_when_header_visible",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_hidden_when_header_visible",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.38s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_updates_on_scroll",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_sticky_header_updates_on_scroll",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.37s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_single_group_sticky_hidden",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_render_search_overhaul.py::TestStickyGroupHeader::test_single_group_sticky_hidden",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: 'NoneType' object has no attribute 'color'",
+      "AttributeError: 'NoneType' object has no attribute 'color'",
+      "1 failed in 1.37s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_tool_result_parse.py::test_web_result_open_url_shown_when_url_present",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_tool_result_parse.py::test_web_result_open_url_shown_when_url_present",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AssertionError: assert 'open_url' in {'copy_body'}",
+      "1 failed in 1.01s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_tool_error_recovery_contract.py::TestHeaderNoStderrwarnRemediation::test_header_no_remediation_segment",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_tool_error_recovery_contract.py::TestHeaderNoStderrwarnRemediation::test_header_no_remediation_segment",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AssertionError: remediation segment construction still present: ['tail_segments.append(\\n                    (\"remediation\"']",
+      "1 failed in 1.01s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_tool_error_recovery_contract.py::TestHintRowDefersToFooter::test_recovery_hint_suppressed_when_footer_visible_with_chip",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_tool_error_recovery_contract.py::TestHintRowDefersToFooter::test_recovery_hint_suppressed_when_footer_visible_with_chip",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AssertionError: retry hint appeared even though footer chip is visible: 'Enter collap  r retry  a edit-args  D density\u2193  +1 more  F1'",
+      "1 failed in 1.02s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_resolve_precedence_config_wins",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_resolve_precedence_config_wins",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: type object 'HermesApp' has no attribute '_resolve_reduced_motion'",
+      "1 failed in 1.03s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_resolve_precedence_env_used_when_no_config",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_resolve_precedence_env_used_when_no_config",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: type object 'HermesApp' has no attribute '_resolve_reduced_motion'",
+      "1 failed in 1.01s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_set_reduced_motion_posts_message",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_reduced_motion_gate.py::TestL8ResolverAndAPI::test_set_reduced_motion_posts_message",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AttributeError: type object 'HermesApp' has no attribute 'set_reduced_motion'",
+      "1 failed in 1.00s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestLoadSkinFull::test_css_vars_matches_load_skin",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestLoadSkinFull::test_css_vars_matches_load_skin",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   ImportError: cannot import name 'load_skin' from 'hermes_cli.tui.skin_loader' (<repo>/hermes_cli/tui/skin_loader.py)",
+      "1 failed in 0.99s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_load_dict_component_vars",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_load_dict_component_vars",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "    raise SkinValidationError(",
+      "E   hermes_cli.tui.theme_manager.SkinValidationError: <dict>.component_vars.cursor-color: expected #RRGGBB or #RRGGBBAA hex color, got '#gold'",
+      "1 failed in 1.02s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_load_dict_does_not_mutate_caller",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_load_dict_does_not_mutate_caller",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "    raise SkinValidationError(",
+      "E   hermes_cli.tui.theme_manager.SkinValidationError: <dict>.component_vars.cursor-color: expected #RRGGBB or #RRGGBBAA hex color, got '#abc'",
+      "1 failed in 1.01s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_fallback_chain_first_wins",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_fallback_chain_first_wins",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AssertionError: assert False is True",
+      "WARNING  hermes_cli.tui.theme_manager:theme_manager.py:631 [THEME] SKIN_LOAD_IO_ERROR: <pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/missing.json: [Errno 2] No such file or directory: '<pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/missing.json'",
+      "FileNotFoundError: [Errno 2] No such file or directory: '<pytest-temp>/pytest-62/popen-gw0/test_fallback_chain_first_wins0/missing.json'",
+      "1 failed in 0.98s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_fallback_chain_second_wins",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestThemeManagerLoad::test_fallback_chain_second_wins",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AssertionError: assert False is True",
+      "WARNING  hermes_cli.tui.theme_manager:theme_manager.py:631 [THEME] SKIN_LOAD_IO_ERROR: <pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/missing.json: [Errno 2] No such file or directory: '<pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/missing.json'",
+      "FileNotFoundError: [Errno 2] No such file or directory: '<pytest-temp>/pytest-63/popen-gw0/test_fallback_chain_second_win0/missing.json'",
+      "1 failed in 1.01s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestThemeManagerHotReload::test_reload_when_mtime_increases",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestThemeManagerHotReload::test_reload_when_mtime_increases",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "1 failed in 1.03s"
+    ]
+  },
+  {
+    "node": "tests/tui/test_theme_manager.py::TestThemeManagerHotReload::test_background_watcher_reloads_off_thread",
+    "command": [
+      "scripts/run_tests.sh",
+      "tests/tui/test_theme_manager.py::TestThemeManagerHotReload::test_background_watcher_reloads_off_thread",
+      "-q",
+      "--tb=short"
+    ],
+    "exit_code": 1,
+    "summary": [
+      "E   AssertionError: assert False",
+      "1 failed in 2.02s"
+    ]
+  }
+]

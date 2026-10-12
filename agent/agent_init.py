@@ -20,6 +20,7 @@ preserved.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import sys
@@ -110,6 +111,9 @@ def init_agent(
     stream_delta_callback: callable = None,
     interim_assistant_callback: callable = None,
     tool_gen_callback: callable = None,
+    tool_gen_args_delta_callback: callable = None,
+    tool_batch_callback: callable = None,
+    usage_callback: callable = None,
     status_callback: callable = None,
     max_tokens: int = None,
     reasoning_config: Dict[str, Any] = None,
@@ -336,6 +340,9 @@ def init_agent(
     agent.interim_assistant_callback = interim_assistant_callback
     agent.status_callback = status_callback
     agent.tool_gen_callback = tool_gen_callback
+    agent.tool_gen_args_delta_callback = tool_gen_args_delta_callback
+    agent.tool_batch_callback = tool_batch_callback
+    agent.usage_callback = usage_callback
 
     
     # Tool execution state — allows _vprint during tool execution
@@ -1089,6 +1096,24 @@ def init_agent(
         _api_retries = 3
     agent._api_max_retries = _api_retries
 
+    # agent.tool_call_timeout: limit for a concurrent tool batch (0 = none).
+    _raw_tool_call_timeout = _agent_section.get("tool_call_timeout")
+    try:
+        _tool_call_timeout = (
+            float(_raw_tool_call_timeout)
+            if isinstance(_raw_tool_call_timeout, (int, float))
+            and not isinstance(_raw_tool_call_timeout, bool)
+            else 0.0
+        )
+    except OverflowError:
+        # An out-of-range numeric value disables the optional deadline.
+        _tool_call_timeout = 0.0
+    agent._tool_call_timeout = (
+        _tool_call_timeout
+        if math.isfinite(_tool_call_timeout) and _tool_call_timeout > 0
+        else None
+    )
+
     # Initialize context compressor for automatic context management
     # Compresses conversation when approaching model's context limit
     # Configuration via config.yaml (compression section)
@@ -1201,6 +1226,31 @@ def init_agent(
     # Store for reuse by _check_compression_model_feasibility (auxiliary
     # compression model context-length detection needs the same list).
     agent._custom_providers = _custom_providers
+
+    # Per-model request_params (sampling values) for custom providers; merged
+    # into request overrides by chat_completion_helpers._effective_request_overrides.
+    try:
+        from hermes_cli.config import get_custom_provider_request_params
+        agent._config_request_params = get_custom_provider_request_params(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=_custom_providers,
+        )
+    except Exception:
+        logger.warning("request_params lookup failed at init", exc_info=True)
+        agent._config_request_params = {}
+
+    from hermes_cli.config import DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+    try:
+        from hermes_cli.config import get_custom_provider_thinking_style
+        agent._config_thinking_style = get_custom_provider_thinking_style(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=_custom_providers,
+        )
+    except Exception:
+        logger.warning("thinking_style lookup failed at init", exc_info=True)
+        agent._config_thinking_style = DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
 
     # Check custom_providers per-model context_length
     if _config_context_length is None and _custom_providers:

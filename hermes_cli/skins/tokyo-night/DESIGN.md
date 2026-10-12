@@ -1,0 +1,235 @@
+---
+version: alpha
+name: tokyo-night
+description: Tokyo Night — deep navy dark theme with blue-purple neon accents
+stream_effect: nier
+colors:
+  foreground: '#c0caf5'
+  background: '#1a1b26'
+  accent: '#7aa2f7'
+  accent-dim: '#3d5994'
+  success: '#9ece6a'
+  warning: '#e0af68'
+  error: '#f7768e'
+  muted: '#838383'
+  border: '#292e42'
+  selection: '#364a82'
+  glass-tint: '#1a1b26'
+  glass-border: '#292e42'
+  glass-edge: '#7aa2f7'
+  banner-title: '#7aa2f7'
+  banner-accent: '#bb9af7'
+  banner-dim: '#3d5994'
+  banner-border: '#292e42'
+  banner-text: '#c0caf5'
+  banner-warning: '#ff9e64'
+  banner-warning-dim: '#b36e45'
+  banner-key: '#e0af68'
+  input-rule: '#7aa2f7'
+  prompt: '#bb9af7'
+  response-border: '#7aa2f7'
+  ui-accent: '#bb9af7'
+  ui-ok: '#9ece6a'
+  ui-error: '#f7768e'
+  ui-warn: '#e0af68'
+components:
+  app:
+    backgroundColor: '{colors.background}'
+    textColor: '{colors.foreground}'
+x-hermes:
+  startup_tte:
+    effect: decrypt
+    max_wall_s: 7.0
+    max_frames: 360
+    params:
+      final_gradient_stops:
+        - '#c0caf5'
+        - '#bb9af7'
+        - '#a48ee8'
+        - '#7aa2f7'
+        - '#5a78c0'
+        - '#3d5994'
+  logo_startup_tte:
+    effect: highlight
+  schema: 1
+  vars:
+    preview-syntax-theme: tokyo-night
+  branding:
+    agent_name: Hermes
+    welcome: All your dreams are in this city at night.
+    goodbye: Goodnight. ⟁
+    response_label: ' ⟁ Hermes '
+    prompt_symbol: '❯ '
+    help_header: (⟁) Commands
+  spinner:
+    style: dots
+    thinking_faces:
+    - (◈)
+    - (⌁)
+    - (◇)
+    - (⊛)
+    waiting_faces:
+    - (·)
+    - (.·)
+    - (··)
+    thinking_verbs:
+    - processing
+    - thinking
+    - analyzing
+    - computing
+    - reasoning
+  syntax:
+    scheme: tokyo-night
+    overrides: {}
+  diff:
+    deletion_bg: '#2a1020'
+    addition_bg: '#0f2a1a'
+    deletion_fg: '#f7768e'
+    addition_fg: '#9ece6a'
+    line_number: '#565f89'
+    hunk_header: 'bold #bb9af7'
+    filename: 'bold #7aa2f7'
+  banner_logo: '[bold #C0CAF5]____________________ ___  ________[/]
+
+    [bold #BB9AF7]___  __/_  __ \__  //_/ \/ /_  __ \[/]
+
+    [bold #A48EE8]__  /  _  / / /_  ,<  __  /_  / / /[/]
+
+    [bold #7AA2F7]_  /   / /_/ /_  /| | _  / / /_/ /[/]
+
+    [bold #5A78C0]/_/    \____/ /_/ |_| /_/  \____/[/]
+
+    '
+  banner_hero: '⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⣀⣀⠀⢀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⢀⣠⣴⣾⣿⣿⣇⠸⣿⣿⠇⣸⣿⣿⣷⣦⣄⡀⠀⠀⠀⠀⠀⠀
+
+    ⠀⢀⣠⣴⣶⠿⠋⣩⡿⣿⡿⠻⣿⡇⢠⡄⢸⣿⠟⢿⣿⢿⣍⠙⠿⣶⣦⣄⡀⠀
+
+    ⠀⠀⠉⠉⠁⠶⠟⠋⠀⠉⠀⢀⣈⣁⡈⢁⣈⣁⡀⠀⠉⠀⠙⠻⠶⠈⠉⠉⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣴⣿⡿⠛⢁⡈⠛⢿⣿⣦⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠿⣿⣦⣤⣈⠁⢠⣴⣿⠿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠻⢿⣿⣦⡉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢷⣦⣈⠛⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣴⠦⠈⠙⠿⣦⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⣿⣤⡈⠁⢤⣿⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠷⠄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⠑⢶⣄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⠁⢰⡆⠈⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠳⠈⣡⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    '
+  component-vars:
+    app-bg: '#1a1b26'
+    brand-glyph-color: '#bb9af7'
+    browse-code: '#9ece6a'
+    browse-diff: '#bb9af7'
+    browse-media: '#73daca'
+    browse-subagent: '#bb9af7'
+    fps-hud-fg: '#c0caf5'
+    fps-hud-fg-dim: '#565f89'
+    tooltip-bg: '#16161e'
+    tooltip-border: '#7aa2f7'
+    tooltip-fg: '#c0caf5'
+    yolo-fg: '#1a1b26'
+    browse-tool: '#7aa2f7'
+    browse-turn: '#e0af68'
+    chevron-base: '#c0caf5'
+    chevron-done: '#9ece6a'
+    chevron-error: '#f7768e'
+    chevron-rev-search: '#FFBF00'
+    chevron-completion: '#5F9FD7'
+    chevron-locked: '#666666'
+    chevron-file: '#e0af68'
+    chevron-shell: '#9ece6a'
+    chevron-stream: '#7aa2f7'
+    cite-chip-bg: '#1f2335'
+    cite-chip-fg: '#7aa2f7'
+    completion-empty-bg: '#24283b'
+    cursor-color: '#c0caf5'
+    cursor-placeholder: '#444b6a'
+    cursor-selection-bg: '#33467c'
+    diff-add-bg: '#0f2a1a'
+    diff-del-bg: '#2a1020'
+    info: '#7aa2f7'
+    syntax-theme: tokyo-night
+    syntax-scheme: tokyo-night
+    drawbraille-canvas-color: '#7aa2f7'
+    footnote-ref-color: '#565f89'
+    fps-hud-bg: '#16161e'
+    fuzzy-match-color: '#e0af68'
+    ghost-text-color: '#444b6a'
+    nameplate-active-color: '#7aa2f7'
+    nameplate-decrypt-color: '#9ece6a'
+    nameplate-idle-color: '#444b6a'
+    panel-border: '#292e42'
+    primary-darken-3: '#3d5994'
+    rule-accent-color: '#7aa2f7'
+    rule-bg-color: '#1a1b26'
+    rule-dim-color: '#444b6a'
+    running-indicator-dim-color: '#444b6a'
+    scrollbar: '#7aa2f7'
+    shimmer-dim: '#444b6a'
+    spinner-shimmer-dim: '#444b6a'
+    spinner-shimmer-peak: '#c0caf5'
+    attachment-chip-fg: '{colors.ui-accent}'
+    attachment-chip-bg: '#1a1b26'
+    attachment-chip-shimmer-dim: '#444b6a'
+    attachment-chip-shimmer-peak: '#c0caf5'
+    attachment-chip-remove-fg: '{colors.ui-error}'
+    status-context-color: '#7aa2f7'
+    status-error-color: '#f7768e'
+    status-running-color: '#e0af68'
+    status-warn-color: '#ff9e64'
+    accent-interactive: '#7dcfff'
+    tool-mcp-accent: '#bb9af7'
+    tool-vision-accent: '#73daca'
+    user-echo-bullet-color: '#e0af68'
+    pane-border: '#1f2335'
+    pane-border-focused: '#7aa2f7'
+    pane-title-fg: '#444b6a'
+    pane-divider: '#16161e'
+    error-auth: '#eab308'
+    drawbraille-fg: '#7aa2f7'
+    rule-settled-color: '#4a7aaa'
+    rule-streaming-color: '#5f87d7'
+    sub-agent-border: '#666666'
+    error-critical: '#ef4444'
+    error-network: '#f97316'
+    error-timeout: '#f59e0b'
+    overlay-selection-bg: '#3d4863'
+    error-dim: '#8B2020'
+    success-dim: '#1E5C1E'
+    warning-dim: '#5C4A00'
+    text-muted-dim: '#3A3A3A'
+    tool-unknown-accent: '#888888'
+    user-accent: '#7aa2f7'
+    tool-tier-file-accent: '#73daca'
+    tool-tier-agent-accent: '#bb9af7'
+    thinking-spinner-dim: '#444b6a'
+    thinking-spinner-peak: '#c0caf5'
+    thinking-chroma-a: '#7aa2f7'
+    thinking-chroma-b: '#bb9af7'
+    thinking-hue-shift-speed: '0.12'
+    slash-cmd-color: '#7aa2f7'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
+---
+
+# Tokyo-Night
+
+Tokyo Night — deep navy dark theme with blue-purple neon accents

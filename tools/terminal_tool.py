@@ -33,6 +33,7 @@ Usage:
     result = terminal_tool("python server.py", background=True)
 """
 
+import contextvars
 import importlib.util
 import json
 import logging
@@ -45,9 +46,7 @@ import atexit
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Optional, Dict, Any, List
-
-from utils import env_var_enabled
+from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +68,15 @@ from tools.interrupt import is_interrupted, _interrupt_event  # noqa: F401 — r
 
 # Singularity helpers (scratch dir, SIF cache) now live in tools/environments/singularity.py
 from tools.environments.singularity import _get_scratch_dir
+from tools.output_interceptor_config import INTERCEPTOR_DEFAULTS, OUTPUT_VERBOSITIES
+from tools.output_interceptor import (
+    TRUNCATION_NOTICE_RE,
+    CommandExecutionResult,
+    InterceptorRequest,
+    intercept_output,
+    resolve_output_verbosity,
+    result_to_json_dict,
+)
 from tools.tool_backend_helpers import (
     coerce_modal_mode,
     has_direct_modal_credentials,
@@ -141,7 +149,7 @@ def _check_vercel_sandbox_requirements(config: dict[str, Any]) -> bool:
         return False
 
     disk = config.get("container_disk", 51200)
-    if disk not in {0, 51200}:
+    if disk not in (0, 51200):
         logger.error(
             "Vercel Sandbox does not support custom TERMINAL_CONTAINER_DISK=%s. "
             "Use the default shared setting (51200 MB).",
@@ -243,6 +251,108 @@ def _get_sudo_password_callback():
 
 def _get_approval_callback():
     return getattr(_callback_tls, "approval", None)
+
+# TERM-8: per-tool-id streaming callback registry.
+#
+# The original design used a single-slot ContextVar set by cli._on_tool_start.
+# tool_executor invokes tool_start_callback sequentially for ALL parallel
+# tools on the agent thread BEFORE workers are dispatched — the last
+# set_streaming_callback wins; every worker's copy_context() snapshots the
+# same final callback. Output from all parallel terminal/execute_code calls
+# was routed to the last block.
+#
+# Fix: keep a thread-safe {tool_call_id: callback} dict; threading the
+# tool_call_id through to the consumer sites (foreground terminal and
+# code_execution reader) via a per-worker ContextVar set by _run_tool.
+# The original ContextVar + accessors remain as a deprecated single-slot
+# shim for external callers.
+_streaming_callbacks: "dict[str, Callable[[str], None]]" = {}
+_streaming_callbacks_lock = threading.Lock()
+
+
+def register_streaming_callback(
+    tool_call_id: str,
+    cb: "Callable[[str], None]",
+) -> None:
+    """Register a streaming line callback for a specific tool invocation.
+
+    Thread-safe. Replaces any prior callback for the same id (idempotent
+    on retry). Pair with ``unregister_streaming_callback(tool_call_id)``
+    in tool_complete.
+    """
+    with _streaming_callbacks_lock:
+        _streaming_callbacks[tool_call_id] = cb
+
+
+def unregister_streaming_callback(tool_call_id: str, *, expected: "Callable[[str], None] | None" = None) -> None:
+    """Remove the callback for a tool invocation. Idempotent.
+
+    With ``expected``, remove the entry only if it ``is`` that closure, so a
+    stale attempt cannot drop the callback of a replacement attempt.
+    """
+    with _streaming_callbacks_lock:
+        if expected is not None and _streaming_callbacks.get(tool_call_id) is not expected:
+            return
+        _streaming_callbacks.pop(tool_call_id, None)
+
+
+def get_streaming_callback_for(
+    tool_call_id: "str | None",
+) -> "Callable[[str], None] | None":
+    """Return the callback for ``tool_call_id``, falling back to the
+    single-slot ContextVar shim when the id is unknown or ``None``."""
+    if tool_call_id is not None:
+        with _streaming_callbacks_lock:
+            cb = _streaming_callbacks.get(tool_call_id)
+        if cb is not None:
+            return cb
+    # Single-slot fallback routes through the legacy accessor so the
+    # ``_streaming_line_callback.get`` site stays confined to the shim —
+    # invariant gate ``test_streaming_line_callback_get_set_reset_confined_to_shim``.
+    return get_streaming_callback()
+
+
+# Per-worker ContextVar carrying the active tool_call_id, set by
+# agent/tool_executor.py::_run_tool inside each worker's copied Context
+# right before invoking the tool function. Consumers
+# (terminal_tool foreground path, code_execution_tool reader-thread
+# spawner) read this to resolve their own registry entry.
+_current_tool_call_id: contextvars.ContextVar["str | None"] = \
+    contextvars.ContextVar("current_tool_call_id", default=None)
+
+
+# --- Backwards-compat shim — DEPRECATED ----------------------------------
+# Retained so external callers using set_streaming_callback(cb) keep working
+# in single-tool mode. Internal callers must use register_/get_..._for/
+# unregister_streaming_callback instead — see invariant gate
+# ``test_streaming_line_callback_get_set_reset_confined_to_shim``.
+_streaming_line_callback: contextvars.ContextVar[
+    "Callable[[str], None] | None"
+] = contextvars.ContextVar("terminal_streaming_line_callback", default=None)
+
+
+def set_streaming_callback(
+    cb: "Callable[[str], None] | None",
+) -> "contextvars.Token":
+    """DEPRECATED — single-slot, collides under parallel tool calls.
+
+    Prefer :func:`register_streaming_callback` keyed on the tool_call_id.
+    Kept for backwards compatibility with external callers.
+    """
+    return _streaming_line_callback.set(cb)
+
+
+def reset_streaming_callback(token: "contextvars.Token") -> None:
+    """DEPRECATED — see :func:`set_streaming_callback`."""
+    _streaming_line_callback.reset(token)
+
+
+def get_streaming_callback() -> "Callable[[str], None] | None":
+    """DEPRECATED — returns the single-slot ContextVar value.
+
+    Prefer :func:`get_streaming_callback_for` with a tool_call_id.
+    """
+    return _streaming_line_callback.get(None)
 
 
 def set_sudo_password_callback(cb):
@@ -362,7 +472,7 @@ def _handle_sudo_failure(output: str, env_type: str) -> str:
     
     Returns enhanced output if sudo failed in messaging context, else original.
     """
-    is_gateway = env_var_enabled("HERMES_GATEWAY_SESSION")
+    is_gateway = os.getenv("HERMES_GATEWAY_SESSION")
     
     if not is_gateway:
         return output
@@ -418,7 +528,7 @@ def _prompt_for_sudo_password(timeout_seconds: int = 45) -> str:
                 chars = []
                 while True:
                     c = msvcrt.getwch()
-                    if c in {"\r", "\n"}:
+                    if c in ("\r", "\n"):
                         break
                     if c == "\x03":
                         raise KeyboardInterrupt
@@ -434,7 +544,7 @@ def _prompt_for_sudo_password(timeout_seconds: int = 45) -> str:
                 chars = []
                 while True:
                     b = os.read(tty_fd, 1)
-                    if not b or b in {b"\n", b"\r"}:
+                    if not b or b in (b"\n", b"\r"):
                         break
                     chars.append(b)
                 result["password"] = b"".join(chars).decode("utf-8", errors="replace")
@@ -709,7 +819,7 @@ def _rewrite_compound_background(command: str) -> str:
             continue
 
         # Quoted tokens — consume whole string via the shared tokenizer.
-        if ch in {"'", '"'}:
+        if ch in ("'", '"'):
             _, next_i = _read_shell_token(command, i)
             i = max(next_i, i + 1)
             continue
@@ -870,7 +980,7 @@ def _transform_sudo_command(command: str | None) -> tuple[str | None, str | None
     if not has_configured_password and not sudo_password and _sudo_nopasswd_works():
         return command, None
 
-    if not has_configured_password and not sudo_password and env_var_enabled("HERMES_INTERACTIVE"):
+    if not has_configured_password and not sudo_password and os.getenv("HERMES_INTERACTIVE"):
         sudo_password = _prompt_for_sudo_password(timeout_seconds=45)
         if sudo_password:
             _set_cached_sudo_password(sudo_password)
@@ -890,7 +1000,6 @@ from tools.environments.docker import DockerEnvironment as _DockerEnvironment
 from tools.environments.modal import ModalEnvironment as _ModalEnvironment
 from tools.environments.managed_modal import ManagedModalEnvironment as _ManagedModalEnvironment
 from tools.managed_tool_gateway import is_managed_tool_gateway_ready
-import sys
 
 
 # Tool description for LLM
@@ -1012,7 +1121,7 @@ def _get_env_config() -> Dict[str, Any]:
     default_image = "nikolaik/python-nodejs:python3.11-nodejs20"
     env_type = os.getenv("TERMINAL_ENV", "local")
     
-    mount_docker_cwd = os.getenv("TERMINAL_DOCKER_MOUNT_CWD_TO_WORKSPACE", "false").lower() in {"true", "1", "yes"}
+    mount_docker_cwd = os.getenv("TERMINAL_DOCKER_MOUNT_CWD_TO_WORKSPACE", "false").lower() in ("true", "1", "yes")
 
     # Default cwd: local uses the host's current directory, ssh uses the
     # remote home, Vercel uses its documented workspace root, and everything
@@ -1044,7 +1153,7 @@ def _get_env_config() -> Dict[str, Any]:
         ):
             host_cwd = candidate
             cwd = "/workspace"
-    elif env_type in {"modal", "docker", "singularity", "daytona", "vercel_sandbox"} and cwd:
+    elif env_type in ("modal", "docker", "singularity", "daytona", "vercel_sandbox") and cwd:
         # Host paths and relative paths that won't work inside containers
         is_host_path = any(cwd.startswith(p) for p in host_prefixes)
         is_relative = not os.path.isabs(cwd)  # e.g. "." or "src/"
@@ -1079,17 +1188,17 @@ def _get_env_config() -> Dict[str, Any]:
         "ssh_persistent": os.getenv(
             "TERMINAL_SSH_PERSISTENT",
             os.getenv("TERMINAL_PERSISTENT_SHELL", "true"),
-        ).lower() in {"true", "1", "yes"},
-        "local_persistent": os.getenv("TERMINAL_LOCAL_PERSISTENT", "false").lower() in {"true", "1", "yes"},
+        ).lower() in ("true", "1", "yes"),
+        "local_persistent": os.getenv("TERMINAL_LOCAL_PERSISTENT", "false").lower() in ("true", "1", "yes"),
         # Container resource config (applies to docker, singularity, modal,
         # daytona, and vercel_sandbox -- ignored for local/ssh)
         "container_cpu": _parse_env_var("TERMINAL_CONTAINER_CPU", "1", float, "number"),
         "container_memory": _parse_env_var("TERMINAL_CONTAINER_MEMORY", "5120"),     # MB (default 5GB)
         "container_disk": _parse_env_var("TERMINAL_CONTAINER_DISK", "51200"),        # MB (default 50GB)
-        "container_persistent": os.getenv("TERMINAL_CONTAINER_PERSISTENT", "true").lower() in {"true", "1", "yes"},
+        "container_persistent": os.getenv("TERMINAL_CONTAINER_PERSISTENT", "true").lower() in ("true", "1", "yes"),
         "docker_volumes": _parse_env_var("TERMINAL_DOCKER_VOLUMES", "[]", json.loads, "valid JSON"),
         "docker_env": _parse_env_var("TERMINAL_DOCKER_ENV", "{}", json.loads, "valid JSON"),
-        "docker_run_as_host_user": os.getenv("TERMINAL_DOCKER_RUN_AS_HOST_USER", "false").lower() in {"true", "1", "yes"},
+        "docker_run_as_host_user": os.getenv("TERMINAL_DOCKER_RUN_AS_HOST_USER", "false").lower() in ("true", "1", "yes"),
         "docker_extra_args": _parse_env_var("TERMINAL_DOCKER_EXTRA_ARGS", "[]", json.loads, "valid JSON"),
     }
 
@@ -1133,7 +1242,6 @@ def _create_environment(env_type: str, image: str, cwd: str, timeout: int,
     volumes = cc.get("docker_volumes", [])
     docker_forward_env = cc.get("docker_forward_env", [])
     docker_env = cc.get("docker_env", {})
-    docker_extra_args = cc.get("docker_extra_args", [])
 
     if env_type == "local":
         return _LocalEnvironment(cwd=cwd, timeout=timeout)
@@ -1149,7 +1257,7 @@ def _create_environment(env_type: str, image: str, cwd: str, timeout: int,
             forward_env=docker_forward_env,
             env=docker_env,
             run_as_host_user=cc.get("docker_run_as_host_user", False),
-            extra_args=docker_extra_args,
+            extra_args=cc.get("docker_extra_args", []),
         )
     
     elif env_type == "singularity":
@@ -1266,7 +1374,7 @@ def _cleanup_inactive_envs(lifetime_seconds: int = 300):
             if process_registry.has_active_processes(task_id):
                 _last_activity[task_id] = current_time  # Keep sandbox alive
     except ImportError:
-        pass
+        logger.error("_cleanup_inactive_envs cleanup failed", exc_info=True)
 
     # Phase 1: collect stale entries and remove them from tracking dicts while
     # holding the lock.  Do NOT call env.cleanup() inside the lock -- Modal and
@@ -1296,7 +1404,7 @@ def _cleanup_inactive_envs(lifetime_seconds: int = 300):
             from tools.file_tools import clear_file_ops_cache
             clear_file_ops_cache(task_id)
         except ImportError:
-            pass
+            logger.error("_cleanup_inactive_envs cleanup failed", exc_info=True)
 
         try:
             if hasattr(env, 'cleanup'):
@@ -1311,9 +1419,9 @@ def _cleanup_inactive_envs(lifetime_seconds: int = 300):
         except Exception as e:
             error_str = str(e)
             if "404" in error_str or "not found" in error_str.lower():
-                logger.info("Environment for task %s already cleaned up", task_id)
+                logger.info("Environment for task %s already cleaned up", task_id, exc_info=True)
             else:
-                logger.warning("Error cleaning up environment for task %s: %s", task_id, e)
+                logger.warning("Error cleaning up environment for task %s: %s", task_id, e, exc_info=True)
 
 
 def _cleanup_thread_worker():
@@ -1350,7 +1458,7 @@ def _stop_cleanup_thread():
         try:
             _cleanup_thread.join(timeout=5)
         except (SystemExit, KeyboardInterrupt):
-            pass
+            logger.debug("_stop_cleanup_thread cleanup failed", exc_info=True)
 
 
 def get_active_env(task_id: str):
@@ -1396,10 +1504,10 @@ def cleanup_all_environments():
     import glob
     for path in glob.glob(str(scratch_dir / "hermes-*")):
         try:
-            shutil.rmtree(path, ignore_errors=True)
+            shutil.rmtree(path)
             logger.info("Removed orphaned: %s", path)
         except OSError as e:
-            logger.debug("Failed to remove orphaned path %s: %s", path, e)
+            logger.warning("Failed to remove orphaned path %s: %s", path, e, exc_info=True)
     
     if cleaned > 0:
         logger.info("Cleaned %d environments", cleaned)
@@ -1425,7 +1533,7 @@ def cleanup_vm(task_id: str):
         from tools.file_tools import clear_file_ops_cache
         clear_file_ops_cache(task_id)
     except ImportError:
-        pass
+        logger.error("cleanup_vm cleanup failed", exc_info=True)
 
     if env is None:
         return
@@ -1443,9 +1551,9 @@ def cleanup_vm(task_id: str):
     except Exception as e:
         error_str = str(e)
         if "404" in error_str or "not found" in error_str.lower():
-            logger.info("Environment for task %s already cleaned up", task_id)
+            logger.info("Environment for task %s already cleaned up", task_id, exc_info=True)
         else:
-            logger.warning("Error cleaning up environment for task %s: %s", task_id, e)
+            logger.warning("Error cleaning up environment for task %s: %s", task_id, e, exc_info=True)
 
 
 def _atexit_cleanup():
@@ -1666,6 +1774,7 @@ def terminal_tool(
     pty: bool = False,
     notify_on_complete: bool = False,
     watch_patterns: Optional[List[str]] = None,
+    verbosity: Optional[str] = None,
 ) -> str:
     """
     Execute a command in the configured terminal environment.
@@ -1680,6 +1789,7 @@ def terminal_tool(
         pty: If True, use pseudo-terminal for interactive CLI tools (local backend only)
         notify_on_complete: If True and background=True, you'll be notified exactly once when the process exits. The right choice for almost every long task. MUTUALLY EXCLUSIVE with watch_patterns.
         watch_patterns: List of strings to watch for in background output. HARD rate limit: 1 notification per 15s per process. After 3 strike windows in a row, watch_patterns is disabled and the session is auto-promoted to notify_on_complete. Use ONLY for rare, one-shot mid-process signals on long-lived processes (server readiness, migration-done markers). NEVER use in loops/batch jobs — error patterns there will hit the strike limit and get disabled. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both.
+        verbosity: summary, medium, or full output shaping for foreground commands
 
     Returns:
         str: JSON string with output, exit_code, and error fields
@@ -1809,7 +1919,7 @@ def terminal_tool(
                             }
 
                         container_config = None
-                        if env_type in {"docker", "singularity", "modal", "daytona", "vercel_sandbox"}:
+                        if env_type in ("docker", "singularity", "modal", "daytona", "vercel_sandbox"):
                             container_config = {
                                 "container_cpu": config.get("container_cpu", 1),
                                 "container_memory": config.get("container_memory", 5120),
@@ -2034,17 +2144,75 @@ def terminal_tool(
             max_retries = 3
             retry_count = 0
             result = None
-            
+
+            # If a streaming line callback is registered (set by cli.py for TUI
+            # mode) and the environment supports real streaming, use it so that
+            # output appears incrementally in the StreamingToolBlock.
+            from tools.redact_stream import make_safe_on_line
+            # TERM-8: resolve via per-tool-id registry — see
+            # ``get_streaming_callback_for`` / ``_current_tool_call_id``.
+            _on_line: "Callable[[str], None] | None" = make_safe_on_line(
+                get_streaming_callback_for(_current_tool_call_id.get(None))
+            )
+            _use_streaming = (
+                _on_line is not None
+                and env_type == "local"
+                and hasattr(env, "execute_streaming")
+            )
+            # TERM-4: gate live callback on retries — the first attempt
+            # already streamed partial output; retrying with the same
+            # callback would duplicate lines in the TUI body.
+            _streamed_once = False
+
             while retry_count <= max_retries:
                 try:
                     execute_kwargs = {
                         "timeout": effective_timeout,
                         "cwd": workdir or cwd,
                     }
-                    result = env.execute(command, **execute_kwargs)
+                    if _use_streaming:
+                        # Pass on_line only on the first attempt.
+                        cb = _on_line if not _streamed_once else None
+                        if _on_line is not None and _streamed_once:
+                            # Surface that retry output is suppressed from TUI.
+                            try:
+                                _on_line(
+                                    f"[retry {retry_count}: streaming suppressed; "
+                                    f"LLM-bound output below]"
+                                )
+                            except Exception:
+                                # Broad catch: _on_line is a user-installed
+                                # callback that may raise anything; a faulty
+                                # notice must not crash the retry path.
+                                logger.debug(
+                                    "terminal_tool retry-suppress notice raised",
+                                    exc_info=True,
+                                )
+                        # Set flag BEFORE the call so a raising attempt still
+                        # counts as "streamed once" — otherwise the next retry
+                        # would re-pass _on_line and the user sees duplicates.
+                        _streamed_once = True
+                        result = env.execute_streaming(
+                            command, **execute_kwargs, on_line=cb
+                        )
+                    else:
+                        result = env.execute(command, **execute_kwargs)
                 except Exception as e:
                     error_str = str(e).lower()
                     if "timeout" in error_str:
+                        # TERM-3 Site C: emit env-raised timeout marker live
+                        # so the TUI body explains the abort (env.execute_*
+                        # raised before any partial stream could fire it).
+                        if _on_line is not None:
+                            try:
+                                _on_line(
+                                    f"⏰ Command timed out after {effective_timeout} seconds"
+                                )
+                            except Exception:
+                                logger.warning(
+                                    "terminal_tool env-timeout marker stream raised",
+                                    exc_info=True,
+                                )
                         return json.dumps({
                             "output": "",
                             "exit_code": 124,
@@ -2072,11 +2240,11 @@ def terminal_tool(
                 break
             
             # Extract output
-            output = result.get("output", "")
+            raw_output = result.get("output", "")
             returncode = result.get("returncode", 0)
 
             # Add helpful message for sudo failures in messaging context
-            output = _handle_sudo_failure(output, env_type)
+            output = _handle_sudo_failure(raw_output, env_type)
 
             # Foreground terminal output canonicalization seam: plugins receive
             # the full output string before default truncation and may only
@@ -2097,43 +2265,55 @@ def terminal_tool(
                         output = hook_result
                         break
             except Exception:
-                pass
-            
-            # Truncate output if too long, keeping both head and tail
-            from tools.tool_output_limits import get_max_bytes
-            MAX_OUTPUT_CHARS = get_max_bytes()
-            if len(output) > MAX_OUTPUT_CHARS:
-                head_chars = int(MAX_OUTPUT_CHARS * 0.4)  # 40% head (error messages often appear early)
-                tail_chars = MAX_OUTPUT_CHARS - head_chars  # 60% tail (most recent/relevant output)
-                omitted = len(output) - head_chars - tail_chars
-                truncated_notice = (
-                    f"\n\n... [OUTPUT TRUNCATED - {omitted} chars omitted "
-                    f"out of {len(output)} total] ...\n\n"
+                # TERM-5: transform_terminal_output is a fail-open seam
+                # (a broken plugin must not crash terminal_tool), but a
+                # silent swallow hides plugin bugs from the operator.
+                logger.warning(
+                    "transform_terminal_output hook raised; using untransformed output",
+                    exc_info=True,
                 )
-                output = output[:head_chars] + truncated_notice + output[-tail_chars:]
-
-            # Strip ANSI escape sequences so the model never sees terminal
-            # formatting — prevents it from copying escapes into file writes.
-            from tools.ansi_strip import strip_ansi
-            output = strip_ansi(output)
-
-            # Redact secrets from command output (catches env/printenv leaking keys)
-            from agent.redact import redact_sensitive_text
-            output = redact_sensitive_text(output.strip()) if output else ""
 
             # Interpret non-zero exit codes that aren't real errors
             # (e.g. grep=1 means "no matches", diff=1 means "files differ")
             exit_note = _interpret_exit_code(command, returncode)
 
+            effective_verbosity = resolve_output_verbosity(verbosity)
+            intercepted = intercept_output(
+                InterceptorRequest(
+                    execution=CommandExecutionResult(
+                        command=command,
+                        cwd=workdir or config["cwd"],
+                        exit_code=returncode,
+                        stdout=result.get("stdout", "") or output,
+                        stderr=result.get("stderr", ""),
+                        combined_output=output,
+                        source="terminal",
+                    ),
+                    verbosity=effective_verbosity,
+                    task_id=effective_task_id,
+                ),
+                exit_code_meaning=exit_note,
+            )
+            # TERM-3 Site D: stream the truncation notice live so the user
+            # sees that the model got a truncated view of the streamed output.
+            if _on_line is not None and intercepted.truncated:
+                _notice = TRUNCATION_NOTICE_RE.search(intercepted.output or "")
+                if _notice:
+                    try:
+                        _on_line(_notice.group(0))
+                    except Exception:
+                        logger.warning(
+                            "terminal_tool truncation marker stream raised",
+                            exc_info=True,
+                        )
+
             result_dict = {
-                "output": output,
                 "exit_code": returncode,
                 "error": None,
+                **result_to_json_dict(intercepted, effective_verbosity),
             }
             if approval_note:
                 result_dict["approval"] = approval_note
-            if exit_note:
-                result_dict["exit_code_meaning"] = exit_note
 
             return json.dumps(result_dict, ensure_ascii=False)
 
@@ -2274,7 +2454,7 @@ if __name__ == "__main__":
 
     if not check_terminal_requirements():
         print("\n❌ Requirements not met. Please check the messages above.")
-        sys.exit(1)
+        exit(1)
 
     print("\n✅ All requirements met!")
     print("\nAvailable Tool:")
@@ -2348,6 +2528,12 @@ TERMINAL_SCHEMA = {
                 "type": "array",
                 "items": {"type": "string"},
                 "description": "Strings to watch for in background process output. HARD RATE LIMIT: at most 1 notification per 15 seconds per process — matches arriving inside the cooldown are dropped. After 3 consecutive 15-second windows with dropped matches, watch_patterns is automatically disabled for that process and promoted to notify_on_complete behavior (one notification on exit, no more mid-process spam). USE ONLY for truly rare, one-shot mid-process signals on LONG-LIVED processes that will never exit on their own — e.g. ['Application startup complete'] on a server so you know when to hit its endpoint, or ['migration done'] on a daemon. DO NOT use for: (1) end-of-run markers like 'DONE'/'PASS' — use notify_on_complete instead; (2) error patterns like 'ERROR'/'Traceback' in loops or multi-item batch jobs — they fire on every iteration and you'll hit the strike limit fast; (3) anything you'd ever combine with notify_on_complete. When in doubt, choose notify_on_complete. MUTUALLY EXCLUSIVE with notify_on_complete — set one, not both."
+            },
+            "verbosity": {
+                "type": "string",
+                "enum": list(OUTPUT_VERBOSITIES),
+                "description": "How much terminal output to return. summary is cheapest, medium adds targeted details, full returns sanitized raw output.",
+                "default": INTERCEPTOR_DEFAULTS["output_default_verbosity"],
             }
         },
         "required": ["command"]
@@ -2365,6 +2551,7 @@ def _handle_terminal(args, **kw):
         pty=args.get("pty", False),
         notify_on_complete=args.get("notify_on_complete", False),
         watch_patterns=args.get("watch_patterns"),
+        verbosity=args.get("verbosity"),
     )
 
 

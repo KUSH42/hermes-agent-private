@@ -400,7 +400,7 @@ def _stop_cdp_supervisor(task_id: str) -> None:
 
         SUPERVISOR_REGISTRY.stop(task_id)
     except Exception as exc:
-        logger.debug("CDP supervisor stop for task=%s failed (non-fatal): %s", task_id, exc)
+        logger.warning("CDP supervisor stop for task=%s failed (non-fatal): %s", task_id, exc, exc_info=True)
 
 
 # ============================================================================
@@ -953,10 +953,9 @@ def _run_chrome_fallback_command(
         try:
             _run_tmp("close", [])
         except Exception:
-            pass
+            logger.error("Temporary Chrome session cleanup failed", exc_info=True)
         # Clean up socket directory
-        import shutil as _shutil
-        _shutil.rmtree(task_socket_dir, ignore_errors=True)
+        _remove_browser_directory(task_socket_dir)
 
 
 def _chrome_fallback_screenshot(
@@ -1193,6 +1192,16 @@ _cleanup_running = False
 _cleanup_lock = threading.Lock()
 
 
+def _remove_browser_directory(path: str) -> None:
+    """Report directory removal failures while allowing other sessions to close."""
+    try:
+        shutil.rmtree(path)
+    except FileNotFoundError:
+        logger.debug("Browser cleanup directory already removed", exc_info=True)
+    except OSError:
+        logger.error("Browser cleanup directory removal failed", exc_info=True)
+
+
 def _emergency_cleanup_all_sessions():
     """
     Emergency cleanup of all active browser sessions.
@@ -1215,7 +1224,7 @@ def _emergency_cleanup_all_sessions():
         try:
             cleanup_all_browsers()
         except Exception as e:
-            logger.error("Emergency cleanup error: %s", e)
+            logger.error("Emergency cleanup error: %s", e, exc_info=True)
         finally:
             with _cleanup_lock:
                 _active_sessions.clear()
@@ -1228,7 +1237,7 @@ def _emergency_cleanup_all_sessions():
     try:
         _reap_orphaned_browser_sessions()
     except Exception as e:
-        logger.debug("Orphan reap on exit failed: %s", e)
+        logger.warning("Orphan reap on exit failed: %s", e, exc_info=True)
 
 
 # Register cleanup via atexit only.  Previous versions installed SIGINT/SIGTERM
@@ -1269,7 +1278,7 @@ def _cleanup_inactive_browser_sessions():
                 if task_id in _session_last_activity:
                     del _session_last_activity[task_id]
         except Exception as e:
-            logger.warning("Error cleaning up inactive session %s: %s", task_id, e)
+            logger.warning("Error cleaning up inactive session %s: %s", task_id, e, exc_info=True)
 
 
 def _write_owner_pid(socket_dir: str, session_name: str) -> None:
@@ -1353,6 +1362,7 @@ def _reap_orphaned_browser_sessions():
                 from gateway.status import _pid_exists
                 owner_alive = _pid_exists(owner_pid)
             except (ValueError, OSError):
+                logger.debug("_reap_orphaned_browser_sessions cleanup failed", exc_info=True)
                 owner_alive = None  # corrupt file — fall through
 
         if owner_alive is True:
@@ -1369,20 +1379,21 @@ def _reap_orphaned_browser_sessions():
         pid_file = os.path.join(socket_dir, f"{session_name}.pid")
         if not os.path.isfile(pid_file):
             # No daemon PID file — just a stale dir, remove it
-            shutil.rmtree(socket_dir, ignore_errors=True)
+            _remove_browser_directory(socket_dir)
             continue
 
         try:
             daemon_pid = int(Path(pid_file).read_text(encoding="utf-8").strip())
         except (ValueError, OSError):
-            shutil.rmtree(socket_dir, ignore_errors=True)
+            logger.debug("_reap_orphaned_browser_sessions cleanup failed", exc_info=True)
+            _remove_browser_directory(socket_dir)
             continue
 
         # Check if the daemon is still alive. ``os.kill(pid, 0)`` on Windows
         # is NOT a no-op — use the handle-based existence check.
         from gateway.status import _pid_exists
         if not _pid_exists(daemon_pid):
-            shutil.rmtree(socket_dir, ignore_errors=True)
+            _remove_browser_directory(socket_dir)
             continue
 
         # Daemon is alive and its owner is dead (or legacy + untracked).  Reap.
@@ -1392,10 +1403,10 @@ def _reap_orphaned_browser_sessions():
                         daemon_pid, session_name)
             reaped += 1
         except (ProcessLookupError, PermissionError, OSError):
-            pass
+            logger.error("_reap_orphaned_browser_sessions cleanup failed", exc_info=True)
 
         # Clean up the socket directory
-        shutil.rmtree(socket_dir, ignore_errors=True)
+        _remove_browser_directory(socket_dir)
 
     if reaped:
         logger.info("Reaped %d orphaned browser session(s) from previous run(s)", reaped)
@@ -1413,13 +1424,13 @@ def _browser_cleanup_thread_worker():
     try:
         _reap_orphaned_browser_sessions()
     except Exception as e:
-        logger.warning("Orphan reap error: %s", e)
+        logger.warning("Orphan reap error: %s", e, exc_info=True)
 
     while _cleanup_running:
         try:
             _cleanup_inactive_browser_sessions()
         except Exception as e:
-            logger.warning("Cleanup thread error: %s", e)
+            logger.warning("Cleanup thread error: %s", e, exc_info=True)
 
         # Sleep in 1-second intervals so we can stop quickly if needed
         for _ in range(30):
@@ -3305,9 +3316,9 @@ def _cleanup_old_screenshots(screenshots_dir, max_age_hours=24):
                 if f.stat().st_mtime < cutoff:
                     f.unlink()
             except Exception as e:
-                logger.debug("Failed to clean old screenshot %s: %s", f, e)
+                logger.warning("Failed to clean old screenshot %s: %s", f, e, exc_info=True)
     except Exception as e:
-        logger.debug("Screenshot cleanup error (non-critical): %s", e)
+        logger.warning("Screenshot cleanup error (non-critical): %s", e, exc_info=True)
 
 
 def _cleanup_old_recordings(max_age_hours=72):
@@ -3323,9 +3334,9 @@ def _cleanup_old_recordings(max_age_hours=72):
                 if f.stat().st_mtime < cutoff:
                     f.unlink()
             except Exception as e:
-                logger.debug("Failed to clean old recording %s: %s", f, e)
+                logger.warning("Failed to clean old recording %s: %s", f, e, exc_info=True)
     except Exception as e:
-        logger.debug("Recording cleanup error (non-critical): %s", e)
+        logger.warning("Recording cleanup error (non-critical): %s", e, exc_info=True)
 
 
 # ============================================================================
@@ -3389,7 +3400,7 @@ def _cleanup_single_browser_session(task_id: str) -> None:
             if not camofox_soft_cleanup(task_id):
                 camofox_close(task_id)
         except Exception as e:
-            logger.debug("Camofox cleanup for task %s: %s", task_id, e)
+            logger.warning("Camofox cleanup for task %s: %s", task_id, e, exc_info=True)
 
     logger.debug("cleanup_browser called for task_id: %s", task_id)
     logger.debug("Active sessions: %s", list(_active_sessions.keys()))
@@ -3411,7 +3422,7 @@ def _cleanup_single_browser_session(task_id: str) -> None:
             _run_browser_command(task_id, "close", [], timeout=10)
             logger.debug("agent-browser close command completed for task %s", task_id)
         except Exception as e:
-            logger.warning("agent-browser close failed for task %s: %s", task_id, e)
+            logger.warning("agent-browser close failed for task %s: %s", task_id, e, exc_info=True)
 
         # Now remove from tracking under lock
         with _cleanup_lock:
@@ -3426,7 +3437,7 @@ def _cleanup_single_browser_session(task_id: str) -> None:
                 try:
                     provider.close_session(bb_session_id)
                 except Exception as e:
-                    logger.warning("Could not close cloud browser session: %s", e)
+                    logger.warning("Could not close cloud browser session: %s", e, exc_info=True)
 
         # Kill the daemon process and clean up socket directory
         session_name = session_info.get("session_name", "")
@@ -3441,8 +3452,8 @@ def _cleanup_single_browser_session(task_id: str) -> None:
                         os.kill(daemon_pid, signal.SIGTERM)
                         logger.debug("Killed daemon pid %s for %s", daemon_pid, session_name)
                     except (ProcessLookupError, ValueError, PermissionError, OSError):
-                        logger.debug("Could not kill daemon pid for %s (already dead or inaccessible)", session_name)
-                shutil.rmtree(socket_dir, ignore_errors=True)
+                        logger.warning("Could not kill daemon pid for %s (already dead or inaccessible)", session_name, exc_info=True)
+                _remove_browser_directory(socket_dir)
 
         logger.debug("Removed task %s from active sessions", task_id)
     else:
@@ -3465,7 +3476,7 @@ def cleanup_all_browsers() -> None:
         from tools.browser_supervisor import SUPERVISOR_REGISTRY  # type: ignore[import-not-found]
         SUPERVISOR_REGISTRY.stop_all()
     except Exception:
-        pass
+        logger.error("cleanup_all_browsers cleanup failed", exc_info=True)
 
     # Reset cached lookups so they are re-evaluated on next use.
     global _cached_agent_browser, _agent_browser_resolved

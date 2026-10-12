@@ -1,0 +1,181 @@
+# Shared frame scheduling
+
+Frame B extends `AnimationClock`; `HermesApp` owns one recurring frame timer.
+The approved external spec owns requirements. `docs/frame-scheduling-b.md`
+owns portable implementation evidence and the timer inventory.
+
+## API and ownership
+
+Use `AnimationClock.frame()` for application scheduling. `tick()` retains the
+legacy 15 Hz entry point for standalone callers. Legacy divisors run every
+second application frame. `FramePolicy` owns every frame budget.
+
+Use `subscribe(..., owner=widget, kind=..., interval=..., visible=...)` for
+continuous work. Decoration uses cached layout eligibility. Required status
+keeps the timer alive while registered, including invisible owners and future
+deadlines. Status callbacks sample current time and must not render bodies or
+read disk. ThinkingWidget keeps required state and static elapsed text in
+projection work; optional engine and label effects use separate decoration.
+Reduced motion and decorative suspension must not freeze the static label. Projection callbacks apply one bounded record and return whether
+more records are ready. `wake_projection` coalesces wakes without applying work.
+
+Use `mark_dirty(widget, layout=False)` to combine scheduler invalidations.
+Invisible mounted widgets retain one entry. Layout flags combine with OR.
+`FrameRefreshMixin` combines refreshes raised inside scheduler callbacks.
+`immediate_refresh` preserves FeedbackService refreshes inside those callbacks.
+Use `_frame_fixed_geometry` only for surfaces whose content cannot change size.
+
+Textual layout, scroll, active-screen, and modal notifications update owner
+eligibility. Do not walk the DOM on each animation callback. The hidden
+nameplate uses visible title-rule owners from Textual's compositor map.
+`frame_interval` retains a timer fallback only for standalone hosts without the
+shared clock. Check the clock type because a test Mock creates missing fields.
+
+Unmount releases subscriptions and dirty entries. Session replacement releases
+waiting projection futures and invalidates old work. Same-session resume keeps
+pending work. Check session ID and generation before applying worker results.
+
+## Failure and measurement rules
+
+An individual decorative callback above the full budget freezes until a worker
+route becomes available. Aggregate exhaustion defers other callbacks fairly.
+A callback cannot be preempted. Required projection and status continue.
+Five callback failures preserve the existing eviction and disposal contract.
+
+Garbage collection is not overrun (Frame B amendment GC). `_invoke` opens the
+module-level `_GcWatch`; `_on_gc` in `gc.callbacks` records each collection on
+any thread as a span in the outermost callback's time source, and
+`_gc_overlap` subtracts the part inside the call. A gen-2 collection on the
+worker controller or asyncio threads holds the GIL and stalls the main thread,
+so own-thread-only counting misses most pauses. The frame budget check keeps
+wall time. A nested `frame()` on another time source (`self.now is not
+_GcWatch.clock`) excludes nothing. Accepted limit: a callback that releases the
+GIL while another thread collects can hide that much of its own overrun.
+
+`perf.FRAME_METRIC_KEYS` owns fixed aggregate names. `PerfRegistry._MAX_SAMPLES`
+owns sample capacity. Export with `export_frame_metrics`; the worker computes
+numeric summaries from a bounded UI-thread snapshot. Never add owner names,
+arguments, URLs, or tool names to frame metrics. Layout, compositor/display,
+reconciliation, and refresh preparation have separate measurements.
+
+## Test details
+
+GC watch tests: run under `gc.disable()` (restore only if it was enabled); an
+explicit `gc.collect()` still fires `gc.callbacks`. A test hook that advances a
+`FakeTime` at `start` must be appended after `_on_gc` (and after any
+`_register_gc_watch()` call, which moves `_on_gc` to the end). Reset
+`_GcWatch.clock/depth/running/spans` in `finally`. A collection that began
+before the call is simulated by calling `_on_gc('start', info)` by hand.
+
+Use fake monotonic time for launch and fairness assertions. Test real layout
+and modal notifications with `_HermesScreen`, scroll clipping, and `run_test`.
+Wait for required lifecycle completion instead of assuming a fixed sleep;
+non-preemptible mount work can span frames. An ingress age sample also reads
+the clock, so a finite iterator must retain its final deadline value.
+
+The deterministic fixture has 100 calls, 20 animated owners, 1,000 settled
+owners, and 698 ordered chunks over 19.18 simulated seconds. The unslept fixture
+checks admission limits. Headless tests do not establish live-terminal CPU or
+latency acceptance.
+
+## Animation compute workers C1a
+
+- 2026-10-11: `animation_workers.py` owns `WORKER_POLICY`, `ENGINE_ADAPTERS`,
+  immutable `Command` schemas, and `AnimationWorkerController`. Real adapters
+  remain disabled until C1b. `HermesApp.animation_workers()` constructs without
+  spawning; the controller thread starts at the first eligible owner create.
+- Pending sample replacement drops payloads and retains queue-position
+  tombstones. Updates coalesce at the earlier position only across uninterrupted
+  updates. Release capacity remains reserved until acknowledgement.
+- `DrawbrailleRenderer.evaluate_fade()` steps UI fade state; `render_resolved()`
+  converts rows without fade mutation. Static worker ticks still run heat, fade,
+  hide, and time advancement. Session changes replace the owner.
+- Real spawn tests keep fake factories in an importable test module with no
+  top-level widget imports. Inspect worker `sys.modules` to detect forbidden
+  widget/app imports. Standalone overlay fixtures modify `_classes` directly
+  because a bare app namespace cannot service Textual `update_styles`.
+- Use a Rich `Console` for `Text.get_style_at_offset`. Force failure redaction
+  before taking the mailbox lock. C1b owns visual publication and failure
+  counting; C2 owns timeout, recovery, and shutdown deadline.
+- Evidence: `docs/animation-workers-c1a.md`. Corrective individual tests do not
+  imply a green combined suite or live CPU acceptance.
+
+## Animation publication C1b
+
+C1b acceptance is failed. The required maximum-frame mounted benchmark has
+p95 36.96838 ms against 2 ms. Real adapters remain disabled. C1b stays APPROVED
+with partial implementation; C2 remains separate. See
+`docs/animation-workers-c1b.md` for commands and evidence.
+
+- `resolve_frame_rows` owns pure row/color calculations for both render paths.
+  `rows_to_text` builds one UI-owned Text. Workers never create widget content.
+- Controller dispatch reserves the maximum result size. Receive validates rows
+  and exact dispatched commands before releasing the in-flight reservation.
+  UI reads consume sequences once and check session, geometry, and revision.
+- Admission reserves conversion before resetting failures. Step-7 early return
+  and completed fade hide discard accepted rows and conversion reservations.
+  A later application cancellation does not undo the accepted-success reset.
+- The logical ledger counts each row object once and charges Text separately.
+  Clearing row caches or releasing owners does not free Static's Text charge.
+  `DrawbrailleOverlay.update` and unmount release the retained-content charge.
+- Three consumed failures disable one overlay. Unread replacements do not count.
+  Process death disables bound owners on their next mailbox read. App shutdown
+  requests termination after archive preparation; only the controller joins.
+- Deterministic tests inject elapsed time to check B suspension. A mounted
+  maximum-frame benchmark measures Textual update cost, which a Mock hides.
+  Keep the two checks separate. Never enable adapters from a smaller fixture.
+- Baseline: 591 passed, 3 failed. Verification: 604 passed, the same 3 failed.
+  All 13 named tests pass; no skips. Live CPU and latency remain unmeasured.
+
+### Prepared-mode `render_lines` (C1b amendment Q, IMPLEMENTED)
+
+- `Widget.render_lines` goes through `StylesCache.render_widget`, which wraps
+  every dirty line in a new `Strip` and then runs each app line filter on it.
+  `Strip.apply_filter` caches per strip object, so a new frame never hits the
+  cache. The default filter `ANSIToTruecolor` rebuilds every `Segment` even
+  when it changes nothing; with 19,200 segments per frame that dominated I6r.
+- `DrawbrailleOverlay.render_lines` serves the displayed prepared frame
+  directly when `_worker_direct_fill(style)` returns the styles-cache fill
+  style: no gutter, outline, hatch, tint, opacity, or text opacity, and every
+  filter is exactly `ANSIToTruecolor` over truecolor, non-dim base and fill
+  styles (`_truecolor_fixed`). Otherwise it calls `super().render_lines` and
+  the per-line `render_line` path of amendment P runs. Check the fill style
+  too: an ANSI ancestor background (`app.screen.styles.background =
+  'ansi_blue'`) under the overlay's default background gives a triplet base
+  style but a non-triplet fill.
+- Direct lines must equal the styles-cache lines: fill blanks at or below
+  the content height (`_styles_cache.py:457-458`), even for frame rows left
+  after a shrink; `adjust_cell_length(width, fill)` for frame rows; blanks
+  past the strip count in the base style; and the `crop.column_span` crop. The test compares against
+  `Static.render_lines(widget, crop)` after `widget._styles_cache.clear()`.
+- Served frame: `render_line` and `render_lines` draw `_worker_served`, the
+  frame of the last full repaint. `_set_dirty()` with no region promotes it
+  from `_worker_frame` (possibly `None`). A swap, release, or style change
+  inside a clock callback only marks the overlay dirty (`FrameRefreshMixin`),
+  so the served frame stays until the clock flush; a style change rebuilds a
+  stale served frame for display only, without the controller; if that
+  rebuild or the controller restyle fails it serves `None` (`Static`
+  content).
+  Both failure branches clear the styles cache, because inside a callback
+  it can still hold the dropped frame's rows and the compositor's hit test
+  calls `render_line` directly (`_compositor.py:930`); `render_lines`
+  resolves the served frame before any line. A partial compositor update still writes
+  only dirty rows, so the terminal can mix rows on those two failure paths
+  until the overlay's update; the spec declares it. Any promotion can also
+  show two frames until the screen composites the overlay's own
+  `messages.Update` (Textual refresh latency). In
+  prepared mode `update` releases before `Static.update`, so its repaint
+  promotes `None`; rows mode keeps release-after. Test by
+  setting `app._anim_clock.in_callback = True` around the event. The served
+  frame can be one uncharged frame until the repaint. `on_unmount` clears
+  the styles cache: Textual keeps `Widget._size` across removal, so a
+  same-size remount calls no `_set_dirty()`.
+- Test pattern: wrap `StylesCache.render_widget` with `monkeypatch` to prove
+  which path ran; toggle each style condition and `app._filters` (append
+  `Monochrome()`), `await pilot.pause()`, then assert the fallback.
+- Textual internals used: `_styles_cache.get_inner_outer`, the
+  `ANSIToTruecolor` identity for triplet colors. Rerun the test on upgrade.
+- Result on the user's host (`2026-10-11T19:28:30Z`): the P-2 benchmark
+  accepts all seven fixtures; direct I6 + I6r p95 is 0.146 ms to 0.569 ms.
+  Amendment Q was approved and implemented on 2026-10-12; adapters stay disabled; I7 paint
+  is unmeasured. Evidence: `docs/animation-workers-c1b.md`, "Amendment Q".

@@ -1,0 +1,254 @@
+# Durable output history
+
+The output-history series separates the UI archive from model conversation
+history. Spec A owns capture and passive paging. Specs B and C own viewport
+bounds and session rollout. The current default is `windowed`. Explicit `legacy`
+and `paged` modes remain available.
+
+## Storage and capture
+
+`SessionDB` owns every archive query and transaction. `TranscriptStore` is the
+UI adapter; widgets must not access the database connection. `append_batch`
+uses capture-local operation sequences and idempotent receipts. Conflicting
+retries raise an integrity error. Session deletion cascades; model-context
+replacement preserves archive rows.
+
+`TranscriptPolicy` owns the limits; `HistoryPolicy` remains an alias.
+`read_source` counts encoded bytes,
+requires a UTF-8 boundary, and returns `insufficient-limit` without advancing
+when the next code point cannot fit. Descriptor and segment pages count complete
+serialized records. Segment cursors include entry and revision identity.
+
+`TranscriptService` uses one ordered writer. Its admission worker can wait on
+byte capacity. Network readers submit through `StreamIngress` without waiting
+for that worker or the UI. Control producers retain explicit admission barriers.
+Startup preflight uses the CLI session metadata owner without a model call.
+
+Large revisions use `stage_revision`, `stage_segment`, and `publish_revision`.
+Only publication advances the selected revision. Stage operations preserve
+immutable source and segment bytes; unchanged segments reuse their references.
+Explicit historical reads cannot select unpublished revisions.
+
+`ArchiveParser` shares `ResponseFlowEngine` decisions with passive destinations.
+It captures accepted append and correction operations. Code destinations never
+mount widgets or start timers. Source bytes precede the display queue.
+Argument, stream, final-result, and stderr sources have separate identities.
+Runtime attempt validation precedes archive capture.
+
+## Replay and lifecycle
+
+`HistoricalEntry` constructs passive header/body widgets. Historical bash must
+never use `BashOutputBlock`. Prior-capture tools stay outside live indexes and plan
+transitions. A requested same-capture failed attempt can restore its existing
+runtime retry owner with archived arguments; arbitrary historical replay stays passive. Persist semantic roles, links, and continuation metadata instead
+of resolved colors or widget objects.
+
+`ManualHistoryReader` reads preceding boundary segments before earlier entries.
+Captured live widgets expose `_history_entries`; historical slices also expose
+`_history_keys`. Compare the selected boundary revision after each asynchronous
+read. Preserve the anchor when prepending before the earliest content container.
+The live suffix remains last.
+
+Open captures become interrupted on the next open. `RecoveryReader` exposes
+committed unprojected display bytes with an incomplete-display label. Sources
+selected for arguments or superseded stream copy do not become final recovery
+bodies. Shutdown stops admission and producers, drains passive parser tails,
+and commits the closing barrier on the archive worker.
+
+## Test patterns
+
+Use temporary `SessionDB` instances and synthetic content. Use Textual pilots
+for input responsiveness, passive replay, and scrolling. Stall the writer until
+the byte bound blocks admission; a small chunk count does not prove pressure.
+Delay a revision-one page, publish a correction, update the mounted revision,
+then release the page. Assert that the obsolete page does not mount or advance.
+
+Log tests must also check traceback source lines. Replacing only the exception
+message can still expose content from a source-code literal. The archive logging
+filter keeps frame paths, line numbers, function names, and exception classes.
+It omits messages and source-code lines.
+
+## Admission and projection barriers
+
+Freeze each admitted operation before writing or hashing receipts. Producers can
+mutate their metadata after admission. Retrying a mutable operation can produce
+a conflicting receipt even when the producer sends no new output.
+
+CLI user echo must pass `submitted_text` and ordered `attachments`. The visible
+preview can contain fewer characters than the accepted submission. Tool sources
+preserve callback bytes; their display projections add the line boundaries that
+the live line renderer applies.
+
+Do not unload a captured widget until source projection cursors cover admitted
+display bytes and publication receipts acknowledge the projections. Raw source
+receipts alone are insufficient. Turn completion waits for durable display
+cursors before clearing turn identity. Shutdown acknowledges an explicit empty
+operation as its closing barrier. A deadline leaves an interrupted capture and
+bounded recovery content.
+
+## Resident resources
+
+`ResidentLedger` owns decoded payload, widget, and metadata reservations.
+Reserve before a worker read or widget factory. Transfer read reservations to
+mounted bodies. A canceled thread keeps its reservation until the thread
+acknowledges completion. The projection workspace stays reserved while sources
+are active or draining, including intervals when its buffers are empty.
+
+`TranscriptWindowController` owns active views and a bounded mounted cache.
+Cached views keep their reservations. Source identity and UTF-8 offsets define
+anchors; screen rows are derived from current wrapping. Explicit navigation
+checks the selected archive revision before using a cached view.
+
+Textual's `StylesCache.get_inner_outer` cache retains cache instances after
+widget removal. Their rendered strips can retain large bodies. Clear each
+departing descendant's `_styles_cache` before removal. The retained-allocation
+benchmark exposed growth that widget weak-reference tests did not detect.
+
+Large blank spacers and body segments must override `render_line`. A `Static`
+can allocate rendered rows for its complete height. `HistoricalSegment` paints
+one requested row and holds a bounded, charged row cache. Apply `rich_style` to
+strips; Textual's terminal filters require segment styles.
+
+Full renderer bodies need separate payload and descendant reservations. JSON
+indentation can exceed the raw payload size. Measure JSON expansion with the
+same encoder options before allocating the complete pretty string. Generation
+previews keep a bounded prefix; complete arguments remain in an archive source.
+
+Archive copy requests freeze revisions, endpoints, selection, and session
+generation. Search covers loaded user text and assistant prose until Spec C.
+Both operations reserve complete intermediate copies and release reservations
+on cancellation, failure, and session change.
+
+## Performance checks
+
+The opt-in workload matrix uses real page-control and scroll events, two cycles
+of 100 movements, and painted-frame completion. Fixtures include 10,000 turns,
+32 MiB tool and assistant bodies, and active bash output. Keep fixture creation
+outside allocation tracing. Record all retained allocation sites after each
+cycle; do not subtract unexplained growth.
+
+Set `HERMES_HISTORY_BENCHMARK=1` and `HERMES_TEST_TIMEOUT_SECONDS=300` for these
+checks. The shared test fixture installs a separate timeout, so a pytest timeout
+marker alone does not extend the deadline. Use `-n 0` for local latency evidence.
+Keep machine, Python, Textual, revision, and dirty-tree state with the samples.
+
+## Source maps and pressure
+
+`SOURCE_BYTE_MAP` in `transcript/policy.py` names bounded projection-to-source
+runs. Each run stores projection start, projection end, and raw source start
+as UTF-8 byte offsets. `source_offset_at` owns projection-to-source lookup.
+Markup removal can preserve exact offsets. If a transform cannot preserve an
+exact map within the metadata limit, the parser emits an explicit raw-text
+fallback. Unequal legacy spans without maps anchor to the same entry header.
+
+Metadata-only revisions must inherit `ui_ranges` as well as segments. Otherwise
+collapse and expand can remove the source identity used by anchors and copy.
+Cached views must validate the latest revision before restoration. A collapsed
+revision releases cached body reservations without reading the archived body.
+
+Source admission waits on producer threads when mandatory projection workspace
+cannot fit. One coalesced UI task releases optional distant views. The wait must
+preserve the running tool. Explicit Stop remains the process control owner.
+Committed window projections wake display without decoding the source again.
+
+## Startup imports
+
+The configuration loader imports transcript policy before the application.
+Keep the `HermesApp` package export lazy. Keep service exports lazy because
+`io_boundary` imports `_thread_utils`, while tool services import boundary
+helpers. Eager package imports create cycles in both startup orders. Follow
+`widgets.__getattr__`: resolve public names and cache the resolved object.
+Verify startup in a fresh subprocess; TUI test collection can mask import
+cycles by loading the application first.
+
+A source cursor can point at removed grammar, such as an opening code fence.
+An exact source-range cache check then misses a valid warmed page. Use the
+canonical segment locator for the nearest surviving source position before
+rereading. Keep the same source and revision. Anchor restoration can borrow
+`HistoricalSegment._rows` through `resolve_anchor(row_index=...)`; the pure
+fallback computes one row index per segment.
+
+## Completion classification
+
+`agent/tool_result_classification.py` owns failure classification for newly
+accepted completions. The CLI forwards the boolean; the rendering service
+records phase and outcome without reclassification. Terminal summaries retain
+the root exit code. Replay uses the recorded selected revision and remains
+passive, including older results with false error outcomes.
+
+For capture regression tests, drive `HermesCLI._on_tool_complete_body` into
+the real rendering and transcript services. Mock visual close methods, not
+archive metadata. Await `TranscriptService._ui_tail` before draining the writer.
+To test restart, reopen `SessionDB` and create a new `TranscriptService`; the
+`make_capture` helper seeds a fixed capture ID and must not run twice on one DB.
+
+## Navigation, snapshots, and session transitions
+
+`ArchiveLocator` includes source session, entry, source offset, and selected
+revision. `TranscriptService.reveal()` rejects stale sessions and superseded
+requests. Plan callers await cold archive targets without moving composer focus.
+Browse anchors hold weak widget references; bounded SQL queries own traversal
+and minimap aggregates. Detail reads one projection page and releases charges.
+
+`CopySnapshot` freezes cutoff, revisions, selections, and source endpoints.
+`snapshot_plan` pages descriptors lazily; `snapshot_text` streams bounded reads.
+Use `aclosing` around both generators. Cancellation waits for worker completion
+before releasing reservations. Export validates a path before reads, confirms
+existing files, streams to a sibling temporary file, and checks destination
+identity before replacement. The native dialog owns Retry and Cancel.
+
+Session owners call `prepare_session_transition` before mutation and deliver a
+`SessionTransitionSuccess` after commit. Compression preflight waits on admitted
+archive work, not the active turn. `SessionDB.transcript_compression_split` owns
+atomic child creation, cutoff link, and parent ending. Compression ancestry is
+lazy and cutoff-bound; branches start independent output capture. Missing or
+cyclic ancestors produce a boundary marker. Resume preserves committed prefixes
+and interrupted markers. Generated recap stays outside archived entries.
+
+Verification and current rollout evidence: [Output history C](../../../docs/output-history-c.md).
+
+`transcript_view_extent` sums selected revisions’ stored logical rows. Entry count
+remains separate; a cutoff ancestor’s later row edits cannot change spacer geometry.
+
+`BrowseService.ARCHIVE_KINDS` owns browse type grouping. Pass its kinds to
+`SessionDB.transcript_minimap`; the database must not keep a second type filter.
+
+## Reader isolation and event-loop context
+
+`StreamIngress` separates network readers, archive admission, and visual delivery.
+`STREAM_CALLBACKS` owns reader callback routing. Other control callbacks preserve
+intentional waits. `AIAgent._bind_stream_delivery` pins provider-thread ownership
+before a request. Reader leases use weak thread keys and resident metadata charges.
+A reader cannot acquire the replacement capture identity through a late callback.
+
+Reserve detached payload and source workspace before acceptance. The admission
+worker transfers source slots under workspace and ledger locks. Optional previews
+use one slot per identity and adjacent delta joins. Omission reconstructs from final
+arguments; the UI must not keep a second pre-mount accumulator. `submit_pipe`
+retains local terminal backpressure. `LiveOutput` releases its reservation after
+consumer processing, including error paths.
+
+`loop.call_soon_threadsafe` inherits the worker context. Enter `App._context()`
+before Textual mounts or timers; scheduling on the loop alone is insufficient.
+Fake hosts can use `nullcontext`. A closed turn still permits already accepted
+visual completion. Admission rejects new content with that retired turn identity.
+
+Worker capture preserves completion outcomes and parser-selection gates.
+`tool_completion_metadata` owns execution metadata; visual delivery only adds KIND
+and user overrides. Large bodies use archived sources. Bounded semantic inputs
+preserve the existing classifier without retaining the full result in UI queues.
+
+Session preflight drains accepted ingress before writer/publication barriers.
+Legacy mode also waits for live consumption. Child reopens after binding; failed
+binding stays gated. Copy snapshots keep action-time cutoffs. Shutdown shares
+one deadline between ingress and archive workers.
+
+Use held loops, blocked writers, temporary stores, and a real Textual pilot.
+Set `_stream_ingress = None` explicitly on legacy `MagicMock` hosts; otherwise
+attribute lookup creates a fake ingress. Test fixtures must attach
+`app._svc_transcript` before constructing ingress. Keep all resource measurements
+opt-in; stream isolation tests prove reader independence, not latency acceptance.
+
+Sizing walks producer containers without copying them and stops at the limit.
+Reject a payload above the handoff limit before detachment, even when the shared
+ledger could hold the copy. Scalar sizes use the canonical JSON owner.

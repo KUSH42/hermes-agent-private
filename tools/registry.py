@@ -23,6 +23,8 @@ import time
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Set
 
+from hermes_cli.tool_icons import get_ascii_tool_icon, get_default_tool_icon
+
 logger = logging.getLogger(__name__)
 
 
@@ -79,12 +81,12 @@ class ToolEntry:
 
     __slots__ = (
         "name", "toolset", "schema", "handler", "check_fn",
-        "requires_env", "is_async", "description", "emoji",
+        "requires_env", "is_async", "description", "icon", "ascii_icon",
         "max_result_size_chars", "dynamic_schema_overrides",
     )
 
     def __init__(self, name, toolset, schema, handler, check_fn,
-                 requires_env, is_async, description, emoji,
+                 requires_env, is_async, description, icon, ascii_icon,
                  max_result_size_chars=None, dynamic_schema_overrides=None):
         self.name = name
         self.toolset = toolset
@@ -94,15 +96,9 @@ class ToolEntry:
         self.requires_env = requires_env
         self.is_async = is_async
         self.description = description
-        self.emoji = emoji
+        self.icon = icon
+        self.ascii_icon = ascii_icon
         self.max_result_size_chars = max_result_size_chars
-        # Optional zero-arg callable returning a dict of schema overrides
-        # applied at get_definitions() time. Use for fields that depend on
-        # runtime config (e.g. delegate_task's description must reflect the
-        # user's current delegation.max_concurrent_children / max_spawn_depth
-        # so the model isn't told the wrong limits). The callable is invoked
-        # on every get_definitions() call; results are merged shallow on top
-        # of the base schema before the {"type": "function", ...} wrap.
         self.dynamic_schema_overrides = dynamic_schema_overrides
 
 
@@ -120,11 +116,19 @@ class ToolEntry:
 
 _CHECK_FN_TTL_SECONDS = 30.0
 _check_fn_cache: Dict[Callable, tuple[float, bool]] = {}
+_check_fn_inflight: Dict[Callable, "threading.Event"] = {}
 _check_fn_cache_lock = threading.Lock()
 
 
 def _check_fn_cached(fn: Callable) -> bool:
-    """Return bool(fn()), TTL-cached across calls. Swallows exceptions as False."""
+    """Return bool(fn()), TTL-cached across calls.  Swallows exceptions as False.
+
+    Coordinates concurrent callers via an inflight-event registry so that two
+    threads (e.g. the prelaunch banner worker and the on_mount _tui_startup_display
+    worker) racing on the same expensive check don't both pay the cost
+    (subprocess fork, DNS lookup, etc.).  The second caller blocks on the
+    inflight event and reads the cached result.
+    """
     now = time.monotonic()
     with _check_fn_cache_lock:
         cached = _check_fn_cache.get(fn)
@@ -132,12 +136,30 @@ def _check_fn_cached(fn: Callable) -> bool:
             ts, value = cached
             if now - ts < _CHECK_FN_TTL_SECONDS:
                 return value
+        inflight = _check_fn_inflight.get(fn)
+        if inflight is not None:
+            wait_event: "threading.Event | None" = inflight
+        else:
+            wait_event = None
+            _check_fn_inflight[fn] = threading.Event()
+
+    if wait_event is not None:
+        wait_event.wait(timeout=_CHECK_FN_TTL_SECONDS)
+        with _check_fn_cache_lock:
+            cached = _check_fn_cache.get(fn)
+            if cached is not None:
+                return cached[1]
+        # Other thread failed to populate the cache (timeout, crash); recompute.
+
     try:
         value = bool(fn())
     except Exception:
         value = False
     with _check_fn_cache_lock:
-        _check_fn_cache[fn] = (now, value)
+        _check_fn_cache[fn] = (time.monotonic(), value)
+        ev = _check_fn_inflight.pop(fn, None)
+    if ev is not None:
+        ev.set()
     return value
 
 
@@ -180,14 +202,16 @@ class ToolRegistry:
         return self._snapshot_state()[1]
 
     def _evaluate_toolset_check(self, toolset: str, check: Callable | None) -> bool:
-        """Run a toolset check, treating missing or failing checks as unavailable/available."""
+        """Run a toolset check, treating missing or failing checks as unavailable/available.
+
+        Uses the module-level 30 s TTL cache (_check_fn_cached) so the
+        startup banner render — which calls check_tool_availability per
+        toolset — does not re-fork subprocess.run([docker,version]) etc.
+        on every launch.
+        """
         if not check:
             return True
-        try:
-            return bool(check())
-        except Exception:
-            logger.debug("Toolset %s check raised; marking unavailable", toolset)
-            return False
+        return _check_fn_cached(check)
 
     def get_entry(self, name: str) -> Optional[ToolEntry]:
         """Return a registered tool entry by name, or None."""
@@ -241,9 +265,10 @@ class ToolRegistry:
         requires_env: list = None,
         is_async: bool = False,
         description: str = "",
-        emoji: str = "",
+        icon: str = "",
+        emoji: str = "",          # accepted but ignored (legacy)
         max_result_size_chars: int | float | None = None,
-        dynamic_schema_overrides: Callable = None,
+        dynamic_schema_overrides: Callable | None = None,
         override: bool = False,
     ):
         """Register a tool.  Called at module-import time by each tool file.
@@ -296,7 +321,8 @@ class ToolRegistry:
                 requires_env=requires_env or [],
                 is_async=is_async,
                 description=description or schema.get("description", ""),
-                emoji=emoji,
+                icon=icon or get_default_tool_icon(name, default=""),
+                ascii_icon=get_ascii_tool_icon(name, default="*"),
                 max_result_size_chars=max_result_size_chars,
                 dynamic_schema_overrides=dynamic_schema_overrides,
             )
@@ -364,22 +390,12 @@ class ToolRegistry:
                     continue
             # Ensure schema always has a "name" field — use entry.name as fallback
             schema_with_name = {**entry.schema, "name": entry.name}
-            # Apply runtime-dynamic overrides (e.g. delegate_task description
-            # depends on current delegation.max_concurrent_children /
-            # max_spawn_depth). Caller side (model_tools.get_tool_definitions)
-            # already keys its memo on config.yaml mtime + size, so changes
-            # to delegation.* in config invalidate the cache automatically.
-            if entry.dynamic_schema_overrides is not None:
+            if entry.dynamic_schema_overrides:
                 try:
                     overrides = entry.dynamic_schema_overrides()
-                    if isinstance(overrides, dict):
-                        schema_with_name.update(overrides)
-                except Exception as exc:
-                    logger.warning(
-                        "dynamic_schema_overrides for tool %s raised %s; "
-                        "using static schema",
-                        name, exc,
-                    )
+                    schema_with_name = {**schema_with_name, **overrides}
+                except Exception:
+                    logger.exception("dynamic_schema_overrides failed for tool %s", name)
             result.append({"type": "function", "function": schema_with_name})
         return result
 
@@ -447,10 +463,15 @@ class ToolRegistry:
         entry = self.get_entry(name)
         return entry.toolset if entry else None
 
-    def get_emoji(self, name: str, default: str = "⚡") -> str:
-        """Return the emoji for a tool, or *default* if unset."""
-        entry = self.get_entry(name)
-        return (entry.emoji if entry and entry.emoji else default)
+    def get_icon(self, name: str, default: str = "") -> str:
+        """Return the nerd font icon for a tool, or *default* if unset."""
+        entry = self._tools.get(name)
+        return (entry.icon if entry and entry.icon else default)
+
+    def get_ascii_icon(self, name: str, default: str = "*") -> str:
+        """Return the ASCII-safe icon for a tool, or *default*."""
+        entry = self._tools.get(name)
+        return (entry.ascii_icon if entry else default)
 
     def get_tool_to_toolset_map(self) -> Dict[str, str]:
         """Return ``{tool_name: toolset_name}`` for every registered tool."""
@@ -519,23 +540,56 @@ class ToolRegistry:
         return result
 
     def check_tool_availability(self, quiet: bool = False):
-        """Return (available_toolsets, unavailable_info) like the old function."""
-        available = []
-        unavailable = []
-        seen = set()
+        """Return (available_toolsets, unavailable_info) like the old function.
+
+        Toolset check_fns are evaluated in parallel (ThreadPoolExecutor) so a
+        slow check (e.g. ``docker version`` subprocess that takes ~500 ms) does
+        not serialize behind every other slow check.  This was the dominant
+        cost of the startup banner render — ~30 toolsets × ~100 ms each =
+        ~3 s on the critical path before this change.
+
+        check_fn results pass through _check_fn_cached (30 s TTL) so concurrent
+        callers in the same process don't double-fork subprocesses.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+
         entries, toolset_checks = self._snapshot_state()
+
+        # Build the unique-toolset list while preserving registration order.
+        seen: set = set()
+        ordered_toolsets: list[str] = []
+        toolset_entries: dict[str, list] = {}
         for entry in entries:
             ts = entry.toolset
-            if ts in seen:
-                continue
-            seen.add(ts)
-            if self._evaluate_toolset_check(ts, toolset_checks.get(ts)):
+            toolset_entries.setdefault(ts, []).append(entry)
+            if ts not in seen:
+                seen.add(ts)
+                ordered_toolsets.append(ts)
+
+        if not ordered_toolsets:
+            return [], []
+
+        def _check_one(ts: str) -> tuple[str, bool]:
+            return ts, self._evaluate_toolset_check(ts, toolset_checks.get(ts))
+
+        # max_workers = min(toolsets, 16) keeps thread overhead bounded.
+        with ThreadPoolExecutor(
+            max_workers=min(len(ordered_toolsets), 16),
+            thread_name_prefix="tool-availability",
+        ) as pool:
+            results = dict(pool.map(_check_one, ordered_toolsets))
+
+        available: list[str] = []
+        unavailable: list[dict] = []
+        for ts in ordered_toolsets:
+            if results.get(ts, False):
                 available.append(ts)
             else:
+                ts_entries = toolset_entries.get(ts, [])
                 unavailable.append({
                     "name": ts,
-                    "env_vars": entry.requires_env,
-                    "tools": [e.name for e in entries if e.toolset == ts],
+                    "env_vars": ts_entries[0].requires_env if ts_entries else None,
+                    "tools": [e.name for e in ts_entries],
                 })
         return available, unavailable
 

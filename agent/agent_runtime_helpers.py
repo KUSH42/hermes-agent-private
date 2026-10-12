@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from hermes_cli.timeouts import get_provider_request_timeout
+from hermes_cli.config import DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
 from agent.message_sanitization import (
     _repair_tool_call_arguments,
     _sanitize_surrogates,
@@ -651,6 +652,38 @@ def recover_with_credential_pool(
 
 
 
+def refresh_config_request_params(agent, custom_providers=None) -> None:
+    """Recompute ``agent._config_request_params`` for the current model/base_url.
+
+    Production callers pass ``custom_providers=None`` so the lookup loads the
+    live config.  Sets ``{}`` and logs on failure.
+    """
+    try:
+        from hermes_cli.config import get_custom_provider_request_params
+        agent._config_request_params = get_custom_provider_request_params(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=custom_providers,
+        )
+    except Exception:
+        logger.warning("request_params refresh failed", exc_info=True)
+        agent._config_request_params = {}
+
+
+def refresh_config_thinking_style(agent, custom_providers=None) -> None:
+    """Refresh the style from live config after a model or URL transition."""
+    try:
+        from hermes_cli.config import get_custom_provider_thinking_style
+        agent._config_thinking_style = get_custom_provider_thinking_style(
+            model=agent.model,
+            base_url=agent.base_url,
+            custom_providers=custom_providers,
+        )
+    except Exception:
+        logger.warning("thinking_style refresh failed", exc_info=True)
+        agent._config_thinking_style = DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+
+
 def try_recover_primary_transport(
     agent, api_error: Exception, *, retry_count: int, max_retries: int,
 ) -> bool:
@@ -697,6 +730,8 @@ def try_recover_primary_transport(
         agent.model = rt["model"]
         agent.provider = rt["provider"]
         agent.base_url = rt["base_url"]
+        refresh_config_request_params(agent)
+        refresh_config_thinking_style(agent)
         agent.api_mode = rt["api_mode"]
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -852,6 +887,8 @@ def restore_primary_runtime(agent) -> bool:
         agent.model = rt["model"]
         agent.provider = rt["provider"]
         agent.base_url = rt["base_url"]           # setter updates _base_url_lower
+        refresh_config_request_params(agent)
+        refresh_config_thinking_style(agent)
         agent.api_mode = rt["api_mode"]
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -1333,6 +1370,8 @@ def switch_model(agent, new_model, new_provider, api_key='', base_url='', api_mo
     # that returns an empty base_url string.
     if base_url:
         agent.base_url = base_url
+    refresh_config_request_params(agent, custom_providers=None)
+    refresh_config_thinking_style(agent, custom_providers=None)
     agent.api_mode = api_mode
     # Invalidate transport cache — new api_mode may need a different transport
     if hasattr(agent, "_transport_cache"):
@@ -1482,6 +1521,58 @@ def switch_model(agent, new_model, new_provider, api_key='', base_url='', api_mo
         old_model, old_provider, new_model, new_provider,
     )
 
+
+
+def retry_tool(agent, function_name: str, function_args: dict, tool_call_id: str,
+               attempt: str, task_id: str, approval_callback=None,
+               sudo_password_callback=None) -> str:
+    """Re-run one tool outside a turn and return its result string.
+
+    Fires the start and complete callbacks with ``attempt``. Writes nothing
+    to ``messages`` or session history. The caller (TUI) narrows, but does not
+    guarantee, that no turn runs on the agent.
+    """
+    from agent.tool_executor import _invoke_tool_callback
+    from tools import terminal_tool
+
+    token = None
+    try:
+        terminal_tool.set_approval_callback(approval_callback)
+        terminal_tool.set_sudo_password_callback(sudo_password_callback)
+        token = terminal_tool._current_tool_call_id.set(tool_call_id)
+        if agent.tool_start_callback:
+            try:
+                _invoke_tool_callback(
+                    agent.tool_start_callback, tool_call_id, function_name,
+                    function_args, attempt=attempt,
+                )
+            except Exception:
+                logger.warning(
+                    "retry_tool: start callback failed for %s", function_name, exc_info=True,
+                )
+                raise
+        try:
+            result = invoke_tool(
+                agent, function_name, function_args, task_id, tool_call_id,
+                messages=None, pre_tool_block_checked=False,
+            )
+        except Exception as exc:
+            logger.warning("retry_tool: %s raised", function_name, exc_info=True)
+            result = json.dumps(
+                {"error": f"Error executing tool '{function_name}': {exc}"},
+                ensure_ascii=False,
+            )
+        if agent.tool_complete_callback:
+            _invoke_tool_callback(
+                agent.tool_complete_callback, tool_call_id, function_name,
+                function_args, result, attempt=attempt,
+            )
+        return result
+    finally:
+        terminal_tool.set_approval_callback(None)
+        terminal_tool.set_sudo_password_callback(None)
+        if token is not None:
+            terminal_tool._current_tool_call_id.reset(token)
 
 
 def invoke_tool(agent, function_name: str, function_args: dict, effective_task_id: str,

@@ -190,7 +190,10 @@ class TestFirecrawlClientConfig:
         ), patch(
             "tools.web_tools.async_call_llm",
             new=AsyncMock(return_value=response),
-        ) as mock_async_call:
+        ) as mock_async_call, patch(
+            "tools.web_tools.get_model_context_length",
+            return_value=tools.web_tools._WEB_SUMMARY_CONTEXT_CEILING,
+        ), patch("tools.web_tools.load_config", return_value={}):
             assert tools.web_tools.check_auxiliary_model() is False
             result = await tools.web_tools._call_summarizer_llm(
                 "Some content worth summarizing",

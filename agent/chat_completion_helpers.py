@@ -95,6 +95,9 @@ def interruptible_api_call(agent, api_kwargs: dict):
 
     def _call():
         try:
+            bind_delivery = getattr(agent, '_bind_stream_delivery', None)
+            if bind_delivery is not None:
+                bind_delivery()
             if agent.api_mode == "codex_responses":
                 request_client_holder["client"] = agent._create_request_openai_client(
                     reason="codex_stream_request",
@@ -228,6 +231,21 @@ def interruptible_api_call(agent, api_kwargs: dict):
         raise result["error"]
     return result["response"]
 
+
+
+def _effective_request_overrides(agent) -> dict:
+    """Merge per-model config ``request_params`` under ``agent.request_overrides``.
+
+    Per-turn overrides (fast mode) win.  ``extra_body`` merges one level deep.
+    """
+    merged = dict(getattr(agent, "_config_request_params", None) or {})
+    for key, value in (getattr(agent, "request_overrides", None) or {}).items():
+        if key == "extra_body" and isinstance(value, dict):
+            base = merged.get("extra_body")
+            merged["extra_body"] = {**(base if isinstance(base, dict) else {}), **value}
+        else:
+            merged[key] = value
+    return merged
 
 
 def build_api_kwargs(agent, api_messages: list) -> dict:
@@ -394,6 +412,16 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
     except Exception:
         _profile = None
 
+    from hermes_cli.config import DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE
+    _custom_thinking_eligible = (
+        agent.provider == "custom"
+        or (agent.provider or "").startswith("custom:")
+        or (_profile is not None and _profile.name == "custom")
+    )
+    _thinking_style = getattr(
+        agent, "_config_thinking_style", DEFAULT_CUSTOM_PROVIDER_THINKING_STYLE,
+    )
+
     if _profile:
         _ephemeral_out = getattr(agent, "_ephemeral_max_output_tokens", None)
         if _ephemeral_out is not None:
@@ -414,9 +442,11 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
             ephemeral_max_output_tokens=_ephemeral_out,
             max_tokens_param_fn=agent._max_tokens_param,
             reasoning_config=agent.reasoning_config,
-            request_overrides=agent.request_overrides,
+            request_overrides=_effective_request_overrides(agent),
             session_id=getattr(agent, "session_id", None),
             provider_profile=_profile,
+            thinking_style=_thinking_style,
+            custom_thinking_eligible=_custom_thinking_eligible,
             ollama_num_ctx=agent._ollama_num_ctx,
             # Context forwarded to profile hooks:
             provider_preferences=_prefs or None,
@@ -446,7 +476,7 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
         ephemeral_max_output_tokens=_ephemeral_out,
         max_tokens_param_fn=agent._max_tokens_param,
         reasoning_config=agent.reasoning_config,
-        request_overrides=agent.request_overrides,
+        request_overrides=_effective_request_overrides(agent),
         session_id=getattr(agent, "session_id", None),
         model_lower=(agent.model or "").lower(),
         is_openrouter=_is_or,
@@ -458,6 +488,8 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
         is_tokenhub=_is_tokenhub,
         is_lmstudio=_is_lmstudio,
         is_custom_provider=agent.provider == "custom",
+        thinking_style=_thinking_style,
+        custom_thinking_eligible=_custom_thinking_eligible,
         ollama_num_ctx=agent._ollama_num_ctx,
         provider_preferences=_prefs or None,
         openrouter_min_coding_score=agent.openrouter_min_coding_score,
@@ -801,6 +833,11 @@ def try_activate_fallback(agent, reason: "FailoverReason | None" = None) -> bool
         agent.model = fb_model
         agent.provider = fb_provider
         agent.base_url = fb_base_url
+        from agent.agent_runtime_helpers import (
+            refresh_config_request_params, refresh_config_thinking_style,
+        )
+        refresh_config_request_params(agent)
+        refresh_config_thinking_style(agent)
         agent.api_mode = fb_api_mode
         if hasattr(agent, "_transport_cache"):
             agent._transport_cache.clear()
@@ -924,6 +961,8 @@ def handle_max_iterations(agent, messages: list, api_call_count: int) -> str:
         _needs_sanitize = agent._should_sanitize_tool_calls()
         api_messages = []
         for msg in messages:
+            if msg.get("role") == "system":
+                continue  # provided via the effective_system prepend below
             api_msg = msg.copy()
             agent._copy_reasoning_content_for_api(msg, api_msg)
             for internal_field in ("reasoning", "finish_reason", "_thinking_prefill"):
@@ -1227,9 +1266,15 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     agent._fire_stream_delta(text)
                     deltas_were_sent["yes"] = True
 
+                # MED-1: per-turn slot index counter so multi-tool Bedrock
+                # responses don't collide every tool onto slot 0.
+                _bedrock_tool_idx = [0]
+
                 def _on_tool(name):
                     _fire_first()
-                    agent._fire_tool_gen_started(name)
+                    idx = _bedrock_tool_idx[0]
+                    _bedrock_tool_idx[0] += 1
+                    agent._fire_tool_gen_started(idx, name)
 
                 def _on_reasoning(text):
                     _fire_first()
@@ -1420,8 +1465,8 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     try:
                         agent.stream_delta_callback(delta.content)
                         agent._record_streamed_assistant_text(delta.content)
-                    except Exception:
-                        pass
+                    except Exception as error:
+                        agent._stream_callback_failed(error)
 
             # Accumulate tool call deltas — notify display on first name
             if delta and delta.tool_calls:
@@ -1467,6 +1512,20 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                             entry["function"]["name"] = tc_delta.function.name
                         if tc_delta.function.arguments:
                             entry["function"]["arguments"] += tc_delta.function.arguments
+                            # WIRE-CB-DELTA — emit token-level arg deltas
+                            # for TUI streaming routing.  Skip when name is
+                            # not yet known (first delta can precede name).
+                            _delta_name = entry["function"]["name"]
+                            if _delta_name:
+                                try:
+                                    agent._fire_tool_gen_args_delta(
+                                        idx,
+                                        _delta_name,
+                                        tc_delta.function.arguments,
+                                        entry["function"]["arguments"],
+                                    )
+                                except Exception as error:
+                                    agent._stream_callback_failed(error)
                     extra = getattr(tc_delta, "extra_content", None)
                     if extra is None and hasattr(tc_delta, "model_extra"):
                         extra = (tc_delta.model_extra or {}).get("extra_content")
@@ -1479,7 +1538,7 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     if name and idx not in tool_gen_notified:
                         tool_gen_notified.add(idx)
                         _fire_first_delta()
-                        agent._fire_tool_gen_started(name)
+                        agent._fire_tool_gen_started(idx, name)
                         # Record the partial tool-call name so the outer
                         # stub-builder can surface a user-visible warning
                         # if streaming dies before this tool's arguments
@@ -1618,7 +1677,11 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                         tool_name = getattr(block, "name", None)
                         if tool_name:
                             _fire_first_delta()
-                            agent._fire_tool_gen_started(tool_name)
+                            _ant_idx = getattr(event, "index", 0) or 0
+                            agent._fire_tool_gen_started(_ant_idx, tool_name)
+                            # WIRE-CB-DELTA-ANTHROPIC: deferred —
+                            # Anthropic input_json_delta routing not wired
+                            # in v1. See spec_wave5_callbacks_port.md LOW-4.
 
                 elif event_type == "content_block_delta":
                     delta = getattr(event, "delta", None)
@@ -1645,6 +1708,9 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
         _max_stream_retries = int(os.getenv("HERMES_STREAM_RETRIES", 2))
 
         try:
+            bind_delivery = getattr(agent, '_bind_stream_delivery', None)
+            if bind_delivery is not None:
+                bind_delivery()
             for _stream_attempt in range(_max_stream_retries + 1):
                 # Check for interrupt before each retry attempt.  Without
                 # this, /stop closes the HTTP connection (outer poll loop),
@@ -1877,7 +1943,7 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                             )
                         logger.info(
                             "Streaming failed before delivery: %s",
-                            e,
+                            agent._summarize_api_error(e),
                         )
 
                     # Propagate the error to the main retry loop instead of

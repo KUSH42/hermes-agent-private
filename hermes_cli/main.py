@@ -1647,12 +1647,10 @@ def cmd_whatsapp(args):
             print("  ✗ npm not found on PATH — install Node.js first")
             return
         try:
-            result = subprocess.run(
-                [npm, "install", "--no-fund", "--no-audit", "--progress=false"],
-                cwd=str(bridge_dir),
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE,
-                text=True,
+            result = _run_npm_install_deterministic(
+                npm,
+                bridge_dir,
+                extra_args=("--no-fund", "--no-audit", "--progress=false"),
             )
         except KeyboardInterrupt:
             print("\n  ✗ Install cancelled")
@@ -6083,6 +6081,7 @@ def _run_npm_install_deterministic(
     *,
     extra_args: tuple[str, ...] = (),
     capture_output: bool = True,
+    timeout: float | None = None,
 ) -> subprocess.CompletedProcess:
     """Run a deterministic npm install that does not mutate ``package-lock.json``.
 
@@ -6104,6 +6103,7 @@ def _run_npm_install_deterministic(
             encoding="utf-8",
             errors="replace",
             check=False,
+            timeout=timeout,
         )
         if ci_result.returncode == 0:
             return ci_result
@@ -6118,6 +6118,7 @@ def _run_npm_install_deterministic(
         encoding="utf-8",
         errors="replace",
         check=False,
+        timeout=timeout,
     )
 
 

@@ -1,0 +1,246 @@
+---
+version: alpha
+name: poseidon
+description: Deep ocean blue with cyan highlights
+stream_effect: cascade
+colors:
+  foreground: '#EAF7FF'
+  background: '#1E1E1E'
+  accent: '#5DB8F5'
+  accent-dim: '#153C73'
+  success: '#4caf50'
+  warning: '#ffa726'
+  error: '#ef5350'
+  muted: '#858585'
+  border: '#333333'
+  selection: '#153C73'
+  glass-tint: '#1E1E1E'
+  glass-border: '#2A6FB9'
+  glass-edge: '#5DB8F5'
+  banner-border: '#2A6FB9'
+  banner-title: '#A9DFFF'
+  banner-accent: '#5DB8F5'
+  banner-dim: '#153C73'
+  banner-text: '#EAF7FF'
+  banner-warning: '#FF8C00'
+  banner-warning-dim: '#CD6500'
+  banner-key: '#FFD700'
+  ui-accent: '#5DB8F5'
+  ui-label: '#A9DFFF'
+  ui-ok: '#4caf50'
+  ui-error: '#ef5350'
+  ui-warn: '#ffa726'
+  prompt: '#EAF7FF'
+  input-rule: '#2A6FB9'
+  response-border: '#5DB8F5'
+  session-label: '#A9DFFF'
+  session-border: '#496884'
+  rule-start: '#1a4a7a'
+  rule-end: '#0d2540'
+x-hermes:
+  startup_tte:
+    effect: waves
+    max_wall_s: 7.0
+    max_frames: 360
+    params:
+      final_gradient_stops:
+        - '#EAF7FF'
+        - '#A9DFFF'
+        - '#5DB8F5'
+        - '#2A6FB9'
+        - '#1E5396'
+        - '#153C73'
+        - '#2A6FB9'
+        - '#153C73'
+        - '#2A6FB9'
+        - '#5DB8F5'
+  logo_startup_tte:
+    effect: highlight
+  schema: 1
+  branding:
+    agent_name: Poseidon Agent
+    welcome: Welcome to Poseidon Agent! Type your message or /help for commands.
+    goodbye: Fair winds! Ψ
+    response_label: ' Ψ Poseidon '
+    prompt_symbol: 'Ψ ❯ '
+    help_header: (Ψ) Available Commands
+  spinner:
+    style: bounce
+    waiting_faces:
+    - (≈)
+    - (Ψ)
+    - (∿)
+    - (◌)
+    - (◠)
+    thinking_faces:
+    - (Ψ)
+    - (∿)
+    - (≈)
+    - (⌁)
+    - (◌)
+    thinking_verbs:
+    - charting currents
+    - sounding the depth
+    - reading foam lines
+    - steering the trident
+    - tracking undertow
+    - plotting sea lanes
+    - calling the swell
+    - measuring pressure
+    wings:
+    - - ⟪≈
+      - ≈⟫
+    - - ⟪Ψ
+      - Ψ⟫
+    - - ⟪∿
+      - ∿⟫
+    - - ⟪◌
+      - ◌⟫
+  syntax:
+    scheme: nord
+  diff:
+    deletion_bg: '#433047'
+    addition_bg: '#244A44'
+    intra_del_bg: '#5A4060'
+    intra_add_bg: '#2F6259'
+  tool_prefix: │
+  banner_logo: '[bold #EAF7FF]   ___  ___  __    __ _____  ___  ___    __[/]
+
+    [bold #A9DFFF]  / _ \/___\/ _\  /__\\_   \/   \/___\/\ \ \[/]
+
+    [bold #5DB8F5] / /_)//  //\ \  /_\   / /\/ /\ //  //  \/ /[/]
+
+    [bold #2A6FB9]/ ___/ \_// _\ \//__/\/ /_/ /_// \_// /\  /[/]
+
+    [bold #1E5396]\/   \___/  \__/\__/\____/___,''\___/\_\ \/[/]
+
+    '
+  banner_hero: '⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣾⣿⣷⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⢠⣿⠏⠀Ψ⠀⠹⣿⡄⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⣿⡟⠀⠀⠀⠀⠀⢻⣿⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀≈≈≈≈≈⣿⡇⠀⠀⠀⠀⠀⢸⣿≈≈≈≈≈⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⣿⡇⠀⠀⠀⠀⠀⢸⣿⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⢿⣧⠀⠀⠀⠀⠀⣼⡿⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠘⢿⣷⣄⣀⣠⣾⡿⠃⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠈⠻⣿⣿⡿⠟⠁⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀≈≈≈≈≈≈≈≈≈≈≈≈≈⠀⠀⠀⠀⠀⠀
+
+    ⠀⠀⠀⠀⠀⠀⠀deep waters hold⠀⠀⠀⠀⠀⠀⠀
+
+    '
+  component-vars:
+    tool-tier-file-accent: '#5DB8F5'
+    tool-tier-agent-accent: '#A9DFFF'
+    user-accent: '#5DB8F5'
+    browse-turn: '#A9DFFF'
+    browse-code: '#4caf50'
+    browse-tool: '#9b59b6'
+    browse-diff: '#7AB8E0'
+    browse-media: '#5DB8F5'
+    browse-subagent: '#5db8f5'
+    fps-hud-fg: '#eaf7ff'
+    fps-hud-fg-dim: '#5f87d7'
+    tooltip-bg: '#111a24'
+    tooltip-border: '#5db8f5'
+    tooltip-fg: '#eaf7ff'
+    yolo-fg: '#1e1e1e'
+    cite-chip-bg: '#0E2238'
+    cite-chip-fg: '#A9DFFF'
+    error-dim: '#5C2828'
+    success-dim: '#1E5C1E'
+    warning-dim: '#5C4A00'
+    text-muted-dim: '#1F3A55'
+    error-auth: '#eab308'
+    error-network: '#f97316'
+    error-timeout: '#f59e0b'
+    app-bg: '#1E1E1E'
+    cursor-color: '#FFF8DC'
+    cursor-selection-bg: '#3A5A8C'
+    overlay-selection-bg: '#333399'
+    cursor-placeholder: '#555555'
+    ghost-text-color: '#555555'
+    chevron-base: '#FFF8DC'
+    chevron-file: '#FFBF00'
+    chevron-stream: '#6EA8D4'
+    chevron-shell: '#A8D46E'
+    chevron-done: '#4CAF50'
+    chevron-error: '#E06C75'
+    chevron-rev-search: '#FFBF00'
+    chevron-completion: '#5F9FD7'
+    chevron-locked: '#666666'
+    fuzzy-match-color: '#FFD866'
+    status-running-color: '#FFBF00'
+    status-error-color: '#ef5350'
+    status-warn-color: '#FFA726'
+    status-context-color: '#5f87d7'
+    running-indicator-dim-color: '#153c73'
+    fps-hud-bg: '#1a1a2e'
+    user-echo-bullet-color: '#FFBF00'
+    completion-empty-bg: '#2A2A2A'
+    rule-dim-color: '#888888'
+    rule-bg-color: '#1E1E1E'
+    rule-accent-color: '#FFD700'
+    primary-darken-3: '#4a7aaa'
+    brand-glyph-color: '#5DB8F5'
+    scrollbar: '#5f87d7'
+    drawbraille-canvas-color: '#5db8f5'
+    panel-border: '#333333'
+    footnote-ref-color: '#888888'
+    tool-mcp-accent: '#9b59b6'
+    tool-vision-accent: '#00bcd4'
+    diff-add-bg: '#1a3a1a'
+    diff-del-bg: '#3a1a1a'
+    info: '#58A6FF'
+    nameplate-idle-color: '#1E4A6E'
+    nameplate-active-color: '#7FD8FF'
+    nameplate-decrypt-color: '#26C6DA'
+    shimmer-dim: '#153c73'
+    spinner-shimmer-dim: '#153c73'
+    spinner-shimmer-peak: '#eaf7ff'
+    attachment-chip-fg: '{colors.ui-accent}'
+    attachment-chip-bg: '#1E1E1E'
+    attachment-chip-shimmer-dim: '#555555'
+    attachment-chip-shimmer-peak: '#d8d8d8'
+    attachment-chip-remove-fg: '{colors.ui-error}'
+    thinking-spinner-dim: '#153c73'
+    thinking-spinner-peak: '#eaf7ff'
+    thinking-chroma-a: '#153c73'
+    thinking-chroma-b: '#5db8f5'
+    thinking-hue-shift-speed: '0.12'
+    accent-interactive: '#00bcd4'
+    pane-border: '#333333'
+    pane-border-focused: '#5f87d7'
+    pane-title-fg: '#888888'
+    pane-divider: '#2a2a2a'
+    drawbraille-fg: '#5DB8F5'
+    rule-settled-color: '#4a7aaa'
+    rule-streaming-color: '#5f87d7'
+    sub-agent-border: '#666666'
+    error-critical: '#ef4444'
+    tool-unknown-accent: '#888888'
+    slash-cmd-color: '#5DB8F5'
+    plan-now-fg: '#ffb454'
+    plan-pending-fg: '#888888'
+    tool-tier-exec-accent: '#81C784'
+    tool-tier-query-accent: '#64B5F6'
+    icon-dim: '#6e6e6e'
+    separator-dim: '#555555'
+---
+
+# Poseidon
+
+Deep ocean blue with cyan highlights — ocean-god theme.

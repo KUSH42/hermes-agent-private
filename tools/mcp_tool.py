@@ -1684,12 +1684,13 @@ class MCPServerTask:
                 logger.warning(
                     "MCP server '%s' shutdown timed out, cancelling task",
                     self.name,
+                    exc_info=True,
                 )
                 self._task.cancel()
                 try:
                     await self._task
                 except asyncio.CancelledError:
-                    pass
+                    logger.debug("MCP server '%s' shutdown task cancelled", self.name, exc_info=True)
         if self._pending_refresh_tasks:
             for task in list(self._pending_refresh_tasks):
                 task.cancel()
@@ -3476,8 +3477,9 @@ def shutdown_mcp_servers():
         )
         for server, result in zip(servers_snapshot, results):
             if isinstance(result, Exception):
-                logger.debug(
+                logger.error(
                     "Error closing MCP server '%s': %s", server.name, result,
+                    exc_info=(type(result), result, result.__traceback__),
                 )
         with _lock:
             _servers.clear()
@@ -3495,7 +3497,7 @@ def shutdown_mcp_servers():
             try:
                 future.result(timeout=15)
             except Exception as exc:
-                logger.debug("Error during MCP shutdown: %s", exc)
+                logger.warning("Error during MCP shutdown: %s", exc, exc_info=True)
 
     _stop_mcp_loop()
 
@@ -3539,7 +3541,7 @@ def _kill_orphaned_mcp_children(include_active: bool = False) -> None:
             os.kill(pid, _signal.SIGTERM)
             logger.debug("Sent SIGTERM to orphaned MCP process %d (%s)", pid, server_name)
         except (ProcessLookupError, PermissionError, OSError):
-            pass
+            logger.debug("_kill_orphaned_mcp_children cleanup failed", exc_info=True)
 
     # Phase 2: Wait for graceful exit
     time.sleep(2)
@@ -3559,7 +3561,7 @@ def _kill_orphaned_mcp_children(include_active: bool = False) -> None:
                 pid, server_name,
             )
         except (ProcessLookupError, PermissionError, OSError):
-            pass
+            logger.debug("_kill_orphaned_mcp_children cleanup failed", exc_info=True)
 
 
 def _stop_mcp_loop():
@@ -3577,7 +3579,7 @@ def _stop_mcp_loop():
         try:
             loop.close()
         except Exception:
-            pass
+            logger.error("_stop_mcp_loop cleanup failed", exc_info=True)
         # After closing the loop, any stdio subprocesses that survived the
         # graceful shutdown are now orphaned — include active PIDs too
         # since the loop is gone and no session can still be in flight.

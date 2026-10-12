@@ -1,0 +1,61 @@
+{
+  "url_cases": [
+    {
+      "tool": "browser_scroll",
+      "raw": "loaded https://example.invalid",
+      "actions": [
+        "copy_body"
+      ],
+      "artifacts": []
+    },
+    {
+      "tool": "web_extract",
+      "raw": "loaded https://example.invalid",
+      "actions": [
+        "open_url",
+        "copy_body"
+      ],
+      "artifacts": []
+    },
+    {
+      "tool": "browser_scroll",
+      "raw": "{\"url\":\"https://example.invalid\"}",
+      "actions": [
+        "open_first",
+        "copy_body"
+      ],
+      "artifacts": [
+        "https://example.invalid"
+      ]
+    }
+  ],
+  "motion_setter": {
+    "app_flag": true,
+    "class_added": "reduced-motion",
+    "message": "ReducedMotionChanged",
+    "enabled": true
+  },
+  "theme_dict": {
+    "unchanged": true,
+    "primary": "#ffffff",
+    "cursor": "#aabbcc"
+  },
+  "semantic_loader": {
+    "primary": "#aaaaaa",
+    "accent": "#aaaaaa"
+  },
+  "theme_fallback": {
+    "first": true,
+    "second": true,
+    "primary": "#aaaaaa"
+  },
+  "theme_poll": {
+    "changed": true,
+    "refresh": true,
+    "primary": "#bbbbbb"
+  },
+  "theme_watcher": {
+    "refresh": true,
+    "primary": "#cccccc"
+  }
+}

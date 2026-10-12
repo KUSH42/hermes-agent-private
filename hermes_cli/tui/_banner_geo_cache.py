@@ -1,0 +1,141 @@
+"""Disk cache for banner hero-slot geometry (hero_row/col/width/height).
+
+Cache key: SHA-1[:12] of (format_ver, panel_width, skin_name,
+           wide_layout flag, tall_layout flag).
+Stored as a compact 4-integer JSON file; no gzip (tiny payload).
+"""
+from __future__ import annotations
+import hashlib, json, logging, os, threading
+from pathlib import Path
+
+_log = logging.getLogger(__name__)
+_GEO_CACHE_FORMAT_VER = 7  # bumped: include logo_height+logo_width so figlet art changes invalidate geo
+
+from hermes_cli.tui.env import is_truthy_env
+
+
+def is_cache_disabled() -> bool:
+    """Return True when HERMES_NO_CACHE env var is set to a truthy value."""
+    return is_truthy_env("HERMES_NO_CACHE")
+
+
+def geo_cache_dir() -> Path:
+    xdg = os.environ.get("XDG_CACHE_HOME", "")
+    base = Path(xdg) if xdg else Path.home() / ".cache"
+    d = base / "hermes" / "banner_geo"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _hash_component_vars(component_vars: dict[str, str] | None) -> str:
+    """Back-compat shim; delegates to _hash_skin_vars with no css_vars."""
+    return _hash_skin_vars(None, component_vars)
+
+
+def _hash_skin_vars(
+    css_vars: dict[str, str] | None,
+    component_vars: dict[str, str] | None,
+) -> str:
+    """Return an 8-hex-char hash of the combined css_vars + component_vars dicts.
+
+    SKN4-7: replaces _hash_component_vars; includes css_vars so palette-only
+    DESIGN.md edits properly invalidate the geo cache.
+    """
+    merged: dict[str, str] = {}
+    if css_vars:
+        merged.update(css_vars)
+    if component_vars:
+        merged.update(component_vars)
+    if not merged:
+        return "0" * 8
+    blob = "\x00".join(f"{k}={v}" for k, v in sorted(merged.items()))
+    return hashlib.sha1(blob.encode()).hexdigest()[:8]
+
+
+def geo_cache_key(
+    panel_width: int,
+    skin_name: str,
+    wide_layout: bool,
+    tall_layout: bool,
+    logo_tte_active: bool = False,
+    component_vars: dict[str, str] | None = None,
+    css_vars: dict[str, str] | None = None,
+    logo_height: int = 0,
+    logo_width: int = 0,
+) -> str:
+    """Compute a 12-hex-char cache key from layout inputs.
+
+    wide_layout: term_width >= 95 (logo/wordmark prints)
+    tall_layout: term_rows >= 32  (full block-letter logo, not wordmark)
+    logo_tte_active: whether logo TTE placeholder is embedded in the template
+    component_vars: skin component_vars dict; changes invalidate geo cache.
+      SKR-1: same-name DESIGN.md edits previously shared a cache slot because
+      the key was keyed only on skin_name, not on the actual colour tokens.
+    css_vars: skin css_vars dict (accent palette etc); SKN4-7 includes this
+      so palette-only DESIGN.md edits invalidate geometry.
+    logo_height/logo_width: dimensions of the banner_logo art; changes in
+      logo content (e.g. new figlet art) shift hero_row, so they must be part
+      of the key.
+    These must mirror the gate in hermes_cli/banner.py build_welcome_banner.
+    """
+    blob = "\x00".join([
+        str(_GEO_CACHE_FORMAT_VER),
+        str(panel_width),
+        skin_name.strip().lower(),
+        "1" if wide_layout else "0",
+        "1" if tall_layout else "0",
+        "1" if logo_tte_active else "0",
+        _hash_skin_vars(css_vars, component_vars),
+        str(logo_height),
+        str(logo_width),
+    ])
+    # 12 hex chars = 48-bit prefix; collision risk accepted: birthday-paradox P ≈ N²/2⁴⁹
+    # — negligible for expected N (cache entries) < 50.
+    return hashlib.sha1(blob.encode()).hexdigest()[:12]
+
+
+def load_geo(key: str) -> dict[str, int] | None:
+    if is_cache_disabled():
+        return None
+    try:
+        p = geo_cache_dir() / f"{key}.json"
+        if not p.exists():
+            return None
+        data = json.loads(p.read_text())
+        if data.get("_v") != _GEO_CACHE_FORMAT_VER:
+            return None
+        out: dict[str, int] = {k: int(data[k]) for k in ("hero_row", "hero_col")}
+        if data.get("logo_row") is not None:
+            out["logo_row"] = int(data["logo_row"])
+            out["logo_col"] = int(data.get("logo_col") or 0)
+        return out
+    except Exception:
+        _log.debug("banner geo cache load failed", exc_info=True)
+        return None
+
+
+def save_geo(key: str, geo: dict[str, int | None]) -> None:
+    if is_cache_disabled():
+        return
+    try:
+        p = geo_cache_dir() / f"{key}.json"
+        payload = {k: v for k, v in geo.items() if v is not None}
+        p.write_text(json.dumps({**payload, "_v": _GEO_CACHE_FORMAT_VER}))
+    except Exception:
+        _log.debug("banner geo cache save failed", exc_info=True)
+    threading.Thread(target=gc_geo_cache, daemon=True).start()   # PRF-16: run GC after each save; non-blocking; short-circuits when under cap
+
+
+def gc_geo_cache(cap: int = 20) -> None:
+    """Delete oldest geo cache files beyond cap."""
+    if cap <= 0:
+        return
+    try:
+        files = list(geo_cache_dir().glob("*.json"))
+        if len(files) <= cap:          # PRF-16: skip stat-sort when under cap
+            return
+        files.sort(key=lambda p: p.stat().st_mtime)
+        for old in files[:-cap]:
+            old.unlink(missing_ok=True)
+    except Exception:
+        _log.debug("banner geo gc failed", exc_info=True)

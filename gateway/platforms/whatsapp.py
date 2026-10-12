@@ -556,11 +556,12 @@ class WhatsAppAdapter(BasePlatformAdapter):
                     # Read timeout from environment variable, default to 300 seconds (5 minutes)
                     # to accommodate slower systems like Unraid NAS
                     npm_install_timeout = int(os.environ.get("WHATSAPP_NPM_INSTALL_TIMEOUT", "300"))
-                    install_result = subprocess.run(
-                        [_npm_bin, "install", "--silent"],
-                        cwd=str(bridge_dir),
-                        capture_output=True,
-                        text=True,
+                    # Lazy import: hermes_cli.main is heavy and imports gateway code.
+                    from hermes_cli.main import _run_npm_install_deterministic
+                    install_result = _run_npm_install_deterministic(
+                        _npm_bin,
+                        bridge_dir,
+                        extra_args=("--silent",),
                         timeout=npm_install_timeout,
                     )
                     if install_result.returncode != 0:
