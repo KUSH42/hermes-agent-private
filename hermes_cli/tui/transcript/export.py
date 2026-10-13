@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .resources import HISTORY_UNAVAILABLE_TEXT
+
 from dataclasses import dataclass
 import asyncio
 from contextlib import aclosing
@@ -203,7 +205,7 @@ class HistoryExportDialog(ModalScreen):
                 self.query_one("#history-export-error", Static).update(
                     "Destination changed; choose or confirm again"
                     if isinstance(exc, DestinationChanged)
-                    else "History unavailable · Retry"
+                    else HISTORY_UNAVAILABLE_TEXT
                 )
                 self.query_one(Input).disabled = False
                 self.query_one("#history-export-start", Button).label = "Export"

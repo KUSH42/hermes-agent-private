@@ -297,3 +297,24 @@ change. `_entry_order` is the one key lookup for insertion and repair.
 siblings. Live shells without a page identity wait for the next descriptor
 refresh. Do not change the live producer's legacy mount path to repair an
 archive ordering race.
+
+## Paragraph spacing and recovery labels
+
+`TranscriptWindowController._order_children` owns mounted prose adjacency.
+The `HistoricalEntry.history-paragraph-gap` selector owns its one-row margin.
+Compare turn, parent, and channel identities. Require nonempty, available,
+expanded prose on both sides. Hidden siblings preserve adjacency. Displayed
+controls, code, tools, media, and continued reasoning labels break adjacency.
+The final nonempty root reasoning segment can precede its first nested prose
+entry. Recalculate spacing after a cached seek, before restoring the anchor.
+The cached seek skips reconciliation and otherwise retains its old margin.
+
+`HISTORY_UNAVAILABLE_TEXT` in `transcript/resources.py` owns archive recovery
+wording. Storage pause retains the separate `services/transcript.py::FAILURE_TEXT`.
+
+Real tool HTML-copy tests use the current attempt token and drain ingress,
+projection, UI, and writer work. Capture `app._svc_theme.copy_text_with_hint`.
+Await the `history-copy` worker group and require one callback. Legacy mode
+uses `app.theming.copy_text_with_hint` and live Rich content. Waiting for every
+application worker includes long-lived workers and times out. Re-query archive
+widgets after reveal because disposed views clear their descriptors and segments.
