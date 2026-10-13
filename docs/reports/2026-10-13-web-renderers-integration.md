@@ -10,7 +10,7 @@ The earlier user-confirmed safe link target remains recorded below.
 ## Scope and owners
 
 The baseline revision is `5a76bff212b` on `feat/textual-migration`.
-The working tree contains the integration changes. The approved contract is
+Commit `14e33f476df` contains the integration changes. The approved contract is
 [web-renderers-concept.md](../web-renderers-concept.md), W-1 through W-6.
 [concept.md](../concept.md), “Body truncation contract,” owns density budgets.
 [renderers-concept.md](../renderers-concept.md), “Swap semantics,” owns mounting.
@@ -386,3 +386,28 @@ retain trailing spaces; those evidence files are excluded from that check.
 Skill
 and memory writes are skipped because the preceding continuation records
 the reusable details in the TUI skill, source, tests, and report.
+
+## Deferred physical acceptance — 2026-10-13
+
+The user deferred the remaining physical terminal checks. Implementation is
+complete in `14e33f476df`; the source integration spec now records complete
+implementation and partial acceptance. Its APPROVED status retains the
+separate merge gate. Earlier checkpoints describe historical states.
+
+These checks remain unverified:
+
+- Extraction body clipboard receipt in Kitty.
+- Both fixtures with the installed contrasting skin in a physical terminal.
+- The fixture and viewport used for the confirmed scrolling check.
+- Kitty version and `$TERM`.
+
+Resume with the physical terminal procedure above when the user returns to
+acceptance work. No new terminal evidence is recorded, and acceptance remains
+partial. The existing evidence remains 32 passing integration cases,
+1083 passing bounded tests, 22 baseline failures, and zero new failures.
+
+This continuation changes documentation and source spec metadata only.
+Tests are not rerun because code and tests are unchanged. The single-test
+run is skipped because no test changes. TUI skill updates and all memory
+writes are skipped because this report records the deferral and no new
+reusable domain fact is produced.
