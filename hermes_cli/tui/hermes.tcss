@@ -288,6 +288,28 @@ ReasoningPanel.--closeable:hover {
     background: $accent 5%;
 }
 
+/* Archive reasoning root — same gutter and padding as the live ReasoningPanel. */
+HistoricalEntry.history-reasoning {
+    padding: 0 1;
+    border-left: vkey $tool-tier-agent-accent 60%;
+}
+
+/* The archive reasoning toggle is a header row, not a push button. */
+HistoricalEntry > Button.history-reasoning-toggle {
+    background: transparent;
+    color: $text-muted;
+    text-style: italic;
+}
+HistoricalEntry > Button.history-reasoning-toggle:hover,
+HistoricalEntry > Button.history-reasoning-toggle:focus,
+HistoricalEntry > Button.history-reasoning-toggle.-active {
+    border: none;
+    background: $accent 5%;
+    background-tint: transparent;
+    tint: transparent;
+    text-style: italic;
+}
+
 /* Reasoning panel code blocks — dimmed to match reasoning prose */
 ReasoningPanel StreamingCodeBlock {
     opacity: 0.7;

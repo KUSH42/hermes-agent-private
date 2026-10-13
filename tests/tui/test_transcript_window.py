@@ -449,6 +449,33 @@ async def test_reasoning_can_collapse_without_internal_prose_labels():
 
 
 @pytest.mark.asyncio
+async def test_regression_reasoning_toggle_expands_while_it_holds_focus():
+    """A click focuses the toggle. That focus must not block the body it asks for."""
+    from textual.widgets import Button
+    from hermes_cli.tui.transcript.replay import HistoricalSegment
+    async with WindowApp().run_test() as pilot:
+        store = WindowStore(1, kind="reasoning")
+        descriptor = store.descriptor
+        store.descriptor = lambda sequence: dict(descriptor(sequence), metadata={
+            "channel": "reasoning", "projection_kind": "prose", "user_collapse_override": True})
+        window, service = await setup_window(pilot.app, store)
+        # The real service pins a view that contains the focused widget.
+        service.pinned = lambda view: view.has_focus or view.has_focus_within
+        view = window.views["1"]
+        assert view.collapsed and not list(view.query(HistoricalSegment))
+        await pilot.click(view.query_one(".history-reasoning-toggle", Button))
+        await pilot.pause(0.4)
+        await window.task
+        view = window.views["1"]
+        assert not view.collapsed
+        assert view.query_one(HistoricalSegment).display
+        await pilot.pause()
+        # Keyboard users keep focus on the rebuilt toggle.
+        assert pilot.app.focused is view.query_one(".history-reasoning-toggle", Button)
+        window.close()
+
+
+@pytest.mark.asyncio
 async def test_assistant_text_omits_internal_prose_heading():
     """The transcript must show assistant content without an internal kind label."""
     async with WindowApp().run_test() as pilot:

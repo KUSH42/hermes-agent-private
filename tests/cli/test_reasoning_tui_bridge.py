@@ -405,6 +405,33 @@ class TestReasoningTuiLifecycle:
         assert len(append_calls) == 3
 
     @patch("cli._cprint")
+    @patch("cli._RICH_RESPONSE", False)
+    def test_regression_answer_text_streams_after_structured_reasoning(self, mock_cprint):
+        """Answer text must close the reasoning box and stream live.
+
+        A structured-reasoning model sends no end-of-reasoning signal. If the
+        answer waits for one, the user sees the whole answer only at stream end.
+        """
+        tui = _make_mock_tui()
+        with patch("cli._hermes_app", tui):
+            cli = _make_reasoning_cli(box_opened=False)
+            cli._stream_buf = ""
+            cli._stream_spec_stack = []
+            cli._deferred_content = ""
+            cli._message_stream_output_tokens = 0
+            cli._stream_reasoning_delta("Plan the answer.\n")
+            # Whitespace between reasoning deltas must not end the reasoning phase.
+            cli._emit_stream_text("\n")
+            assert cli._reasoning_box_opened
+            cli._emit_stream_text("Answer")
+
+        all_fns = [c.args[0] for c in tui.call_from_thread.call_args_list]
+        assert tui.close_reasoning in all_fns
+        assert not cli._reasoning_box_opened
+        assert cli._deferred_content == ""
+        assert cli._stream_buf == "Answer"
+
+    @patch("cli._cprint")
     def test_full_nonstream_lifecycle(self, mock_cprint):
         """Non-streaming: open → appends → close on reset."""
         tui = _make_mock_tui()

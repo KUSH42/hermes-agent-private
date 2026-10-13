@@ -89,6 +89,7 @@ class TranscriptWindowController:
         self.cold_turns = {}
         self.cold_reservations = {}
         self.local_collapse = {}
+        self.toggle_entry = None
         self._body_composed = set()
         self.page_entry_ids = set()
         self._page_descriptors = {}
@@ -513,6 +514,9 @@ class TranscriptWindowController:
         return True
 
     def _pinned(self, view):
+        # A click focuses the reasoning toggle. That focus must not block the rebuild it requests.
+        if self.toggle_entry is not None and view.descriptor["entry_id"] == self.toggle_entry:
+            return False
         pin = getattr(self.service, "pinned", None)
         if pin is not None:
             return pin(view)
@@ -594,6 +598,10 @@ class TranscriptWindowController:
                     return
                 if is_empty_prose(descriptor):
                     await self._drop(entry_id)
+                    continue
+                if not revision and descriptor.get("capture_id") == getattr(self.service, "capture_id", None):
+                    # The live capture reserves an entry before its first revision publishes.
+                    # That publish schedules the next reconcile; a read now reports a false failure.
                     continue
                 region = descriptor.get("parent_entry_id")
                 parent_descriptor = self._page_descriptors.get(region)
@@ -764,6 +772,13 @@ class TranscriptWindowController:
                 self._order_children(parent)
             self.panel.move_child(self.bottom, before=self.panel._live_anchor())
             self.panel.move_child(self.later, before=self.panel._live_anchor())
+            toggled, self.toggle_entry = self.views.get(self.toggle_entry), None
+            focused = self.panel.app.focused
+            if toggled is not None and (focused is None or (
+                    focused.has_class("history-reasoning-toggle") and focused.parent is not toggled)):
+                # The rebuild replaced the focused toggle. Keep keyboard focus on its replacement.
+                for button in toggled.query(".history-reasoning-toggle"):
+                    button.focus(scroll_visible=False)
             await self.restore_anchor(anchor,request_valid=request_valid)
             self._requested_anchor = False
             clear = getattr(self.service, "clear_capacity", None)

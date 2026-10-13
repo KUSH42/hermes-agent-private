@@ -343,6 +343,8 @@ class HistoricalEntry(Vertical):
         self.view_state = SimpleNamespace(phase=None, kind=None, density=None, historical=True)
         self.runtime_retry_view = None
         self._runtime_retry_charge = None
+        if header and descriptor["kind"] == "reasoning":
+            self.add_class("history-reasoning")
 
     # il-super-chain-1-exempt: Textual base has no mount hook; this hook owns archive resources.
     async def on_mount(self):
@@ -387,6 +389,7 @@ class HistoricalEntry(Vertical):
             event.button.label = f"{'▸' if collapsed else '▾'} {title}"  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
             if self.controller is not None:
                 self.controller.local_collapse[self.descriptor['entry_id']] = collapsed
+                self.controller.toggle_entry = self.descriptor['entry_id']
                 service = self.controller.service
                 service.defer(service.update_overrides, self.descriptor['entry_id'], None, collapsed)
                 self.controller.schedule()
