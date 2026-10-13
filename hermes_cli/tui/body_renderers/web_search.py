@@ -10,6 +10,7 @@ from textual import events
 
 from hermes_cli.tui.body_renderers._grammar import GLYPH_ELLIPSIS
 from hermes_cli.tui.body_renderers.base import BodyRenderer, priority_indices, web_omission_marker
+from hermes_cli.tui.body_renderers.streaming import StreamingSearchRenderer
 from hermes_cli.tui.tool_panel.density import DensityTier
 from hermes_cli.tui.tool_payload import ResultKind
 from hermes_cli.tui.web_result_model import NO_RESULTS, interpret_web_result
@@ -43,6 +44,7 @@ class WebSearchRenderer(BodyRenderer):
     _kind_axis_keyed: ClassVar[bool] = False
     supports_streaming: ClassVar[bool] = False
     truncation_bias: ClassVar = "priority"
+    kind_icon: ClassVar[str] = StreamingSearchRenderer.kind_icon
 
     @classmethod
     def can_render(cls, cls_result, payload) -> bool:
