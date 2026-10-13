@@ -604,6 +604,11 @@ class FooterPane(Widget):
         min-width: 0;
         color: $accent-muted;
     }
+    FooterPane > .artifact-row > .--artifact-chip:hover {
+        border: none;
+        color: $accent;
+        background: $accent 10%;
+    }
     FooterPane > .action-row {
         height: 1;
         layout: horizontal;
