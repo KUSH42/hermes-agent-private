@@ -1,6 +1,6 @@
 # Web renderers: search results and page content
 
-**Status:** APPROVED
+**Status:** DRAFT
 **Version:** 0.1
 **Last updated:** 2026-10-13
 **Implementation:** partial
@@ -98,8 +98,9 @@ Rules W-1 through W-6 apply to both presentations.
 | W-1 | Preserve the original tool result for existing raw-copy and inspection actions. Display normalization must not overwrite the payload. |
 | W-2 | Parse complete JSON deterministically. Validate envelope and entry types before field access. Never infer missing content from the query or URL. |
 | W-3 | Accept strings for title, URL, description, snippet, content, and error fields. Treat null and missing fields as absent. Treat other field types as malformed; disclose the field and use its absent-field behavior. Policy metadata follows E-5. |
-| W-4 | Display titles, snippets, URLs, and errors as literal text. Tool data must not become Rich markup or terminal escape commands. |
+| W-4 | Display titles, identity URLs, errors, policy labels, and disclosures as literal text. Permit Markdown only in completed search snippets and extraction content. Rich tags remain literal. Tool data must not become Rich markup or terminal escape commands. |
 | W-5 | Make a URL actionable only if parsing succeeds, its scheme is HTTP or HTTPS, its parsed hostname is nonempty, and it contains no Unicode control characters (category `Cc`). Encode links safely and preserve the exact supplied URL as the target. Other URL values remain literal text. |
+| W-5a | A Markdown link is actionable only if it passes the link policy in the web Markdown helper, which owns the control-character and `href` checks and calls W-5 for the final target. |
 | W-6 | Keep malformed entries visible through a disclosure and raw inspection. A non-object entry produces `Unrecognized result` at its original position. A malformed field produces `Unrecognized field: <field name>` beside the affected entry. |
 
 Missing optional fields do not count as malformed fields. Recognize search
@@ -130,7 +131,7 @@ Rules S-1 through S-5 define what the user sees for a recognized search list.
 | S-1 | Valid `data.web` list | Preserve list order among displayed entries. Show an ordinal, title, URL, and description for each entry. Ordinals are one-based positions within each original list. `position` metadata must not reorder entries. |
 | S-2 | Valid `data.news` list | Show the same fields for news entries. If both lists exist, show `Web results` followed by `News results`, including empty groups. Single-group headings follow S-5. |
 | S-3 | Title unavailable | Treat missing, null, blank, and malformed titles as unavailable. Use a nonblank string URL as the title, then `Untitled result`. Keep malformed-field disclosures. Omit absent or blank URL and snippet rows. |
-| S-4 | Description absent or blank | Use a string `snippet` when present. Otherwise show no snippet. Collapse snippet whitespace for display; preserve the original text in raw data. |
+| S-4 | Description absent or blank | Use a string `snippet` when present. Otherwise show no snippet. Preserve snippet paragraph boundaries, indentation, and in-line trailing spaces and tabs. Normalize CRLF and CR to newlines and remove only leading and trailing blank lines. Apply the same normalization to extraction content. Preserve the original text in raw data. |
 | S-5 | Valid empty list | Show `No results` inside each empty displayed group. A single displayed group can omit its heading. Do not show an empty JSON container as the semantic body. |
 
 Ordinals describe list positions, not source file line numbers. Preserve
@@ -161,7 +162,7 @@ Rules E-1 through E-5 define page bodies separately from search listings.
 | --- | --- | --- |
 | E-1 | Valid `results` list | Preserve list order. Show a separate page section for each entry, with title, URL, returned content, and any error. |
 | E-2 | Title unavailable | Apply the unavailable-title rules in S-3, using `Untitled page` as the final fallback. |
-| E-3 | Nonempty content | Preserve paragraph boundaries and code indentation. Show returned content as literal text in this version, including Markdown markers. Do not add a summary or describe the content as the full original page. |
+| E-3 | Nonempty content | Preserve paragraph boundaries and code indentation. Render completed returned content as Markdown under W-4 and W-5a. Do not add a summary or describe the content as the full original page. |
 | E-4 | Content absent, empty, or whitespace-only, without a nonblank error or recognized policy block | Show `No content returned`. A valid empty `results` list shows `No pages returned`. |
 | E-5 | Entry has a nonblank string error or a recognized policy block | Display the error in that page section. If content also exists, display both. A recognized `blocked_by_policy` object shows `Blocked by policy` even when the error field is absent. |
 
@@ -251,3 +252,10 @@ The final pass found zero HIGH, MEDIUM, or LOW issues. The contract is
 APPROVED. Shared interpretation is implemented and tested; renderer bodies
 and integration remain pending. Full acceptance remains unverified until
 tests and Textual captures establish the display behavior.
+
+## Changelog
+
+- 2026-10-13: Apply the five user-approved WR-M1 amendments for completed
+  Markdown bodies, preserved whitespace, literal identity fields, and safe links.
+  Approval source: the implementation request for
+  `/home/xush/.hermes/2026-10-13-web-renderers-markdown-spec.md`.
