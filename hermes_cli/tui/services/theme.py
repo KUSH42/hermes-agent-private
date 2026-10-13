@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from textual.css.query import NoMatches
 
+from hermes_cli.spinner_frames import SPINNER_FRAMES
 from .base import AppService
 from .feedback import WARN as _WARN
 from hermes_cli.tui.io_boundary import safe_run
@@ -29,13 +30,6 @@ _POPULATE_SLASH_COMMANDS_DEPRECATED_WARNED = False
 
 # NOTE: get_css_variables() is NOT migrated here. Textual calls it via
 # super().get_css_variables() on App; it must remain on the mixin/App class.
-
-# SKN-13: braille-spinner frame sets keyed by skin spinner.style value.
-SPINNER_FRAMES: dict[str, tuple[str, ...]] = {
-    "dots":   ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"),
-    "bounce": ("⠁", "⠂", "⠄", "⠂"),
-    "pulse":  ("·", "•", "●", "•"),  # il-glyph-exempt: spinner frame literals; this IS the registry source
-}
 
 # SKN3-STRUCT: registry of cache-invalidation callables.  Consumers that own a
 # cache keyed against the *resolved* skin colour (vs. the raw $-ref reactive)

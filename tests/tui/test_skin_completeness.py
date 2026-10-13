@@ -271,6 +271,27 @@ class TestSKN12MultilineTooltip:
 # ---------------------------------------------------------------------------
 
 class TestSKN13SpinnerStyle:
+    @pytest.mark.parametrize("style", ["spin", "twin", "ping", "bar", "none"])
+    def test_skin_refresh_preserves_supported_styles_instead_of_resetting_to_dots(self, style):
+        """Skin changes must retain supported spinner styles, including disabled motion."""
+        import cli
+        from textual.css.query import NoMatches
+        from hermes_cli.tui.services.theme import ThemeService
+
+        app = MagicMock()
+        app.query_one.side_effect = NoMatches()
+        skin = MagicMock()
+        skin.get_spinner_style.return_value = style
+        svc = ThemeService.__new__(ThemeService)
+        svc.app = app
+
+        with patch("hermes_cli.skin_engine.get_active_skin", return_value=skin):
+            with patch.object(svc, "_refresh_runtime_skin_consumers", return_value=None):
+                svc._refresh_branding()
+
+        assert app._spinner_frames == cli._SPINNER_STYLES[style]
+        app._svc_spinner.reset_frame_index.assert_called_once_with()
+
     def test_spinner_style_dots_default(self):
         """SKN-13: unknown/None style falls back to dots frames."""
         from hermes_cli.tui.services.theme import SPINNER_FRAMES
