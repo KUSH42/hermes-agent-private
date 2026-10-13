@@ -3,7 +3,7 @@
 **Status:** APPROVED
 **Version:** 0.1
 **Last updated:** 2026-10-13
-**Implementation:** not started
+**Implementation:** partial
 **Acceptance:** unverified
 **Scope:** data interpretation and body presentation for `web_search` and
 `web_extract` in the Textual tool transcript.
@@ -248,5 +248,6 @@ Source inspection identifies four gaps that an implementation spec must resolve.
 
 The review-fix loop completed on 2026-10-13 after three fresh review passes.
 The final pass found zero HIGH, MEDIUM, or LOW issues. The contract is
-APPROVED; implementation has not started. Acceptance remains unverified
-until tests and Textual captures establish the display behavior.
+APPROVED. Shared interpretation is implemented and tested; renderer bodies
+and integration remain pending. Full acceptance remains unverified until
+tests and Textual captures establish the display behavior.
