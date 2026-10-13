@@ -356,13 +356,25 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-13: `WebSearchRenderer` supplies complete web/news bodies without
+  registry wiring until WR-L. `base.priority_indices` owns scored selection,
+  stable ties, source order, and absent-score fallback for rows and entries.
+  `base.web_omission_marker` owns counted web omissions. Search DEFAULT removes
+  later snippet tails before entries, then shortens identity labels, then uses
+  counted summaries. `_WebSearchLog.on_resize` rebuilds at actual body width;
+  RichLog must use `min_width=1`, `wrap=True`, and literal Rich `Text`.
+  Keep exact safe targets in `Style(link=...)` when labels shorten.
+  `copy_text()` returns complete semantic logical lines without clamp markers.
+  Test density cycles through `BodyPane.apply_density` inside `VerticalScroll`.
+  Use `_clamp_for_tier` in assertions instead of copying resolver budgets.
+
 - 2026-10-13: `web_result_model.py` owns complete `web_search` and
   `web_extract` display interpretation. Frozen result/group/entry dataclasses
   retain malformed list slots and source order. `web_link_target` checks all
   Unicode `Cc` characters before URL parsing and retains exact HTTP(S) targets.
   `literal_web_text` escapes other controls but keeps newlines and tabs.
   Preserve extraction whitespace; collapse search snippets after escaping.
-  Consumers must retain their raw payload. WR-S, WR-E, and WR-L remain pending.
+  Consumers must retain their raw payload. WR-E and WR-L remain pending.
 
 - 2026-10-11: Failed skill-picker opening uses forced NONE cleanup because
   PICKER has not been published. The rollback helper clears the path batch

@@ -182,6 +182,16 @@ High-signal flow:
   are owned here. Raw payloads remain caller-owned. Test owner:
   `tests/tui/test_web_interpretation.py`. Renderer integration remains pending.
 
+- **`hermes_cli/tui/body_renderers/web_search.py`**
+  `WebSearchRenderer` is a completion-only, tool-name-keyed semantic renderer.
+  `build()` and `copy_text()` preserve complete web/news logical lines.
+  `display_body(width, density, clamp_rows)` counts Rich terminal-cell wraps
+  and applies snippet-first entry clamping. `_WebSearchLog` rebuilds from the
+  payload on resize. No registry dispatch is enabled before WR-L.
+  `body_renderers/base.py::priority_indices` owns ranking for rows and entries;
+  `web_omission_marker` owns compact count labels. Test owner:
+  `tests/tui/test_web_search.py` (10 functions, 21 cases).
+
 - **`hermes_cli/tui/body_renderers/`** (package — `body_renderer.py` deleted)
   Two parallel renderer systems — do NOT unify their APIs:
   **`streaming.py`** (`StreamingBodyRenderer`, was `BodyRenderer`) — per-line streaming during live tool execution.
