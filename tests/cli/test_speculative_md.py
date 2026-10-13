@@ -66,7 +66,10 @@ def _make_emit_cli(stream_buf=""):
     cli._stream_block_buf.holds_output = False
     cli._stream_block_buf.process_line = MagicMock(side_effect=lambda x: x)
     cli._stream_code_hl = MagicMock()
+    # Model text outside a code fence; a truthy mock attribute blocks the word-boundary flush.
+    cli._stream_code_hl._in_block = False
     cli._stream_code_hl.process_line = MagicMock(side_effect=lambda x: x)
+    cli._message_stream_output_tokens = 0
     return cli
 
 

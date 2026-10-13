@@ -69,7 +69,7 @@ class TestStreamBufCap:
         captured: list[str] = []
         fake_app = types.SimpleNamespace(
             _event_loop=object(),  # truthy — activates TUI write_output path
-            write_output=lambda chunk: captured.append(chunk),
+            io=types.SimpleNamespace(write_output=lambda chunk: captured.append(chunk)),
         )
 
         obj = _make_hermes_cli_stub()
@@ -89,7 +89,7 @@ class TestStreamBufCap:
 
         fake_app = types.SimpleNamespace(
             _event_loop=object(),
-            write_output=lambda _: None,
+            io=types.SimpleNamespace(write_output=lambda _: None),
         )
 
         obj = _make_hermes_cli_stub()
