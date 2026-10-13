@@ -1,0 +1,373 @@
+▶ running pytest with 4 workers, hermetic env, in <checkout>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+============================= test session starts ==============================
+platform linux -- Python 3.11.13, pytest-9.0.2, pluggy-1.6.0
+rootdir: <checkout>
+configfile: pyproject.toml
+plugins: split-0.11.0, timeout-2.4.0, rerunfailures-16.1, anyio-4.13.0, platformdirs-4.12.3, xdist-3.8.0, asyncio-1.3.0
+timeout: 30.0s
+timeout method: signal
+timeout func_only: False
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [464 items]
+
+...........F............................F.........F...............FF.... [ 15%]
+..............F.........F.....F......................................... [ 31%]
+........................................................................ [ 46%]
+..........F............................................................. [ 62%]
+........................................................................ [ 77%]
+........................................................................ [ 93%]
+................................                                         [100%]
+=================================== FAILURES ===================================
+___________ TestActionButtonsMounted.test_action_button_label_format ___________
+[gw0] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = <tests.tui.test_footer_action_buttons.TestActionButtonsMounted object at 0x7c02c81707d0>
+
+    def test_action_button_label_format(self):
+        fp = _make_footer()
+        summary = _make_summary(actions=[_make_action("retry", "r", "retry")], is_error=True)
+        fp._rebuild_action_buttons(summary, list(summary.actions))
+        btn = fp._mounted_action_buttons[0]
+        label_str = str(btn.label)
+>       assert "[r]" in label_str
+E       AssertionError: assert '[r]' in 'r retry'
+
+tests/tui/test_footer_action_buttons.py:88: AssertionError
+____________________ test_multiple_remediation_hints_joined ____________________
+[gw3] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+    def test_multiple_remediation_hints_joined():
+        """When 2+ chips have remediation, hints appear inline in chip row."""
+        fp = _make_footer_pane_mock()
+
+        chips = [
+            _make_chip("exit:1", "error", "check your permissions"),
+            _make_chip("timeout", "warning", "increase timeout"),
+        ]
+        summary = _make_summary_v4(chips)
+
+        with patch.object(type(fp), '_rebuild_artifact_buttons', lambda self, s: None):
+>           fp._render_footer(summary, frozenset())
+
+tests/tui/test_ux_phase4_p3.py:246:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FooterPane(), summary = <MagicMock id='136210803066512'>
+promoted_chip_texts = frozenset()
+
+    def _render_footer(
+        self,
+        summary: "ResultSummaryV4",
+        promoted_chip_texts: "frozenset[str]",
+    ) -> None:
+        from rich.text import Text
+        self._diff_kind = getattr(summary, "kind", "") or ""
+
+        parts = Text()
+
+        # TB4-14: read streaming state from the axis-bus value set by the panel
+        # axis watcher (_is_streaming). Reading block flags here can diverge from
+        # the axis bus when flags lag (e.g. after mount_static reassignment).
+>       _is_streaming = self._is_streaming
+                        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'FooterPane' object has no attribute '_is_streaming'
+
+hermes_cli/tui/tool_panel/_footer.py:792: AttributeError
+____________________ test_single_remediation_hint_unchanged ____________________
+[gw3] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+    def test_single_remediation_hint_unchanged():
+        """Single chip remediation appears inline in chip row."""
+        fp = _make_footer_pane_mock()
+
+        chips = [_make_chip("exit:1", "error", "check your permissions")]
+        summary = _make_summary_v4(chips)
+
+        with patch.object(type(fp), '_rebuild_artifact_buttons', lambda self, s: None):
+>           fp._render_footer(summary, frozenset())
+
+tests/tui/test_ux_phase4_p3.py:263:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = FooterPane(), summary = <MagicMock id='136210796412240'>
+promoted_chip_texts = frozenset()
+
+    def _render_footer(
+        self,
+        summary: "ResultSummaryV4",
+        promoted_chip_texts: "frozenset[str]",
+    ) -> None:
+        from rich.text import Text
+        self._diff_kind = getattr(summary, "kind", "") or ""
+
+        parts = Text()
+
+        # TB4-14: read streaming state from the axis-bus value set by the panel
+        # axis watcher (_is_streaming). Reading block flags here can diverge from
+        # the axis bus when flags lag (e.g. after mount_static reassignment).
+>       _is_streaming = self._is_streaming
+                        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'FooterPane' object has no attribute '_is_streaming'
+
+hermes_cli/tui/tool_panel/_footer.py:792: AttributeError
+_____________________ test_set_age_microcopy_method_exists _____________________
+[gw3] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+    def test_set_age_microcopy_method_exists():
+        """StreamingToolBlock must have a set_age_microcopy method."""
+        from hermes_cli.tui.tool_blocks import StreamingToolBlock
+>       assert callable(getattr(StreamingToolBlock, "set_age_microcopy", None))
+E       AssertionError: assert False
+E        +  where False = callable(None)
+E        +    where None = getattr(<class 'hermes_cli.tui.tool_blocks._streaming.StreamingToolBlock'>, 'set_age_microcopy', None)
+
+tests/tui/test_ux_phase4_p3.py:367: AssertionError
+____________________ test_age_microcopy_only_when_complete _____________________
+[gw3] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+    def test_age_microcopy_only_when_complete():
+        """set_age_microcopy is a no-op when _completed is False."""
+        from hermes_cli.tui.tool_blocks import StreamingToolBlock
+
+        stb = StreamingToolBlock.__new__(StreamingToolBlock)
+        stb._completed = False
+        stb._microcopy_widget = MagicMock()
+
+>       stb.set_age_microcopy("completed 15s ago")
+        ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'StreamingToolBlock' object has no attribute 'set_age_microcopy'
+
+tests/tui/test_ux_phase4_p3.py:378: AttributeError
+______ TestTBVM3CompactBodyFrame.test_compact_body_wrapped_in_body_frame _______
+[gw1] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = BodyPane()
+
+    @property
+    def app(self) -> "App[object]":
+        """
+        Get the current app.
+
+        Returns:
+            The current app.
+
+        Raises:
+            NoActiveAppError: if no active app could be found for the current asyncio context
+        """
+        try:
+>           return active_app.get()
+                   ^^^^^^^^^^^^^^^^
+E           LookupError: <ContextVar name='active_app' at 0x733205224ae0>
+
+venv/lib/python3.11/site-packages/textual/message_pump.py:257: LookupError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.tui.test_tool_body_footer_hygiene.TestTBVM3CompactBodyFrame object at 0x7331ffceec10>
+
+    def test_compact_body_wrapped_in_body_frame(self):
+        from hermes_cli.tui.body_renderers._frame import BodyFrame
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+        pane = self._make_pane(summary_value="3 rows × 2 cols")
+>       pane._render_compact_body()
+
+tests/tui/test_tool_body_footer_hygiene.py:463:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hermes_cli/tui/tool_panel/_footer.py:367: in _render_compact_body
+    self._set_installed_renderer(None)  # compact frame is not the renderer's body
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/tool_panel/_footer.py:218: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = BodyPane()
+
+    @property
+    def _parent(self) -> MessagePump | None:
+        """The current parent message pump (if set)."""
+>       return None if self.__parent is None else self.__parent()
+                       ^^^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+
+venv/lib/python3.11/site-packages/textual/message_pump.py:149: AttributeError
+________ TestTBVM3CompactBodyFrame.test_compact_summary_text_preserved _________
+[gw1] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = BodyPane()
+
+    @property
+    def app(self) -> "App[object]":
+        """
+        Get the current app.
+
+        Returns:
+            The current app.
+
+        Raises:
+            NoActiveAppError: if no active app could be found for the current asyncio context
+        """
+        try:
+>           return active_app.get()
+                   ^^^^^^^^^^^^^^^^
+E           LookupError: <ContextVar name='active_app' at 0x733205224ae0>
+
+venv/lib/python3.11/site-packages/textual/message_pump.py:257: LookupError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.tui.test_tool_body_footer_hygiene.TestTBVM3CompactBodyFrame object at 0x7331ffcef250>
+
+    def test_compact_summary_text_preserved(self):
+        from textual.widgets import Static
+        pane = self._make_pane(summary_value="3 rows × 2 cols")
+>       pane._render_compact_body()
+
+tests/tui/test_tool_body_footer_hygiene.py:472:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hermes_cli/tui/tool_panel/_footer.py:367: in _render_compact_body
+    self._set_installed_renderer(None)  # compact frame is not the renderer's body
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/tool_panel/_footer.py:218: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = BodyPane()
+
+    @property
+    def _parent(self) -> MessagePump | None:
+        """The current parent message pump (if set)."""
+>       return None if self.__parent is None else self.__parent()
+                       ^^^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+
+venv/lib/python3.11/site-packages/textual/message_pump.py:149: AttributeError
+________ TestTBVM3CompactBodyFrame.test_compact_no_output_fallback_path ________
+[gw1] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = BodyPane()
+
+    @property
+    def app(self) -> "App[object]":
+        """
+        Get the current app.
+
+        Returns:
+            The current app.
+
+        Raises:
+            NoActiveAppError: if no active app could be found for the current asyncio context
+        """
+        try:
+>           return active_app.get()
+                   ^^^^^^^^^^^^^^^^
+E           LookupError: <ContextVar name='active_app' at 0x733205224ae0>
+
+venv/lib/python3.11/site-packages/textual/message_pump.py:257: LookupError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.tui.test_tool_body_footer_hygiene.TestTBVM3CompactBodyFrame object at 0x7331ffcef890>
+
+    def test_compact_no_output_fallback_path(self):
+        from hermes_cli.tui.body_renderers._frame import BodyFrame
+        from textual.widgets import Static
+        pane = self._make_pane(
+            summary_value="(no output)",
+            block_lines=["a", "b", "c"],
+        )
+>       pane._render_compact_body()
+
+tests/tui/test_tool_body_footer_hygiene.py:484:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+hermes_cli/tui/tool_panel/_footer.py:367: in _render_compact_body
+    self._set_installed_renderer(None)  # compact frame is not the renderer's body
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/tool_panel/_footer.py:218: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = BodyPane()
+
+    @property
+    def _parent(self) -> MessagePump | None:
+        """The current parent message pump (if set)."""
+>       return None if self.__parent is None else self.__parent()
+                       ^^^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+
+venv/lib/python3.11/site-packages/textual/message_pump.py:149: AttributeError
+_______________ TestILRZ1.test_il_rz_1_on_resize_has_delta_gate ________________
+[gw2] linux -- Python 3.11.13 <checkout>/venv/bin/python
+
+self = <tests.tui.test_invariants.TestILRZ1 object at 0x74c4eb13ef90>
+
+    def test_il_rz_1_on_resize_has_delta_gate(self):
+        """IL-RZ-1: every on_resize body must reference a delta-gate sentinel
+        or carry an `# il-rz-1-exempt: <reason>` comment in its source lines."""
+        root = _TUI_ROOT
+        violations = []
+        for p in root.rglob("*.py"):
+            src = p.read_text(encoding="utf-8")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            src_lines = src.splitlines()
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if node.name != "on_resize":
+                    continue
+                body_src = ast.unparse(node)
+                has_sentinel = any(s in body_src for s in self._SENTINELS)
+                line_lo = node.lineno - 1
+                line_hi = getattr(node, "end_lineno", node.lineno)
+                window = "\n".join(src_lines[line_lo:line_hi])
+                has_exempt = "il-rz-1-exempt" in window
+                if not (has_sentinel or has_exempt):
+                    violations.append(f"{p}:{node.lineno}")
+>       assert violations == [], (
+            f"IL-RZ-1: on_resize without delta gate (add gate, extend _SENTINELS, or "
+            f"# il-rz-1-exempt: <reason>): {violations}"
+        )
+E       AssertionError: IL-RZ-1: on_resize without delta gate (add gate, extend _SENTINELS, or # il-rz-1-exempt: <reason>): ['<checkout>/hermes_cli/tui/tool_panel/_footer.py:593']
+E       assert ['<home>/...ooter.py:593'] == []
+E
+E         Left contains one more item: '<checkout>/hermes_cli/tui/tool_panel/_footer.py:593'
+E         Use -v to get more diff
+
+tests/tui/test_invariants.py:2841: AssertionError
+=========================== short test summary info ============================
+FAILED tests/tui/test_footer_action_buttons.py::TestActionButtonsMounted::test_action_button_label_format
+FAILED tests/tui/test_ux_phase4_p3.py::test_multiple_remediation_hints_joined
+FAILED tests/tui/test_ux_phase4_p3.py::test_single_remediation_hint_unchanged
+FAILED tests/tui/test_ux_phase4_p3.py::test_set_age_microcopy_method_exists
+FAILED tests/tui/test_ux_phase4_p3.py::test_age_microcopy_only_when_complete
+FAILED tests/tui/test_tool_body_footer_hygiene.py::TestTBVM3CompactBodyFrame::test_compact_body_wrapped_in_body_frame
+FAILED tests/tui/test_tool_body_footer_hygiene.py::TestTBVM3CompactBodyFrame::test_compact_summary_text_preserved
+FAILED tests/tui/test_tool_body_footer_hygiene.py::TestTBVM3CompactBodyFrame::test_compact_no_output_fallback_path
+FAILED tests/tui/test_invariants.py::TestILRZ1::test_il_rz_1_on_resize_has_delta_gate
+======================== 9 failed, 455 passed in 58.69s ========================

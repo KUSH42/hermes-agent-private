@@ -8,6 +8,9 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from rich.cells import cell_len, split_graphemes
+from rich.text import Text
+
 from textual import events, work
 from textual.timer import Timer
 
@@ -579,6 +582,62 @@ class BodyPane(Widget):
             _log.debug("clear_streaming_lines: query failed", exc_info=True)
 
 
+class ArtifactWrapRow(Widget):
+    """Keep artifact actions inside the content box without replacing buttons."""
+
+    def __init__(self, **kwargs: object) -> None:
+        super().__init__(**kwargs)
+        self._layout_dirty = True
+        self._layout_width = 0
+
+    def on_resize(self, event: events.Resize) -> None:
+        width_changed = self.content_size.width != self._layout_width
+        if self._layout_dirty or width_changed:
+            self.reflow()
+
+    def reflow(self) -> None:
+        width = self.content_size.width
+        if not self.is_attached or not self.display or width <= 0:
+            return
+        if not self._layout_dirty and width == self._layout_width:
+            return
+        x = y = row_height = 0
+        for button in self.children:
+            if not isinstance(button, Button) or button._pruning or not button.display:
+                continue
+            source = button._source_label
+            padding = (
+                button.styles.padding.left + button.styles.padding.right
+                + 2 * button.styles.line_pad
+            )
+            assigned_width = min(width, cell_len(source) + padding)
+            text_width = max(1, assigned_width - padding)
+            if x and x + assigned_width > width:
+                y += row_height
+                x = row_height = 0
+            lines = [""]
+            line_width = 0
+            spans, _ = split_graphemes(source)
+            for start, end, _ in spans:
+                grapheme = source[start:end]
+                cells = cell_len(grapheme)
+                if line_width + cells > text_width and lines[-1]:
+                    lines.append("")
+                    line_width = 0
+                lines[-1] += grapheme
+                line_width += cells
+            button.label = Text("\n".join(lines), justify="left", no_wrap=True)
+            button.styles.position = "absolute"
+            button.styles.offset = (x, y)
+            button.styles.width = assigned_width
+            button.styles.height = len(lines)
+            x += assigned_width
+            row_height = max(row_height, len(lines))
+        self.styles.height = y + row_height
+        self._layout_width = width
+        self._layout_dirty = False
+
+
 class FooterPane(Widget):
     """Exit-code chip, stat badges, stderr tail, retry hint."""
 
@@ -593,21 +652,26 @@ class FooterPane(Widget):
         layout: vertical;
     }
     FooterPane > .footer-main { height: 1; }
-    FooterPane.compact > .artifact-row { display: none; }
     FooterPane > .artifact-row {
-        height: auto;
-        layout: horizontal;
+        height: 0;
+        layout: vertical;
         display: none;
     }
     FooterPane.has-artifacts > .artifact-row { display: block; }
-    FooterPane > .artifact-row > .--artifact-chip {
+    FooterPane.compact > .artifact-row { display: none; }
+    FooterPane > .artifact-row > .--artifact-chip,
+    FooterPane > .artifact-row > .--artifact-overflow,
+    FooterPane > .artifact-row > .--artifact-collapse {
         height: 1;
         border: none;
         background: transparent;
         min-width: 0;
         color: $accent-muted;
+        text-align: left;
     }
-    FooterPane > .artifact-row > .--artifact-chip:hover {
+    FooterPane > .artifact-row > .--artifact-chip:hover,
+    FooterPane > .artifact-row > .--artifact-overflow:hover,
+    FooterPane > .artifact-row > .--artifact-collapse:hover {
         border: none;
         color: $accent;
         background: $accent 10%;
@@ -699,7 +763,7 @@ class FooterPane(Widget):
 
     def compose(self) -> ComposeResult:
         self._content = Static("", classes="footer-main")
-        self._artifact_row = Horizontal(classes="artifact-row")
+        self._artifact_row = ArtifactWrapRow(classes="artifact-row")
         self._action_row = Horizontal(classes="action-row")
         yield self._content
         yield self._artifact_row
@@ -764,6 +828,11 @@ class FooterPane(Widget):
 
     def _rebuild_artifact_buttons(self, summary: "ResultSummaryV4") -> None:
         from hermes_cli.tui.tool_result_parse import _ARTIFACT_DISPLAY_CAP
+        row = self._artifact_row
+        if isinstance(row, ArtifactWrapRow):
+            row._layout_dirty = True
+            if row.is_attached:
+                self.call_after_refresh(row.reflow)
         visible = summary.artifacts if self._show_all_artifacts else summary.artifacts[:_ARTIFACT_DISPLAY_CAP]
         count = len(visible)
         if count:
@@ -845,6 +914,8 @@ class FooterPane(Widget):
             buttons.append(collapse_btn)
 
         if buttons:
+            for button in buttons:
+                button._source_label = button.label.plain
             self._artifact_row.mount(*buttons)
         self.add_class("has-artifacts")
 
@@ -933,6 +1004,15 @@ class FooterPane(Widget):
                     ),
                 )
             event.stop()
+
+    def notify_style_update(self) -> None:
+        super().notify_style_update()
+        compact = self.has_class("compact")
+        was_compact = getattr(self, "_was_compact", False)
+        self._was_compact = compact
+        row = getattr(self, "_artifact_row", None)
+        if was_compact and not compact and isinstance(row, ArtifactWrapRow) and row.is_attached:
+            self.call_after_refresh(row.reflow)
 
     def on_resize(self, event: "events.Resize") -> None:
         width = event.size.width
