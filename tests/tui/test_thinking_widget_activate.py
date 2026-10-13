@@ -56,3 +56,18 @@ async def test_tick_drives_label():
         w._tick()
         await pilot.pause()
         assert w.has_class("--active")
+
+
+@pytest.mark.asyncio
+async def test_started_phase_label_uses_the_resolved_effect():
+    """The first output chunk removes the widget, often before STARTED ends.
+
+    A static effect in STARTED therefore hides the label animation for the
+    whole turn, so the label must start with the effect chosen for the turn.
+    """
+    async with _App().run_test() as pilot:
+        w = pilot.app.query_one(ThinkingWidget)
+        w.activate(effect="shimmer")
+        await pilot.pause()
+        assert w._substate == "STARTED"
+        assert type(w._label_line._effect).__name__ == "ShimmerEffect"

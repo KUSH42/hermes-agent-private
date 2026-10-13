@@ -80,7 +80,7 @@ _DEFAULT_EFFECT = "breathe"
 # Full pools used when the user hasn't narrowed the config.
 # _normalize_engine_pool() will filter against the mode whitelist at activate time.
 _DEFAULT_ENGINE_POOL: list[str] = sorted(_WHITELIST_DEEP_INTENSE)
-_DEFAULT_EFFECT_POOL: list[str] = sorted(_WHITELIST_EFFECT - {"flash"})  # flash reserved for STARTED phase
+_DEFAULT_EFFECT_POOL: list[str] = sorted(_WHITELIST_EFFECT - {"flash"})  # flash draws one static frame on a label
 _LABEL_SETTLE_TICKS = 64  # bound on ticks that bring a re-registered label effect to rest
 
 # ── Hex-color validation ───────────────────────────────────────────────────────
@@ -901,9 +901,10 @@ _LabelLine   { height: 1;   width: 1fr; }
         # H10: allocate lock once per widget lifecycle, reuse for all _LabelLine redraws
         if self._effects_lock is None:
             self._effects_lock = threading.Lock()
-        # D-2/E-3: create with flash effect for STARTED phase; pass shared thread-safe lock
+        # E-3: pass shared thread-safe lock. STARTED uses the resolved effect; a
+        # static effect here leaves a turn with fast first output without label motion.
         self._label_line = _LabelLine(
-            "flash",
+            resolved_effect,
             _lock=self._effects_lock,
             background_hex=self._app_bg_hex,
         )
@@ -1088,7 +1089,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         # ── Substate transitions ───────────────────────────────────────────────
         if self._substate == "STARTED" and self._can_advance_from_started:
             self._substate = "WORKING"
-            # D-2: swap flash effect to configured effect on STARTED→WORKING transition
+            # D-2: a new effect instance replays the reveal for the WORKING label
             if self._label_line is not None:
                 try:
                     from hermes_cli.stream_effects import make_stream_effect
@@ -1187,6 +1188,5 @@ _LabelLine   { height: 1;   width: 1fr; }
         if self._substate is None:
             return
         if self._label_line is not None:
-            # STARTED: use flash effect for first cycle
             # ABOUT_TO_STREAM: label line still ticks during fade
             self._label_line.tick_label(self._get_label_text(self.elapsed_s()), self._accent_hex, self._text_hex)
