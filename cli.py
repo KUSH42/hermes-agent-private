@@ -4520,10 +4520,13 @@ class HermesCLI:
         if not text:
             return
 
-        # When show_reasoning is on and reasoning is still rendering,
-        # defer content until the reasoning box closes.  This ensures the
-        # reasoning block always appears BEFORE the response in the terminal.
-        if self.show_reasoning and getattr(self, "_reasoning_box_opened", False):
+        # When show_reasoning is on and reasoning is still rendering, hold
+        # whitespace-only content: a stray newline between reasoning deltas
+        # must not close the reasoning box.  Visible answer text ends the
+        # reasoning phase.  _close_reasoning_box below releases the held
+        # text first, so the answer streams live instead of at stream end.
+        if (self.show_reasoning and getattr(self, "_reasoning_box_opened", False)
+                and not text.strip()):
             self._deferred_content = getattr(self, "_deferred_content", "") + text
             return
 

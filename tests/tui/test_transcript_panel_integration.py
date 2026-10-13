@@ -1035,3 +1035,44 @@ async def test_legacy_html_copy_returns_content_after_archive_fixture_repair(tmp
             assert not captured[0].startswith('/tmp/')
     finally:
         db.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_long_answer_flush_keeps_parser_entries(ctx):
+    """A long answer must flush without a storage failure.
+
+    The capture cache prunes sealed entries once a page of entries exists.
+    The flush still reads the parser's first entry, so pruning must not
+    remove it. A failure here pauses output and interrupts the agent.
+    """
+    count = ctx.service.policy.page_entries + 8
+    await produce(ctx, ctx.app.write_output, ''.join(f'paragraph {n}\n\n' for n in range(count)))
+    await settle(ctx)
+    # An unterminated tail forces the flush to commit one more entry.
+    await produce(ctx, ctx.app.write_output, 'unterminated tail')
+    await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    assert ctx.app._stream_ingress.failure is None
+
+
+@pytest.mark.asyncio
+async def test_regression_streaming_entry_never_paints_history_unavailable(ctx):
+    """A reserved live entry must not paint the storage recovery text.
+
+    The capture reserves an entry before it publishes the first revision. A
+    read in that gap is not a storage failure. Painting the recovery text for
+    it makes "History unavailable" flicker on each new paragraph.
+    """
+    window = ctx.window
+    failures = []
+    original = window.reconcile
+
+    async def observed():
+        try:
+            await original()
+        finally:
+            failures.append(window._failed or any(view.unavailable for view in window.views.values()))
+
+    with patch.object(window, 'reconcile', observed):
+        await mixed(ctx)
+    assert failures and not any(failures)

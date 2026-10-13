@@ -1045,7 +1045,11 @@ class TranscriptService(AppService):
             self._parsers[source].accept(text)
         elif action == "close":
             self._entries[self._parsers[source].initial_entry]["metadata"]["close_status"] = "complete"
-            self._parsers.pop(source).finish()
+            try:
+                # The registered parser protects its entries from cache pruning during the flush.
+                self._parsers[source].finish()
+            finally:
+                self._parsers.pop(source, None)
             self.close_source(source)
             if parent_id is None:
                 self._reasoning_source = None
@@ -1487,7 +1491,11 @@ class TranscriptService(AppService):
             return
         with self._lock:
             source = self._assistant_source
-            self._parsers.pop(source).finish()
+            try:
+                # The registered parser protects its entries from cache pruning during the flush.
+                self._parsers[source].finish()
+            finally:
+                self._parsers.pop(source, None)
             self._display_sealed[source] = self._sources[source]["offset"]
             self._assistant_source = None
             self._writer_committed()
