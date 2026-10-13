@@ -1187,6 +1187,32 @@ async def test_regression_partial_stream_line_is_visible_before_its_paragraph_co
 
 
 @pytest.mark.asyncio
+async def test_stream_preview_keeps_blank_row_before_new_paragraph(ctx):
+    """The first words of a new paragraph must not touch the paragraph above.
+
+    The source has a blank line between two paragraphs. The preview dropped
+    that line, so the new words showed directly under the previous paragraph
+    and moved down one row when the archive entry mounted.
+    """
+    app = ctx.app
+    await produce(ctx, app.write_output, 'Synthetic first paragraph\n\nSynthetic second par')
+    await settle(ctx)
+    assert texts(ctx)[-1] == 'Synthetic first paragraph'
+    assert tail_text(ctx) == '\nSynthetic second par'
+    row = ctx.window.tail.region.y + 1
+    await produce(ctx, app.write_output, 'agraph\n\nSynthetic third')
+    await settle(ctx)
+    second = [widget for view in ctx.window.views.values() for widget in view.query(HistoricalSegment)][-1]
+    # The archive entry takes the row that the preview text had.
+    assert texts(ctx)[-1] == 'Synthetic second paragraph' and second.region.y == row
+    assert tail_text(ctx) == '\nSynthetic third'
+    # A complete line that waits for the next line keeps the blank row too.
+    await produce(ctx, app.write_output, ' paragraph\n')
+    await settle(ctx)
+    assert tail_text(ctx) == '\nSynthetic third paragraph'
+
+
+@pytest.mark.asyncio
 async def test_regression_user_scroll_during_history_pass_is_kept(ctx):
     """A wheel scroll during a history pass must move the view and stay.
 

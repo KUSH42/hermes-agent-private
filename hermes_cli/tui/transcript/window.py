@@ -345,15 +345,20 @@ class TranscriptWindowController:
         """Accept the unprojected text of each open top-level stream source."""
         if self.closed:
             return
-        for source_id, (channel, offset, text, receipt, is_open) in sources.items():
+        for source_id, (channel, offset, text, receipt, is_open, gap) in sources.items():
             previous = self._tail_sources.get(source_id)
             if previous is not None and offset > previous[1]:
                 # The archive took this prefix. Hold it until a pass paints its entry.
                 taken = previous[2].encode("utf-8")[:offset - previous[1]].decode("utf-8", "ignore")
                 # One source line becomes about one entry. A pass releases one line for each new view.
-                self._tail_held.extend([channel, line, receipt, False] for line in taken.splitlines() if line.strip())
+                # A leading newline marks a line that follows a blank source line.
+                blank = previous[3]
+                for line in taken.splitlines():
+                    if line.strip():
+                        self._tail_held.append([channel, ("\n" if blank else "") + line, receipt, False])
+                    blank = not line.strip()
             if is_open:
-                self._tail_sources[source_id] = (channel, offset, text)
+                self._tail_sources[source_id] = (channel, offset, text, gap)
             else:
                 self._tail_sources.pop(source_id, None)
         if not self._tail_paint_pending:
@@ -369,8 +374,10 @@ class TranscriptWindowController:
             return
         tail = self.tail
         chunks = [(channel, text) for channel, text, _receipt, _ready in self._tail_held]
-        chunks += [(channel, text) for channel, _offset, text in self._tail_sources.values()]
-        chunks = [(channel, text.strip("\n")) for channel, text in chunks if text.strip()]
+        chunks += [(channel, ("\n" if gap else "") + text) for channel, _offset, text, gap in self._tail_sources.values()]
+        # The archive puts a blank row between paragraphs. Keep one, so the text does not move when its entry mounts.
+        chunks = [(channel, ("\n" if text.startswith("\n") else "") + text.strip("\n"))
+                  for channel, text in chunks if text.strip()]
         if not chunks:
             if not self._tail_sources and not self._tail_held and tail.is_attached:
                 tail.remove()
