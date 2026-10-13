@@ -530,6 +530,9 @@ class TranscriptWindowController:
         else:
             self.top.update(CAPACITY_TEXT)
 
+    def _page_limit(self):
+        return min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
+
     async def reconcile(self):
         self._capacity_hit = False
         generation, request = self.service.generation, self.request_id
@@ -539,7 +542,7 @@ class TranscriptWindowController:
                          and session_id == self.service.store.session_id and request == self.request_id
                          and (not request_valid or request_valid()))
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
-        entries_limit = min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
+        entries_limit = self._page_limit()
         page, descriptors_charge = await self._read(
             self.service.store.page_entries, self.service.store.session_id, self.cursor,
             self.direction, entries_limit, metadata=entries_limit)
@@ -780,6 +783,9 @@ class TranscriptWindowController:
                 for button in toggled.query(".history-reasoning-toggle"):
                     button.focus(scroll_visible=False)
             await self.restore_anchor(anchor,request_valid=request_valid)
+            if self._requested_anchor:
+                # A seek mounts its target alone. Fill the rest of its index page around the anchor.
+                self.schedule()
             self._requested_anchor = False
             clear = getattr(self.service, "clear_capacity", None)
             if clear is not None and not self._failed and not self._capacity_hit and self.views:
@@ -963,6 +969,9 @@ class TranscriptWindowController:
             else:
                 self.cursor = boundary.descriptor["entry_seq"]
                 self.direction = direction
+            if direction == "forward" and self._extent:
+                # A short last page would replace the rows above the boundary with the placeholder.
+                self.cursor = max(0, min(self.cursor, self._extent["last_seq"] - self._page_limit()))
         else:
             self.cursor, self.direction = None, direction
         self.at_live_edge = False

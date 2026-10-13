@@ -1076,3 +1076,61 @@ async def test_regression_streaming_entry_never_paints_history_unavailable(ctx):
     with patch.object(window, 'reconcile', observed):
         await mixed(ctx)
     assert failures and not any(failures)
+
+
+async def long_reasoning(ctx):
+    """Archive more reasoning paragraphs than one history page holds."""
+    app = ctx.app
+    await produce(ctx, app.open_reasoning)
+    for index in range(ctx.service.policy.page_entries + 16):
+        await produce(ctx, app.append_reasoning, f'Synthetic reason {index}\n\n')
+    await produce(ctx, app.close_reasoning)
+    await produce(ctx, app.write_output, 'Synthetic answer\n')
+    await produce(ctx, app.flush_output)
+    app.finalize_response_metrics(42.0, 3.5)
+    app.agent_running = False
+    await settle(ctx)
+
+
+@pytest.mark.asyncio
+async def test_regression_scroll_into_unloaded_range_fills_the_page(ctx):
+    """A user scroll into an unloaded range must not leave one entry on screen.
+
+    The seek mounts its target entry alone. Without a second pass the rows
+    around that entry stay blank, so the reasoning text disappears on scroll.
+    """
+    await long_reasoning(ctx)
+    window, panel = ctx.window, ctx.app._output_panel
+    assert window.top.start is not None
+    # The second step reads the placeholder region that the first step laid out.
+    # A position inside the placeholder selects a sequence, not a plain page.
+    for rows in (3, 2):
+        panel._scroll_by_user(window.top.virtual_region.y + rows, animate=False)
+        await ctx.pilot.pause(.1)
+    assert window._navigation_task is not None
+    await window._navigation_task
+    await settle(ctx)
+    assert panel.scroll_state.value == 'jumped'
+    visible = [view for view in window.views.values() if window._visible(view)]
+    assert len(visible) > 1
+    assert max(view.region.bottom for view in visible) >= panel.content_region.bottom
+
+
+@pytest.mark.asyncio
+async def test_regression_forward_page_near_end_keeps_a_full_page(ctx):
+    """A forward page near the end must not shrink the window to the last entries.
+
+    A page that starts at the last mounted entry holds only the short tail.
+    The placeholder then replaces the rows above it and the viewport is blank.
+    """
+    await long_reasoning(ctx)
+    window = ctx.window
+    limit = ctx.service.policy.page_entries
+    await window.seek_sequence(window._extent['last_seq'] - limit - 8)
+    await settle(ctx)
+    assert len(window.views) == limit and not window.at_live_edge
+    await window.load_page('forward')
+    await settle(ctx)
+    sequences = [view.descriptor['entry_seq'] for view in window.views.values()]
+    assert sequences[-1] == window._extent['last_seq']
+    assert len(sequences) == limit
