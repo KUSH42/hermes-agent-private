@@ -61,6 +61,9 @@ def _make_emit_cli(stream_buf=""):
     cli._reasoning_box_opened = False
     cli._deferred_content = ""
     cli._stream_block_buf = MagicMock()
+    # Model an empty block buffer: nothing held for lookahead.
+    cli._stream_block_buf.release_pending_prose.return_value = None
+    cli._stream_block_buf.holds_output = False
     cli._stream_block_buf.process_line = MagicMock(side_effect=lambda x: x)
     cli._stream_code_hl = MagicMock()
     cli._stream_code_hl.process_line = MagicMock(side_effect=lambda x: x)

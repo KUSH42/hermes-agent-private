@@ -1982,6 +1982,35 @@ class StreamingBlockBuffer:
             return "\n".join(parts)
         return None
 
+    @property
+    def holds_output(self) -> bool:
+        """True while a line or table waits for the next complete line."""
+        return (
+            self._pending is not None
+            or self._emit_next is not None
+            or bool(self._table_buf)
+        )
+
+    def release_pending_prose(self) -> Optional[str]:
+        """Release the plain line held for setext lookahead.
+
+        The caller must know that the next line starts with plain prose, so
+        the held line cannot become a heading.  Returns ``None`` when nothing
+        is held or when the held state needs the complete next line
+        (blockquote, table, loose table header).
+        """
+        if (
+            self._pending is None
+            or self._emit_next is not None
+            or self._table_buf
+            or self._bq_depth
+            or "|" in self._pending
+        ):
+            return None
+        pending = self._pending
+        self._pending = None
+        return pending
+
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------

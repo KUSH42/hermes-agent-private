@@ -62,6 +62,9 @@ def _make_emit_cli(stream_buf="", stream_text_ansi=""):
     cli._reasoning_box_opened = False
     cli._deferred_content = ""
     cli._stream_block_buf = MagicMock()
+    # Model an empty block buffer: nothing held for lookahead.
+    cli._stream_block_buf.release_pending_prose.return_value = None
+    cli._stream_block_buf.holds_output = False
     cli._stream_code_hl = MagicMock()
     cli._message_stream_output_tokens = 0
     return cli
@@ -595,3 +598,63 @@ class TestWordBoundaryFlush:
         with patch("cli._dim_lines", side_effect=lambda t: [t]):
             c._stream_reasoning_delta(text)
         assert c._reasoning_buf != text, "reasoning_buf unchanged after flush"
+
+
+# ---------------------------------------------------------------------------
+# Partial flush order against the block buffer lookahead
+# ---------------------------------------------------------------------------
+
+def _stream_writes(text):
+    """Feed text word by word through the real buffers; return TUI writes."""
+    import re
+
+    import cli as cli_mod
+    from agent.rich_output import StreamingBlockBuffer, StreamingCodeBlockHighlighter
+
+    written = []
+    app = MagicMock()
+    app._event_loop = object()
+    app.io.write_output = written.append
+    c = _make_emit_cli()
+    c._stream_block_buf = StreamingBlockBuffer()
+    c._stream_code_hl = StreamingCodeBlockHighlighter()
+    with patch.object(cli_mod, "_hermes_app", app), \
+            patch.object(cli_mod, "_RICH_RESPONSE", True), \
+            patch.object(cli_mod, "_record_output_history"):
+        for token in re.findall(r"\S+\s*|\s+", text):
+            c._emit_stream_text(token)
+        c._flush_stream()
+    return written
+
+
+def _stream_words(text):
+    return "".join(_stream_writes(text)).replace(_RST_SENTINEL, "")
+
+
+class TestPartialFlushKeepsSourceOrder:
+    def test_regression_stream_order_blank_line_precedes_next_paragraph(self):
+        """A slow stream must keep the blank line between two paragraphs.
+
+        The block buffer holds each line until the next line arrives. The
+        word-boundary flush once wrote the next paragraph's first words
+        before that held line, so the paragraph tail became its own line.
+        """
+        text = (
+            "Alpha beta gamma delta epsilon zeta eta.\n\n"
+            "Second para one two three four five six.\n"
+        )
+        assert _stream_words(text) == text
+
+    def test_regression_stream_order_previous_line_precedes_partial_chunk(self):
+        """Two adjacent prose lines must not swap text across the line break."""
+        text = "First line has some words here.\nNext line has more words here.\n"
+        assert _stream_words(text) == text
+
+    def test_partial_flush_waits_while_table_header_is_held(self):
+        """The line after a loose table header must reach the block buffer whole.
+
+        A partial chunk of the separator row would print as prose and the
+        table would not render.
+        """
+        writes = _stream_writes("a | b | c\n----- | ----- | -----\nx | y | z\n")
+        assert writes and all(w.endswith("\n") for w in writes)

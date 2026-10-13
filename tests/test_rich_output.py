@@ -1865,6 +1865,33 @@ class TestStreamingBlockBuffer:
         flushed = self.buf.flush()
         assert flushed == "bar"
 
+    def test_release_pending_prose_returns_held_line(self):
+        """The CLI partial flush must emit the held line before new prose.
+
+        Without the release, the first words of a paragraph show before the
+        blank line that precedes them.
+        """
+        assert self.buf.process_line("") is None
+        assert self.buf.holds_output
+        assert self.buf.release_pending_prose() == ""
+        assert not self.buf.holds_output
+        assert self.buf.flush() is None
+
+    def test_release_pending_prose_keeps_loose_table_header(self):
+        """A held loose table header needs the complete next line.
+
+        Releasing it would print the header as prose and lose the table.
+        """
+        assert self.buf.process_line("name | value") is None
+        assert self.buf.release_pending_prose() is None
+        assert self.buf.holds_output
+
+    def test_release_pending_prose_keeps_blockquote_line(self):
+        """A held blockquote line renders with its gutter only on the next line."""
+        assert self.buf.process_line("> quoted") is None
+        assert self.buf.release_pending_prose() is None
+        assert self.buf.holds_output
+
     def test_setext_flush_emits_pending(self):
         assert self.buf.process_line("Foo") is None
         result = self.buf.flush()
