@@ -388,22 +388,29 @@ class TestSTR310MaybeJsonPretty:
 
 
 # ---------------------------------------------------------------------------
-# STR3-11: _render_web_search_results URL with spaces
+# STR3-11: semantic web search URL with spaces
 # ---------------------------------------------------------------------------
 
 class TestSTR311WebSearchUrlStyle:
     def test_web_search_url_with_space_renders_styled(self):
         """URL containing a space must still carry a non-default link style."""
-        from hermes_cli.tui.body_renderers.streaming import _render_web_search_results
+        import json
+        from hermes_cli.tui.body_renderers.streaming import StreamingSearchRenderer
+        from hermes_cli.tui.tool_payload import ToolPayload
+        from hermes_cli.tui.tool_category import ToolCategory
         from rich.style import Style
         items = [{"url": "https://foo bar.com", "title": "T", "description": ""}]
-        result = _render_web_search_results(items)
+        raw = json.dumps({"data": {"web": items}})
+        renderer = StreamingSearchRenderer(
+            ToolPayload("web_search", ToolCategory.SEARCH, {}, None, raw, 1)
+        )
+        result = renderer.finalize([raw], completed_output_raw=raw)
         assert "foo bar.com" in result.plain
         # Verify the URL span carries a Style object (not a broken string-concat style)
         found_link = False
         for start, end, style in result._spans:
             segment_text = result.plain[start:end]
-            if "foo bar" in segment_text and isinstance(style, Style):
+            if "foo bar" in segment_text and isinstance(style, Style) and style.link == items[0]["url"]:
                 found_link = True
                 break
         assert found_link, "URL span with space must use a Style object, not string concat"

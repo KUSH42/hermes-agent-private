@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 from .resources import HISTORY_UNAVAILABLE_TEXT
 
 import asyncio
@@ -90,9 +92,12 @@ class HistoryDetailDialog(ModalScreen):
                 return
             if page.status != "ok":
                 raise RuntimeError("Detail page unavailable")
-            self.query_one("#history-detail-body", Static).update(
-                "".join(item["text"] for item in page.records)
-            )
+            text = "".join(item["text"] for item in page.records)
+            if descriptor["metadata"].get("tool_name") in WEB_TOOL_NAMES:
+                from rich.text import Text
+                from ..web_result_model import literal_web_text
+                text = Text(literal_web_text(text))
+            self.query_one("#history-detail-body", Static).update(text)
             self.next_cursor = page.cursor if page.has_more else None
             self.query_one("#history-detail-next", Button).disabled = not page.has_more
         except asyncio.CancelledError:

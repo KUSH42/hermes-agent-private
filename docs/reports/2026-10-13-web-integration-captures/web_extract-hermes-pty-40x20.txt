@@ -1,0 +1,20 @@
+▊│  D○  web_extract  ✓ 5 pages · 2 page
+▊ 1. [red]Literal title[/red]
+▊ https://example.com/guide?x=[bold]
+▊ # Returned heading
+▊
+▊ Paragraph.
+▊
+▊     code()
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line

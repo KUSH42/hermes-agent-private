@@ -1,0 +1,35 @@
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ 漢字 page line
+▊ CONTENT_END
+▊ ──
+▊ 2. Failed page
+▊ https://example.com/failed
+▊ Error: \u001b[31m PAGE_FAILED
+▊ ──
+▊ 3. Policy page
+▊ Blocked by policy
+▊ ──
+▊ 4. Unsafe URL remains text
+▊ javascript:alert(1)
+▊ No content returned
+▊ ──
+▊ 5. Unrecognized result
+▊ Unrecognized result
+▊ No content returned
+▊
+▊   https://example.com/guide?x=   https://example.com/failed
+▊     o open first    c copy body
+▊
+

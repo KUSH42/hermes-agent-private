@@ -14,6 +14,9 @@ from urllib.parse import urlparse
 _log = logging.getLogger(__name__)
 
 
+WEB_TOOL_NAMES = frozenset(("web_search", "web_extract"))
+
+
 UNTITLED_RESULT = "Untitled result"
 UNTITLED_PAGE = "Untitled page"
 UNRECOGNIZED_RESULT = "Unrecognized result"

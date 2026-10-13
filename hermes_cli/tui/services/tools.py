@@ -1,6 +1,8 @@
 """Tool block mounting, streaming, reasoning, plan-call tracking service extracted from _app_tool_rendering.py."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 import re
 import threading
@@ -1079,6 +1081,7 @@ class ToolRenderingService(AppService):
         is_error: bool = False,
         summary: "Any | None" = None,
         result_lines: "list[str] | None" = None,
+        completed_output_raw: "str | None" = None,
     ) -> None:
         """Transition streaming block to COMPLETED state. Event-loop only."""
         block = self.app._active_streaming_blocks.pop(tool_call_id, None)
@@ -1102,6 +1105,11 @@ class ToolRenderingService(AppService):
             elif getattr(block, "_history_payload_reservation", None) is not None:
                 # Archive completion already reserved and installed the bounded full payload.
                 pass
+            elif completed_output_raw is not None:
+                block._renderer_output_raw = completed_output_raw
+            elif block._tool_name in WEB_TOOL_NAMES:
+                # Capped display lines cannot establish a complete web envelope.
+                block._renderer_output_raw = None
             elif isinstance(_content_lines, list):
                 block._renderer_output_raw = "\n".join(_content_lines)
             elif result_lines:
@@ -1902,6 +1910,7 @@ class ToolRenderingService(AppService):
             self.close_streaming_tool_block(
                 tool_call_id, dur_str, is_error=is_error, summary=summary,
                 result_lines=result_lines,
+                completed_output_raw=raw_result if tool_name in WEB_TOOL_NAMES else None,
             )
 
         # TB-H3: mirror stderr evidence onto view before ERROR transition so

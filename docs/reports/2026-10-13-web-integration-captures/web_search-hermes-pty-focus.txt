@@ -1,0 +1,35 @@
+▊│  ?○  web_search  ✓ 3 results · 0.1s
+▊ Web results
+▊ 1. [red]Literal title[/red]
+▊ https://example.com/guide?x=[bold]
+▊ 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source snippet SNIPPET_END
+▊
+▊ 2. Unsafe URL remains text
+▊ javascript:alert(1)
+▊ OSC: \u001b]8;;https://evil.example\u0007 INJECTED \u001b]8;;\u0007 CSI: \u001b[31m RED
+▊
+▊ 3. Unrecognized result
+▊ Unrecognized result
+▊
+▊ News results
+▊ No results
+▊
+▊   https://example.com/guide?x=
+▊     o open first    c copy body
+▊
+
+
+
+
+
+
+
+
+
+

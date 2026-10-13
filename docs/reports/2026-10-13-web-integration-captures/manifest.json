@@ -1,0 +1,646 @@
+{
+  "captured_at": "2026-10-13T16:58:26.740262Z",
+  "driver": "Textual Pilot",
+  "captures": [
+    {
+      "file": "web_search-hermes-mixed-hero-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-default-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-compact-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-trace-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-hero-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-default-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-compact-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-trace-40x20.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-hero-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-default-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-compact-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-mixed-trace-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-hero-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-default-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-compact-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-hermes-empty-trace-100x35.svg",
+      "tool": "web_search",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-hero-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-default-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-compact-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-trace-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-hero-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-default-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-compact-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-trace-40x20.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-hero-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-default-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-compact-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-mixed-trace-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-hero-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-default-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-compact-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-hermes-empty-trace-100x35.svg",
+      "tool": "web_extract",
+      "skin": "hermes",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-hero-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-default-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-compact-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-trace-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-hero-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-default-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-compact-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-trace-40x20.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-hero-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-default-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-compact-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-mixed-trace-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-hero-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-default-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-compact-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_search-dracula-empty-trace-100x35.svg",
+      "tool": "web_search",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-hero-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-default-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-compact-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-trace-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-hero-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-default-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-compact-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-trace-40x20.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 40,
+      "height": 20,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-hero-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-default-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-compact-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-mixed-trace-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "mixed",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-hero-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "hero",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-default-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "default",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-compact-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "compact",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    },
+    {
+      "file": "web_extract-dracula-empty-trace-100x35.svg",
+      "tool": "web_extract",
+      "skin": "dracula",
+      "fixture": "empty",
+      "tier": "trace",
+      "width": 100,
+      "height": 35,
+      "raw_retained": true
+    }
+  ]
+}

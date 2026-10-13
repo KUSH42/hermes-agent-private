@@ -508,3 +508,27 @@ Session bug read order:
 - **Theme bug:** `hermes.tcss` → `theme_manager.py` → `skin_loader.py` → theme tests
 - **Animation bug:** `drawbraille_overlay.py` + `anim_engines/` → drawbraille tests
 - **Inline image/media bug:** `kitty_graphics.py` → `widgets/inline_media.py §InlineImage` → `media_player.py` → inline tests
+
+## WR-L integration checkpoint
+
+`WebSearchRenderer.kind_icon` uses `StreamingSearchRenderer.kind_icon`.
+`WebExtractRenderer.kind_icon` uses `WebRenderer.kind_icon`.
+`FooterPane` owns artifact-chip hover colors. The terminal capture harness
+connects body copy to Textual's OSC 52 clipboard channel. Physical receipt
+is separate from mounted routing evidence.
+Artifact hover must also retain `border: none`: inherited Button hover
+otherwise consumes the chip's only content row.
+
+WR-L connects both semantic renderers to completion.
+`services/tools.py::complete_tool_call` owns authoritative `raw_result`.
+`tool_panel/_actions.py::_build_panel_payload` owns override input.
+`ToolPanel.build_renderer_payload()` exposes that owner to streaming blocks.
+`web_result_model.WEB_TOOL_NAMES` owns the literal-display tool scope.
+`widgets/renderers.py::CopyableRichLog.write_with_source(auto_links=False)`
+suppresses automatic OSC links while retaining its plain-copy source.
+
+`_WebSearchLog` and `_WebExtractLog` track `_web_width` independently of the
+parent resize state and use automatic height. The shared streaming clear
+preserves the installed body. The 13 integration test functions produce
+26 cases. The evidence owner for verification and acceptance is
+`docs/reports/2026-10-13-web-renderers-integration.md`.

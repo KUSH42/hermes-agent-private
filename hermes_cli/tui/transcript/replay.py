@@ -1,6 +1,8 @@
 """Bounded manual history paging and passive historical views."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 from .resources import HISTORY_UNAVAILABLE_TEXT
 
 import asyncio
@@ -163,8 +165,12 @@ class HistoricalSegment(Widget):
         start = offsets[y]
         end = offsets[y + 1] if y + 1 < len(offsets) else len(self._encoded)
         text = self._encoded[start:end].decode("utf-8").rstrip("\n").expandtabs(8)
+        web_tool = self._metadata.get("tool_name") in WEB_TOOL_NAMES
         language = self._history_segment.get("continuation", {}).get("language")
-        if language is not None:
+        if web_tool:
+            from ..web_result_model import literal_web_text
+            body = Text(literal_web_text(text))
+        elif language is not None:
             theme = self.app.get_css_variables().get("preview-syntax-theme", "monokai")
             body = Syntax(text, language or "text", theme=theme, word_wrap=False, padding=0)
         else:

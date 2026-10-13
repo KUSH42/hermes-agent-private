@@ -290,11 +290,14 @@ class CopyableRichLog(RichLog, can_focus=False):
         styled: Text,
         plain: str,
         link: "str | None" = None,
+        *,
+        auto_links: bool = True,
         **kwargs: Any,
     ) -> "CopyableRichLog":
         """Write styled text to display, store plain text for copy.
 
         link: optional URL stored in _line_links for click-to-open navigation.
+        auto_links: disable automatic OSC links for literal producer text.
         """
         self._plain_lines.append(plain)
         self._line_links.append(link)
@@ -318,7 +321,7 @@ class CopyableRichLog(RichLog, can_focus=False):
         try:
             try:
                 from hermes_cli.tui.osc8 import inject_osc8, _osc8_supported
-                if _osc8_supported():
+                if auto_links and _osc8_supported():
                     import io as _io
                     from rich.console import Console as _Console
                     buf = _io.StringIO()

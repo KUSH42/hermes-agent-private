@@ -1,6 +1,8 @@
 """JsonRenderer — pretty-printed JSON using rich.syntax.Syntax."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 
 _log = logging.getLogger(__name__)
@@ -94,6 +96,9 @@ class JsonRenderer(BodyRenderer):
         """Returns (data, pretty_str) or raises."""
         data = json.loads(raw)
         pretty = json.dumps(data, **_JSON_PRETTY_OPTIONS)
+        if self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            pretty = literal_web_text(pretty)
         return data, pretty
 
     def history_pretty_bytes(self, maximum):
@@ -112,6 +117,9 @@ class JsonRenderer(BodyRenderer):
         from rich.syntax import Syntax
 
         raw = self.payload.output_raw or ""
+        if self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            raw = literal_web_text(raw)
         try:
             data, pretty = self._parse_and_pretty(raw)
         except (json.JSONDecodeError, MemoryError, ValueError) as e:  # il-ex-1-exempt: noqa: bare-except
@@ -133,6 +141,9 @@ class JsonRenderer(BodyRenderer):
         try:
             obj = _json_mod.loads(self.payload.output_raw or "{}")
             keys = list(obj.keys())[:4] if isinstance(obj, dict) else []
+            if self.payload.tool_name in WEB_TOOL_NAMES:
+                from hermes_cli.tui.web_result_model import literal_web_text
+                keys = [literal_web_text(key) for key in keys]
             return ", ".join(keys) if keys else "…"
         except Exception:  # il-ex-1-exempt: noqa: bare-except
             _log.debug("body_renderers.json:143: swallowed", exc_info=True)
@@ -148,6 +159,9 @@ class JsonRenderer(BodyRenderer):
         from hermes_cli.tui.body_renderers._frame import BodyFrame
 
         raw = self.payload.output_raw or ""
+        if self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            raw = literal_web_text(raw)
         try:
             data, pretty = self._parse_and_pretty(raw)
         except (json.JSONDecodeError, MemoryError, ValueError) as e:  # il-ex-1-exempt: noqa: bare-except

@@ -356,6 +356,31 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-13: Completion-only web renderers explicitly declare `kind_icon`
+  from their streaming renderer owners. Footer artifact hover uses `$accent`
+  text and a matching 10% background; inherited Button hover can make muted
+  text unreadable. Mounted extraction hover tests must scroll the footer
+  into view before `pilot.hover`. The capture harness sends body copy through
+  Textual `copy_to_clipboard` (OSC 52); physical clipboard receipt still
+  requires terminal verification.
+  Button hover also adds a `tall` top border: a one-row chip then has zero
+  content rows. Explicitly retain `border: none` on hover and assert rendered
+  label text; computed foreground color alone cannot verify visibility.
+
+- 2026-10-13: WR-L working changes use `complete_tool_call.raw_result` for
+  authoritative renderer input, including an empty string. Overrides use
+  `_build_panel_payload` through `ToolPanel.build_renderer_payload()` across
+  package boundaries; capped display lines cannot establish completion.
+  `web_result_model.WEB_TOOL_NAMES` owns the literal scope. Streaming logs
+  call `write_with_source(auto_links=False)` to suppress OSC injection while
+  retaining copy sources. Semantic logs track `_web_width` independently of
+  parent `_render_width`: Textual can invoke the parent resize handler first.
+  Automatic height and preservation during the second streaming clear keep
+  the mounted body visible. Completion tests must name the invoked web tool
+  and supply `completed_output_raw`; raw fallback text can hide missing
+  semantic dispatch. The WR-L evidence report owns verification and acceptance.
+
+
 - 2026-10-13: `WebExtractRenderer` renders complete literal page sections and
   semantic body copy. `base.tail_indices` owns suffix selection for both row
   clamps and extraction evidence. DEFAULT restores each selected page's

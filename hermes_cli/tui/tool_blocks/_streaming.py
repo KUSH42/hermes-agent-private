@@ -1,6 +1,8 @@
 """ToolTail and StreamingToolBlock widgets."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 import os
 import time
@@ -393,7 +395,11 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         self._bytes_received += len(raw)
         now = time.monotonic()
         self._last_line_time = now
-        rich = _linkify_text(plain, Text.from_ansi(raw))
+        if self._tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            rich = Text(literal_web_text(raw))
+        else:
+            rich = _linkify_text(plain, Text.from_ansi(raw))
         self._pending.append((rich, plain))
         self._all_plain.append(plain)
         self._all_rich.append(rich)
@@ -925,7 +931,8 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         visible_cap = getattr(self, "_visible_cap", _VISIBLE_CAP)
         for rich, plain in batch:
             if self._visible_count < visible_cap:
-                log.write_with_source(rich, plain, link=_first_link(plain))
+                log.write_with_source(rich, plain, link=None if self._tool_name in WEB_TOOL_NAMES else _first_link(plain),
+                                  auto_links=self._tool_name not in WEB_TOOL_NAMES)
                 self._visible_count += 1
                 lines_written += 1
 
@@ -973,7 +980,8 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
                 return
         log.clear()
         for rich_line, plain in zip(self._all_rich[start:end], self._all_plain[start:end]):
-            log.write_with_source(rich_line, plain, link=_first_link(plain))
+            log.write_with_source(rich_line, plain, link=None if self._tool_name in WEB_TOOL_NAMES else _first_link(plain),
+                                  auto_links=self._tool_name not in WEB_TOOL_NAMES)
         self._visible_start = start
         self._visible_count = end - start
         self._refresh_omission_bars()
@@ -986,7 +994,8 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         except NoMatches:  # il-ex-1-exempt: swallow
             return
         for rich_line, plain in zip(self._all_rich[start:end], self._all_plain[start:end]):
-            log.write_with_source(rich_line, plain, link=_first_link(plain))
+            log.write_with_source(rich_line, plain, link=None if self._tool_name in WEB_TOOL_NAMES else _first_link(plain),
+                                  auto_links=self._tool_name not in WEB_TOOL_NAMES)
         self._visible_count += end - start
         self._refresh_omission_bars()
 
@@ -999,7 +1008,8 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
             return
         log.clear()
         for rich_line, plain in zip(self._all_rich[:new_end], self._all_plain[:new_end]):
-            log.write_with_source(rich_line, plain, link=_first_link(plain))
+            log.write_with_source(rich_line, plain, link=None if self._tool_name in WEB_TOOL_NAMES else _first_link(plain),
+                                  auto_links=self._tool_name not in WEB_TOOL_NAMES)
         self._visible_start = 0
         self._visible_count = new_end
         self._refresh_omission_bars()
@@ -1292,18 +1302,9 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
             # view.kind is ClassificationResult | None; _maybe_swap_renderer
             # handles None by routing to FallbackRenderer.
             try:
-                from hermes_cli.tui.tool_payload import ToolPayload as _TP
                 # il-arc-3-exempt: pre-existing cross-subpkg import of body_renderers private names; scheduled for cleanup
                 from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS as _EMPTY
-                _output_raw = self.copy_content()
-                _tp_payload = _TP(
-                    tool_name=self._tool_name,
-                    category=panel._category,                  # TB3-2: read from panel, not self
-                    args=panel._tool_args or {},               # TB3-2: read from panel, not self
-                    input_display=None,
-                    output_raw=_output_raw,
-                    line_count=panel._body_line_count(),       # TB3-2: read from panel, not self
-                )
+                _tp_payload = panel.build_renderer_payload()
                 _cls_result = view.kind if view.kind is not None else _EMPTY
                 panel._maybe_swap_renderer(_cls_result, _tp_payload)
             except Exception:
@@ -1319,7 +1320,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         """Return the renderer kind the classifier would choose without an override."""
         try:
             from hermes_cli.tui.body_renderers import pick_renderer
-            from hermes_cli.tui.tool_payload import ToolPayload
             from hermes_cli.tui.services.tools import ToolCallState
             from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
 
@@ -1330,19 +1330,11 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
             if view is None or view.kind is None:
                 return RendererKind.PLAIN
 
-            # Build ad-hoc ToolPayload — copy of _actions.py:1175-1182 construction.
+            # Use the panel owner for complete input after semantic body copy.
             # NOTE: do NOT use view.payload — that is the raw stderr fallback str
             # (services/tools.py:120), not a ToolPayload.
             # TB3-2: read category/args/line_count from panel, not self (block lacks them).
-            output_raw = self.copy_content()
-            payload = ToolPayload(
-                tool_name=self._tool_name,
-                category=panel._category,
-                args=panel._tool_args or {},
-                input_display=None,
-                output_raw=output_raw,
-                line_count=panel._body_line_count(),
-            )
+            payload = panel.build_renderer_payload()
 
             renderer_cls = pick_renderer(
                 view.kind, payload,
@@ -1402,17 +1394,9 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
             and hasattr(panel, "_maybe_swap_renderer")
         ):
             try:
-                from hermes_cli.tui.tool_payload import ToolPayload as _TP
                 # il-arc-3-exempt: pre-existing cross-subpkg import; scheduled for cleanup
                 from hermes_cli.tui.body_renderers import _STREAMING_EMPTY_CLS as _EMPTY
-                _tp = _TP(
-                    tool_name=self._tool_name,
-                    category=panel._category,
-                    args=panel._tool_args or {},
-                    input_display=None,
-                    output_raw=self.copy_content(),
-                    line_count=panel._body_line_count(),
-                )
+                _tp = panel.build_renderer_payload()
                 # TB5-12: always re-render even when view.kind is None (= default).
                 # Use _EMPTY so pick_renderer routes to the default renderer class.
                 _cls = view.kind if view.kind is not None else _EMPTY

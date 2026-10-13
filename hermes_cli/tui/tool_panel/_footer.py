@@ -559,7 +559,7 @@ class BodyPane(Widget):
         self._set_installed_renderer(renderer)
 
     def clear_streaming_lines(self) -> None:
-        """AUD7-JSON: remove CopyableRichLog widgets from self and all descendants.
+        """AUD7-JSON: remove transient logs while retaining the installed body.
 
         Called by _swap_renderer before mounting a Phase-C widget when the
         target renderer has supports_streaming=False, ensuring streaming-tier
@@ -567,7 +567,10 @@ class BodyPane(Widget):
         """
         try:
             from hermes_cli.tui.widgets import CopyableRichLog
+            installed = getattr(self._block, "_rendered_body_widget", None)
             for rl in list(self.query(CopyableRichLog)):
+                if rl is installed or installed is not None and installed in rl.ancestors:
+                    continue
                 try:
                     rl.remove()
                 except Exception:

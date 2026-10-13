@@ -4,6 +4,8 @@ tracked: TFB-2 — dedup short scalar args↔output overlap
 """
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 import re
 from typing import TYPE_CHECKING, ClassVar
@@ -128,6 +130,9 @@ class FallbackRenderer(BodyRenderer):
         from rich.text import Text
 
         raw = self.payload.output_raw or ""
+        if self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text(raw))
         result = Text()
         for line in raw.splitlines():
             result.append_text(Text.from_ansi(line))
@@ -145,6 +150,8 @@ class FallbackRenderer(BodyRenderer):
         The ANSI guard preserves build() (Text.from_ansi) for ANSI payloads.
         """
         raw = self.payload.output_raw or ""
+        if self.payload.tool_name in WEB_TOOL_NAMES:
+            return self.build()
         if not raw.strip():
             from rich.text import Text
             return Text("(no output)", style=self.colors.muted)

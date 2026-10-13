@@ -63,6 +63,8 @@ from hermes_cli.tui.body_renderers._frame import BodyFrame  # noqa: F401
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.body_renderers.skill import SkillRenderer
+from hermes_cli.tui.body_renderers.web_search import WebSearchRenderer
+from hermes_cli.tui.body_renderers.web_extract import WebExtractRenderer
 from hermes_cli.tui.body_renderers.search import SearchRenderer
 from hermes_cli.tui.body_renderers.diff import DiffRenderer
 from hermes_cli.tui.body_renderers.json import JsonRenderer
@@ -124,6 +126,8 @@ _PHASE_C_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
     BrowserSnapshotRenderer,   # must come before JsonRenderer
     DiffRenderer,
     BrowserConsoleRenderer,    # tool_name check; before JsonRenderer
+    WebSearchRenderer,
+    WebExtractRenderer,
     JsonRenderer,
     SearchRenderer,
     TableRenderer,
@@ -361,6 +365,8 @@ __all__ = [
     "BrowserNavigateRenderer",
     "BrowserSnapshotRenderer",
     "BrowserConsoleRenderer",
+    "WebSearchRenderer",
+    "WebExtractRenderer",
     "SearchRenderer",
     "DiffRenderer",
     "JsonRenderer",
