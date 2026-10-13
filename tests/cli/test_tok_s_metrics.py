@@ -51,6 +51,9 @@ def _make_emit_cli(stream_output_tokens: int = 0) -> "HermesCLI":  # type: ignor
     cli._reasoning_box_opened = False
     cli._deferred_content = ""
     cli._stream_block_buf = MagicMock()
+    # Model an empty block buffer: nothing held for lookahead.
+    cli._stream_block_buf.release_pending_prose.return_value = None
+    cli._stream_block_buf.holds_output = False
     cli._stream_code_hl = MagicMock()
     cli._message_stream_output_tokens = stream_output_tokens
     return cli

@@ -4629,18 +4629,7 @@ class HermesCLI:
                 out = self._stream_block_buf.process_line(line)
                 if out is None:
                     continue
-                out2 = self._stream_code_hl.process_line(out)
-                if out2 is None:
-                    continue
-                if out2 is out:
-                    # Plain text always gets markdown rendering during streaming.
-                    # display.code_highlight only controls syntax-highlighted
-                    # code previews and execute_code transcript formatting.
-                    out = _apply_inline_md(_apply_block_line(out, reset_suffix=_tc), reset_suffix=_tc)
-                    _cprint(f"{_tc}{out}{_RST}" if _tc else out)
-                else:
-                    for hl_line in out2.splitlines():
-                        _cprint(f"  {hl_line}")
+                self._emit_stream_block_out(out, _tc)
             else:
                 _cprint(f"{_tc}{line}{_RST}" if _tc else line)
 
@@ -4669,6 +4658,16 @@ class HermesCLI:
                     and self._stream_code_hl._in_block
                 )
             )
+            if not _structural and _RICH_RESPONSE:
+                # The block buffer holds the previous line for one-line
+                # lookahead.  Emit it first, or this chunk shows before it.
+                # If the held state needs the complete next line, keep the
+                # chunk in the buffer.
+                _held = self._stream_block_buf.release_pending_prose()
+                if _held is not None:
+                    self._emit_stream_block_out(_held, _tc)
+                elif self._stream_block_buf.holds_output:
+                    _structural = True
             if not _structural:
                 cut = self._stream_buf.rfind(" ")
                 if cut > 5:
@@ -4689,6 +4688,21 @@ class HermesCLI:
                         _hermes_app.io.write_output(emit)
                     else:
                         _cprint(emit)
+
+    def _emit_stream_block_out(self, out: str, _tc: str) -> None:
+        """Emit one block-buffer result through the code highlighter."""
+        out2 = self._stream_code_hl.process_line(out)
+        if out2 is None:
+            return
+        if out2 is out:
+            # Plain text always gets markdown rendering during streaming.
+            # display.code_highlight only controls syntax-highlighted
+            # code previews and execute_code transcript formatting.
+            out = _apply_inline_md(_apply_block_line(out, reset_suffix=_tc), reset_suffix=_tc)
+            _cprint(f"{_tc}{out}{_RST}" if _tc else out)
+        else:
+            for hl_line in out2.splitlines():
+                _cprint(f"  {hl_line}")
 
     def _flush_stream(self) -> None:
         """Emit any remaining partial line from the stream buffer and close the box."""
