@@ -835,3 +835,40 @@ def test_config_long_wait_keys_loaded() -> None:
 
     assert w._cfg_long_wait_engine == "rope_braid"
     assert w._cfg_long_wait_effect == "breathe"
+
+
+# ── Label effects must draw the label text ────────────────────────────────────
+
+def _bare_label_line(effect_key: str) -> tuple[_LabelLine, list[Any]]:
+    from hermes_cli.stream_effects import make_stream_effect
+
+    line = _LabelLine.__new__(_LabelLine)
+    line._effect = make_stream_effect({"stream_effect": effect_key})
+    line._shown_text = None
+    line._fed_effect = None
+    line._fed_text = None
+    line._effect_moving = False
+    updates: list[Any] = []
+    line.update = updates.append  # type: ignore[method-assign]
+    return line, updates
+
+
+@pytest.mark.parametrize("effect_key", sorted(_WHITELIST_EFFECT))
+def test_label_effect_settles_on_the_label_text(effect_key: str) -> None:
+    """A token-driven effect that never receives the label draws a blank row.
+
+    Every effect the label may select must show the full label once it settles.
+    """
+    line, updates = _bare_label_line(effect_key)
+    for _ in range(40):
+        line.tick_label("Thinking…", "#00d7ff", "#cccccc")
+    assert str(updates[-1]) == "Thinking…"
+
+
+def test_label_effect_follows_text_change_without_replaying_reveal() -> None:
+    """The elapsed counter changes every tick; a reveal restart per change is unreadable."""
+    line, updates = _bare_label_line("nier")
+    for _ in range(40):
+        line.tick_label("Thinking… · 8.0s", "#00d7ff", "#cccccc")
+    line.tick_label("Thinking… · 8.1s", "#00d7ff", "#cccccc")
+    assert str(updates[-1]) == "Thinking… · 8.1s"

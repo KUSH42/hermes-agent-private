@@ -86,6 +86,90 @@ async def test_thinking_overrun_preserves_label_motion_and_restarts_cheaper_brai
         widget.deactivate()
 
 
+def _thinking_host(now, *, reduced=False, policy=FRAME_POLICY):
+    from textual.app import App
+    from hermes_cli.tui.app import _HermesScreen
+    from hermes_cli.tui.widgets.thinking import ThinkingWidget
+
+    class Host(App):
+        def __init__(self):
+            super().__init__()
+            self._reduced_motion = reduced
+            self._anim_clock = AnimationClock(app=self, clock=now, policy=policy)
+
+        def get_default_screen(self):
+            return _HermesScreen()
+
+        def _sync_frame_status(self):
+            pass
+
+        def compose(self):
+            yield ThinkingWidget()
+
+    return Host()
+
+
+def _label_is_styled(label):
+    from rich.text import Text
+    content = label.content
+    return isinstance(content, Text) and bool(content.spans)
+
+
+@pytest.mark.asyncio
+async def test_thinking_state_tick_does_not_overwrite_label_effect():
+    """A plain label write between effect frames shows as flicker and hides the effect.
+
+    The braille tick uses the whole decoration budget, so the label effect runs
+    one frame after the state tick. The label must stay styled on every frame.
+    """
+    from hermes_cli.tui.widgets.thinking import ThinkingWidget
+
+    # Binary fractions keep the fake clock exact at the budget boundary.
+    policy = replace(FRAME_POLICY, hz=32, decoration_seconds=1 / 256)
+    now = FakeTime()
+    app = _thinking_host(now, policy=policy)
+    async with app.run_test(size=(160, 42)) as pilot:
+        widget = app.query_one(ThinkingWidget)
+        widget.activate(engine='dna', effect='shimmer')
+        await pilot.pause()
+        widget._last_token_time = 0.0
+        surface = widget._anim_surface
+        tick_anim = surface.tick_anim
+
+        def full_budget_tick(*args, **kwargs):
+            now.advance(policy.decoration_seconds)
+            return tick_anim(*args, **kwargs)
+
+        surface.tick_anim = full_budget_tick
+        frames = []
+        for _ in range(60):
+            now.advance(1 / policy.hz)
+            app._anim_clock.frame()
+            frames.append(_label_is_styled(widget._label_line))
+        assert not widget._anim_timer.suspended
+        assert all(frames[10:]), frames
+        widget.deactivate()
+
+
+@pytest.mark.asyncio
+async def test_thinking_state_tick_writes_label_when_effect_cannot_run():
+    """Reduced motion stops the label effect; the user must still see the label text."""
+    from hermes_cli.tui.widgets.thinking import ThinkingWidget
+
+    now = FakeTime()
+    app = _thinking_host(now, reduced=True)
+    async with app.run_test(size=(160, 42)) as pilot:
+        widget = app.query_one(ThinkingWidget)
+        widget.activate(engine='dna', effect='shimmer')
+        await pilot.pause()
+        for _ in range(10):
+            now.advance(1 / FRAME_POLICY.hz)
+            app._anim_clock.frame()
+        assert not widget._label_timer.eligible
+        assert str(widget._label_line.content) == widget._get_label_text()
+        widget.deactivate()
+
+
 def projection(clock, key, records, seen, cost=0):
     def apply():
         seen.append((key, records.popleft()))
