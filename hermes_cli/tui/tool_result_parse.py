@@ -5,6 +5,8 @@ v4 parsers: `parse(ctx: ParseContext) -> ResultSummaryV4` (pure, frozen, all 8 c
 
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import dataclasses
 import json
 import logging
@@ -15,7 +17,7 @@ from typing import TYPE_CHECKING, Literal
 
 _log = logging.getLogger(__name__)
 
-from hermes_cli.tui.constants import GLYPH_ERR
+from hermes_cli.tui.constants import GLYPH_ERR, GLYPH_OK
 from hermes_cli.tui.services.error_taxonomy import ErrorCategory as _EC
 from hermes_cli.tui.tool_category import ToolCategory as _TC, parse_mcp_name as _parse_mcp_name
 
@@ -657,7 +659,14 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
         )
 
-    raw, trunc_offset = _strip_truncation_hint(raw)
+    if ctx.start.name == "web_search":
+        from hermes_cli.tui.web_result_model import interpret_web_result
+        model = interpret_web_result(ctx.start.name, raw)
+        if model is not None:
+            return _web_semantic_summary(model, raw)
+        trunc_offset = None
+    else:
+        raw, trunc_offset = _strip_truncation_hint(raw)
     lines = [l for l in raw.splitlines() if l.strip()]
     # Prefer structured counts when result is JSON (search_files, web_search)
     search_json = _parse_search_json(raw)
@@ -675,6 +684,9 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             _log.debug("tool_result_parse: web search JSON parse failed", exc_info=True)
             match_count = len(lines)
     artifacts = _extract_search_artifacts(raw)
+    if ctx.start.name == "web_search":
+        from hermes_cli.tui.web_result_model import web_link_target
+        artifacts = tuple(a for a in artifacts if a.kind != "url" or web_link_target(a.path_or_url) is not None)
     artifacts_truncated = len(artifacts) > _ARTIFACT_DISPLAY_CAP  # B3
     file_count = _count_distinct_files(artifacts)
     has_urls = any(a.kind == "url" for a in artifacts)
@@ -793,6 +805,22 @@ def _browser_result_v4(ctx: ParseContext, short: str) -> ResultSummaryV4:
     )
 
 
+def _web_semantic_summary(model, raw: str) -> ResultSummaryV4:
+    """Share complete-result counts and validated targets with semantic bodies."""
+    from hermes_cli.tui.web_result_model import literal_web_text
+    count = (f"{model.result_count} results" if model.tool_name == "web_search"
+             else f"{model.result_count} pages · {model.page_error_count} page errors")
+    artifacts = tuple(Artifact(label=literal_web_text(target), path_or_url=target, kind="url")
+                      for target in model.url_targets)
+    actions = (*((_make_action("open first", "o", "open_first"),) if artifacts else ()),
+               _make_copy_body(raw))
+    return ResultSummaryV4(
+        primary=f"{GLYPH_OK} {count}", exit_code=None, chips=(Chip(count, "count", "neutral"),),
+        stderr_tail="", actions=actions, artifacts=artifacts, is_error=False,
+        artifacts_truncated=len(artifacts) > _ARTIFACT_DISPLAY_CAP,
+    )
+
+
 def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     # TB3-15: dispatch browser_* tools to dedicated parser (not HTTP wire-format path).
     tool_name = ctx.spec.name if ctx.spec is not None else ""
@@ -820,6 +848,13 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         host = url[:40]
 
     artifacts = (Artifact(label=host or url[:40], path_or_url=url, kind="url"),) if url else ()
+    if ctx.start.name == "web_extract":
+        from hermes_cli.tui.web_result_model import interpret_web_result, web_link_target
+        artifacts = tuple(a for a in artifacts if web_link_target(a.path_or_url) is not None)
+        if not is_error and error_kind is None:
+            model = interpret_web_result(ctx.start.name, _raw_str(raw))
+            if model is not None:
+                return _web_semantic_summary(model, _raw_str(raw))
 
     if error_kind == _EC.TIMEOUT:
         return ResultSummaryV4(
@@ -877,7 +912,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             chips=(Chip(size_str, "bytes", "neutral"),),
             stderr_tail="",
             actions=(
-                *([_make_action("open url", "o", "open_url")] if _has_url_in_body(raw) else []),
+                *([_make_action("open url", "o", "open_url")] if (bool(artifacts) if ctx.start.name == "web_extract" else _has_url_in_body(raw)) else []),
                 _make_copy_body(raw),
             ),
             artifacts=artifacts, is_error=False,
@@ -903,7 +938,7 @@ def web_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         ),
         stderr_tail="",
         actions=(
-            *([_make_action("open url", "o", "open_url")] if _has_url_in_body(raw) else []),
+            *([_make_action("open url", "o", "open_url")] if (bool(artifacts) if ctx.start.name == "web_extract" else _has_url_in_body(raw)) else []),
             _make_copy_body(raw),
         ),
         artifacts=artifacts, is_error=False,
@@ -1246,7 +1281,7 @@ def parse(ctx: ParseContext) -> ResultSummaryV4:
     # TB3-17: strip truncation hint from raw_result before any per-category parser sees it.
     # N2: SEARCH keeps the hint; search_result_v4 owns trailer cleaning and the
     # offset, which feeds the truncation chip and the next-page action.
-    if category != _TC.SEARCH and ctx.complete is not None and ctx.complete.raw_result:
+    if ctx.start.name not in WEB_TOOL_NAMES and category != _TC.SEARCH and ctx.complete is not None and ctx.complete.raw_result:
         cleaned, _ = _strip_truncation_hint(_raw_str(ctx.complete.raw_result))
         ctx = dataclasses.replace(ctx, complete=dataclasses.replace(ctx.complete, raw_result=cleaned))
     parsers = _get_v4_parsers()

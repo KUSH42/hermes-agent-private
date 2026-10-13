@@ -1,6 +1,8 @@
 """Content classifier — full Phase C heuristics."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import hashlib
 import json
 import logging
@@ -198,6 +200,19 @@ def classify_content(payload: object) -> ClassificationResult:
         # Also check path for code extension detection
         if not query:
             query = str(args.get("path", "")) or None
+    # Exact web tools use the complete envelope, outside the prefix cache.
+    if tool_name in WEB_TOOL_NAMES:
+        from hermes_cli.tui.web_result_model import interpret_web_result
+        model = interpret_web_result(tool_name, output_raw)
+        if model is None:
+            return ClassificationResult(ResultKind.TEXT, 1.0)
+        if tool_name == "web_search":
+            return ClassificationResult(ResultKind.SEARCH, 1.0, {
+                "hit_count": model.result_count, "query": query, "json": True, "source": "web",
+            })
+        return ClassificationResult(ResultKind.TEXT, 1.0, {
+            "page_count": model.result_count, "page_error_count": model.page_error_count,
+        })
     # STR-7: truncate before passing to cached function; prevents large string cache pinning
     from hermes_cli.tui.perf import measure
 

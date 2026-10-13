@@ -1,0 +1,262 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+.......................................F................................ [  6%]
+........................................................................ [ 13%]
+..F...................F...........F..............F...................... [ 19%]
+........................................................................ [ 26%]
+........................................................................ [ 32%]
+........................................................................ [ 39%]
+....................................................FF....F............. [ 45%]
+.............................F..F.F.FFF...F..F.......................... [ 52%]
+........................................................................ [ 58%]
+........................................................................ [ 65%]
+........................................................................ [ 72%]
+............................................................FF.FFF.F.... [ 78%]
+........................F............................................... [ 85%]
+........................................................................ [ 91%]
+........................................................................ [ 98%]
+...................                                                      [100%]
+=================================== FAILURES ===================================
+_______________ TestFallbackRenderer.test_fallback_build_widget ________________
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_body_renderers_v3.py:596: in test_fallback_build_widget
+    assert isinstance(w, CopyableRichLog)
+E   AssertionError: assert False
+E    +  where False = isinstance(BodyFrame(), <class 'hermes_cli.tui.widgets.renderers.CopyableRichLog'>)
+______________ TestEmptyStateRenderer.test_empty_widget_is_static ______________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_body_renderers_v3.py:534: in test_empty_widget_is_static
+    assert isinstance(w, Static)
+E   AssertionError: assert False
+E    +  where False = isinstance(BodyFrame(), <class 'textual.widgets._static.Static'>)
+________________________ TestShellResultV4.test_timeout ________________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_result_summary_v2.py:197: in test_timeout
+    assert "timeout" in (r.primary or "")
+E   AssertionError: assert 'timeout' in (('✗ exit ?'))
+E    +  where '✗ exit ?' = ResultSummaryV4(primary='✗ exit ?', exit_code=None, chips=(Chip(text='exit ?', kind='exit', tone='error', remediation=...', payload='', payload_truncated=False)), artifacts=(), is_error=True, error_kind='timeout', artifacts_truncated=False).primary
+_________________________ TestWebResultV4.test_timeout _________________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_result_summary_v2.py:293: in test_timeout
+    assert "timeout" in (r.primary or "")
+E   AssertionError: assert 'timeout' in (('✗ ?'))
+E    +  where '✗ ?' = ResultSummaryV4(primary='✗ ?', exit_code=None, chips=(Chip(text='?', kind='status', tone='error', remediation=None),),...el='x.com', path_or_url='https://x.com', kind='url'),), is_error=True, error_kind='timeout', artifacts_truncated=False).primary
+____________________ TestMcpResultV4.test_disconnect_error _____________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_result_summary_v2.py:350: in test_disconnect_error
+    r = parse(ctx)
+        ^^^^^^^^^^
+hermes_cli/tui/tool_result_parse.py:1292: in parse
+    return parser_fn(ctx)
+           ^^^^^^^^^^^^^^
+hermes_cli/tui/tool_result_parse.py:1030: in mcp_result_v4
+    err_label = f"mcp · {error_kind.value if error_kind else 'error'}"
+                         ^^^^^^^^^^^^^^^^
+E   AttributeError: 'str' object has no attribute 'value'
+_________ TestTruncationBiasDeclared.test_each_renderer_declares_bias __________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:40: in test_each_renderer_declares_bias
+    assert not missing, f"missing truncation_bias: {missing}"
+E   AssertionError: missing truncation_bias: ['BinaryRenderer']
+E   assert not ['BinaryRenderer']
+_______ TestTruncationBiasDeclared.test_each_renderer_declares_kind_icon _______
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:45: in test_each_renderer_declares_kind_icon
+    assert not missing, f"missing kind_icon: {missing}"
+E   AssertionError: missing kind_icon: ['WebSearchRenderer', 'WebExtractRenderer']
+E   assert not ['WebSearchRenderer', 'WebExtractRenderer']
+____________________ TestSummaryLine.test_diff_summary_line ____________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:90: in test_diff_summary_line
+    assert "file(s)" in summary
+E   AssertionError: assert 'file(s)' in '2 files · +6 −4'
+_____ TestSlowRendererFallback.test_fast_render_under_250ms_no_placeholder _____
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+venv/lib/python3.11/site-packages/textual/message_pump.py:257: in app
+    return active_app.get()
+           ^^^^^^^^^^^^^^^^
+E   LookupError: <ContextVar name='active_app' at 0x76b352a3cc20>
+
+During handling of the above exception, another exception occurred:
+tests/tui/test_truncation_bias_slow_renderer.py:320: in test_fast_render_under_250ms_no_placeholder
+    bp._mount_body_with_deadline(DensityTier.DEFAULT)
+hermes_cli/tui/tool_panel/_footer.py:439: in _mount_body_with_deadline
+    self._set_installed_renderer(built_by)
+hermes_cli/tui/tool_panel/_footer.py:215: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:149: in _parent
+    return None if self.__parent is None else self.__parent()
+                   ^^^^^^^^^^^^^
+E   AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+______ TestSlowRendererFallback.test_renderer_raise_falls_back_immediate _______
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+venv/lib/python3.11/site-packages/textual/message_pump.py:257: in app
+    return active_app.get()
+           ^^^^^^^^^^^^^^^^
+E   LookupError: <ContextVar name='active_app' at 0x76b352a3cc20>
+
+During handling of the above exception, another exception occurred:
+tests/tui/test_truncation_bias_slow_renderer.py:358: in test_renderer_raise_falls_back_immediate
+    bp._mount_body_with_deadline(DensityTier.DEFAULT)
+hermes_cli/tui/tool_panel/_footer.py:439: in _mount_body_with_deadline
+    self._set_installed_renderer(built_by)
+hermes_cli/tui/tool_panel/_footer.py:215: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/message_pump.py:149: in _parent
+    return None if self.__parent is None else self.__parent()
+                   ^^^^^^^^^^^^^
+E   AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+_________ TestSlowRendererFallback.test_fallback_after_2s_logs_warning _________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:398: in test_fallback_after_2s_logs_warning
+    bp._slow_kill()
+hermes_cli/tui/tool_panel/_footer.py:482: in _slow_kill
+    cls_result = dataclasses.replace(self._renderer.cls_result, confidence=0.0)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/dataclasses.py:1474: in replace
+    raise TypeError("replace() should be called on dataclass instances")
+E   TypeError: replace() should be called on dataclass instances
+______ TestSlowRendererFallback.test_apply_density_trace_removes_children ______
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:424: in test_apply_density_trace_removes_children
+    bp.apply_density(DensityTier.TRACE)
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/dom.py:412: in children
+    return self._nodes
+           ^^^^^^^^^^^
+E   AttributeError: 'BodyPane' object has no attribute '_nodes'
+___ TestSlowRendererFallback.test_apply_density_compact_calls_render_compact ___
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:438: in test_apply_density_compact_calls_render_compact
+    bp.apply_density(DensityTier.COMPACT)
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/dom.py:412: in children
+    return self._nodes
+           ^^^^^^^^^^^
+E   AttributeError: 'BodyPane' object has no attribute '_nodes'
+_ TestSlowRendererFallback.test_apply_density_default_calls_mount_with_deadline _
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:451: in test_apply_density_default_calls_mount_with_deadline
+    bp.apply_density(DensityTier.DEFAULT)
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/dom.py:412: in children
+    return self._nodes
+           ^^^^^^^^^^^
+E   AttributeError: 'BodyPane' object has no attribute '_nodes'
+__________ TestResolverClampRows.test_default_clamp_matches_threshold __________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:487: in test_default_clamp_matches_threshold
+    from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier, DensityTier, _DEFAULT_BODY_CLAMP
+E   ImportError: cannot import name '_DEFAULT_BODY_CLAMP' from 'hermes_cli.tui.tool_panel.layout_resolver' (<repo>/hermes_cli/tui/tool_panel/layout_resolver.py)
+___________ TestResolverClampRows.test_renderer_receives_clamp_rows ____________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_truncation_bias_slow_renderer.py:521: in test_renderer_receives_clamp_rows
+    bp.apply_density(DensityTier.DEFAULT)
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/dom.py:412: in children
+    return self._nodes
+           ^^^^^^^^^^^
+E   AttributeError: 'BodyPane' object has no attribute '_nodes'
+________________ test_write_direct_text_captured_in_plain_lines ________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_copyable_richlog.py:298: in test_write_direct_text_captured_in_plain_lines
+    assert log._plain_lines == ["direct line"]
+E   AssertionError: assert [] == ['direct line']
+E     
+E     Right contains one more item: 'direct line'
+E     Use -v to get more diff
+________________ test_write_direct_str_captured_in_plain_lines _________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_copyable_richlog.py:305: in test_write_direct_str_captured_in_plain_lines
+    assert log._plain_lines == ["plain string line"]
+E   AssertionError: assert [] == ['plain string line']
+E     
+E     Right contains one more item: 'plain string line'
+E     Use -v to get more diff
+_________________ test_write_direct_multiple_calls_accumulate __________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_copyable_richlog.py:323: in test_write_direct_multiple_calls_accumulate
+    assert log._plain_lines == ["line one", "line two", "line three"]
+E   AssertionError: assert [] == ['line one', ... 'line three']
+E     
+E     Right contains 3 more items, first extra item: 'line one'
+E     Use -v to get more diff
+_______________________ test_write_mixed_direct_and_wws ________________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_copyable_richlog.py:332: in test_write_mixed_direct_and_wws
+    assert log._plain_lines == ["alpha", "beta", "gamma"]
+E   AssertionError: assert ['beta'] == ['alpha', 'beta', 'gamma']
+E     
+E     At index 0 diff: 'beta' != 'alpha'
+E     Right contains 2 more items, first extra item: 'beta'
+E     Use -v to get more diff
+___________________ test_copy_content_includes_direct_writes ___________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_copyable_richlog.py:339: in test_copy_content_includes_direct_writes
+    assert "cap marker line" in log.copy_content()
+E   AssertionError: assert 'cap marker line' in ''
+E    +  where '' = copy_content()
+E    +    where copy_content = CopyableRichLog().copy_content
+____________________ test_clear_resets_after_direct_writes _____________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_copyable_richlog.py:360: in test_clear_resets_after_direct_writes
+    assert log._plain_lines == ["before clear"]
+E   AssertionError: assert [] == ['before clear']
+E     
+E     Right contains one more item: 'before clear'
+E     Use -v to get more diff
+___________________ test_inject_osc8_relative_path_uses_cwd ____________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/tui/test_osc8.py:149: in test_inject_osc8_relative_path_uses_cwd
+    assert "file:///home/user/project/./src/main.py" in result or \
+E   AssertionError: assert ('file:///home/user/project/./src/main.py' in '\x1b]8;;file://<repo>/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\' or 'file:///home/user/project/src/main.py' in '\x1b]8;;file://<repo>/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\' or '/home/user/project' in '\x1b]8;;file://<repo>/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\')
+=========================== short test summary info ============================
+FAILED tests/tui/test_body_renderers_v3.py::TestFallbackRenderer::test_fallback_build_widget
+FAILED tests/tui/test_body_renderers_v3.py::TestEmptyStateRenderer::test_empty_widget_is_static
+FAILED tests/tui/test_result_summary_v2.py::TestShellResultV4::test_timeout
+FAILED tests/tui/test_result_summary_v2.py::TestWebResultV4::test_timeout - A...
+FAILED tests/tui/test_result_summary_v2.py::TestMcpResultV4::test_disconnect_error
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestTruncationBiasDeclared::test_each_renderer_declares_bias
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestTruncationBiasDeclared::test_each_renderer_declares_kind_icon
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSummaryLine::test_diff_summary_line
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_fast_render_under_250ms_no_placeholder
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_renderer_raise_falls_back_immediate
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_fallback_after_2s_logs_warning
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_apply_density_trace_removes_children
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_apply_density_compact_calls_render_compact
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_apply_density_default_calls_mount_with_deadline
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestResolverClampRows::test_default_clamp_matches_threshold
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestResolverClampRows::test_renderer_receives_clamp_rows
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_text_captured_in_plain_lines
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_str_captured_in_plain_lines
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_multiple_calls_accumulate
+FAILED tests/tui/test_copyable_richlog.py::test_write_mixed_direct_and_wws - ...
+FAILED tests/tui/test_copyable_richlog.py::test_copy_content_includes_direct_writes
+FAILED tests/tui/test_copyable_richlog.py::test_clear_resets_after_direct_writes
+FAILED tests/tui/test_osc8.py::test_inject_osc8_relative_path_uses_cwd - Asse...
+23 failed, 1076 passed in 77.62s (0:01:17)

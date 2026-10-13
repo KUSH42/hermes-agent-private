@@ -1,0 +1,20 @@
+▊│  ?○  web_search  ✓ 3 results · 0.1s
+▊ Web results
+▊ 1. [red]Literal title[/red]
+▊ https://example.com/guide?x=[bold]
+▊ 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source
+▊ snippet 漢字 source snippet 漢字
+▊ source snippet 漢字 source snippet
+▊ 漢字 source snippet 漢字 source

@@ -1,0 +1,116 @@
+▶ running pytest with 4 workers, hermetic env, in /tmp/hermes-wrl-baseline
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+..........................F..F..F.F.....................F...FF           [100%]
+=================================== FAILURES ===================================
+_________________ test_write_direct_multiple_calls_accumulate __________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_direct_multiple_calls_accumulate():
+        """Multiple direct write() calls accumulate separately in _plain_lines."""
+        log = CopyableRichLog()
+        log.write(Text("line one"))
+        log.write(Text("line two"))
+        log.write(Text("line three"))
+>       assert log._plain_lines == ["line one", "line two", "line three"]
+E       AssertionError: assert [] == ['line one', ... 'line three']
+E         
+E         Right contains 3 more items, first extra item: 'line one'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:323: AssertionError
+_______________________ test_write_mixed_direct_and_wws ________________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_mixed_direct_and_wws():
+        """Direct write() and write_with_source() can be intermixed; no doubles."""
+        log = CopyableRichLog()
+        log.write(Text("alpha"))
+        log.write_with_source(Text("beta styled"), "beta")
+        log.write("gamma")
+>       assert log._plain_lines == ["alpha", "beta", "gamma"]
+E       AssertionError: assert ['beta'] == ['alpha', 'beta', 'gamma']
+E         
+E         At index 0 diff: 'beta' != 'alpha'
+E         Right contains 2 more items, first extra item: 'beta'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:332: AssertionError
+____________________ test_clear_resets_after_direct_writes _____________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_clear_resets_after_direct_writes():
+        """clear() empties _plain_lines even when populated by direct write() calls."""
+        log = CopyableRichLog()
+        log.write(Text("before clear"))
+>       assert log._plain_lines == ["before clear"]
+E       AssertionError: assert [] == ['before clear']
+E         
+E         Right contains one more item: 'before clear'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:360: AssertionError
+___________________ test_copy_content_includes_direct_writes ___________________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_copy_content_includes_direct_writes():
+        """copy_content() returns text from direct write() calls."""
+        log = CopyableRichLog()
+        log.write(Text("cap marker line"))
+>       assert "cap marker line" in log.copy_content()
+E       AssertionError: assert 'cap marker line' in ''
+E        +  where '' = copy_content()
+E        +    where copy_content = CopyableRichLog().copy_content
+
+tests/tui/test_copyable_richlog.py:339: AssertionError
+___________________ test_inject_osc8_relative_path_uses_cwd ____________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_inject_osc8_relative_path_uses_cwd():
+        with patch("os.getcwd", return_value="/home/user/project"):
+            result = inject_osc8("./src/main.py", _enabled=True)
+>       assert "file:///home/user/project/./src/main.py" in result or \
+               "file:///home/user/project/src/main.py" in result or \
+               "/home/user/project" in result
+E       AssertionError: assert ('file:///home/user/project/./src/main.py' in '\x1b]8;;file:///tmp/hermes-wrl-baseline/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\' or 'file:///home/user/project/src/main.py' in '\x1b]8;;file:///tmp/hermes-wrl-baseline/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\' or '/home/user/project' in '\x1b]8;;file:///tmp/hermes-wrl-baseline/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\')
+
+tests/tui/test_osc8.py:149: AssertionError
+________________ test_write_direct_text_captured_in_plain_lines ________________
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_direct_text_captured_in_plain_lines():
+        """write() with a Rich Text object captures content in _plain_lines."""
+        log = CopyableRichLog()
+        log.write(Text("direct line"))
+>       assert log._plain_lines == ["direct line"]
+E       AssertionError: assert [] == ['direct line']
+E         
+E         Right contains one more item: 'direct line'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:298: AssertionError
+________________ test_write_direct_str_captured_in_plain_lines _________________
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_direct_str_captured_in_plain_lines():
+        """write() with a plain str captures content in _plain_lines."""
+        log = CopyableRichLog()
+        log.write("plain string line")
+>       assert log._plain_lines == ["plain string line"]
+E       AssertionError: assert [] == ['plain string line']
+E         
+E         Right contains one more item: 'plain string line'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:305: AssertionError
+=========================== short test summary info ============================
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_multiple_calls_accumulate
+FAILED tests/tui/test_copyable_richlog.py::test_write_mixed_direct_and_wws - ...
+FAILED tests/tui/test_copyable_richlog.py::test_clear_resets_after_direct_writes
+FAILED tests/tui/test_copyable_richlog.py::test_copy_content_includes_direct_writes
+FAILED tests/tui/test_osc8.py::test_inject_osc8_relative_path_uses_cwd - Asse...
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_text_captured_in_plain_lines
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_str_captured_in_plain_lines
+7 failed, 55 passed in 1.72s

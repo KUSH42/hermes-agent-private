@@ -28,6 +28,8 @@ BodyRenderer for backward compatibility.
 
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -530,54 +532,25 @@ class FileRenderer(BodyRenderer):
 # ---------------------------------------------------------------------------
 
 
-def _render_web_search_results(
-    items: list,
-    *,
-    colors: "SkinColors | None" = None,
-) -> "ConsoleRenderable":
-    """Render web_search JSON result list as a formatted Text block."""
-    from hermes_cli.tui.body_renderers import SkinColors
-    if colors is None:
-        colors = SkinColors._fallback()
-    t = Text()
-    for i, item in enumerate(items):
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("title") or "").strip()
-        url = str(item.get("url") or "").strip()
-        desc = str(item.get("description") or "").strip()
-        if title:
-            t.append(f"{title}\n", style="bold")
-        if url:
-            if url.startswith("http"):
-                from rich.style import Style  # noqa: PLC0415
-                link_style = Style(color="cyan", link=url)  # il-tok-1-exempt: link URL uses cyan as a conventional hyperlink colour
-                t.append(f"  {url}\n", style=link_style)
-            else:
-                t.append(f"  {url}\n", style="cyan")  # il-tok-1-exempt: matches Style(color="cyan", link=url) sibling branch
-        if desc:
-            from rich.cells import cell_len  # noqa: PLC0415
-            desc_cells = cell_len(desc)
-            if desc_cells > 120:
-                # STR4-9: cell-aware truncation. Find the largest prefix whose
-                # cell-width is ≤ 117; slice there to avoid mid-cluster cuts.
-                cut = 0
-                accum = 0
-                for ch in desc:
-                    w = cell_len(ch)
-                    if accum + w > 117:
-                        break
-                    accum += w
-                    cut += 1
-                dropped = desc_cells - accum
-                desc_main = desc[:cut]
-                t.append(f"  {desc_main}", style="dim")
-                t.append(f"…+{dropped}\n", style=colors.muted)
-            else:
-                t.append(f"  {desc}\n", style="dim")
-        if i < len(items) - 1:
-            t.append("\n")
-    return t
+def _finalize_web(renderer, all_plain, kwargs):
+    """Interpret only input explicitly identified as complete by its caller."""
+    from hermes_cli.tui.web_result_model import interpret_web_result, literal_web_text
+    from hermes_cli.tui.body_renderers.web_search import WebSearchRenderer
+    from hermes_cli.tui.body_renderers.web_extract import WebExtractRenderer
+
+    raw = kwargs.get("completed_output_raw")
+    if raw is None and kwargs.get("input_complete"):
+        raw = renderer.payload.output_raw if renderer.payload and renderer.payload.output_raw else "\n".join(all_plain)
+    if raw is None:
+        return Text(literal_web_text("\n".join(all_plain)))
+    name = renderer.payload.tool_name
+    if interpret_web_result(name, raw) is None:
+        return Text(literal_web_text(raw))
+    import dataclasses
+    payload = dataclasses.replace(renderer.payload, output_raw=raw)
+    cls = WebSearchRenderer if name == "web_search" else WebExtractRenderer
+    return cls(payload, renderer.cls_result, app=renderer._app,
+               decision=renderer._decision, view_state=renderer._view_state).build()
 
 
 # STR4-7: Linux-only path contract. Windows drive-letter paths
@@ -620,10 +593,16 @@ class StreamingSearchRenderer(BodyRenderer):
         self._last_emitted_path: str | None = None
 
     def build(self) -> "ConsoleRenderable":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text(self.payload.output_raw or ""))
         text = (self.payload.output_raw or "").strip() if self.payload else ""
         return Text(text, style="dim")
 
     def render_stream_line(self, raw: str, plain: str) -> "ConsoleRenderable":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text(raw))
         from hermes_cli.tui.body_renderers import build_path_header
         lines: list = []
 
@@ -654,19 +633,10 @@ class StreamingSearchRenderer(BodyRenderer):
 
     def finalize(self, all_plain: list[str], **kwargs: object) -> "ConsoleRenderable | None":
         self._last_emitted_path = None
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            return _finalize_web(self, all_plain, kwargs)
         if not all_plain:
             return None
-        joined = "\n".join(all_plain).strip()
-        # Detect web_search JSON: {"success": true, "data": {"web": [...]}}
-        if joined.startswith("{"):
-            try:
-                import json as _json
-                parsed = _json.loads(joined)
-                web_items = parsed.get("data", {}).get("web", [])
-                if isinstance(web_items, list) and web_items:
-                    return _render_web_search_results(web_items, colors=self.colors)
-            except Exception:  # il-ex-1-exempt: JSON parse failed — fall back to plain-text listing; intentional_fire_and_forget
-                pass
         result = Text()
         for line in all_plain:
             result.append(line + "\n")
@@ -674,6 +644,8 @@ class StreamingSearchRenderer(BodyRenderer):
 
     def extract_sidecar(self, tool_call: object, all_plain: list[str]) -> None:
         """Populate tool_call.result_paths for grep/glob results."""
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            return
         try:
             paths: list[str] = []
             for line in all_plain:
@@ -696,6 +668,9 @@ class StreamingSearchRenderer(BodyRenderer):
             # il-ex-1-route: best-effort sidecar; failure is non-fatal
 
     def preview(self, all_plain: list[str], max_lines: int) -> "ConsoleRenderable":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text("\n".join(all_plain[:max_lines])))
         preview_lines = all_plain[:max_lines] if all_plain else []
         return Text("\n".join(preview_lines), style="dim")
 
@@ -720,13 +695,21 @@ class WebRenderer(BodyRenderer):
         return getattr(payload, "category", None) == ToolCategory.WEB
 
     def build(self) -> "ConsoleRenderable":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text(self.payload.output_raw or ""))
         text = (self.payload.output_raw or "").strip() if self.payload else ""
         return Text(text, style="dim")
 
     def render_stream_line(self, raw: str, plain: str) -> "ConsoleRenderable":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text(raw))
         return Text.from_ansi(raw)
 
     def finalize(self, all_plain: list[str], **kwargs: object) -> "ConsoleRenderable | None":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            return _finalize_web(self, all_plain, kwargs)
         if not all_plain:
             return None
         joined = "\n".join(all_plain).strip()
@@ -743,6 +726,9 @@ class WebRenderer(BodyRenderer):
         return None  # leave as-streamed
 
     def preview(self, all_plain: list[str], max_lines: int) -> "ConsoleRenderable":
+        if self.payload and self.payload.tool_name in WEB_TOOL_NAMES:
+            from hermes_cli.tui.web_result_model import literal_web_text
+            return Text(literal_web_text("\n".join(all_plain[:max_lines])))
         preview_lines = [l for l in all_plain if l.strip()][:max_lines]
         return Text("\n".join(preview_lines), style="dim")
 

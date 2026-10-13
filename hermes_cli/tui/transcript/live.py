@@ -195,6 +195,8 @@ RENDERER_SLOTS = {
     "EmptyStateRenderer": ("frame", "header"),
     "JsonRenderer": ("frame", "header", "collapse", "summary", "syntax"),
     "SearchRenderer": ("frame", "search-list", "sticky-header", "search-footer"),
+    "WebSearchRenderer": ("log",),
+    "WebExtractRenderer": ("log",),
     "BinaryRenderer": ("log",),
     "SkillRenderer": ("log",),
     "BrowserConsoleRenderer": ("log",),

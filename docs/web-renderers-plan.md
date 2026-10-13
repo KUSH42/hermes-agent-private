@@ -3,8 +3,11 @@
 The approved [web renderer concept](web-renderers-concept.md) has an approved
 realization plan and four approved change specs. The specs estimate 52 test
 functions. WR-I, WR-S, and WR-E now have implementations and automated
-evidence. Integration remains pending. Both semantic renderers stay outside
-registry dispatch until WR-L.
+evidence. WR-L has a verified implementation and partial physical acceptance.
+Both semantic renderers participate in completion dispatch. The six recorded
+regressions are fixed. The icon-declaration regression is fixed. Mounted
+hover checks pass, and Kitty hover is user-confirmed after the border fix.
+Physical acceptance remains partial.
 
 The local specs follow [the project spec workflow](spec-workflow.md).
 They live in `~/.hermes/`, outside the repository. The links require the
@@ -27,4 +30,35 @@ WR-S evidence is recorded in the
 [search report](reports/2026-10-13-web-renderers-search.md).
 WR-E evidence is recorded in the
 [extraction report](reports/2026-10-13-web-renderers-extraction.md).
-The concept remains APPROVED; full renderer acceptance remains unverified.
+WR-L evidence is recorded in the
+[integration checkpoint](reports/2026-10-13-web-renderers-integration.md).
+All 32 integration cases pass. Unchanged source reproduces the seven
+added-target failures. Latest verification reports 22 baseline failures,
+1,083 passes, and no new failures. The terminal harness now sends body copy
+through Textual's clipboard channel. Search clipboard receipt is
+user-confirmed in Kitty; extraction receipt remains unverified.
+The concept remains APPROVED; full renderer acceptance remains partial.
+
+## Integration checkpoint
+
+The integration commit includes completion dispatch, literal streaming,
+authoritative raw input, overrides, summaries, copy actions, archive
+integration, the terminal harness, tests, captures, and TUI skill updates.
+The icon fix is committed as `dfb6310f377`. The hover fix is committed as
+`1de1773f97e`. The final bounded verification passes 1,083 tests and retains
+22 baseline failures, with no new failures. All 32 integration cases pass.
+The integration report owns the commands, failure comparison, and evidence.
+
+The source specs remain APPROVED. Their implementation and acceptance fields
+remain partial until the remaining lifecycle gates complete. No concept
+change or push occurs.
+
+## Remaining acceptance checks
+
+Complete these physical checks before recording full renderer acceptance.
+
+1. Verify extraction body clipboard receipt in Kitty.
+2. Verify both fixtures with the contrasting skin in a physical terminal.
+3. Record the scrolling fixture, Kitty version, and `$TERM`.
+4. Record the completed checks in the integration report and update the
+   source spec lifecycle fields when their gates complete.

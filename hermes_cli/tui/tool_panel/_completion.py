@@ -1,6 +1,8 @@
 """_ToolPanelCompletionMixin — completion path and body-line helpers."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import dataclasses
 import logging
 import time
@@ -255,14 +257,16 @@ class _ToolPanelCompletionMixin:
                 # Single-blob results (web search JSON) become one truncated line in
                 # _all_plain → invalid JSON → classifier falls back to TEXT → no swap.
                 _untrunc = getattr(block, "_renderer_output_raw", None)
-                if _untrunc:
+                if _untrunc or self._tool_name in WEB_TOOL_NAMES and _untrunc is not None:
                     output_raw = _untrunc
-                else:
+                elif self._tool_name not in WEB_TOOL_NAMES:
                     for attr in ("_all_plain", "_content_lines", "_plain_lines"):
                         lines = getattr(block, attr, None)
                         if isinstance(lines, list):
                             output_raw = "\n".join(lines)
                             break
+            if self._tool_name in WEB_TOOL_NAMES:
+                line_count = len(output_raw.splitlines())
             payload = ToolPayload(
                 tool_name=self._tool_name,  # type: ignore[attr-defined]
                 category=self._category,    # type: ignore[attr-defined]
@@ -505,18 +509,25 @@ class _ToolPanelCompletionMixin:
                         "(axis writer drift?)", result, view.kind,
                     )
 
+            web_tool = payload.tool_name in WEB_TOOL_NAMES
             renderer_cls = pick_renderer(
                 result, payload,
                 phase=phase, density=density,
                 user_kind_override=override,
             )
 
+            if web_tool and getattr(self._block, "_renderer_output_raw", None) is None:
+                # Received display data is inspectable but cannot establish completion.
+                renderer_cls = FallbackRenderer
+                received = getattr(self._block, "_all_rich", ())
+                payload = dataclasses.replace(payload, output_raw="\n".join(line.plain for line in received))
+
             # H-RND-1: tool-name-keyed renderers (_kind_axis_keyed=False) must fire
             # regardless of classifier verdict — they are registered for exact tool names
             # (skill, browser_navigate, browser_snapshot) and pre-date the kind axis.
             # KO-3-A: only honor TEXT/EMPTY/SHELL early-returns when no override AND not name-keyed.
             is_tool_name_keyed = not getattr(renderer_cls, "_kind_axis_keyed", True)
-            if not is_tool_name_keyed and override is None:
+            if not is_tool_name_keyed and override is None and not web_tool:
                 if result.kind in (ResultKind.TEXT, ResultKind.EMPTY):
                     return
                 if self._category == ToolCategory.SHELL:  # type: ignore[attr-defined]
@@ -530,7 +541,7 @@ class _ToolPanelCompletionMixin:
             # the user's choice — swap to it. When override is None and
             # pick_renderer returns Fallback, fall back to existing "no swap"
             # behavior so the default plain body stays.
-            if override is None and renderer_cls is FallbackRenderer:
+            if override is None and renderer_cls is FallbackRenderer and not web_tool:
                 return
             self._swap_renderer(renderer_cls, payload, result)
         except Exception:

@@ -101,7 +101,9 @@ def test_search_renderer_web_search_json_renders_title():
     import json
     from hermes_cli.tui.body_renderers.streaming import StreamingSearchRenderer as SearchRenderer
 
-    renderer = SearchRenderer()
+    from hermes_cli.tui.tool_payload import ToolPayload
+
+    renderer = SearchRenderer(ToolPayload("web_search", ToolCategory.SEARCH, {}, None, "", 0))
     payload = json.dumps({
         "success": True,
         "data": {
@@ -111,7 +113,7 @@ def test_search_renderer_web_search_json_renders_title():
             ]
         }
     })
-    result = renderer.finalize([payload])
+    result = renderer.finalize([payload], completed_output_raw=payload)
     assert result is not None
     assert "Example Site" in result.plain
     assert "Test Org" in result.plain
@@ -122,30 +124,34 @@ def test_search_renderer_web_search_json_renders_url():
     import json
     from hermes_cli.tui.body_renderers.streaming import StreamingSearchRenderer as SearchRenderer
 
-    renderer = SearchRenderer()
+    from hermes_cli.tui.tool_payload import ToolPayload
+
+    renderer = SearchRenderer(ToolPayload("web_search", ToolCategory.SEARCH, {}, None, "", 0))
     payload = json.dumps({
         "success": True,
         "data": {"web": [{"url": "https://example.com", "title": "Ex", "description": ""}]}
     })
-    result = renderer.finalize([payload])
+    result = renderer.finalize([payload], completed_output_raw=payload)
     assert result is not None
     assert "https://example.com" in result.plain
 
 
-def test_search_renderer_web_search_json_truncates_long_description():
-    """Descriptions > 120 chars are truncated with ellipsis."""
+def test_search_renderer_web_search_json_keeps_complete_description():
+    """Completed snippets remain available without the removed fixed character cap."""
     import json
     from hermes_cli.tui.body_renderers.streaming import StreamingSearchRenderer as SearchRenderer
 
-    renderer = SearchRenderer()
+    from hermes_cli.tui.tool_payload import ToolPayload
+
+    renderer = SearchRenderer(ToolPayload("web_search", ToolCategory.SEARCH, {}, None, "", 0))
     long_desc = "x" * 200
     payload = json.dumps({
         "success": True,
         "data": {"web": [{"url": "https://a.com", "title": "T", "description": long_desc}]}
     })
-    result = renderer.finalize([payload])
+    result = renderer.finalize([payload], completed_output_raw=payload)
     assert result is not None
-    assert "…" in result.plain
+    assert long_desc in result.plain
 
 
 def test_search_renderer_non_json_falls_back():

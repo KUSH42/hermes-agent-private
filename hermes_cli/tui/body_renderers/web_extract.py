@@ -22,12 +22,15 @@ class _WebExtractLog(CopyableRichLog):
 
     def __init__(self, renderer, density, clamp_rows):
         super().__init__(highlight=False, markup=False, wrap=True, min_width=1)
+        self.styles.height = "auto"
+        self._web_width = 0
         self._renderer = renderer
         self._density = density
         self._clamp_rows = clamp_rows
 
     def on_resize(self, event: events.Resize) -> None:
-        width_changed = event.size.width != self._render_width
+        width_changed = event.size.width != self._web_width
+        self._web_width = event.size.width
         super().on_resize(event)
         if width_changed and event.size.width > 0:
             self.clear()
@@ -49,6 +52,8 @@ class WebExtractRenderer(BodyRenderer):
     @classmethod
     def can_render(cls, cls_result, payload) -> bool:
         # il-mcp-1-exempt: WR-E owns only the exact built-in web_extract envelope; MCP tools retain their existing renderers.
+        if getattr(cls_result, "_user_forced", False):  # il-gal-exempt: pick_renderer stamps this marker with object.__setattr__.
+            return False
         return payload.tool_name == "web_extract" and interpret_web_result(
             payload.tool_name, payload.output_raw
         ) is not None

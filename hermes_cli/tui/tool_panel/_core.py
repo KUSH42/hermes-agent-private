@@ -4,6 +4,8 @@ Architecture: tui-tool-panel-spec-binary-collapse.md
 """
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 
 _log = logging.getLogger(__name__)
@@ -77,6 +79,12 @@ class EmptyOutputWidget(Static):
 
 def pick_err_body_widget(view: "ToolCallViewState") -> Widget:
     """ER-3: select the body widget for an ERR row; never calls the renderer pipeline."""
+    if getattr(view, "tool_name", None) in WEB_TOOL_NAMES:
+        from rich.text import Text
+        from hermes_cli.tui.web_result_model import literal_web_text
+        raw = "\n".join(view.stderr_tail) if getattr(view, "stderr_tail", None) else getattr(view, "payload", "")
+        if raw:
+            return PayloadTailWidget(Text(literal_web_text(raw)))
     if getattr(view, "stderr_tail", None):
         return StderrTailWidget(view.stderr_tail)
     if getattr(view, "payload", None):

@@ -1,0 +1,70 @@
+{
+  "os": "Linux",
+  "kernel": "6.8.0-146-generic",
+  "TERM": "xterm-256color",
+  "terminal_emulator": "tmux 3.4 virtual terminal",
+  "pty_sizes": [
+    "100x35",
+    "40x20",
+    "100x35"
+  ],
+  "revision": "5a76bff212b",
+  "checks": [
+    {
+      "tool": "web_search",
+      "skin": "hermes",
+      "ready": true,
+      "command": "venv/bin/python scripts/capture_web_renderers.py --tool web_search",
+      "literal_title": true,
+      "scroll_100x35_changed": false,
+      "scroll_40x20_changed": true,
+      "resize_changed": true,
+      "focus_changed": true,
+      "escaped_control_visible": true,
+      "unsafe_osc_absent": true,
+      "osc_targets": [
+        "https://example.com/guide?x=[bold]"
+      ],
+      "terminal_safe_target_exact": true
+    },
+    {
+      "tool": "web_extract",
+      "skin": "hermes",
+      "ready": true,
+      "command": "venv/bin/python scripts/capture_web_renderers.py --tool web_extract",
+      "literal_title": true,
+      "scroll_100x35_changed": true,
+      "scroll_40x20_changed": true,
+      "resize_changed": true,
+      "focus_changed": true,
+      "escaped_control_visible": true,
+      "unsafe_osc_absent": true,
+      "osc_targets": [
+        "https://example.com/guide?x=[bold]",
+        "https://example.com/failed"
+      ],
+      "terminal_safe_target_exact": true
+    },
+    {
+      "tool": "web_search",
+      "skin": "dracula",
+      "ready": true,
+      "command": "venv/bin/python scripts/capture_web_renderers.py --tool web_search --skin \"$HOME/.hermes/skins/dracula/DESIGN.md\"",
+      "literal_title": true,
+      "scroll_100x35_changed": false,
+      "scroll_40x20_changed": true,
+      "resize_changed": true,
+      "focus_changed": true,
+      "escaped_control_visible": true,
+      "unsafe_osc_absent": true,
+      "osc_targets": [
+        "https://example.com/guide?x=[bold]"
+      ],
+      "terminal_safe_target_exact": true
+    }
+  ],
+  "unverified": [
+    "physical terminal emulator behavior",
+    "mouse link activation"
+  ]
+}

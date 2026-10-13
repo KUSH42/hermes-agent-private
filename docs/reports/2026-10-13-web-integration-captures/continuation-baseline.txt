@@ -1,0 +1,720 @@
+▶ running pytest with 4 workers, hermetic env, in /tmp/hermes-wrl-baseline
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+...........................................F............................ [  6%]
+........................................................................ [ 13%]
+......F........................F............F.............F............. [ 20%]
+........................................................................ [ 26%]
+........................................................................ [ 33%]
+........................................................................ [ 40%]
+................................F..............F..F..F.FFF...F..F....... [ 46%]
+............................F........................................... [ 53%]
+........................................................................ [ 60%]
+........................................................................ [ 67%]
+........................................................................ [ 73%]
+........................................................................ [ 80%]
+..............................FF.FFF.F............................F..... [ 87%]
+........F............................................................... [ 93%]
+.................................................................        [100%]
+=================================== FAILURES ===================================
+_______________ TestFallbackRenderer.test_fallback_build_widget ________________
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_body_renderers_v3.TestFallbackRenderer object at 0x719854a96f50>
+
+    def test_fallback_build_widget(self):
+        from hermes_cli.tui.widgets import CopyableRichLog
+        r = self._renderer()
+        w = r.build_widget()
+>       assert isinstance(w, CopyableRichLog)
+E       AssertionError: assert False
+E        +  where False = isinstance(BodyFrame(), <class 'hermes_cli.tui.widgets.renderers.CopyableRichLog'>)
+
+tests/tui/test_body_renderers_v3.py:596: AssertionError
+______________ TestEmptyStateRenderer.test_empty_widget_is_static ______________
+[gw0] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_body_renderers_v3.TestEmptyStateRenderer object at 0x777812792810>
+
+    def test_empty_widget_is_static(self):
+        from textual.widgets import Static
+        r = self._renderer()
+        w = r.build_widget()
+>       assert isinstance(w, Static)
+E       AssertionError: assert False
+E        +  where False = isinstance(BodyFrame(), <class 'textual.widgets._static.Static'>)
+
+tests/tui/test_body_renderers_v3.py:534: AssertionError
+________________________ TestShellResultV4.test_timeout ________________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_result_summary_v2.TestShellResultV4 object at 0x71723f1d2f10>
+
+    def test_timeout(self):
+        ctx = self._shell_ctx("timed out", error_kind="timeout", is_error=True)
+        r = parse(ctx)
+        assert r.is_error
+        assert r.error_kind == "timeout"
+>       assert "timeout" in (r.primary or "")
+E       AssertionError: assert 'timeout' in (('✗ exit ?'))
+E        +  where '✗ exit ?' = ResultSummaryV4(primary='✗ exit ?', exit_code=None, chips=(Chip(text='exit ?', kind='exit', tone='error', remediation=...', payload='', payload_truncated=False)), artifacts=(), is_error=True, error_kind='timeout', artifacts_truncated=False).primary
+
+tests/tui/test_result_summary_v2.py:197: AssertionError
+_________________________ TestWebResultV4.test_timeout _________________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_result_summary_v2.TestWebResultV4 object at 0x71723f19ee10>
+
+    def test_timeout(self):
+        ctx = self._web_ctx("", error_kind="timeout", is_error=True, args={"url": "https://x.com"})
+        r = parse(ctx)
+        assert r.error_kind == "timeout"
+>       assert "timeout" in (r.primary or "")
+E       AssertionError: assert 'timeout' in (('✗ ?'))
+E        +  where '✗ ?' = ResultSummaryV4(primary='✗ ?', exit_code=None, chips=(Chip(text='?', kind='status', tone='error', remediation=None),),...el='x.com', path_or_url='https://x.com', kind='url'),), is_error=True, error_kind='timeout', artifacts_truncated=False).primary
+
+tests/tui/test_result_summary_v2.py:293: AssertionError
+____________________ TestMcpResultV4.test_disconnect_error _____________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_result_summary_v2.TestMcpResultV4 object at 0x71723f1345d0>
+
+    def test_disconnect_error(self):
+        ctx = self._mcp_ctx(error_kind="disconnect", is_error=True)
+>       r = parse(ctx)
+            ^^^^^^^^^^
+
+tests/tui/test_result_summary_v2.py:350: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_result_parse.py:1257: in parse
+    return parser_fn(ctx)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+ctx = ParseContext(complete=ToolComplete(name='test', raw_result='', exit_code=None, is_error=True, error_kind='disconnect',...it_heartbeat=False, provenance='mcp:test-svc', render_header=True, terminal_inline=False, disable_finalize_json=False))
+
+    def mcp_result_v4(ctx: ParseContext) -> ResultSummaryV4:
+        raw = ctx.complete.raw_result
+        is_error = ctx.complete.is_error
+        error_kind = ctx.complete.error_kind
+        server = _mcp_server_name(ctx)
+    
+        content, json_is_error = _parse_mcp_content(raw)
+        is_error = is_error or json_is_error
+    
+        source_chip = Chip(f"mcp:{server}", "mcp-source", "accent", remediation=server)
+    
+        if error_kind == _EC.ENETUNREACH:
+            return ResultSummaryV4(
+                primary=f"{GLYPH_ERR} mcp · disconnected · {server}",
+                exit_code=None,
+                chips=(
+                    source_chip,
+                    Chip("mcp · disconnected", "mcp-error", "error",
+                         remediation="restart or check server logs"),
+                ),
+                stderr_tail="",
+                actions=(
+                    _make_copy_err("", raw),
+                    _make_action("reconnect", "R", "reconnect"),
+                ),
+                artifacts=(), is_error=True, error_kind=error_kind,
+            )
+    
+        if error_kind == _EC.EACCES:
+            return ResultSummaryV4(
+                primary=f"{GLYPH_ERR} mcp · auth · {server}",
+                exit_code=None,
+                chips=(
+                    source_chip,
+                    Chip("mcp · auth", "mcp-error", "error",
+                         remediation="re-authenticate with /mcp auth"),
+                ),
+                stderr_tail="",
+                actions=(
+                    _make_copy_err("", raw),
+                    _make_action("reconnect", "R", "reconnect"),
+                ),
+                artifacts=(), is_error=True, error_kind=error_kind,
+            )
+    
+        if error_kind == _EC.TIMEOUT or is_error:
+>           err_label = f"mcp · {error_kind.value if error_kind else 'error'}"
+                                 ^^^^^^^^^^^^^^^^
+E           AttributeError: 'str' object has no attribute 'value'
+
+hermes_cli/tui/tool_result_parse.py:995: AttributeError
+____________________ TestSummaryLine.test_diff_summary_line ____________________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSummaryLine object at 0x71723e1f7a10>
+
+    def test_diff_summary_line(self):
+        from hermes_cli.tui.body_renderers.diff import DiffRenderer
+        raw = (
+            "--- a/foo.py\n+++ b/foo.py\n"
+            "@@ -1,3 +1,3 @@\n"
+            "-line1\n-line2\n-line3\n"
+            "+newline1\n+newline2\n+newline3\n+newline4\n+newline5\n"
+            "--- a/bar.py\n+++ b/bar.py\n"
+            "@@ -1,1 +1,1 @@\n"
+            "-old\n+new\n"
+        )
+        payload = _make_payload(raw)
+        cls_result = _make_cls_result()
+        r = DiffRenderer(payload, cls_result)
+        summary = r.summary_line()
+        # 2 files; adds and dels tracked
+>       assert "file(s)" in summary
+E       AssertionError: assert 'file(s)' in '2 files · +6 −4'
+
+tests/tui/test_truncation_bias_slow_renderer.py:90: AssertionError
+_____ TestSlowRendererFallback.test_fast_render_under_250ms_no_placeholder _____
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = BodyPane()
+
+    @property
+    def app(self) -> "App[object]":
+        """
+        Get the current app.
+    
+        Returns:
+            The current app.
+    
+        Raises:
+            NoActiveAppError: if no active app could be found for the current asyncio context
+        """
+        try:
+>           return active_app.get()
+                   ^^^^^^^^^^^^^^^^
+E           LookupError: <ContextVar name='active_app' at 0x71723fafc9a0>
+
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:257: LookupError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSlowRendererFallback object at 0x71723e210e10>
+
+    def test_fast_render_under_250ms_no_placeholder(self):
+        """_mount_body_with_deadline with fast mock doesn't set _slow_worker_active."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+    
+        bp = self._make_body_pane()
+        mock_renderer = MagicMock()
+        mock_widget = MagicMock()
+        mock_renderer.build_widget.return_value = mock_widget
+        bp._renderer = mock_renderer
+    
+        mounted = []
+        bp.query = lambda _: MagicMock(remove=MagicMock())
+        bp.mount = lambda w: mounted.append(w)
+    
+>       bp._mount_body_with_deadline(DensityTier.DEFAULT)
+
+tests/tui/test_truncation_bias_slow_renderer.py:320: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:439: in _mount_body_with_deadline
+    self._set_installed_renderer(built_by)
+hermes_cli/tui/tool_panel/_footer.py:215: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = BodyPane()
+
+    @property
+    def _parent(self) -> MessagePump | None:
+        """The current parent message pump (if set)."""
+>       return None if self.__parent is None else self.__parent()
+                       ^^^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:149: AttributeError
+______ TestSlowRendererFallback.test_renderer_raise_falls_back_immediate _______
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = BodyPane()
+
+    @property
+    def app(self) -> "App[object]":
+        """
+        Get the current app.
+    
+        Returns:
+            The current app.
+    
+        Raises:
+            NoActiveAppError: if no active app could be found for the current asyncio context
+        """
+        try:
+>           return active_app.get()
+                   ^^^^^^^^^^^^^^^^
+E           LookupError: <ContextVar name='active_app' at 0x71723fafc9a0>
+
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:257: LookupError
+
+During handling of the above exception, another exception occurred:
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSlowRendererFallback object at 0x71723e229bd0>
+
+    def test_renderer_raise_falls_back_immediate(self):
+        """build_widget() raises → FallbackRenderer widget mounted, _log.exception called."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+        import hermes_cli.tui.tool_panel._footer as footer_mod
+    
+        bp = self._make_body_pane()
+        mock_renderer = MagicMock()
+        mock_renderer.build_widget.side_effect = ValueError("boom")
+        mock_renderer.payload = MagicMock()
+        bp._renderer = mock_renderer
+    
+        mounted = []
+        bp.query = lambda _: MagicMock(remove=MagicMock())
+        bp.mount = lambda w: mounted.append(w)
+    
+        with patch.object(footer_mod._log, "exception") as mock_exc, \
+             patch("hermes_cli.tui.body_renderers.fallback.FallbackRenderer.build_widget",
+                   return_value=MagicMock()):
+>           bp._mount_body_with_deadline(DensityTier.DEFAULT)
+
+tests/tui/test_truncation_bias_slow_renderer.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:439: in _mount_body_with_deadline
+    self._set_installed_renderer(built_by)
+hermes_cli/tui/tool_panel/_footer.py:215: in _set_installed_renderer
+    if not self.is_attached:
+           ^^^^^^^^^^^^^^^^
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:273: in is_attached
+    if self.app._exit:
+       ^^^^^^^^
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:265: in app
+    node = node._parent
+           ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = BodyPane()
+
+    @property
+    def _parent(self) -> MessagePump | None:
+        """The current parent message pump (if set)."""
+>       return None if self.__parent is None else self.__parent()
+                       ^^^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_MessagePump__parent'
+
+<repo>/venv/lib/python3.11/site-packages/textual/message_pump.py:149: AttributeError
+_________ TestSlowRendererFallback.test_fallback_after_2s_logs_warning _________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSlowRendererFallback object at 0x71723e1f6810>
+
+    def test_fallback_after_2s_logs_warning(self):
+        """_slow_kill() calls _log.warning with renderer class name."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+        import hermes_cli.tui.tool_panel._footer as footer_mod
+        from unittest.mock import PropertyMock
+    
+        bp = self._make_body_pane()
+        bp._slow_worker_active = True
+        bp._last_tier = DensityTier.DEFAULT
+    
+        mock_renderer = MagicMock()
+        mock_renderer.__class__ = type("MockRenderer", (), {})
+        bp._renderer = mock_renderer
+    
+        mounted = []
+        bp.query = lambda _: MagicMock(remove=MagicMock())
+        bp.mount = lambda w: mounted.append(w)
+    
+        mock_app = MagicMock()
+        with patch.object(footer_mod._log, "warning") as mock_warn, \
+             patch("hermes_cli.tui.body_renderers.fallback.FallbackRenderer.build_widget",
+                   return_value=MagicMock()), \
+             patch.object(type(bp), "app", new_callable=PropertyMock, return_value=mock_app):
+            with patch.object(bp, "_swap_in_real_widget"):
+>               bp._slow_kill()
+
+tests/tui/test_truncation_bias_slow_renderer.py:398: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:482: in _slow_kill
+    cls_result = dataclasses.replace(self._renderer.cls_result, confidence=0.0)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+obj = <MagicMock name='mock.cls_result' id='124735446426768'>
+changes = {'confidence': 0.0}
+
+    def replace(obj, /, **changes):
+        """Return a new object replacing specified fields with new values.
+    
+        This is especially useful for frozen classes.  Example usage::
+    
+          @dataclass(frozen=True)
+          class C:
+              x: int
+              y: int
+    
+          c = C(1, 2)
+          c1 = replace(c, x=3)
+          assert c1.x == 3 and c1.y == 2
+        """
+    
+        # We're going to mutate 'changes', but that's okay because it's a
+        # new dict, even if called with 'replace(obj, **my_changes)'.
+    
+        if not _is_dataclass_instance(obj):
+>           raise TypeError("replace() should be called on dataclass instances")
+E           TypeError: replace() should be called on dataclass instances
+
+<home>/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/dataclasses.py:1474: TypeError
+______ TestSlowRendererFallback.test_apply_density_trace_removes_children ______
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSlowRendererFallback object at 0x71723e22a510>
+
+    def test_apply_density_trace_removes_children(self):
+        """TRACE tier → clamp==0 → query('*').remove() called."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+    
+        bp = self._make_body_pane()
+        mock_renderer = MagicMock()
+        bp._renderer = mock_renderer
+    
+        removed = []
+        class FakeQuery:
+            def remove(self): removed.append(True)
+        bp.query = lambda _: FakeQuery()
+    
+>       bp.apply_density(DensityTier.TRACE)
+
+tests/tui/test_truncation_bias_slow_renderer.py:424: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = BodyPane()
+
+    @property
+    def children(self) -> Sequence["Widget"]:
+        """A view on to the children.
+    
+        Returns:
+            The node's children.
+        """
+>       return self._nodes
+               ^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_nodes'
+
+<repo>/venv/lib/python3.11/site-packages/textual/dom.py:412: AttributeError
+___ TestSlowRendererFallback.test_apply_density_compact_calls_render_compact ___
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSlowRendererFallback object at 0x71723e228d90>
+
+    def test_apply_density_compact_calls_render_compact(self):
+        """COMPACT tier → _render_compact_body() called."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+    
+        bp = self._make_body_pane()
+        mock_renderer = MagicMock()
+        mock_renderer.summary_line.return_value = "3 rows × 4 cols"
+        bp._renderer = mock_renderer
+    
+        with patch.object(bp, "_render_compact_body") as mock_compact:
+>           bp.apply_density(DensityTier.COMPACT)
+
+tests/tui/test_truncation_bias_slow_renderer.py:438: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = BodyPane()
+
+    @property
+    def children(self) -> Sequence["Widget"]:
+        """A view on to the children.
+    
+        Returns:
+            The node's children.
+        """
+>       return self._nodes
+               ^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_nodes'
+
+<repo>/venv/lib/python3.11/site-packages/textual/dom.py:412: AttributeError
+_ TestSlowRendererFallback.test_apply_density_default_calls_mount_with_deadline _
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestSlowRendererFallback object at 0x71723e22a8d0>
+
+    def test_apply_density_default_calls_mount_with_deadline(self):
+        """DEFAULT tier → _mount_body_with_deadline() called."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+    
+        bp = self._make_body_pane()
+        mock_renderer = MagicMock()
+        bp._renderer = mock_renderer
+    
+        with patch.object(bp, "_mount_body_with_deadline") as mock_mount:
+>           bp.apply_density(DensityTier.DEFAULT)
+
+tests/tui/test_truncation_bias_slow_renderer.py:451: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = BodyPane()
+
+    @property
+    def children(self) -> Sequence["Widget"]:
+        """A view on to the children.
+    
+        Returns:
+            The node's children.
+        """
+>       return self._nodes
+               ^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_nodes'
+
+<repo>/venv/lib/python3.11/site-packages/textual/dom.py:412: AttributeError
+__________ TestResolverClampRows.test_default_clamp_matches_threshold __________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestResolverClampRows object at 0x71723e229d10>
+
+    def test_default_clamp_matches_threshold(self):
+>       from hermes_cli.tui.tool_panel.layout_resolver import _clamp_for_tier, DensityTier, _DEFAULT_BODY_CLAMP
+E       ImportError: cannot import name '_DEFAULT_BODY_CLAMP' from 'hermes_cli.tui.tool_panel.layout_resolver' (/tmp/hermes-wrl-baseline/hermes_cli/tui/tool_panel/layout_resolver.py)
+
+tests/tui/test_truncation_bias_slow_renderer.py:487: ImportError
+___________ TestResolverClampRows.test_renderer_receives_clamp_rows ____________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestResolverClampRows object at 0x71723e45b050>
+
+    def test_renderer_receives_clamp_rows(self):
+        """apply_density(DEFAULT) calls _mount_body_with_deadline with tier."""
+        from hermes_cli.tui.tool_panel._footer import BodyPane
+        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+    
+        bp = object.__new__(BodyPane)
+        bp._block = None
+        bp._renderer_degraded = False
+        bp._renderer = MagicMock()
+        bp._slow_worker_active = False
+        bp._hard_timer = None
+        bp._last_tier = None
+        bp._err_body_locked = False
+    
+        mock_widget = MagicMock()
+        bp._renderer.build_widget.return_value = mock_widget
+        mounted = []
+        bp.query = lambda _: MagicMock(remove=MagicMock())
+        bp.mount = lambda w: mounted.append(w)
+    
+        with patch.object(bp, "_mount_body_with_deadline") as mock_mtd:
+>           bp.apply_density(DensityTier.DEFAULT)
+
+tests/tui/test_truncation_bias_slow_renderer.py:521: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+hermes_cli/tui/tool_panel/_footer.py:317: in apply_density
+    if self._block is None and self.children:
+                               ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = BodyPane()
+
+    @property
+    def children(self) -> Sequence["Widget"]:
+        """A view on to the children.
+    
+        Returns:
+            The node's children.
+        """
+>       return self._nodes
+               ^^^^^^^^^^^
+E       AttributeError: 'BodyPane' object has no attribute '_nodes'
+
+<repo>/venv/lib/python3.11/site-packages/textual/dom.py:412: AttributeError
+_________ TestTruncationBiasDeclared.test_each_renderer_declares_bias __________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+self = <tests.tui.test_truncation_bias_slow_renderer.TestTruncationBiasDeclared object at 0x7c939a346f90>
+
+    def test_each_renderer_declares_bias(self):
+        from hermes_cli.tui.body_renderers import REGISTRY
+        missing = [cls.__name__ for cls in REGISTRY if "truncation_bias" not in cls.__dict__]
+>       assert not missing, f"missing truncation_bias: {missing}"
+E       AssertionError: missing truncation_bias: ['BinaryRenderer']
+E       assert not ['BinaryRenderer']
+
+tests/tui/test_truncation_bias_slow_renderer.py:40: AssertionError
+________________ test_write_direct_text_captured_in_plain_lines ________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_direct_text_captured_in_plain_lines():
+        """write() with a Rich Text object captures content in _plain_lines."""
+        log = CopyableRichLog()
+        log.write(Text("direct line"))
+>       assert log._plain_lines == ["direct line"]
+E       AssertionError: assert [] == ['direct line']
+E         
+E         Right contains one more item: 'direct line'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:298: AssertionError
+________________ test_write_direct_str_captured_in_plain_lines _________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_direct_str_captured_in_plain_lines():
+        """write() with a plain str captures content in _plain_lines."""
+        log = CopyableRichLog()
+        log.write("plain string line")
+>       assert log._plain_lines == ["plain string line"]
+E       AssertionError: assert [] == ['plain string line']
+E         
+E         Right contains one more item: 'plain string line'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:305: AssertionError
+_________________ test_write_direct_multiple_calls_accumulate __________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_direct_multiple_calls_accumulate():
+        """Multiple direct write() calls accumulate separately in _plain_lines."""
+        log = CopyableRichLog()
+        log.write(Text("line one"))
+        log.write(Text("line two"))
+        log.write(Text("line three"))
+>       assert log._plain_lines == ["line one", "line two", "line three"]
+E       AssertionError: assert [] == ['line one', ... 'line three']
+E         
+E         Right contains 3 more items, first extra item: 'line one'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:323: AssertionError
+_______________________ test_write_mixed_direct_and_wws ________________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_write_mixed_direct_and_wws():
+        """Direct write() and write_with_source() can be intermixed; no doubles."""
+        log = CopyableRichLog()
+        log.write(Text("alpha"))
+        log.write_with_source(Text("beta styled"), "beta")
+        log.write("gamma")
+>       assert log._plain_lines == ["alpha", "beta", "gamma"]
+E       AssertionError: assert ['beta'] == ['alpha', 'beta', 'gamma']
+E         
+E         At index 0 diff: 'beta' != 'alpha'
+E         Right contains 2 more items, first extra item: 'beta'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:332: AssertionError
+___________________ test_copy_content_includes_direct_writes ___________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_copy_content_includes_direct_writes():
+        """copy_content() returns text from direct write() calls."""
+        log = CopyableRichLog()
+        log.write(Text("cap marker line"))
+>       assert "cap marker line" in log.copy_content()
+E       AssertionError: assert 'cap marker line' in ''
+E        +  where '' = copy_content()
+E        +    where copy_content = CopyableRichLog().copy_content
+
+tests/tui/test_copyable_richlog.py:339: AssertionError
+____________________ test_clear_resets_after_direct_writes _____________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_clear_resets_after_direct_writes():
+        """clear() empties _plain_lines even when populated by direct write() calls."""
+        log = CopyableRichLog()
+        log.write(Text("before clear"))
+>       assert log._plain_lines == ["before clear"]
+E       AssertionError: assert [] == ['before clear']
+E         
+E         Right contains one more item: 'before clear'
+E         Use -v to get more diff
+
+tests/tui/test_copyable_richlog.py:360: AssertionError
+___________________ test_inject_osc8_relative_path_uses_cwd ____________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_inject_osc8_relative_path_uses_cwd():
+        with patch("os.getcwd", return_value="/home/user/project"):
+            result = inject_osc8("./src/main.py", _enabled=True)
+>       assert "file:///home/user/project/./src/main.py" in result or \
+               "file:///home/user/project/src/main.py" in result or \
+               "/home/user/project" in result
+E       AssertionError: assert ('file:///home/user/project/./src/main.py' in '\x1b]8;;file:///tmp/hermes-wrl-baseline/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\' or 'file:///home/user/project/src/main.py' in '\x1b]8;;file:///tmp/hermes-wrl-baseline/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\' or '/home/user/project' in '\x1b]8;;file:///tmp/hermes-wrl-baseline/./src/main.py\x1b\\./src/main.py\x1b]8;;\x1b\\')
+
+tests/tui/test_osc8.py:149: AssertionError
+______________ test_every_body_renderer_has_a_component_contract _______________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+
+    def test_every_body_renderer_has_a_component_contract():
+        """A renderer missing from RENDERER_SLOTS fails the swap under a lease, so an
+        approval preview (FileRenderer) would never install."""
+        import importlib
+        import pkgutil
+        import hermes_cli.tui.body_renderers as pkg
+        from hermes_cli.tui.body_renderers.base import BodyRenderer
+        from hermes_cli.tui.transcript.live import RENDERER_SLOTS
+        for m in pkgutil.iter_modules(pkg.__path__):
+            importlib.import_module(f"{pkg.__name__}.{m.name}")
+        def walk(c):
+            for k in c.__subclasses__():
+                yield k
+                yield from walk(k)
+        names = {k.__name__ for k in walk(BodyRenderer) if k.__module__.startswith(pkg.__name__)}
+        missing = names - set(RENDERER_SLOTS) - {"DiffRenderer"}
+>       assert not missing, missing
+E       AssertionError: {'WebExtractRenderer', 'WebSearchRenderer'}
+E       assert not {'WebExtractRenderer', 'WebSearchRenderer'}
+
+tests/tui/test_transcript_live.py:128: AssertionError
+=========================== short test summary info ============================
+FAILED tests/tui/test_body_renderers_v3.py::TestFallbackRenderer::test_fallback_build_widget
+FAILED tests/tui/test_body_renderers_v3.py::TestEmptyStateRenderer::test_empty_widget_is_static
+FAILED tests/tui/test_result_summary_v2.py::TestShellResultV4::test_timeout
+FAILED tests/tui/test_result_summary_v2.py::TestWebResultV4::test_timeout - A...
+FAILED tests/tui/test_result_summary_v2.py::TestMcpResultV4::test_disconnect_error
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSummaryLine::test_diff_summary_line
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_fast_render_under_250ms_no_placeholder
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_renderer_raise_falls_back_immediate
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_fallback_after_2s_logs_warning
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_apply_density_trace_removes_children
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_apply_density_compact_calls_render_compact
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestSlowRendererFallback::test_apply_density_default_calls_mount_with_deadline
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestResolverClampRows::test_default_clamp_matches_threshold
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestResolverClampRows::test_renderer_receives_clamp_rows
+FAILED tests/tui/test_truncation_bias_slow_renderer.py::TestTruncationBiasDeclared::test_each_renderer_declares_bias
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_text_captured_in_plain_lines
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_str_captured_in_plain_lines
+FAILED tests/tui/test_copyable_richlog.py::test_write_direct_multiple_calls_accumulate
+FAILED tests/tui/test_copyable_richlog.py::test_write_mixed_direct_and_wws - ...
+FAILED tests/tui/test_copyable_richlog.py::test_copy_content_includes_direct_writes
+FAILED tests/tui/test_copyable_richlog.py::test_clear_resets_after_direct_writes
+FAILED tests/tui/test_osc8.py::test_inject_osc8_relative_path_uses_cwd - Asse...
+FAILED tests/tui/test_transcript_live.py::test_every_body_renderer_has_a_component_contract
+23 failed, 1050 passed in 106.97s (0:01:46)

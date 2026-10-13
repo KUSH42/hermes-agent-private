@@ -1,6 +1,8 @@
 """_ToolPanelActionsMixin — all keyboard action handlers for ToolPanel."""
 from __future__ import annotations
 
+from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+
 import logging
 import sys
 import time as _time
@@ -134,6 +136,10 @@ def _next_legal_tier_static(
 
 class _ToolPanelActionsMixin:
     """Keyboard action handlers and their private helpers."""
+
+    def build_renderer_payload(self) -> "Any":
+        """Return current renderer input without using displayed copy text for web tools."""
+        return _build_panel_payload(self)
 
     @staticmethod
     def _next_tier_in_cycle(current: "object") -> "object":
@@ -1048,20 +1054,14 @@ class _ToolPanelActionsMixin:
             from hermes_cli.tui.services.tools import set_user_kind_override
             set_user_kind_override(view, kind)
         self._forced_renderer_kind = kind  # type: ignore[attr-defined]
+        if self._history_requires_paged_body():
+            return
         try:
             from hermes_cli.tui.body_renderers import pick_renderer
             from hermes_cli.tui.tool_payload import ToolPayload, ClassificationResult, ResultKind
             from hermes_cli.tui.services.tools import ToolCallState
 
-            output_raw = self.copy_content()  # type: ignore[attr-defined]
-            payload = ToolPayload(
-                tool_name=self._tool_name,  # type: ignore[attr-defined]
-                category=self._category,    # type: ignore[attr-defined]
-                args=self._tool_args or {}, # type: ignore[attr-defined]
-                input_display=None,
-                output_raw=output_raw,
-                line_count=self._body_line_count(),  # type: ignore[attr-defined]
-            )
+            payload = _build_panel_payload(self)
             cls_result = ClassificationResult(kind=kind, confidence=1.0) if kind is not None else ClassificationResult(kind=ResultKind.TEXT, confidence=0.0)
             phase = view.state if view is not None else ToolCallState.COMPLETING
             density = view.density if view is not None else DensityTier.DEFAULT
@@ -1221,6 +1221,10 @@ def _build_panel_payload(panel: Any) -> "Any":
         from hermes_cli.tui.tool_payload import ToolPayload
         output_raw = panel.copy_content()
         line_count = panel._body_line_count()
+        if panel._tool_name in WEB_TOOL_NAMES:
+            authoritative = getattr(panel._block, "_renderer_output_raw", None)
+            output_raw = authoritative if authoritative is not None else ""
+            line_count = len(output_raw.splitlines())
         return ToolPayload(
             tool_name=panel._tool_name,
             category=panel._category,
