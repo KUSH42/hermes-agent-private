@@ -356,6 +356,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-13: `WebExtractRenderer` renders complete literal page sections and
+  semantic body copy. `base.tail_indices` owns suffix selection for both row
+  clamps and extraction evidence. DEFAULT restores each selected page's
+  identity, errors, policy labels, and disclosures before measuring rows.
+  Tiny budgets show counted page/error omissions. The final one-row evidence
+  candidate shortens identity and oversized errors while retaining exact safe
+  link targets. `_WebExtractLog` renders after layout and rebuilds on width
+  changes; writing denial before resize duplicates the denied marker.
+  `tests/tui/test_web_extraction.py` checks mounted BodyPane density cycles,
+  widths 40/100, row budgets, scrolling, literal content, and raw preservation.
+
 - 2026-10-13: `WebSearchRenderer` supplies complete web/news bodies without
   registry wiring until WR-L. `base.priority_indices` owns scored selection,
   stable ties, source order, and absent-score fallback for rows and entries.
