@@ -5,7 +5,7 @@ The original repair verification has 454 passes and one HTML-copy skip.
 The [open-item follow-up](reports/2026-10-13-transcript-panel-open-items.md)
 adds paragraph spacing, shared recovery wording, and archive/legacy copy tests.
 Final follow-up verification has 564 passes, 32 opt-in benchmark skips, and
-zero failures. U2 remains a bounded unknown across 14 local candidates.
+zero failures. The follow-up report records the user correction that closes U2.
 
 ## Result and ownership
 
@@ -85,7 +85,7 @@ use synthetic content and a fake CLI backend; no real model request runs.
 
 U1 is verified: the real ingress path reaches tool state `DONE` with the live
 view's attempt token. The original reproduction's missing-view cause remains
-unknown. U2 is not established within the inspected local candidates.
+unknown. The follow-up report's U2 disposition records the user correction.
 The follow-up gives recovery wording one owner:
 `hermes_cli/tui/transcript/resources.py::HISTORY_UNAVAILABLE_TEXT`.
 The original test and lint figures above remain historical repair evidence.

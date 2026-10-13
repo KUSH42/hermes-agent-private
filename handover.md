@@ -9,7 +9,7 @@ Both terminal sizes pass spacing, lifecycle, wheel, keyboard, and anchor checks.
 Evidence: [open-item report](docs/reports/2026-10-13-transcript-panel-open-items.md).
 Prior evidence: [panel integration](docs/transcript-panel-integration.md).
 Spec: `~/.hermes/2026-10-13-transcript-panel-open-items-spec.md`.
-U2: upstream causality is not established within the 14 inspected local candidates.
+U2 is closed by the 2026-10-13 user correction in the open-item report.
 The original missing-view cause remains unknown. Paragraph spacing, shared
 recovery wording, and archive/legacy HTML-copy verification are complete.
 Prior continuation detail remains in
