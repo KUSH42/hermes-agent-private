@@ -3,7 +3,8 @@
 The implementation adds paragraph spacing and one archive recovery-text owner.
 Archive and legacy HTML-copy tests require output instead of skipping.
 Final verification has 564 passes and 32 opt-in benchmark skips.
-Historical causality remains unknown. The 39 existing lint diagnostics remain.
+The original missing-view cause remains unknown. The 39 existing lint
+diagnostics remain. U2 is closed by the user correction recorded below.
 
 ## Scope and contract owners
 
@@ -132,9 +133,14 @@ At 80×24, wheel up/down move 278→275 and 278→281. PageUp/PageDown move
 PageUp/PageDown move 254→230 and 255→262. Every recorded source anchor
 matches after reconciliation. The resize test limits displacement to one row.
 
-## Bounded U2 disposition
+## U2 disposition
 
-The upstream recovery link is **not established within the inspected local
+On 2026-10-13, the user confirmed: "upstream did not contribute to the repair".
+This correction closes U2. The original missing-view cause, U1, remains unknown.
+The local-history investigation below is historical evidence; it does not
+independently establish the user's conclusion.
+
+At implementation time, the upstream recovery link was **not established within the inspected local
 candidates**. No object is missing. Ancestor membership does not establish
 causality. The original missing-view cause also remains unknown.
 
@@ -260,7 +266,8 @@ are updated, with synchronized project-memory indexes.
 
 Report updated at `2026-10-13T02:27:22Z`.
 All TOP-1 through TOP-5 acceptance criteria pass.
-U2 remains a bounded unknown. Lint and performance are not claimed green.
+U2 is closed by the user correction above. Lint and performance are not
+claimed green.
 
 Log completion times (UTC file modification times):
 
