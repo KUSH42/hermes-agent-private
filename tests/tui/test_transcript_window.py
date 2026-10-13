@@ -139,7 +139,7 @@ async def test_long_session_keeps_only_the_loaded_window():
         window, service = await setup_window(app, WindowStore(3000))
         for entry in ("100", "2900", "200", "2800"):
             assert await window.seek(entry, source_id=entry)
-            assert len(window.views) <= window.policy.page_entries
+            assert len(window.views) <= window._page_limit()
             assert service.ledger.widgets <= window.policy.mounted_widget_limit
             assert service.ledger.payload_bytes <= window.policy.resident_payload_bytes
         window.close()
@@ -194,7 +194,7 @@ async def test_standalone_output_obeys_history_bounds():
             window, service = await setup_window(app, WindowStore(1000, kind))
             await window.seek("20", source_id="20")
             assert all(view.descriptor["kind"] == kind for view in window.views.values())
-            assert len(window.views) <= window.policy.page_entries
+            assert len(window.views) <= window._page_limit()
             window.close()
 
 
@@ -226,7 +226,7 @@ async def test_paged_mode_cannot_accumulate_every_loaded_page():
         window, service = await setup_window(app, WindowStore())
         for _ in range(8):
             await window.load_page("backward")
-            assert len(window.views) <= window.policy.page_entries
+            assert len(window.views) <= window._page_limit()
         assert next(iter(window.views.values())).descriptor["entry_seq"] < 900
         assert window.top.aggregate_height > 0
         await window.seek("20", source_id="20")
@@ -547,3 +547,22 @@ async def test_history_recovery_surfaces_share_text_without_changing_retry(tmp_p
             window.close()
     finally:
         db.close()
+
+
+@pytest.mark.asyncio
+async def test_regression_earlier_page_keeps_the_later_range():
+    """A page of earlier output must still offer the later output.
+
+    A page without a later range counts as the live edge. The panel then pins
+    the reader to old output and the newer output cannot be reached.
+    """
+    app = WindowApp()
+    async with app.run_test():
+        window, _ = await setup_window(app, WindowStore())
+        for _ in range(2):
+            await window.load_page("backward")
+        last = next(reversed(window.views.values())).descriptor["entry_seq"]
+        assert window.cursor is not None and last < window._extent["last_seq"]
+        assert not window.at_live_edge and window.later.display
+        assert window.bottom.start == last + 1
+        window.close()

@@ -51,6 +51,11 @@ class RangeSpacer(Static):
         await self.parent.history_window.load_page(self.direction)
 
 
+class LiveTail(Static):
+    """Preview the stream text that has no archive entry yet. The archive owns all content."""
+    DEFAULT_CSS = "LiveTail { height: auto; width: 1fr; }"
+
+
 class PageControl(Button):
     """Move the loaded archive window rather than accumulating historical pages."""
     def __init__(self, controller, direction):
@@ -97,6 +102,15 @@ class TranscriptWindowController:
         self.earlier, self.later = PageControl(self, "backward"), PageControl(self, "forward")
         # Hidden until the first page load shows the controls that have something to load.
         self.earlier.display = self.later.display = False
+        self.tail = LiveTail()
+        self._tail_reservation = None
+        self._tail_sources = {}
+        self._tail_held = []
+        self._tail_paint_pending = False
+        self._ranged = set()
+        self._end_cursor = None
+        self._ranged_edges = ()
+        self._refill_pending = False
         self.anchor = None
         self._requested_anchor = False
         self.request_id = 0
@@ -109,6 +123,8 @@ class TranscriptWindowController:
         self.pending = False
         self.closed = False
         self.authored_scroll = False
+        self._user_scroll_rows = 0
+        self._live_request = False
         self.at_live_edge = True
         self._ready = False
         self._failed = False
@@ -275,7 +291,9 @@ class TranscriptWindowController:
                 await parent.mount(view, before=child)
                 break
         else:
-            await parent.mount(view, before=getattr(parent, "_response_block", None))
+            # The stream preview stays below every archive view of its turn.
+            await parent.mount(view, before=self.tail if self.tail.parent is parent
+                               else getattr(parent, "_response_block", None))
         show = getattr(parent, "show_response_rule", None)
         if show is not None and not parent._response_rule.has_class("visible"):
             show()
@@ -322,6 +340,78 @@ class TranscriptWindowController:
             finally:
                 if charge is not None:
                     charge.release()
+
+    def set_live_tail(self, sources):
+        """Accept the unprojected text of each open top-level stream source."""
+        if self.closed:
+            return
+        for source_id, (channel, offset, text, receipt, is_open) in sources.items():
+            previous = self._tail_sources.get(source_id)
+            if previous is not None and offset > previous[1]:
+                # The archive took this prefix. Hold it until a pass paints its entry.
+                taken = previous[2].encode("utf-8")[:offset - previous[1]].decode("utf-8", "ignore")
+                # One source line becomes about one entry. A pass releases one line for each new view.
+                self._tail_held.extend([channel, line, receipt, False] for line in taken.splitlines() if line.strip())
+            if is_open:
+                self._tail_sources[source_id] = (channel, offset, text)
+            else:
+                self._tail_sources.pop(source_id, None)
+        if not self._tail_paint_pending:
+            # A fast stream sends many updates for each refresh. Paint the newest text once.
+            # The frame clock's projection budget belongs to archive views, so the paint stays out of it.
+            self._tail_paint_pending = True
+            self.panel.call_after_refresh(self._paint_tail)
+
+    def _paint_tail(self):
+        from rich.text import Text
+        self._tail_paint_pending = False
+        if self.closed:
+            return
+        tail = self.tail
+        chunks = [(channel, text) for channel, text, _receipt, _ready in self._tail_held]
+        chunks += [(channel, text) for channel, _offset, text in self._tail_sources.values()]
+        chunks = [(channel, text.strip("\n")) for channel, text in chunks if text.strip()]
+        if not chunks:
+            if not self._tail_sources and not self._tail_held and tail.is_attached:
+                tail.remove()
+                if self._tail_reservation is not None:
+                    self._tail_reservation.release()
+                    self._tail_reservation = None
+            tail.display = False
+            return
+        if not tail.is_attached:
+            host = self.turn_host(self.service.turn_id)
+            block = getattr(host, "_response_block", None)
+            if block is None or not block.is_attached:
+                # The live turn shell composes later. The next update or pass mounts the preview.
+                return
+            try:
+                self._tail_reservation = self._tail_reservation or self.ledger.reserve("history-live-tail", widgets=1)
+            except CapacityError:
+                _log.debug("Stream preview skipped at widget capacity", exc_info=True)
+                return
+            host.mount(tail, before=block)
+            show = getattr(host, "show_response_rule", None)
+            if show is not None and not host._response_rule.has_class("visible"):
+                show()
+        content = Text()
+        for index, (channel, text) in enumerate(chunks):
+            content.append(("\n" if index else "") + text, style="dim italic" if channel == "reasoning" else "")
+        tail.set_class(all(channel == "reasoning" for channel, _text in chunks), "-reasoning")
+        tail.update(content)
+        tail.display = True
+        self.panel.scroll_end_if_pinned(animate=False)
+
+    def _release_painted_tail(self, count=None, *, newest=False):
+        """Remove held lines that a pass painted: all of them, or `count` from one end."""
+        ready = [index for index, chunk in enumerate(self._tail_held) if chunk[3]]
+        if not ready:
+            return
+        if count is not None:
+            ready = ready[-count:] if newest else ready[:count]
+        for index in reversed(ready):
+            del self._tail_held[index]
+        self._paint_tail()
 
     def schedule(self):
         if self.closed:
@@ -384,10 +474,23 @@ class TranscriptWindowController:
             reservation.release()
             raise
 
+    def _scroll_drift(self):
+        """Rows the panel scrolled after the last paint. Widget regions do not include them yet."""
+        controls = (self.top, self.bottom, self.earlier, self.later)
+        for child in self.panel.children:
+            # Only rows in the scroll flow qualify. A docked child such as the scroll badge does not move.
+            if not (child in controls or getattr(child, "_history_entries", None) or getattr(child, "descriptor", None)):
+                continue
+            if child.display and child.region.height:
+                painted = child.virtual_region.y - (child.region.y - self.panel.content_region.y)
+                return round(self.panel.scroll_y - painted)
+        return 0
+
     def capture_anchor(self):
         if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
             return self.anchor
-        top = self.panel.content_region.y
+        # A wheel burst moves the scroll offset several times between paints.
+        top = self.panel.content_region.y + self._scroll_drift()
         width = max(1, self.panel.content_size.width)
         for view in self.views.values():
             if not view.is_mounted or view.region.bottom <= top:
@@ -414,7 +517,7 @@ class TranscriptWindowController:
             return self.anchor
         return self.anchor
 
-    async def restore_anchor(self, anchor, *, mounted_cache=False, request_valid=None):
+    async def restore_anchor(self, anchor, *, mounted_cache=False, request_valid=None, user_rows=None, paint=True):
         if self.closed:
             return
         if mounted_cache:
@@ -466,7 +569,12 @@ class TranscriptWindowController:
                 position += parent.virtual_region.y + parent.styles.border.spacing.top + parent.styles.padding.top - parent.scroll_y
                 parent = parent.parent
             y = position - anchor.viewport_row
+            if user_rows is not None:
+                # Keep the rows the user scrolled after the capture of this anchor.
+                y += self._user_scroll_rows - user_rows
             self.panel.scroll_to(y=max(0, min(self.panel.max_scroll_y, y)), animate=False, immediate=True)
+            if not paint:
+                return
             painted = asyncio.Event()
             self.panel.call_after_refresh(painted.set)
             self.panel.refresh(layout=True)
@@ -531,7 +639,51 @@ class TranscriptWindowController:
             self.top.update(CAPACITY_TEXT)
 
     def _page_limit(self):
-        return min(self.policy.page_entries, max(1, self.policy.metadata_cache_entries // 3))
+        # One index page must hold the overscan rows. An entry has one row or more.
+        rows = max(1, self.panel.size.height) * (1 + 2 * self.policy.overscan_viewports)
+        # The descriptor page, the height page, and the view bodies each charge one metadata entry
+        # for each entry. The fourth share is for cached views, cold turns, and bounded reads.
+        return min(max(self.policy.page_entries, rows + 1), max(1, self.policy.metadata_cache_entries // 4))
+
+    def _follows_reader(self):
+        """No explicit navigation holds the index page."""
+        return self.cursor is None and self.direction == "backward"
+
+    def _reader_page(self, anchor):
+        """Choose the index page: the live tail for a pinned panel, else the rows around the reader.
+
+        The third value is the entry sequence of the reader, or None for a page that has no reader.
+        """
+        pinned = getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned"
+        if pinned and self.at_live_edge and not self._requested_anchor and self.segment_target is None:
+            # A pinned panel follows new output. An old explicit page would hide it.
+            self.cursor, self.direction = None, "backward"
+        view = self.views.get(anchor.entry_id) if anchor is not None else None
+        if pinned or view is None or self._live_request or not self._follows_reader():
+            return self.cursor, self.direction, None
+        # The newest page slides away from a reader. Keep the overscan rows above the anchor instead.
+        rows = max(1, self.panel.size.height) * self.policy.overscan_viewports
+        reader = sequence = view.descriptor["entry_seq"]
+        reached = entries = 0
+        for candidate in reversed(self.views.values()):
+            if candidate.descriptor["entry_seq"] >= reader or not candidate.is_attached:
+                continue
+            distance = view.region.y - candidate.region.y
+            # The entries above the anchor must leave most of the page for the rows below it.
+            if distance > rows or entries >= self._page_limit() // 3:
+                reached = rows
+                break
+            reached, entries, sequence = max(reached, distance), entries + 1, candidate.descriptor["entry_seq"]
+        average = max(1, self._extent["logical_rows"] // max(1, self._extent["entries"])) if self._extent else 1
+        return max(0, sequence - 1 - max(0, rows - reached) // average), "forward", reader
+
+    def _shell_bound(self, view):
+        """An attached live user shell shows only its archive body. Keep that body mounted."""
+        if view.descriptor.get("kind") != "user":
+            return False
+        reference = self.body_hosts.get(view.descriptor["entry_id"])
+        shell = reference() if reference is not None else None
+        return shell is not None and shell.is_attached and view.parent is resolve_body(shell)
 
     async def reconcile(self):
         self._capacity_hit = False
@@ -542,12 +694,33 @@ class TranscriptWindowController:
                          and session_id == self.service.store.session_id and request == self.request_id
                          and (not request_valid or request_valid()))
         anchor = self.anchor if self._requested_anchor else self.capture_anchor()
+        if not self._requested_anchor and getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+            # A pinned panel has no reading position. An old anchor must not return after an unpin.
+            anchor = None
+        user_rows = self._user_scroll_rows
+        for chunk in self._tail_held:
+            # A durable projection is readable by this pass.
+            chunk[3] = chunk[2] is None or chunk[2].done()
+        tail_floor = max((view.descriptor["entry_seq"] for view in self.views.values()), default=0)
         entries_limit = self._page_limit()
+        page_cursor, page_direction, reader = self._reader_page(anchor)
+        reader_page = reader is not None
+
+        async def hold(changed=None):
+            # A pass mounts one view for each frame. Keep the reader's rows in place while it runs;
+            # the final restore alone leaves the content displaced for the length of the pass.
+            held = self.views.get(anchor.entry_id) if anchor is not None and not self._requested_anchor else None
+            if held is None or getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
+                return
+            if changed is not None and changed.descriptor["entry_seq"] > held.descriptor["entry_seq"]:
+                # A change below the anchor does not move it.
+                return
+            await self.restore_anchor(anchor, mounted_cache=True, request_valid=request_valid,
+                                      user_rows=user_rows, paint=False)
         page, descriptors_charge = await self._read(
-            self.service.store.page_entries, self.service.store.session_id, self.cursor,
-            self.direction, entries_limit, metadata=entries_limit)
+            self.service.store.page_entries, self.service.store.session_id, page_cursor,
+            page_direction, entries_limit, metadata=entries_limit)
         try:
-            self.authored_scroll = True
             if self.closed or generation != self.service.generation or request != self.request_id or (request_valid and not request_valid()):
                 return
             if page.status != "ok":
@@ -582,17 +755,25 @@ class TranscriptWindowController:
             # Release old bodies before allocating replacements. Spacers retain identity.
             started = time.monotonic()
             for entry_id in tuple(self.views):
-                if entry_id in self.views and entry_id not in keep and not self._visible(self.views[entry_id]):
+                if (entry_id in self.views and entry_id not in keep and not self._visible(self.views[entry_id])
+                        and not self._shell_bound(self.views[entry_id])):
                     await self._drop(entry_id, cache=True)
                     if (time.monotonic() - started) * 1000 >= self.policy.reconcile_slice_ms:
                         await asyncio.sleep(0)
                         started = time.monotonic()
+            await hold()
             needed_rows = max(1, self.panel.size.height) * (1 + 2 * self.policy.overscan_viewports)
-            ordered = descriptors if self.direction == "forward" else list(reversed(descriptors))
+            # The row budget keeps the rows at the start of this order.
+            newest_first = page_direction != "forward" or (
+                page_cursor is not None and page_cursor == self._end_cursor and not page.has_more and not reader_page
+                and not self._requested_anchor)
+            ordered = list(reversed(descriptors)) if newest_first else descriptors
             # Prepare in-page reasoning roots before their children in either direction.
             roots = [item for item in ordered if item["kind"] == "reasoning"]
             ordered = roots + [item for item in ordered if item["kind"] != "reasoning"]
             retained_rows = 0
+            budget_dropped = False
+            over_budget = set()
             self._failed = False
             from .replay import is_empty_prose
             for descriptor in ordered:
@@ -632,8 +813,16 @@ class TranscriptWindowController:
                     await self._drop(entry_id)
                     retained_rows += max(1, host.size.height)
                     continue
+                if reader is not None and descriptor["entry_seq"] >= reader:
+                    # The rows above the reader must not use the budget of the viewport and the rows below it.
+                    retained_rows = min(retained_rows, max(1, self.panel.size.height) * self.policy.overscan_viewports)
+                    reader = None
                 if retained_rows >= needed_rows:
-                    if entry_id in self.views:
+                    budget_dropped = True
+                    over_budget.add(entry_id)
+                    # An estimate of unmounted rows chose the page start. It must not drop a row on screen.
+                    if (entry_id in self.views and not self._shell_bound(self.views[entry_id])
+                            and not (not newest_first and self._visible(self.views[entry_id]))):
                         await self._drop(entry_id)
                     continue
                 old = self.views.get(entry_id)
@@ -655,7 +844,7 @@ class TranscriptWindowController:
                     continue
                 target = self.segment_target
                 cursor = SegmentCursor(entry_id, revision, target[1]) if target and target[0] == entry_id else None
-                direction = (target[2] if len(target) > 2 else "forward") if cursor else self.direction
+                direction = (target[2] if len(target) > 2 else "forward") if cursor else page_direction
                 cache_key = (entry_id, revision, cursor.position if cursor else 0)
                 cached = self.cached_views.pop(cache_key, None) if direction == "forward" else None
                 if cached is not None and (cached.descriptor["metadata"] != descriptor["metadata"] or cached.collapsed != collapsed or cached.header != header or cached.unavailable):
@@ -721,6 +910,10 @@ class TranscriptWindowController:
                         continue
                     self.views[entry_id] = view
                     self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
+                    if descriptor["entry_seq"] > tail_floor:
+                        # A new view replaces its preview line. The newest page mounts the newest entry first.
+                        self._release_painted_tail(1, newest=page_direction != "forward")
+                    await hold(view)
                     retained_rows += rows + 1
                     key = (entry_id, revision, self.panel.size.width,
                            getattr(self.panel.app, "theme", None), collapsed,
@@ -739,23 +932,32 @@ class TranscriptWindowController:
                     started = time.monotonic()
             if any(entry_id in self.views for entry_id in keep):
                 for entry_id in tuple(self.views):
-                    if entry_id not in keep:
+                    # A dropped reasoning root already removed the views it owns.
+                    if entry_id in self.views and entry_id not in keep and not self._shell_bound(self.views[entry_id]):
                         await self._drop(entry_id, cache=True)
             self.segment_target = None
-            if self.views:
-                first, last = next(iter(self.views.values())), next(reversed(self.views.values()))
+            await hold()
+            self._release_painted_tail()
+            # A shell-bound user body can stay outside the retained rows. The ranges describe those rows.
+            self._ranged = {entry_id for entry_id in self.views if entry_id in keep and entry_id not in over_budget}
+            paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
+            if paged:
+                first, last = paged[0], paged[-1]
                 first_seq = self._extent["first_seq"] if self._extent else 1
                 last_seq = self._extent["last_seq"] if self._extent else last.descriptor["entry_seq"]
                 average_rows = max(1, self._extent["logical_rows"] // max(1, self._extent["entries"])) if self._extent else 1
                 self.top.set_range(first_seq if first.descriptor["entry_seq"] > first_seq else None, first.descriptor["entry_seq"] - 1,
                                    max(0, first.descriptor["entry_seq"] - first_seq) * average_rows, failed=self._failed)
-                tail_more = self.direction == "forward" and page.has_more
-                self.at_live_edge = self.cursor is None and self.direction == "backward"
-                self.bottom.set_range(last.descriptor["entry_seq"] + 1 if last.descriptor["entry_seq"] < last_seq else None,
+                # A page that ends at the newest entry has no later page. A later entry there has no
+                # published revision yet.
+                live_window = ((page_cursor is None and page_direction == "backward")
+                               or (page_direction == "forward" and not page.has_more
+                                   and (newest_first or not budget_dropped)))
+                self.bottom.set_range(last.descriptor["entry_seq"] + 1 if last.descriptor["entry_seq"] < last_seq and not live_window else None,
                                       last_seq, max(0, last_seq - last.descriptor["entry_seq"]) * average_rows)
                 self.earlier.disabled = (first.descriptor["entry_seq"] <= first_seq
                                          and (not first.segments or first.segments[0]["segment_seq"] == 0))
-                self.later.disabled = (last.descriptor["entry_seq"] >= last_seq
+                self.later.disabled = ((live_window or last.descriptor["entry_seq"] >= last_seq)
                                        and (not last.segments or last.segments[-1]["segment_seq"] + 1
                                             >= last.descriptor.get("segment_count", len(last.segments))))
                 self.at_live_edge = self.later.disabled
@@ -782,16 +984,23 @@ class TranscriptWindowController:
                 # The rebuild replaced the focused toggle. Keep keyboard focus on its replacement.
                 for button in toggled.query(".history-reasoning-toggle"):
                     button.focus(scroll_visible=False)
-            await self.restore_anchor(anchor,request_valid=request_valid)
+            await self.restore_anchor(anchor, request_valid=request_valid,
+                                      user_rows=None if self._requested_anchor else user_rows)
             if self._requested_anchor:
                 # A seek mounts its target alone. Fill the rest of its index page around the anchor.
                 self.schedule()
             self._requested_anchor = False
+            self._live_request = False
+            edges = tuple(view.descriptor["entry_seq"] for view in (paged[0], paged[-1])) if paged else ()
+            if reader_page and edges != self._ranged_edges:
+                # The pass moved the mounted rows. The viewport can still be near an unloaded range.
+                # A pass that moved nothing cannot load more, so it must not start another one.
+                self._refill_soon(after_pass=True)
+            self._ranged_edges = edges
             clear = getattr(self.service, "clear_capacity", None)
             if clear is not None and not self._failed and not self._capacity_hit and self.views:
                 clear()
         finally:
-            self.authored_scroll = False
             descriptors_charge.release()
             keep = self.page_entry_ids
             self.local_collapse = {key: value for key, value in self.local_collapse.items() if key in keep}
@@ -952,6 +1161,7 @@ class TranscriptWindowController:
 
     async def load_page(self, direction):
         self.capture_anchor()
+        self._end_cursor = None
         if getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned":
             self.panel.scroll_state = type(self.panel.scroll_state)("anchored")
         if self.views:
@@ -971,7 +1181,11 @@ class TranscriptWindowController:
                 self.direction = direction
             if direction == "forward" and self._extent:
                 # A short last page would replace the rows above the boundary with the placeholder.
-                self.cursor = max(0, min(self.cursor, self._extent["last_seq"] - self._page_limit()))
+                # The row budget retains about as many entries as the current page holds.
+                clamp = max(0, self._extent["last_seq"] - min(self._page_limit(), len(self.views)))
+                if clamp < self.cursor:
+                    # This page ends at the newest entry. Its row budget must keep that end.
+                    self.cursor = self._end_cursor = clamp
         else:
             self.cursor, self.direction = None, direction
         self.at_live_edge = False
@@ -983,6 +1197,8 @@ class TranscriptWindowController:
         self.segment_target = None
         self.anchor = None
         self._requested_anchor = False
+        # The reader asked for the newest page. Do not keep the page around the old position.
+        self._live_request = True
         await self._replace_request()
 
     async def load_segment_page(self, entry_id, position, direction):
@@ -1174,10 +1390,47 @@ class TranscriptWindowController:
     def scroll_changed(self, old_y, new_y):
         if self.closed or self.authored_scroll or self.policy.mode != "windowed":
             return
+        self._user_scroll_rows += new_y - old_y
+        if self._follows_reader():
+            # The page follows the reader. Regions are stale until the next refresh, so decide there.
+            self._refill_soon()
+            return
         if self.views and self.top.start is not None and new_y < old_y and self.top.region.bottom >= self.panel.content_region.y:
             self._queue_scroll(self._spacer_target(self.top, "backward"))
         elif self.views and self.bottom.start is not None and new_y > old_y and self.bottom.region.y <= self.panel.content_region.bottom and not self.at_live_edge:
             self._queue_scroll(self._spacer_target(self.bottom, "forward"))
+
+    def _refill_soon(self, after_pass=False):
+        if not self._refill_pending and not self.closed:
+            self._refill_pending = True
+            self.panel.call_after_refresh(self._refill_near_edge, after_pass)
+
+    def _refill_near_edge(self, after_pass=False):
+        """Load the next rows before a reader reaches the end of the mounted rows."""
+        self._refill_pending = False
+        pinned = getattr(self.panel.scroll_state, "value", self.panel.scroll_state) == "pinned"
+        if self.closed or pinned or not self._follows_reader() or not self.views:
+            return
+        if after_pass and (self._failed or self._capacity_hit):
+            # A pass that could not load must not start the next one. A user scroll still can.
+            return
+        top, bottom = self.panel.content_region.y, self.panel.content_region.bottom
+        margin = max(1, self.panel.size.height)
+        paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
+        for spacer, direction, near, depth in (
+                (self.top, "backward", paged[0].region.y > top - margin, self.top.region.bottom - top),
+                (self.bottom, "forward", paged[-1].region.bottom < bottom + margin, bottom - self.bottom.region.y)):
+            if spacer.start is None or not near:
+                continue
+            if depth > margin:
+                # The viewport is far inside the unloaded range. Seek to the matching entry.
+                self._queue_scroll(self._spacer_target(spacer, direction))
+            elif self.task is None or self.task.done():
+                self.schedule()
+            else:
+                # The running pass captured an older position. Check again after it.
+                self.pending = True
+            return
 
     def _spacer_target(self, spacer, direction):
         if spacer.start is None or spacer.end is None or spacer.aggregate_height < 1:
@@ -1241,6 +1494,13 @@ class TranscriptWindowController:
                     release_rows()
         self.views.clear()
         self.cached_views.clear()
+        self._tail_sources.clear()
+        self._tail_held.clear()
+        if self.tail.is_attached:
+            self.tail.remove()
+        if self._tail_reservation is not None:
+            self._tail_reservation.release()
+            self._tail_reservation = None
         self.body_hosts.clear()
         self.turn_hosts.clear()
         self.local_collapse.clear()
