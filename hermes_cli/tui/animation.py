@@ -344,6 +344,11 @@ class _ClockSubscription:
         meta = self._clock._metadata.get(self._sub_id)
         return bool(meta is not None and meta.suspended)
 
+    @property
+    def eligible(self) -> bool:
+        meta = self._clock._metadata.get(self._sub_id)
+        return bool(meta is not None and meta.eligible)
+
 
 @dataclass(frozen=True)
 class FramePolicy:

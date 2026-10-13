@@ -16,7 +16,9 @@ keeps the timer alive while registered, including invisible owners and future
 deadlines. Status callbacks sample current time and must not render bodies or
 read disk. ThinkingWidget keeps required state and static elapsed text in
 projection work; optional engine and label effects use separate decoration.
-Reduced motion and decorative suspension must not freeze the static label. Projection callbacks apply one bounded record and return whether
+Reduced motion and decorative suspension must not freeze the static label.
+The state callback writes the static label only while the label subscription
+is not eligible; two writers on one row alternate and flicker. Projection callbacks apply one bounded record and return whether
 more records are ready. `wake_projection` coalesces wakes without applying work.
 
 Use `mark_dirty(widget, layout=False)` to combine scheduler invalidations.

@@ -81,6 +81,7 @@ _DEFAULT_EFFECT = "breathe"
 # _normalize_engine_pool() will filter against the mode whitelist at activate time.
 _DEFAULT_ENGINE_POOL: list[str] = sorted(_WHITELIST_DEEP_INTENSE)
 _DEFAULT_EFFECT_POOL: list[str] = sorted(_WHITELIST_EFFECT - {"flash"})  # flash reserved for STARTED phase
+_LABEL_SETTLE_TICKS = 64  # bound on ticks that bring a re-registered label effect to rest
 
 # ── Hex-color validation ───────────────────────────────────────────────────────
 
@@ -389,6 +390,10 @@ _LabelLine {
         self._effect = None
         self._lock: threading.Lock = _lock or threading.Lock()  # E-3: thread-safe lock
         self._background_hex = background_hex
+        self._shown_text: str | None = None
+        self._fed_effect = None
+        self._fed_text: str | None = None
+        self._effect_moving: bool = False
 
     # il-super-chain-1-exempt: Static base has no lifecycle ops; style init done here
     def on_mount(self) -> None:
@@ -408,15 +413,35 @@ _LabelLine {
     def update_static(self, text: str) -> None:
         """Set a static label without starting any animation (D-6 deterministic mode)."""
         from rich.text import Text as RichText
+        self._shown_text = text
         self.update(RichText(text))
+
+    def _feed_effect(self, label_text: str) -> None:
+        """Register the label with the effect; token-driven effects draw nothing else."""
+        effect = self._effect
+        fresh = effect is not self._fed_effect
+        # A reveal in progress keeps its text; a restart per text change never settles.
+        if not fresh and (label_text == self._fed_text or self._effect_moving):
+            return
+        effect.clear_tui()
+        effect.register_token_tui(label_text)
+        self._fed_effect = effect
+        self._fed_text = label_text
+        if not fresh:
+            # Only a new effect plays its reveal; a later text change shows settled.
+            for _ in range(_LABEL_SETTLE_TICKS):
+                if not effect.tick_tui():
+                    break
 
     def tick_label(self, label_text: str, accent_hex: str, text_hex: str) -> None:
         """Called from ThinkingWidget._tick. Renders updated Rich Text."""
+        self._shown_text = label_text
         if self._effect is None:
             self.update(label_text)
             return
         try:
-            self._effect.tick_tui()
+            self._feed_effect(label_text)
+            self._effect_moving = bool(self._effect.tick_tui())
             rich_text = self._effect.render_tui(label_text, accent_hex, text_hex)
             self.update(rich_text)
         except Exception:
@@ -476,6 +501,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         self._anim_surface: _AnimSurface | None = None
         self._resolved_engine: str = _DEFAULT_ENGINE
         self._anim_timer = None
+        self._label_timer = None
         self._label_line: _LabelLine | None = None
         self._resolved_effect: str = _DEFAULT_EFFECT  # D-2: stored so _tick can swap on STARTED→WORKING
         self._short_engine_pool: tuple[str, ...] = (_DEFAULT_ENGINE,)
@@ -797,6 +823,7 @@ _LabelLine   { height: 1;   width: 1fr; }
         self._stop_all_managed()
         self._timer = None
         self._anim_timer = None
+        self._label_timer = None
 
         resolved_mode = self._resolve_mode(mode)
         if resolved_mode == ThinkingMode.OFF:
@@ -905,7 +932,7 @@ _LabelLine   { height: 1;   width: 1fr; }
                 self, interval, self._tick_state, kind='projection',
                 visible=lambda: self._substate is not None))
             self._anim_timer = self._register_timer(frame_interval(self, interval, self._tick_braille))
-            self._register_timer(frame_interval(self, interval, self._tick_label))
+            self._label_timer = self._register_timer(frame_interval(self, interval, self._tick_label))
 
     def deactivate(self) -> None:
         """Stop animation timer immediately; schedule 150ms visual fade-out."""
@@ -1119,8 +1146,13 @@ _LabelLine   { height: 1;   width: 1fr; }
             self.set_mode(ThinkingMode.DEEP)
 
         # ── Label text ─────────────────────────────────────────────────────────
-        if self._label_line is not None:
-            self._label_line.update_static(self._get_label_text(elapsed))
+        # The label effect owns the paint while its subscription runs; a static
+        # write here would alternate with the styled frame and flicker.
+        if self._label_line is not None and not getattr(
+                getattr(self, '_label_timer', None), 'eligible', False):
+            label_text = self._get_label_text(elapsed)
+            if label_text != self._label_line._shown_text:
+                self._label_line.update_static(label_text)
 
     def _tick_decoration(self) -> None:
         self._tick_braille()
