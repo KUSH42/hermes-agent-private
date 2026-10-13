@@ -18,6 +18,20 @@ remain searchable even when local source files are unavailable in another clone.
 This snapshot excludes other notes and nested folders. Refresh the catalog
 after changes to source filenames or headers; see [the workflow](spec-workflow.md).
 
+## Web renderer drafts added on 2026-10-13
+
+This supplement records five additions after the historical snapshot above.
+The [draft index](web-renderers-plan.md) links the complete set. Statuses copy
+the draft headers; no implementation or acceptance is inferred.
+
+| Source file | Source status header |
+| --- | --- |
+| [2026-10-13-web-renderers-plan.md](../../2026-10-13-web-renderers-plan.md) | DRAFT |
+| [2026-10-13-web-renderers-interpretation-spec.md](../../2026-10-13-web-renderers-interpretation-spec.md) | DRAFT |
+| [2026-10-13-web-renderers-search-spec.md](../../2026-10-13-web-renderers-search-spec.md) | DRAFT |
+| [2026-10-13-web-renderers-extraction-spec.md](../../2026-10-13-web-renderers-extraction-spec.md) | DRAFT |
+| [2026-10-13-web-renderers-integration-spec.md](../../2026-10-13-web-renderers-integration-spec.md) | DRAFT |
+
 ## Tool rendering and layout
 
 This filename group contains 93 candidates.
