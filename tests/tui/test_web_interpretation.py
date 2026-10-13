@@ -75,7 +75,7 @@ def test_missing_fields_do_not_invent_source_data(value, tool):
     ))
     item = result.groups[0].entries[0]
     assert item.title == "https://example.com/a"
-    assert item.snippet == ("Full snippet" if tool == "web_search" else None)
+    assert item.snippet == (literal_web_text(" Full\n\t snippet ") if tool == "web_search" else None)
     malformed = value is not None and not isinstance(value, str)
     assert ("Unrecognized field: title" in item.disclosures) == malformed
     if tool == "web_search":
@@ -112,7 +112,7 @@ def test_extraction_preserves_readable_page_content():
     content = "# Guide\n\nFirst paragraph.\n\n    code()\n\tindented\n\nSecond paragraph.\n"
     raw = json.dumps({"results": [{"content": content}]})
     result = interpret_web_result("web_extract", raw)
-    assert result.groups[0].entries[0].content == content
+    assert result.groups[0].entries[0].content == content.removesuffix("\n")
     assert raw == json.dumps({"results": [{"content": content}]})
     assert not hasattr(result, "output_raw")
 

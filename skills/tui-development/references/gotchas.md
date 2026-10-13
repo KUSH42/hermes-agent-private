@@ -1363,3 +1363,13 @@ current source files after imports, so edits can invalidate a running baseline.
 
 ---
 
+
+## Completed web Markdown rows
+
+Rich quote and list elements calculate narrower child `ConsoleOptions` before
+calling `Console.render_lines`. Check those actual options, rather than copying
+indentation constants. A zero-width child must trigger whole-field source
+fallback so preceding styled prose cannot hide nested content. Tables must
+measure using the same child options. Rich pads physical rows; strip padding
+before the existing density resolver counts wrapped rows. `Text` renderables
+already emit newlines; an extra `Segment.line` doubles row budgets.

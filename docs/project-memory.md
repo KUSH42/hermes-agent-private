@@ -510,3 +510,4 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [Archive copy worker waits](/home/xush/.hermes/feedback_archive_copy_worker_wait.md): wait for `history-copy` workers in mounted tests.
 
 - Footer wrapping acceptance: `docs/reports/2026-10-13-web-footer-wrap/README.md` records mounted evidence; physical-terminal and production-skin checks remain unverified.
+- [Web Markdown acceptance boundary](/home/xush/.codex/memories/hermes-agent/project_web_markdown_acceptance.md): measured shared width-floor gap and terminal acceptance limits.

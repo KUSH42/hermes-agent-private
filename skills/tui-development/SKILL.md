@@ -2403,3 +2403,26 @@ with partial implementation; C2 remains separate. See
   reflow when compact clears. Scrollbar removal can deliver Resize after the
   first pilot pause; settle the next layout before checking transcript geometry.
   Mounted dark/light captures do not prove physical-terminal or skin acceptance.
+
+## Changelog
+
+- 2026-10-13: WR-M1 completed web Markdown uses
+  `body_renderers/web_markdown.py::render_markdown_rows(raw, width, colors)`.
+  `web_result_model._body_text` owns newline normalization and blank-edge
+  trimming. `raw_snippet` and `raw_content` are parse inputs excluded from
+  repr/equality; escaped fields remain the sole semantic copy source.
+  Width-aware `_entry_lines`, `_page_lines`, and `_logical_lines` keep
+  `width=None` for source copy and identity-only paths. W-5a validates raw
+  controls, decoded href controls, numeric references, and `web_link_target`.
+  Rewrite HTML, images, and unsafe links before Rich rendering. Override all
+  `DEFAULT_STYLES` Markdown keys with skin styles. Code expands tabs before
+  folding. Tables measure at actual child width and stack without dropping
+  columns. Guard `Console.render_lines` child options before stock quotes or
+  lists render; zero child width falls back to complete plain source.
+  Rich renderable `Text` already emits its line ending; adding Segment.line
+  per Text row creates unwanted blank rows. Expected width fallback still
+  needs `_log` and an `il-ex-1-swallow` annotation for invariant checks.
+  Use `test_web_markdown.py` plus existing web tests and renderer invariants.
+  `scripts/capture_web_markdown.py` uses real completion and production skin.
+  The shared panel does not enforce documented `MIN_BLOCK_COLS`; acceptance
+  remains partial until that independent owner gap is resolved.

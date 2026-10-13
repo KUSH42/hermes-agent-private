@@ -9,6 +9,7 @@ from rich.text import Text
 from textual import events
 
 from hermes_cli.tui.body_renderers._grammar import GLYPH_ELLIPSIS
+from hermes_cli.tui.body_renderers.web_markdown import render_markdown_rows
 from hermes_cli.tui.body_renderers.base import BodyRenderer, priority_indices, web_omission_marker
 from hermes_cli.tui.body_renderers.streaming import StreamingSearchRenderer
 from hermes_cli.tui.tool_panel.density import DensityTier
@@ -64,16 +65,18 @@ class WebSearchRenderer(BodyRenderer):
             raise ValueError("WebSearchRenderer requires a recognized web search payload")
         return model
 
-    def _entry_lines(self, entry) -> tuple[list[Text], list[Text], list[Text]]:
+    def _entry_lines(self, entry, *, width: int | None = None) -> tuple[list[Text], list[Text], list[Text]]:
         identity = [Text(f"{entry.ordinal}. {entry.title}", style=self.colors.accent)]
         if entry.url_text and entry.url_text.strip():
             style = Style(color=self.colors.info, link=entry.url_target)
             identity.append(Text(entry.url_text, style=style))
         snippet = [Text(entry.snippet)] if entry.snippet else []
+        if width is not None and entry.snippet:
+            snippet = render_markdown_rows(entry.raw_snippet, width, self.colors)
         disclosures = [Text(value, style=self.colors.warning) for value in entry.disclosures]
         return identity, snippet, disclosures
 
-    def _logical_lines(self) -> list[Text]:
+    def _logical_lines(self, *, width: int | None = None) -> list[Text]:
         model = self._model()
         lines = []
         for group in model.groups:
@@ -86,7 +89,7 @@ class WebSearchRenderer(BodyRenderer):
             for index, entry in enumerate(group.entries):
                 if index:
                     lines.append(Text())
-                identity, snippet, disclosures = self._entry_lines(entry)
+                identity, snippet, disclosures = self._entry_lines(entry, width=width)
                 lines.extend(identity + snippet + disclosures)
         lines.extend(Text(value, style=self.colors.warning) for value in model.disclosures)
         return lines
@@ -112,12 +115,12 @@ class WebSearchRenderer(BodyRenderer):
         def wrap(lines):
             return [row for line in lines for row in line.wrap(console, width)]
 
-        full = wrap(self._logical_lines())
+        full = wrap(self._logical_lines(width=width))
         if density == DensityTier.HERO or clamp_rows is None or len(full) <= clamp_rows:
             return Text("\n").join(full)
         model = self._model()
         entries = [entry for group in model.groups for entry in group.entries]
-        parts = [tuple(wrap(lines) for lines in self._entry_lines(entry)) for entry in entries]
+        parts = [tuple(wrap(lines) for lines in self._entry_lines(entry, width=width)) for entry in entries]
         snippet_lengths = [len(part[1]) for part in parts]
         selected = priority_indices(len(entries), len(entries))
 

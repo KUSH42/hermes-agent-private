@@ -1,0 +1,1 @@
+viewport=32x20 block_width=30 body_display=block
