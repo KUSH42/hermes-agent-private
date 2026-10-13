@@ -36,24 +36,39 @@ def priority_indices(count: int, keep_count: int, scores=None) -> list[int]:
     return sorted(ranked[:max(0, min(count, keep_count))])
 
 
+def tail_indices(count: int, keep_count: int) -> list[int]:
+    """Keep the newest candidates under the shared tail-bias contract."""
+    return list(range(max(0, count - max(0, keep_count)), count))
+
+
 def web_omission_marker(entries: int, malformed: int = 0, fields: int = 0,
-                        *, width: int, snippet_rows: int = 0) -> str:
+                        *, width: int, snippet_rows: int = 0,
+                        pages: bool = False, page_errors: int = 0,
+                        content_rows: int = 0, error_rows: int = 0) -> str:
     """Own web omission wording; shorten labels before numeric counts."""
     from rich.cells import cell_len
     from hermes_cli.tui.body_renderers._grammar import GLYPH_ELLIPSIS, GLYPH_META_SEP
-    from hermes_cli.tui.web_result_model import NO_RESULTS
-    parts = [f"{GLYPH_ELLIPSIS}+{entries} results omitted"] if entries else []
+    from hermes_cli.tui.web_result_model import NO_PAGES, NO_RESULTS
+    unit = "pages" if pages else "results"
+    parts = [f"{GLYPH_ELLIPSIS}+{entries} {unit} omitted"] if entries else []
+    if page_errors:
+        parts.append(f"{page_errors} page errors")
     if malformed:
         parts.append(f"{malformed} malformed")
     if fields:
         parts.append(f"{fields} field{'s' if fields != 1 else ''} omitted")
     if snippet_rows:
         parts.append(f"{GLYPH_ELLIPSIS}+{snippet_rows} snippet rows omitted")
-    if not entries and not snippet_rows:
-        parts.insert(0, NO_RESULTS)
+    if content_rows:
+        parts.append(f"{GLYPH_ELLIPSIS}+{content_rows} content rows omitted")
+    if error_rows:
+        parts.append(f"{GLYPH_ELLIPSIS}+{error_rows} error rows omitted")
+    if not entries and not snippet_rows and not content_rows and not error_rows:
+        parts.insert(0, NO_PAGES if pages else NO_RESULTS)
     marker = f" {GLYPH_META_SEP} ".join(parts)
     if cell_len(marker) > width:
         marker = marker.replace("results omitted", "omitted").replace("snippet rows omitted", "rows omitted")
+        marker = marker.replace("content rows omitted", "rows omitted").replace("error rows omitted", "error rows")
     if cell_len(marker) > width:
         marker = marker.replace("malformed", "bad").replace("fields omitted", "fields").replace("field omitted", "field")
     return marker
@@ -189,8 +204,7 @@ class BodyRenderer(ABC):
             return rows
         bias = self.truncation_bias
         if bias == "tail":
-            kept = rows[-(clamp - 1):]
-            return [self._earlier_chip(len(rows) - len(kept))] + kept
+            return self._tail_clamp(rows, clamp)
         if bias == "head":
             kept = rows[: clamp - 1]
             return kept + [self._later_chip(len(rows) - len(kept))]
@@ -201,7 +215,7 @@ class BodyRenderer(ABC):
         return rows
 
     def _tail_clamp(self, rows: "list[str]", clamp: int) -> "list[str]":
-        kept = rows[-(clamp - 1):]
+        kept = [rows[index] for index in tail_indices(len(rows), clamp - 1)]
         return [self._earlier_chip(len(rows) - len(kept))] + kept
 
     def _hunk_aware_clamp(self, rows: "list[str]", clamp: int) -> "list[str]":

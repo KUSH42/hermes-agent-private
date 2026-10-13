@@ -182,6 +182,17 @@ High-signal flow:
   are owned here. Raw payloads remain caller-owned. Test owner:
   `tests/tui/test_web_interpretation.py`. Renderer integration remains pending.
 
+- **`hermes_cli/tui/body_renderers/web_extract.py`**
+  `WebExtractRenderer` owns returned-page logical sections and semantic copy.
+  `display_body` selects evidence with `base.tail_indices`, then restores
+  page identity and complete status before measuring the row budget.
+  `base.web_omission_marker` also owns page/error/content omission labels.
+  `_WebExtractLog` rebuilds from raw output on width changes with
+  `markup=False`, `highlight=False`, `wrap=True`, and `min_width=1`.
+  Render denial only after layout to avoid a duplicated marker. Test owner:
+  `tests/tui/test_web_extraction.py` (12 functions, 33 cases). Registry wiring
+  remains deferred to WR-L.
+
 - **`hermes_cli/tui/body_renderers/web_search.py`**
   `WebSearchRenderer` is a completion-only, tool-name-keyed semantic renderer.
   `build()` and `copy_text()` preserve complete web/news logical lines.
