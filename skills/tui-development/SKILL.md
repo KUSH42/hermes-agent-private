@@ -2392,3 +2392,14 @@ with partial implementation; C2 remains separate. See
   wording, including export. HTML-copy tests must use real producer receipts,
   capture `_svc_theme.copy_text_with_hint`, and await only `history-copy`
   workers. Waiting for all application workers includes long-lived workers.
+
+- 2026-10-13: `ArtifactWrapRow` in `tool_panel/_footer.py` owns artifact
+  geometry. Measure labels with `rich.cells.cell_len`, split with
+  `rich.cells.split_graphemes`, and include computed padding plus twice
+  `styles.line_pad`. Keep source labels separate from rendered multiline Text.
+  The resize handler exposes `width_changed` for invariant IL-RZ-1. Reflow
+  positions existing Buttons absolutely and sums row heights; preserve
+  dirty state while hidden or zero-width. Footer style notifications schedule
+  reflow when compact clears. Scrollbar removal can deliver Resize after the
+  first pilot pause; settle the next layout before checking transcript geometry.
+  Mounted dark/light captures do not prove physical-terminal or skin acceptance.

@@ -508,3 +508,5 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 
 - [Transcript panel open items](/home/xush/.hermes/reference_transcript_panel_open_items.md): spec, portable evidence, and temporary terminal artifacts.
 - [Archive copy worker waits](/home/xush/.hermes/feedback_archive_copy_worker_wait.md): wait for `history-copy` workers in mounted tests.
+
+- Footer wrapping acceptance: `docs/reports/2026-10-13-web-footer-wrap/README.md` records mounted evidence; physical-terminal and production-skin checks remain unverified.
