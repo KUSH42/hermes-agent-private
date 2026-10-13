@@ -136,6 +136,7 @@ class ArchiveParser(ResponseFlowEngine):
         self.line_start = 0
         self.tail = ""
         self._last_blank = False
+        self._blank_before_line = False
         self.keys = []
         self.policy = service.store.policy
         self._plain_fallback = None
@@ -280,9 +281,16 @@ class ArchiveParser(ResponseFlowEngine):
                     is_blank = not raw.strip()
                     if not (is_blank and self._last_blank):
                         self.process_line(raw)
+                    self._blank_before_line = self._last_blank
                     self._last_blank = is_blank
                     self._advance_projection()
                     self._trim_replay()
+
+    def unprojected_follows_blank(self):
+        """Return True when a blank source line ends right before the unprojected text."""
+        if self.projected_offset == self.offset:
+            return self._last_blank
+        return self.projected_offset == self.line_start and self._blank_before_line
 
     def _continuation_size(self):
         """Count the retained grammar state before another bounded slice enters."""

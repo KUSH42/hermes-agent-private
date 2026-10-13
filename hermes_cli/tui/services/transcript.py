@@ -663,9 +663,11 @@ class TranscriptService(AppService):
         text = "" if closed or parser._plain_fallback is not None else parser._pending_source
         # A session change drops a posted delivery. The marker lets the next session post again.
         marker = (self.generation, self.store.session_id if self.store is not None else None)
+        # A blank source line ends right before this text. The archive shows it as a blank row.
+        gap = parser.unprojected_follows_blank()
         with self._notify_lock:
             self._tail_sources[source_id] = (channel, parser.projected_offset, text,
-                                             source["projection_future"], not closed)
+                                             source["projection_future"], not closed, gap)
             if self._tail_pending == marker:
                 return
             self._tail_pending = marker
