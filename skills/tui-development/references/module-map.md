@@ -172,6 +172,16 @@ High-signal flow:
   MCP→ `▸ mcp · {server} server` (clears on complete like all tools — §7 UX pass 3),
   CODE→ `▸ N lines · NkB`, AGENT→ `▸ thinking…`, UNKNOWN→ `▸ N lines`.
 
+- **`hermes_cli/tui/web_result_model.py`**
+  `interpret_web_result(tool_name, output_raw)` returns an immutable
+  `WebResult` or `None` for an unrecognized envelope. `WebResultGroup` retains
+  source identity; `WebResultEntry` retains original one-based ordinals.
+  `result_count`, `page_error_count`, and `url_targets` use complete results.
+  `web_link_target(value)` implements `docs/web-renderers-concept.md` W-5.
+  `literal_web_text(value)` escapes controls under W-4. Labels and disclosures
+  are owned here. Raw payloads remain caller-owned. Test owner:
+  `tests/tui/test_web_interpretation.py`. Renderer integration remains pending.
+
 - **`hermes_cli/tui/body_renderers/`** (package — `body_renderer.py` deleted)
   Two parallel renderer systems — do NOT unify their APIs:
   **`streaming.py`** (`StreamingBodyRenderer`, was `BodyRenderer`) — per-line streaming during live tool execution.
