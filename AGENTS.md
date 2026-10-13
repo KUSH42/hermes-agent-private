@@ -38,6 +38,10 @@ main checkout).
 
 - Never mention `Claude` or `Claude Code` in git commit messages or pull
   request text.
+- Use the configured Git identity for authorship and committer metadata.
+  Never override that identity with Codex or another AI identity. Never add
+  Codex or other AI attribution, co-author trailers, or generated-by notices
+  to commits.
 
 ### Scope: gateway support
 
