@@ -24,6 +24,10 @@ def _make_cli_stub():
     cli._deferred_content = ""
     cli._stream_text_ansi = ""
     cli._stream_needs_break = False
+    # State that _stream_delta and _flush_stream read before they reach the tag filter.
+    cli._collapser = None
+    cli.provider = ""
+    cli._message_wall_start_time = None
     cli._emitted = []
 
     # Mock _emit_stream_text to capture output
@@ -122,6 +126,10 @@ class TestFlushRecovery:
         cli._in_reasoning_block = True
         cli._stream_prefilt = " tags — ~2% gap)\n  2. Launch production"
         cli._stream_box_opened = True
+        # _flush_stream drains the block buffer and the code highlighter.
+        from cli import _BlockBuf, _CodeBlockHL
+        cli._stream_block_buf = _BlockBuf()
+        cli._stream_code_hl = _CodeBlockHL()
 
         # Mock _close_reasoning_box and box closing
         cli._close_reasoning_box = lambda: None

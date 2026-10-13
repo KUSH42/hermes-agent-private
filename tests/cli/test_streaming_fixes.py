@@ -77,6 +77,10 @@ def _make_stream_delta_cli(show_reasoning=True):
     cli.streaming_enabled = True
     cli._deferred_content = ""
     cli._rich_reasoning = False
+    # State that _stream_delta reads before it reaches the tag filter.
+    cli._collapser = None
+    cli.provider = ""
+    cli._message_wall_start_time = None
     cli._stream_block_buf = MagicMock()
     # Model an empty block buffer: nothing held for lookahead.
     cli._stream_block_buf.release_pending_prose.return_value = None
