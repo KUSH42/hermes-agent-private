@@ -7701,7 +7701,6 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/widgets/prose.py": 2,
     "hermes_cli/tui/widgets/renderers.py": 7,  # TWR: _drain_chars removed (had 1 IL-8 exempt)
     "hermes_cli/tui/widgets/status_bar.py": 7,
-    "hermes_cli/tui/widgets/thinking.py": 10,
     "hermes_cli/tui/widgets/utils.py": 10,
     "hermes_cli/tui/workspace_tracker.py": 1,
 }
