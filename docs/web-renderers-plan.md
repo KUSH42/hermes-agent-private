@@ -2,8 +2,9 @@
 
 The approved [web renderer concept](web-renderers-concept.md) has an approved
 realization plan and four approved change specs. The specs estimate 52 test
-functions. Implementation starts with WR-I, the shared interpretation and URL
-safety module. Search, extraction, and integration remain pending.
+functions. WR-I and WR-S now have implementations and automated evidence.
+Extraction and integration remain pending. Search dispatch stays disabled
+until WR-L.
 
 The local specs follow [the project spec workflow](spec-workflow.md).
 They live in `~/.hermes/`, outside the repository. The links require the
@@ -22,4 +23,6 @@ index previously retained draft metadata. Source headers own lifecycle status.
 
 WR-I evidence is recorded in the
 [interpretation report](reports/2026-10-13-web-renderers-interpretation.md).
+WR-S evidence is recorded in the
+[search report](reports/2026-10-13-web-renderers-search.md).
 The concept remains APPROVED; full renderer acceptance remains unverified.

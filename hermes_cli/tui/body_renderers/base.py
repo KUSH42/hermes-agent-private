@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+import math
+from numbers import Real
 import traceback
 from abc import ABC, abstractmethod
 from typing import ClassVar, Literal, TYPE_CHECKING
@@ -19,6 +21,42 @@ if TYPE_CHECKING:
     from hermes_cli.tui.tool_panel.layout_resolver import LayoutDecision
     from rich.console import ConsoleRenderable
     from rich.text import Text
+
+
+def priority_indices(count: int, keep_count: int, scores=None) -> list[int]:
+    """Select highest scores with stable ties, then restore source order."""
+    if scores is not None:
+        if len(scores) != count or any(
+            not isinstance(score, Real) or not math.isfinite(score) for score in scores
+        ):
+            raise ValueError("scores must contain one finite number per candidate")
+        ranked = sorted(range(count), key=lambda index: scores[index], reverse=True)
+    else:
+        ranked = list(range(count))
+    return sorted(ranked[:max(0, min(count, keep_count))])
+
+
+def web_omission_marker(entries: int, malformed: int = 0, fields: int = 0,
+                        *, width: int, snippet_rows: int = 0) -> str:
+    """Own web omission wording; shorten labels before numeric counts."""
+    from rich.cells import cell_len
+    from hermes_cli.tui.body_renderers._grammar import GLYPH_ELLIPSIS, GLYPH_META_SEP
+    from hermes_cli.tui.web_result_model import NO_RESULTS
+    parts = [f"{GLYPH_ELLIPSIS}+{entries} results omitted"] if entries else []
+    if malformed:
+        parts.append(f"{malformed} malformed")
+    if fields:
+        parts.append(f"{fields} field{'s' if fields != 1 else ''} omitted")
+    if snippet_rows:
+        parts.append(f"{GLYPH_ELLIPSIS}+{snippet_rows} snippet rows omitted")
+    if not entries and not snippet_rows:
+        parts.insert(0, NO_RESULTS)
+    marker = f" {GLYPH_META_SEP} ".join(parts)
+    if cell_len(marker) > width:
+        marker = marker.replace("results omitted", "omitted").replace("snippet rows omitted", "rows omitted")
+    if cell_len(marker) > width:
+        marker = marker.replace("malformed", "bad").replace("fields omitted", "fields").replace("field omitted", "field")
+    return marker
 
 
 class BodyRenderer(ABC):
@@ -183,11 +221,9 @@ class BodyRenderer(ABC):
         return [chip] + rows[kept_from:]
 
     def _priority_clamp(self, rows: "list[str]", clamp: int) -> "list[str]":
-        scores = getattr(self, "_hit_scores", None) or list(range(len(rows) - 1, -1, -1))
+        scores = getattr(self, "_hit_scores", None) or None
         keep_n = clamp - 1
-        indexed = sorted(enumerate(rows), key=lambda x: scores[x[0]], reverse=True)
-        kept_indexed = sorted(indexed[:keep_n], key=lambda x: x[0])
-        kept = [r for _, r in kept_indexed]
+        kept = [rows[index] for index in priority_indices(len(rows), keep_n, scores)]
         suppressed = len(rows) - keep_n
         chip = f"[muted]…+{suppressed} hits[/muted]"
         return kept + [chip]
