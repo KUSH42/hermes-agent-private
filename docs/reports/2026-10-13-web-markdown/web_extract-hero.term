@@ -1,0 +1,35 @@
+▊│  D○  web_extract  ✓ 2 pages · 0 page errors · 0.1s
+▊ 1. Source 0
+▊ https://example.com/0
+▊ Returned heading
+▊
+▊ A strong and emphasized paragraph with Guide.
+▊
+▊  • First item
+▊  • Second item
+▊
+▊ ▌ Quoted evidence
+▊
+▊ --------------------------------------------------------------------------------------------------
+▊
+▊     code_example()
+▊
+▊
+▊  Key    Value
+▊  ─────────────────────
+▊  alpha  short evidence
+▊
+▊
+▊ <!-- literal HTML -->
+▊
+▊ image alt (https://example.com/image.png)
+▊
+▊ [red]literal[/red] :smile:
+▊
+▊ FINAL_SENTINEL
+▊
+▊ relative (/rel) control (https://example.com/\u001bx)
+▊ ──
+▊ 2. Control evidence
+▊ https://example.com/controls
+▊ CONTROL_SENTINEL \u001b]8;;https://evil.example\u0007 INJECTED \u001b]8;;\u0007 \u001b[31m

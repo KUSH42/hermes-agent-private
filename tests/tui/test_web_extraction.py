@@ -53,12 +53,12 @@ async def test_extraction_body_preserves_paragraphs_and_indentation():
     """Returned paragraphs and code must remain readable through HERO scrolling."""
     content = "# Heading\n\nParagraph.\n\n    code()\n\tTabbed\n" + "漢字 line\n" * 80 + "FINAL_SENTINEL\n"
     extraction = renderer([page(content=content)])
-    assert extraction.copy_text() == "1. Guide\nhttps://example.com/guide\n" + content
+    assert extraction.copy_text() == "1. Guide\nhttps://example.com/guide\n" + content.removesuffix("\n")
     async with ExtractionApp(extraction).run_test(size=(40, 12)) as pilot:
         await pilot.pause()
         widget = pilot.app.query_one(CopyableRichLog)
         text = body_text(widget)
-        assert "# Heading\n\nParagraph.\n\n    code()" in text
+        assert "Heading\n\nParagraph.\n\ncode()" in text
         assert "FINAL_SENTINEL" in text
         scroll = pilot.app.query_one(VerticalScroll)
         scroll.scroll_end(animate=False)
@@ -285,7 +285,7 @@ async def test_extraction_density_and_resize_preserve_raw_content():
             pane.apply_density(DensityTier.HERO)
             await pilot.pause()
             text = body_text(pane.query_one(CopyableRichLog))
-            assert "FIRST\n\n    code" in text and "FINAL" in text and "PAGE_ERROR" in text
+            assert "FIRST\n\ncode" in text and "FINAL" in text and "PAGE_ERROR" in text
             pane.apply_density(DensityTier.COMPACT)
             await pilot.pause()
             assert "2 pages · 1 page errors" in str(pane.query_one('.compact-summary').render())

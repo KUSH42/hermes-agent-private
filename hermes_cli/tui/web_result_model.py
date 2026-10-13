@@ -4,7 +4,7 @@ The caller retains the original payload for copy and inspection actions.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import logging
 import unicodedata
@@ -51,6 +51,20 @@ def literal_web_text(value: str) -> str:
     )
 
 
+def _body_text(value: str | None) -> tuple[str | None, str | None]:
+    """Normalize body newlines and blank edges without removing code indentation."""
+    if value is None:
+        return None, None
+    lines = value.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    while lines and not lines[0].strip(" \t"):
+        lines.pop(0)
+    while lines and not lines[-1].strip(" \t"):
+        lines.pop()
+    raw = "\n".join(lines)
+    escaped = literal_web_text(raw)
+    return (escaped, raw) if escaped.strip() else ("", "")
+
+
 def _field_disclosure(field: str) -> str:
     return f"Unrecognized field: {field}"
 
@@ -68,6 +82,9 @@ class WebResultEntry:
     error: str | None = None
     blocked_by_policy: bool = False
     disclosures: tuple[str, ...] = ()
+
+    raw_snippet: str | None = field(default=None, repr=False, compare=False)
+    raw_content: str | None = field(default=None, repr=False, compare=False)
 
     @property
     def url_text(self) -> str | None:
@@ -135,12 +152,13 @@ def _entry(value: object, ordinal: int, group: str) -> WebResultEntry:
     fallback = UNTITLED_PAGE if group == "results" else UNTITLED_RESULT
     title = title if title and title.strip() else url if url and url.strip() else fallback
     snippet = content = error = None
+    raw_snippet = raw_content = None
     blocked = False
     if group == "results":
         content = optional_string("content")
         error = optional_string("error")
         error = literal_web_text(error) if error and error.strip() else None
-        content = literal_web_text(content) if content is not None else None
+        content, raw_content = _body_text(content)
         policy = value.get("blocked_by_policy")
         if policy is not None:
             blocked = isinstance(policy, dict) and all(
@@ -153,13 +171,13 @@ def _entry(value: object, ordinal: int, group: str) -> WebResultEntry:
         description = optional_string("description")
         snippet = optional_string("snippet")
         snippet = description if description and description.strip() else snippet
-        # Escape controls first so whitespace normalization cannot erase them.
-        snippet = " ".join(literal_web_text(snippet).split()) if snippet is not None else None
-        snippet = snippet or None
+        snippet, raw_snippet = _body_text(snippet)
+        if not snippet:
+            snippet = raw_snippet = None
 
     return WebResultEntry(
         ordinal, group, literal_web_text(title), url, snippet, content, error,
-        blocked, tuple(disclosures),
+        blocked, tuple(disclosures), raw_snippet, raw_content,
     )
 
 

@@ -9,6 +9,7 @@ from rich.text import Text
 from textual import events
 
 from hermes_cli.tui.body_renderers._grammar import GLYPH_ELLIPSIS, build_rule
+from hermes_cli.tui.body_renderers.web_markdown import render_markdown_rows
 from hermes_cli.tui.body_renderers.base import BodyRenderer, tail_indices, web_omission_marker
 from hermes_cli.tui.body_renderers.streaming import WebRenderer
 from hermes_cli.tui.tool_panel.density import DensityTier
@@ -64,11 +65,13 @@ class WebExtractRenderer(BodyRenderer):
             raise ValueError("WebExtractRenderer requires a recognized extraction payload")
         return model
 
-    def _page_lines(self, entry):
+    def _page_lines(self, entry, *, width: int | None = None):
         identity = [Text(f"{entry.ordinal}. {entry.title}", style=self.colors.accent)]
         if entry.url_text and entry.url_text.strip():
             identity.append(Text(entry.url_text, style=Style(color=self.colors.info, link=entry.url_target)))
         content = [Text(entry.content)] if entry.content and entry.content.strip() else []
+        if width is not None and content:
+            content = render_markdown_rows(entry.raw_content, width, self.colors)
         error = [Text(f"Error: {entry.error}", style=self.colors.error)] if entry.error else []
         status = [Text(BLOCKED_BY_POLICY, style=self.colors.warning)] if entry.blocked_by_policy else []
         status.extend(Text(value, style=self.colors.warning) for value in entry.disclosures)
@@ -76,13 +79,13 @@ class WebExtractRenderer(BodyRenderer):
             status.append(Text(NO_CONTENT, style=self.colors.muted))
         return identity, content, error, status
 
-    def _logical_lines(self, *, copy=False):
+    def _logical_lines(self, *, copy=False, width: int | None = None):
         model = self._model()
         lines = []
         for entry in model.groups[0].entries:
             if lines:
                 lines.append(Text() if copy else build_rule(colors=self.colors))
-            parts = self._page_lines(entry)
+            parts = self._page_lines(entry, width=width)
             lines.extend(line for part in parts for line in part)
         if not lines:
             lines.append(Text(NO_PAGES, style=self.colors.muted))
@@ -110,11 +113,11 @@ class WebExtractRenderer(BodyRenderer):
         def wrap(lines):
             return [row for line in lines for row in line.wrap(console, width)]
 
-        full = wrap(self._logical_lines())
+        full = wrap(self._logical_lines(width=width))
         if density == DensityTier.HERO or clamp_rows is None or len(full) <= clamp_rows:
             return Text("\n").join(full)
         entries = self._model().groups[0].entries
-        parts = [tuple(wrap(lines) for lines in self._page_lines(entry)) for entry in entries]
+        parts = [tuple(wrap(lines) for lines in self._page_lines(entry, width=width)) for entry in entries]
         candidates = [(page, part, row) for page, sections in enumerate(parts)
                       for part in range(1, 4) for row in range(len(sections[part]))]
 

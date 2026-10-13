@@ -1,6 +1,6 @@
 # Web renderers: search results and page content
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Version:** 0.1
 **Last updated:** 2026-10-13
 **Implementation:** partial
@@ -259,3 +259,6 @@ tests and Textual captures establish the display behavior.
   Markdown bodies, preserved whitespace, literal identity fields, and safe links.
   Approval source: the implementation request for
   `/home/xush/.hermes/2026-10-13-web-renderers-markdown-spec.md`.
+
+The user approved these amendments on 2026-10-13. The concept approval
+gate is complete before the Markdown code commit. Acceptance remains separate.
