@@ -563,7 +563,8 @@ _LabelLine   { height: 1;   width: 1fr; }
         # genuine later resizes are still detected.
         try:
             cur_w = self.app.size.width
-        except Exception:  # il-ex-1-exempt: best-effort; skip if app unavailable
+        except Exception:
+            _log.debug("ThinkingWidget.on_resize: app size unavailable; resize skipped", exc_info=True)
             return
         if cur_w == self._terminal_w_at_activate:
             return
@@ -630,15 +631,14 @@ _LabelLine   { height: 1;   width: 1fr; }
                 return ThinkingMode.LINE
             if w > 0 and w < 100:
                 return ThinkingMode.COMPACT
-        except Exception:  # il-ex-1-exempt: swallow
-            # streaming widget absent; thinking append skipped
-            pass
+        except Exception:
+            _log.debug("ThinkingWidget._resolve_mode: app state unavailable; using config mode", exc_info=True)
         self._load_config()
         resolved = ThinkingMode.DEFAULT
         try:
             resolved = ThinkingMode(self._cfg_mode)
-        except ValueError:  # il-ex-1-exempt: swallow
-            pass
+        except ValueError:
+            _log.debug("ThinkingWidget._resolve_mode: invalid mode %r; using default", self._cfg_mode, exc_info=True)
         return resolved
 
     def _engine_whitelist(self, mode: ThinkingMode) -> frozenset[str]:
@@ -760,7 +760,8 @@ _LabelLine   { height: 1;   width: 1fr; }
         raw_speed = str(css_vars.get("thinking-hue-shift-speed", "0.15"))
         try:
             self._chroma_hue_speed = float(raw_speed)
-        except (ValueError, TypeError):  # il-ex-1-exempt: swallow
+        except (ValueError, TypeError):
+            _log.debug("ThinkingWidget._refresh_colors: invalid thinking-hue-shift-speed %r; using 0.15", raw_speed, exc_info=True)
             self._chroma_hue_speed = 0.15
         # Clamp to [0.0, 2.0] turns/second
         self._chroma_hue_speed = max(0.0, min(2.0, self._chroma_hue_speed))
@@ -769,23 +770,26 @@ _LabelLine   { height: 1;   width: 1fr; }
     def _apply_background_styles(self) -> None:
         try:
             self.styles.background = self._app_bg_hex
-        except Exception:  # il-ex-1-exempt: swallow
-            pass  # unit tests may call _refresh_colors on __new__ instances without Textual init
+        except Exception:
+            # unit tests may call _refresh_colors on __new__ instances without Textual init
+            _log.debug("ThinkingWidget._apply_background_styles: widget background not set", exc_info=True)
         anim = getattr(self, "_anim_surface", None)  # __new__ compat: attr may not exist
         if anim is not None:
             anim._background_hex = self._app_bg_hex
             anim._background_rgb = _hex_to_rgb(self._app_bg_hex)
             try:
                 anim.styles.background = self._app_bg_hex
-            except Exception:  # il-ex-1-exempt: swallow
-                pass  # child may not be mounted yet; render path still uses cached hex/rgb
+            except Exception:
+                # child may not be mounted yet; render path still uses cached hex/rgb
+                _log.debug("ThinkingWidget._apply_background_styles: anim surface background not set", exc_info=True)
         lbl = getattr(self, "_label_line", None)  # __new__ compat: attr may not exist
         if lbl is not None:
             lbl._background_hex = self._app_bg_hex
             try:
                 lbl.styles.background = self._app_bg_hex
-            except Exception:  # il-ex-1-exempt: swallow
-                pass  # child may not be mounted yet; on_mount reapplies cached background
+            except Exception:
+                # child may not be mounted yet; on_mount reapplies cached background
+                _log.debug("ThinkingWidget._apply_background_styles: label line background not set", exc_info=True)
 
     # ── Public API ─────────────────────────────────────────────────────────────
 
@@ -917,7 +921,9 @@ _LabelLine   { height: 1;   width: 1fr; }
         # STR-11: capture terminal width so on_resize can distinguish height-only changes
         try:
             self._terminal_w_at_activate = self.app.size.width
-        except Exception:  # il-ex-1-exempt: best-effort; on_resize falls through if None
+        except Exception:
+            # on_resize falls through if None
+            _log.debug("ThinkingWidget.activate: app size unavailable", exc_info=True)
             self._terminal_w_at_activate = None
 
         # Start single timer — registered through mixin so on_unmount stops it automatically
@@ -963,16 +969,14 @@ _LabelLine   { height: 1;   width: 1fr; }
         if self._anim_surface is not None:
             try:
                 _schedule_awaitable(self._anim_surface.remove())
-            except Exception:  # il-ex-1-exempt: swallow
-                # scroll target unavailable; thinking display continues
-                pass
+            except Exception:
+                _log.debug("ThinkingWidget._do_hide: anim surface remove failed", exc_info=True)
             self._anim_surface = None
         if self._label_line is not None:
             try:
                 _schedule_awaitable(self._label_line.remove())
-            except Exception:  # il-ex-1-exempt: swallow
-                # scroll target unavailable; thinking display continues
-                pass
+            except Exception:
+                _log.debug("ThinkingWidget._do_hide: label line remove failed", exc_info=True)
             self._label_line = None
 
         # D-4: hold 1-row reserve until first live-line token clears it (A14: 2s fallback)
@@ -993,9 +997,8 @@ _LabelLine   { height: 1;   width: 1fr; }
         if self._reserve_fallback_timer is not None:
             try:
                 self._reserve_fallback_timer.stop()
-            except Exception:  # il-ex-1-exempt: swallow
-                # widget absent during cleanup; skip gracefully
-                pass
+            except Exception:
+                _log.debug("ThinkingWidget.clear_reserve: reserve_fallback_timer stop failed", exc_info=True)
             self._reserve_fallback_timer = None
         if self._substate == "--reserved":
             self.remove_class("--reserved")
