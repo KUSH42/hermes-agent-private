@@ -49,13 +49,14 @@ The icon fix is committed as `dfb6310f377`. The hover fix is committed as
 22 baseline failures, with no new failures. All 32 integration cases pass.
 The integration report owns the commands, failure comparison, and evidence.
 
-The source specs remain APPROVED. Their implementation and acceptance fields
-remain partial until the remaining lifecycle gates complete. No concept
-change or push occurs.
+The source specs remain APPROVED until code and tests merge. Implementation
+is complete; terminal acceptance remains partial. The integration work is
+committed as `14e33f476df`. No concept change or push occurs.
 
 ## Remaining acceptance checks
 
-Complete these physical checks before recording full renderer acceptance.
+The user deferred these physical checks on 2026-10-13. Complete them before
+recording full renderer acceptance.
 
 1. Verify extraction body clipboard receipt in Kitty.
 2. Verify both fixtures with the contrasting skin in a physical terminal.
