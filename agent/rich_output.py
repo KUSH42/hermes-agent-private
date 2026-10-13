@@ -892,8 +892,10 @@ _MD_LINK_RE = re.compile(r"(?<!\x1b)\[([^\]]+)\]\(([^)]+)\)")
 # Bare URLs — negative lookbehind (?<!\() avoids matching URLs already
 # formatted as "text (url)" by the link step above.
 # Matches https?://, ftp?s://, file:// and bare www. domains.
+# (?<!\x1b\]8;;) skips the target of an OSC 8 hyperlink written by the image
+# step; styling it would put SGR codes inside the link target.
 _MD_BARE_URL_RE = re.compile(
-    r"(?<!\()"
+    r"(?<!\()(?<!\x1b\]8;;)"
     r"(?:(?:https?|ftps?|file)://[^\s\x1b<>\[\]()\"]+|(?<![./\w])www\.[^\s\x1b<>\[\]()\"]+)"
 )
 

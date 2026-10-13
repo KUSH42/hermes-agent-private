@@ -1308,7 +1308,9 @@ class TestApplyInlineMarkdown:
         result = apply_inline_markdown("![logo](img.png)")
         assert "[img: logo]" in result
         assert "\033[2m" in result
-        assert "img.png" not in result
+        # The terminal opens the OSC 8 target verbatim, so the target must be
+        # the plain URL with no SGR codes from the bare-URL step.
+        assert "\x1b]8;;file://img.png\x1b\\" in result
 
     def test_image_before_link(self):
         result = apply_inline_markdown("![a](u) [b](v)")
