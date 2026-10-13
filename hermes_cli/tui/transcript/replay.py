@@ -1,6 +1,8 @@
 """Bounded manual history paging and passive historical views."""
 from __future__ import annotations
 
+from .resources import HISTORY_UNAVAILABLE_TEXT
+
 import asyncio
 from collections import deque, OrderedDict
 import logging
@@ -298,6 +300,7 @@ class HistoricalEntry(Vertical):
     """An isolated display value. No live service or process attaches to this view."""
     DEFAULT_CSS = """
     HistoricalEntry { height: auto; }
+    HistoricalEntry.history-paragraph-gap { margin-top: 1; }
     HistoricalEntry > .history-reasoning-toggle { height: 1; border: none; width: auto; min-width: 0; }
     """
     can_focus = True
@@ -623,7 +626,7 @@ class ManualHistoryReader(Button):
             self.label = "Start of history"
         else:
             self.retry_error = True
-            self.label = "History unavailable · Retry"
+            self.label = HISTORY_UNAVAILABLE_TEXT
 
     async def _prepend(self, widget):
         panel = self.parent

@@ -13,7 +13,7 @@ from textual.strip import Strip
 
 from .anchor import LogicalAnchor, resolve_anchor, row_offsets, source_offset_at
 from .policy import encoded_size
-from .resources import CapacityError, CAPACITY_TEXT
+from .resources import HISTORY_UNAVAILABLE_TEXT, CapacityError, CAPACITY_TEXT
 from .store import SegmentCursor, Page
 from .copy import _worker
 from .live import resolve_body
@@ -38,12 +38,12 @@ class RangeSpacer(Static):
         self.aggregate_height = max(1, int(rows)) if start is not None else 0
         self.failed = failed
         self.styles.height = self.aggregate_height
-        self.update("History unavailable · Retry" if failed else "")
+        self.update(HISTORY_UNAVAILABLE_TEXT if failed else "")
 
     def render_line(self, y):
         if y == 0 and self.failed:
             from rich.segment import Segment
-            return Strip([Segment("History unavailable · Retry", self.rich_style)]).adjust_cell_length(self.size.width)
+            return Strip([Segment(HISTORY_UNAVAILABLE_TEXT, self.rich_style)]).adjust_cell_length(self.size.width)
         return Strip.blank(self.size.width, self.rich_style)
 
     async def on_click(self, event):
@@ -205,16 +205,49 @@ class TranscriptWindowController:
 
     def _order_children(self, parent):
         """Restore entry order after live mounts acquire their page identities."""
+        from .replay import HistoricalEntry, HistoricalSegment
+
         ordered = sorted(((key, child) for child in parent.children
                           if (key := self._entry_order(child)) is not None), key=lambda item: item[0])
-        if not ordered:
-            return
-        before = ordered[-1][1]
+        before = ordered[-1][1] if ordered else None
         for _, child in reversed(ordered[:-1]):
             children = list(parent.children)
             if children.index(child) > children.index(before):
                 parent.move_child(child, before=before)
             before = child
+
+        def prose(view):
+            if not isinstance(view, HistoricalEntry) or view.unavailable or view.collapsed:
+                return False
+            descriptor = view.descriptor
+            metadata = descriptor['metadata']
+            continued = (view.header and metadata.get('channel') == 'reasoning'
+                         and descriptor['kind'] != 'reasoning')
+            return (not continued and metadata.get('projection_kind', descriptor['kind']) == 'prose'
+                    and any(segment['text'].strip() for segment in view.segments))
+
+        previous = None
+        for child in parent.children:
+            if isinstance(child, HistoricalEntry):
+                child.remove_class('history-paragraph-gap')
+            if not child.display or not child.is_attached:
+                continue
+            if prose(child) and not (isinstance(parent, HistoricalEntry) and parent.collapsed):
+                descriptor = child.descriptor
+                predecessor = previous if prose(previous) else None
+                same_parent = (predecessor is not None
+                               and predecessor.descriptor.get('parent_entry_id') == descriptor.get('parent_entry_id'))
+                if (isinstance(previous, HistoricalSegment) and prose(parent)
+                        and parent.descriptor['kind'] == 'reasoning'
+                        and descriptor.get('parent_entry_id') == parent.descriptor['entry_id']
+                        and previous._history_segment['text'].strip()
+                        and previous._history_segment is next(
+                            segment for segment in reversed(parent.segments) if segment['text'].strip())):
+                    predecessor, same_parent = parent, True
+                if (same_parent and predecessor.descriptor.get('turn_id') == descriptor.get('turn_id')
+                        and predecessor.descriptor['metadata'].get('channel') == descriptor['metadata'].get('channel')):
+                    child.add_class('history-paragraph-gap')
+            previous = child
 
     async def _mount_ordered(self, parent, view, descriptor):
         sequence = descriptor["entry_seq"]
@@ -314,7 +347,7 @@ class TranscriptWindowController:
         except Exception:
             _log.exception("History window reconciliation failed")
             self._failed = True
-            self.top.update("History unavailable · Retry")
+            self.top.update(HISTORY_UNAVAILABLE_TEXT)
 
     async def _read(self, call, *args, metadata=0):
         """Cancellation holds capacity until the thread releases its result."""
@@ -512,7 +545,7 @@ class TranscriptWindowController:
                 return
             if page.status != "ok":
                 self._failed = True
-                self.top.update("History unavailable · Retry")
+                self.top.update(HISTORY_UNAVAILABLE_TEXT)
                 return
             descriptors = sorted(page.records, key=lambda value: value["entry_seq"])
             selected = self.selected_descriptor
@@ -658,8 +691,8 @@ class TranscriptWindowController:
                         return
                     if body_page.status != "ok":
                         self._failed = True
-                        self.top.update("History unavailable · Retry")
-                    unavailable = "History unavailable · Retry" if body_page.status != "ok" else None
+                        self.top.update(HISTORY_UNAVAILABLE_TEXT)
+                    unavailable = HISTORY_UNAVAILABLE_TEXT if body_page.status != "ok" else None
                     segments = sorted(body_page.records, key=lambda value: value["segment_seq"])
                     # Read pages are bounded; optional overscan never consumes the visible budget.
                     selected = []
@@ -727,8 +760,7 @@ class TranscriptWindowController:
                     _log.exception("Cold turn header update failed")
             # Live shells mount before the live anchor after the controls start.
             # Keep the trailing range and its control below those messages.
-            for parent in {view.parent for view in self.views.values()
-                           if view.is_attached and view.parent is not self.panel}:
+            for parent in {view.parent for view in self.views.values() if view.is_attached}:
                 self._order_children(parent)
             self.panel.move_child(self.bottom, before=self.panel._live_anchor())
             self.panel.move_child(self.later, before=self.panel._live_anchor())
@@ -1083,6 +1115,7 @@ class TranscriptWindowController:
                                   extent["last_seq"], (extent["last_seq"] - sequence) * average)
             self.anchor = LogicalAnchor(entry_id, source_id, byte_offset, key[2] if source_id else segment_key)
             self.panel.scroll_state = type(self.panel.scroll_state)("jumped")
+            self._order_children(cached.parent)
             await self.restore_anchor(self.anchor, mounted_cache=True,request_valid=request_valid)
             return True
         charge = self.ledger.reserve("history-locator", self.policy.descriptor_metadata_bytes, metadata=1)
@@ -1158,7 +1191,7 @@ class TranscriptWindowController:
             raise
         except Exception:
             _log.exception("History scroll navigation failed")
-            self.top.update("History unavailable · Retry")
+            self.top.update(HISTORY_UNAVAILABLE_TEXT)
 
     def close(self):
         self.closed = True

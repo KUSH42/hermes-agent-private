@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .resources import HISTORY_UNAVAILABLE_TEXT
+
 from dataclasses import dataclass, replace
 import logging
 
@@ -36,7 +38,7 @@ class RevealResult:
 
 class RevealRetry(Button):
     def __init__(self, service, locator, focus, charge):
-        super().__init__("History unavailable · Retry", id="history-reveal-retry")
+        super().__init__(HISTORY_UNAVAILABLE_TEXT, id="history-reveal-retry")
         self.service, self.locator, self.reveal_focus, self.charge = (
             service,
             locator,

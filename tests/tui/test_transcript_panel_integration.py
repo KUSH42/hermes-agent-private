@@ -19,6 +19,7 @@ from hermes_cli.tui.transcript.replay import (
     projected_widget_count,
 )
 from hermes_cli.tui.transcript.store import Page
+from hermes_cli.tui.transcript.resources import HISTORY_UNAVAILABLE_TEXT
 from hermes_cli.tui.widgets.renderers import TitledRule
 from tests.tui.test_transcript_rollout import make_app, ready
 from tests.tui.test_transcript_store import make_store, batch
@@ -665,7 +666,7 @@ class TestYieldAndUnload:
             ctx.window.schedule()
             await settle(ctx)
             view = ctx.window.views[entry]
-            assert view.unavailable == 'History unavailable · Retry' and ctx.shell in view.ancestors
+            assert view.unavailable == HISTORY_UNAVAILABLE_TEXT and ctx.shell in view.ancestors
             count = projected_widget_count(descriptor, (), unavailable=view.unavailable)
             assert ctx.window.reservations[entry][0].widgets == count
             assert ctx.service.ledger.widgets == before - original_charge + count
@@ -773,3 +774,264 @@ class TestBlankParagraph:
         await settle(ctx)
         assert 'stored-first' in ctx.window.views and 'stored-empty' not in ctx.window.views
         assert 'stored-media' in ctx.window.views
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('size', [(80, 24), (160, 48)])
+async def test_paragraph_gap_restores_readable_boundaries_without_empty_entries(ctx, size):
+    """Paragraph boundaries must remain readable without charging extra widgets."""
+    await ctx.pilot.resize_terminal(*size)
+    await produce(ctx, ctx.app.write_output, 'First paragraph\n\nSecond paragraph\n')
+    await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    views = turn_views(ctx)
+    assert len(views) == 2
+    assert [''.join(s['text'] for s in v.segments) for v in views] == ['First paragraph', 'Second paragraph']
+    first, second = [v.query_one(HistoricalSegment) for v in views]
+    assert second.region.y - first.region.bottom == 1
+    assert all(v.size.height > 0 for v in views)
+    assert not views[0].has_class('history-paragraph-gap')
+    assert views[1].styles.margin.top == 1
+    before = (ctx.service.ledger.widgets, len(list(ctx.shell.walk_children())))
+    for _ in range(2):
+        await ctx.window.reconcile()
+        await settle(ctx)
+        assert (ctx.service.ledger.widgets, len(list(ctx.shell.walk_children()))) == before
+        assert views[1].query_one(HistoricalSegment).region.y - first.region.bottom == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('case', [
+    'replay', 'code', 'tool', 'media', 'header', 'spacer', 'recovery', 'hidden',
+    'unavailable-first', 'unavailable-second', 'collapsed-first', 'collapsed-second',
+    'turn', 'parent', 'channel', 'continued', 'empty-first', 'empty-second',
+    'root-code', 'root-empty', 'root-unavailable', 'root-collapsed', 'root-control',
+    'root-segments',
+])
+async def test_paragraph_gap_survives_replay_without_spacing_other_blocks(ctx, case):
+    """Spacing must follow displayed prose adjacency, including the reasoning root boundary."""
+    if case == 'replay':
+        await mixed(ctx, finalize=True)
+        async def check():
+            root = region(ctx)
+            nested = [v for v in turn_views(ctx) if v.parent is root and
+                      v.descriptor['metadata'].get('projection_kind') == 'prose']
+            if root.collapsed:
+                assert not nested
+                assert not list(root.query('.history-paragraph-gap'))
+            else:
+                assert len(nested) == 1 and nested[0].has_class('history-paragraph-gap')
+            assert all(not v.has_class('history-paragraph-gap') for v in turn_views(ctx)
+                       if v.descriptor['metadata'].get('projection_kind', v.descriptor['kind']) != 'prose')
+            assert all(ctx.window.turn_host(ctx.turn) in v.ancestors for v in turn_views(ctx))
+            assert_order(ctx, ctx.window.turn_host(ctx.turn))
+            widgets = ctx.service.ledger.widgets
+            for _ in range(2):
+                await ctx.window.reconcile()
+                await settle(ctx)
+                assert ctx.service.ledger.widgets == widgets
+        await check()
+        await toggle(ctx)
+        await check()
+        await toggle(ctx)
+        await check()
+        await cold(ctx)
+        await check()
+        await resume(ctx)
+        await check()
+        return
+
+    root_case = case.startswith('root-')
+    if root_case:
+        await produce(ctx, ctx.app.open_reasoning)
+        text = ('```python\nprint(1)\n```\n\nSecond paragraph\n' if case == 'root-code'
+                else 'First paragraph\n\nSecond paragraph\n')
+        await produce(ctx, ctx.app.append_reasoning, text)
+        await produce(ctx, ctx.app.close_reasoning)
+    else:
+        await produce(ctx, ctx.app.write_output, 'First paragraph\n\nSecond paragraph\n')
+        await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    views = turn_views(ctx)
+    first, second = views[:2]
+    parent = second.parent
+    # Mutate passive descriptors only after real capture establishes body ownership.
+    if case in ('code', 'tool', 'media'):
+        first.descriptor = dict(first.descriptor, kind=case,
+                                metadata=dict(first.descriptor['metadata'], projection_kind=case))
+    elif case in ('header', 'spacer', 'recovery', 'hidden', 'root-control'):
+        control = Static('Synthetic boundary')
+        await parent.mount(control, before=second)
+        control.display = case != 'hidden'
+    elif case.startswith('unavailable-') or case == 'root-unavailable':
+        (second if case.endswith('second') else first).unavailable = HISTORY_UNAVAILABLE_TEXT
+    elif case.startswith('collapsed-') or case == 'root-collapsed':
+        (second if case.endswith('second') else first).collapsed = True
+    elif case in ('turn', 'parent'):
+        key = 'turn_id' if case == 'turn' else 'parent_entry_id'
+        second.descriptor = dict(second.descriptor, **{key: 'synthetic-other'})
+    elif case == 'channel':
+        second.descriptor = dict(second.descriptor, metadata=dict(second.descriptor['metadata'], channel='synthetic-other'))
+    elif case == 'continued':
+        second.header = True
+        second.descriptor = dict(second.descriptor, metadata=dict(second.descriptor['metadata'], channel='reasoning'))
+    elif case in ('empty-first', 'empty-second', 'root-empty'):
+        (second if case.endswith('second') else first).segments = ()
+    elif case == 'root-segments':
+        # A second root segment has no entry margin. Only the final segment meets the nested entry.
+        segment = dict(first.segments[-1], text='Synthetic extra root segment', segment_seq=99)
+        first.segments = (*first.segments, segment)
+        extra = HistoricalSegment(segment, first.descriptor['metadata'])
+        await first.mount(extra, before=second)
+        assert not extra.has_class('history-paragraph-gap')
+    ctx.window._order_children(parent)
+    await ctx.pilot.pause()
+    expected = case in ('hidden', 'root-segments')
+    assert second.has_class('history-paragraph-gap') == expected
+    # Every exclusion also verifies removal of an earlier eligible gap.
+    if expected:
+        second.unavailable = HISTORY_UNAVAILABLE_TEXT
+        ctx.window._order_children(parent)
+        assert not second.has_class('history-paragraph-gap')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('cached', [False, True])
+async def test_paragraph_gap_recomputes_at_page_edges_without_anchor_drift(ctx, cached):
+    """Removing an off-page predecessor must preserve the second paragraph's source anchor."""
+    from hermes_cli.tui.transcript.navigation import ArchiveLocator
+    from hermes_cli.tui.transcript.anchor import LogicalAnchor
+    if cached:
+        from tests.tui.test_transcript_window import WindowApp, WindowStore, setup_window
+        async with WindowApp().run_test() as pilot:
+            window, service = await setup_window(pilot.app, WindowStore(3))
+            view = window.views['2']
+            assert view.has_class('history-paragraph-gap')
+            await window._drop('2', cache=True)
+            await window._drop('1')
+            assert await window.seek('2', source_id='2')
+            assert window.views['2'] is view
+            assert not view.has_class('history-paragraph-gap')
+            window.close()
+            assert service.ledger.widgets == service.ledger.payload_bytes == 0
+        return
+    await produce(ctx, ctx.app.write_output, 'First paragraph\n\nSecond paragraph\n')
+    await produce(ctx, ctx.app.flush_output)
+    # Keep enough later text to allow the target to remain at a fixed viewport row.
+    await produce(ctx, ctx.app.write_output, '\n' + ''.join(f'Synthetic later line {index}\n' for index in range(80)))
+    await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    first, second = turn_views(ctx)[:2]
+    first_id, first_seq = first.descriptor['entry_id'], first.descriptor['entry_seq']
+    source = second.segments[0]['source_ranges'][0]
+    locator = ArchiveLocator(ctx.service.store.session_id, second.descriptor['entry_id'],
+                             source['source_id'], source['start_byte'])
+    assert await ctx.service.reveal(locator)
+    assert not ctx.window.views[locator.entry_id].has_class('history-paragraph-gap')
+    await settle(ctx)
+    anchor = LogicalAnchor(locator.entry_id, locator.source_id, locator.source_byte_offset)
+    second = ctx.window.views[locator.entry_id]
+    body = second.query_one(HistoricalSegment)
+    y = body.region.y
+    ctx.window.cursor, ctx.window.direction = first_seq - 1, 'forward'
+    await ctx.window.reconcile()
+    await settle(ctx)
+    second = ctx.window.views[locator.entry_id]
+    body = second.query_one(HistoricalSegment)
+    await ctx.window._drop(first_id)
+    ctx.window._order_children(second.parent)
+    assert not second.has_class('history-paragraph-gap')
+    await ctx.window.restore_anchor(anchor)
+    await ctx.pilot.pause()
+    assert abs(body.region.y - y) <= 1
+    for size in ((160, 48), (80, 24)):
+        await ctx.window.reconcile()
+        await ctx.pilot.resize_terminal(*size)
+        await settle(ctx)
+        await ctx.window.restore_anchor(anchor)
+        await ctx.pilot.pause()
+        view = ctx.window.views[locator.entry_id]
+        assert view.has_class('history-paragraph-gap')
+        assert abs(view.query_one(HistoricalSegment).region.y - y) <= 1
+        restored = ctx.window.capture_anchor()
+        assert restored.entry_id == locator.entry_id
+        assert restored.source_id == locator.source_id
+        assert restored.source_byte_offset == locator.source_byte_offset
+
+
+@pytest.mark.asyncio
+async def test_paragraph_gap_does_not_change_snapshot_copy_text(ctx):
+    """Presentation whitespace must not enter frozen source or projection copies."""
+    from hermes_cli.tui.transcript.snapshot import CopySnapshot, snapshot_text
+    from hermes_cli.tui.transcript.copy import archive_copy
+    await produce(ctx, ctx.app.write_output, 'First paragraph\n\nSecond paragraph\n')
+    await produce(ctx, ctx.app.flush_output)
+    await settle(ctx)
+    captured = []
+    with patch.object(ctx.app._svc_theme, 'copy_text_with_hint', captured.append):
+        expected = []
+        for source_copy in (False, True):
+            entries = tuple(v.descriptor['entry_id'] for v in turn_views(ctx))
+            snapshot = CopySnapshot.freeze(ctx.service, entries if source_copy else None,
+                                           turn_id=None if source_copy else ctx.turn, source_copy=source_copy)
+            expected.append(''.join([part async for part in snapshot_text(ctx.service, snapshot)]))
+            target = SimpleNamespace(_history_entries=dict.fromkeys(entries, 1), parent=None) if source_copy else ctx.shell
+            assert archive_copy(ctx.app, target)
+            await ctx.app.workers.wait_for_complete([worker for worker in ctx.app.workers
+                                                   if worker.group == 'history-copy'])
+        assert captured == expected
+        assert expected[0] == 'First paragraph\nSecond paragraph'
+        assert expected[1] == 'First paragraph\nSecond paragraph'
+
+
+@pytest.mark.asyncio
+async def test_archive_html_copy_returns_content_so_windowed_mode_cannot_skip(ctx):
+    """Windowed tool HTML copy must complete a real archive worker with escaped content."""
+    from hermes_cli.tui.tool_panel import ToolPanel
+    await mixed(ctx)
+    await produce(ctx, ctx.app.start_tool_call, 'html-call', 'terminal', {}, attempt='synthetic-html')
+    await settle(ctx)
+    view = ctx.app._svc_tools._tool_views_by_id['html-call']
+    text = 'Synthetic <value> & result'
+    await produce(ctx, ctx.app.append_tool_output, 'html-call', text, attempt=view.attempt)
+    await produce(ctx, ctx.app.complete_tool_call, 'html-call', 'terminal', {}, text,
+                  is_error=False, summary=None, attempt=view.attempt)
+    await settle(ctx)
+    assert isinstance(view.panel, ToolPanel)
+    captured = []
+    with patch.object(ctx.app._svc_theme, 'copy_text_with_hint', captured.append):
+        view.panel.action_copy_html()
+        workers = [worker for worker in ctx.app.workers if worker.group == 'history-copy']
+        assert len(workers) == 1
+        await ctx.app.workers.wait_for_complete(workers)
+    assert len(captured) == 1
+    assert '<pre>' in captured[0]
+    assert 'Synthetic &lt;value&gt; &amp; result' in captured[0]
+    assert not captured[0].startswith('/tmp/')
+
+
+@pytest.mark.asyncio
+async def test_legacy_html_copy_returns_content_after_archive_fixture_repair(tmp_path):
+    """Disabling archive mode must preserve the live Rich HTML-copy fallback."""
+    from rich.text import Text
+    from hermes_cli.tui.tool_panel import ToolPanel
+    db, store = make_store(tmp_path)
+    app = make_app(db, store.session_id, mode='legacy')
+    try:
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.agent_running = True
+            await pilot.pause()
+            app.tools.mount_tool_block('terminal', ['Synthetic result'], ['Synthetic result'], tool_name='terminal')
+            await pilot.pause()
+            panel = app.query_one(ToolPanel)
+            assert not app._svc_transcript.enabled
+            panel._block._all_rich = [Text('Synthetic <value> & result')]
+            captured = []
+            with patch.object(app.theming, 'copy_text_with_hint', captured.append):
+                panel.action_copy_html()
+            assert len(captured) == 1
+            assert 'Synthetic &lt;value&gt; &amp; result' in captured[0]
+            assert not captured[0].startswith('/tmp/')
+    finally:
+        db.close()

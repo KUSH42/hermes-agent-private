@@ -5,7 +5,7 @@ import asyncio
 import pytest
 
 from hermes_cli.tui.transcript.copy import copy_archive
-from hermes_cli.tui.transcript.resources import ResidentLedger, COPY_CAPACITY_TEXT
+from hermes_cli.tui.transcript.resources import ResidentLedger, COPY_CAPACITY_TEXT, HISTORY_UNAVAILABLE_TEXT
 from hermes_cli.tui.transcript.policy import POLICY
 from tests.tui.test_transcript_store import make_store, batch
 
@@ -301,7 +301,7 @@ async def test_failed_copy_preserves_clipboard_and_exposes_retry(tmp_path):
         raise OSError("synthetic failure")
     store.read_segments = failure
     await copy_archive(app, service, 0)
-    assert clipboard == [] and hints == ["History unavailable · Retry"]
+    assert clipboard == [] and hints == [HISTORY_UNAVAILABLE_TEXT]
     assert service.ledger.payload_bytes == service.ledger.metadata == 0
     db.close()
 
@@ -672,3 +672,16 @@ def test_dialog_capacity_rejection_preserves_the_current_screen(tmp_path):
     finally:
         charge.release()
         db.close()
+
+
+def test_history_recovery_text_has_one_owner_to_prevent_wording_drift():
+    """The intentional literal comparison protects the established UI wording."""
+    import ast
+    from pathlib import Path
+    from hermes_cli.tui.transcript import resources
+    assert HISTORY_UNAVAILABLE_TEXT == 'History unavailable · Retry'
+    root = Path(resources.__file__).parents[1]
+    definitions = [path.relative_to(root).as_posix() for path in root.rglob('*.py')
+                   for node in ast.walk(ast.parse(path.read_text()))
+                   if isinstance(node, ast.Constant) and node.value == HISTORY_UNAVAILABLE_TEXT]
+    assert definitions == ['transcript/resources.py']

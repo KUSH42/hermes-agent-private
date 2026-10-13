@@ -458,3 +458,65 @@ async def test_assistant_text_omits_internal_prose_heading():
         assert all(isinstance(child, HistoricalSegment) for child in view.children)
         assert projected_widget_count(view.descriptor, view.segments) == 2
         window.close()
+
+
+@pytest.mark.asyncio
+async def test_history_recovery_surfaces_share_text_without_changing_retry(tmp_path):
+    """Read failures must preserve content and allow recovery with one shared label."""
+    from unittest.mock import patch
+    from hermes_cli.tui.transcript.resources import HISTORY_UNAVAILABLE_TEXT
+    from hermes_cli.tui.transcript.copy import copy_archive
+    from hermes_cli.tui.transcript.detail import HistoryDetailDialog
+    from hermes_cli.tui.transcript.navigation import ArchiveLocator
+    from tests.tui.test_transcript_copy import environment as copy_environment
+    from tests.tui.test_transcript_navigation import environment as navigation_environment
+    from tests.tui.test_transcript_store import make_store, batch
+
+    async with WindowApp().run_test() as pilot:
+        store = WindowStore(10)
+        window, service = await setup_window(pilot.app, store)
+        before = (tuple(window.views.values()), window.panel.scroll_y, service.ledger.widgets)
+        with patch.object(store, 'page_entries', return_value=Page(status='unavailable')):
+            await window.reconcile()
+            assert str(window.top.render()) == HISTORY_UNAVAILABLE_TEXT
+            assert (tuple(window.views.values()), window.panel.scroll_y, service.ledger.widgets) == before
+        await window.reconcile()
+        assert not window._failed and not window.top.failed
+        await window._drop('10')
+        with patch.object(store, 'read_segments', return_value=Page(status='unavailable')):
+            await window.reconcile()
+            assert window.views['10'].unavailable == HISTORY_UNAVAILABLE_TEXT
+        await window.reconcile()
+        assert window.views['10'].unavailable is None
+        assert window.views['10'].segments[0]['text'] == 'synthetic 10:0\n'
+        window.close()
+        assert service.ledger.widgets == service.ledger.payload_bytes == 0
+
+    db, store = make_store(tmp_path)
+    try:
+        store.append_batch('synthetic-capture', 1, batch('Synthetic recovery content'))
+        app, service, clipboard, hints = copy_environment(store)
+        with patch.object(store, 'read_segments', side_effect=OSError('synthetic copy failure')):
+            await copy_archive(app, service, 0)
+        assert clipboard == [] and hints == [HISTORY_UNAVAILABLE_TEXT]
+        await copy_archive(app, service, 0)
+        assert clipboard == ['Synthetic recovery content']
+        assert service.ledger.payload_bytes == service.ledger.widgets == 0
+
+        async with WindowApp().run_test() as pilot:
+            service, window = await navigation_environment(pilot.app, store)
+            detail = HistoryDetailDialog(service, ArchiveLocator(store.session_id, 'entry'))
+            before = service.ledger.widgets - detail.charge.widgets
+            with patch.object(type(store), 'read_segments', side_effect=OSError('synthetic detail failure')):
+                await pilot.app.push_screen(detail)
+                await pilot.pause()
+                await detail._read_task
+                assert str(detail.query_one('#history-detail-body', Static).render()) == HISTORY_UNAVAILABLE_TEXT
+            await detail.load_page()
+            assert str(detail.query_one('#history-detail-body', Static).render()) == 'Synthetic recovery content'
+            await detail.dismiss()
+            await pilot.pause()
+            assert service.ledger.widgets == before
+            window.close()
+    finally:
+        db.close()

@@ -6,7 +6,7 @@ from contextlib import aclosing
 import logging
 import html
 
-from .resources import CapacityError, COPY_CAPACITY_TEXT
+from .resources import HISTORY_UNAVAILABLE_TEXT, CapacityError, COPY_CAPACITY_TEXT
 from textual.widgets import Button
 
 _log = logging.getLogger(__name__)
@@ -15,7 +15,7 @@ _log = logging.getLogger(__name__)
 class CopyRetry(Button):
     """One bounded retry selector; each click freezes a new archive snapshot."""
     def __init__(self, service, generation, entries, code_only, reservation, turn_id=None, prefix="", as_html=False):
-        super().__init__("History unavailable · Retry", id="history-copy-retry")
+        super().__init__(HISTORY_UNAVAILABLE_TEXT, id="history-copy-retry")
         self.service = service
         self.generation = generation
         self.entries = entries
@@ -105,7 +105,7 @@ def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,
     entries = None
     turn_id = None
     if code_only and not getattr(widget, "_history_entries", None):
-        app._flash_hint("History unavailable · Retry", 2)
+        app._flash_hint(HISTORY_UNAVAILABLE_TEXT, 2)
         return True
     if widget is not None:
         current = widget
@@ -119,7 +119,7 @@ def archive_copy(app, widget=None, *, code_only=False, prefix="", as_html=False,
                 break
             current = getattr(current, "parent", None)
         if entries is None and turn_id is None:
-            app._flash_hint("History unavailable · Retry", 2)
+            app._flash_hint(HISTORY_UNAVAILABLE_TEXT, 2)
             return True
     # Locators and generation freeze on the event loop before the worker starts.
     generation = service.generation
@@ -203,7 +203,7 @@ async def copy_archive(app, service, generation, entries=None, *, code_only=Fals
     except Exception:
         _log.exception('Archive copy failed')
         if snapshot.valid(service):
-            app._flash_hint('History unavailable · Retry',2)
+            app._flash_hint(HISTORY_UNAVAILABLE_TEXT,2)
             failed = True
     finally:
         if operation is not None:

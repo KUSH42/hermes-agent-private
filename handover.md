@@ -1,11 +1,16 @@
 # Transcript panel integration handover
 
-Complete on 2026-10-13 on `feat/textual-migration`; push only on request.
-Verification: 454 passed, 1 skipped; 39 lint diagnostics match `HEAD`.
-Both terminal sizes pass lifecycle, wheel, keyboard, anchor, and visibility checks.
+The panel repair and open-item implementation are complete on 2026-10-13.
+Changes integrate into `feat/textual-migration`; push only on request.
+Final verification: 564 passed, 32 opt-in benchmark skips; zero failures.
+The 39 existing lint diagnostics remain unchanged. Lint is not green.
+Both terminal sizes pass spacing, lifecycle, wheel, keyboard, and anchor checks.
 
-Evidence: [transcript panel integration](docs/transcript-panel-integration.md).
-Spec: `~/.hermes/2026-10-13-transcript-panel-integration-repair-spec.md`.
-All three retained failures are fixed. U2's upstream link remains unknown;
-paragraph spacing remains outside scope. No implementation work remains open.
-Prior continuation detail is in `~/.hermes/archive/transcript-panel-integration-handover.md`.
+Evidence: [open-item report](docs/reports/2026-10-13-transcript-panel-open-items.md).
+Prior evidence: [panel integration](docs/transcript-panel-integration.md).
+Spec: `~/.hermes/2026-10-13-transcript-panel-open-items-spec.md`.
+U2: upstream causality is not established within the 14 inspected local candidates.
+The original missing-view cause remains unknown. Paragraph spacing, shared
+recovery wording, and archive/legacy HTML-copy verification are complete.
+Prior continuation detail remains in
+`~/.hermes/archive/transcript-panel-integration-handover.md`.

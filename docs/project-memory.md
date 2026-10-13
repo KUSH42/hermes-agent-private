@@ -505,3 +505,6 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [Textual attachment checks](/home/xush/.codex/memories/hermes-agent/feedback_textual_attachment_state.md): model-inferred pattern; recheck `is_attached` after asynchronous frame work.
 
 - [Transcript panel integration](/home/xush/.codex/memories/hermes-agent/reference_transcript_panel_integration.md): implementation complete; 454 passed, 1 skipped; terminal evidence and harness constraints.
+
+- [Transcript panel open items](/home/xush/.hermes/reference_transcript_panel_open_items.md): spec, portable evidence, and temporary terminal artifacts.
+- [Archive copy worker waits](/home/xush/.hermes/feedback_archive_copy_worker_wait.md): wait for `history-copy` workers in mounted tests.

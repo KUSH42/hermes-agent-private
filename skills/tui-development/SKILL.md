@@ -2326,3 +2326,13 @@ with partial implementation; C2 remains separate. See
   view, then re-query its toggle and body. PTY tests must keep terminal output
   attached, focus the output pane for PageUp/PageDown, and keep the mixed turn
   visible during wheel checks.
+
+- 2026-10-13: `_order_children` recalculates mounted prose adjacency after
+  ordering. `history-paragraph-gap` owns no widgets; its CSS selector owns one
+  row. Reasoning roots need a separate final-segment-to-nested-entry boundary.
+  Hidden siblings preserve adjacency; displayed controls and continued labels
+  break adjacency. Recalculate cached-page spacing before restoring its anchor.
+  `transcript/resources.py::HISTORY_UNAVAILABLE_TEXT` owns archive read-recovery
+  wording, including export. HTML-copy tests must use real producer receipts,
+  capture `_svc_theme.copy_text_with_hint`, and await only `history-copy`
+  workers. Waiting for all application workers includes long-lived workers.

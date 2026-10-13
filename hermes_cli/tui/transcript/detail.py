@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .resources import HISTORY_UNAVAILABLE_TEXT
+
 import asyncio
 import logging
 
@@ -99,7 +101,7 @@ class HistoryDetailDialog(ModalScreen):
             _log.exception("Archive detail read failed")
             if self.generation == self.service.generation and self.is_mounted:
                 self.query_one("#history-detail-body", Static).update(
-                    "History unavailable · Retry"
+                    HISTORY_UNAVAILABLE_TEXT
                 )
                 self.query_one("#history-detail-first", Button).label = "Retry"
         finally:

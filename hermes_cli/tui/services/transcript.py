@@ -18,7 +18,7 @@ from typing import Any, Callable
 from .base import AppService
 from ..transcript.policy import DEFAULT_MODE, POLICY, SOURCE_BYTE_MAP, TranscriptPolicy, canonical_json, canonical_json_slices, encoded_size, encoded_size_up_to, projection_record, operation_size, text_slices, projection_slices
 from ..transcript.store import TranscriptStore
-from ..transcript.resources import ResidentLedger, CapacityError, CAPACITY_TEXT, utf8_size
+from ..transcript.resources import HISTORY_UNAVAILABLE_TEXT, ResidentLedger, CapacityError, CAPACITY_TEXT, utf8_size
 
 class _ArchiveTraceFilter(logging.Filter):
     def filter(self, record):
@@ -499,7 +499,7 @@ class TranscriptService(AppService):
                 if reason == 'capacity':
                     self.show_capacity()
                 else:
-                    self.app._flash_hint('History unavailable · Retry',2)
+                    self.app._flash_hint(HISTORY_UNAVAILABLE_TEXT,2)
                     await RevealRetry.install(self,frozen,focus)
                 return RevealResult('unavailable',reason)
             if focus:
@@ -518,7 +518,7 @@ class TranscriptService(AppService):
             if valid():
                 panel.scroll_state = state
                 panel.scroll_to(y=position,animate=False,immediate=True)
-                self.app._flash_hint('History unavailable · Retry',2)
+                self.app._flash_hint(HISTORY_UNAVAILABLE_TEXT,2)
                 await RevealRetry.install(self,locator,focus)
             return RevealResult('unavailable','read_failure')
         finally:
@@ -1276,7 +1276,7 @@ class TranscriptService(AppService):
         except Exception:
             _log.exception('Archive lineage unavailable')
             if generation==self.generation:
-                self.app._flash_hint('History unavailable · Retry',2)
+                self.app._flash_hint(HISTORY_UNAVAILABLE_TEXT,2)
         finally:
             self.end_history_operation(operation)
             if charge is not None:
