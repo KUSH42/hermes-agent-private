@@ -228,6 +228,8 @@ class TranscriptService(AppService):
         self._prepared_source_slots = 0
         self._capacity_release_task = None
         self._notification_pending = False
+        self._tail_sources: dict[str, tuple] = {}
+        self._tail_pending: tuple | None = None
         self._display_cursor = 0
         self._display_source: str | None = None
         self._display_done = False
@@ -652,6 +654,34 @@ class TranscriptService(AppService):
                 # An existing notification wakes the consumer; source stays in SQLite.
                 _log.debug("Archive display wake coalesced")
 
+    def _publish_tail(self, source_id, channel, *, closed=False) -> None:
+        """Offer the unprojected source text of a top-level stream to the window preview."""
+        parser = self._parsers.get(source_id)
+        source = self._sources.get(source_id)
+        if parser is None or source is None:
+            return
+        text = "" if closed or parser._plain_fallback is not None else parser._pending_source
+        # A session change drops a posted delivery. The marker lets the next session post again.
+        marker = (self.generation, self.store.session_id if self.store is not None else None)
+        with self._notify_lock:
+            self._tail_sources[source_id] = (channel, parser.projected_offset, text,
+                                             source["projection_future"], not closed)
+            if self._tail_pending == marker:
+                return
+            self._tail_pending = marker
+        self._post(self._apply_tail)
+
+    def _apply_tail(self) -> None:
+        with self._notify_lock:
+            self._tail_pending = None
+            snapshot = dict(self._tail_sources)
+            for source_id, value in snapshot.items():
+                if not value[4]:
+                    self._tail_sources.pop(source_id, None)
+        controller = getattr(self.app._output_panel, "history_window", None)
+        if controller is not None:
+            controller.set_live_tail(snapshot)
+
     def _clear_failure(self) -> None:
         from ..transcript.replay import StorageFailure
         for widget in self.app._output_panel.query(StorageFailure):
@@ -1026,6 +1056,7 @@ class TranscriptService(AppService):
                 self._display_sources.append(self._assistant_source)
             self.append_source(self._assistant_source, text)
             self._parsers[self._assistant_source].accept(text)
+            self._publish_tail(self._assistant_source, "assistant")
 
     def reasoning(self, action: str, text: str = "", parent_id=None) -> None:
         from ..transcript.parser import ArchiveParser
@@ -1043,11 +1074,15 @@ class TranscriptService(AppService):
         if action == "append":
             self.append_source(source, text)
             self._parsers[source].accept(text)
+            if parent_id is None:
+                self._publish_tail(source, "reasoning")
         elif action == "close":
             self._entries[self._parsers[source].initial_entry]["metadata"]["close_status"] = "complete"
             try:
                 # The registered parser protects its entries from cache pruning during the flush.
                 self._parsers[source].finish()
+                if parent_id is None:
+                    self._publish_tail(source, "reasoning", closed=True)
             finally:
                 self._parsers.pop(source, None)
             self.close_source(source)
@@ -1494,6 +1529,7 @@ class TranscriptService(AppService):
             try:
                 # The registered parser protects its entries from cache pruning during the flush.
                 self._parsers[source].finish()
+                self._publish_tail(source, "assistant", closed=True)
             finally:
                 self._parsers.pop(source, None)
             self._display_sealed[source] = self._sources[source]["offset"]

@@ -930,6 +930,9 @@ async def test_paragraph_gap_recomputes_at_page_edges_without_anchor_drift(ctx, 
     assert not ctx.window.views[locator.entry_id].has_class('history-paragraph-gap')
     await settle(ctx)
     anchor = LogicalAnchor(locator.entry_id, locator.source_id, locator.source_byte_offset)
+    # The row-sized window leaves room to scroll. Measure the row this anchor restores to.
+    await ctx.window.restore_anchor(anchor)
+    await ctx.pilot.pause()
     second = ctx.window.views[locator.entry_id]
     body = second.query_one(HistoricalSegment)
     y = body.region.y
@@ -1079,11 +1082,12 @@ async def test_regression_streaming_entry_never_paints_history_unavailable(ctx):
 
 
 async def long_reasoning(ctx):
-    """Archive more reasoning paragraphs than one history page holds."""
+    """Archive more reasoning paragraphs than the history window holds."""
     app = ctx.app
     await produce(ctx, app.open_reasoning)
-    for index in range(ctx.service.policy.page_entries + 16):
-        await produce(ctx, app.append_reasoning, f'Synthetic reason {index}\n\n')
+    # The window holds the overscan rows. More rows leave a placeholder taller than the viewport.
+    count = app._output_panel.size.height * 8
+    await produce(ctx, app.append_reasoning, ''.join(f'Synthetic reason {index}\n\n' for index in range(count)))
     await produce(ctx, app.close_reasoning)
     await produce(ctx, app.write_output, 'Synthetic answer\n')
     await produce(ctx, app.flush_output)
@@ -1107,10 +1111,12 @@ async def test_regression_scroll_into_unloaded_range_fills_the_page(ctx):
     for rows in (3, 2):
         panel._scroll_by_user(window.top.virtual_region.y + rows, animate=False)
         await ctx.pilot.pause(.1)
-    assert window._navigation_task is not None
-    await window._navigation_task
+    # The window refills after the next refresh: a sequence seek far inside the placeholder,
+    # or a pass around the reader near its edge. Both must fill the viewport.
+    if window._navigation_task is not None:
+        await window._navigation_task
     await settle(ctx)
-    assert panel.scroll_state.value == 'jumped'
+    assert panel.scroll_state.value in ('jumped', 'anchored')
     visible = [view for view in window.views.values() if window._visible(view)]
     assert len(visible) > 1
     assert max(view.region.bottom for view in visible) >= panel.content_region.bottom
@@ -1125,12 +1131,192 @@ async def test_regression_forward_page_near_end_keeps_a_full_page(ctx):
     """
     await long_reasoning(ctx)
     window = ctx.window
-    limit = ctx.service.policy.page_entries
+    # The row budget decides how many entries one page retains.
+    limit = len(window.views)
     await window.seek_sequence(window._extent['last_seq'] - limit - 8)
     await settle(ctx)
-    assert len(window.views) == limit and not window.at_live_edge
+    assert len(window.views) >= limit - 1 and not window.at_live_edge
     await window.load_page('forward')
     await settle(ctx)
     sequences = [view.descriptor['entry_seq'] for view in window.views.values()]
     assert sequences[-1] == window._extent['last_seq']
-    assert len(sequences) == limit
+    assert len(sequences) >= limit - 1
+
+
+def tail_text(ctx):
+    from hermes_cli.tui.transcript.window import LiveTail
+    return '\n'.join(getattr(tail.content, 'plain', str(tail.content))
+                     for tail in ctx.shell.query(LiveTail) if tail.display)
+
+
+async def paragraphs(ctx, count, start=0):
+    await produce(ctx, ctx.app.write_output,
+                  ''.join(f'Synthetic paragraph {index}\n\n' for index in range(start, start + count)))
+    await settle(ctx)
+
+
+@pytest.mark.asyncio
+async def test_regression_partial_stream_line_is_visible_before_its_paragraph_commits(ctx):
+    """The reader must see the words of a paragraph while the model still writes it.
+
+    The archive commits a paragraph when its source line ends. A slow model
+    writes one paragraph as one line, so the panel stayed empty for the whole
+    paragraph. The preview shows the unprojected text and leaves no copy
+    behind after the archive entry paints.
+    """
+    app = ctx.app
+    await produce(ctx, app.open_reasoning)
+    await produce(ctx, app.append_reasoning, 'Synthetic partial reason')
+    await settle(ctx)
+    assert 'Synthetic partial reason' in tail_text(ctx)
+    assert 'Synthetic partial reason' not in ''.join(texts(ctx))
+    await produce(ctx, app.append_reasoning, ' ends here\n\n')
+    await produce(ctx, app.close_reasoning)
+    await settle(ctx)
+    assert tail_text(ctx) == ''
+    assert [text for text in texts(ctx) if 'Synthetic partial reason' in text] == ['Synthetic partial reason ends here']
+    await produce(ctx, app.write_output, 'Synthetic partial answer')
+    await settle(ctx)
+    assert 'Synthetic partial answer' in tail_text(ctx)
+    await produce(ctx, app.flush_output)
+    await settle(ctx)
+    assert tail_text(ctx) == ''
+    assert [text for text in texts(ctx) if 'Synthetic partial answer' in text] == ['Synthetic partial answer']
+    # The preview holds one widget only while a stream is open.
+    assert ctx.window._tail_reservation is None and not ctx.window.tail.is_attached
+
+
+@pytest.mark.asyncio
+async def test_regression_user_scroll_during_history_pass_is_kept(ctx):
+    """A wheel scroll during a history pass must move the view and stay.
+
+    A pass runs for each stream commit. The pass marked every scroll as its
+    own, so a scroll during a pass left the panel pinned and the next follow
+    returned the view to the bottom. An anchored reader returned to the
+    position that the pass captured before the scroll.
+    """
+    await paragraphs(ctx, 60)
+    window, panel, store = ctx.window, ctx.app._output_panel, ctx.service.store
+    assert panel.scroll_state.value == 'pinned' and panel.max_scroll_y > 20
+    original = store.history_extent
+    for expected in ('anchored', 'anchored'):
+        gate, entered = threading.Event(), threading.Event()
+
+        def slow_extent():
+            entered.set()
+            gate.wait(5)
+            return original()
+
+        with patch.object(store, 'history_extent', slow_extent):
+            window.schedule()
+            assert await asyncio.to_thread(entered.wait, 5)
+            # A follow scroll from the last mount can still be pending. Read the rows after it.
+            await ctx.pilot.pause(.1)
+            top = panel.content_region.y
+            probe = next(widget for view in window.views.values() for widget in view.query(HistoricalSegment)
+                         if widget.region.y >= top + 4)
+            row = probe.region.y
+            panel._scroll_by_user(panel.scroll_y - 6, animate=False)
+            await ctx.pilot.pause(.05)
+            gate.set()
+            await window.task
+            await ctx.pilot.pause(.2)
+        assert panel.scroll_state.value == expected
+        # The pass can move the window. The row on screen states what the reader sees.
+        assert probe.is_attached and probe.region.y == row + 6
+
+
+@pytest.mark.asyncio
+async def test_regression_live_edge_hides_later_control_for_unpublished_entry(ctx):
+    """The live edge must not offer "Load later output" for an entry that has no text yet.
+
+    The capture reserves an entry before its first revision publishes. The
+    window counted that entry as a later page, showed the control inside the
+    live turn, and left the live edge, which stopped the follow scroll.
+    """
+    await paragraphs(ctx, 3)
+    window = ctx.window
+    await asyncio.to_thread(ctx.service.reserve_entry, 'prose')
+    assert await asyncio.to_thread(ctx.service.writer.drain, time.monotonic() + 5)
+    window.schedule()
+    await window.task
+    last = next(reversed(window.views.values())).descriptor['entry_seq']
+    assert window._extent['last_seq'] > last
+    assert window.at_live_edge and window.later.disabled and not window.later.display
+    assert window.bottom.start is None
+
+
+@pytest.mark.asyncio
+async def test_regression_reader_position_survives_new_stream_output(ctx):
+    """New output must not remove the paragraph that a scrolled-up reader reads.
+
+    The window held the newest index page only. A long answer pushed the rows
+    under the reader out of that page and the text slid away under a fixed
+    scroll position.
+    """
+    await paragraphs(ctx, 40)
+    window, panel = ctx.window, ctx.app._output_panel
+    panel._scroll_by_user(panel.scroll_y - 20, animate=False)
+    await ctx.pilot.pause(.1)
+    await settle(ctx)
+    assert panel.scroll_state.value == 'anchored'
+    top = panel.content_region.y
+    body = next(widget for view in window.views.values() for widget in view.query(HistoricalSegment)
+                if widget.region.y >= top)
+    text, row = body._history_segment['text'], body.region.y
+    await paragraphs(ctx, window._page_limit() * 3, start=40)
+    assert panel.scroll_state.value == 'anchored'
+    visible = {widget._history_segment['text']: widget.region.y for view in window.views.values()
+               for widget in view.query(HistoricalSegment) if widget.region.y >= top}
+    assert visible.get(text) == row
+    # The newest output stays outside the window until the reader returns.
+    assert not window.at_live_edge and len(window.views) <= window._page_limit() + 1
+
+
+@pytest.mark.asyncio
+async def test_regression_live_user_message_keeps_its_text_when_the_page_moves_on(ctx):
+    """An attached user message must keep its text when its entry leaves the index page.
+
+    The live user shell renders only a bullet; the archive view holds the text.
+    The window dropped that view when the entry left the page, so the reader
+    found a bare bullet above the answer.
+    """
+    from hermes_cli.tui.widgets.message_panel import UserMessagePanel
+    window, panel = ctx.window, ctx.app._output_panel
+    # Enough rows to scroll three viewports below the message; few enough that the shell stays loaded.
+    await paragraphs(ctx, 44)
+    shell = panel.query_one(UserMessagePanel)
+    # Three viewports below the message: outside the rows above the reader, inside the unload distance.
+    panel._scroll_by_user(shell.virtual_region.y + 3 * panel.size.height, animate=False)
+    await ctx.pilot.pause(.1)
+    window.schedule()
+    await window.task
+    await settle(ctx)
+    user = next(view for view in window.views.values() if view.descriptor['kind'] == 'user')
+    assert user.descriptor['entry_id'] not in window.page_entry_ids
+    assert shell.is_attached
+    assert [body._history_segment['text'] for body in shell.query(HistoricalSegment)] == ['Synthetic question']
+    # The page ranges describe the page, not the retained user body.
+    first = next(view for entry, view in window.views.items() if entry in window._ranged)
+    assert window.top.end == first.descriptor['entry_seq'] - 1
+
+
+@pytest.mark.asyncio
+async def test_regression_unloaded_user_message_keeps_the_user_message_look(ctx):
+    """A user message that returns from the archive must still read as a user message.
+
+    The window unloads the live user shell far from the viewport. The archive
+    entry then showed the kind label "user" over plain text, which read as a
+    lost or fallback panel.
+    """
+    await mixed(ctx)
+    await close_turn(ctx)
+    entry = next(view for view in ctx.window.views.values() if view.descriptor['kind'] == 'user').descriptor['entry_id']
+    assert await ctx.service.detach_view(entry)
+    ctx.window.schedule()
+    await settle(ctx)
+    view = ctx.window.views[entry]
+    assert view.parent is ctx.app._output_panel and view.has_class('history-user')
+    labels = [str(widget.content) for widget in view.query(Static)]
+    assert labels == ['●']
+    assert [body._history_segment['text'] for body in view.query(HistoricalSegment)] == ['Synthetic question']

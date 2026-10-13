@@ -294,6 +294,24 @@ HistoricalEntry.history-reasoning {
     border-left: vkey $tool-tier-agent-accent 60%;
 }
 
+/* Archive user entry — same rail, turn boundary, and gap as the live UserMessagePanel. */
+HistoricalEntry.history-user {
+    padding: 0 1;
+    margin-bottom: 1;
+    border-left: vkey $user-accent 60%;
+    border-top: hkey $accent 60%;
+}
+HistoricalEntry.history-user > .history-user-bullet {
+    color: $user-accent;
+    text-style: bold;
+}
+
+/* Reasoning stream preview — same gutter as the archive reasoning root. */
+LiveTail.-reasoning {
+    padding: 0 1;
+    border-left: vkey $tool-tier-agent-accent 60%;
+}
+
 /* The archive reasoning toggle is a header row, not a push button. */
 HistoricalEntry > Button.history-reasoning-toggle {
     background: transparent;

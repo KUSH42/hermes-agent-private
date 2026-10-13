@@ -345,6 +345,8 @@ class HistoricalEntry(Vertical):
         self._runtime_retry_charge = None
         if header and descriptor["kind"] == "reasoning":
             self.add_class("history-reasoning")
+        if header and descriptor["kind"] == "user":
+            self.add_class("history-user")
 
     # il-super-chain-1-exempt: Textual base has no mount hook; this hook owns archive resources.
     async def on_mount(self):
@@ -445,6 +447,8 @@ class HistoricalEntry(Vertical):
             yield Button(f"{'▸' if self.collapsed else '▾'} {title}", classes="history-reasoning-toggle")  # il-glyph-exempt: archive toggle keeps the established reasoning affordance
         elif self.header and metadata.get("channel") == "reasoning":
             yield Static(REASONING_CONTINUED, markup=False)
+        elif self.header and self.descriptor["kind"] == "user":
+            yield Static("●", markup=False, classes="history-user-bullet")  # il-glyph-exempt: archive user entry keeps the bullet of the live user message
         elif self.header and kind != "prose":
             yield Static(label, markup=False)
         if kind == "code" or self.descriptor["kind"] == "tool":
