@@ -2,12 +2,13 @@
 
 Updated: 2026-10-15
 Planning state: inventory and outlines recorded.
-Approved, not implemented (user decision 2026-10-15, gate override): identity
-contract (TGI) and response identity lifecycle (TRL).
-Drafted (all DRAFT, not implemented): identity
-projection (TGP), response boundaries (TRB) with close failures (TRF), width
-floors (WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy
-spec is DRAFT again. TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
+Implemented with scoped acceptance passed: identity contract (TGI) and
+response identity lifecycle (TRL). Approved, not implemented: identity
+projection (TGP), response boundaries (TRB), close failures (TRF), and
+GPR-2/3's FU-2 amendment (fresh GPR pass 8: 0/0/0).
+Drafted (DRAFT, not implemented): width floors (WFR, WG-1, WH, WG-2) and
+clipboard receipt (WCR); the output-copy spec is DRAFT again.
+TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
 headers' review logs own the pass counts and review state of TGI and TRL.
 The handover's "Drafting state" owns the next action and remaining split
 candidates.
@@ -15,10 +16,10 @@ The [shared identity concept](../docs/tool-call-identity-concept.md) is
 APPROVED (2026-10-15) at `5be9a33ef48` (v0.1); the current v0.2
 (`289cb2a7d26`, IC-D3 argument deltas) had no review pass and keeps that
 status. Its review log owns the findings and
-document checks. Implementation is not started; runtime acceptance remains
-unverified. Ownership reconciliation assigns shared rules to the concept
-and concrete changes to the five specs. The reconciliation record owns the
-mapping and open integration gates. Another review pass requires a user
+document checks. Order-2 implementation is not started; runtime acceptance
+remains unverified. Ownership reconciliation assigns shared rules to the
+concept and concrete changes to the five specs. The reconciliation record
+owns the mapping and open integration gates. Another review pass requires a user
 request.
 Other new detailed specs are unwritten.
 Entry point: [Current handover](../.handoff/HANDOVER.md).
@@ -173,10 +174,62 @@ scope excludes skill edits. Archival is skipped because placement stays open.
 No push runs. The local review commit uses subject
 `docs(repo): approve order-2 identity specs after joint review`.
 
-Next action: FU-2's GPR-2/3 supersession amendment and fresh review remain
-required before any order-2 implementation. The amendment also covers TRB-2's
-removal acknowledgement. No GPR change, new review, or implementation runs
-within this three-spec review.
+At the end of the three-spec review, FU-2 remains required. The continuation
+below closes that document gate, including TRB-2's removal acknowledgement.
+No GPR change or implementation runs within the three-spec review itself.
+
+## FU-2: GPR identity supersession
+
+The 2026-10-15 handover continuation covers the GPR amendment and a fresh
+review before order-2 implementation. TGP/TRB/TRF are APPROVED. Their
+contracts remain unchanged. This task changes no concept, code, or test.
+The GPR amendment owns the supersession criteria; this table owns execution.
+
+| Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| GPR-A1 | FU-2; GPR-2/3 change control | TGP/TRB approval | Reopen only GPR-2/3; name replacement owners and removal acknowledgement; preserve legacy and implemented contracts. | complete | Compare TGP-1/2, TRB-2, SLI compatibility, and identity-concept clauses; every changed rule has one owner. | Baseline `71ef9ec73ef`; branch `docs/gpr-identity-supersession`; amendment saved. |
+| GPR-A2 | GPR amendment review gate | GPR-A1 | Obtain one fresh reviewer without earlier context; fix findings in severity order. | complete | A fresh pass reports zero issues; otherwise report findings and the remaining gate. Preserve cumulative GPR pass numbers. | Fresh `gpr_amendment_pass8`, GPR pass 8: 0 HIGH, 0 MEDIUM, 0 LOW on the 798-line draft; no fixes or rejections. |
+| GPR-A3 | GPR amendment document acceptance | GPR-A2 | Verify links, preserved contracts and test names, status scope, and current handover. | complete | Static checks and `git diff --check` pass; historical runtime evidence stays distinct from unverified amendment acceptance. | Final checks pass: 11 added/edited links and anchors; GPR status/catalog; preserved original contracts; three identical master indexes; two updated workstream memories. |
+
+### FU-2 review evidence
+
+Baseline: `71ef9ec73ef` plus this documentation diff. Environment: Linux,
+Bash, Python 3, and Git; branch `docs/gpr-identity-supersession`.
+Reviewer: fresh subagent `gpr_amendment_pass8`, without earlier context.
+Reviewed GPR draft: 798 lines, SHA-256
+`6f304f4191e087f6e65da2a0e35a73d25a2d646df13b930908ca1e38790945cf`.
+Pass 8 reports zero findings at every severity. The review ends after one
+pass; the cumulative GPR count is 8. No finding is rejected.
+
+| Criterion | Result | Procedure and observed evidence |
+| --- | --- | --- |
+| GPR-A-C1 | passed | Compare GPR's replacement table with approved TGP-1/2 and TRB-2; fresh pass 8 reports no contradictions. Six new local links and anchors resolve. |
+| GPR-A-C2 | passed | Fresh pass 8 checks TRB-2's optional removal acknowledgement and barrier against GPR/SLI cleanup ownership and nonblocking admission. No issue remains. |
+| GPR-A-C3 | passed | Python baseline comparison preserves all 23 original test names, every fenced code block, GPR-1..5 bodies apart from two scope notes, exclusions, and original implementation order. Approved TGP/TRB/TRF files have no diff. |
+| GPR-A-C4 | passed | Fresh zero-issue GPR pass 8 approves only the amendment. GPR's implemented legacy evidence stays partial; amendment implementation is not started and runtime acceptance is unverified. |
+
+These checks prove document acceptance only. Runtime baseline/full-suite,
+single-test, build, and live checks are skipped because no code or tests
+change. No Markdown format command exists. Skill changelog writes and new
+memories are skipped: no reusable implementation finding or fact absent
+from source and history qualifies. Existing workstream memory summaries
+and index pointers are updated for the amendment state. Archival is skipped
+because placement stays open. Rollout, recovery, and operational checks do
+not apply to this document-only change. No push runs.
+
+Final metadata and maintenance check: Python standard-library assertions
+(`pathlib`, `re`, `subprocess`) compare the saved worktree with
+`git show 71ef9ec73ef:specs/spec_tool_generation_pairing.md`, resolve eleven
+added or edited links and anchors, check GPR/catalog status, compare the
+three master index bytes, and check both workstream memories. All pass.
+`git diff --check` passes. The final GPR file has 805 lines; additions after
+the reviewed 798-line draft record approval and evidence only. The five-file
+repository diff contains documentation only. The other four updated files
+are existing external memory mirrors. No original GPR behavior text, code
+block, test name, or approved TGP/TRB/TRF dependency changes.
+
+Next action: order-2 implementation needs an explicit user request. FU-2's
+document gate is closed; FU-1's provider-ID decision remains open.
 
 ## Placement gap inventory
 
@@ -259,7 +312,7 @@ trigger holds. Profiles refer to the model guidance below.
 | ID | Item and evidence | Proposed spec or disposition | Trigger and dependency | Profile |
 | --- | --- | --- | --- | --- |
 | FU-1 | P1 stays open for streams without a provider call ID, with the ID after the name, or with an empty final ID. Identity contract, "Known limits" 1–3. | `spec_tool_generation_slot_binding.md` (conditional, unwritten). Candidate approaches: carry the generation slot through chat normalization in tool-call `provider_data` (`agent/transports/chat_completions.py:568-584`; verify that no serializer copies `provider_data` wholesale), and a deferred identity update when the ID arrives after the name. | Drafted only if the user declines to accept the limits. Depends on implemented identity contract and projection. Does not block spec 6. | H |
-| FU-2 | The identity projection and response-boundary specs supersede GPR-3 step 1 and GPR-2 rules (a)/(b) for identity events; after the identity contract, those GPR rules no longer run on production CLI events. GPR and SLI change control require a GPR return to DRAFT on a behavior change. | No new spec. Decided 2026-10-15 by the user (option A): after the identity projection and response-boundary specs reach APPROVED, return GPR-2 and GPR-3 to DRAFT, add a supersession clause citing TGP-1 and TRB-2, and re-review GPR to zero issues. | Before identity projection implementation. | H |
+| FU-2 | The approved identity specs replace GPR-2/3 rules for identity events and extend generation removal acknowledgement. | Closed: GPR-2/3 amendment APPROVED after fresh GPR pass 8 reports 0/0/0; legacy contracts and historical evidence retained. See "FU-2: GPR identity supersession" for document evidence. | Document prerequisite passed; implement with order 2 and verify runtime acceptance. | H |
 | FU-3 | WG-1 needs a test harness with an `OutputPanel` and the production stylesheet. | Done: `spec_web_output_test_harness.md` (WH, DRAFT), made unconditional by the 2026-10-15 split. Its stop rule still applies if `OutputPanel` cannot mount outside `HermesApp`. | Review loop on WH; implement before WG-1. | M |
 | FU-4 | Clipboard receipt scope. Resolved 2026-10-15: the user keeps clipboard receipt in scope. | Done: output-copy spec WR-C1 criterion 4 is a gate on `spec_web_native_clipboard_receipt.md` (WCR), split out after output-copy pass 9 by the recorded split rule. Copy behavior is unchanged. | Review loops on the output-copy spec and WCR. | Order 8 owns it (M for WCR) |
 | FU-5 | Silent catch: `except Exception: pass` around `stream_delta_callback(None)` at `agent/conversation_loop.py:3383-3386`, in a file the response-boundary spec changes. | Reported only. Fix under a bounded exception-discipline change if the user asks; the response-boundary spec does not touch it. | User request. | M |
@@ -306,8 +359,8 @@ acceptance passes. The sequence was TGI-1, TRL, then TGI-3/4.
 zero failures or skips after the user-authorized provider-fixture repair.
 TGP, TRB, and TRF are APPROVED after fresh joint pass 8 reports 0 HIGH,
 0 MEDIUM, and 0 LOW against the implemented producers. The order-2 review
-record owns the findings and document evidence. FU-2 remains a prerequisite
-to implementation; runtime acceptance is unverified.
+record owns the findings and document evidence. FU-2's GPR amendment and
+fresh review now pass their document gate; runtime acceptance is unverified.
 
 A split or re-review of the identity specs uses profile H. The next unwritten
 spec in this order is partial-flush integrity (order 3, H). This guidance
@@ -324,7 +377,7 @@ change the active model, account settings, or permissions.
 | --- | --- | --- | --- |
 | 0 | Classify P5 and investigate A5/A6/A8/A9 (identity contract drafted 2026-10-15) | Confirm recorded gaps and boundaries before detailed dependent specs. This is evidence/drafting work. | H |
 | 1 | Identity producer contract (TGI) and response identity lifecycle (TRL) | Approve both specs. Implement TGI-1, then TRL, then TGI-3/4. The split follows the TGI pass-7 HIGH and keeps the original review allowance. | H; E if identity or recovery semantics remain disputed |
-| 2 | Identity projection (TGP), then response boundaries (TRB) with close-failure handling (TRF) in the same change | Finish the P1/P2 vertical path; run adoption, block, retry, rejection, and cold-reload checks together. FU-2 (GPR re-review) comes before TGP implementation. | H |
+| 2 | Identity projection (TGP), then response boundaries (TRB) with close-failure handling (TRF) in the same change | Finish the P1/P2 vertical path; run adoption, block, retry, rejection, and cold-reload checks together. FU-2's GPR amendment and fresh review pass; an explicit implementation request remains required. | H |
 | 3 | Partial-flush integrity | Preserve source content before final archive and real-model acceptance. Independent of identity once its own spec is approved. | H |
 | 4 | Archive-only removal, spec 6 | Pairing/boundaries and ORD archive gates pass. Migrate test callers with the branch deletion. | H |
 | 5 | Tool display cleanup | Check the post-deletion caller graph. P4 removals must not duplicate spec 6. | M; H if lifecycle ownership changes |
