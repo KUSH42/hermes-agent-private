@@ -42,16 +42,14 @@ The following owners retain their current responsibilities.
 | --- | --- | --- |
 | [Streaming concept](../docs/streaming-concept.md) | I-1, archive path and stream preview; I-2 through I-4 | Canonical content, commit ownership, legacy line delivery |
 | [Output history C](../docs/output-history-c.md) | Contract owners | Source-byte identities, copy snapshots, session transitions, resource policy |
-| [Motion concept](../docs/motion-concept.md) | M-1 through M-3, M-5 through M-7 | Proposed policy boundaries; this concept remains DRAFT |
+| [Motion concept](../docs/motion-concept.md) | M-1 through M-3, M-5 through M-8; STREAM owners | Policy boundaries; v0.2 records group A contracts; concept remains DRAFT |
 | [Frame scheduling reference](../skills/tui-development/references/frame-scheduling.md) | Scheduling and failure/measurement rules | Shared clock, eligibility, budgets, GC accounting, refresh coalescing |
 
-The motion concept needs an authorized amendment before adopting changed
-shared contracts: M-6's two-character-interval catch-up statement conflicts
-with SEP-1's frame-aware bound. Its STREAM owner table also omits archive
-presentation. Recommend recording SER-3's elapsed-time/frame-demand contract
-and SEC-1's parameter owner there. No concept file changes in this task.
-These decisions concern shared ownership and lifecycle, so splitting does
-not resolve them. Each affected child records the approval dependency.
+Motion concept v0.2 (user-approved 2026-10-16) adopts group A's shared
+contracts: M-6 uses SEP-1's frame-aware catch-up bound, the STREAM owner
+table names archive presentation and the SER-2 input owner, and M-8 records
+SER-3's elapsed-time/frame-demand contract. SEC-1's parameter owner remains
+a recommendation until group B review and approval.
 
 The streaming concept already names `_paint_tail` as the only preview writer.
 SEA-1 retains that writer and the archive as content owner. SEA-1 proposes
@@ -78,20 +76,22 @@ adapters, start that workstream, or add compiled dependencies.
 ## Execution plan
 
 This is the only execution task list for the six children. The user requested
-a review-fix loop for group A on 2026-10-16. Group B review and implementation
-remain outside this request.
+a review-fix loop for group A on 2026-10-16. On 2026-10-16 the user approved
+group A's decisions and the motion-concept v0.2 amendments, and authorized
+STE-T3. Group B review and other implementation remain outside that request.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | All child open decisions | STE-D2, STE-R1A | Resolve shared-contract approval and review group B. | blocked | No unresolved behavior, ownership, or approval dependency remains. | Group A review passes; explicit contract approvals and group B review remain pending. No implementation authorization. |
+| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | Group B has no review pass. The SER/SEC parameter boundary is unreviewed. Next: review SEC first. |
+| STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all eight named tests pass, including restored F9 assertions. | Record a fresh targeted baseline before test or code changes. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
-| STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1 | Correct pacer deadline accounting and bounded catch-up. | pending | Run SEP commands; fake-time rate and stall bounds pass. | Resolve motion M-6 recommendation before implementation. |
+| STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | pending | Run SEP commands; fake-time rate and stall bounds pass. | M-6 resolved in concept v0.2. Record baseline before code changes. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
-| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. | Resolve archive motion ownership recommendation before implementation. |
+| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. | Archive motion ownership resolved in concept v0.2. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-T4 | Prepare one nameplate frame for all visible title rules. | pending | Run SEN checks; frame construction and cache bounds pass. | Measure fan-out before considering traversal changes. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |

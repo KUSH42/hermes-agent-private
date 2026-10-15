@@ -1,12 +1,12 @@
 # Streaming effects: character pacing
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
-**Concept owners:** `docs/motion-concept.md`, M-3 and M-6 (DRAFT);
+**Concept owners:** `docs/motion-concept.md`, M-3 and M-6 (DRAFT v0.2);
 `docs/streaming-concept.md`, I-1 and I-2
 **Addresses:** audit F4
 **Test file:** `tests/tui/test_character_pacer.py`
@@ -127,10 +127,8 @@ Record terminal performance under SEA-3 before claiming smoother output.
 
 ## Open decisions
 
-Recommend approval of the frame-aware catch-up formula above and an
-authorized update to motion M-6. The draft concept's two-character-interval
-statement does not describe the proposed behavior. This spec grants no
-permission to edit that concept. This decision blocks approval of SEP-1.
+None. The user approved the frame-aware catch-up formula on 2026-10-16.
+Motion concept v0.2 M-6 records it and cites SEP-1 as owner.
 
 ## Change control
 

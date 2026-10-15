@@ -1,13 +1,13 @@
 # Streaming effects: bounded rendering, geometry, and time
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
 **Concept owners:** `docs/streaming-concept.md`, I-1 and I-2;
-`docs/motion-concept.md`, M-1 through M-3, M-6, M-7 (DRAFT)
+`docs/motion-concept.md`, M-1 through M-3, M-6 through M-8 (DRAFT v0.2)
 **Addresses:** audit F5, F6, F7
 **Test file:** `tests/tui/test_stream_effect_rendering_contract.py` (proposed)
 **Estimated tests:** 12
@@ -354,12 +354,14 @@ animation-worker adapters as a performance workaround.
 
 ## Open decisions
 
-Recommend approval of the active-state and two-second duration policies,
-Nier's width-safe alphabet, and Zalgo's terminal fallback. These are proposed
-behavior changes. Recommend an authorized motion-concept update naming the
-elapsed-time/frame-demand contract and the shared SER-2 input owner. Keep
-SER DRAFT until that shared-contract proposal receives explicit approval;
-the concept's DRAFT status supplies no approval.
+The user approved the active-state and two-second duration policies,
+Nier's width-safe alphabet, and the Zalgo fallback rule on 2026-10-16.
+Motion concept v0.2 records the SER-3 contract as M-8 and names the SER-2
+input owner in the STREAM owner table.
+
+Deferred to SEA-3: whether Zalgo uses color-only styling. The SEA-3 real
+terminal matrix decides it per supported terminal, as SER-2 states.
+SER-1 parameter values depend on SEC-1, which group B review owns.
 
 ## Change control
 

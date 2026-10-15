@@ -1,6 +1,6 @@
 # Streaming effects: archive presentation and line integrity
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
@@ -8,7 +8,8 @@
 **Source revision:** `5a098579d6c`
 **Concept owners:** `docs/streaming-concept.md`, I-1 archive path and stream
 preview, I-2 through I-4; `docs/output-history-c.md`, Contract owners;
-`docs/motion-concept.md`, M-1 through M-3 and M-6 (DRAFT)
+`docs/motion-concept.md`, M-1 through M-3, M-6, and the STREAM archive
+presentation group (DRAFT v0.2)
 **Addresses:** audit F1, F3; combined runtime performance acceptance
 **Test file:** `tests/tui/test_archive_stream_effects.py` (proposed)
 **Estimated tests:** 10
@@ -119,8 +120,8 @@ The window controller owns one optional motion group for its current live
 tail. Reuse `Channel.CURSOR` and `Tier.EXPRESSIVE` for pacing, cursor blink,
 and effect decoration; these activities share one policy registration.
 Pacing delays presentation only; required capture and projection stay outside
-this group. This proposal adds no channel or tier and needs the motion-concept
-amendment recorded under Open decisions before adoption.
+this group. This group adds no channel or tier. Motion concept v0.2 records
+it under the STREAM owner table.
 
 | Activity | Start condition | Release condition |
 | --- | --- | --- |
@@ -322,14 +323,13 @@ Preserve stored sources; no archive deletion or rewrite is a recovery step.
 
 ## Open decisions
 
-Recommend approval of the source-offset presentation gate and plain promotion
-on scroll/policy denial. Recommend an authorized update to the motion
-concept's STREAM owner table and M-2/M-6 application: name archive admission,
-revision gating, SER-2 input assembly, and the CURSOR/EXPRESSIVE group above.
-The current table names only LiveLine. Keep SEA DRAFT until this ownership
-proposal receives explicit approval; review alone does not grant it.
-Approve SEA-3 targets before interpreting performance acceptance. This
-draft supplies proposed behavior, not authority to amend concepts.
+The user approved the source-offset presentation gate, plain promotion on
+scroll or policy denial, and the SEA-3 targets on 2026-10-16. Motion concept
+v0.2 records the archive presentation group and the STREAM owners.
+
+Deferred to SEA-3: live smoothness, CPU, and cancellation-race results, and
+SER-2's Zalgo terminal fallback. Only the real-terminal matrix decides them.
+SEA's config inputs depend on SEC-1, which group B review owns.
 
 ## Change control
 
