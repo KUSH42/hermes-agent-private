@@ -83,10 +83,11 @@ new change spec can name precise visual fixes.
 | 4 | Update references after implementation | Owner docs match verified behavior and link the dated evidence |
 
 The envelope draft reports gaps for `read_file`, truncated `search_files`,
-file/count search modes, and empty search results. Those are historical
-findings from 2026-10-06, not fresh verification. The proposed test file,
-`tests/tui/test_tool_envelope_rendering.py`, is absent at the documentation
-snapshot. Review the draft before implementation.
+file/count search modes, and empty search results. The 2026-10-08 assessment
+completed item 1 and did not adopt the draft. N1 and N2 are implemented. The
+remaining gaps are drafted as
+[file-tool result interpretation](../specs/spec_file_tool_result_interpretation.md)
+(DRAFT, 2026-10-15).
 
 For the visual baseline, cover file, shell, search, JSON, diff, and fallback
 bodies. Include live output, completion, errors, cancellation, empty output,
