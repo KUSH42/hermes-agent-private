@@ -905,6 +905,10 @@ OmissionBar Button.--at-default { color: $text-muted 70%; }
  * category-* class before first paint; bare base rule caused a teal flash on streaming
  * start. If no category class, no accent rail (acceptable; panel will not be accent-less
  * in production). Invariant: test_tool_panel_always_has_category_class. */
+/* Placement stability (concept.md v3.11 guarantee 8): reserve the gutter
+   column from first paint, so accent and ERR change only its colour.
+   A left border takes one layout column (Textual styles.gutter). */
+ToolPanel { border-left: vkey transparent; }
 ToolPanel.category-file.tool-panel--accent   { border-left: vkey $accent 80%; }
 ToolPanel.category-shell.tool-panel--accent  { border-left: vkey $warning 80%; }
 ToolPanel.category-code.tool-panel--accent   { border-left: vkey $primary 60%; }
@@ -918,7 +922,7 @@ ToolPanel.tool-panel--error                  { border-left: vkey $error 80%; }
 /* --completed overrides category accent with success green; must come after category rules */
 ToolPanel.--completed.tool-panel--accent     { border-left: vkey $success 80%; }
 
-/* Browse mode — anchor gutter pips (vkey = visual-only, no layout shift).
+/* Browse mode — anchor gutter pips (same column as the reserved gutter border).
  * GUT-D: ToolPanel.tool-panel--accent anchors give specificity 0,2,1 matching
  * category rules; declared after category block so pip wins cascade tie.
  * StreamingCodeBlock keeps element selector; border-top removed (L-GUT-2). */
@@ -931,17 +935,18 @@ ToolPanel.tool-panel--accent.--anchor-pip-subagent { border-left: vkey $browse-s
 StreamingCodeBlock.--anchor-pip-code               { border-left: vkey $browse-code; }
 
 /* LP-COL-2: canonical body indent for ToolPanel.
- * border-left: vkey is visual-only (no layout space). Explicit padding-left
- * values ensure the rendered text column matches UserMessagePanel (padding: 0 2).
- * ToolPanel padding-left (1) + BodyPane padding-left (1) = body-indent (2).
- * Do not merge into a single rule — FooterPane sibling also needs the parent's 1
- * (see LP-COL-3 comment in _footer.py FooterPane.DEFAULT_CSS). */
+ * A left border takes one layout column, vkey or not (Textual styles.gutter).
+ * The reserved ToolPanel border (1) replaces the old ToolPanel padding-left.
+ * Border (1) + BodyPane padding-left (1) = body-indent (2), matching
+ * UserMessagePanel (padding: 0 2), with or without an accent.
+ * Do not merge into a single rule — FooterPane sibling also needs the
+ * parent's 1 (see LP-COL-3 comment in _footer.py FooterPane.DEFAULT_CSS). */
 ToolPanel {
     height: auto;
-    padding-left: 1;          /* half of body-indent; vkey rail is visual-only */
+    padding-left: 0;          /* the reserved border supplies the inset */
 }
 ToolPanel BodyPane {
-    padding-left: 1;          /* + parent padding-left 1 = body-indent (2) total */
+    padding-left: 1;          /* + reserved border 1 = body-indent (2) total */
 }
 
 /* LP-RHYTHM-1: Uniform inter-block rhythm.

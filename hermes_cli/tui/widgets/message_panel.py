@@ -595,12 +595,6 @@ class MessagePanel(Widget):
                 self.call_after_refresh(self._flush_child_buffer, parent_tool_call_id)
             return
         # Top-level path
-        try:
-            from hermes_cli.tui.tool_group import _maybe_start_group
-            _maybe_start_group(self, block)
-        except Exception:  # il-ex-1-exempt: swallow, intentional_fire_and_forget
-            # CSS variable lookup failed; use default colour
-            pass
         if (
             self._response_block.parent is self
             and self.children
