@@ -6,6 +6,7 @@ Each class covers one issue and lands in its own commit.
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -14,8 +15,10 @@ from hermes_cli.tui.agent_phase import Phase
 from hermes_cli.tui.services.tools import ToolCallState, ToolRenderingService
 from tests.tui.test_tool_call_system_audit_round2 import _make_service, _make_view
 # Importing the fixture into this namespace makes pytest collect it here.
-from tests.tui.test_tool_generation_pairing import ctx  # noqa: F401
+from tests.tui.test_tool_generation_pairing import _calls, _cli, ctx  # noqa: F401
 from tests.tui.test_transcript_panel_integration import produce, settle
+
+_CLI_PY = Path(__file__).resolve().parents[2] / "cli.py"
 
 
 def _open_call(svc, tool_call_id, tool_name, state=ToolCallState.STREAMING):
@@ -24,6 +27,39 @@ def _open_call(svc, tool_call_id, tool_name, state=ToolCallState.STREAMING):
     svc._tool_views_by_id[tool_call_id] = view
     svc.app._active_streaming_blocks[tool_call_id] = view.block
     return view
+
+
+class TestPdd1PatchDedupe:
+    def test_regression_pdd_1_second_patch_on_same_path_keeps_block(self, monkeypatch):
+        """The second block is the only display of the second edit; removing it loses the edit."""
+        import agent.display as display
+        inst, tui = _cli(monkeypatch)
+        # Lets the pre-fix code reach its remove call; the post-fix code ignores it.
+        inst._pending_patch_paths = {}
+        args = {"path": "synthetic.py"}
+        inst._on_tool_start("call-a", "patch", args)
+        inst._on_tool_start("call-b", "patch", args)
+
+        started = [call_args[0] for call_args, _kwargs in _calls(tui, "start_tool_call")]
+        assert started == ["call-a", "call-b"]
+        assert _calls(tui, "remove_streaming_tool_block") == []
+
+        monkeypatch.setattr(display, "extract_edit_diff",
+                            lambda *a, **k: "--- a/synthetic.py\n+++ b/synthetic.py\n@@ -1 +1 @@\n-old\n+new\n")
+        tui.call_from_thread.side_effect = lambda fn, *a, **k: fn(*a, **k)
+        inst._pending_edit_snapshots["call-b"] = object()
+        inst._stream_lines_emitted = {}
+        inst.tool_progress_mode = "compact"
+        inst._on_tool_complete_body("call-b", "patch", args, '{"success": true}',
+                                    attempt="synthetic-attempt")
+
+        tui.complete_tool_call.assert_called_once()
+        assert tui.complete_tool_call.call_args.args[0] == "call-b"
+        assert tui.complete_tool_call.call_args.kwargs["diff_lines"]
+
+    def test_pdd_1_cli_has_no_patch_path_tracker(self):
+        """A per-path tracker is the mechanism that merged distinct calls; this pins its removal."""
+        assert "_pending_patch_paths" not in _CLI_PY.read_text(encoding="utf-8")
 
 
 class TestPdd3ActiveBlockRelease:

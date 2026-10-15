@@ -3062,8 +3062,6 @@ class HermesCLI:
         # GPR-2: a start or a stream end since the last generation; the next
         # generation then begins a new API response.
         self._gen_boundary_pending = False
-        # Deduplication: path → tool_call_id of the active patch block
-        self._pending_patch_paths: dict[str, str] = {}
         # ExecuteCodeBlock correlation maps (see §3.3 of ExecuteCodeBlock spec)
         self._gen_blocks_by_idx: dict[int, object] = {}
         self._active_execute_blocks_by_idx: dict[int, object] = {}
@@ -12789,16 +12787,6 @@ class HermesCLI:
         self._stream_start_times[tool_call_id] = _t.monotonic()
         self._active_stream_tool_ids.add(tool_call_id)
 
-        # Patch deduplication — suppress second+ STBs for the same file
-        if function_name == "patch":
-            path = args_dict.get("path", "")
-            if path:
-                prev_id = self._pending_patch_paths.get(path)
-                if prev_id and prev_id in self._active_stream_tool_ids:
-                    tui.call_from_thread(tui.remove_streaming_tool_block, tool_call_id)
-                else:
-                    self._pending_patch_paths[path] = tool_call_id
-
         # TERM-8: register streaming callback by tool_call_id (per-tool
         # registry; the legacy single-slot ContextVar collided across
         # parallel terminal/execute_code calls). cli.py:_on_tool_complete
@@ -12895,11 +12883,6 @@ class HermesCLI:
         tui = _hermes_app
         _was_streaming = tool_call_id in self._active_stream_tool_ids
         self._active_stream_tool_ids.discard(tool_call_id)
-        # Clean up patch deduplication tracker
-        if function_name == "patch":
-            path = function_args.get("path", "") if isinstance(function_args, dict) else ""
-            if path and self._pending_patch_paths.get(path) == tool_call_id:
-                del self._pending_patch_paths[path]
         _stream_duration = ""
         # TERM-1: real "stream fired" signal — counter is bumped from _cb above
         # on every live line. Pops the counter to keep the dict bounded.

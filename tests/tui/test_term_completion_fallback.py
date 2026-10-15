@@ -110,7 +110,6 @@ class TestCompletionWarnings:
         inst = cli_module.HermesCLI.__new__(cli_module.HermesCLI)
         inst._pending_edit_snapshots = {}
         inst._active_stream_tool_ids = {"synthetic-tool"}
-        inst._pending_patch_paths = {}
         inst._stream_start_times = {}
         inst._stream_lines_emitted = {"synthetic-tool": live_lines}
         inst.tool_progress_mode = "compact"
