@@ -37,8 +37,10 @@ import concurrent.futures
 import contextvars
 import copy
 import hashlib
+import itertools
 import json
 import logging
+from contextlib import nullcontext
 logger = logging.getLogger(__name__)
 import os
 import random
@@ -82,6 +84,7 @@ from agent.process_bootstrap import (
     _get_proxy_for_base_url,
 )
 from agent.iteration_budget import IterationBudget
+from agent.tool_call_identity import ToolCallIdentity, declares_keyword_only, normalize_call_id
 
 
 from hermes_cli.env_loader import load_hermes_dotenv
@@ -370,6 +373,12 @@ class AIAgent:
     This class manages the conversation flow, tool execution, and response handling
     for AI models that support function calling.
     """
+
+    _tool_response_id = None
+    _tool_response_open = False
+    _tool_response_barrier = False
+    _tool_response_counter = None
+    _tool_response_lock = None
 
     _TOOL_CALL_ARGUMENTS_CORRUPTION_MARKER = (
         "[hermes-agent: tool call arguments were corrupted in this session and "
@@ -3159,7 +3168,58 @@ class AIAgent:
             except Exception as error:
                 self._stream_callback_failed(error)
 
-    def _fire_tool_gen_started(self, idx: int, tool_name: str) -> None:
+    def _close_tool_response_locked(self, outcome: str) -> None:
+        """Close an open response. The caller holds the response lock."""
+        from agent.tool_call_identity import RESPONSE_OUTCOMES
+        if outcome not in RESPONSE_OUTCOMES:
+            raise ValueError(f"Unknown tool response outcome: {outcome}")
+        if not self._tool_response_open:
+            return
+        self._tool_response_open = False
+
+    def _close_tool_response(self, outcome: str) -> None:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            self._close_tool_response_locked(outcome)
+
+    def _begin_tool_response(self, *, from_worker: bool = False, expected_id: str | None = None) -> str:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            if from_worker and (
+                self._tool_response_barrier
+                or self._interrupt_requested
+                or self._tool_response_id != expected_id
+                or not self._tool_response_open
+            ):
+                raise InterruptedError("tool response retired")
+            self._close_tool_response_locked("abandoned")
+            self._tool_response_barrier = False
+            if self._tool_response_counter is None:
+                self._tool_response_counter = itertools.count(1)
+            self._tool_response_id = f"resp-{next(self._tool_response_counter)}"
+            self._tool_response_open = True
+            return self._tool_response_id
+
+    def _end_tool_turn(self) -> None:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            self._tool_response_barrier = True
+            self._close_tool_response_locked("abandoned")
+
+    def _bar_tool_workers(self) -> None:
+        with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+            self._tool_response_barrier = True
+
+    def _tool_response_admits(self, response_id) -> bool:
+        """Check delivery admission. The caller holds the response lock."""
+        admitted = (
+            response_id == self._tool_response_id
+            and self._tool_response_open
+            and not self._tool_response_barrier
+            and not self._interrupt_requested
+        )
+        if not admitted:
+            logger.debug("Dropping tool generation delivery from a retired or barred response")
+        return admitted
+
+    def _fire_tool_gen_started(self, idx: int, tool_name: str, call_id=None, response_id=None) -> None:
         """Notify display layer that the model is generating tool call arguments.
 
         Fires once per tool-call slot when the streaming response begins
@@ -3170,12 +3230,18 @@ class AIAgent:
         cb = self.tool_gen_callback
         if cb is not None:
             try:
-                cb(idx, tool_name)
+                if response_id is None or not declares_keyword_only(cb, "identity"):
+                    cb(idx, tool_name)
+                else:
+                    with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+                        if self._tool_response_admits(response_id):
+                            cb(idx, tool_name, identity=ToolCallIdentity(
+                                response_id, normalize_call_id(call_id)))
             except Exception as error:
                 self._stream_callback_failed(error)
 
     def _fire_tool_gen_args_delta(
-        self, idx: int, tool_name: str, delta: str, accumulated: str
+        self, idx: int, tool_name: str, delta: str, accumulated: str, response_id=None
     ) -> None:
         """Notify display layer of a partial tool-call argument chunk.
 
@@ -3186,7 +3252,17 @@ class AIAgent:
         cb = getattr(self, "tool_gen_args_delta_callback", None)
         if cb is not None:
             try:
-                cb(idx, tool_name, delta, accumulated)
+                generation_callback = self.tool_gen_callback
+                if (
+                    response_id is None
+                    or generation_callback is None
+                    or not declares_keyword_only(generation_callback, "identity")
+                ):
+                    cb(idx, tool_name, delta, accumulated)
+                else:
+                    with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
+                        if self._tool_response_admits(response_id):
+                            cb(idx, tool_name, delta, accumulated)
             except Exception as error:
                 self._stream_callback_failed(error)
 
@@ -4029,8 +4105,11 @@ class AIAgent:
         """Forwarder — see ``agent.conversation_loop.run_conversation``."""
         from agent.conversation_loop import run_conversation
         from agent.turn_beacon import turn_beacon
-        with turn_beacon():
-            return run_conversation(self, user_message, system_message, conversation_history, task_id, stream_callback, persist_user_message)
+        try:
+            with turn_beacon():
+                return run_conversation(self, user_message, system_message, conversation_history, task_id, stream_callback, persist_user_message)
+        finally:
+            self._end_tool_turn()
 
     def chat(self, message: str, stream_callback: Optional[callable] = None) -> str:
         """

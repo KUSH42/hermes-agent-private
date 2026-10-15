@@ -1212,6 +1212,7 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
     Falls back to _interruptible_api_call on provider errors indicating
     streaming is not supported.
     """
+    response_holder = {"id": agent._tool_response_id}
     if agent._interrupt_requested:
         raise InterruptedError("Agent interrupted before streaming API call")
 
@@ -1270,11 +1271,13 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                 # responses don't collide every tool onto slot 0.
                 _bedrock_tool_idx = [0]
 
-                def _on_tool(name):
+                def _on_tool(name, *, tool_use_id=None):
                     _fire_first()
                     idx = _bedrock_tool_idx[0]
                     _bedrock_tool_idx[0] += 1
-                    agent._fire_tool_gen_started(idx, name)
+                    agent._fire_tool_gen_started(
+                        idx, name, call_id=tool_use_id, response_id=response_holder["id"]
+                    )
 
                 def _on_reasoning(text):
                     _fire_first()
@@ -1295,12 +1298,13 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
         while t.is_alive():
             t.join(timeout=0.3)
             if agent._interrupt_requested:
+                agent._bar_tool_workers()
                 raise InterruptedError("Agent interrupted during Bedrock API call")
         if result["error"] is not None:
             raise result["error"]
         return result["response"]
 
-    result = {"response": None, "error": None, "partial_tool_names": []}
+    result = {"response": None, "error": None, "begin_error": None, "partial_tool_names": []}
     request_client_holder = {"client": None, "diag": None}
     first_delta_fired = {"done": False}
     deltas_were_sent = {"yes": False}  # Track if any deltas were fired (for fallback)
@@ -1523,6 +1527,7 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                                         _delta_name,
                                         tc_delta.function.arguments,
                                         entry["function"]["arguments"],
+                                        response_id=response_holder["id"],
                                     )
                                 except Exception as error:
                                     agent._stream_callback_failed(error)
@@ -1538,7 +1543,9 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                     if name and idx not in tool_gen_notified:
                         tool_gen_notified.add(idx)
                         _fire_first_delta()
-                        agent._fire_tool_gen_started(idx, name)
+                        agent._fire_tool_gen_started(
+                            idx, name, call_id=entry["id"], response_id=response_holder["id"]
+                        )
                         # Record the partial tool-call name so the outer
                         # stub-builder can surface a user-visible warning
                         # if streaming dies before this tool's arguments
@@ -1678,7 +1685,10 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                         if tool_name:
                             _fire_first_delta()
                             _ant_idx = getattr(event, "index", 0) or 0
-                            agent._fire_tool_gen_started(_ant_idx, tool_name)
+                            agent._fire_tool_gen_started(
+                                _ant_idx, tool_name, call_id=getattr(block, "id", None),
+                                response_id=response_holder["id"],
+                            )
                             # WIRE-CB-DELTA-ANTHROPIC: deferred —
                             # Anthropic input_json_delta routing not wired
                             # in v1. See spec_wave5_callbacks_port.md LOW-4.
@@ -1720,6 +1730,15 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                 # causing multi-minute delays between /stop and response.
                 if agent._interrupt_requested:
                     raise InterruptedError("Agent interrupted before stream retry")
+                if _stream_attempt > 0 and response_holder["id"] is not None:
+                    try:
+                        response_holder["id"] = agent._begin_tool_response(
+                            from_worker=True, expected_id=response_holder["id"]
+                        )
+                    except InterruptedError as error:
+                        # The agent thread propagates the retired worker's begin failure.
+                        result["begin_error"] = error
+                        return
                 try:
                     if agent.api_mode == "anthropic_messages":
                         agent._try_refresh_anthropic_client_credentials()
@@ -2061,7 +2080,10 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                         agent._close_request_openai_client(request_client, reason="stream_interrupt_abort")
             except Exception:
                 pass
+            agent._bar_tool_workers()
             raise InterruptedError("Agent interrupted during streaming API call")
+    if result["begin_error"] is not None:
+        raise InterruptedError("tool response begin failed") from result["begin_error"]
     if result["error"] is not None:
         if deltas_were_sent["yes"]:
             # Streaming failed AFTER some tokens were already delivered to
