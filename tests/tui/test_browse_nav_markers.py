@@ -13,6 +13,7 @@ import pytest
 from unittest.mock import MagicMock, patch
 
 from hermes_cli.tui.app import BrowseAnchor, BrowseAnchorType, HermesApp
+from tests.tui._non_archive import make_non_archive_app
 from hermes_cli.tui.tool_blocks import ToolHeader, ToolBlock
 from hermes_cli.tui.widgets import OutputPanel, StatusBar, StreamingCodeBlock, UserMessagePanel
 
@@ -28,8 +29,8 @@ def _make_app() -> HermesApp:
     synchronous DOM-walk rebuild, which only runs in legacy mode.
     """
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
-    return HermesApp(cli=cli)
+    cli.config = {"display": {}}
+    return make_non_archive_app(cli)
 
 
 def _make_anchor(anchor_type: BrowseAnchorType, widget=None, label="Test", turn_id=1) -> BrowseAnchor:

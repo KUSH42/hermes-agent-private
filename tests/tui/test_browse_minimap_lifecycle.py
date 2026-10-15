@@ -20,10 +20,11 @@ from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
 
 def _make_app(**kwargs):
     from hermes_cli.tui.app import HermesApp
+    from tests.tui._non_archive import make_non_archive_app
     cli = MagicMock()
     # Windowed output history fails archive preflight on a MagicMock session.
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
-    app = HermesApp(cli=cli)
+    cli.config = {"display": {}}
+    app = make_non_archive_app(cli)
     for k, v in kwargs.items():
         setattr(app, k, v)
     return app

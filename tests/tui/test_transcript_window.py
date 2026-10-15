@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 from types import SimpleNamespace
 import threading
 from unittest.mock import Mock
@@ -20,7 +19,7 @@ from hermes_cli.tui.transcript.window import TranscriptWindowController
 
 class WindowStore:
     def __init__(self, count=1000, kind="prose", segments=1):
-        self.policy = replace(POLICY, mode="paged")
+        self.policy = POLICY
         self.session_id = "synthetic-session"
         self.count, self.kind, self.segment_count = count, kind, segments
         self.reads = []
@@ -283,7 +282,7 @@ async def test_warmed_fence_target_reuses_nearest_source_page_and_row_index(tmp_
     from unittest.mock import patch
     from tests.tui.test_transcript_store import make_store
     db, store = make_store(tmp_path)
-    store.policy = replace(POLICY, mode="paged")
+    store.policy = POLICY
     opening = "```text\n"
     first, later = "a" * 16384, "b" * 16384
     raw = opening + first + later
@@ -384,7 +383,6 @@ async def test_complete_history_keeps_output_when_user_scrolls():
     """Scrolling a fully loaded session must not replace messages with an empty page."""
     async with WindowApp().run_test() as pilot:
         store = WindowStore(3)
-        store.policy = replace(store.policy, mode="windowed")
         window, _ = await setup_window(pilot.app, store)
         assert not window.earlier.display and not window.later.display
         original = dict(window.views)

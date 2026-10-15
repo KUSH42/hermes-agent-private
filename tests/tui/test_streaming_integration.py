@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from hermes_cli.tui.app import HermesApp
+from tests.tui._non_archive import make_non_archive_app
 from hermes_cli.tui.widgets import (
     LiveLineWidget, MessagePanel, OutputPanel, PlainRule,
     ReasoningPanel, UserMessagePanel,
@@ -21,7 +22,7 @@ def _legacy_cli():
     These tests assert direct live-panel routing, so use the legacy display path.
     """
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    cli.config = {"display": {}}
     return cli
 
 
@@ -31,7 +32,7 @@ def _legacy_app():
     The legacy path is the fallback that runs when ``_stream_ingress`` is None.
     Tests that assert its queue and call_soon_threadsafe behaviour need it.
     """
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     app._stream_ingress = None
     return app
 
@@ -50,7 +51,7 @@ async def _pause(pilot, n=5):
 @pytest.mark.asyncio
 async def test_complete_line_committed_to_richlog():
     """A chunk ending with \\n is committed to the RichLog immediately."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -73,7 +74,7 @@ async def test_complete_line_committed_to_richlog():
 @pytest.mark.asyncio
 async def test_partial_line_stays_in_live_buffer():
     """Text without \\n stays in the live line buffer, not committed to RichLog."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -92,7 +93,7 @@ async def test_partial_line_stays_in_live_buffer():
 @pytest.mark.asyncio
 async def test_mixed_complete_and_partial_lines():
     """Multiple complete lines followed by a partial are handled correctly."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -113,7 +114,7 @@ async def test_mixed_complete_and_partial_lines():
 @pytest.mark.asyncio
 async def test_streaming_token_by_token():
     """Simulates real streaming: small chunks arriving one token at a time."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -144,7 +145,7 @@ async def test_cprint_auto_appends_newline_for_tui():
     """
     import cli as cli_mod
 
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -177,7 +178,7 @@ async def test_cprint_auto_appends_newline_for_tui():
 @pytest.mark.asyncio
 async def test_flush_commits_partial_line():
     """flush_output sends sentinel that commits the live line buffer to RichLog."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -197,7 +198,7 @@ async def test_flush_commits_partial_line():
 @pytest.mark.asyncio
 async def test_flush_is_idempotent():
     """Flushing when buffer is empty does nothing harmful."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -213,7 +214,7 @@ async def test_flush_is_idempotent():
 @pytest.mark.asyncio
 async def test_flush_after_complete_lines():
     """Flush after complete lines doesn't create phantom blank lines."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -238,7 +239,7 @@ async def test_flush_after_complete_lines():
 @pytest.mark.asyncio
 async def test_output_creates_message_panel_on_demand():
     """Writing output when no MessagePanel exists auto-creates one."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -255,7 +256,7 @@ async def test_output_creates_message_panel_on_demand():
 @pytest.mark.asyncio
 async def test_agent_running_creates_new_message_panel():
     """Setting agent_running=True creates a new MessagePanel via watcher."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -270,7 +271,7 @@ async def test_agent_running_creates_new_message_panel():
 @pytest.mark.asyncio
 async def test_multiple_turns_create_separate_panels():
     """Each agent turn gets its own MessagePanel."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -299,7 +300,7 @@ async def test_multiple_turns_create_separate_panels():
 @pytest.mark.asyncio
 async def test_output_immediately_after_turn_start():
     """Content arriving right after agent_running=True lands in the new panel."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -326,7 +327,7 @@ async def test_output_immediately_after_turn_start():
 @pytest.mark.asyncio
 async def test_reasoning_panel_hidden_by_default():
     """ReasoningPanel is not visible until open_box is called."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -341,7 +342,7 @@ async def test_reasoning_panel_hidden_by_default():
 @pytest.mark.asyncio
 async def test_reasoning_open_close_lifecycle():
     """Full reasoning lifecycle: open → append → close."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -372,7 +373,7 @@ async def test_reasoning_open_close_lifecycle():
 @pytest.mark.asyncio
 async def test_reasoning_partial_line_buffering():
     """Partial reasoning lines are buffered until \\n arrives."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -404,7 +405,7 @@ async def test_reasoning_partial_line_buffering():
 @pytest.mark.asyncio
 async def test_reasoning_close_flushes_partial():
     """close_box flushes any remaining partial line to the RichLog."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -430,7 +431,7 @@ async def test_reasoning_close_flushes_partial():
 @pytest.mark.asyncio
 async def test_reasoning_via_app_helpers():
     """App-level reasoning helpers (open/append/close) route to the panel."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -464,7 +465,7 @@ async def test_reasoning_via_app_helpers():
 @pytest.mark.asyncio
 async def test_reasoning_then_response_streaming():
     """Reasoning panel opens, receives content, closes, then response streams."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -499,7 +500,7 @@ async def test_reasoning_then_response_streaming():
 @pytest.mark.asyncio
 async def test_rapid_streaming_does_not_lose_content():
     """Many rapid writes don't lose content under normal conditions."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -522,7 +523,7 @@ async def test_rapid_streaming_does_not_lose_content():
 @pytest.mark.asyncio
 async def test_interleaved_output_and_flush():
     """Interleaved writes and flushes produce correct output."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -559,7 +560,7 @@ async def test_chunks_render_incrementally_on_new_message():
     RichLog writes go to _deferred_renders (size=0 after mount) and only
     appear once the queue is fully drained.
     """
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -605,7 +606,7 @@ async def test_write_output_uses_call_soon_threadsafe():
 @pytest.mark.asyncio
 async def test_echo_user_message_mounts_panel():
     """echo_user_message mounts a UserMessagePanel into OutputPanel."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -619,7 +620,7 @@ async def test_echo_user_message_mounts_panel():
 @pytest.mark.asyncio
 async def test_echo_user_message_before_response():
     """UserMessagePanel appears before the response MessagePanel."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -640,7 +641,7 @@ async def test_echo_user_message_before_response():
 @pytest.mark.asyncio
 async def test_user_echo_has_no_plain_rules():
     """UserMessagePanel must have no PlainRule children (UMP-SEP-1: internal rule removed)."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -702,7 +703,7 @@ async def test_backpressure_does_not_crash():
 @pytest.mark.asyncio
 async def test_write_output_before_event_loop():
     """write_output before the event loop is ready doesn't crash."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     # Before run_test, _event_loop is None
     app.write_output("should not crash\n")
     app.flush_output()

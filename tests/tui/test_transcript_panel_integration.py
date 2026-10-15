@@ -1019,7 +1019,8 @@ async def test_legacy_html_copy_returns_content_after_archive_fixture_repair(tmp
     from rich.text import Text
     from hermes_cli.tui.tool_panel import ToolPanel
     db, store = make_store(tmp_path)
-    app = make_app(db, store.session_id, mode='legacy')
+    app = make_app(db, store.session_id)
+    app._svc_transcript.enabled, app._svc_transcript.ready = False, True
     try:
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.pause()

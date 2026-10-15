@@ -1,9 +1,9 @@
 # Output history B: viewport loading and resource bounds
 
-Spec B adds bounded viewport loading for the Textual output panel. Set
-`display.output_history.mode` to `paged` or `windowed` and restart the app.
-The original B rollout kept `legacy` as the default.
-[Output history C](output-history-c.md) owns the current `windowed` default.
+Spec B adds bounded viewport loading for the Textual output panel. The archive
+display is the only output-history mode (`spec_output_history_single_mode.md`,
+2026-10-15). The original B rollout kept `legacy` as the default.
+[Output history C](output-history-c.md) owns the current display.
 
 ## Owners and behavior
 

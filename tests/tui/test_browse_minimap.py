@@ -47,9 +47,10 @@ def _make_minimap_unit(anchors=None, cursor=0, vh=24, virtual_h=100):
 
 def _make_app(**kwargs):
     from hermes_cli.tui.app import HermesApp
+    from tests.tui._non_archive import make_non_archive_app
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
-    app = HermesApp(cli=cli)
+    cli.config = {"display": {}}
+    app = make_non_archive_app(cli)
     for k, v in kwargs.items():
         setattr(app, k, v)
     return app

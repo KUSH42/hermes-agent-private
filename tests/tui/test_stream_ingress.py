@@ -33,9 +33,10 @@ class HeldLoop:
 def make_live(policy=POLICY):
     loop = HeldLoop()
     app = SimpleNamespace(cli=SimpleNamespace(config={'display': {'output_history': {
-        **policy.config_defaults(), 'mode': 'legacy'}}}, session_id='synthetic-session', agent=Mock()),
+        **policy.config_defaults()}}}, session_id='synthetic-session', agent=Mock()),
         _event_loop=loop, _unmounting=False)
     history = app._svc_transcript = TranscriptService(app)
+    history.enabled, history.ready = False, True
     ingress = app._stream_ingress = StreamIngress(app)
     return app, history, ingress
 

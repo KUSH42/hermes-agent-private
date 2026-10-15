@@ -216,7 +216,7 @@ async def test_historical_mutation_outcomes_do_not_reclassify_or_enable_retry(tm
     from hermes_state import SessionDB
     from hermes_cli.tui.services.transcript import TranscriptService
     db = SessionDB(tmp_path / "state.db")
-    cli = SimpleNamespace(config={"display": {"output_history": {"mode": "paged"}}},
+    cli = SimpleNamespace(config={"display": {}},
                           agent=Mock(), preflight_output_history=lambda: (db, "synthetic-session"))
     service = TranscriptService(SimpleNamespace(cli=cli, _event_loop=None,
                                                 _unmounting=False, _svc_bash=Mock()))

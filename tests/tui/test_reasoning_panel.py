@@ -6,6 +6,7 @@ import pytest
 from rich.console import Console
 
 from hermes_cli.tui.app import HermesApp
+from tests.tui._non_archive import make_non_archive_app
 from hermes_cli.tui.widgets import OutputPanel, ReasoningPanel, StreamingCodeBlock, _safe_widget_call
 from textual.widgets import RichLog
 
@@ -16,7 +17,7 @@ def _legacy_cli():
     Tests that drive app.tools.open_reasoning need the legacy display path.
     """
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    cli.config = {"display": {}}
     return cli
 
 
@@ -194,7 +195,7 @@ async def test_safe_widget_call_swallows_no_matches():
 @pytest.mark.asyncio
 async def test_app_reasoning_helpers():
     """HermesApp convenience methods for reasoning panel work correctly."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         msg = _ensure_message(app)

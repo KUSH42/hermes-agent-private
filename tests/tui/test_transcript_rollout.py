@@ -1,4 +1,4 @@
-"""Rollout requires the supported Textual application and explicit rollback."""
+"""Rollout requires the supported Textual application and archive-only display."""
 
 from __future__ import annotations
 
@@ -12,15 +12,15 @@ from hermes_cli.tui.app import HermesApp
 from hermes_cli.tui.input.widget import HermesInput
 from hermes_cli.tui.transcript.navigation import ArchiveLocator
 from hermes_cli.tui.transcript.snapshot import CopySnapshot, snapshot_text
-from hermes_cli.tui.transcript.policy import POLICY, DEFAULT_MODE
+from hermes_cli.tui.transcript.policy import POLICY
 from hermes_cli.tui.transcript.store import TranscriptStore
 from tests.tui.test_transcript_store import make_store, batch
 
 
-def make_app(db, session_id, mode="windowed", skin="default"):
+def make_app(db, session_id, skin="default"):
     cli = MagicMock()
     cli.config = cli._cfg = {
-        "display": {"output_history": ({"mode": mode} if mode else {}), "skin": skin}
+        "display": {"output_history": {}, "skin": skin}
     }
     cli.preflight_output_history.return_value = (db, session_id)
     cli.session_id = session_id
@@ -152,28 +152,28 @@ async def test_full_long_session_path_preserves_content_and_anchor(
 
 
 def test_archive_open_failure_cannot_silently_drop_history(tmp_path):
-    """An unavailable archive gates input and preserves the configured mode."""
+    """An unavailable archive gates input; no mode switch remains as a recovery."""
     from hermes_cli.tui.services.transcript import TranscriptService
     from types import SimpleNamespace
 
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "windowed"}}}
+    cli.config = {"display": {"output_history": {}}}
     cli.preflight_output_history.side_effect = OSError("synthetic unavailable storage")
     app = SimpleNamespace(cli=cli, _event_loop=None, _unmounting=False)
     service = TranscriptService(app)
     assert not service.preflight()
-    assert service.mode == "windowed" and service.input_gated and service.failed
+    assert service.input_gated and service.failed
 
 
-def test_explicit_rollback_preserves_archive_and_model_history(tmp_path):
-    """Mode changes must preserve both independent storage owners."""
+def test_removed_mode_values_preserve_archive_and_model_history(tmp_path):
+    """A stale removed mode value must not touch either independent storage owner."""
     db, store = make_store(tmp_path)
     store.append_batch("synthetic-capture", 1, batch())
     db.append_message(store.session_id, role="user", content="synthetic model context")
     before = db.get_messages_as_conversation(store.session_id)
     for mode in ("paged", "legacy"):
         configured = POLICY.from_config({"mode": mode})
-        assert configured.mode == mode
+        assert not hasattr(configured, "mode")
         assert store.history_extent()["entries"] == 1
         assert db.get_messages_as_conversation(store.session_id) == before
     db.close()
@@ -225,14 +225,11 @@ async def test_keyboard_and_reduced_motion_keep_history_usable(tmp_path,monkeypa
     db.close()
 
 
-def test_default_mode_changes_only_after_complete_rollout():
-    """The shared policy must enable accepted windowing and preserve explicit rollback."""
+def test_defaults_have_no_mode_setting():
+    """Config defaults must not tell users to set a removed mode key."""
     from hermes_cli.config import DEFAULT_CONFIG
-    from hermes_cli.tui.transcript.policy import TranscriptPolicy
-    assert DEFAULT_MODE == POLICY.mode == "windowed"
-    assert DEFAULT_CONFIG["display"]["output_history"]["mode"] == DEFAULT_MODE
-    for mode in ("legacy", "paged", "windowed"):
-        assert TranscriptPolicy.from_config({"mode": mode}).mode == mode
+    assert "mode" not in DEFAULT_CONFIG["display"]["output_history"]
+    assert not hasattr(POLICY, "mode")
 
 
 @pytest.mark.asyncio
@@ -242,12 +239,11 @@ async def test_default_windowed_mode_bounds_history_without_config(tmp_path):
     for index in range(96):
         store.append_batch("synthetic-capture", index + 1,
                            batch(f"history-{index}", f"e{index}", f"s{index}", f"p{index}"))
-    app = make_app(db, store.session_id, mode=None)
+    app = make_app(db, store.session_id)
     async with app.run_test(size=(80, 24)):
         await ready(app)
         service = app._svc_transcript
         window = app._output_panel.history_window
-        assert service.policy.mode == "windowed"
         assert len(window.views) < 96
         assert service.ledger.widgets <= service.policy.mounted_widget_limit
         assert service.ledger.payload_bytes <= service.policy.resident_payload_bytes

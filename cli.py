@@ -7317,7 +7317,7 @@ class HermesCLI:
             _hermes_app.io.flush_output()
 
     def preflight_output_history(self):
-        """Create the resolved CLI session before paged-mode producers can start."""
+        """Create the resolved CLI session before archive producers can start."""
         if threading.current_thread() is threading.main_thread():
             raise RuntimeError("Output history preflight must run outside the UI thread")
         if self._session_db is None:

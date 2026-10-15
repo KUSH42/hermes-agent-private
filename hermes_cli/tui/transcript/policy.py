@@ -6,8 +6,6 @@ import json
 import logging
 from typing import Iterator
 
-DEFAULT_MODE = "windowed"
-MODES = frozenset(("legacy", "paged", "windowed"))
 FORMAT_VERSION = 1
 # Local acceptance targets calibrated from the output-history B workload matrix.
 WARM_NAVIGATION_P95_MS = 350
@@ -38,13 +36,10 @@ class TranscriptPolicy:
     specialized_payload_bytes: int = 262_144
     metadata_cache_entries: int = 512
     reconcile_slice_ms: int = 8
-    mode: str = DEFAULT_MODE
 
     def __post_init__(self) -> None:
-        if any(type(value) is not int or value <= 0 for key, value in vars(self).items() if key != "mode"):
+        if any(type(value) is not int or value <= 0 for value in vars(self).values()):
             raise ValueError("History limits must be positive")
-        if self.mode not in MODES:
-            raise ValueError("Invalid history mode")
         if self.source_chunk_bytes < 4:
             raise ValueError("Source chunks must hold a UTF-8 code point")
         if self.source_chunk_bytes > self.read_page_bytes:
@@ -113,6 +108,11 @@ class TranscriptPolicy:
         names = {field.name for field in fields(cls)}
         if not isinstance(values, dict):
             values = {"output_history": values}
+        values = dict(values)
+        removed = values.pop("mode", None)
+        if removed not in (None, "windowed"):
+            (logger or logging.getLogger(__name__)).warning(
+                "display.output_history.mode=%r was removed; the archive display is the only mode", removed)
         invalid = set(values) - names
         try:
             if invalid:

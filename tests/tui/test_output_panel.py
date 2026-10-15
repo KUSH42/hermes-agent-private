@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from hermes_cli.tui.app import HermesApp
+from tests.tui._non_archive import make_non_archive_app
 from hermes_cli.tui.widgets import (
     LiveLineWidget,
     MessagePanel,
@@ -19,14 +20,14 @@ from hermes_cli.tui.widgets import (
 def _legacy_cli():
     """Keep display-only tests independent of archive startup."""
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
+    cli.config = {"display": {}}
     return cli
 
 
 @pytest.mark.asyncio
 async def test_layout_scroll_does_not_navigate_away_from_live_messages():
     """Only user scroll input can move the archive away from incoming content."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -57,7 +58,6 @@ async def test_windowed_turn_keeps_question_reasoning_and_response_visible(tmp_p
             f'synthetic-source-{number}', f'synthetic-segment-{number}'))
     store.close_capture('synthetic-capture', 'complete')
     cli = _legacy_cli()
-    cli.config['display']['output_history']['mode'] = 'windowed'
     cli.preflight_output_history.return_value = (db, store.session_id)
     app = HermesApp(cli=cli)
     try:
@@ -110,7 +110,7 @@ async def test_windowed_turn_keeps_question_reasoning_and_response_visible(tmp_p
 @pytest.mark.asyncio
 async def test_output_panel_composes_children():
     """OutputPanel yields a LiveLineWidget."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -122,7 +122,7 @@ async def test_output_panel_composes_children():
 @pytest.mark.asyncio
 async def test_cprint_routes_to_queue():
     """Text written via write_output reaches the current message's RichLog."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Ensure a MessagePanel exists for output to land in
@@ -143,7 +143,7 @@ async def test_cprint_routes_to_queue():
 @pytest.mark.asyncio
 async def test_queue_sentinel_flushes_live_line():
     """None sentinel flushes the live line buffer and consumer stays alive."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Write partial line (no newline) then flush
@@ -160,7 +160,7 @@ async def test_queue_sentinel_flushes_live_line():
 @pytest.mark.asyncio
 async def test_live_line_commits_complete_lines():
     """LiveLineWidget commits complete lines to the current MessagePanel's RichLog."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Ensure a MessagePanel exists
@@ -183,7 +183,7 @@ async def test_live_line_commits_complete_lines():
 @pytest.mark.asyncio
 async def test_queue_backpressure_does_not_crash():
     """QueueFull is caught gracefully when queue is saturated."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Fill the queue to capacity
@@ -217,7 +217,7 @@ def test_cprint_falls_through_when_no_app():
 @pytest.mark.asyncio
 async def test_thinking_widget_hidden_by_default():
     """ThinkingWidget is display:none before activation."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -228,7 +228,7 @@ async def test_thinking_widget_hidden_by_default():
 async def test_thinking_widget_activates_on_submit():
     """ThinkingWidget.activate() shows the widget (adds --active)."""
     from unittest.mock import MagicMock
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -240,7 +240,7 @@ async def test_thinking_widget_activates_on_submit():
 @pytest.mark.asyncio
 async def test_thinking_widget_deactivates_on_first_chunk():
     """ThinkingWidget deactivate() hides the widget after activate()."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -257,7 +257,7 @@ async def test_thinking_widget_deactivates_on_first_chunk():
 @pytest.mark.asyncio
 async def test_thinking_widget_deactivate_idempotent():
     """Calling deactivate() twice does not raise."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -268,7 +268,7 @@ async def test_thinking_widget_deactivate_idempotent():
 @pytest.mark.asyncio
 async def test_thinking_widget_deactivates_on_flush_live():
     """OutputPanel.flush_live() calls ThinkingWidget.deactivate() which hides after timer."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -285,7 +285,7 @@ async def test_thinking_widget_deactivates_on_flush_live():
 @pytest.mark.asyncio
 async def test_thinking_widget_render_line_width():
     """ThinkingWidget.render_line(0) returns a Strip of the widget's width."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -297,7 +297,7 @@ async def test_thinking_widget_render_line_width():
 @pytest.mark.asyncio
 async def test_thinking_widget_render_line_nonzero_y():
     """ThinkingWidget.render_line(y>0) returns a blank Strip."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         widget = app.query_one(ThinkingWidget)
@@ -314,7 +314,7 @@ async def test_thinking_widget_render_line_nonzero_y():
 @pytest.mark.asyncio
 async def test_message_panel_fade_in_starts_at_zero():
     """MessagePanel starts at opacity=0 immediately after mount."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -332,7 +332,7 @@ async def test_message_panel_fade_in_starts_at_zero():
 @pytest.mark.asyncio
 async def test_message_panel_fade_in_completes():
     """MessagePanel --entering class is removed after call_after_refresh fires."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -354,7 +354,7 @@ async def test_message_panel_fade_in_completes():
 @pytest.mark.asyncio
 async def test_submit_activates_shimmer_first_chunk_hides_it():
     """Submit → ThinkingWidget activates then hides after deactivate()."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         thinking = app.query_one(ThinkingWidget)
@@ -373,7 +373,7 @@ async def test_submit_activates_shimmer_first_chunk_hides_it():
 @pytest.mark.asyncio
 async def test_agent_running_triggers_pulse():
     """agent_running=True starts pulse; agent_running=False stops pulse."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
 
@@ -423,7 +423,7 @@ async def test_copyable_rich_log_render_line_has_offsets():
 
     from hermes_cli.tui.widgets import CopyableRichLog
 
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         log = CopyableRichLog(markup=False)
@@ -448,7 +448,7 @@ async def test_copyable_rich_log_widget_and_offset_resolves():
 
     from hermes_cli.tui.widgets import CopyableRichLog, MessagePanel, OutputPanel
 
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)
@@ -478,7 +478,7 @@ async def test_copyable_rich_log_widget_and_offset_resolves():
 @pytest.mark.asyncio
 async def test_evict_old_turns_no_eviction_under_threshold():
     """evict_old_turns is a no-op when turn count is within threshold."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         output = app.query_one(OutputPanel)
         # Mount a few messages — well under threshold
@@ -496,7 +496,7 @@ async def test_evict_old_turns_no_eviction_under_threshold():
 @pytest.mark.asyncio
 async def test_evict_old_turns_removes_beyond_threshold():
     """evict_old_turns removes the oldest turn panels when count exceeds threshold."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         output = app.query_one(OutputPanel)
         # Flush startup callbacks: watch_agent_running(False) fires at mount via
@@ -529,7 +529,7 @@ async def test_evict_old_turns_removes_beyond_threshold():
 @pytest.mark.asyncio
 async def test_output_panel_content_width_stable_when_overflow_starts():
     """Content width must not shrink when output first overflows (stable gutter, e9898e72220 D19)."""
-    app = HermesApp(cli=_legacy_cli())
+    app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         panel = app.query_one(OutputPanel)

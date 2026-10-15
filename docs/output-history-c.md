@@ -1,9 +1,9 @@
 # Output history C: navigation, snapshots, and sessions
 
-Textual uses `windowed` output history by default. `TranscriptPolicy` owns the
-mode and resource limits. `DEFAULT_CONFIG` derives its values from that owner.
-To roll back, set `display.output_history.mode` to `legacy` and restart.
-`paged` keeps explicit paging. Mode changes preserve archive and model data.
+The archive display is the only output-history display. `TranscriptPolicy` owns
+resource limits. `DEFAULT_CONFIG` derives its values from that owner.
+Mode changes preserved archive and model data while `legacy` and `paged`
+existed; both modes were removed on 2026-10-15.
 
 ## Contract owners
 

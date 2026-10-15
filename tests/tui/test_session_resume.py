@@ -14,14 +14,15 @@ import pytest
 from unittest.mock import MagicMock
 
 from hermes_cli.tui.app import HermesApp
+from tests.tui._non_archive import make_non_archive_app
 from hermes_cli.tui.overlays import _SessionResumedBanner
 from hermes_cli.tui.widgets import MessagePanel, OutputPanel, ThinkingWidget
 
 
 def _make_app() -> HermesApp:
     cli = MagicMock()
-    cli.config = {"display": {"output_history": {"mode": "legacy"}}}
-    return HermesApp(cli=cli)
+    cli.config = {"display": {}}
+    return make_non_archive_app(cli)
 
 
 async def _mount_panels(app: HermesApp, n: int) -> None:

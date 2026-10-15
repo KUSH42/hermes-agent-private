@@ -2,7 +2,7 @@
 
 Spec A adds durable capture and passive replay for the Textual output panel.
 The original A rollout used an opt-in archive. [Output history C](output-history-c.md)
-owns the current `windowed` default and explicit rollback modes.
+owns the current display. The archive display is the only mode.
 
 ## Owners and behavior
 
@@ -10,8 +10,8 @@ owns the current `windowed` default and explicit rollback modes.
 bounded queries. Archive rows cascade during session deletion and pruning.
 Model-context replacement preserves the archive.
 
-`hermes_cli/tui/transcript/policy.py` owns mode names, the initial default,
-format version, and proposed limits. The limits come from Spec B. Performance
+`hermes_cli/tui/transcript/policy.py` owns the
+format version and proposed limits. The limits come from Spec B. Performance
 acceptance remains unmeasured; this implementation does not enable the final
 windowed default.
 
