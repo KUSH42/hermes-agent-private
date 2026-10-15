@@ -47,17 +47,23 @@ one character at a time.
 Define a `STREAM_EFFECT_POLICY` owner in `stream_effects.py` for the proposed
 active-state bound: at most 256 grapheme clusters per effect instance.
 Keep canonical text separate from decoration metadata. Retain only active
-tail records; promote older or settled records to source text in the base
-style. A large arrival immediately settles its prefix beyond this bound.
+tail records; promote older or settled records to decoded source text with its source
+styles. A large arrival immediately settles its prefix beyond this bound.
 This is a presentation change, never source truncation. Compact token ranges
 when their style and lifetime match. Keep no random-choice record for a
 settled cluster.
 
-Build the stable prefix as one base-style run. Add only active style runs,
-merging adjacent equal styles. A fully settled plain input has at most one
-explicit span, independent of token count. Shimmer keeps its existing moving
-window, with one base style and only window spans. Breathe uses one whole-text
-style. Both continuous effects release work when their owner becomes inactive.
+Preserve decoded source-style runs, including colors and links. Merge
+adjacent runs only when their source styles match. Add bounded effect runs
+separately, and merge adjacent equal effect styles. A fully settled unstyled
+input has at most one explicit span, independent of token count. Styled input
+retains its canonical runs and has no remaining effect runs after settlement.
+The active-record bound excludes canonical source-style runs; charge those
+runs as source presentation payload through the input owner's budget.
+Shimmer keeps its existing moving window and adds only window effect runs.
+Breathe applies one whole-text effect overlay. Effect styles override source
+styles only while active; settlement restores the source styles. Both
+continuous effects release work when their owner becomes inactive.
 
 Cache only the current palette and current prepared result per instance.
 Key invalidation by input revision, effect parameters, sampled animation
@@ -70,14 +76,28 @@ Copies of mutable Rich Text must not alter a cached prepared result.
 
 SER-1-AC1: Feed 80, 1,024, and 8,192 source characters through the real
 effect API, both as one token and one-character tokens. For each finite
-effect, advance beyond its last deadline. Rendered plain text equals source,
-active records equal zero, and explicit spans number at most one. During
-arrival, records never exceed the policy bound. Shimmer span count stays
-within its window plus two boundary runs. Verify through the four tests
+effect, advance beyond its last deadline. Rendered plain text equals SER-2
+decoded visible source,
+active effect records equal zero, and unstyled input has at most one
+explicit span. Also feed fragmented multi-color SGR and OSC-link source;
+after settlement, assert exact decoded colors/links and no effect-only spans.
+During arrival, effect records never exceed the policy bound. Shimmer's
+additional effect-span count stays within its window plus two boundary runs;
+canonical ANSI style runs are counted separately. Verify through the four tests
 below; record counts in `stream-effects-verification/rendering.md`.
 
-SER-1-AC2: Run the audit probe unchanged for comparable legacy cases, plus
-a companion benchmark for compacted state. Use the same host, interpreter,
+SER-1-AC2: Keep the unchanged audit probe as diagnostic evidence only;
+its tight tick loops cannot settle elapsed-time effects. Acceptance uses one
+paired benchmark driver with revision-specific progression adapters. Feed
+identical finalized SER-2 input and advance the old renderer by nominal ticks;
+advance the new renderer's injected monotonic time past the last completion
+deadline. Assert exact visible text, no pending work, and no active records
+before sampling settled render cost. Timed advancement samples use fresh
+active instances and the same elapsed schedule, outside setup/settlement.
+Record render and advancement timings separately; the relative speed targets
+below apply only to settled `render_tui` calls on unstyled source. Record styled-source costs
+separately; canonical style complexity is not an effect regression.
+Use the same host, interpreter,
 GC setting, input, warm-up, and 30-sample method for before and after.
 For settled 8,192-character fragmented GlowSettle and settled character
 effects, require median at most 25% and P95 at most 50% of each paired
@@ -93,7 +113,7 @@ These proposed targets do not claim measured gains.
 These checks preserve correctness while proving reduced work.
 
 - `test_ser_settled_effects_release_character_and_token_metadata` — checks
-  every finite effect and both token shapes.
+  every finite effect, both token shapes, and fragmented multi-style ANSI.
 - `test_ser_active_tail_bounds_large_arrivals_without_text_loss` — checks
   the policy bound during a large burst.
 - `test_ser_continuous_effects_bound_spans_and_retire` — checks Shimmer
@@ -114,6 +134,42 @@ Decrypt, GlitchMorph, Nier, Zalgo, and Cosmic choose random glyphs in
 `render_tui`, so repeated same-tick paints differ.
 
 ### Fix
+
+`hermes_cli/tui/ansi.py` owns one proposed `StreamPresentationInput` adapter
+for LiveLine, archive presentation, and thinking labels. It owns incremental
+control/cluster assembly and mappings from visible clusters to half-open raw
+UTF-8 source ranges. Existing transcript projection maps remain owned by
+`transcript/parser.py:map_projection_to_source`; those maps describe parsed
+Markdown, not this unparsed presentation input. Do not substitute one map for
+the other. Neither effects nor `CharacterPacer` implement another decoder.
+
+Retain an incomplete ANSI token and the last provisional grapheme across
+feeds. Use the canonical ANSI utilities and Rich `AnsiDecoder` for complete
+controls; do not add another escape regex. Decode before segmenting. Emit
+only clusters whose following boundary is known. A later combining mark,
+variation selector, or joiner extends the provisional cluster and its source
+range; it never becomes a new revealed unit. Use Rich segmentation again on
+that suffix plus the new decoded input. Newline establishes a boundary and
+retains the raw newline for the existing line-commit owner. `feed_atomic`
+counts each finalized cluster as one pacing unit; direct `feed` retains SEP's
+code-point semantics for other callers.
+
+On source close or flush, finalize the provisional cluster. Discard an
+unfinished escape from visible presentation, but include its bytes in the
+consumed raw range. Complete controls have no visible cells or pacing cost;
+Rich decodes their styles, which form the base before effect styling. Escape
+bytes never enter substitution or appear as text. Preserve existing supported
+ANSI interpretation; this change adds no terminal-control execution.
+Effect APIs receive decoded visible text only. Settled plain equality means
+that decoded text; archive and copy keep the exact original raw source.
+Raw line commits retain their original controls through the existing engine.
+
+Charge pending raw input, mappings, and decoder state to the owning ledger
+before retaining them. When that reservation fails, retire optional assembly
+and promote through SEA's bounded plain fallback; legacy owners use their
+existing immediate plain path. Never retain an unbounded combining sequence
+or unterminated control. Complete thinking labels and direct test fixtures
+finalize input at registration; network token boundaries do not finalize it.
 
 Use Rich's existing `split_graphemes` and `cell_len` primitives for cluster
 boundaries and width; do not create a second Unicode segmentation algorithm.
@@ -136,7 +192,7 @@ without choosing new glyphs. Copy and archive reads always use source text.
 | --- | --- | --- |
 | `a b\tc` | Whitespace unchanged; printable ASCII stays one cell | Exact source |
 | `界` and emoji sequences | Original clusters, with color only | Exact source |
-| `e` plus combining acute accent | Original cluster, with color only | Exact source |
+| `e` plus combining acute accent | Hold provisional suffix until boundary; original cluster, with color only | Exact decoded source |
 | Repeated render, same sampled state | Identical plain text and spans | Identical output |
 
 ### Acceptance criteria
@@ -148,6 +204,8 @@ remain identical; each substituted cluster has the source width, and
 whitespace remains exact. Wrap at 20 and 80 cells and compare row count
 and following-text position with undecorated source. Run headless assertions
 below, then verify Nier and Zalgo visually in SEA-3's real terminal matrix.
+For every registry effect, also split SGR and OSC-link tokens across feeds.
+Assert no visible escape bytes, preserved decoded styles, and exact raw copy.
 Record synthetic source/copy equality and screenshots in
 `stream-effects-verification/rendering.md`. Headless width equality alone
 does not verify terminal combining-mark appearance.
@@ -158,8 +216,9 @@ These tests detect repaint-driven mutation and text displacement.
 
 - `test_ser_same_sample_renders_identical_text_and_styles` — covers random effects.
 - `test_ser_scramble_preserves_whitespace_and_cluster_width` — covers the corpus.
-- `test_ser_cluster_boundaries_survive_fragmented_feeds` — splits accents
-  and emoji across token arrivals, then checks the reconstructed clusters.
+- `test_ser_cluster_boundaries_survive_fragmented_feeds` — splits accents,
+  joined emoji, and ANSI controls across clock-separated feeds; checks every
+  intermediate frame, atomic pacing, EOF, and bounded-capacity fallback.
 - `test_ser_wrap_geometry_and_copy_use_canonical_source` — checks both widths
   and source-based copy, including Zalgo decoration.
 
@@ -182,9 +241,24 @@ future work. Thinking-label adapters also use `tick_tui` results.
 Add `advance_tui(now)` and `needs_frame_tui()` to `StreamEffectRenderer`.
 The first samples a supplied monotonic timestamp and returns visible change.
 The second reports pending future work, including staggered arrivals.
-Keep `tick_tui()` as a compatibility adapter through the same advance
-implementation while external/classic callers still use it. Inject time
-for tests; registration captures the arrival time through that same source.
+Keep `tick_tui()` as a signature-compatible adapter that calls
+`advance_tui` with the same monotonic source and returns visible change.
+Repeated calls without elapsed time do not synthesize animation progress.
+Classic ANSI output keeps its separate terminal methods and current behavior.
+Inject time for tests; registration captures arrival through that same source.
+Add `settle_tui()` to finalize the current input without emitting content
+or changing source text. For finite effects, it restores decoded source
+styles, clears active metadata and future work, and makes `needs_frame_tui()`
+False. For continuous effects, it clears transient input/reveal state while
+retaining the current sampled appearance and continuous frame demand.
+Their `needs_frame_tui()` stays True while an eligible active owner has text;
+owner retirement or policy denial releases that subscription.
+Replace `_LabelLine._feed_effect`'s forced tick loop with this method for
+changed labels on the same effect. Preserve its initial reveal and the rule
+that a changing label does not restart an active initial reveal. After that
+reveal ends, show the latest complete label settled. A new effect instance
+can play its initial reveal. Continuous effects keep advancing with time;
+settlement does not stop their ongoing appearance changes.
 
 Interpret legacy frame/step counts at a nominal 12-Hz reference, defined
 once in `STREAM_EFFECT_POLICY`. Preserve stage ordering. Cascade's existing
@@ -223,7 +297,13 @@ Breathe, Shimmer, Flash, and GradientTail. Breathe changes without unrelated
 paints; input-only effects add no periodic decoration subscription. Reduced
 motion, hidden ownership, turn completion, and unmount leave required text
 visible and release decorative subscriptions. Resume uses current elapsed
-state. Assert clock subscription counts return to baseline. Record headless
+state. Change a thinking label during and after its initial reveal; assert
+that reveal is not restarted and that the latest label then appears settled
+for finite effects. Change Breathe and Shimmer labels too; assert continuous
+frame demand persists, one subscription remains, and retirement releases it.
+Assert repeated compatibility ticks at fixed time do not age effects and
+`settle_tui()` performs no content write. Assert subscription counts return
+to baseline. Record headless
 results; SEA-3 owns live CPU and input-latency evidence.
 
 ### Tests (4)
@@ -234,7 +314,7 @@ These tests separate scheduling liveness from a changed frame.
 - `test_ser_equal_elapsed_time_survives_jitter` — prevents frame-count drift.
 - `test_ser_pending_generator_survives_unchanged_advance` — prevents premature retirement.
 - `test_ser_consumers_follow_frame_demand_and_motion_policy` — checks both
-  mounted consumers and lifecycle subscription counts.
+  mounted consumers, changed labels, compatibility ticks, and lifecycle counts.
 
 ## Implementation order
 
@@ -277,7 +357,9 @@ animation-worker adapters as a performance workaround.
 Recommend approval of the active-state and two-second duration policies,
 Nier's width-safe alphabet, and Zalgo's terminal fallback. These are proposed
 behavior changes. Recommend an authorized motion-concept update naming the
-elapsed-time and frame-demand contract; its DRAFT status supplies no approval.
+elapsed-time/frame-demand contract and the shared SER-2 input owner. Keep
+SER DRAFT until that shared-contract proposal receives explicit approval;
+the concept's DRAFT status supplies no approval.
 
 ## Change control
 
