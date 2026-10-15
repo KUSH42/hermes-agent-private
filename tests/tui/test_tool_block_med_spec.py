@@ -249,7 +249,7 @@ class TestM5PreemptionRaceLoserFlash:
         view = MagicMock(attempt=1)
         svc._terminalize_tool_view(
             "tc-1", terminal_state=terminal_state, is_error=False,
-            remove_visual=False, delete_view=False, view=view,
+            view=view,
         )
         return calls
 

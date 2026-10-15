@@ -282,8 +282,6 @@ class TestR3Axis03CompleteToolCall:
                 terminal_state=ToolCallState.ERROR,
                 is_error=True,
                 mark_plan=False,
-                remove_visual=False,
-                delete_view=False,
                 view=view,
             )
 

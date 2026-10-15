@@ -5,12 +5,13 @@ Each class covers one issue and lands in its own commit.
 """
 from __future__ import annotations
 
+import inspect
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from hermes_cli.tui.agent_phase import Phase
-from hermes_cli.tui.services.tools import ToolCallState
+from hermes_cli.tui.services.tools import ToolCallState, ToolRenderingService
 from tests.tui.test_tool_call_system_audit_round2 import _make_service, _make_view
 # Importing the fixture into this namespace makes pytest collect it here.
 from tests.tui.test_tool_generation_pairing import ctx  # noqa: F401
@@ -171,3 +172,11 @@ class TestPdd4OpenCountOwner:
         """The reactive had no reader; a write-only copy can only drift."""
         from hermes_cli.tui.app import HermesApp
         assert not hasattr(HermesApp, "_streaming_tool_count")
+
+
+class TestPdd5TerminalizeSignature:
+    def test_pdd_5_terminalize_has_no_visual_flags(self):
+        """The flags promised a removal the helper never performs; a caller could leave a block mounted."""
+        params = inspect.signature(ToolRenderingService._terminalize_tool_view).parameters
+        assert "remove_visual" not in params
+        assert "delete_view" not in params

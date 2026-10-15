@@ -1830,8 +1830,6 @@ class ToolRenderingService(AppService):
                 tool_call_id,
                 terminal_state=ToolCallState.REMOVED,
                 is_error=False,
-                remove_visual=False,
-                delete_view=False,
                 view=existing,
             )
             # M-ST-6: single flash ("↩ replaced") already communicates preemption to the
@@ -2066,8 +2064,6 @@ class ToolRenderingService(AppService):
             tool_call_id,
             terminal_state=terminal_state,
             is_error=is_error,
-            remove_visual=False,
-            delete_view=False,
             view=view,
             dur_ms=dur_ms,
         )
@@ -2092,8 +2088,6 @@ class ToolRenderingService(AppService):
                     tool_call_id,
                     terminal_state=ToolCallState.CANCELLED,
                     is_error=False,
-                    remove_visual=False,
-                    delete_view=False,
                     view=view,
                 )
 
@@ -2124,8 +2118,6 @@ class ToolRenderingService(AppService):
         *,
         terminal_state: "ToolCallState",
         is_error: bool,
-        remove_visual: bool,
-        delete_view: bool,
         view: "ToolCallViewState",
         dur_ms: int = 0,
     ) -> None:

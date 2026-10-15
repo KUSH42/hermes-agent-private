@@ -1088,8 +1088,6 @@ class TestViewStateHistory:
             "tid-h1",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=view,
         )
 
@@ -1107,8 +1105,6 @@ class TestViewStateHistory:
             "tid-h2",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=view,
         )
 
@@ -1128,8 +1124,6 @@ class TestViewStateHistory:
                 "tid-cap",
                 terminal_state=ToolCallState.DONE,
                 is_error=False,
-                remove_visual=False,
-                delete_view=False,
                 view=v,
             )
 
@@ -1151,8 +1145,6 @@ class TestViewStateHistory:
             "tid-a",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=va,
         )
 
@@ -1193,8 +1185,6 @@ class TestViewStateHistory:
             "tid-copy",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=view,
         )
 
@@ -1217,8 +1207,6 @@ class TestViewStateHistory:
             "tid-live",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=view,
         )
 
@@ -1234,8 +1222,6 @@ class TestViewStateHistory:
             "tid-a11y",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=vs0,
         )
 
@@ -1245,8 +1231,6 @@ class TestViewStateHistory:
             "tid-a11y",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=vs1,
         )
 
