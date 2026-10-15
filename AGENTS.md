@@ -101,9 +101,12 @@ not delete gateway code. Removal is a separate, optional task.
   `APPROVED` spec returns it to `DRAFT`.
 - Update the spec header when a lifecycle transition completes. Do not leave a
   reviewed spec at `DRAFT`, or an implemented spec at `APPROVED`.
-- During "review spec / fix spec / loop" work, edit only the spec and its
-  resulting child specs. Do not write production code or tests until the
-  user explicitly asks for implementation.
+- During "review spec / fix spec / loop" work, edit only the spec, its
+  resulting child specs, and the plans that track them (for example
+  `specs/tool-placement-completion-plan.md`) when a finding requires it.
+  Before editing a concept document, request the user's approval. Do not
+  write production code or tests until the user explicitly asks for
+  implementation. (User decision 2026-10-15.)
 - In a spec review loop, fix all HIGH issues before MEDIUM before LOW. Stop
   at zero remaining issues or after 10 passes for the initial review. Each
   user-requested continuation permits at most 5 additional passes. A

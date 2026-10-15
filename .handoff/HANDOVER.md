@@ -188,12 +188,13 @@ needed TGI-3/4 code); TRL-T1 is now split into TRL-T1 (code) and TRL-T2
 (verification). All findings are applied except the location part of
 pass-10 finding 5. The spec headers own the per-pass detail. The original
 10-pass limit is reached. The pass-10 fixes are not re-reviewed, so both
-specs stay DRAFT. Pending gate for TGP (not yet in TGP or the plan; editing
-them was outside the review): before TGP approval, TGP must state how
-TGP-1's `tui.call_from_thread` wait meets TRL's liveness precondition at
-CLI shutdown (TRL "Delivery and retirement", "Open decisions"). Open user
-decisions recorded in TGI "Open decisions": FU-1 known limits, and the
-argument-delta residual (does IC-D3 cover deltas; no owner).
+specs stay DRAFT. Plan row FU-8 gates TGP approval on TGP-1's shutdown
+liveness (TRL "Delivery and retirement"). Open user decisions: FU-1 known
+limits, and FU-9, the argument-delta residual (does IC-D3 cover deltas; a
+concept clarification needs user approval).
+Review-loop scope (user decision 2026-10-15): loops may edit tracking plans
+when a finding requires it; concept edits need a user approval request.
+`AGENTS.md` "Specs" owns the rule.
 
 Next action: a further TGI/TRL review needs a user request (at most 5
 passes per request; the 0 HIGH / 0 MEDIUM gate is unchanged). After approval and an explicit implementation
@@ -225,7 +226,8 @@ acceptance tests stay in the specs. The tracked `docs/concept-template.md`
 and `docs/spec-workflow.md` own template and workflow guidance.
 
 Open items: plan rows FU-1 (identity limits for streams without a provider
-call ID; user decision), FU-6 (child-panel own width floors; no spec
+call ID; user decision), FU-8 (TGP shutdown-liveness gate), FU-9
+(argument-delta residual; user decision), FU-6 (child-panel own width floors; no spec
 yet), and FU-7 (scroll position across a width floor; no spec yet). FU-5 (silent catch at `conversation_loop.py:3383-3386`) is report-only.
 Archive-only deletion (spec 6) follows verified identity and
 response-boundary behavior. Implementation of any spec needs an explicit

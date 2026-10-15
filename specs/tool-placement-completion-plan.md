@@ -5,17 +5,18 @@ Planning state: inventory and outlines recorded.
 Drafted (all DRAFT, not implemented): identity contract (TGI), response identity lifecycle (TRL), identity
 projection (TGP), response boundaries (TRB) with close failures (TRF), width
 floors (WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy
-spec is DRAFT again. TGI pass 7 is complete (2026-10-15); its lifecycle
-HIGH is applied and TGI-2 is split to TRL. The split and fix await a fresh
-review. No further pass is authorized. The handover's "Drafting state" owns
+spec is DRAFT again. TGI pass 7 split TGI-2 to TRL (2026-10-15). Passes
+8-10 then reviewed TGI and TRL together; the original 10-pass limit is
+reached, and the pass-10 fixes are not re-reviewed, so both stay DRAFT.
+The spec headers own the pass counts. The handover's "Drafting state" owns
 the next action and remaining split candidates.
 The [shared identity concept](../docs/tool-call-identity-concept.md) is
 APPROVED (2026-10-15) at `5be9a33ef48`. Its review log owns the findings and
 document checks. Implementation is not started; runtime acceptance remains
 unverified. Ownership reconciliation assigns shared rules to the concept
 and concrete changes to the five specs. The reconciliation record owns the
-mapping and open integration gates. Spec reviews remain stopped; another
-pass requires a user request.
+mapping and open integration gates. Another review pass requires a user
+request.
 Other new detailed specs are unwritten.
 Entry point: [Current handover](../.handoff/HANDOVER.md).
 
@@ -185,6 +186,8 @@ trigger holds. Profiles refer to the model guidance below.
 | FU-5 | Silent catch: `except Exception: pass` around `stream_delta_callback(None)` at `agent/conversation_loop.py:3383-3386`, in a file the response-boundary spec changes. | Reported only. Fix under a bounded exception-discipline change if the user asks; the response-boundary spec does not touch it. | User request. | M |
 | FU-6 | `ChildPanel`s get no view state in production (`services/tools.py:792`), so WG-1 cannot give them their own width floor; they hide only with a floored delegate parent. | Rhythm drift: resolved 2026-10-15; `docs/concept.md` v3.12 now matches `hermes.tcss` LP-RHYTHM-1 (user-approved). Child-panel floors: no spec yet; needs a design for child-panel resolve inputs. | Child-panel floors: user request. | H |
 | FU-7 | A width floor can clamp `OutputPanel.scroll_y` to 0, and the resize path keeps only a scroll fraction (`hermes_cli/tui/widgets/output_panel.py:833-840`), so a user-scrolled position is not kept across a floor. Found by WG-1 review pass 6. | No spec yet. WG-1 criterion 3 asserts only that floor mode adds no scroll write. A follow-up needs a scroll-anchor design (capture before floor entry, apply on restore). | User request. | H |
+| FU-8 | TRL's liveness precondition: a thread that holds the response lock must not wait forever on another thread. TGP-1's `tui.call_from_thread` wait has no timeout (Textual 8.2.8), so a worker inside a generation callback can block after the app stops at CLI shutdown (inference, unverified). Found by TGI/TRL review pass 8. | No new spec. TGP must state how TGP-1 meets the precondition at shutdown. Owner text: TRL, "Delivery and retirement" and "Open decisions". | Gate on TGP approval. | H |
+| FU-9 | Argument deltas: `_fire_tool_gen_args_delta` has no delivery guard and keys by slot only, so a retired stream worker can deliver buffered deltas to a later response's pending generation in the same slot. Whether IC-D3 covers deltas is open. Identity contract, "Known limits". Found by TGI/TRL review pass 8. | Undecided: the user accepts the residual, or requests a follow-up spec (guard deltas with the captured response ID). A concept clarification of IC-D3 needs user approval. | User decision. Does not block TGI approval. | H |
 
 Not follow-ups: the WG threshold-comment drift (`layout_resolver.py:61-62`)
 is corrected inside WG; Gateway and Ink identity consumers stay excluded.
