@@ -114,3 +114,94 @@ project-memory index line. Those files form the Hermes completion commit.
 No application source changes apply, so these documentation edits do not
 invalidate the client or hook probes. All six criteria pass within the
 stated local scope; the exclusions above remain unverified. Nothing is pushed.
+
+## Hermes global instructions extension
+
+The user authorized this extension on 2026-10-15. Adapt the shared Codex
+global rules for Hermes. Preserve the existing Hermes persona and use the
+shared repository and link table. The original migration evidence above
+remains scoped to its recorded revisions.
+
+### Acceptance criteria
+
+These criteria apply only to this extension.
+
+- SOUL-AC1: `~/.agents/hermes/SOUL.md` preserves the existing persona and
+  adapts every global rule section for Hermes. Project instructions take
+  precedence. Hermes-specific paths replace Codex runtime paths.
+- SOUL-AC2: `~/.hermes/SOUL.md` links to the shared file. The link table
+  checks that link. A local backup preserves the previous persona.
+- SOUL-AC3: The actual Hermes loader returns the complete shared content,
+  without truncation, blocking, or optional-persona removal. No external
+  model request is required.
+- SOUL-AC4: The shared README explains ownership and loading limits.
+  Explicit commits contain only the authorized changes.
+
+### Execution
+
+The table below owns the extension's tasks and evidence.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| SOUL-T1 | SOUL-AC1 | None | Preserve persona; adapt global rules to fit the loader | complete | Compare section coverage and persona; content fits the loader | 19,690 characters; original persona, 14 global sections, and 16 numbered engineering rules remain |
+| SOUL-T2 | SOUL-AC2 | SOUL-T1 | Back up persona; register and install shared link | complete | Link check exits 0; backup matches original | All 32 links pass; original persona backup matches |
+| SOUL-T3 | SOUL-AC3 | SOUL-T2 | Probe actual loader without model inference | complete | Loaded content equals the shared file after whitespace stripping | Exact match from actual loader; no truncation, blocking, or optional-section removal |
+| SOUL-T4 | SOUL-AC4 | SOUL-T3 | Update ownership docs; review and commit changes | complete | Diff checks pass; commits contain explicit paths only | Shared commit `051283f`; configuration link commit `149c9eb`; plan committed separately |
+
+### Verification scope and recovery
+
+Baseline revisions: shared configuration `32ef433`; Hermes repository
+`a3d9f509aba`. The environment is local Linux with the Hermes `venv`.
+The shared configuration repository has no default test command. Its link
+check is the baseline verification. Hermes source and project tests remain
+unchanged, so full Hermes suites and a single-test run are skipped.
+No dependency or TUI skill change applies. No npm formatter applies to these
+Markdown and shell configuration files.
+
+Activation changes the default profile's persona file into a symlink. Other
+profiles remain unchanged. New agent instances load the file; existing
+instances can retain a cached system prompt. Recovery restores the local
+persona backup in place of the symlink. Deployment does not apply.
+End-to-end model adherence remains unverified; the loader probe verifies
+content inclusion only.
+
+### Extension evidence
+
+The checks use the baseline revisions plus the extension changes. No Hermes
+source files change. Documentation-only updates to this plan do not invalidate
+the link or loader evidence.
+
+| Criterion | Result | Procedure | Evidence |
+| --- | --- | --- | --- |
+| SOUL-AC1 | passed | Compare original persona prefix, global section headings, and numbered engineering headings; review adapted text | All 14 global sections and 16 rules remain; full content is 19,690 characters |
+| SOUL-AC2 | passed | Run `~/.agents/bin/agents-links apply`, then `check`; compare backup with original Git blob | Apply moves the persona to the shared target; all 32 links pass; `SOUL.md.20261015T124651Z.bak` matches |
+| SOUL-AC3 | passed | Call `load_soul_md()` in a fresh `venv/bin/python` process; assert equality with shared content | `/tmp/hermes-soul-verification.json` records exact match and no model request |
+| SOUL-AC4 | passed | Review README, run `bash -n` and `git diff --check`, then inspect explicit commits | Shared commit `051283f` contains four explicit paths; configuration commit `149c9eb` contains only `SOUL.md`; plan committed separately |
+
+The loader probe patches only `ensure_hermes_home()` and the home path. This
+avoids unrelated directory setup while exercising the real file read,
+security scanner, optional-persona handling, and truncation. The returned
+content equals the full shared content after whitespace stripping.
+Draft size guards reject over-limit candidates before installation.
+
+The persona backup is local, outside Git. The shared repository tracks its
+canonical file, link table, allowlist, and README. The Hermes configuration
+repository tracks only the file-to-symlink change. Its existing unrelated
+changes remain outside staging.
+
+Skill and memory hygiene: skill writes are skipped because this work adds
+no reusable detail to a relevant user-authored skill. Memory writes are
+skipped because the README, plan, code, and Git history record the facts.
+No new correction, preference, or external reference needs another entry.
+Repeat this check before each commit; the same exclusions apply.
+
+### Extension revision record
+
+Shared configuration `051283f` contains the verified adaptation, README,
+allowlist, and link-table entry. Hermes configuration `149c9eb` contains
+only `SOUL.md` as a relative symlink to the shared target. The tested
+Hermes application revision remains `a3d9f509aba`; this plan is the only
+application-repository change. The plan commit does not change runtime
+content or invalidate the checks. All four extension criteria pass within
+the recorded local scope. Model adherence and other profiles remain
+unverified. Nothing is pushed.
