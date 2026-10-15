@@ -1,8 +1,8 @@
 # Agent — Tool generation identity contract spec
 
-**Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `dev`
 **Source revision:** `94de3cd1ce0` (citations checked in review pass 13; no `.py` change since `98b4ae43285`)
@@ -99,7 +99,8 @@ This file is the split index and the concrete identity implementation owner. It
 retains schema, matching, and producer payloads. TRL owns response lifecycle
 and delivery ordering. The split isolates the cross-thread lifecycle scope;
 the pass-7 fix resolves the ordering defect rather than moving an unresolved
-choice. Both scopes retain the original review allowance and remain DRAFT.
+choice. Both scopes retain the original review allowance. Their headers record
+implementation and acceptance separately.
 The "Implementation order" below owns their sequence.
 
 | Scope | Owner | Requirement before implementation |
@@ -684,11 +685,12 @@ This table is the execution list for TGI. TRL's table owns task TRL-T1.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TGI-T0 | TGI-1-AC2 | Approval and implementation request | Run the step-1 regression baseline | pending | "Verification procedure" step 1; counts recorded | Not run; blocked on an implementation request |
-| TGI-T1 | TGI-1-AC1, TGI-1-AC3 | TGI-T0 | Add `agent/tool_call_identity.py`; delegate `_declares_attempt` | pending | Seven TGI-1 tests pass | Not run |
-| TGI-T2 | TGI-3-AC1 through TGI-3-AC5 | TGI-T1, TRL-T1 | Producer payloads, guarded identity dispatch, and the argument-delta guard | pending | Seven TGI-3 tests pass | Not run |
-| TGI-T3 | TGI-4-AC1, TGI-4-AC2 | TGI-T1, TRL-T1 | Start and blocked identity | pending | Three TGI-4 tests pass | Not run |
-| TGI-T4 | TGI-1-AC2 | TGI-T2, TGI-T3, TRL-T2 | Rerun the regression set | pending | "Verification procedure" step 3; no new failure | Not run |
+| TGI-T0 | TGI-1-AC2 | Approval and implementation request | Run the step-1 regression baseline | complete | "Verification procedure" step 1; counts recorded | `75d8d899b1b`: 928 passed, 6 failed, no skips in 33 files. See `order-1-verification/baseline.log` and `regression-files.txt`. |
+| TGI-T1 | TGI-1-AC1, TGI-1-AC3 | TGI-T0 | Add `agent/tool_call_identity.py`; delegate `_declares_attempt` | complete | Seven TGI-1 tests pass | All seven named tests pass (15 parameter cases); `order-1-verification/tgi-1.log`. |
+| TGI-T2 | TGI-3-AC1 through TGI-3-AC5 | TGI-T1, TRL-T1 | Producer payloads, guarded identity dispatch, and the argument-delta guard | complete | Seven TGI-3 tests pass | All seven named tests pass; `order-1-verification/acceptance.log` and `final.log`. |
+| TGI-T3 | TGI-4-AC1, TGI-4-AC2 | TGI-T1, TRL-T1 | Start and blocked identity | complete | Three TGI-4 tests pass | All three named tests pass; `order-1-verification/acceptance.log` and `final.log`. |
+| TGI-T4 | TGI-1-AC2 | TGI-T2, TGI-T3, TRL-T2 | Rerun the regression set | complete | "Verification procedure" step 3; no new failure | 969 passed, six unchanged failures, no skips; `order-1-verification/regression.log`. User requested repair in TGI-T5. |
+| TGI-T5 | User request 2026-10-15: fix six LLM provider errors | TGI-T4 comparison | Give the six batch/usage callback tests an isolated provider fixture and verify their callback assertions | complete | Six named tests pass; regression set has zero failures | Six single-test checks pass; final run: 975 passed, zero failures or skips. See `order-1-verification/provider-fixtures.log` and `final.log`. |
 
 ---
 
@@ -737,16 +739,21 @@ The header's `Acceptance` value follows the template's derivation rule.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TGI-1-AC1 | unverified | Not run | Not recorded | Seven TGI-1 tests | No evidence yet | Implement TGI-T1 |
-| TGI-1-AC2 | unverified | Not run | Not recorded | "Verification procedure" steps 1 and 3 | No evidence yet | Implement TGI-T0 and TGI-T4 |
-| TGI-1-AC3 | unverified | Not run | Not recorded | Canonical-form and declaration tests | No evidence yet | Implement TGI-T1 |
-| TGI-3-AC1 | unverified | Not run | Not recorded | Three producer tests | No evidence yet | Implement TGI-T2 |
-| TGI-3-AC2 | unverified | Not run | Not recorded | Legacy generation test | No evidence yet | Implement TGI-T2 |
-| TGI-3-AC3 | unverified | Not run | Not recorded | Stale or interrupted generation test | No evidence yet | Implement TGI-T2 |
-| TGI-3-AC4 | unverified | Not run | Not recorded | Stale or interrupted argument-delta test | No evidence yet | Implement TGI-T2 |
-| TGI-3-AC5 | unverified | Not run | Not recorded | Legacy argument-delta test | No evidence yet | Implement TGI-T2 |
-| TGI-4-AC1 | unverified | Not run | Not recorded | Same-response identity test | No evidence yet | Implement TGI-T3 |
-| TGI-4-AC2 | unverified | Not run | Not recorded | Legacy and retry start tests | No evidence yet | Implement TGI-T3 |
+| TGI-1-AC1 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Seven TGI-1 tests | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-1-AC2 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | "Verification procedure" steps 1 and 3 | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-1-AC3 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Canonical-form and declaration tests | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-3-AC1 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Three producer tests | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-3-AC2 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Legacy generation test | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-3-AC3 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Stale or interrupted generation test | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-3-AC4 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Stale or interrupted argument-delta test | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-3-AC5 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Legacy argument-delta test | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-4-AC1 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Same-response identity test | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-4-AC2 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | Legacy and retry start tests | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+
+Implementation result (2026-10-15): all scoped acceptance criteria pass.
+The [order-1 evidence](order-1-verification/SUMMARY.md) records the tested
+code tree, commands, baseline, fixture repair, and deferred integration.
+The pass-13 fixes received implementation tests; no further spec review ran.
 
 ## Rollout and recovery
 

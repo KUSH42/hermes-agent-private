@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import re
+from agent.tool_call_identity import declares_keyword_only
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -780,7 +781,10 @@ def stream_converse_with_callbacks(
                     "input_json": "",
                 }
                 if on_tool_start:
-                    on_tool_start(current_tool["name"])
+                    if declares_keyword_only(on_tool_start, "tool_use_id"):
+                        on_tool_start(current_tool["name"], tool_use_id=current_tool["toolUseId"])
+                    else:
+                        on_tool_start(current_tool["name"])
 
         elif "contentBlockDelta" in event:
             delta = event["contentBlockDelta"].get("delta", {})

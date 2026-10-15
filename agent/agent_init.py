@@ -19,6 +19,7 @@ preserved.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import math
 import os
@@ -344,6 +345,8 @@ def init_agent(
     agent.tool_gen_args_delta_callback = tool_gen_args_delta_callback
     agent.tool_batch_callback = tool_batch_callback
     agent.tool_blocked_callback = tool_blocked_callback
+    agent._tool_response_counter = itertools.count(1)
+    agent._tool_response_lock = threading.RLock()
     agent.usage_callback = usage_callback
 
     

@@ -1,8 +1,8 @@
 # Agent — Tool response identity lifecycle spec (TRL)
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-15 (split from TGI after review pass 7)
 **Branch base:** `dev`
 **Source revision:** `94de3cd1ce0` (citations checked in review pass 13; no `.py` change since `98b4ae43285`)
@@ -460,13 +460,13 @@ through TGI-T4, including the shared regression baseline and rerun.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TRL-T1 | TGI-2-AC3, TGI-2-AC5, TGI-2-AC6 | TGI-T1 | State, lifecycle methods, attempt-loop begin, stream-helper retry begin, interrupt bar, turn-exit `finally`, and the response lock | pending | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` and `test_tgi_2_response_id_unique_across_turns` pass | Not run; blocked on an implementation request |
-| TRL-T2 | TGI-2-AC1 through TGI-2-AC7 | TRL-T1, TGI-T2, TGI-T3 | None; verification only | pending | All six TRL tests pass with single-test syntax | Not run |
+| TRL-T1 | TGI-2-AC3, TGI-2-AC5, TGI-2-AC6 | TGI-T1 | State, lifecycle methods, attempt-loop begin, stream-helper retry begin, interrupt bar, turn-exit `finally`, and the response lock | complete | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` and `test_tgi_2_response_id_unique_across_turns` pass | Four cases pass; `order-1-verification/trl-t1.log`. |
+| TRL-T2 | TGI-2-AC1 through TGI-2-AC7 | TRL-T1, TGI-T2, TGI-T3 | None; verification only | complete | All six TRL tests pass with single-test syntax | All six named tests pass; `order-1-verification/acceptance.log` and `final.log`. |
 
 ## Verification procedure
 
-This review task writes no implementation or tests and runs no runtime checks.
-For a later authorized implementation, use the following procedure.
+The user authorized order 1 on 2026-10-15. The implementation follows
+the procedure below; the evidence table records its results.
 
 1. TGI task TGI-T0 runs the regression baseline before code changes.
 2. Run each of this spec's six tests with pytest single-test syntax (TRL-T1
@@ -491,13 +491,18 @@ The header's `Acceptance` value follows the template's derivation rule.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TGI-2-AC1 | unverified | Not run | Not recorded | `test_tgi_2_each_request_attempt_gets_new_response_id` | No evidence yet | Run TRL-T2 |
-| TGI-2-AC2 | unverified | Not run | Not recorded | `test_tgi_2_stream_helper_retry_gets_new_response_id` | No evidence yet | Run TRL-T2 |
-| TGI-2-AC3 | unverified | Not run | Not recorded | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` | No evidence yet | Implement TRL-T1 |
-| TGI-2-AC4 | unverified | Not run | Not recorded | `test_tgi_2_agent_without_requests_has_no_response_id` | No evidence yet | Run TRL-T2 |
-| TGI-2-AC5 | unverified | Not run | Not recorded | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` | No evidence yet | Implement TRL-T1 |
-| TGI-2-AC6 | unverified | Not run | Not recorded | `test_tgi_2_response_id_unique_across_turns` | No evidence yet | Implement TRL-T1 |
-| TGI-2-AC7 | unverified | Not run | Not recorded | `test_tgi_2_generation_delivery_serializes_retirement` | No evidence yet | Run TRL-T2; TRB-2 regression after order 2 |
+| TGI-2-AC1 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_each_request_attempt_gets_new_response_id` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-2-AC2 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_stream_helper_retry_gets_new_response_id` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-2-AC3 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-2-AC4 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_agent_without_requests_has_no_response_id` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-2-AC5 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-2-AC6 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_response_id_unique_across_turns` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test |
+| TGI-2-AC7 | passed | Code tree `fd845f451965ee67c7fbad06786074af0bcdafe9`; baseline `75d8d899b1b` | Linux; Python 3.11.13; four workers; UTC | `test_tgi_2_generation_delivery_serializes_retirement` | [Order-1 evidence](order-1-verification/SUMMARY.md); 975 passed, zero failures or skips | No skipped scoped test; order-2 integration remains separate |
+
+Implementation result (2026-10-15): all scoped acceptance criteria pass.
+The [order-1 evidence](order-1-verification/SUMMARY.md) records the tested
+code tree, commands, baseline, fixture repair, and deferred integration.
+The pass-13 fixes received implementation tests; no further spec review ran.
 
 ## Rollout and recovery
 

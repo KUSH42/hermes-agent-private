@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import contextvars
-import inspect
+import inspect  # noqa: F401 - preserve the shared signature patch target for callback tests.
 import json
 import logging
 import os
@@ -31,6 +31,7 @@ from agent.display import (
     _detect_tool_failure,
 )
 from agent.tool_guardrails import ToolGuardrailDecision
+from agent.tool_call_identity import ToolCallIdentity, declares_keyword_only, normalize_call_id
 from agent.tool_dispatch_helpers import (
     _is_destructive_command,
     _is_multimodal_tool_result,
@@ -58,20 +59,24 @@ def _declares_attempt(callback: Any) -> bool:
 
     A ``**kwargs`` parameter does not count.
     """
-    try:
-        param = inspect.signature(callback).parameters.get("attempt")
-    except (ValueError, TypeError):
-        logger.debug("cannot inspect tool callback signature; calling without attempt", exc_info=True)
-        return False
-    return param is not None and param.kind is inspect.Parameter.KEYWORD_ONLY
+    return declares_keyword_only(callback, "attempt", log=logger)
 
 
-def _invoke_tool_callback(callback: Any, *args: Any, attempt: Optional[str]) -> None:
-    """Call a tool start/complete callback, passing the attempt token only if it declares ``attempt``."""
+def _invoke_tool_callback(callback: Any, *args: Any, attempt: Optional[str], identity=None) -> None:
+    """Pass attempt and identity only to callbacks that explicitly declare them."""
+    kwargs = {}
     if attempt is not None and _declares_attempt(callback):
-        callback(*args, attempt=attempt)
-    else:
-        callback(*args)
+        kwargs["attempt"] = attempt
+    if identity is not None and declares_keyword_only(callback, "identity"):
+        kwargs["identity"] = identity
+    callback(*args, **kwargs)
+
+
+def _call_identity(agent, raw_id):
+    response_id = getattr(agent, "_tool_response_id", None)
+    if response_id is None:
+        return None
+    return ToolCallIdentity(response_id, normalize_call_id(raw_id))
 
 
 def _notify_tool_blocked(agent, tool_call_id: str, function_name: str, function_args: dict) -> None:
@@ -83,7 +88,11 @@ def _notify_tool_blocked(agent, tool_call_id: str, function_name: str, function_
     if callback is None:
         return
     try:
-        callback(tool_call_id, function_name, function_args)
+        identity = _call_identity(agent, tool_call_id)
+        if identity is not None and declares_keyword_only(callback, "identity"):
+            callback(tool_call_id, function_name, function_args, identity=identity)
+        else:
+            callback(tool_call_id, function_name, function_args)
     except Exception as error:
         agent._stream_callback_failed(error)
 
@@ -228,9 +237,10 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
             continue
         if agent.tool_start_callback:
             try:
-                _invoke_tool_callback(agent.tool_start_callback, tc.id, name, args, attempt=attempt_tokens[idx])
+                _invoke_tool_callback(agent.tool_start_callback, tc.id, name, args,
+                                      attempt=attempt_tokens[idx], identity=_call_identity(agent, tc.id))
             except Exception as cb_err:
-                logging.debug(f"Tool start callback error: {cb_err}")
+                logger.debug("Tool start callback error: %s", cb_err, exc_info=True)
 
     # ── Concurrent execution ─────────────────────────────────────────
     # Each slot holds (function_name, function_args, function_result, duration, error_flag, blocked_flag)
@@ -702,9 +712,10 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
         _attempt = None if _execution_blocked else new_attempt_token()
         if not _execution_blocked and agent.tool_start_callback:
             try:
-                _invoke_tool_callback(agent.tool_start_callback, tool_call.id, function_name, function_args, attempt=_attempt)
+                _invoke_tool_callback(agent.tool_start_callback, tool_call.id, function_name, function_args,
+                                      attempt=_attempt, identity=_call_identity(agent, tool_call.id))
             except Exception as cb_err:
-                logging.debug(f"Tool start callback error: {cb_err}")
+                logger.debug("Tool start callback error: %s", cb_err, exc_info=True)
 
         # Checkpoint: snapshot working dir before file-mutating tools
         if not _execution_blocked and function_name in {"write_file", "patch"} and agent._checkpoint_mgr.enabled:

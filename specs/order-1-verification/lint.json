@@ -1,0 +1,151 @@
+{
+  "baseline_count": 5,
+  "current_count": 5,
+  "new_findings": 0,
+  "findings": [
+    {
+      "path": "agent/agent_init.py",
+      "code": "F821",
+      "message": "Undefined name `RateLimitState`"
+    },
+    {
+      "path": "agent/agent_init.py",
+      "code": "F811",
+      "message": "Redefinition of unused `MINIMUM_CONTEXT_LENGTH` from line 40: `MINIMUM_CONTEXT_LENGTH` redefined here"
+    },
+    {
+      "path": "agent/conversation_loop.py",
+      "code": "F811",
+      "message": "Redefinition of unused `set_session_context` from line 68: `set_session_context` redefined here"
+    },
+    {
+      "path": "agent/conversation_loop.py",
+      "code": "F811",
+      "message": "Redefinition of unused `set_current_write_origin` from line 70: `set_current_write_origin` redefined here"
+    },
+    {
+      "path": "run_agent.py",
+      "code": "F841",
+      "message": "Local variable `exc` is assigned to but never used"
+    }
+  ],
+  "existing_pass_only_handlers_at_baseline": {
+    "agent/agent_init.py": [
+      269,
+      280,
+      430,
+      906,
+      1081,
+      1131,
+      1324,
+      986,
+      602,
+      1342,
+      1043,
+      703,
+      1019,
+      665
+    ],
+    "agent/bedrock_adapter.py": [
+      48,
+      268,
+      299,
+      330,
+      350
+    ],
+    "agent/chat_completion_helpers.py": [
+      395,
+      796,
+      201,
+      227,
+      545,
+      1317,
+      1421,
+      1644,
+      2038,
+      2044,
+      2062,
+      1241,
+      1419,
+      1665,
+      2102,
+      1663,
+      1811,
+      1819,
+      1844,
+      1902
+    ],
+    "agent/conversation_loop.py": [
+      248,
+      322,
+      587,
+      600,
+      4124,
+      3032,
+      1005,
+      1007,
+      1050,
+      1714,
+      1926,
+      3056,
+      3385,
+      706,
+      2105,
+      2447,
+      3061,
+      1258,
+      2064,
+      2904
+    ],
+    "agent/tool_executor.py": [
+      300,
+      343,
+      350,
+      649,
+      146,
+      158,
+      291,
+      307,
+      312,
+      691,
+      718,
+      730,
+      797
+    ],
+    "run_agent.py": [
+      27,
+      667,
+      742,
+      759,
+      1894,
+      1956,
+      1982,
+      2101,
+      2139,
+      2148,
+      2170,
+      2176,
+      2182,
+      2195,
+      2204,
+      2839,
+      1013,
+      2014,
+      2018,
+      2027,
+      2038,
+      2052,
+      2913,
+      1606,
+      1734,
+      1769,
+      2193,
+      3259,
+      3301,
+      3035,
+      2137,
+      3021,
+      2897
+    ]
+  }
+}

@@ -1,111 +1,69 @@
-"""tests/agent/test_tool_batch_callback.py — tool_batch_callback + usage_callback wiring (Phase 1)."""
+"""Batch and usage callbacks work without a configured external LLM provider."""
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from tests.agent.test_tool_blocked_callback import _make_agent
 
-# ---------------------------------------------------------------------------
-# T1: AIAgent accepts tool_batch_callback without error
-# ---------------------------------------------------------------------------
+
 def test_aiagent_accepts_tool_batch_callback():
-    from run_agent import AIAgent
-    cb = MagicMock()
-    agent = AIAgent(tool_batch_callback=cb)
-    assert agent.tool_batch_callback is cb
+    """The agent must retain the callback that announces tool batches to its consumer."""
+    callback = MagicMock()
+    agent = _make_agent(tool_batch_callback=callback)
+    assert agent.tool_batch_callback is callback
 
 
-# ---------------------------------------------------------------------------
-# T2: AIAgent accepts usage_callback without error
-# ---------------------------------------------------------------------------
 def test_aiagent_accepts_usage_callback():
-    from run_agent import AIAgent
-    cb = MagicMock()
-    agent = AIAgent(usage_callback=cb)
-    assert agent.usage_callback is cb
+    """The agent must retain the callback that reports usage to its consumer."""
+    callback = MagicMock()
+    agent = _make_agent(usage_callback=callback)
+    assert agent.usage_callback is callback
 
 
-# ---------------------------------------------------------------------------
-# T3: tool_batch_callback is None by default
-# ---------------------------------------------------------------------------
 def test_tool_batch_callback_default_none():
-    from run_agent import AIAgent
-    agent = AIAgent()
-    assert agent.tool_batch_callback is None
+    """Consumers without batch support must be able to omit the callback."""
+    assert _make_agent().tool_batch_callback is None
 
 
-# ---------------------------------------------------------------------------
-# T4: usage_callback is None by default
-# ---------------------------------------------------------------------------
 def test_usage_callback_default_none():
-    from run_agent import AIAgent
-    agent = AIAgent()
-    assert agent.usage_callback is None
+    """Consumers without usage reporting must be able to omit the callback."""
+    assert _make_agent().usage_callback is None
 
 
-# ---------------------------------------------------------------------------
-# T5: tool_batch_callback fires in sequential path before tool_start_callback
-# ---------------------------------------------------------------------------
+def _run_sequential(agent):
+    args = {"command": "printf synthetic"}
+    message = SimpleNamespace(tool_calls=[SimpleNamespace(
+        id="synthetic-call", function=SimpleNamespace(name="terminal", arguments=json.dumps(args)),
+    )])
+    messages = []
+    with patch("run_agent.handle_function_call", return_value='{"output":"synthetic","exit_code":0}') as execute:
+        agent._execute_tool_calls_sequential(message, messages, "synthetic-task")
+    execute.assert_called_once()
+    assert len(messages) == 1
+    assert messages[0]["tool_call_id"] == "synthetic-call"
+    assert json.loads(messages[0]["content"])["output"] == "synthetic"
+    return args
+
+
 def test_tool_batch_callback_fires_before_tool_start_sequential():
-    """Verify batch CB fires before start CB in sequential execution."""
-    from run_agent import AIAgent
-    call_order: list[str] = []
-
-    batch_cb = MagicMock(side_effect=lambda *a: call_order.append("batch"))
-    start_cb = MagicMock(side_effect=lambda *a: call_order.append("start"))
-
-    agent = AIAgent(tool_batch_callback=batch_cb, tool_start_callback=start_cb)
-    agent.quiet_mode = True
-
-    # Build a minimal assistant_message mock
-    tc = MagicMock()
-    tc.id = "tc1"
-    tc.function.name = "terminal"
-    tc.function.arguments = '{"command": "ls"}'
-    assistant_msg = MagicMock()
-    assistant_msg.tool_calls = [tc]
-
-    messages: list = []
-
-    # Stub _invoke_tool to avoid actual tool execution
-    with patch.object(agent, "_invoke_tool", return_value="ok"):
-        with patch.object(agent, "_touch_activity", return_value=None):
-            with patch.object(agent, "_get_budget_warning", return_value=None):
-                try:
-                    agent._execute_tool_calls_sequential(assistant_msg, messages, "task1")
-                except Exception:
-                    pass  # interrupts/missing attrs fine
-
-    if "batch" in call_order and "start" in call_order:
-        assert call_order.index("batch") < call_order.index("start"), \
-            f"batch must fire before start, got order: {call_order}"
+    """The display must receive the batch before a tool start consumes its slot."""
+    call_order = []
+    batch = MagicMock(side_effect=lambda *args: call_order.append("batch"))
+    start = MagicMock(side_effect=lambda *args: call_order.append("start"))
+    agent = _make_agent(tool_batch_callback=batch, tool_start_callback=start)
+    args = _run_sequential(agent)
+    assert call_order == ["batch", "start"]
+    batch.assert_called_once_with([("synthetic-call", "terminal", args)])
+    start.assert_called_once_with("synthetic-call", "terminal", args)
 
 
-# ---------------------------------------------------------------------------
-# T6: tool_batch_callback crash does not propagate to agent (try/except guard)
-# ---------------------------------------------------------------------------
-def test_tool_batch_callback_crash_does_not_crash_agent():
-    from run_agent import AIAgent
-
-    def _boom(*_):
-        raise RuntimeError("TUI failure")
-
-    agent = AIAgent(tool_batch_callback=_boom)
-    agent.quiet_mode = True
-
-    tc = MagicMock()
-    tc.id = "tc1"
-    tc.function.name = "terminal"
-    tc.function.arguments = '{"command": "echo hi"}'
-    assistant_msg = MagicMock()
-    assistant_msg.tool_calls = [tc]
-
-    messages: list = []
-    with patch.object(agent, "_invoke_tool", return_value="ok"):
-        with patch.object(agent, "_touch_activity", return_value=None):
-            with patch.object(agent, "_get_budget_warning", return_value=None):
-                try:
-                    # Should not raise even though batch_cb raises
-                    agent._execute_tool_calls_sequential(assistant_msg, messages, "task1")
-                except SystemExit:
-                    pass
-                # If we get here without RuntimeError propagating, the guard works.
+def test_tool_batch_callback_crash_does_not_crash_agent(caplog):
+    """A display callback failure must log its traceback and allow tool execution to finish."""
+    batch = MagicMock(side_effect=RuntimeError("synthetic display failure"))
+    agent = _make_agent(tool_batch_callback=batch)
+    _run_sequential(agent)
+    batch.assert_called_once()
+    assert any(record.message == "tool_batch_callback raised; ignoring" and record.exc_info
+               for record in caplog.records)
