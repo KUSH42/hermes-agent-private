@@ -1,6 +1,6 @@
 # Agent — Tool generation identity contract spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
@@ -72,6 +72,12 @@ pass confirms the TGI-3 step 5 guard, TGI-3-AC4/AC5, and TRL's lock,
 threading, and liveness text against the source. The user said "do not
 start a pass 14" (2026-10-15), so the pass-13 fixes are not re-reviewed;
 2 of the 5 requested passes remain unused.
+Approval (2026-10-15, user decision "approve"): Status is APPROVED by user
+override of the 0 HIGH / 0 MEDIUM gate. No pass met the gate. Passes 11-13
+each found 0 HIGH and 2 MEDIUM, and the pass-13 MEDIUM findings concerned
+test scope only. The pass-13 fixes remain unreviewed; TGI-T0 and the new
+tests verify them during implementation. Approval does not authorize
+implementation.
 
 ---
 
@@ -678,7 +684,7 @@ This table is the execution list for TGI. TRL's table owns task TRL-T1.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TGI-T0 | TGI-1-AC2 | Approval and implementation request | Run the step-1 regression baseline | pending | "Verification procedure" step 1; counts recorded | Not run; blocked on approval |
+| TGI-T0 | TGI-1-AC2 | Approval and implementation request | Run the step-1 regression baseline | pending | "Verification procedure" step 1; counts recorded | Not run; blocked on an implementation request |
 | TGI-T1 | TGI-1-AC1, TGI-1-AC3 | TGI-T0 | Add `agent/tool_call_identity.py`; delegate `_declares_attempt` | pending | Seven TGI-1 tests pass | Not run |
 | TGI-T2 | TGI-3-AC1 through TGI-3-AC5 | TGI-T1, TRL-T1 | Producer payloads, guarded identity dispatch, and the argument-delta guard | pending | Seven TGI-3 tests pass | Not run |
 | TGI-T3 | TGI-4-AC1, TGI-4-AC2 | TGI-T1, TRL-T1 | Start and blocked identity | pending | Three TGI-4 tests pass | Not run |

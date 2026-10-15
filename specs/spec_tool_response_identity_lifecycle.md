@@ -1,6 +1,6 @@
 # Agent — Tool response identity lifecycle spec (TRL)
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-15 (split from TGI after review pass 7)
@@ -46,6 +46,10 @@ and 4 LOW; TRL holds 2 LOW (Summary and change-control row now name
 guarded argument-delta delivery; a "Scope and owners" section is added).
 All are applied; none rejected. The user said "do not start a pass 14"
 (2026-10-15), so the pass-13 fixes are not re-reviewed.
+Approval (2026-10-15, user decision "approve"): Status is APPROVED by user
+override of the 0 HIGH / 0 MEDIUM gate, together with TGI. No pass met the
+gate; TGI's review log records the basis. Approval does not authorize
+implementation.
 
 ## Summary
 
@@ -456,7 +460,7 @@ through TGI-T4, including the shared regression baseline and rerun.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| TRL-T1 | TGI-2-AC3, TGI-2-AC5, TGI-2-AC6 | TGI-T1 | State, lifecycle methods, attempt-loop begin, stream-helper retry begin, interrupt bar, turn-exit `finally`, and the response lock | pending | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` and `test_tgi_2_response_id_unique_across_turns` pass | Not run; blocked on approval |
+| TRL-T1 | TGI-2-AC3, TGI-2-AC5, TGI-2-AC6 | TGI-T1 | State, lifecycle methods, attempt-loop begin, stream-helper retry begin, interrupt bar, turn-exit `finally`, and the response lock | pending | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` and `test_tgi_2_response_id_unique_across_turns` pass | Not run; blocked on an implementation request |
 | TRL-T2 | TGI-2-AC1 through TGI-2-AC7 | TRL-T1, TGI-T2, TGI-T3 | None; verification only | pending | All six TRL tests pass with single-test syntax | Not run |
 
 ## Verification procedure
