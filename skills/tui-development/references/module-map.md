@@ -218,7 +218,7 @@ High-signal flow:
 
 - **`hermes_cli/tui/response_flow.py`**
   `ResponseFlowEngine` — prose buffering, inline markdown, code-block routing, math routing.
-  States: NORMAL / IN_CODE / IN_INDENTED_CODE / IN_SOURCE_LIKE / IN_MATH.
+  States: NORMAL / IN_CODE / IN_INDENTED_CODE / IN_MATH (IN_SOURCE_LIKE removed in PFR-1).
   `feed(chunk)` — accumulates partial, routes to `StreamingCodeBlock.feed_partial()` in code states.
   `process_line(raw)` — single-clock driver; never called from `feed()`.
   `flush()` — drains `_partial` then processes it; drains open IN_MATH as unicode.

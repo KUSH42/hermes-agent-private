@@ -2,8 +2,8 @@
 
 The output-history series separates the UI archive from model conversation
 history. Spec A owns capture and passive paging. Specs B and C own viewport
-bounds and session rollout. The current default is `windowed`. Explicit `legacy`
-and `paged` modes remain available.
+bounds and session rollout. The archive display is the only mode; `display.output_history.mode` was removed
+(`transcript/policy.py`, 6fba54c3290).
 
 ## Storage and capture
 
@@ -318,3 +318,32 @@ Await the `history-copy` worker group and require one callback. Legacy mode
 uses `app.theming.copy_text_with_hint` and live Rich content. Waiting for every
 application worker includes long-lived workers and times out. Re-query archive
 widgets after reveal because disposed views clear their descriptors and segments.
+
+## Reader-following window (2026-10-13)
+
+The window keeps the rows around the reader, not the newest page, when the
+panel is not pinned. `_reader_page` owns the page choice. `_ranged` holds the
+entries that the top and bottom ranges describe; a shell-bound user body
+(`_shell_bound`) can stay mounted outside them. A forward page that
+`load_page` clamps to the end (`_end_cursor`) applies the row budget newest
+first, so "Load later output" always reaches the newest entry.
+
+Test rules that follow from this:
+
+- Do not assert `len(window.views) <= policy.page_entries`. Use
+  `window._page_limit()`. The row budget, not the entry count, bounds a page.
+- A fixture that needs an unloaded range must produce more rows than five
+  viewports. `long_reasoning` uses `panel.size.height * 8` paragraphs in one
+  producer call.
+- A live `UserMessagePanel` unloads at four viewports. Keep fewer rows above
+  the viewport when a test needs the live shell.
+- After a user scroll, wait one refresh before reading `region`. A pending
+  follow scroll makes the rows stale.
+- Assert the on-screen row of a probe segment, not `scroll_y`. A pass that
+  moves the window changes `scroll_y` and keeps the rows in place.
+- `tests/tui/test_output_panel.py::test_queue_sentinel_flushes_live_line`
+  fails alone at `2a9529195b5` and passes in some batch orders.
+
+End-to-end checks: `~/.hermes/tui-e2e-harness/` runs the real `hermes` entry
+point in tmux against a fake streaming server with a scratch `HERMES_HOME`.
+A tree dump taken during a pass shows a transient layout; read `trace.log`.
