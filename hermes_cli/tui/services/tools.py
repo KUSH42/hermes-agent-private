@@ -1121,10 +1121,9 @@ class ToolRenderingService(AppService):
         completed_output_raw: "str | None" = None,
     ) -> None:
         """Transition streaming block to COMPLETED state. Event-loop only."""
-        block = self.app._active_streaming_blocks.pop(tool_call_id, None)
+        block = self._release_active_block(tool_call_id)
         if block is None:
             return
-        self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
         prev_bytes = block._bytes_received
         if result_lines and not getattr(block, "_history_paged_output", False):
             for _line in result_lines:
@@ -1165,15 +1164,6 @@ class ToolRenderingService(AppService):
             panel = getattr(block, "_tool_panel", None)
             if panel is not None:
                 panel.set_result_summary_v4(summary)
-        self.app._active_tool_name = ""
-        # A1: decrement open tool count; revert phase when last tool closes
-        self._open_tool_count = max(0, self._open_tool_count - 1)
-        if self._open_tool_count == 0:
-            from hermes_cli.tui.agent_phase import Phase as _Phase
-            if getattr(self.app, "agent_running", False):
-                self.app.status_phase = _Phase.REASONING
-            else:
-                self.app.status_phase = _Phase.IDLE
         self.app._svc_commands.update_anim_hint()
         rec = self._turn_tool_calls.get(tool_call_id)
         if rec is not None:
@@ -1206,10 +1196,9 @@ class ToolRenderingService(AppService):
         summary: "Any | None" = None,
     ) -> None:
         """Inject diff into a streaming block's body then complete it. Event-loop only."""
-        block = self.app._active_streaming_blocks.pop(tool_call_id, None)
+        block = self._release_active_block(tool_call_id)
         if block is None:
             return
-        self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
         prev_bytes = block._bytes_received
         if not getattr(block, "_history_paged_output", False):
             block.inject_diff(diff_lines, header_stats)
@@ -1237,14 +1226,6 @@ class ToolRenderingService(AppService):
             panel = getattr(block, "_tool_panel", None)
             if panel is not None:
                 panel.set_result_summary_v4(summary)
-        # A1: decrement open tool count; revert phase when last tool closes
-        self._open_tool_count = max(0, self._open_tool_count - 1)
-        if self._open_tool_count == 0:
-            from hermes_cli.tui.agent_phase import Phase as _Phase
-            if getattr(self.app, "agent_running", False):
-                self.app.status_phase = _Phase.REASONING
-            else:
-                self.app.status_phase = _Phase.IDLE
         rec = self._turn_tool_calls.get(tool_call_id)
         if rec is not None:
             try:
@@ -2119,6 +2100,30 @@ class ToolRenderingService(AppService):
                     view=view,
                 )
 
+    def _release_active_block(self, tool_call_id: str) -> "Any | None":
+        """Pop the call's active block and release its open-tool unit. Event-loop only.
+
+        Each _open_tool_count increment follows a write of
+        _active_streaming_blocks[tool_call_id], so a successful pop is the
+        only release point. Returns the popped block, or None.
+        """
+        block = self.app._active_streaming_blocks.pop(tool_call_id, None)
+        if block is None:
+            return None
+        self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
+        self._open_tool_count = max(0, self._open_tool_count - 1)
+        view = self._tool_views_by_id.get(tool_call_id)
+        tool_name = view.tool_name if view is not None else getattr(block, "_tool_name", "")
+        if self._open_tool_count == 0 or self.app._active_tool_name == tool_name:
+            self.app._active_tool_name = ""
+        if self._open_tool_count == 0:
+            from hermes_cli.tui.agent_phase import Phase as _Phase
+            if getattr(self.app, "agent_running", False):
+                self.app.status_phase = _Phase.REASONING
+            else:
+                self.app.status_phase = _Phase.IDLE
+        return block
+
     def _terminalize_tool_view(
         self,
         tool_call_id: str,
@@ -2151,6 +2156,8 @@ class ToolRenderingService(AppService):
         # L-TB-4: assign dur_ms before _set_view_state so broker sees correct value.
         if dur_ms:
             view.dur_ms = dur_ms
+        # PDD-3: cancel and preemption never reach a close method; release here.
+        self._release_active_block(tool_call_id)
         # PG-1: route through _set_view_state so broker fires and hint clears
         self._capture_history("tool_terminal", tool_call_id, view.attempt, terminal_state.name)
         self._set_view_state(view, terminal_state)

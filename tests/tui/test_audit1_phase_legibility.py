@@ -194,17 +194,6 @@ class TestToolExecPhase(unittest.TestCase):
         src = inspect.getsource(ToolRenderingService.open_streaming_tool_block)
         self.assertIn("_open_tool_count += 1", src)
 
-    def test_phase_reasoning_after_last_tool_closes(self):
-        """close_streaming_tool_block reverts to REASONING when count reaches 0."""
-        import inspect
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = inspect.getsource(ToolRenderingService.close_streaming_tool_block)
-        # _open_tool_count is tracked on the service; _streaming_tool_count is mirrored on app
-        assert "_streaming_tool_count" in src or "_open_tool_count" in src
-        # REASONING transition may be in close_streaming_tool_block or delegated to _terminalize_tool_view
-        helper_src = inspect.getsource(ToolRenderingService._terminalize_tool_view)
-        assert "REASONING" in src or "REASONING" in helper_src
-
     def test_phase_stays_tool_exec_with_two_open(self):
         """With two open tools, closing one leaves TOOL_EXEC (count > 0)."""
         svc = self._make_svc()
@@ -238,14 +227,6 @@ class TestToolExecPhase(unittest.TestCase):
 
         self.assertEqual(svc._open_tool_count, 0)
         self.assertEqual(mock_app.status_phase, Phase.REASONING)
-
-    def test_close_with_diff_also_decrements_count(self):
-        """close_streaming_tool_block_with_diff also tracks streaming tool count."""
-        import inspect
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = inspect.getsource(ToolRenderingService.close_streaming_tool_block_with_diff)
-        # Attribute was renamed to _streaming_tool_count; either name is acceptable
-        assert "_streaming_tool_count" in src or "_open_tool_count" in src
 
 
 # ---------------------------------------------------------------------------

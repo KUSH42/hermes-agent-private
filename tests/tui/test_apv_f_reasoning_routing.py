@@ -55,6 +55,7 @@ def _make_service_with_msg(*, has_open: bool):
     svc.app.call_after_refresh = MagicMock()
     svc._open_tool_count = 1
     svc._turn_tool_calls = {}
+    svc._tool_views_by_id = {}  # PDD-3: release helper reads it
 
     msg = MagicMock()
     msg.has_open_thinking_block = MagicMock(return_value=has_open)

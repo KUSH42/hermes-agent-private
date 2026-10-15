@@ -135,6 +135,7 @@ class TestTerminalCleanupHelper:
         svc = _make_service()
         view = _make_view(state=ToolCallState.STARTED)
         svc._tool_views_by_id["tid-1"] = view
+        svc.app._active_streaming_blocks["tid-1"] = view.block  # PDD-3: production always pairs the count with a block
         svc._open_tool_count = 1
         _seed_plan(svc, "tid-1", PlanState.RUNNING)
 

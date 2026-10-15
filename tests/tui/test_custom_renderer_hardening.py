@@ -73,6 +73,10 @@ class TestHRND1RendererOutputRaw:
         svc.app = app
         svc._turn_tool_calls = {}
         svc._open_tool_count = 1
+        svc._tool_views_by_id = {}
+        from hermes_cli.tui.services.tools import ToolRenderingService
+        # PDD-3: close methods call the release helper; bind the real one.
+        svc._release_active_block = ToolRenderingService._release_active_block.__get__(svc)
         return svc, app
 
     def test_renderer_output_raw_set_from_result_lines(self):
