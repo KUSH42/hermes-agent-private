@@ -16,7 +16,7 @@
 ## Summary
 
 The read summary reports the size of the transport envelope, not the size of
-the returned file content. `search_files` results in files mode, count mode,
+the returned `content` field (line-number prefixes included). `search_files` results in files mode, count mode,
 and empty form show a false zero or raw JSON. A truncated content search shows
 the raw envelope and the producer hint. This spec adds one interpretation
 owner for the `read_file` and `search_files` wire formats. The summary, the
@@ -28,7 +28,7 @@ and the archive copy source stay unchanged. Non-archive copy of a
 ## Scope and owners
 
 In scope: three of the deferred items that
-`specs/2026-10-08-tool-rendering-normalization-spec.md:115-127` lists: read
+`specs/2026-10-08-tool-rendering-normalization-spec.md:116-125` lists: read
 summary and copy (FRI-2), files/count/empty search results (FRI-3, FRI-4),
 and truncated search body recognition (FRI-4). FRI-1 is the shared owner
 they depend on. The fourth item, the static verbose preview, is excluded
@@ -51,10 +51,10 @@ Excluded:
   no `content` field. Image results have `content: ""` and no error, but
   `read_file` cannot return them: its extension guard
   (`tools/file_tools.py:491`) blocks binary and image files first.
-- A `search_files` page past the end. With `offset >= total_count`, the
-  producer drops the empty list (`SearchResult.to_dict`,
-  `tools/file_operations.py:188-205`) and returns `{"total_count": N}` with
-  N greater than 0 (`tools/file_operations.py:1904-1910`). The model returns
+- A `search_files` page past the end. With `offset >= total_count`, every
+  paginating producer returns an empty page, and `SearchResult.to_dict`
+  (`tools/file_operations.py:188-205`, the owner) drops the empty list. The
+  result is `{"total_count": N}` with N greater than 0. The model returns
   `None`, and the summary and body keep their output at `6f501612e0c`.
   Exception: the `find` fallback sets `total_count=len(files)` after
   pagination (`tools/file_operations.py:1650-1656`), so its page past the
@@ -168,8 +168,12 @@ Interpretation steps, in order:
 6. Type-check each of `matches`, `files`, and `counts` that exists in the
    dict. `matches` must be a list. `files` must be a list of strings.
    `counts` must be a dict whose keys are strings and whose values are `int`
-   values that are not `bool`. A wrong type returns `None`. A result key is
-   present when it exists with the right type and is not empty. An empty
+   values that are not `bool`. A wrong type returns `None`. Then drop every
+   `counts` entry whose value is 0: the grep fallback runs `grep -c`, which
+   reports `path:0` for each scanned file (`tools/file_operations.py:1861-1871`).
+   `counts` and `row_count` use the remaining entries, in producer order. An
+   all-zero `counts` with `total_count=0` therefore gives `mode="empty"`. A
+   result key is present when it exists with the right type and is not empty. An empty
    container of the right type is absent. The model ignores all other keys,
    including `truncated` and `_warning`.
 7. Select the mode from the present keys by the table below.
@@ -231,6 +235,9 @@ appears in `envelope_text`.
 - `test_read_file_content_returns_only_string_content` — parameterized over a
   string, an empty string, a missing field, a non-string field, and malformed
   JSON (FRI-1-AC1). Reads without file text must not pretend to have content.
+  The FRI-1 test count stays 4: the first test also takes a grep-style count
+  envelope with mixed zero and non-zero entries (expects only the non-zero
+  rows) and an all-zero one (expects `mode="empty"`).
 
 ---
 
@@ -256,7 +263,9 @@ keeps that rule for `read_file`.
 ### Fix
 
 In the read branch of `file_result_v4`, if `ctx.start.name == "read_file"`,
-call `read_file_content(raw)`. If the result is a string, set
+call `read_file_content(raw)`. `raw` is the text that `file_result_v4`
+receives, after `parse` removes the truncation hint (TB3-17,
+`tool_result_parse.py:1281-1286`). FRI-2 does not change that strip. If the result is a string, set
 `size = len(content.encode("utf-8", errors="replace"))`. Otherwise, and for
 every other tool in the branch, such as `view`
 (`hermes_cli/tui/tool_category.py:553`), keep the current envelope
@@ -276,7 +285,8 @@ actions, and artifacts stay unchanged.
 
 - `FRI-2-AC1`: Given a successful `read_file` envelope with string `content`,
   empty included, `tool_result_parse.parse` returns a primary and a bytes chip
-  that equal the humanized UTF-8 size of `content`. A primary that equals the
+  that equal the humanized UTF-8 size of the `content` value decoded from the
+  text after the TB3-17 strip. A primary that equals the
   envelope size fails. Verification: `tests/tui/test_file_result_model.py`.
 - `FRI-2-AC2`: Given the second and third rows of the behavior table, the
   summary equals the output at `6f501612e0c`. Verification: the same file.
@@ -347,10 +357,11 @@ it.
   with a `search_files` start returns the listed primary, chips, artifacts, and
   action kinds and payloads. A zero count for a non-empty files or count
   result fails. Verification: `tests/tui/test_file_result_model.py`.
-- `FRI-3-AC2`: Given row 4, with and without a guardrail suffix, the summary
-  equals the output at `6f501612e0c` for the input without the suffix. A
-  content envelope with hint text inside a match line and no trailer gets no
-  `truncated` chip and no `load` action. Given row 5, the summary equals the output at `6f501612e0c`. Verification: the
+- `FRI-3-AC2`: Given row 4 without hint text inside a match line, with and
+  without a guardrail suffix, the summary equals the output at
+  `6f501612e0c` for the input without the suffix. A content envelope with
+  hint text inside a match line and no trailer gets the output at
+  `6f501612e0c` without the `truncated` chip and without the `load` action. Given row 5, the summary equals the output at `6f501612e0c`. Verification: the
   same file.
 - `FRI-3-AC3`: The existing N2 test
   `test_search_dispatch_keeps_next_page_available` still passes.
@@ -365,8 +376,8 @@ it.
 - `test_other_search_files_forms_keep_current_summary` — parameterized over
   a content envelope, an empty envelope, each with and without a guardrail
   suffix, a content envelope with hint text inside a match line, and an
-  `error` envelope (FRI-3-AC2); compares each summary with the expected
-  output at `6f501612e0c` for the input without the suffix. The new branch must
+  `error` envelope (FRI-3-AC2); compares each summary with the FRI-3-AC2
+  expected output for that input. The new branch must
   not change forms that already summarize correctly.
 
 ---
@@ -458,12 +469,19 @@ which would copy `{"total_count": 0}`.
   `_update_kind_from_classifier` swaps the body to `SearchRenderer`. The
   mounted body text contains the expected rows or message. It contains no
   `{"total_count"` text and no `[Hint:` text. The block `copy_content()`
-  equals the renderer `copy_text()`. Verification: the same file, with a
-  mounted app built as in `tests/tui/test_tool_body_renderer_regression.py`
-  (`_make_app`, `app.tools.mount_tool_block("search_files", lines, plain_lines, tool_name="search_files")`), then
-  `panel.set_result_summary(...)`, which calls the real
-  `_update_kind_from_classifier` (`tool_panel/_completion.py:692`) and
-  `_swap_renderer`.
+  equals the renderer `copy_text()`. Verification: the same file, with the
+  streaming path that live `search_files` calls use
+  (`tool_category.py:556`, `streaming=True`), in a mounted app built as in
+  `tests/tui/test_tool_panel.py` (`_make_app`):
+  `app.tools.open_streaming_tool_block("tc-1", "search_files", tool_name="search_files")`,
+  `app.tools.append_streaming_line("tc-1", line)` for each line of the
+  input, then `app.tools.close_streaming_tool_block("tc-1", "0.1s",
+  summary=parse(ctx), result_lines=input.splitlines())`, where `ctx` is a
+  `search_files` parse context for the same input. The close path calls
+  `set_result_summary_v4` (`services/tools.py:1169-1172`), which reaches the
+  real `_update_kind_from_classifier` (`tool_panel/_completion.py:692`) and
+  `_swap_renderer`. The streamed raw lines must not remain in the body
+  (`docs/renderers-concept.md`, "Swap semantics", step 2).
 - `FRI-4-AC3`: Given files, count, empty, and truncated content envelopes,
   `SearchRenderer` `build`, `_build_lines_list`, `copy_text`, and
   `summary_line` at DEFAULT and COMPACT density return the values in each
@@ -496,8 +514,9 @@ which would copy `{"total_count": 0}`.
   and `summary_line` at DEFAULT and COMPACT equal `NO_MATCHES_TEXT`. An empty
   result must say so in words.
 - `test_truncated_content_body_shows_hits_without_trailer` — FRI-4-AC3.
-  `build` contains the hit content and no `[Hint:`, and the COMPACT
-  `summary_line` names the top hit. The common large-repository case must
+  `build` contains the hit content and no `[Hint:`. `summary_line` at DEFAULT
+  gives the current hit count and at COMPACT names the top hit. A variant
+  with 101 hits gives `_build_lines_list` entries with no `[Hint:` text. The common large-repository case must
   stay readable.
 - `test_large_files_result_uses_virtual_rows` — FRI-4-AC3. Parameterized
   over files and count mode: 101 rows give a `VirtualSearchList` with 101
