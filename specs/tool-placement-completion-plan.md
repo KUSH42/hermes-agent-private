@@ -102,6 +102,82 @@ name the handover and plan. Archival is skipped because placement remains
 open. Rollout, recovery, and operational checks do not apply to this
 documentation change. No push runs.
 
+## Order-2 review
+
+The user authorizes a joint TGP/TRB/TRF review loop on 2026-10-15, with a
+fresh reviewer without earlier review context for each pass. Stop when a
+fresh pass reports zero HIGH and MEDIUM findings, or at initial pass 10.
+Apply or record LOW findings. This review authorizes no implementation.
+The three spec headers own pass counts and lifecycle status.
+
+| Task ID | Owner | Dependency | Bounded work | State | Verification and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| O2-R1 | TGP/TRB/TRF approval gate | Implemented TGI/TRL | Review the three specs together; apply findings with a fresh reviewer for each subsequent pass. | complete | One fresh pass reports 0 HIGH and 0 MEDIUM within the existing allowance. | Pass 8 reports 0/0/0 across all three specs. |
+| O2-R2 | O2-R1 document evidence | O2-R1 | Check links, counts, statuses, whitespace, and handover after the last pass. | complete | All changed local links resolve; counts and lifecycle fields agree. | Static verification below; runtime acceptance remains unverified. |
+
+### Pass 6 findings and fixes
+
+Reviewer: fresh subagent `order2_review_pass6`; source baseline
+`59afec5aadc`, Python checkout on Linux. Review only; no runtime test runs.
+Counts: 0 HIGH, 2 MEDIUM, 0 LOW. Both findings are applied; none rejected.
+
+| ID | Severity and owner | Finding | Applied correction |
+| --- | --- | --- | --- |
+| O2-P6-1 | MEDIUM, TGP-1 | TRL delegates shutdown liveness to TGP, but TGP states no acceptance check for the real nonblocking dispatch. | Add "Shutdown delivery contract" and one parameterized liveness test for generation/delta admission, stopped ingress, competing retirement, and stale delivery. Use the existing ingress path; add no blocking wait. |
+| O2-P6-2 | MEDIUM, TRB-2/3 | Index removal does not prove DOM detachment before the next generation projects. | Add an event-loop removal future and FIFO projection barrier; keep admission nonblocking; test delayed mount acknowledgement, actual panel detachment, failure, teardown, and resource ownership. TRF distinguishes asynchronous projection failure from required admission failure. |
+
+Pass-6 fixes also refresh branch/dependency/source metadata and the
+`AGENTS.md` test-owner citations after order-1 implementation. No concept
+changes run. FU-8 has a specified acceptance check; runtime evidence remains
+unverified. FU-2's required GPR amendment also covers removal completion.
+
+### Pass 7 findings and fixes
+
+Reviewer: fresh subagent `order2_review_pass7`, without earlier review
+context; baseline `59afec5aadc` plus the saved pass-6 documentation diff.
+Counts: 0 HIGH, 2 MEDIUM, 0 LOW, both MEDIUM in TRB. Both are applied;
+none rejected. TGP and TRF have no findings in this pass.
+
+| ID | Severity and owner | Finding | Applied correction |
+| --- | --- | --- | --- |
+| O2-P7-1 | MEDIUM, TRB-2 | A future is done before its callback validates success; later projection could bypass failure handling. | Block on the barrier reference, not pending status. Only validated success clears it and resumes once. Test an exceptional future before the done callback runs. |
+| O2-P7-2 | MEDIUM, TRB-2 | Cancelling the barrier during transition preparation loses removal ordering on abort. | Retain the barrier through gate/reopen; retire its capture identity/token only on committed rebind or queue-discarding shutdown. Marshal off-loop future cancellation without waiting. Test aborted and same-session transitions separately from committed rebind/shutdown. |
+
+Split assessment: both findings refine the same bounded removal-barrier
+lifecycle. They expose no separate subsystem or unresolved product decision.
+Keep the barrier in TRB-2; no split is required.
+
+### Pass 8 and final verification
+
+Reviewer: fresh subagent `order2_review_pass8`, without earlier review
+context; baseline `59afec5aadc` plus the saved pass-6/7 documentation diff.
+Counts: 0 HIGH, 0 MEDIUM, 0 LOW in TGP, TRB, and TRF. The loop stops at
+pass 8. All three specs are APPROVED, implementation not started,
+acceptance unverified. No findings are rejected. Only lifecycle metadata,
+review records, and prose wrapping change after the reviewed body.
+
+Static verification uses Python 3.11.13 on Linux and Git. Check all three
+specs' inline local links, new tracking links and heading anchors, unique
+named tests (14 TGP, 18 TRB, 3 TRF), matching estimated counts, APPROVED
+headers, not-started implementation, unverified acceptance, and pass logs.
+Compare whitespace-normalized spec bodies before and after the final
+metadata/wrapping update: every body token stays unchanged. Run
+`git diff --check`. All 12 local link/anchor checks and the other static checks pass on
+`59afec5aadc` plus this documentation diff. This evidence proves document consistency only.
+
+Runtime baseline, full-suite, single-test, build, and live checks are skipped:
+no production code or tests change. Formatting commands are skipped; this
+repository defines no Markdown format command. Skill/memory writes are
+skipped because the source and specs already record these facts; review-only
+scope excludes skill edits. Archival is skipped because placement stays open.
+No push runs. The local review commit uses subject
+`docs(repo): approve order-2 identity specs after joint review`.
+
+Next action: FU-2's GPR-2/3 supersession amendment and fresh review remain
+required before any order-2 implementation. The amendment also covers TRB-2's
+removal acknowledgement. No GPR change, new review, or implementation runs
+within this three-spec review.
+
 ## Placement gap inventory
 
 Each row identifies work beyond the implemented OHM/GRP/GPR/PDD/SLI/ORD
@@ -155,8 +231,8 @@ acceptance checks, and its own implementation order.
 | --- | --- | --- |
 | Identity contract | `spec_tool_generation_identity_contract.md` (IMPLEMENTED) | Define schema, matcher, producer payloads, the argument-delta delivery guard (TGI-3 step 5), blocked notifications, absent previews, and transport compatibility under the identity concept's shared rules. Keep new fields inert until consumers support them. |
 | Response identity lifecycle | `spec_tool_response_identity_lifecycle.md` (TRL, IMPLEMENTED; historical issue TGI-2) | Own response state, begin/close/end/bar, threading, and serialized generation and guarded argument-delta delivery. Split after TGI pass 7; inherits its pass allowance. Shares order 1 with TGI: implement TGI-1, then TRL, then TGI-3/4. |
-| Identity projection | `spec_tool_generation_identity_projection.md` (DRAFT) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
-| Response boundaries | `spec_tool_response_boundaries.md` (DRAFT); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, DRAFT) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
+| Identity projection | `spec_tool_generation_identity_projection.md` (APPROVED) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
+| Response boundaries | `spec_tool_response_boundaries.md` (APPROVED); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, APPROVED) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
 | Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
 | Tool display cleanup | `spec_tool_display_cleanup.md` (unwritten) | Own P4 only. Draft after spec 6's deletion inventory to avoid duplicate removals. Resolve overlap in favor of spec 6 for non-archive-only code. |
 | Partial-flush integrity | `spec_stream_partial_flush_integrity.md` (unwritten) | Own A1 at the CLI producer. Add no alternate TUI prose writer or parser. |
@@ -189,7 +265,7 @@ trigger holds. Profiles refer to the model guidance below.
 | FU-5 | Silent catch: `except Exception: pass` around `stream_delta_callback(None)` at `agent/conversation_loop.py:3383-3386`, in a file the response-boundary spec changes. | Reported only. Fix under a bounded exception-discipline change if the user asks; the response-boundary spec does not touch it. | User request. | M |
 | FU-6 | `ChildPanel`s get no view state in production (`services/tools.py:792`), so WG-1 cannot give them their own width floor; they hide only with a floored delegate parent. | Rhythm drift: resolved 2026-10-15; `docs/concept.md` v3.12 now matches `hermes.tcss` LP-RHYTHM-1 (user-approved). Child-panel floors: no spec yet; needs a design for child-panel resolve inputs. | Child-panel floors: user request. | H |
 | FU-7 | A width floor can clamp `OutputPanel.scroll_y` to 0, and the resize path keeps only a scroll fraction (`hermes_cli/tui/widgets/output_panel.py:833-840`), so a user-scrolled position is not kept across a floor. Found by WG-1 review pass 6. | No spec yet. WG-1 criterion 3 asserts only that floor mode adds no scroll write. A follow-up needs a scroll-anchor design (capture before floor entry, apply on restore). | User request. | H |
-| FU-8 | TRL's liveness precondition: a thread that holds the response lock must not wait forever on another thread. TGP-1's `tui.call_from_thread` wait has no timeout (Textual 8.2.8), so a worker inside a generation callback can block after the app stops at CLI shutdown (inference, unverified). Found by TGI/TRL review pass 8. | No new spec. TGP must state how TGP-1 meets the precondition at shutdown, including the guarded argument-delta callback (TGI-3 step 5). Owner text: TRL, "Delivery and retirement" and "Open decisions". | Gate on TGP approval. | H |
+| FU-8 | TRL's liveness precondition: a thread that holds the response lock must not wait forever on another thread. TGI/TRL pass 8 raises a shutdown concern from Textual's unbounded base wait. Joint review verifies HermesApp instead uses the nonblocking producer/ingress wrapper for generation, delta, and cancellation callbacks. | No new spec. TGP "Shutdown delivery contract" specifies the existing nonblocking ingress path and its named liveness test; TRB-2 keeps removal waits on the event loop. Joint pass 8 verifies the contract with zero findings; runtime evidence is unverified. Owner text: TRL, "Delivery and retirement" and "Open decisions". | Approval gate resolved at joint pass 8; named runtime check remains an implementation requirement. | H |
 | FU-9 | Argument deltas: `_fire_tool_gen_args_delta` has no delivery guard and keys by slot only, so a retired stream worker can deliver buffered deltas to a later response's pending generation in the same slot. Identity contract, TGI-3 "Problem". Found by TGI/TRL review pass 8. | Decided 2026-10-15 by the user (option B): concept v0.2 IC-D3 covers argument deltas; delta routing stays slot-keyed. Folded into TGI-3 step 5 by user request 2026-10-15 (no separate spec): the guard uses the producer's captured response ID under TRL's response lock; regression `test_tgi_3_stale_or_interrupted_args_delta_is_not_delivered`. | Resolved into TGI; implement with TGI-T2 in order 1. TGP review (FU-8) also covers the CLI delta callback's `call_from_thread` wait. | H |
 
 Not follow-ups: the WG threshold-comment drift (`layout_resolver.py:61-62`)
@@ -228,8 +304,10 @@ next action. TGI and TRL are IMPLEMENTED (2026-10-15); their scoped
 acceptance passes. The sequence was TGI-1, TRL, then TGI-3/4.
 [Order-1 evidence](order-1-verification/SUMMARY.md) records 975 passes with
 zero failures or skips after the user-authorized provider-fixture repair.
-TGP, TRB, and TRF remain DRAFT; their next review uses the implemented code. The adopted
-spec approval gate remains 0 HIGH and 0 MEDIUM in one fresh pass.
+TGP, TRB, and TRF are APPROVED after fresh joint pass 8 reports 0 HIGH,
+0 MEDIUM, and 0 LOW against the implemented producers. The order-2 review
+record owns the findings and document evidence. FU-2 remains a prerequisite
+to implementation; runtime acceptance is unverified.
 
 A split or re-review of the identity specs uses profile H. The next unwritten
 spec in this order is partial-flush integrity (order 3, H). This guidance

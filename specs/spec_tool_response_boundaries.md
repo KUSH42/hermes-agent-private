@@ -1,14 +1,15 @@
 # Agent/TUI — Tool response boundaries spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
-**Branch base:** `feat/textual-migration`
+**Branch base:** `dev`
+**Review baseline:** `59afec5aadc` (2026-10-15; TGI/TRL implemented)
 **Addresses:** TRB-1..TRB-3; completion plan gap P2
 **Test files:** `tests/agent/test_tool_response_boundaries.py`, `tests/tui/test_tool_response_boundaries.py`
 **Estimated tests:** 18
-**Depends on:** `spec_tool_generation_identity_contract.md` (TGI), `spec_tool_response_identity_lifecycle.md` (TRL), and `spec_tool_generation_identity_projection.md` (TGP), all at APPROVED
+**Depends on:** `spec_tool_generation_identity_contract.md` (TGI), `spec_tool_response_identity_lifecycle.md` (TRL), and `spec_tool_generation_identity_projection.md` (TGP), TGI/TRL IMPLEMENTED with scoped acceptance passed; TGP must reach APPROVED
 **Related specs:** `spec_tool_generation_pairing.md` (GPR-1, GPR-2), `spec_tool_blocked_slot_identity.md` (SLI-3), `spec_tool_mount_order.md` (ORD-3)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Response boundaries"
 **Recommended profile:** H. The plan's "Recommended implementation order and model guidance" (order 2) owns the profile's model and reasoning effort. The profile approves nothing.
@@ -29,7 +30,23 @@ Lifecycle owner after TGI pass 7 (2026-10-15):
 `spec_tool_response_identity_lifecycle.md` (TRL) owns every TGI-2 citation
 in this file. Its "Delivery and retirement" section owns serialized
 identity delivery. This citation update is not a new review pass; the
-split and pass-7 fix remain unreviewed.
+split and pass-7 fix were reviewed in TGI/TRL passes 8-13.
+Order-1 implementation is the source baseline for this review.
+
+Pass 6 (2026-10-15, fresh joint reviewer for TGP/TRB/TRF) found 0 HIGH,
+2 MEDIUM, and 0 LOW: one MEDIUM here, one in TGP, none in TRF.
+Both findings are applied; none rejected. The fixes were reviewed in pass 7.
+Pass 7 (2026-10-15, fresh joint reviewer) found 0 HIGH, 2 MEDIUM, and
+0 LOW, both MEDIUM in TRB. Both findings are applied; none rejected.
+Pass 8 verifies these fixes. TGP and TRF have no pass-7 findings.
+Pass 8 (2026-10-15, fresh joint reviewer) found 0 HIGH, 0 MEDIUM, and
+0 LOW across all three specs. The loop stops and all three specs move to
+APPROVED under the user-adopted gate. Implementation is not started;
+runtime acceptance remains unverified. No findings are rejected.
+Only lifecycle metadata, review records, and prose wrapping change after
+this pass; the reviewed behavior and assertions stay unchanged.
+The [order-2 review record](tool-placement-completion-plan.md#order-2-review)
+owns finding details and verification.
 
 ---
 
@@ -285,6 +302,76 @@ GENERATED panels, however, stay visible until GPR-1's turn-end cleanup.
 4. The outcome does not change the CLI behavior. Log it at debug level with
    the response ID and the number of discarded slots.
 
+### Ordered generation removal
+
+The synchronous close callback completes cancellation admission. DOM removal
+runs later on the event loop. GPR-1's `_discard_generation`
+(`services/tools.py:1532-1567`) unindexes first, then waits for a mount
+acknowledgement in a removal worker. An empty generation index does not prove
+that the panel has left the DOM. Preserve the strict TRB-3 removal ordering
+with this projection barrier:
+
+1. Add optional keyword-only `removal_done=None` to `_discard_generation`.
+   Existing callers keep their behavior. When supplied, the value is an
+   event-loop-owned `asyncio.Future`. Complete it only after the mount
+   acknowledgement, shell detach/release, and generation reservation release.
+   If there is no widget, complete it immediately. On removal failure, keep
+   existing traceback logging and retained charges, and complete the future
+   with that exception. Set a result or exception only if the future is not
+   already done.
+2. In the generation-only branch of service `cancel_tool_call`, create that
+   future only for a matching GENERATED view, pass it to `_discard_generation`,
+   and return it. An absent, adopted, or differently named view returns
+   `None`. Runtime-ID cancellation keeps its existing behavior. Return the
+   service result from the app's `cancel_tool_call` forwarder.
+3. In ingress `_project_one`, retain a returned removal future from a
+   generation-only cancellation as the single current projection barrier.
+   Finish the cancellation's existing bookkeeping and release its event item
+   once. Before popping any following projection item, return `False` while
+   the barrier reference exists, including after the future becomes done
+   but before its done callback runs. Admission and capture continue;
+   neither the producer nor the response-lock holder waits for this future.
+4. Register a done callback on the event loop. After validating successful
+   completion, clear the barrier and call ingress `_schedule` once to resume
+   projection.
+   `_project_one`, `_schedule`, and `drain_ui` must remain blocked while the
+   barrier reference exists, even when the future is done. This avoids
+   a standalone-host rescheduling loop and animation-clock polling. On
+   failure or unexpected cancellation, consume the exception, log with its
+   traceback, call `fail('projection')`, and retain the barrier reference as
+   a failed latch and keep later items unprojected until committed rebind or
+   shutdown releases them.
+5. Bind the barrier to the session/capture identity and a unique barrier
+   token when it is installed. A done callback validates both against the
+   active barrier before changing ingress state. `gate` and `reopen` retain
+   the barrier and its callback: preparation does not retire the capture.
+   If the transition aborts, the retained queue stays blocked until removal
+   succeeds; success resumes it once, and failure fails that capture.
+   A same-session transition that aborts follows this rule too.
+6. Invalidate the barrier only on committed `rebind` of that capture or on
+   shutdown that discards its projection queue. Under ingress's condition,
+   retire its token before detaching the old queue, so a late callback
+   cannot affect the replacement capture. Cancel the future and clear its
+   event-loop reference on the app loop. `StreamIngress.close` runs off the
+   event loop: marshal that cancellation with `loop.call_soon_threadsafe`
+   without waiting for UI projection. If the loop has closed, log the
+   scheduling failure at debug level with its traceback; the retired token
+   still bars effects. Do not cancel the removal worker; its GPR-1 cleanup
+   still runs. The worker's done check prevents writing into a cancelled
+   future. Preserve existing drain deadlines and single-release ownership.
+
+FIFO projection therefore completes each earlier generation cancellation's
+removal before projecting a later response's generation. The barrier adds
+no response ID to stream events or archive storage. It changes no started
+view's parent, order, or cancellation behavior. Include the completion
+acknowledgement in the FU-2 GPR amendment before implementation.
+
+A removal failure after admission is an asynchronous ingress projection
+failure. TRF handles synchronous close-notification admission failures;
+its no-further-request guarantee starts when that required failure reaches
+the agent. This barrier cannot retract provider work started before an
+asynchronous projection failure becomes visible.
+
 The concept's [IC-L retirement rule](../docs/tool-call-identity-concept.md#closing-and-retirement)
 owns outcome-independent cleanup and executed-close ordering. TGI-4's final
 Fix paragraph supplies the executor ordering used by this implementation.
@@ -342,8 +429,22 @@ Do not replace that producer guarantee with a last-ID comparison.
   even after `_last_closed_response_id` resets or changes.
 - `test_trb_2_close_delivery_failure_raises_stream_delivery_error` — the stub
   `call_from_thread` raises; assert the CLI state is cleared and
-  `StreamDeliveryError` is raised. Why: a lost cancel must be visible (same
-  contract as SLI-2).
+  `StreamDeliveryError` is raised. Also parameterize a real ingress whose
+  projection is paused: cancellation admission finishes without waiting;
+  stopped ingress raises a required delivery error. Exercise removal
+  completion, failure, and transition/shutdown invalidation: success wakes
+  projection exactly once, failure prevents later projection and latches
+  `projection`, and stale completion cannot wake or fail a new capture.
+  Set an exceptional future and call `_project_one` before its scheduled
+  done callback runs: no later item projects before or after failure is
+  latched. Parameterize `gate -> abort/reopen`, including same-session
+  abort: the barrier survives, then success resumes once or failure latches
+  against the retained capture. Check committed rebind and off-loop
+  shutdown separately: token retirement precedes queue replacement, and
+  old callbacks cannot wake or fail another capture. Assert no repeated
+  scheduling while a barrier exists and no double event-item or
+  reservation release. Why: a lost cancel must be visible (SLI-2), and the
+  UI barrier must preserve admission liveness and resource ownership.
 
 ---
 
@@ -367,11 +468,14 @@ No new production code. Add the integration gates below.
   response 1 streams `terminal` (slot 0) and `frobnicate_widget` (slot 1)
   and is rejected; response 2 streams `terminal` at slot 2 (new indices, so
   GPR-2 rule (b) cannot detect the change) and executes. Action: one turn
-  through the agent. A recording wrapper around the service's
-  `open_tool_generation` captures the GENERATED views present when it is
-  called for response 2's first generation, before that call runs. Result:
-  at that moment no response-1 view exists; after the turn, one `terminal`
-  ToolPanel exists, it is response 2's generation panel, and it holds the
+  through the agent. Retain response-1 panel objects and delay a mount
+  acknowledgement with a test event. Admit response 2 while that acknowledgement is pending.
+  Assert response 2 is admitted but its first generation has not projected.
+  Release the acknowledgement. A wrapper around service
+  `open_tool_generation` records both indexes and original panel attachment
+  before response 2's first generation runs. Result: every original panel
+  is detached and absent from the DOM; no response-1 view is indexed; after
+  the turn, one `terminal` ToolPanel exists, it is response 2's generation panel, and it holds the
   output; no GENERATED view remains. Failure: a response-1 view at that
   moment, two `terminal` panels, output in a response-1 panel, or a
   GENERATED leftover. Verification: Pilot test.
@@ -383,8 +487,9 @@ No new production code. Add the integration gates below.
 - `test_trb_3_stream_helper_retry_removes_panel_before_restream` — the stream
   helper's first attempt streams `terminal` at slot 0 and drops with a
   transient error; its retry streams `terminal` at slot 0 again and executes.
-  The same recording wrapper asserts that no response-1 view exists when the
-  retry's first generation call starts; after the turn, one panel and no
+  The same delayed-acknowledgement fixture and DOM/index wrapper assert
+  that every response-1 panel is detached before the retry's first
+  generation call starts; after the turn, one panel and no
   GENERATED leftover. Why: the abandoned close, not the retry's own
   same-slot discard, must retire the panel.
 - `test_trb_3_retired_response_keeps_later_ord_anchor` — prose, rejected
@@ -409,8 +514,8 @@ No new production code. Add the integration gates below.
 
 ## Verification procedure
 
-1. Before any change, run a baseline of the targeted sets that the "Testing"
-   section of `.claude/CLAUDE.md` names for `services/tools.py`, plus
+1. Before any change, run a baseline of the targeted sets that the
+   "Testing workflow" section of `AGENTS.md` names for `services/tools.py`, plus
    `tests/tui/test_tool_generation_pairing.py`,
    `tests/tui/test_tool_blocked_slot_identity.py`,
    `tests/tui/test_tool_mount_order.py`,

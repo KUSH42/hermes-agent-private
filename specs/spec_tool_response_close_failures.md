@@ -1,14 +1,15 @@
 # Agent — Tool response close-failure handling spec (TRF)
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15 (split from `spec_tool_response_boundaries.md`, TRB-1 "Failure handling")
-**Branch base:** `feat/textual-migration`
+**Branch base:** `dev`
+**Review baseline:** `59afec5aadc` (2026-10-15; TGI/TRL implemented)
 **Addresses:** TRF-1 (delivery failure of the response-closed notification)
 **Test file:** `tests/agent/test_tool_response_boundaries.py`
 **Estimated tests:** 3
-**Depends on:** `spec_tool_response_identity_lifecycle.md` (TRL, historical issue TGI-2) and `spec_tool_response_boundaries.md` (TRB-1), both at APPROVED
+**Depends on:** `spec_tool_response_identity_lifecycle.md` (TRL, historical issue TGI-2) and `spec_tool_response_boundaries.md` (TRB-1), TRL IMPLEMENTED with scoped acceptance passed; TRB must reach APPROVED
 **Recommended profile:** H. The plan's "Recommended implementation order and model guidance" (order 2) owns the profile's model and reasoning effort. The profile approves nothing.
 
 Review log: this text went through identity passes 2-4 inside TRB-1, where
@@ -20,7 +21,23 @@ Lifecycle owner after TGI pass 7 (2026-10-15):
 `spec_tool_response_identity_lifecycle.md` (TRL) owns every TGI-2 citation
 in this file. Its "Delivery and retirement" section owns serialized
 identity delivery. This citation update is not a new review pass; the
-split and pass-7 fix remain unreviewed.
+split and pass-7 fix were reviewed in TGI/TRL passes 8-13.
+Order-1 implementation is the source baseline for this review.
+
+Pass 6 (2026-10-15, fresh joint reviewer for TGP/TRB/TRF) found 0 HIGH,
+2 MEDIUM, and 0 LOW: one in TGP, one in TRB, none here. Both findings
+are applied; none rejected. The fixes were reviewed in pass 7.
+Pass 7 (2026-10-15, fresh joint reviewer) found 0 HIGH, 2 MEDIUM, and
+0 LOW, both MEDIUM in TRB. Both findings are applied; none rejected.
+Pass 8 verifies these fixes. TGP and TRF have no pass-7 findings.
+Pass 8 (2026-10-15, fresh joint reviewer) found 0 HIGH, 0 MEDIUM, and
+0 LOW across all three specs. The loop stops and all three specs move to
+APPROVED under the user-adopted gate. Implementation is not started;
+runtime acceptance remains unverified. No findings are rejected.
+Only lifecycle metadata, review records, and prose wrapping change after
+this pass; the reviewed behavior and assertions stay unchanged.
+The [order-2 review record](tool-placement-completion-plan.md#order-2-review)
+owns finding details and verification.
 
 ---
 
@@ -81,6 +98,12 @@ the turn has already ended.
 
 Import `StreamDeliveryError` from `hermes_cli.tui.services.stream_ingress`
 inside the functions that catch it, as `run_agent.py:3091` does.
+
+Required delivery here means synchronous admission through the real
+`producer_call_from_thread`/ingress path (TGP, "Shutdown delivery contract").
+TRB-2's removal barrier is asynchronous. Its failures use existing ingress
+projection-failure handling; they do not retroactively turn a successful
+close admission into a synchronous TRF failure.
 
 ### Acceptance criteria
 
