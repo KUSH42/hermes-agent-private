@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (shared identity concept DRAFT; review loops remain stopped)
+Updated: 2026-10-15 (workflow assessment recorded; review loops remain stopped)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -47,6 +47,7 @@ Report in the final message which of these you updated and which you skipped.
 
 | Workstream | Status | Owner document |
 |---|---|---|
+| Agentic workflow assessment | Assessment complete; task/evidence format, relocated navigation, and CI coverage gaps recorded. Runtime and hosted settings unverified; no implementation or review loop starts | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
 | Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
 | Markdown branch triage | Done; detail archived | `archive/2026-10-11-markdown-branch-triage-handover.md` |
 | Stale branch cleanup | Done 2026-10-11; 8 local branches deleted | Section below |
@@ -60,6 +61,19 @@ Report in the final message which of these you updated and which you skipped.
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
+
+Workflow assessment (2026-10-15):
+[assessment and evidence](../docs/reports/2026-10-15-agentic-workflow-gaps.md)
+records the existing execution owners and remaining workflow gaps. Global
+instructions now require durable tasks linked to requirements and evidence.
+The completion plan keeps ownership of P1–P5, A1–A9, and implementation order.
+The assessment does not authorize implementation or restart review loops.
+Static checks cover links and whitespace; runtime tests and hosted settings
+are unverified. Skill and memory writes are skipped because no qualifying
+knowledge exists outside the tracked findings. Archival and push are skipped.
+The local assessment commit uses subject
+`docs(repo): record execution and verification workflow gaps`; find it with
+`git log --grep="record execution and verification workflow gaps"`.
 
 The user requests a gap inventory and spec map on 2026-10-15, including
 recommended implementation order and model guidance. Planning does not
