@@ -2,6 +2,7 @@
 
 import asyncio
 import sys
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -135,6 +136,8 @@ async def test_cprint_routes_to_queue():
         await pilot.pause()
         # Flush StreamingBlockBuffer setext-lookahead pending line
         app.flush_output()
+        # Delivery runs on the ingress worker thread; wait for it, not for a fixed pause count.
+        assert await asyncio.to_thread(app._stream_ingress.wait_projection, time.monotonic() + 3)
         await pilot.pause()
         await pilot.pause()
         assert len(msg.response_log._plain_lines) >= 1
@@ -142,16 +145,17 @@ async def test_cprint_routes_to_queue():
 
 @pytest.mark.asyncio
 async def test_queue_sentinel_flushes_live_line():
-    """None sentinel flushes the live line buffer and consumer stays alive."""
+    """A flush event empties the live line buffer once the ingress worker has delivered it."""
     app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
         # Write partial line (no newline) then flush
         app.write_output("partial")
-        await pilot.pause()
         app.flush_output()
-        await pilot.pause()
-        await pilot.pause()
+        # Delivery runs on the ingress worker thread; wait for it, not for a fixed pause count.
+        assert await asyncio.to_thread(app._stream_ingress.wait_projection, time.monotonic() + 3)
+        for _ in range(3):
+            await pilot.pause()
         # After flush, the live line buffer should be empty
         live = app.query_one(LiveLineWidget)
         assert live._buf == ""
@@ -172,6 +176,8 @@ async def test_live_line_commits_complete_lines():
         await pilot.pause()
         # Flush StreamingBlockBuffer setext-lookahead pending line + "partial" from live buf
         app.flush_output()
+        # Delivery runs on the ingress worker thread; wait for it, not for a fixed pause count.
+        assert await asyncio.to_thread(app._stream_ingress.wait_projection, time.monotonic() + 3)
         await pilot.pause()
         await pilot.pause()
         assert len(msg.response_log._plain_lines) >= 2
@@ -182,15 +188,16 @@ async def test_live_line_commits_complete_lines():
 
 @pytest.mark.asyncio
 async def test_queue_backpressure_does_not_crash():
-    """QueueFull is caught gracefully when queue is saturated."""
+    """A saturated ingress stops the response with a capacity error instead of dropping text."""
+    from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
     app = make_non_archive_app(_legacy_cli())
     async with app.run_test(size=(80, 24)) as pilot:
         await pilot.pause()
-        # Fill the queue to capacity
-        for i in range(4096):
-            app.write_output(f"chunk{i}\n")
-        # One more should be silently dropped (not raise)
-        app.write_output("overflow\n")
+        # No await in the loop, so the UI loop cannot drain the ingress between writes.
+        with pytest.raises(StreamDeliveryError) as raised:
+            for i in range(20_000):
+                app.write_output(f"chunk{i}\n")
+        assert raised.value.reason == "capacity"
         await pilot.pause()
 
 
