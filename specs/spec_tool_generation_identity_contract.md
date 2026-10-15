@@ -4,7 +4,9 @@
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
-**Branch base:** `feat/textual-migration`
+**Branch base:** `dev`
+**Source revision:** `98b4ae43285` (citations checked in review pass 8)
+**Concept owners:** `docs/tool-call-identity-concept.md` IC-V, IC-M, IC-P, IC-D (TGI-3), IC-C; `docs/concept.md` UX guarantee 8 (related, not owning)
 **Addresses:** TGI-1, TGI-3, TGI-4; TGI-2 moved to TRL; completion plan gaps P1 and P2 (vocabulary and producer side only)
 **Test file:** `tests/agent/test_tool_call_identity.py`
 **Estimated tests:** 15
@@ -28,11 +30,26 @@ Pass 6 (2026-10-15, TGI alone) found 2 HIGH, 7 MEDIUM, 6 LOW; all applied;
 none rejected.
 Pass 7 (2026-10-15, fresh reviewer, TGI alone) found 1 HIGH, 0 MEDIUM,
 and 0 LOW. The HIGH concerns delivery across retirement and a turn reset
-(former TGI-2 line 399). All findings are applied; none rejected. TGI-2 is
+(former TGI-2, `fe443235839:specs/spec_tool_generation_identity_contract.md:396-400`).
+All findings are applied; none rejected. TGI-2 is
 split to `spec_tool_response_identity_lifecycle.md` (TRL), which owns the
-reentrant-lock fix and regression. TGI-3 applies that contract. The split
-and fix remain unreviewed; both specs stay DRAFT. Three passes remain before
-the original 10-pass limit. No additional pass is authorized.
+reentrant-lock fix and regression. TGI-3 applies that contract.
+Pass 8 (2026-10-15, fresh reviewer, TGI with TRL; user-requested loop) found
+0 HIGH, 6 MEDIUM, and 6 LOW across both files; TGI holds 4 MEDIUM and 4 LOW.
+All are applied; none rejected. The pass confirms the pass-7 fix: retirement
+cannot overtake an admitted delivery.
+Pass 9 (2026-10-15, fresh reviewer, TGI with TRL) found 0 HIGH, 6 MEDIUM,
+and 6 LOW unique findings; TGI holds 5 MEDIUM and 3 LOW. All are applied;
+none rejected. The template task, evidence, rollout, and open-decision
+sections are added.
+Pass 10 (2026-10-15, fresh reviewer, TGI with TRL) found 1 HIGH, 4 MEDIUM,
+and 6 LOW; TGI holds 1 MEDIUM and 2 LOW, and finding 1 (HIGH, task cycle)
+also covers TGI's task rows. All are applied except the location part of
+finding 5 (rejected: a review loop edits only the specs under review, so
+the TGP gate is recorded in TRL and the handover, not in TGP or the plan).
+The original 10-pass limit is reached. The pass-10 fixes are not
+re-reviewed, so both specs stay DRAFT. Further passes need a user request
+(at most 5 per request).
 
 ---
 
@@ -114,8 +131,9 @@ Not in scope:
 
 - CLI, ingress, and rendering-service use of the identity (TGP).
 - The response-closed notification and its emission points after a response
-  is received (TRB). TRL owns the open/closed state, the barrier, and the `"abandoned"` closes
-  in TGI-2; TRB extends `_close_tool_response`.
+  is received (TRB). TRL owns the open/closed state, the barrier, and the
+  `"abandoned"` closes in TGI-2; TRB extends `_close_tool_response_locked`
+  (TRL, TGI-2 Fix step 2).
 - Argument-delta routing. Deltas keep the slot as their only key.
 - Persisting the identity in the transcript or session database. Cold reload
   uses the ORD mounting anchors, which this spec does not change.
@@ -152,6 +170,16 @@ whether to accept these limits or to request a follow-up spec. This spec
 does not decide it. The completion plan's row FU-1 ("Follow-up specs from
 drafting") holds the follow-up outline.
 
+A separate residual concerns argument deltas, not call IDs.
+TGI-3 step 5 leaves `_fire_tool_gen_args_delta` without the delivery guard,
+and deltas keep the slot as their only key. After an interrupt, a retired
+stream worker can still deliver buffered argument deltas for a slot. A later
+response can have a pending generation in the same slot. This spec applies
+IC-D3 (`docs/tool-call-identity-concept.md`, "IC-D — Delivery and retirement
+invariants") to generation-start delivery only. Whether IC-D3 also covers
+argument deltas is open. No spec owns the residual; the user must decide
+whether to accept it or to request a follow-up.
+
 ---
 
 ## TGI-1 — No shared identity schema or matching rule exists
@@ -171,6 +199,7 @@ the provider call ID canonical form, the matching rule, and the
 keyword-declaration test. It imports nothing from `hermes_cli`.
 
 ```python
+import inspect
 import logging
 from dataclasses import dataclass
 from typing import Literal, Mapping, Optional
@@ -235,8 +264,22 @@ return False. This is the rule that `_declares_attempt`
 `return declares_keyword_only(callback, "attempt", log=logger)`, where
 `logger` is `agent/tool_executor.py`'s module logger (line 53), so the
 debug record stays on `agent.tool_executor`, where
-`tests/agent/test_tool_executor_attempt_token.py:38` expects it. The rule
+`tests/agent/test_tool_executor_attempt_token.py:39-47` expects it. The rule
 has one owner. Keep the name `_declares_attempt` for its existing callers.
+
+`agent/tool_call_identity.py` calls `inspect.signature` through
+`import inspect`; it must not use `from inspect import signature`.
+`agent/tool_executor.py` keeps `import inspect` (line 17) after the
+delegation, although its own code no longer calls it. Reason:
+`tests/agent/test_tool_executor_attempt_token.py:43` patches
+`"agent.tool_executor.inspect.signature"`. That target replaces `signature`
+on the shared `inspect` module, so the patch reaches the new module only
+through these two forms.
+
+A callback that declares `identity` must declare it as keyword-only with the
+default `None` (`*, identity=None`). Producers call a declaring callback
+without `identity` when no response ID exists (TGI-3 Fix step 1; TGI-4
+behavior-table row 3). `declares_keyword_only` does not check the default.
 
 ### Behavior table
 
@@ -252,15 +295,26 @@ has one owner. Keep the name `_declares_attempt` for its existing callers.
 
 ### Acceptance criteria
 
-- Precondition: the module exists. Action: call `match_generation` with each
-  behavior-table row. Result: the returned `GenerationMatch` equals the row,
-  and `candidates` is unchanged. Failure: any field differs or the mapping
-  changes. Verification: unit tests in the test file.
-- Precondition: `agent/tool_executor.py` delegates. Action: run the
-  regression files in "Verification procedure." Result: no new failure
+- **TGI-1-AC1.** Precondition: the module exists. Action: call
+  `match_generation` with each behavior-table row. Result: the returned
+  `GenerationMatch` equals the row, and `candidates` is unchanged. For a
+  duplicate provider ID, one warning names every duplicate slot. Failure:
+  any field differs, the mapping changes, or the warning is missing or omits
+  a slot. Verification: the first five TGI-1 tests below; evidence in
+  "Verification evidence".
+- **TGI-1-AC3.** Precondition: the module exists. Action: call
+  `normalize_call_id` with the inputs in its test, and
+  `declares_keyword_only` with keyword-only, positional, `**kwargs`, and
+  uninspectable callbacks. Result: the canonical forms and declaration
+  results in those tests; `**kwargs` does not count as a declaration.
+  Failure: any other result. Verification:
+  `test_tgi_1_normalize_call_id_canonical_form` and
+  `test_tgi_1_declares_keyword_only_matches_attempt_rule`.
+- **TGI-1-AC2.** Precondition: `agent/tool_executor.py` delegates. Action: run
+  the regression files in "Verification procedure." Result: no new failure
   against the baseline. Failure: any test that passed in the baseline fails.
-  Verification: targeted pytest run; record the command and counts in the
-  implementation note.
+  Verification: the targeted pytest run in "Verification procedure", steps 1
+  and 3; record the command and counts in "Verification evidence".
 
 ### Tests (7)
 
@@ -269,8 +323,7 @@ has one owner. Keep the name `_declares_attempt` for its existing callers.
   own panels.
 - `test_tgi_1_identified_mismatch_returns_none` — row 2. Why: a call without a
   preview must not take another call's panel.
-- `test_tgi_1_unresolved_excludes_identified_generations` — rows 3, 4,
-  and 5.
+- `test_tgi_1_unresolved_excludes_identified_generations` — rows 3, 4, and 5.
   Why: a fallback must never take a panel that belongs to a known call.
 - `test_tgi_1_other_response_candidates_are_ignored` — last row (row 7). Why: P2,
   a later response must not adopt an earlier generation.
@@ -324,9 +377,9 @@ provider call ID but drop it:
      Apply the delivery guard: if
      `response_id != self._tool_response_id`, or
      `self._tool_response_open` is False, or `self._tool_response_barrier` is
-     True, or `self._interrupt_requested` is True, log at debug level and do not call the callback. This drops late
-     events from an abandoned worker, including after the turn ends
-     (TGI-2 step 6).
+     True, or `self._interrupt_requested` is True, log at debug level and do
+     not call the callback. This drops late events from an abandoned worker,
+     including after the turn ends (TGI-2 step 6).
    - Otherwise call `cb(idx, tool_name, identity=ToolCallIdentity(
      response_id, normalize_call_id(call_id)))`.
    Release the lock before the existing exception handling through
@@ -355,18 +408,26 @@ an ID are listed under "Known limits."
 
 ### Acceptance criteria
 
-- Precondition: `agent._begin_tool_response()` returned R; a stub stream for
-  each of the three producers emits two calls with the same name and
-  provider IDs `id-a` (slot 0) and `id-b` (slot 1). Action: run the producer
-  through `interruptible_streaming_api_call`
+- **TGI-3-AC1.** Precondition: `agent._begin_tool_response()` returned R; a
+  stub stream for each of the three producers emits two calls with the same
+  name and provider IDs `id-a` (slot 0) and `id-b` (slot 1). Action: run the
+  producer through `interruptible_streaming_api_call`
   with a callback that declares `identity`. Result: the callback receives
   `(0, name, identity=(R, "id-a"))` and `(1, name, identity=(R, "id-b"))`,
   where R is the current response ID; the final calls carry the same IDs.
-  Failure: a missing, swapped, or different ID. Verification: unit tests.
-- Precondition: the same stubs with a callback `cb(idx, name)`. Action: the
-  same run. Result: the callback receives two positional arguments and no
-  keyword. Failure: `TypeError` or an extra argument. Verification: unit test.
-- Precondition: `agent._begin_tool_response()` returned R; a stub chat
+  Failure: a missing, swapped, or different ID. Verification:
+  `test_tgi_3_chat_stream_generation_carries_provider_call_id`,
+  `test_tgi_3_anthropic_stream_generation_carries_block_id`, and
+  `test_tgi_3_bedrock_stream_generation_carries_tool_use_id`.
+- **TGI-3-AC2.** Precondition: the same stubs with a callback
+  `cb(idx, name)`. Action: the same run. Result: the callback receives two
+  positional arguments and no keyword. Failure: `TypeError` or an extra
+  argument. Verification:
+  `test_tgi_3_legacy_generation_callback_receives_no_identity`.
+- **TGI-3-AC3.** Precondition: an agent built through `AIAgent(...)`, so
+  that `init_agent` sets `_tool_response_lock` to a `threading.RLock` (an `AIAgent.__new__`
+  agent has no lock and cannot detect a non-reentrant lock);
+  `agent._begin_tool_response()` returned R; a stub chat
   stream whose single chunk carries two tool-call deltas with names (slots 0
   and 1), so the stream loop's interrupt check (lines 1424-1425) cannot run
   between them; a declaring generation callback that calls
@@ -376,8 +437,13 @@ an ID are listed under "Known limits."
   newer response) instead of interrupting, with one that calls
   `agent._end_tool_turn()`, and with one that calls
   `agent._bar_tool_workers()` and then `agent.clear_interrupt()`: again only
-  slot 0 arrives. Failure: a slot-1
-  callback call. Verification: unit test.
+  slot 0 arrives. In the interrupt variant, `interruptible_streaming_api_call`
+  can raise `InterruptedError` (join loop,
+  `agent/chat_completion_helpers.py:2064`) or return, depending on whether
+  the worker exits before the join loop's first `t.is_alive()` check
+  (line 1997). The test accepts either outcome and asserts only the
+  delivered slots. Failure: a slot-1 callback call. Verification:
+  `test_tgi_3_stale_or_interrupted_generation_is_not_delivered`.
 
 ### Tests (5)
 
@@ -448,13 +514,23 @@ batch (TGI-2, "Threading rules").
 
 ### Acceptance criteria
 
-- Precondition: an agent whose mock client returns two same-name calls; a
-  plugin blocks the first. Callbacks declare `identity`. Action: run one turn
-  through `run_conversation` on both executor paths. Result: the blocked
-  callback receives the first call's identity, and the start callback
-  receives the second call's identity; both carry the same response ID.
-  Failure: a missing identity, a swapped call ID, or two response IDs.
-  Verification: unit test parameterized over both executors.
+- **TGI-4-AC1.** Precondition: an agent whose mock client returns two
+  same-name calls; a plugin blocks the first. Callbacks declare `identity`.
+  Action: run one turn through `run_conversation` on both executor paths.
+  Result: the blocked callback receives the first call's identity, and the
+  start callback receives the second call's identity; both carry the same
+  response ID. Failure: a missing identity, a swapped call ID, or two
+  response IDs. Verification:
+  `test_tgi_4_start_and_blocked_carry_same_response_identity`, parameterized
+  over both executors.
+- **TGI-4-AC2.** Precondition: callbacks without the keyword, a declaring
+  callback with `_tool_response_id is None`, and a declaring callback on the
+  user-retry start path. Action: run the behavior-table rows 2, 3, and 5.
+  Result: each call matches its behavior-table row; no call receives
+  `identity`. Failure: an extra keyword, a `TypeError`, or a retry start
+  with `identity`. Verification:
+  `test_tgi_4_legacy_start_and_blocked_callbacks_unchanged` and
+  `test_tgi_4_user_retry_start_carries_no_identity`.
 
 ### Tests (3)
 
@@ -486,6 +562,16 @@ No consumer declares `identity` after this spec. The new fields stay inert
 until TGP is implemented. Implementation of this spec requires the user's
 explicit request after approval.
 
+This table is the execution list for TGI. TRL's table owns task TRL-T1.
+
+| Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TGI-T0 | TGI-1-AC2 | Approval and implementation request | Run the step-1 regression baseline | pending | "Verification procedure" step 1; counts recorded | Not run; blocked on approval |
+| TGI-T1 | TGI-1-AC1, TGI-1-AC3 | TGI-T0 | Add `agent/tool_call_identity.py`; delegate `_declares_attempt` | pending | Seven TGI-1 tests pass | Not run |
+| TGI-T2 | TGI-3-AC1, TGI-3-AC2, TGI-3-AC3 | TGI-T1, TRL-T1 | Producer payloads and guarded identity dispatch | pending | Five TGI-3 tests pass | Not run |
+| TGI-T3 | TGI-4-AC1, TGI-4-AC2 | TGI-T1, TRL-T1 | Start and blocked identity | pending | Three TGI-4 tests pass | Not run |
+| TGI-T4 | TGI-1-AC2 | TGI-T2, TGI-T3, TRL-T2 | Rerun the regression set | pending | "Verification procedure" step 3; no new failure | Not run |
+
 ---
 
 ## Verification procedure
@@ -496,28 +582,65 @@ explicit request after approval.
    `test_bedrock_adapter.py`; and under `tests/run_agent/`:
    `test_streaming.py`, `test_stream_interrupt_retry.py`,
    `test_stream_drop_logging.py`, `test_run_agent.py`,
-   `test_repair_tool_call_name.py`, and
-   `test_empty_response_recovery_persistence.py`.
-2. Run the 15 tests in this spec's file and TRL's six lifecycle tests with
-   the single-test syntax for each new or changed test.
+   `test_repair_tool_call_name.py`,
+   `test_empty_response_recovery_persistence.py`, and
+   `test_openai_client_lifecycle.py` (streaming helper on an
+   `AIAgent.__new__` agent); and `tests/cli/test_surrogate_sanitization.py`
+   (`run_conversation` through the forwarder).
+2. Run the 15 tests in this spec's file with the single-test syntax for each
+   new or changed test. TRL's "Verification procedure" owns the run of its
+   six lifecycle tests.
 3. Run the step-1 files again. No new failure against the baseline is
    allowed. Report skips and pre-existing failures separately.
 
 ---
 
+## Verification evidence
+
+The header's `Acceptance` value follows the template's derivation rule.
+
+| Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TGI-1-AC1 | unverified | Not run | Not recorded | Seven TGI-1 tests | No evidence yet | Implement TGI-T1 |
+| TGI-1-AC2 | unverified | Not run | Not recorded | "Verification procedure" steps 1 and 3 | No evidence yet | Implement TGI-T0 and TGI-T4 |
+| TGI-1-AC3 | unverified | Not run | Not recorded | Canonical-form and declaration tests | No evidence yet | Implement TGI-T1 |
+| TGI-3-AC1 | unverified | Not run | Not recorded | Three producer tests | No evidence yet | Implement TGI-T2 |
+| TGI-3-AC2 | unverified | Not run | Not recorded | Legacy generation test | No evidence yet | Implement TGI-T2 |
+| TGI-3-AC3 | unverified | Not run | Not recorded | Stale or interrupted generation test | No evidence yet | Implement TGI-T2 |
+| TGI-4-AC1 | unverified | Not run | Not recorded | Same-response identity test | No evidence yet | Implement TGI-T3 |
+| TGI-4-AC2 | unverified | Not run | Not recorded | Legacy and retry start tests | No evidence yet | Implement TGI-T3 |
+
+## Rollout and recovery
+
+Not applicable. The change adds in-process callback keywords only. It
+changes no deployment, configuration, or durable data; the identity is not
+persisted. No consumer declares `identity` until TGP, so a revert of the
+code commits restores the earlier behavior.
+
+## Open decisions
+
+None blocks TGI approval: each item below leaves the behavior to build fully
+specified. Each needs a user decision or a later spec.
+
+1. Known limits 1-3 (no provider call ID): accept them, or request the
+   follow-up in plan row FU-1. Owner: the user.
+2. Argument-delta residual (Known limits): decide whether IC-D3 covers
+   argument deltas, and accept the residual or request a follow-up spec.
+   No spec or plan row owns it yet. Owner: the user.
+
+---
+
 ## Change control
 
-If an `APPROVED` spec changes behavior, set `Status` back to `DRAFT`, name the
-changed issue IDs, and mark their evidence unverified. Editorial fixes do not
-reset approval. `Acceptance` stays `unverified` until evidence exists; do not
-infer it from `IMPLEMENTED`.
+After a behavior change, follow `docs/spec-template.md`, "Change control",
+for `Status`, `Implementation`, `Acceptance`, and evidence.
 
-Dependency map (owner: this section; TGP, TRB, and TRF cite it). A change to
+Dependency map (owner: this section; TRL, TGP, and TRB cite it). A change to
 a listed TGI part returns the dependent spec to `DRAFT`:
 
 | Dependent spec | TGI parts it depends on |
 |---|---|
-| TRL | TGI-1 schema and response outcomes |
+| TRL | TGI-1 schema and response outcomes; TGI-3 guard predicates and producer `response_id`; TGI-4 start identity |
 | TGP | TGI-1, TGI-3, TGI-4 |
 | TRB | TGI-1, TGI-3, TGI-4 |
 
