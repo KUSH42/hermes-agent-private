@@ -141,6 +141,7 @@ def init_agent(
     checkpoint_max_total_size_mb: int = 500,
     checkpoint_max_file_size_mb: int = 10,
     pass_session_id: bool = False,
+    tool_blocked_callback: callable = None,
 ):
     """
     Initialize the AI Agent.
@@ -342,6 +343,7 @@ def init_agent(
     agent.tool_gen_callback = tool_gen_callback
     agent.tool_gen_args_delta_callback = tool_gen_args_delta_callback
     agent.tool_batch_callback = tool_batch_callback
+    agent.tool_blocked_callback = tool_blocked_callback
     agent.usage_callback = usage_callback
 
     

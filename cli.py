@@ -5180,6 +5180,7 @@ class HermesCLI:
                 tool_batch_callback=self._on_tool_batch,
                 usage_callback=self._on_usage,
                 status_callback=self._on_agent_status,
+                tool_blocked_callback=self._on_tool_blocked,
             )
             # Store reference for atexit memory provider shutdown
             global _active_agent_ref
