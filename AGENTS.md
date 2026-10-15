@@ -84,8 +84,9 @@ not delete gateway code. Removal is a separate, optional task.
 
 ### Specs
 
-- Spec template: `~/.hermes/spec-template.md`
-- Specs live in `~/.hermes/`
+- Spec template: `docs/spec-template.md`
+- Specs and plans live in `specs/`. Files not modified for 30 days go to
+  `specs/archive/`
 - Every spec header must include `**Status:** DRAFT | APPROVED | IMPLEMENTED`
 - Status meanings: `DRAFT` is being written or under review. `APPROVED` means
   the review loop ended with zero remaining issues. `IMPLEMENTED` means code
@@ -215,7 +216,7 @@ New clauses, new contract surfaces, new axis values, and a version bump
 require explicit user approval before you write them. Typo fixes, broken
 cross-reference fixes, factual corrections, and changelog entries do not need
 approval. Redirect new clause requests to
-`/home/xush/.hermes/tool_block_convergence_plan.md`.
+`specs/archive/tool_block_convergence_plan.md`.
 
 #### Tool block definition of done
 
@@ -231,7 +232,7 @@ conditions hold simultaneously for 14 consecutive days:
 - Audit produces at most 3 MED issues and 0 HIGH issues against the current
   concept.
 
-When all four hold, close `/home/xush/.hermes/tool_block_convergence_plan.md`.
+When all four hold, close `specs/archive/tool_block_convergence_plan.md`.
 Re-open only when targeted tests fail or the concept version bumps
 intentionally.
 
@@ -239,7 +240,7 @@ intentionally.
 
 As of April 28, 2026, UX audit Specs A, B, D, E, and F are
 `IMPLEMENTED`. Their soft freezes are lifted. Spec C
-(`/home/xush/.hermes/2026-04-28-ux-audit-C-affordance-discoverability-spec.md`)
+(`specs/archive/2026-04-28-ux-audit-C-affordance-discoverability-spec.md`)
 is still `DRAFT`, so only its owned surface remains soft-frozen; unrelated PRs
 touching it are review blocks:
 

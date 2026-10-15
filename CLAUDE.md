@@ -1,4 +1,4 @@
-<!-- Mirror of ~/.claude/CLAUDE.md (owner) so cloud sessions load it. Update the owner first, then re-copy. -->
+<!-- Mirror of ~/.claude/CLAUDE.md (owner) so cloud sessions load it. Update the owner first, then re-copy. One intended difference: the subagent exception in "Agents and subagents". -->
 
 # Precedence
 
@@ -371,7 +371,9 @@ or `APPROVED` header to a project that uses another convention.
 
 Start a subagent only when the user asks for one or names one in the task.
 A skill or command the user invokes that runs a subagent counts as the user
-asking. Run a subagent on the same model as the current session or a smaller
+asking. Exception: if a project instruction file allows subagents without
+per-turn approval, follow that file and use a subagent only when its stated
+conditions hold. Run a subagent on the same model as the current session or a smaller
 one. Never run a subagent on a larger model. Smaller means lower in the
 vendor's published capability tier list on the date of the run. If the
 order is unknown, use the same model.

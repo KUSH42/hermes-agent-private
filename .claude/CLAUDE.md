@@ -38,7 +38,7 @@ Audits, specs, and reviews must cite the **specific** concept doc whose clause i
 ### Concept doc changes (freeze lifted 2026-05-11; `docs/concept.md` is v3.11)
 
 - Allowed without approval: typo fixes, broken cross-references, factual corrections, changelog entries.
-- New clauses, contract surfaces, axis values, or a version bump **require explicit user approval** before any writing begins. Redirect requests to `/home/xush/.hermes/tool_block_convergence_plan.md`.
+- New clauses, contract surfaces, axis values, or a version bump **require explicit user approval** before any writing begins. Redirect requests to `specs/archive/tool_block_convergence_plan.md`.
 
 ### Tool block subsystem — definition of done
 
@@ -49,7 +49,7 @@ The subsystem is **done** (stop auditing, ship, only re-open under criterion (3)
 3. **Targeted tests green on every PR.** No skipped or xfail-tagged tests on the owner paths' targeted-test list (see Testing section above).
 4. **Audit produces ≤3 MED, 0 HIGH** against the current concept.
 
-When all four hold, the convergence plan (`/home/xush/.hermes/tool_block_convergence_plan.md`) is closed. Re-open only when (3) fails or the concept is intentionally bumped to v3.7. This definition exists because "0 issues / 10/10" from a fresh reviewer is non-convergent — fresh reviewers always find something against a 1087-line doc; the four-criterion gate is the operational stop signal.
+When all four hold, the convergence plan (`specs/archive/tool_block_convergence_plan.md`) is closed. Re-open only when (3) fails or the concept is intentionally bumped to v3.7. This definition exists because "0 issues / 10/10" from a fresh reviewer is non-convergent — fresh reviewers always find something against a 1087-line doc; the four-criterion gate is the operational stop signal.
 
 ## UX audit freeze
 

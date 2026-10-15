@@ -1,0 +1,262 @@
+# Handover index
+
+Updated: 2026-10-15 (explicit model profiles and next drafting task)
+Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
+
+ORD code: `84f64d00fc5` in the agent repository. ORD spec/runner/evidence: `c3c974b` in the outer workspace repository. Both commits remain local. Completion memory-index commit: `a46f88e5e29` in the agent repository, local and unpushed. The outer plan/handover commit uses `docs(repo): record completion gap inventory and spec map`; find it with `git log --grep="record completion gap inventory"`. Existing unrelated workspace edits are preserved.
+
+Local state: `feat/textual-migration` is pushed to `private` up to `6e09df89e5c` (2026-10-12). Later commits, including transcript repair `ddd847290d4`, remain local; list them with `git log private/feat/textual-migration..`. Push only when the user asks, and only to `private`, never `origin`.
+
+The local model-guidance follow-up uses commit subject
+`docs(repo): clarify handover model guidance`; find the commit in the outer
+workspace repository with `git log --grep="clarify handover model guidance"`.
+
+## Maintenance rule (every session must follow)
+
+After each milestone, update this file before you report. A milestone is a commit, a verification run, a decision by the user, a push, or a closed or new open item. Update these items in the same turn:
+
+1. The "Updated" date, the unpushed-commit list, and the workstream status table.
+2. The open items and the verification line of the affected workstream. Delete finished items. Do not keep history here.
+3. Every reference to the changed fact: the memory file for the workstream (none is open for test cleanup), the owner document of the workstream, and `docs/` pages or `MEMORY.md` lines that cite it. Search with grep for the old value, then fix each hit.
+4. If a workstream finishes, move its detail to `archive/` and leave a 3-line summary here. Do not create a new dated handover file.
+
+Report in the final message which of these you updated and which you skipped.
+
+## Workstreams
+
+| Workstream | Status | Owner document |
+|---|---|---|
+| Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
+| Markdown branch triage | Done; detail archived | `archive/2026-10-11-markdown-branch-triage-handover.md` |
+| Stale branch cleanup | Done 2026-10-11; 8 local branches deleted | Section below |
+| Upstream gap and dropped-commit recovery | Active; hard fork, no upstream merge | `2026-10-10-upstream-gap-handover.md` and `2026-10-11-code-recovery-ledger.md` |
+| Textual pipeline (stream isolation A, Frame B, animation workers C1a/C1b/C2) | A, B, C1a implemented and pushed. C1b amendment P implemented at `98c76ed3650` (pushed to `private`; snapshot of spec, handover, and benchmark record in `.handoff/c1b/` at `c0d23acb32f`); amendment P failed the direct render gate (I6r); amendment Q (`fe33f02c3c6`, review fixes to `8c6c800c8e3`) passes all seven fixtures and was IMPLEMENTED 2026-10-12 (`77b274c`, acceptance partial); parent spec stays APPROVED; production on rows mode; 28 adapters disabled; C2 DRAFT and DEFERRED by the user 2026-10-12 (10 review passes, not converged; pass 10 fixes unreviewed). Frame B amendment GC (`2e78ad5`, `c73ab82a80b`) excludes collection time from the decoration overrun; three local benchmark runs pass with 0 suspensions; the user approved the C1a limit values 2026-10-12 (limit part of the adapter gate only; adapters stay disabled). Headless I7 (p95 1.2-1.5 ms) and 30 s CPU measured 2026-10-12; live-tty paint and input latency unmeasured. **Animation-worker series DEFERRED 2026-10-12 by the user:** the Drawbraille engines are optional and can be turned off; no further C1a/C1b/C2 work, adapter enabling, or worker measurements unless the user reopens the series | `2026-10-10-textual-pipeline-handover.md` |
+| Tool rendering remediation | All specs IMPLEMENTED (parent spec header set 2026-10-12): L-A1 `970ae9a38f0`, L-A2 `3cf1e1fa2b6`, callback failures (2 tests). No open items; acceptance on a live terminal is unverified | `2026-10-08-tool-rendering-lifecycle-approval-spec.md`; `2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md`; report `2026-10-11-approval-preview-investigation.md`; handover `2026-10-09-tool-rendering-handover.md` |
+| Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
+| Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `hermes-agent/docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
+| Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; CLI partial-flush leftovers | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
+| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
+| Web renderers Markdown, footer wrap, output copy | All three APPROVED. Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. WG width-floor/browser spec is DRAFT and not implemented. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT-footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors/browser: `2026-10-13-web-markdown-acceptance-gap-spec.md` |
+
+## Completion inventory, implementation order, and model guidance
+
+The user requests a gap inventory and spec map on 2026-10-15, including
+recommended implementation order and model guidance. Planning does not
+approve detailed specs or authorize implementation.
+
+Owner: [Tool placement completion plan](tool-placement-completion-plan.md).
+Read its P1–P5 placement gaps, A1–A9 adjacent gaps, spec outlines, model
+profiles, implementation order, and final acceptance checklist before the
+next drafting or implementation task. Spec 6 covers archive-only deletion;
+it does not close every open gap.
+
+Next drafting task, when requested: write
+`spec_tool_generation_identity_contract.md` with profile H. Then draft its
+projection and response-boundary specs. Preserve the existing APPROVED
+output-copy spec and review the existing DRAFT width-floor spec instead of
+creating duplicate specs. Archive-only deletion (spec 6) follows verified
+identity and response-boundary behavior.
+
+The following summary cites the profiles and assignments owned by the
+[completion plan's model guidance](tool-placement-completion-plan.md#recommended-implementation-order-and-model-guidance).
+
+| Profile | Model and reasoning | Use |
+| --- | --- | --- |
+| H | `gpt-6.1-sol`, high | Spec design, identity, response boundaries, partial-flush integrity, archive-only removal, performance, width floors, and composer lifecycle |
+| M | `gpt-6.1-sol`, medium | Bounded cleanup, output-copy presentation, guidance, fixture migration, and established acceptance checks |
+| E | `gpt-6-astra`, high | Escalation when H cannot resolve ownership across components, recovery semantics, scheduling tradeoffs, or conflicting evidence |
+
+The assignments are engineering recommendations, not repository benchmark
+results. The plan owns the detailed order and escalation rules. Model access
+depends on the account and client. Model guidance does not change settings,
+approve specs, authorize implementation, or authorize subagents.
+
+Verification: 14 unique inventory gaps, local links, table structure, and
+three identical master memory indexes pass static checks. Whitespace checks
+pass. Document/source cross-check only; no test, benchmark, terminal,
+clipboard, browser, or real-provider acceptance runs. Existing runtime evidence
+keeps its owner and date. No gap closes from planning alone.
+Housekeeping: workstream memories and all five memory indexes point to the
+plan. Skill and feedback writes are skipped: no reusable implementation
+finding or new user correction. Archival is skipped because the placement
+workstream remains open. No push is authorized.
+
+Model-guidance update: the handover summary matches the plan's H/M/E profiles;
+the official model source, new local link, and whitespace are checked.
+Tests and runtime acceptance are not run because this update changes only
+documentation. Workstream statuses and open gaps stay unchanged. Skill,
+memory, and index writes are skipped: existing pointers already cite the
+owner, and this update adds no reusable implementation finding or correction.
+
+## Stale TUI test cleanup
+
+Done 2026-10-11. All listed stale tests fixed (io, arc2, streaming, aud2, minimap, nav markers, flush cadence, panel order); `docs/concept.md` binary wording corrected. ruff count 39 under the pin of 46.
+Stop rules: do not run `python -m pytest tests/tui/`. Do not raise `_APP_INLINE_IMPORT_LIMIT` without a reason. Detail: `archive/2026-10-11-stale-tui-test-cleanup-handover.md`.
+
+## Markdown branch triage
+
+Done 2026-10-11. Five branches triaged (`feat/markdown-stateful-blocks`, `pr-4582`, `pr-5084`, `kush42/pr5084-followup`, `pr-4513`). No real regression. Two ports: `TestFormatResponseResetSuffix` tests and the `/markdown` toggle (`003ae370729`).
+Do not port stale tests. Do not change `agent/rich_output.py`. Detail: `archive/2026-10-11-markdown-branch-triage-handover.md`.
+
+## Stale branch cleanup
+
+Done 2026-10-11. Deleted: `feat/crl-clear`, `fix/output-scroll-lock`, `feat/reasoning-block-rendering`, `fix/npm-ci-install`, `feat/markdown-block-rendering-v2`, `feat/theme-markdown-diff`, `feat/theme-skin-engine`, `feat/theme-syntax`. All content is in HEAD, superseded, or obsolete (context-pressure bar removed by `fe12042e50c`). The CRL gate `TestCRLClearContract` already exists in `tests/tui/test_invariants.py`.
+Kept: `docs/webhook-github-guide` (wording not diffed against `website/docs/guides/webhook-github-pr-review.md`) and `feat/textual-migration-v3-archive` (archive; fork remote exists).
+Restore a branch with `git branch <name> <tip>` while the reflog or objects exist. Tips: crl-clear `60180c0e464`, output-scroll-lock `6522baa6924`, reasoning-block-rendering `1d458995b2a`, npm-ci-install `4ddfc3a0a96`, markdown-block-rendering-v2 `af30bb7dc5c`, theme-markdown-diff `739c07197be`, theme-skin-engine `9a6f24a415e`, theme-syntax `2c37e76d1bb`.
+
+## Upstream gap: next open ledger items
+
+Closed 2026-10-11: `e9898e72220` (gutter, timing hooks; high-contrast dropped), `eb1050359b0`, `104921b3246`, `3e55688b501`, `7d6bf1764ac`, picker rollback, `3b27726d195`. Batch 1 of the 29 (messaging menus) closed 2026-10-11 (one new test, `test_picker_command_enter_submit.py`). `test_slash_command_overlays.py` repaired (all pass; Esc double-handling fixed in `HermesInput.on_key`). `5f234d4057` skin hardening closed as moot 2026-10-11 (YAML skins removed). Non-UI (`4aec25bc44` done in `645b10a949c`) and `cli.py` (`054f568578` classic CLI present) re-checked; destructive slash confirm for the Textual app closed as deferred (spec kept as is, not tracked here). `ebf2ea584a` docker_extra_args recovered 2026-10-11 (`5528c001073`). `display.timestamps` recovered (user echo bullet; assistant header already timed). Remaining batches: skin (`test_skin_engine.py` user-skin tests rewritten for DESIGN.md skins, 3 of 4 failures fixed; the stale charizard completion-menu test (`50158a60f9`) was deleted: no `completion_menu_*` tokens exist in DESIGN.md skins or the Textual TUI, only classic prompt_toolkit; all other skin test files pass; `6b09df39be` closed as moot, 2 stale `_pt_style` tests deleted). Skin batch done, banner (update-check commits excluded by user; YOLO banner line `b6e07417c5` recovered). Stash checks all closed. Of the 29 upstream candidates, the 7 classic-CLI "moot (candidate)" commits were verified 2026-10-11 (see ledger): all moot for Textual; `7696ddc59e` (paste TOCTOU) ported 2026-10-11. All `tests/tui/*banner*.py` tests pass (13 stale tests repaired 2026-10-11).  `test_renderer_swap.py` and `test_feedback_service.py` repaired 2026-10-11 (all pass).
+
+Historical recovery baseline (2026-10-11): the nine failures in the old memory pass; `test_io_boundary.py` and `test_sdf_morph.py` repaired 2026-10-11. Flaky: `test_reasoning_panel.py::test_reasoning_prose_and_code_keep_stream_order_across_multiple_fences` (passed 5 of 5 alone on 2026-10-11; fails only under load or order, cause unknown). Later GRP/GPR/PDD/SLI evidence records overlapping pre-existing failures; see completion-plan P5. Do not treat this historical recovery baseline as a current clean TUI baseline.
+
+## Composer concept user view
+
+Done 2026-10-12. `docs/composer-concept.md` is v1.8 (see step 1). It had a new "User view" section (sigils, completion-list empty states, keys by state, Ctrl+C order) and drift §18. Factual fixes: ASSIST rows now match `AssistKind` and `_resolve_assist()`; BASH trigger is `!\w`; drift §8 is reopened because BASH does not explicitly suppress slash commands. Every table row comes from a code reading. Nothing ran in the live app. No tests ran (docs only).
+
+Implementation record:
+
+(Done 2026-10-12) Part 1 `2026-10-12-composer-locked-interrupt-text-spec.md` implemented: locked legend is `Esc close`, placeholder is `locked  ·  Esc to close`; `docs/composer-concept.md` is v1.7. Acceptance partial: live display per state is unverified. Part 2 `2026-10-12-composer-queue-send-now-spec.md` IMPLEMENTED 2026-10-13 (`5de43496152`; concept v1.8 `a5e7bb3d843`): Enter queues while an agent runs; Ctrl+Enter and Ctrl+S send now (`/steer` keeps interrupt-then-queue; send-now runs after queued messages; user decisions 2026-10-13). Acceptance partial: 8 new tests pass (both keys pass through `pilot.press`, so both bindings are verified in Pilot); live-terminal delivery (kitty protocol, Ctrl+S flow control) is unverified. Record: TUI default is queue while the classic CLI `busy_input_mode` defaults to interrupt; the dequeue lifecycle is untraced (the queue path skips `ThinkingWidget.activate()` and `_reset_turn_state()`); `/steer` injection in the TUI is unverified; `/background` and `/bg` now queue and their `Backgrounding prompt…` flash is misleading; programmatic `action_submit()` callers (skill picker, config overlay) now queue; website docs (`cli.md:242,249-277`, `quickstart.md:220`, `tui.md`) still say Enter interrupts and `cli.md` (near line 236) calls Ctrl+Enter a newline key; older `tui-queue-btw-fix-spec.md` is superseded for the `agent_running` branch and was not edited. Open drift: §19 (status bar and keymap help still say Ctrl+C interrupt) and §20 (possible stuck lock after the undo prompt). Duplicate string: `tests/tui/test_input_mode_safety.py:85` still copies the old placeholder; left unchanged by design. Stale wording left in names and docstrings: `test_composer_single_hint.py` docstrings say "streaming"; `test_input_status_plan_ux.py::test_compact_locked_input_still_shows_interrupt_legend` says "interrupt".
+
+Live checks remain for the rows marked "Not yet stated" or "expectation": where `!` command output appears (`_svc_bash`), the non-printable keys in the Locked column, and the auto-close delay of an empty completion list. Update the doc tables from the result.
+
+Legend mocks and the BASH MODE row match `LEGEND_ENTRIES` (`⌃C`, space notation).
+The completion plan owns future order and drift triage, including whether
+section 8 needs a BASH guard or remains a structural constraint.
+
+Stop rules: new clauses in `docs/composer-concept.md` need user approval (project rule). Do not run `python -m pytest tests/tui/`.
+
+## Web renderers spec: review-loop handover
+
+Review artifacts are committed locally at `17e9ca9` in the `~/.hermes`
+repository on `docs/custom-provider-spec-review-2026-10-10`; not pushed.
+The review-state row and section are committed; this commit pointer is local.
+
+Review result (2026-10-13): all three specs reached APPROVED, with zero
+remaining findings at Markdown pass 14, footer pass 8, and output-copy pass 6.
+Markdown and footer implementations now have mounted evidence and partial
+acceptance; output copy remains unimplemented. Their spec headers and reports
+own exact counts and evidence limits. The width-floor/browser follow-up
+`2026-10-13-web-markdown-acceptance-gap-spec.md` is DRAFT and unimplemented.
+Its width-floor issue requires code, not only a live check.
+The current resolver permits COMPACT footers; the older hiding description in `docs/concept.md`
+remains flagged in the output-copy spec.
+
+Decided by the user 2026-10-13: keep Rich `Markdown`; `ResponseFlowEngine` is a rejected alternative. "Copy output" keeps the archive-source payload (raw envelope when the archive is enabled).
+
+Next steps:
+1. Footer wrap (`e922af5cf2c`) and Markdown (`deb502127a5`) are implemented.
+2. Wait for an explicit implementation request for output copy. It needs no
+   concept amendment. Follow the spec's verification gates.
+
+## Tool placement and ordering: review-loop handover
+
+Started 2026-10-15 from the audit "tool blocks mount before earlier prose".
+Goal: a tool block appears after the prose written before it and never moves
+after placement (`docs/concept.md` v3.11, UX guarantee 8).
+
+Specs (all in `~/.hermes/`; OHM, GRP, GPR, PDD, SLI, ORD IMPLEMENTED):
+
+| Spec | Issues | Tests | Notes |
+|---|---|---|---|
+| `spec_output_history_single_mode.md` (OHM) | OHM-1..4 | 8 | removes `legacy` and `paged` settings; adds `tests/tui/_non_archive.py` test route; follow-up spec (delete the non-archive code path) not written |
+| `spec_tool_group_adjacency.md` (GRP; filename historical) | GRP-1..3 | 7 | removes tool grouping entirely; GRP-2 reserves the ToolPanel gutter column |
+| `spec_tool_mount_order.md` (ORD) | ORD-2, 3, 5, 6 | 29 | IMPLEMENTED; 35 definitions / 47 cases including SLI and defensive checks; ORD-1 and ORD-4 withdrawn |
+| `spec_tool_generation_pairing.md` (GPR) | GPR-1..5 | 23 | GPR-5 added in pass 1 (skill_manage diff replaced a placed block) |
+| `spec_tool_blocked_slot_identity.md` (SLI; spec 5) | SLI-1..3 | 24 | IMPLEMENTED 2026-10-15 (acceptance partial); ordered blocked callback, shared CLI slot consumption, generation-only ingress cancellation; ORD integration test passes; SLI live-terminal check remains |
+| `spec_tool_patch_dedupe_removal.md` (PDD) | PDD-1..5 | 14 | IMPLEMENTED 2026-10-15 (acceptance partial); D1 decided (option A). Deleted the `cli.py` patch dedupe, deletes the then-orphaned `remove_streaming_tool_block` path, restores the active-block release on cancel and preemption (lost in merge `b87c8140590`), makes `_active_streaming_blocks` the only open-call count, deletes two unused `_terminalize_tool_view` parameters |
+
+User decisions 2026-10-15 (do not reopen):
+- One output-history mode (archive display); `legacy` and `paged` removed,
+  including the rollback that output-history spec C kept. Maintaining one
+  path is the goal, so the non-archive code must be deleted in a follow-up.
+- Tool grouping removed entirely (no container, header, rollup, overflow
+  chip, stall coalescing, or rail groups). Per-tool collapse stays.
+- A placed tool block never moves; concept edits approved.
+- GPR-4: parallel top-level calls render flat (no `_agent_stack` nesting).
+
+Concept v3.11 is committed at `806642340d7` (`docs/concept.md`, `AGENTS.md`). `.claude/CLAUDE.md` (version line) is not tracked by git.
+
+Review state 2026-10-15: fresh reviewers report zero issues for OHM at
+pass 5, GRP at pass 3, and GPR at pass 7; those reviews approved the specs.
+ORD reached APPROVED at pass 12; all six foundation specs are now IMPLEMENTED. Pass 11 found 2 HIGH and 1 MEDIUM issues.
+The dependency and documentation fixes applied in pass 11; a missed
+raw-retention insertion was corrected during pass 12. After an interrupted
+review resumed, the reviewer checked the saved revision and reported
+0 HIGH, 0 MEDIUM, and 0 LOW. Both passes checked OHM, GRP, GPR, SLI, and the
+cited concept contracts. No findings were rejected. The user stopped the
+loop after pass 12; no pass 13 ran. SLI was APPROVED at pass 2 and is now IMPLEMENTED.
+Each spec header owns its detailed review log.
+
+Verification: ORD passes 608 targeted cases, with zero failures or skips and
+one existing RuntimeWarning. The baseline passes 555 cases plus 6 store cases.
+The first verification exposes a concurrent `_entry_turn` iteration race in
+`track_message`; a synchronized regression reproduces it, and the capture lock
+fixes it. The user authorizes the final verification after both focused tests
+pass. The ORD tmux gate passes in 69 captures at 160x48 during a 22,871-byte
+argument stream. File execution stops at approval; no real model request runs.
+Evidence: `ord-verification/SUMMARY.md` and
+`hermes-agent/docs/reports/2026-10-15-tool-mount-order.md`.
+
+SLI's ORD anchor/reload integration gate passes. SLI acceptance stays partial
+because its blocked-call live-terminal check has not run. Provider streams
+with missing generation events or changed call order still need a provider
+generation identifier; that limit is outside ORD.
+
+Next step, when drafting is requested: follow the completion plan's identity
+contract and boundary order. Spec 6 remains the bounded archive-only deletion
+follow-up. OHM's Follow-up section owns its deletion boundary. Preserve startup
+output and ArchiveParser's ResponseFlowEngine base.
+
+Recommended future implementation order and model guidance live only in
+[the completion plan](tool-placement-completion-plan.md#recommended-implementation-order-and-model-guidance).
+The completed foundation is OHM → GRP → GPR → PDD → SLI → ORD. Spec 6 stays
+after the pairing and archive-ordering foundation. Its completion alone does
+not close provider identity limits, rejected-response gaps, or adjacent work.
+
+PDD result 2026-10-15: IMPLEMENTED in five commits (order PDD-3, PDD-4,
+PDD-5, PDD-1, PDD-2). Baseline before the first change: 136 failed, 1055
+passed in 45 targeted files (list: the spec's targeted set plus the
+migration and map-seed greps). After PDD-2: 128 failed, 1063 passed with the
+new 14-test file; no new failure at any commit. Of the 8 baseline failures
+that left the failing list, 4 are fixed (the 4 PDD-3 tests named in the spec)
+and 4 are deleted by PDD-2 (they drove `remove_streaming_tool_block`).
+Spec prediction that was wrong:
+`test_axis_bus_sweep.py::TestAB2NoPostStateWrites::test_terminalize_writes_is_error_before_state`
+does not pass after PDD-5; it fails with `AttributeError` (its view stub has
+no `attempt`). Pre-existing, out of scope. Stubs changed for PDD-3: shape 1
+`test_tool_block_med_spec.py::TestM5PreemptionRaceLoserFlash._terminalize`;
+shape 2 `test_apv_f_reasoning_routing.py::_make_service_with_msg`; shape 3
+`test_custom_renderer_hardening.py::_make_svc` (binds the real helper).
+Fixture fix: `test_cancel_started_tool_marks_plan_cancelled_and_decrements`
+seeds its block. PDD-4: 80 count writes deleted in 30 test files; two sites
+needed a synthetic map entry (`test_tools_lifecycle_hygiene.py` H9 test,
+`test_tool_call_system_audit_followup.py::test_cancel_started_tool_marks_plan_cancelled`);
+no test needed the "more than one assertion depends on count 0" listing.
+Acceptance greps return no lines (PDD-4: both greps; PDD-5: only
+`test_tool_call_axis_bus_round3.py:183-184`, the `assert kwargs[...]` pair
+in the pre-existing failing class). `ruff --select=F841,F821,F811` count is
+37 before and after; the invariant gate passes (247 passed in `test_invariants.py`).
+`vulture --min-confidence 80`: no hit in code this work changed. Not run: the
+tmux live checks of PDD-1 and PDD-3 (two `patch` calls on one file; `c` on the
+running plan row). Skill changelog entry appended to
+`~/.claude/skills/tui-development/SKILL.md`; both `gotchas.md` copies updated.
+
+SLI delivery-failure check 2026-10-15: the existing outer exception handler in
+`agent/conversation_loop.py` fills unanswered tool results before the interrupt
+ends the turn. Twelve new regression cases pass through the real conversation
+loop and a strict mock provider on the next request. The test fails when that
+repair is disabled in memory. No production fix is required. Broader comparison:
+4830 passed, 8 unchanged failures, 3 unchanged skips across `tests/agent/` and
+`tests/run_agent/`; no new failures. Evidence:
+`slot-identity-verification/SUMMARY.md`. Local follow-up commit: `ad814b8e3a8`; not pushed. ORD integration is now verified.
+SLI acceptance remains partial: the blocked-call live-terminal check remains.
+
+Each implementation must follow its owner spec's test and acceptance gates.
+Approval of a spec does not establish runtime acceptance. ORD is implemented
+and its scoped gates pass. All new detailed specs remain unwritten; the
+completion plan records their outlines and dependencies. Drafting, review loops,
+and implementation each follow the project's authorization rules.
+
+Stop rules: do not run `python -m pytest tests/tui/`. Production code changed
+for OHM, GRP, GPR, PDD, SLI, and ORD.
