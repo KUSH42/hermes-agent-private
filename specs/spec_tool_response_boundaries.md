@@ -8,7 +8,7 @@
 **Addresses:** TRB-1..TRB-3; completion plan gap P2
 **Test files:** `tests/agent/test_tool_response_boundaries.py`, `tests/tui/test_tool_response_boundaries.py`
 **Estimated tests:** 18
-**Depends on:** `spec_tool_generation_identity_contract.md` (TGI) and `spec_tool_generation_identity_projection.md` (TGP), both at APPROVED
+**Depends on:** `spec_tool_generation_identity_contract.md` (TGI), `spec_tool_response_identity_lifecycle.md` (TRL), and `spec_tool_generation_identity_projection.md` (TGP), all at APPROVED
 **Related specs:** `spec_tool_generation_pairing.md` (GPR-1, GPR-2), `spec_tool_blocked_slot_identity.md` (SLI-3), `spec_tool_mount_order.md` (ORD-3)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Response boundaries"
 **Recommended profile:** H. The plan's "Recommended implementation order and model guidance" (order 2) owns the profile's model and reasoning effort. The profile approves nothing.
@@ -24,6 +24,12 @@ Pass 4 (2026-10-15) found 4 HIGH, 5 MEDIUM, 1 LOW across the three specs;
 all applied; none rejected.
 Pass 5 (2026-10-15) found 2 HIGH, 10 MEDIUM, 6 LOW across TGI, TGP, TRB, and
 TRF; all applied except part of one LOW (recorded in TGI).
+
+Lifecycle owner after TGI pass 7 (2026-10-15):
+`spec_tool_response_identity_lifecycle.md` (TRL) owns every TGI-2 citation
+in this file. Its "Delivery and retirement" section owns serialized
+identity delivery. This citation update is not a new review pass; the
+split and pass-7 fix remain unreviewed.
 
 ---
 
@@ -299,6 +305,13 @@ correct for every outcome.
   `new_response=True`. Failure: a missing cancellation or a cancellation
   after the slot-2 dispatch. Verification: unit test.
 
+The last-closed-response field is a defensive check, not the retirement
+ordering guarantee. TRL's "Delivery and retirement" section serializes the
+producer guard and full generation callback with close, end, and begin.
+A delayed R1 producer therefore cannot enter CLI bookkeeping after R2
+records its slots, including after the turn-start reset in Fix step 1.
+Do not replace that producer guarantee with a last-ID comparison.
+
 ### Tests (5)
 
 - `test_regression_trb_2_rejected_response_panels_cancelled_at_close` — the
@@ -310,8 +323,17 @@ correct for every outcome.
   must not discard the current response's panels.
 - `test_trb_2_identity_generation_sets_new_response_and_clears_slots` —
   row 4. Why: the response ID replaces slot heuristics when present.
-- `test_trb_2_generation_of_closed_response_is_dropped` — row 5. Why: a late
-  worker event must not reopen a retired response.
+- `test_trb_2_generation_of_closed_response_is_dropped` — row 5 plus
+  parameterized producer cases across multiple closes and a new turn.
+  Through the real agent's `_fire_tool_gen_started`, pause R1 after guard
+  admission, request retirement, and use TRL's synchronized fixture to finish
+  delivery before retirement. After recording R2's slot, attempt R1 again.
+  Assert `_pending_gen_index`, `_pending_gen_identity`, `_gen_response_id`,
+  and TUI dispatches are unchanged by the stale attempt. On the next-turn
+  case, run the real CLI turn-start reset between R1 and R2. On the
+  multiple-close case, close R1 and an intervening response before R2.
+  Why: a delayed old response must not clear the current response's slots,
+  even after `_last_closed_response_id` resets or changes.
 - `test_trb_2_close_delivery_failure_raises_stream_delivery_error` — the stub
   `call_from_thread` raises; assert the CLI state is cleared and
   `StreamDeliveryError` is raised. Why: a lost cancel must be visible (same
@@ -406,7 +428,8 @@ If an `APPROVED` spec changes behavior, set `Status` back to `DRAFT`, name the
 changed issue IDs, and mark their evidence unverified. Editorial fixes do not
 reset approval. `Acceptance` stays `unverified` until evidence exists; do not
 infer it from `IMPLEMENTED`. TGI's "Change control" dependency map owns
-which TGI changes return this spec to `DRAFT`; a change to TGP-1 also does.
+which TGI changes return this spec to `DRAFT`; TRL's dependency table owns
+lifecycle invalidation. A change to TGP-1 also returns this spec to DRAFT.
 
 ---
 

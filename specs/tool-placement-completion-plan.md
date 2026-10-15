@@ -2,13 +2,15 @@
 
 Updated: 2026-10-15
 Planning state: inventory and outlines recorded.
-Drafted (all DRAFT, not implemented): identity contract (TGI), identity
+Drafted (all DRAFT, not implemented): identity contract (TGI), response identity lifecycle (TRL), identity
 projection (TGP), response boundaries (TRB) with close failures (TRF), width
 floors (WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy
-spec is DRAFT again. Review passes are stopped by the user (2026-10-15); the
-handover's "Drafting state" owns each spec's last pass and split candidates.
+spec is DRAFT again. TGI pass 7 is complete (2026-10-15); its lifecycle
+HIGH is applied and TGI-2 is split to TRL. The split and fix await a fresh
+review. No further pass is authorized. The handover's "Drafting state" owns
+the next action and remaining split candidates.
 Other new detailed specs are unwritten.
-Entry point: [HANDOVER.md](HANDOVER.md).
+Entry point: [Current handover](../.handoff/HANDOVER.md).
 
 ## Scope and evidence
 
@@ -39,13 +41,13 @@ Use the named contract before drafting or implementing a dependent spec.
 
 | Surface | Owner |
 | --- | --- |
-| Tool PHASE, KIND, DENSITY; fixed placement; minimum width; block rhythm | `hermes-agent/docs/concept.md` (v3.12), UX guarantee 8, “Minimum viable width”, and “Multi-block rhythm” |
+| Tool PHASE, KIND, DENSITY; fixed placement; minimum width; block rhythm | `docs/concept.md` (v3.12), UX guarantee 8, “Minimum viable width”, and “Multi-block rhythm” |
 | Generation adoption and residual response boundaries | `spec_tool_generation_pairing.md`, GPR-2, GPR-3, and “Not in scope” |
 | Blocked-slot identity and provider-order limits | `spec_tool_blocked_slot_identity.md`, “Pairing guarantee and limits” |
 | Archive-only deletion boundary | `spec_output_history_single_mode.md`, “Follow-up” |
-| Archive mount order, admission anchors, preview coverage | `spec_tool_mount_order.md`, ORD-2/3/5/6; `hermes-agent/docs/reference_output_panel_mount_order.md` |
-| Exactly-once streaming and parser preservation | `hermes-agent/docs/streaming-concept.md`, I-1 through I-4 and archive-path notes |
-| Composer modes, assistance, and lock restoration | `hermes-agent/docs/composer-concept.md`, contracts and drift sections |
+| Archive mount order, admission anchors, preview coverage | `spec_tool_mount_order.md`, ORD-2/3/5/6; `docs/reference_output_panel_mount_order.md` |
+| Exactly-once streaming and parser preservation | `docs/streaming-concept.md`, I-1 through I-4 and archive-path notes |
+| Composer modes, assistance, and lock restoration | `docs/composer-concept.md`, contracts and drift sections |
 | Width-floor fix, its harness, and browser evidence | `spec_tool_panel_width_floor_resolver.md` (WFR, resolver), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1, panel presentation), `spec_web_output_test_harness.md` (WH), `spec_web_native_link_receipt.md` (WG-2); split 2026-10-15 |
 | Semantic web output and output-copy controls | `2026-10-13-web-renderers-output-copy-spec.md`, WR-O1 and WR-C1; native clipboard receipt in `spec_web_native_clipboard_receipt.md` (WCR) |
 
@@ -105,6 +107,7 @@ acceptance checks, and its own implementation order.
 | Outline | Proposed file or existing owner | Boundary and dependency |
 | --- | --- | --- |
 | Identity contract | `spec_tool_generation_identity_contract.md` (DRAFT) | Define response/call identity, producer ownership, blocked notifications, absent previews, and transport compatibility. Establish P1/P2 vocabulary once. Keep new fields inert until consumers support them. |
+| Response identity lifecycle | `spec_tool_response_identity_lifecycle.md` (TRL, DRAFT; historical issue TGI-2) | Own response state, begin/close/end/bar, threading, and serialized generation delivery. Split after TGI pass 7; inherits its pass allowance. Shares order 1 with TGI: implement TGI-1, then TRL, then TGI-3/4. |
 | Identity projection | `spec_tool_generation_identity_projection.md` (DRAFT) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
 | Response boundaries | `spec_tool_response_boundaries.md` (DRAFT); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, DRAFT) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
 | Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
@@ -170,8 +173,9 @@ Opus 5.5.
 
 Next drafting task (2026-10-15): the identity, response-boundary, width-floor,
 and clipboard-receipt specs are drafted. The approval gate is 0 HIGH and
-0 MEDIUM in one fresh pass (handover "Drafting state"); TGI is reviewed
-and implemented first, then order 2.
+0 MEDIUM in one fresh pass (handover "Drafting state"); TGI and its TRL lifecycle split are reviewed
+and implemented as order 1, then order 2. Both require approval; their
+implementation sequence is TGI-1, TRL, then TGI-3/4.
 A split or re-review of the identity specs uses profile H. The next unwritten
 spec in this order is partial-flush integrity (order 3, H). This guidance
 does not approve the specs or authorize implementation or subagents.
@@ -186,7 +190,7 @@ change the active model, account settings, or permissions.
 | Order | Work | Prerequisite and reason | Profile |
 | --- | --- | --- | --- |
 | 0 | Classify P5 and investigate A5/A6/A8/A9 (identity contract drafted 2026-10-15) | Confirm recorded gaps and boundaries before detailed dependent specs. This is evidence/drafting work. | H |
-| 1 | Identity producer contract (TGI) | Approve the shared schema and define compatible producer changes first. If TGI-2 is split out (candidate), the split spec stays in this order step. | H; E if identity or recovery semantics remain disputed |
+| 1 | Identity producer contract (TGI) and response identity lifecycle (TRL) | Approve both specs. Implement TGI-1, then TRL, then TGI-3/4. The split follows the TGI pass-7 HIGH and keeps the original review allowance. | H; E if identity or recovery semantics remain disputed |
 | 2 | Identity projection (TGP), then response boundaries (TRB) with close-failure handling (TRF) in the same change | Finish the P1/P2 vertical path; run adoption, block, retry, rejection, and cold-reload checks together. FU-2 (GPR re-review) comes before TGP implementation. | H |
 | 3 | Partial-flush integrity | Preserve source content before final archive and real-model acceptance. Independent of identity once its own spec is approved. | H |
 | 4 | Archive-only removal, spec 6 | Pairing/boundaries and ORD archive gates pass. Migrate test callers with the branch deletion. | H |

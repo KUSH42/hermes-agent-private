@@ -5,10 +5,10 @@
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/textual-migration`
-**Addresses:** TGI-1..TGI-4; completion plan gaps P1 and P2 (vocabulary and producer side only)
+**Addresses:** TGI-1, TGI-3, TGI-4; TGI-2 moved to TRL; completion plan gaps P1 and P2 (vocabulary and producer side only)
 **Test file:** `tests/agent/test_tool_call_identity.py`
-**Estimated tests:** 20
-**Related specs:** `spec_tool_generation_identity_projection.md` (TGP, consumer), `spec_tool_response_boundaries.md` (TRB, consumer), `spec_tool_response_close_failures.md` (TRF, close-delivery failures), `spec_tool_generation_pairing.md` (GPR), `spec_tool_blocked_slot_identity.md` (SLI), `spec_tool_mount_order.md` (ORD)
+**Estimated tests:** 15
+**Related specs:** `spec_tool_response_identity_lifecycle.md` (TRL, lifecycle owner); `spec_tool_generation_identity_projection.md` (TGP, consumer), `spec_tool_response_boundaries.md` (TRB, consumer), `spec_tool_response_close_failures.md` (TRF, close-delivery failures), `spec_tool_generation_pairing.md` (GPR), `spec_tool_blocked_slot_identity.md` (SLI), `spec_tool_mount_order.md` (ORD)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Identity contract"
 **Recommended profile:** H; E if identity or recovery semantics remain disputed. The plan's "Recommended implementation order and model guidance" (order 1) owns the profile's model and reasoning effort. The profile approves nothing.
 
@@ -25,8 +25,14 @@ Pass 5 (2026-10-15) found 2 HIGH, 10 MEDIUM, 6 LOW across TGI, TGP, TRB, and
 TRF; all applied except part of finding 15 (rejected: `_declares_attempt` is
 at `agent/tool_executor.py:56`, as cited).
 Pass 6 (2026-10-15, TGI alone) found 2 HIGH, 7 MEDIUM, 6 LOW; all applied;
-none rejected. By the user's 2026-10-15 instruction, no further review pass
-starts.
+none rejected.
+Pass 7 (2026-10-15, fresh reviewer, TGI alone) found 1 HIGH, 0 MEDIUM,
+and 0 LOW. The HIGH concerns delivery across retirement and a turn reset
+(former TGI-2 line 399). All findings are applied; none rejected. TGI-2 is
+split to `spec_tool_response_identity_lifecycle.md` (TRL), which owns the
+reentrant-lock fix and regression. TGI-3 applies that contract. The split
+and fix remain unreviewed; both specs stay DRAFT. Three passes remain before
+the original 10-pass limit. No additional pass is authorized.
 
 ---
 
@@ -41,6 +47,39 @@ identity for a provider response and for a call inside it. The agent produces
 the identity and offers it to display callbacks. Consumers that do not
 declare the new keyword see no change. This spec changes no consumer; TGP and
 TRB make the CLI use the identity.
+
+### Spec index
+
+This file is the index for the split and the shared contract owner. It
+retains schema, matching, and producer payloads. TRL owns response lifecycle
+and delivery ordering. The split isolates the cross-thread lifecycle scope;
+the pass-7 fix resolves the ordering defect rather than moving an unresolved
+choice. Both scopes retain the original review allowance and remain DRAFT.
+The "Implementation order" below owns their sequence.
+
+| Scope | Owner | Requirement before implementation |
+|---|---|---|
+| Vocabulary, schema, matching, producer payloads | This file, TGI-1/3/4 | Approve TGI and TRL; start with TGI-1 |
+| Response state, lifecycle, and serialized delivery | [Response identity lifecycle](spec_tool_response_identity_lifecycle.md), TRL (historical TGI-2) | Implement TGI-1 first; implement before TGI-3/4 |
+| Consumer projection and response retirement | [Identity projection](spec_tool_generation_identity_projection.md), [response boundaries](spec_tool_response_boundaries.md), [close failures](spec_tool_response_close_failures.md) | Review against implemented TGI and TRL before order 2 |
+
+### Concept recommendation
+
+`docs/concept.md`, UX guarantee 8 and "PHASE transition model", owns fixed
+placement and view-state transitions. Those clauses do not define the
+agent-to-CLI identity protocol. Response/call vocabulary, lifecycle ownership,
+and delivery-before-retirement rules apply across TGI, TRL, TGP, TRB, and
+TRF, beyond one implementation change.
+
+Recommend `docs/tool-call-identity-concept.md` for that shared protocol. Its
+scope would cover response/call/slot vocabulary, agent and CLI ownership,
+missing-ID policy, response lifecycle, and cross-thread delivery invariants.
+The current spec owners retain those requirements until an explicitly
+approved concept change transfers ownership. Do not copy their definitions
+into another document during this review. Creating the concept requires
+explicit authorization; no concept document changes here. The missing
+concept alone does not block approval. Any unresolved behavior or ownership
+still blocks approval under the adopted gate.
 
 ### Vocabulary (owner: this spec)
 
@@ -83,16 +122,16 @@ call identity.
 
 ### Scope
 
-In scope: the identity schema, the matching rule, response ID allocation,
-the threading rules of the producers, and the producer side of the
-generation, start, and blocked callbacks.
+In scope: the identity schema, the matching rule, and the producer side of
+the generation, start, and blocked callbacks. TRL owns response state and
+delivery ordering; this spec consumes that contract.
 
 Not in scope:
 
 - CLI, ingress, and rendering-service use of the identity (TGP).
 - The response-closed notification and its emission points after a response
-  is received (TRB). This spec owns the open/closed state, the barrier, and
-  the `"abandoned"` closes in TGI-2; TRB extends `_close_tool_response`.
+  is received (TRB). TRL owns the open/closed state, the barrier, and the `"abandoned"` closes
+  in TGI-2; TRB extends `_close_tool_response`.
 - Argument-delta routing. Deltas keep the slot as their only key.
 - Persisting the identity in the transcript or session database. Cold reload
   uses the ORD mounting anchors, which this spec does not change.
@@ -263,220 +302,12 @@ has one owner. Keep the name `_declares_attempt` for its existing callers.
 
 ---
 
-## TGI-2 — A response has no identity
+## Response lifecycle dependency (TRL)
 
-### Problem
-
-The conversation loop makes each provider request at
-`agent/conversation_loop.py:1099-1104`, inside the attempt loop that starts at
-line 962. `interruptible_streaming_api_call`
-(`agent/chat_completion_helpers.py:1199`) is the only streaming path. Its
-inner `_call` (line 1705) retries the stream up to `HERMES_STREAM_RETRIES`
-times (default 2, line 1708; loop at line 1714). Two retry paths re-stream
-tool calls from slot 0 after resetting `tool_calls_acc` (lines 1389-1396):
-the mid-tool-call retry after text was delivered (lines 1782-1830), and the
-transient-error retry (lines 1878-1904), which a tool-call-only stream takes
-because only text sets `deltas_were_sent` (line 1452). The agent does not
-mark which request produced a generation or a start.
-
-`run_conversation` has many early `return` statements (for example the
-interrupt during retry wait at lines 1316-1320), so no single statement
-inside it runs at every turn exit. Its only caller path is the
-`AIAgent.run_conversation` forwarder (`run_agent.py:4020-4033`).
-
-Test fixtures build agents with `AIAgent.__new__` and skip `init_agent`
-(for example `tests/agent/test_wave5_callbacks_port.py:25-42`), and those
-fixtures call `interruptible_streaming_api_call`.
-
-### Fix
-
-1. **State.** Define class-level defaults on `AIAgent` in `run_agent.py`:
-   `_tool_response_id = None`, `_tool_response_open = False`,
-   `_tool_response_barrier = False`, `_tool_response_counter = None`, and
-   `_tool_response_lock = None`. In `agent/agent_init.py`, next to
-   `agent.tool_blocked_callback` (line 346), set
-   `agent._tool_response_counter = itertools.count(1)` and
-   `agent._tool_response_lock = threading.Lock()`. The class-level defaults
-   keep `__new__` fixtures working; code reads the attributes directly.
-2. **Methods** in `run_agent.py`, next to `_fire_tool_gen_started`
-   (line 3162). `_tool_response_lock` is a plain `threading.Lock`; only
-   `_close_tool_response`, `_begin_tool_response`, `_end_tool_turn`, and
-   `_bar_tool_workers` acquire it (when it is not `None`), and they never
-   call one another while holding it:
-   - `_close_tool_response_locked(self, outcome: str) -> None` (internal; the
-     caller holds the lock): raise `ValueError` if
-     `outcome not in RESPONSE_OUTCOMES`; return if the response is not open;
-     otherwise set `_tool_response_open = False`. TRB extends this helper
-     with the display notification.
-   - `_close_tool_response(self, outcome: str) -> None`: acquire the lock and
-     call `_close_tool_response_locked(outcome)`.
-   - `_begin_tool_response(self, *, from_worker: bool = False,
-     expected_id: str | None = None) -> str`: if `from_worker` is True and
-     any of these holds, raise `InterruptedError("tool response retired")`
-     and change nothing: `_tool_response_barrier` is True;
-     `_interrupt_requested` is True; `_tool_response_id != expected_id`; or
-     `_tool_response_open` is False. The last two checks stop an earlier
-     turn's stream worker from closing the next turn's response after the
-     next turn's agent-thread begin cleared the barrier.
-     Otherwise call `_close_tool_response_locked("abandoned")`, set
-     `_tool_response_barrier = False`, create the counter if it is `None`,
-     set `_tool_response_id = f"resp-{next(counter)}"` and
-     `_tool_response_open = True`, and return the ID.
-   - `_end_tool_turn(self) -> None`: under the lock, set
-     `_tool_response_barrier = True`, then call
-     `_close_tool_response_locked("abandoned")`.
-   - `_bar_tool_workers(self) -> None`: under the lock, set
-     `_tool_response_barrier = True` only.
-3. **Attempt loop.** In `agent/conversation_loop.py`, call
-   `agent._begin_tool_response()` immediately before `if _use_streaming:`
-   (line 1099). Both the streaming and the non-streaming request get a
-   response ID. This agent-thread begin clears the barrier of the previous
-   turn.
-4. **Stream helper.** In `interruptible_streaming_api_call`, make the first
-   statement `response_holder = {"id": agent._tool_response_id}`. In `_call`'s
-   `for _stream_attempt in range(...)` loop (line 1714), immediately after
-   the interrupt check (lines 1721-1722) and before the attempt's `try`
-   (line 1723), run
-   `response_holder["id"] = agent._begin_tool_response(from_worker=True,
-   expected_id=response_holder["id"])`
-   when `_stream_attempt > 0` and `response_holder["id"]` is not `None`.
-   When `response_holder["id"]` is `None` (no agent-thread begin ran, for
-   example a test that calls the helper directly, as
-   `tests/run_agent/test_streaming.py:563` and
-   `tests/run_agent/test_stream_interrupt_retry.py:101` do), the retry skips
-   the begin, keeps `response_holder["id"] = None`, and its generations carry
-   no identity (TGI-3 step 1). In `_call`, catch `InterruptedError` (and,
-   with TRF, `StreamDeliveryError`, TRF row 2) raised by that call, store it in a new
-   `result["begin_error"]`, and return without a provider request. After the
-   join loop and before `if result["error"] is not None:` (line 2065), raise
-   `InterruptedError("tool response begin failed")` from
-   `result["begin_error"]` when it is set. The streaming call runs inside the
-   attempt-loop `try` (`agent/conversation_loop.py:1010`), so its
-   `except InterruptedError` (`agent/conversation_loop.py:1719`) ends the
-   attempt as interrupted. Every producer in this function passes
-   `response_id=response_holder["id"]` to `_fire_tool_gen_started` (TGI-3).
-5. **Interrupt during streaming.** In `interruptible_streaming_api_call`,
-   immediately before the agent thread raises
-   `InterruptedError("Agent interrupted during streaming API call")`
-   (`agent/chat_completion_helpers.py:2064`), call `agent._bar_tool_workers()`.
-   Do the same in the Bedrock join loop, immediately before it raises
-   `InterruptedError("Agent interrupted during Bedrock API call")`
-   (`agent/chat_completion_helpers.py:1298`).
-   From then on a worker retry cannot open a response, even after
-   `clear_interrupt()` runs and before the turn exit below.
-6. **Turn exit.** In the `AIAgent.run_conversation` forwarder
-   (`run_agent.py:4020-4033`), wrap the call in `try/finally` and call
-   `self._end_tool_turn()` in the `finally` block. This covers every return
-   and exception path of `run_conversation`. After it, a worker cannot open
-   a new response (step 2 barrier), and TGI-3's guard drops late generation
-   events that it checks after that point, because no response is open.
-
-The ID is unique for the life of one `AIAgent`. It is not unique across
-processes or sessions, and no consumer may persist it. A consumer must treat
-it as opaque and compare it only for equality.
-
-### Threading rules
-
-- Chat and Anthropic generation callbacks, and step 4's begin with its
-  `"abandoned"` close, run on the stream worker thread
-  (`agent/chat_completion_helpers.py:1993`). Bedrock generation callbacks run
-  on the `_bedrock_call` thread (created at line 1293; function at line 1244).
-- Step 3's begin, step 5's `_bar_tool_workers`, step 6's `_end_tool_turn`,
-  start, blocked, and TRB's
-  executed, rejected, and no-tools closes run on the agent thread.
-- While a worker runs, the agent thread waits in its join loop (line 1997
-  for the stream worker). Events of one response therefore arrive in order
-  from one thread at a time.
-- Exception: on interrupt the agent thread raises `InterruptedError`
-  (lines 2053-2064 for the stream worker, line 1298 for the Bedrock thread)
-  while the worker can continue. Step 5 sets the barrier first, so the worker
-  cannot open a response, and TGI-3's delivery guard drops its later
-  generation events.
-- The delivery guard (TGI-3) is a best-effort check: it reads the state
-  without the lock, because the callback it then calls can itself call
-  `_begin_tool_response`. A generation that passes the guard just before
-  `_bar_tool_workers` or `_end_tool_turn` can reach the consumer after the
-  close. The consumer-side cover is TRB-2, which drops generations of the
-  last closed response (`_last_closed_response_id`).
-- `_tool_response_lock` serializes begin, close, end, and bar. TRB's
-  display notification runs inside `_close_tool_response_locked` while the
-  lock is held, so the order of close notifications matches the order of
-  state changes.
-- A producer captures its response ID once (step 4); it never reads
-  `agent._tool_response_id` when a generation fires.
-
-### Acceptance criteria
-
-- Precondition: an agent built with `init_agent` with a stream consumer set;
-  `run_agent.AIAgent._create_request_openai_client` patched to return a
-  scripted client, as `tests/run_agent/test_streaming.py:65` does. The
-  scripted client's first streaming request raises
-  `openai.InternalServerError` before any chunk (not transient for the
-  helper, lines 1878-1880); its second request streams a tool call; its
-  third request returns text only. The scripted client's `create` records
-  `agent._tool_response_id` on each call. Action: run one turn through
-  `AIAgent.run_conversation`. Result: the three recorded IDs differ; every
-  start of the turn carries the second. Failure: repeated IDs, or a start
-  that carries another ID. Verification: unit test with the recording
-  client and a recording start callback.
-- Precondition: `agent._begin_tool_response()` returned R1; a stub chat
-  stream delivers a tool-call-only chunk with a name, then raises
-  `httpx.ConnectError`, then succeeds on the helper's retry
-  (`HERMES_STREAM_RETRIES=2`). Action: run `interruptible_streaming_api_call`
-  with a declaring generation callback. Result: the first generation
-  carries R1, the re-streamed generation carries R2 ≠ R1, and
-  `agent._tool_response_id == R2` afterward. Failure: equal IDs.
-  Verification: unit test.
-- Precondition: an agent mid-turn with an open response. Action: let
-  `AIAgent.run_conversation` return through (a) the interrupt-during-retry
-  return at `agent/conversation_loop.py:1316-1320`: the scripted client
-  returns a response with an empty `choices` list (invalid,
-  `conversation_loop.py:1204`), and `agent.conversation_loop.jittered_backoff`
-  (imported at line 64) is patched to call `agent.interrupt()` and return
-  `1.0`, so the wait loop sees the interrupt on its first check; (b) a
-  normal final answer, and (c) an exception
-  that escapes `run_conversation`: the scripted client returns an unknown
-  tool name, and `agent._build_assistant_message` is patched to raise
-  `KeyboardInterrupt` (called on the agent thread in the rejection branch,
-  `conversation_loop.py:3200`; no `except` in the loop catches it). Result:
-  `_tool_response_open` is False and `_tool_response_barrier` is True after
-  each. Then `_begin_tool_response(from_worker=True)` raises
-  `InterruptedError`. Failure: an open response, or a worker begin that
-  succeeds. Verification: unit test.
-- Precondition: an agent built with `AIAgent.__new__` as in
-  `tests/agent/test_wave5_callbacks_port.py:25-42`. Action: run
-  `interruptible_streaming_api_call` with a stub stream. Result: no
-  `AttributeError`; generations carry no identity. Failure: an
-  `AttributeError`, or a generation callback that receives `identity`.
-  Verification: the existing tests in that file pass unchanged
-  (Verification procedure).
-- Precondition: an agent built with `init_agent` and an open response.
-  Action: call `agent._close_tool_response("unknown")`. Result: `ValueError`;
-  `_tool_response_open` stays True. Failure: no exception, or a closed
-  response. Verification: `test_tgi_2_turn_exit_closes_open_response_on_every_exit`.
-- Precondition: an agent built with `init_agent` whose first turn ended
-  (`_tool_response_barrier` is True). Action: run a second turn through
-  `AIAgent.run_conversation` with a scripted text-only response. Result: the
-  second turn's agent-thread begin sets `_tool_response_barrier` to False and
-  allocates `resp-2` after `resp-1`. Failure: the barrier stays True, or the
-  ID repeats. Verification: `test_tgi_2_response_id_unique_across_turns`.
-
-### Tests (5)
-
-- `test_tgi_2_each_request_attempt_gets_new_response_id` — first acceptance
-  fixture. Why: a request retry is a new response; P2 retry case.
-- `test_tgi_2_turn_exit_closes_open_response_on_every_exit` — third
-  acceptance fixture, parameterized over the three exits; also asserts that
-  an unknown outcome raises `ValueError`. Why: a late worker event after the
-  turn must not find or open a response.
-- `test_tgi_2_stream_helper_retry_gets_new_response_id` — second acceptance
-  fixture. Why: P2 retry-inside-response case; slots restart at 0.
-- `test_tgi_2_response_id_unique_across_turns` — two turns on one agent give
-  `resp-1` and `resp-2`, and the second turn's agent-thread begin clears the
-  barrier. Why: a later turn must not match an earlier turn.
-- `test_tgi_2_agent_without_requests_has_no_response_id` — a new agent, and
-  an `AIAgent.__new__` agent, have `_tool_response_id is None`. Why: TGI-3
-  and TGI-4 must not invent an ID.
+`spec_tool_response_identity_lifecycle.md` owns TGI-2, including state,
+begin/close/end/bar, threading rules, and serialized identity delivery.
+Every TGI-2 citation in this file refers to TRL; the issue ID is retained
+from the split. TGI-3 applies TRL's "Delivery and retirement" contract.
 
 ---
 
@@ -504,7 +335,9 @@ provider call ID but drop it:
    - If `response_id` is `None` or the callback does not declare
      `identity` (`declares_keyword_only(cb, "identity")`), call
      `cb(idx, tool_name)` exactly as today.
-   - Otherwise apply the delivery guard: if
+   - Otherwise acquire the response lock as TRL, "Delivery and retirement",
+     requires. Keep the lock through the following guard and callback.
+     Apply the delivery guard: if
      `response_id != self._tool_response_id`, or
      `self._tool_response_open` is False, or `self._tool_response_barrier` is
      True, or `self._interrupt_requested` is True, log at debug level and do not call the callback. This drops late
@@ -512,7 +345,8 @@ provider call ID but drop it:
      (TGI-2 step 6).
    - Otherwise call `cb(idx, tool_name, identity=ToolCallIdentity(
      response_id, normalize_call_id(call_id)))`.
-   Keep the existing exception handling through `_stream_callback_failed`.
+   Release the lock before the existing exception handling through
+   `_stream_callback_failed`. TRL owns reentrancy and lock ordering.
 2. Chat Completions: pass `call_id=entry["id"]` and
    `response_id=response_holder["id"]` at line 1541.
 3. Anthropic: pass `call_id=getattr(block, "id", None)` and
@@ -657,9 +491,12 @@ batch (TGI-2, "Threading rules").
 
 ## Implementation order
 
-1. TGI-1 first — every other issue imports the schema and the keyword rule.
-2. TGI-2 second — TGI-3 and TGI-4 read the response ID.
-3. TGI-3 and TGI-4 in either order — independent producers.
+Approve TGI and TRL before implementing order 1.
+
+1. Implement TGI-1; every other issue imports its schema and keyword rule.
+2. Implement TRL (TGI-2); TGI-3 and TGI-4 read its response state.
+3. Implement TGI-3 and TGI-4 in either order. TGI-3 uses TRL's serialized
+   delivery contract from its first identity-bearing dispatch.
 
 No consumer declares `identity` after this spec. The new fields stay inert
 until TGP is implemented. Implementation of this spec requires the user's
@@ -677,8 +514,8 @@ explicit request after approval.
    `test_stream_drop_logging.py`, `test_run_agent.py`,
    `test_repair_tool_call_name.py`, and
    `test_empty_response_recovery_persistence.py`.
-2. Run the 20 tests in the test file with the single-test syntax for each
-   new or changed test.
+2. Run the 15 tests in this spec's file and TRL's six lifecycle tests with
+   the single-test syntax for each new or changed test.
 3. Run the step-1 files again. No new failure against the baseline is
    allowed. Report skips and pre-existing failures separately.
 
@@ -696,9 +533,9 @@ a listed TGI part returns the dependent spec to `DRAFT`:
 
 | Dependent spec | TGI parts it depends on |
 |---|---|
-| TGP | Vocabulary, TGI-1, TGI-2, TGI-3, TGI-4 |
-| TRB | Vocabulary, TGI-1, TGI-2, TGI-3, TGI-4 |
-| TRF | TGI-2 |
+| TRL | TGI-1 schema and response outcomes |
+| TGP | Vocabulary, TGI-1, TGI-3, TGI-4 |
+| TRB | Vocabulary, TGI-1, TGI-3, TGI-4 |
 
 ---
 
@@ -708,10 +545,9 @@ a listed TGI part returns the dependent spec to `DRAFT`:
 # tests/agent/test_tool_call_identity.py
 
 class TestIdentitySchemaAndMatch: ...      # 7 tests (TGI-1)
-class TestResponseIdentity: ...            # 5 tests (TGI-2)
 class TestGenerationIdentityEmission: ...  # 5 tests (TGI-3)
 class TestStartAndBlockedIdentity: ...     # 3 tests (TGI-4)
-# Total: 20 tests
+# Total: 15 tests; TRL owns six lifecycle tests in its separate file
 ```
 
 All tests use stub streams, mock clients, and recording callbacks. No TUI app

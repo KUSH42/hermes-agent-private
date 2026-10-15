@@ -1,7 +1,23 @@
 # Handover index
 
-Updated: 2026-10-15 (spec splits; concept v3.12; all review passes stopped by the user; split candidates recorded)
+Updated: 2026-10-15 (cloud sync complete; relocated paths reconciled; TGI pass 7 fixed; lifecycle split to TRL)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
+
+Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
+`fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
+Specs and plans live in `specs/`; archived material lives in `specs/archive/`.
+The redundant outer `~/.hermes/HANDOVER.md` matches the pre-pull snapshot
+and is removed. The outer `spec-template.md` exactly matches
+`docs/spec-template.md` and is also removed. Memory pointers use the tracked
+owners. Local-only
+commits and unrelated outer-workspace changes remain intact.
+Verification: expected cloud commit and clean agent worktree confirmed before
+local documentation maintenance. TGI pass 7 reports 1 HIGH, 0 MEDIUM, and
+0 LOW. The HIGH is applied; TGI-2 is split to TRL. The fix and split await
+fresh review. No production code, tests, or runtime checks run. Local
+follow-up commits use subjects `docs(repo): reconcile cloud specs and lifecycle review`
+and `docs(repo): remove relocated handover and template copies`; find them
+with `git log --grep` in the agent and outer repositories. No push runs.
 
 ORD code: `84f64d00fc5` in the agent repository. ORD spec/runner/evidence: `c3c974b` in the outer workspace repository. Both commits remain local. Completion memory-index commit: `a46f88e5e29` in the agent repository, local and unpushed. The outer plan/handover commit uses `docs(repo): record completion gap inventory and spec map`; find it with `git log --grep="record completion gap inventory"`. Existing unrelated workspace edits are preserved.
 
@@ -33,9 +49,9 @@ Report in the final message which of these you updated and which you skipped.
 | Textual pipeline (stream isolation A, Frame B, animation workers C1a/C1b/C2) | A, B, C1a implemented and pushed. C1b amendment P implemented at `98c76ed3650` (pushed to `private`; snapshot of spec, handover, and benchmark record in `.handoff/c1b/` at `c0d23acb32f`); amendment P failed the direct render gate (I6r); amendment Q (`fe33f02c3c6`, review fixes to `8c6c800c8e3`) passes all seven fixtures and was IMPLEMENTED 2026-10-12 (`77b274c`, acceptance partial); parent spec stays APPROVED; production on rows mode; 28 adapters disabled; C2 DRAFT and DEFERRED by the user 2026-10-12 (10 review passes, not converged; pass 10 fixes unreviewed). Frame B amendment GC (`2e78ad5`, `c73ab82a80b`) excludes collection time from the decoration overrun; three local benchmark runs pass with 0 suspensions; the user approved the C1a limit values 2026-10-12 (limit part of the adapter gate only; adapters stay disabled). Headless I7 (p95 1.2-1.5 ms) and 30 s CPU measured 2026-10-12; live-tty paint and input latency unmeasured. **Animation-worker series DEFERRED 2026-10-12 by the user:** the Drawbraille engines are optional and can be turned off; no further C1a/C1b/C2 work, adapter enabling, or worker measurements unless the user reopens the series | `2026-10-10-textual-pipeline-handover.md` |
 | Tool rendering remediation | All specs IMPLEMENTED (parent spec header set 2026-10-12): L-A1 `970ae9a38f0`, L-A2 `3cf1e1fa2b6`, callback failures (2 tests). No open items; acceptance on a live terminal is unverified | `2026-10-08-tool-rendering-lifecycle-approval-spec.md`; `2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md`; report `2026-10-11-approval-preview-investigation.md`; handover `2026-10-09-tool-rendering-handover.md` |
 | Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
-| Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `hermes-agent/docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
+| Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
 | Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; CLI partial-flush leftovers | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
-| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TGP, TRB, TRF; all DRAFT, not implemented; see "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
+| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF; all DRAFT, not implemented; see "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
@@ -44,7 +60,7 @@ The user requests a gap inventory and spec map on 2026-10-15, including
 recommended implementation order and model guidance. Planning does not
 approve detailed specs or authorize implementation.
 
-Owner: [Tool placement completion plan](tool-placement-completion-plan.md).
+Owner: [Tool placement completion plan](../specs/tool-placement-completion-plan.md).
 Read its P1–P5 placement gaps, A1–A9 adjacent gaps, spec outlines, model
 profiles, implementation order, and final acceptance checklist before the
 next drafting or implementation task. Spec 6 covers archive-only deletion;
@@ -56,7 +72,8 @@ and recommended profile; do not copy counts here.
 
 | Spec | Scope | Plan row | Last pass (H/M/L, all applied unless noted) | Split |
 |---|---|---|---|---|
-| `spec_tool_generation_identity_contract.md` (TGI) | Identity schema, response state, producers | P1, P2; order 1 | Pass 6: 2/7/6 | Candidate (see below) |
+| `spec_tool_generation_identity_contract.md` (TGI) | Identity schema and producers | P1, P2; order 1 | Pass 7: 1/0/0; HIGH moved and fixed in TRL; not re-reviewed | TGI-2 split to TRL |
+| `spec_tool_response_identity_lifecycle.md` (TRL) | Response state, threading, and serialized delivery | P2; order 1 with TGI | Inherits TGI pass 7 and its allowance; fix not re-reviewed | Done |
 | `spec_tool_generation_identity_projection.md` (TGP) | CLI identity selection, selector `exact_only` | P1; order 2 | Pass 5 (with TGI) | No |
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Pass 5 (with TGI) | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Pass 5 (with TGI): 0/4/0 here | No |
@@ -70,18 +87,23 @@ and recommended profile; do not copy counts here.
 Review policy (user instructions, 2026-10-15): first "do not start new
 review passes except for 1st spec in impl order"; then "do not start a new
 review pass after applying fixes". All passes have finished and their
-findings are applied, so no review pass is running and none may start
+findings are applied. The user authorizes TGI pass 7 in the current
+2026-10-15 session; that pass is complete and its finding is applied.
+The split and fix have not had a fresh review. No additional pass may start
 without a new user instruction. No spec reached zero issues, so all stay
 DRAFT. The fixes from each last pass are not yet re-reviewed.
 
-Split candidates (the user asked for them to be named here; none is done):
+Split state and candidates (requested by the user):
 - Output copy, recommended: move WR-O1's replay loading (eligibility,
   `replace_web_body`, source-byte and widget reservations, capacity
   fallback) to its own spec. In pass 12, 6 findings were WR-O1 loading,
   7 were WR-C1, and the rest were mixed; both HIGH counts stayed at 2 since
   pass 11.
-- TGI, candidate: move TGI-2 (response state, threading rules, begin/close/
-  end/bar) to its own spec. TGI-2 produced most HIGH findings in passes 4-6.
+- TGI, done after pass 7: TGI-2 moves to
+  `spec_tool_response_identity_lifecycle.md` (TRL). The pass-7 HIGH concerns a
+  delayed generation that can clear a later turn's slots. TRL serializes
+  delivery and retirement with a reentrant response lock; the fix is not
+  re-reviewed. The split preserves the original pass allowance.
 - WG-1, candidate: move restore semantics (Fix step 16, criteria 2-3) apart
   from floor application. Both pass-6 HIGH findings were in restore.
 - No split recommended for TGP, TRB, TRF, WFR, WH, WG-2, or WCR.
@@ -93,13 +115,13 @@ findings are applied or recorded in the spec's review log. This replaces the
 specs only; the 10-pass limit and the "+5 passes per request" rule still
 apply.
 
-Recommended sequence (not yet authorized; each step needs a user
-instruction): approve and implement per spec in implementation order, not
-all specs before any implementation. TGI first: review to the gate, then
-implement it (its fields stay inert until TGP). Then review TGP, TRB, and
-TRF against the implemented TGI code, apply plan row FU-2 (GPR re-review),
-and implement order 2. TGI has 4 passes left before the 10-pass limit; split
-TGI-2 only if pass 7 still reports a HIGH in TGI-2.
+Recommended sequence (each next step needs a user instruction): review TGI
+and its TRL split to the gate, then implement order 1: TGI-1, TRL, TGI-3/4.
+Their fields stay inert until TGP. Then review TGP, TRB, and TRF against
+the implemented producers, apply plan row FU-2 (GPR re-review), and implement
+order 2. Approve and implement in this order; do not wait for every later
+spec to be approved. Three passes remain before the original 10-pass limit;
+the split grants no new allowance. No pass 8 runs in this session.
 
 User decisions 2026-10-15 (do not reopen):
 - Approval gate: 0 HIGH and 0 MEDIUM in one fresh pass (see above).
@@ -117,6 +139,11 @@ User decisions 2026-10-15 (do not reopen):
   semantics", applied together with WFR Fix step 6 so the doc never
   describes unimplemented code.
 
+Concept recommendation: TGI's "Concept recommendation" proposes a shared
+identity-protocol concept. No concept file is created or approved. The
+current specs keep ownership; the recommendation alone does not block
+approval. TGI is the split index and links the lifecycle child.
+
 Open items: plan rows FU-1 (identity limits for streams without a provider
 call ID; user decision), FU-6 (child-panel own width floors; no spec
 yet), and FU-7 (scroll position across a width floor; no spec yet). FU-5 (silent catch at `conversation_loop.py:3383-3386`) is report-only.
@@ -129,7 +156,7 @@ or terminal checks ran. Reviewer findings were checked against the code with
 grep and line reads.
 
 The following summary cites the profiles and assignments owned by the
-[completion plan's model guidance](tool-placement-completion-plan.md#recommended-implementation-order-and-model-guidance).
+[completion plan's model guidance](../specs/tool-placement-completion-plan.md#recommended-implementation-order-and-model-guidance).
 
 | Profile | Model and reasoning | Anthropic equivalent | Use |
 | --- | --- | --- | --- |
@@ -241,7 +268,8 @@ Specs (all in `~/.hermes/`; OHM, GRP, GPR, PDD, SLI, ORD IMPLEMENTED):
 | `spec_tool_mount_order.md` (ORD) | ORD-2, 3, 5, 6 | 29 | IMPLEMENTED; 35 definitions / 47 cases including SLI and defensive checks; ORD-1 and ORD-4 withdrawn |
 | `spec_tool_generation_pairing.md` (GPR) | GPR-1..5 | 23 | GPR-5 added in pass 1 (skill_manage diff replaced a placed block) |
 | `spec_tool_blocked_slot_identity.md` (SLI; spec 5) | SLI-1..3 | 24 | IMPLEMENTED 2026-10-15 (acceptance partial); ordered blocked callback, shared CLI slot consumption, generation-only ingress cancellation; ORD integration test passes; SLI live-terminal check remains |
-| `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1..4 | 20 | DRAFT 2026-10-15; P1/P2 vocabulary and producers; review state in "Drafting state" |
+| `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1/3/4 | 15 | DRAFT; P1/P2 vocabulary and producers; TGI-2 moved to TRL; review state in "Drafting state" |
+| `spec_tool_response_identity_lifecycle.md` (TRL; this checkout's `specs/`) | TGI-2 (retained ID) | 6 | DRAFT; response state and serialized delivery; inherits original review allowance |
 | `spec_tool_generation_identity_projection.md` (TGP; this checkout's `specs/`) | TGP-1..3 | 13 | DRAFT 2026-10-15; CLI identity selection and selector `exact_only`; review state in "Drafting state" |
 | `spec_tool_response_boundaries.md` (TRB; this checkout's `specs/`) | TRB-1..3 | 18 | DRAFT 2026-10-15; response-closed callback and CLI retirement; review state in "Drafting state" |
 | `spec_tool_response_close_failures.md` (TRF; this checkout's `specs/`) | TRF-1 | 3 | DRAFT 2026-10-15; split from TRB-1; close-delivery failure end states; review state in "Drafting state" |
@@ -277,23 +305,23 @@ fixes it. The user authorizes the final verification after both focused tests
 pass. The ORD tmux gate passes in 69 captures at 160x48 during a 22,871-byte
 argument stream. File execution stops at approval; no real model request runs.
 Evidence: `ord-verification/SUMMARY.md` and
-`hermes-agent/docs/reports/2026-10-15-tool-mount-order.md`.
+`docs/reports/2026-10-15-tool-mount-order.md`.
 
 SLI's ORD anchor/reload integration gate passes. SLI acceptance stays partial
 because its blocked-call live-terminal check has not run. Provider streams
 with missing generation events or changed call order still need a provider
 generation identifier; that limit is outside ORD.
 
-Next step: with a user instruction, run TGI review pass 7 against the
-0 HIGH / 0 MEDIUM approval gate (see "Drafting state"). No review pass
-starts without a new user instruction. The user decides the split
+Next step: with a user instruction, run fresh review pass 8 on TGI and its
+TRL split against the 0 HIGH / 0 MEDIUM approval gate (see "Drafting state").
+No additional review pass starts in this session. The user decides the split
 candidates. Identity limits for streams without a provider call ID stay open
 (TGI "Known limits"; plan row FU-1). Spec 6 remains the bounded archive-only deletion
 follow-up. OHM's Follow-up section owns its deletion boundary. Preserve startup
 output and ArchiveParser's ResponseFlowEngine base.
 
 Recommended future implementation order and model guidance live only in
-[the completion plan](tool-placement-completion-plan.md#recommended-implementation-order-and-model-guidance).
+[the completion plan](../specs/tool-placement-completion-plan.md#recommended-implementation-order-and-model-guidance).
 The completed foundation is OHM → GRP → GPR → PDD → SLI → ORD. Spec 6 stays
 after the pairing and archive-ordering foundation. Its completion alone does
 not close provider identity limits, rejected-response gaps, or adjacent work.
@@ -338,10 +366,24 @@ SLI acceptance remains partial: the blocked-call live-terminal check remains.
 
 Each implementation must follow its owner spec's test and acceptance gates.
 Approval of a spec does not establish runtime acceptance. ORD is implemented
-and its scoped gates pass. The 10 specs in "Drafting state" are drafted
+and its scoped gates pass. The 11 specs in "Drafting state" are drafted
 (DRAFT); the other new detailed specs remain unwritten. The completion plan records their
 outlines, dependencies, and follow-up items. Drafting, review loops,
 and implementation each follow the project's authorization rules.
 
 Stop rules: do not run `python -m pytest tests/tui/`. Production code changed
 for OHM, GRP, GPR, PDD, SLI, and ORD.
+
+
+Local synchronization and pass-7 maintenance (2026-10-15): the current
+handover, TGI/TRL owner specs, dependent citations, and completion plan are
+updated. The two handover-reference memories, two placement memories, and
+five memory indexes point to tracked owners. Spec-location feedback records
+the user correction and supersedes the old parent-directory rule. The three
+master indexes match. Skill changelog writes are skipped: no reusable
+implementation finding qualifies. Runtime tests, a single-test run, builds,
+and terminal acceptance are skipped because the task changes documents only.
+Workstream archival is skipped because placement remains open. No push runs.
+Final static checks cover local links, DRAFT headers, test-requirement counts,
+single TGI-2 ownership, identical master memory indexes, and whitespace.
+The user explicitly stops further review passes; pass 7 is the last pass.

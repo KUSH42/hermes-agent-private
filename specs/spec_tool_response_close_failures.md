@@ -8,13 +8,19 @@
 **Addresses:** TRF-1 (delivery failure of the response-closed notification)
 **Test file:** `tests/agent/test_tool_response_boundaries.py`
 **Estimated tests:** 3
-**Depends on:** `spec_tool_generation_identity_contract.md` (TGI-2) and `spec_tool_response_boundaries.md` (TRB-1), both at APPROVED
+**Depends on:** `spec_tool_response_identity_lifecycle.md` (TRL, historical issue TGI-2) and `spec_tool_response_boundaries.md` (TRB-1), both at APPROVED
 **Recommended profile:** H. The plan's "Recommended implementation order and model guidance" (order 2) owns the profile's model and reasoning effort. The profile approves nothing.
 
 Review log: this text went through identity passes 2-4 inside TRB-1, where
 it produced most of the late HIGH findings. Split out on 2026-10-15 with the
 user's permission. Identity pass 5 (2026-10-15) reviewed it with TGI, TGP,
 and TRB and found 4 MEDIUM here; all applied; none rejected.
+
+Lifecycle owner after TGI pass 7 (2026-10-15):
+`spec_tool_response_identity_lifecycle.md` (TRL) owns every TGI-2 citation
+in this file. Its "Delivery and retirement" section owns serialized
+identity delivery. This citation update is not a new review pass; the
+split and pass-7 fix remain unreviewed.
 
 ---
 
@@ -120,8 +126,8 @@ TRB's "Verification procedure" covers this spec's tests and baselines.
 
 If an `APPROVED` spec changes behavior, set `Status` back to `DRAFT`, name the
 changed issue IDs, and mark their evidence unverified. Editorial fixes do not
-reset approval. TGI's "Change control" dependency map owns which TGI
-changes return this spec to `DRAFT`; a change to TRB-1's emission points
+reset approval. TRL's "Change control" dependency map owns lifecycle
+changes that return this spec to `DRAFT`; a change to TRB-1's emission points
 also does. Implementation requires explicit user instruction.
 
 ## Test file layout
