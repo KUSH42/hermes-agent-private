@@ -204,7 +204,8 @@ appears in `envelope_text`.
   and `next_offset`. Given each rejected row, it returns `None`. Hint text
   inside a match line stays in `envelope_text` and sets no `next_offset`.
   `read_file_content` returns the `content` value only for a JSON object
-  with a string `content` field. Any mismatch fails.
+  with a string `content` field. Zero-valued `counts` entries never appear
+  in the result. Any mismatch fails.
   Verification: `tests/tui/test_file_result_model.py`, run with
   `scripts/run_tests.sh`.
 - `FRI-1-AC2`: Given the N1 inputs, `cli.HermesCLI._on_tool_complete` still
@@ -216,8 +217,10 @@ appears in `envelope_text`.
 
 - `test_search_files_model_recognizes_each_result_form` — parameterized over
   content, files, count, and empty envelopes, each in the four FRI-1-AC1
-  variants; asserts mode, `total_count`, `row_count`, the order of `files`
-  and `counts`, and `next_offset` (FRI-1-AC1). Each later issue depends on
+  variants, plus a grep-style count envelope with mixed zero and non-zero
+  entries (only the non-zero rows remain) and an all-zero one
+  (`mode="empty"`); asserts mode, `total_count`, `row_count`, the order of
+  `files` and `counts`, and `next_offset` (FRI-1-AC1). Each later issue depends on
   this mode decision.
 - `test_search_files_model_removes_trailer_and_keeps_next_offset` —
   parameterized over a truncated content envelope with the producer trailer,
@@ -235,9 +238,6 @@ appears in `envelope_text`.
 - `test_read_file_content_returns_only_string_content` — parameterized over a
   string, an empty string, a missing field, a non-string field, and malformed
   JSON (FRI-1-AC1). Reads without file text must not pretend to have content.
-  The FRI-1 test count stays 4: the first test also takes a grep-style count
-  envelope with mixed zero and non-zero entries (expects only the non-zero
-  rows) and an all-zero one (expects `mode="empty"`).
 
 ---
 
@@ -471,7 +471,7 @@ which would copy `{"total_count": 0}`.
   `{"total_count"` text and no `[Hint:` text. The block `copy_content()`
   equals the renderer `copy_text()`. Verification: the same file, with the
   streaming path that live `search_files` calls use
-  (`tool_category.py:556`, `streaming=True`), in a mounted app built as in
+  (`tool_category.py:558`, `streaming=True`), in a mounted app built as in
   `tests/tui/test_tool_panel.py` (`_make_app`):
   `app.tools.open_streaming_tool_block("tc-1", "search_files", tool_name="search_files")`,
   `app.tools.append_streaming_line("tc-1", line)` for each line of the
@@ -605,6 +605,12 @@ None. The user accepted the recommendation for each decision on 2026-10-15
   the end-anchored trailer; FRI-1-AC1 covers order, hint-in-match, and
   `read_file_content`; FRI-4 criteria renumbered so the renderer criterion
   is AC3 and the tmux check is AC4; the vulture check is listed.
+- Pass 4 (2026-10-15, `spec-reviewer`, fresh context): 2 HIGH, 3 MEDIUM,
+  2 LOW; all 7 applied, none rejected. Main changes: zero-valued `counts`
+  entries are dropped, so an all-zero grep count is `empty`; FRI-3-AC2 and
+  its test agree on the hint-in-match case; FRI-2 measures `content` after
+  the TB3-17 strip; FRI-4-AC2 uses the streaming open, append, and close
+  path; the page-past-the-end exclusion cites `SearchResult.to_dict`.
 
 ---
 
