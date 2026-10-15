@@ -163,7 +163,7 @@ apply.
 
 Concept review result (user instruction, 2026-10-15):
 [Shared identity concept](../docs/tool-call-identity-concept.md) is APPROVED
-v0.1 at `5be9a33ef48`. Its review log owns the two-pass result and three
+v0.1 at `5be9a33ef48` (v0.2 adds argument deltas to IC-D3, user decision 2026-10-15). Its review log owns the two-pass result and three
 MEDIUM fixes; zero issues remain. The concept bounds the pairing guarantee,
 preserves ORD-3's failed-projection boundary, and links stable invariants
 and user scenarios to named checks. All 27 concept links and heading anchors
@@ -189,9 +189,9 @@ needed TGI-3/4 code); TRL-T1 is now split into TRL-T1 (code) and TRL-T2
 pass-10 finding 5. The spec headers own the per-pass detail. The original
 10-pass limit is reached. The pass-10 fixes are not re-reviewed, so both
 specs stay DRAFT. Plan row FU-8 gates TGP approval on TGP-1's shutdown
-liveness (TRL "Delivery and retirement"). Open user decisions: FU-1 known
-limits, and FU-9, the argument-delta residual (does IC-D3 cover deltas; a
-concept clarification needs user approval).
+liveness (TRL "Delivery and retirement"). Open user decision: FU-1 known
+limits. FU-9 decided 2026-10-15 (option B): concept v0.2 IC-D3 covers
+argument deltas; the follow-up delta-guard spec is unwritten (draft on request).
 Review-loop scope (user decision 2026-10-15): loops may edit tracking plans
 when a finding requires it; concept edits need a user approval request.
 `AGENTS.md` "Specs" owns the rule.
@@ -227,7 +227,7 @@ and `docs/spec-workflow.md` own template and workflow guidance.
 
 Open items: plan rows FU-1 (identity limits for streams without a provider
 call ID; user decision), FU-8 (TGP shutdown-liveness gate), FU-9
-(argument-delta residual; user decision), FU-6 (child-panel own width floors; no spec
+(argument-delta guard spec; decided B, unwritten), FU-6 (child-panel own width floors; no spec
 yet), and FU-7 (scroll position across a width floor; no spec yet). FU-5 (silent catch at `conversation_loop.py:3383-3386`) is report-only.
 Archive-only deletion (spec 6) follows verified identity and
 response-boundary behavior. Implementation of any spec needs an explicit
