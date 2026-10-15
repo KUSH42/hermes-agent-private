@@ -1,0 +1,42 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+..............F................F..F..F.................................. [ 40%]
+........................................................................ [ 81%]
+................................                                         [100%]
+=================================== FAILURES ===================================
+_________ test_g4_skin_stream_effect_dict_override_with_cascade_ticks __________
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+    def test_g4_skin_stream_effect_dict_override_with_cascade_ticks():
+        """Skin stream_effect dict sets enabled + effect-specific keys."""
+        import tempfile, os, yaml
+>       from hermes_cli.tui.widgets import _stream_effect_cfg
+E       ImportError: cannot import name '_stream_effect_cfg' from 'hermes_cli.tui.widgets' (<repo>/hermes_cli/tui/widgets/__init__.py)
+tests/tui/test_stream_effects.py:424: ImportError
+______________________ test_g1_stream_effect_cfg_defaults ______________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+    def test_g1_stream_effect_cfg_defaults():
+>       from hermes_cli.tui.widgets import _stream_effect_cfg
+E       ImportError: cannot import name '_stream_effect_cfg' from 'hermes_cli.tui.widgets' (<repo>/hermes_cli/tui/widgets/__init__.py)
+tests/tui/test_stream_effects.py:323: ImportError
+___________________ test_g2_stream_effect_cfg_custom_length ____________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+    def test_g2_stream_effect_cfg_custom_length():
+>       from hermes_cli.tui.widgets import _stream_effect_cfg
+E       ImportError: cannot import name '_stream_effect_cfg' from 'hermes_cli.tui.widgets' (<repo>/hermes_cli/tui/widgets/__init__.py)
+tests/tui/test_stream_effects.py:333: ImportError
+__________________ test_g3_skin_stream_effect_string_override __________________
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+    def test_g3_skin_stream_effect_string_override():
+        """Skin stream_effect string shorthand overrides config.yaml value."""
+        import tempfile, os, yaml
+>       from hermes_cli.tui.widgets import _stream_effect_cfg
+E       ImportError: cannot import name '_stream_effect_cfg' from 'hermes_cli.tui.widgets' (<repo>/hermes_cli/tui/widgets/__init__.py)
+tests/tui/test_stream_effects.py:344: ImportError
+=========================== short test summary info ============================
+FAILED tests/tui/test_stream_effects.py::test_g4_skin_stream_effect_dict_override_with_cascade_ticks
+FAILED tests/tui/test_stream_effects.py::test_g1_stream_effect_cfg_defaults
+FAILED tests/tui/test_stream_effects.py::test_g2_stream_effect_cfg_custom_length
+FAILED tests/tui/test_stream_effects.py::test_g3_skin_stream_effect_string_override
+4 failed, 172 passed in 4.67s

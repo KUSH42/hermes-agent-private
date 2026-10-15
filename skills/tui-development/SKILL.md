@@ -60,6 +60,13 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: Trace assistant animation through archive IO before tuning
+  `LiveLineWidget`; the archive preview currently bypasses its pacer and
+  stream effects. Effect `tick_tui()` returning False can still leave future
+  Generator work. Renderer benchmarks need fragmented tokens and settled
+  prefixes; a single-token GlowSettle benchmark hides token-span growth.
+  See [stream-effect audit](../../docs/reports/2026-10-16-streaming-text-effects-audit.md).
+
 - 2026-10-15: Make the repo directory the canonical edit location. Move
   architecture detail and inline history into linked references. Preserve
   the existing guidance. Directory symlinks share updates across agents.
