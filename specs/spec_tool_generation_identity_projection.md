@@ -1,14 +1,15 @@
 # TUI — Tool generation identity projection spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started <!-- not started | partial | complete -->
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
-**Branch base:** `feat/textual-migration`
+**Branch base:** `dev`
+**Review baseline:** `59afec5aadc` (2026-10-15; TGI/TRL implemented)
 **Addresses:** TGP-1..TGP-3; completion plan gap P1
 **Test file:** `tests/tui/test_tool_generation_identity_projection.py`
-**Estimated tests:** 13
-**Depends on:** `spec_tool_generation_identity_contract.md` (TGI) and `spec_tool_response_identity_lifecycle.md` (TRL), both at APPROVED
+**Estimated tests:** 14
+**Depends on:** `spec_tool_generation_identity_contract.md` (TGI) and `spec_tool_response_identity_lifecycle.md` (TRL), both IMPLEMENTED; scoped acceptance passed
 **Related specs:** `spec_tool_response_boundaries.md` (TRB), `spec_tool_generation_pairing.md` (GPR), `spec_tool_blocked_slot_identity.md` (SLI), `spec_tool_mount_order.md` (ORD)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Identity projection"
 **Recommended profile:** H. The plan's "Recommended implementation order and model guidance" (order 2) owns the profile's model and reasoning effort. The profile approves nothing.
@@ -29,7 +30,23 @@ Lifecycle owner after TGI pass 7 (2026-10-15):
 `spec_tool_response_identity_lifecycle.md` (TRL) owns every TGI-2 citation
 in this file. Its "Delivery and retirement" section owns serialized
 identity delivery. This citation update is not a new review pass; the
-split and pass-7 fix remain unreviewed.
+split and pass-7 fix were reviewed in TGI/TRL passes 8-13.
+Order-1 implementation is the source baseline for this review.
+
+Pass 6 (2026-10-15, fresh joint reviewer for TGP/TRB/TRF) found 0 HIGH,
+2 MEDIUM, and 0 LOW: one MEDIUM here, one in TRB, none in TRF.
+Both findings are applied; none rejected. The fixes were reviewed in pass 7.
+Pass 7 (2026-10-15, fresh joint reviewer) found 0 HIGH, 2 MEDIUM, and
+0 LOW, both MEDIUM in TRB. Both findings are applied; none rejected.
+Pass 8 verifies these fixes. TGP and TRF have no pass-7 findings.
+Pass 8 (2026-10-15, fresh joint reviewer) found 0 HIGH, 0 MEDIUM, and
+0 LOW across all three specs. The loop stops and all three specs move to
+APPROVED under the user-adopted gate. Implementation is not started;
+runtime acceptance remains unverified. No findings are rejected.
+Only lifecycle metadata, review records, and prose wrapping change after
+this pass; the reviewed behavior and assertions stay unchanged.
+The [order-2 review record](tool-placement-completion-plan.md#order-2-review)
+owns finding details and verification.
 
 ---
 
@@ -184,6 +201,49 @@ slot and opens a fresh panel.
    gives no slot, send no cancellation (existing SLI-2 rule for "no matching
    slot").
 
+### Shutdown delivery contract
+
+This section resolves the TGP-owned liveness requirement in TRL, "Delivery
+and retirement," and completion-plan FU-8. It covers generation starts and
+argument deltas. TRB-2 uses the same path for close cancellations.
+
+`HermesApp.call_from_thread` is `producer_call_from_thread`
+(`hermes_cli/tui/app.py:258`, `services/transcript.py:1710-1719`). Its
+`STREAM_CALLBACKS` path calls `StreamIngress.deliver` and
+`submit_required`; it does not call Textual's blocking `App.call_from_thread`
+or `TranscriptService.wait_ui`. The allowlist includes
+`open_tool_generation`, `append_generation_args_delta`, `close_reasoning`,
+`start_tool_call`, and `cancel_tool_call` (`services/stream_ingress.py:28-37`).
+Keep those callback names and the installed ingress path.
+
+While holding the response lock, a generation or delta callback completes
+admission or raises `StreamDeliveryError`. It must not wait for UI projection,
+DOM removal, or the UI thread to acquire the response lock. After ingress
+stops accepting, required delivery raises through `Acceptance.require`;
+optional omitted previews retain the existing `preview-omitted` result.
+TGI's callback-failure handler runs after releasing the response lock.
+TRB-2's UI removal barrier must not change these admission semantics.
+
+The guarded callbacks must use a real `HermesApp` with its ingress installed.
+A plain Textual `App`, or a stub that invokes Textual's blocking dispatch,
+is not a supported runtime replacement for these callbacks. Unit stubs can
+record dispatch synchronously. This spec adds no production timeout and no
+second dispatch mechanism.
+
+### Shutdown acceptance
+
+Use an initialized agent, real CLI generation and delta callbacks, and the
+real `producer_call_from_thread`/ingress path. Pause UI projection with an
+explicit test barrier. Parameterize generation-start and argument-delta
+admission, including admission after ingress stops accepting. For deltas,
+admit a generation first. Compete delivery with response retirement using
+TRL's synchronized fixture. Assert that delivery completes or raises its
+required delivery error without projection running, retirement completes,
+and a later stale delivery changes neither CLI state nor admitted events.
+Use bounded thread joins and event synchronization; no timing sleeps.
+Record admitted events separately from projected widgets. Runtime acceptance
+remains unverified until this test runs.
+
 ### Behavior table
 
 | Pending (slot: name, call ID) | Event | Selected slot | exact_only |
@@ -229,6 +289,13 @@ slot and opens a fresh panel.
   Why: SLI's blocked case no longer depends on executor order.
 - `test_tgp_1_start_without_identity_keeps_gpr_selection` — table row 6 and
   the retry row. Why: legacy producers and retries keep approved behavior.
+
+### Delivery liveness test (1)
+
+- `test_tgp_cli_identity_delivery_releases_response_lock_during_shutdown` —
+  the shutdown acceptance fixture, parameterized over generation and delta
+  delivery and accepting/stopped ingress. Why: shutdown must not leave the
+  response lock held while waiting for UI projection.
 
 ---
 
@@ -341,12 +408,12 @@ stub without copying the identity schema.
 ## Verification procedure
 
 1. Before any change, run a baseline of the targeted test sets that the
-   "Testing" section of `.claude/CLAUDE.md` names for each changed path
+   "Testing workflow" section of `AGENTS.md` names for each changed path
    (`services/tools.py`; `services/stream_ingress.py` and `cli.py` have no
    named set there, so add the files below). Add
    `test_tool_generation_pairing.py`, `test_tool_blocked_slot_identity.py`,
    and `test_tool_mount_order.py` under `tests/tui/`.
-2. Run the 13 tests in the test file with the single-test syntax for each new
+2. Run the 14 tests in the test file with the single-test syntax for each new
    or changed test.
 3. Run the step-1 files again. No new failure against the baseline is
    allowed.
@@ -385,9 +452,10 @@ lifecycle invalidation.
 # tests/tui/test_tool_generation_identity_projection.py
 
 class TestCliIdentitySelection: ...   # 7 tests (TGP-1)
+class TestCliDeliveryLiveness: ...    # 1 parameterized test (TGP-1)
 class TestSelectorExactOnly: ...      # 4 tests (TGP-2)
 class TestIdentityPlacement: ...      # 2 tests (TGP-3)
-# Total: 13 tests
+# Total: 14 tests
 ```
 
 CLI tests use a stub TUI that records `call_from_thread`. Selector tests use
