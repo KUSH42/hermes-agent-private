@@ -12714,6 +12714,54 @@ class HermesCLI:
         except Exception:
             pass
 
+    def _pop_pending_generation_slot(self, function_name: str) -> "tuple[int | None, str | None]":
+        """Consume the generation slot of a starting or blocked call (GPR-3, SLI-2).
+
+        Repeats the agent's deterministic name repair; the smallest pending slot
+        wins. Returns ``(gen_index, generated_name)``, where ``generated_name`` is
+        the queue's original key, or ``(None, None)`` when no slot matches.
+        """
+        run_agent = getattr(self, "agent", None)
+        candidates = []
+        for name, queue in self._pending_gen_index.items():
+            if not queue:
+                continue
+            if name == function_name or (
+                    run_agent is not None and name not in run_agent.valid_tool_names
+                    and run_agent._repair_tool_call(name) == function_name):
+                candidates.append((queue[0], name))
+        if not candidates:
+            return None, None
+        gen_idx, key = min(candidates)
+        self._pending_gen_index[key].popleft()
+        if not self._pending_gen_index[key]:
+            del self._pending_gen_index[key]
+        return gen_idx, key
+
+    def _on_tool_blocked(self, tool_call_id: str, function_name: str, function_args: dict) -> None:
+        """SLI-2: a policy-blocked call consumes its generation slot and drops its panel.
+
+        The call never starts, so there is no edit snapshot, streaming
+        registration, attempt, plan transition, or voice effect. The
+        cancellation is required delivery: a lost one would let a later start
+        adopt the blocked call's panel.
+        """
+        tui = _hermes_app
+        if tui is None:
+            return  # PT mode: no generation panel
+        from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+        try:
+            gen_idx, generated_name = self._pop_pending_generation_slot(function_name)
+            if gen_idx is not None:
+                # No runtime ID: the event targets the GENERATED slot, not a live view.
+                tui.call_from_thread(tui.cancel_tool_call,
+                                     gen_index=gen_idx, generated_name=generated_name)
+        except StreamDeliveryError:
+            raise
+        except Exception as error:
+            raise StreamDeliveryError('projection') from error
+        self._gen_boundary_pending = True
+
     def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict, *, attempt: "str | None" = None):
         """Capture local before-state for write-capable tools, then delegate UI to service.
 
@@ -12755,24 +12803,9 @@ class HermesCLI:
         is_retry = attempt is not None and attempt in tui._svc_tools._pending_retry
         gen_idx = None
         if not is_retry:
-            # GPR-3: repeat the agent's deterministic name repair so a repaired
-            # start finds its generation's slot. The smallest pending slot wins.
-            run_agent = getattr(self, "agent", None)
-            candidates = []
-            for name, queue in self._pending_gen_index.items():
-                if not queue:
-                    continue
-                if name == function_name or (
-                        run_agent is not None and name not in run_agent.valid_tool_names
-                        and run_agent._repair_tool_call(name) == function_name):
-                    candidates.append((queue[0], name))
-            if candidates:
-                gen_idx, key = min(candidates)
-                self._pending_gen_index[key].popleft()
-                if not self._pending_gen_index[key]:
-                    del self._pending_gen_index[key]
-                if key != function_name:
-                    _kw["generated_name"] = key
+            gen_idx, key = self._pop_pending_generation_slot(function_name)
+            if key is not None and key != function_name:
+                _kw["generated_name"] = key
         tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx,
                              is_retry=is_retry, **_kw)
         if not is_retry:

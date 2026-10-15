@@ -255,6 +255,7 @@ class TestCliAdapters:
         cli._active_stream_tool_ids = set()
         cli._stream_callback_tokens = {}
         cli._pending_gen_index = {}
+        cli._pop_pending_generation_slot = lambda name: HermesCLI._pop_pending_generation_slot(cli, name)
 
         mock_tui = MagicMock()
         captured_calls = []
