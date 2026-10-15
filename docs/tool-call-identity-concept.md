@@ -1,7 +1,7 @@
 # Tool call identity concept
 
 **Status:** APPROVED
-**Version:** 0.1
+**Version:** 0.2
 **Date:** 2026-10-15
 **Implementation:** not started
 **Acceptance:** unverified
@@ -35,7 +35,9 @@ signatures, matching algorithms, lock types, emission sites, and acceptance
 tests remain in their named specs.
 
 Argument-delta routing, execution-result routing, archive-only removal, and
-changes to provider normalization are outside this draft. Gateway and Ink
+changes to provider normalization are outside this draft. Deltas keep the
+slot as their routing key; IC-D3's rejection of retired work still covers
+argument deltas. Gateway and Ink
 consumers are outside scope. Textual remains the supported TUI.
 
 ## IC-V — Vocabulary and identity boundaries
@@ -164,8 +166,10 @@ section owns their concrete serialization contract.
    lifecycle changes. Retirement on another thread cannot occur between those
    actions.
 3. **IC-D3 — Reject retired work.** After retirement, later generation attempts
-   from that response produce no consumer effects, including after a new turn's
-   CLI reset or multiple intervening closes.
+   and argument deltas from that response produce no consumer effects,
+   including after a new turn's CLI reset or multiple intervening closes.
+   A follow-up spec (completion plan row FU-9) owns the argument-delta
+   guard; TGI-3 covers generation starts only.
 4. **IC-D4 — Preserve same-thread lifecycle calls.** A generation callback can
    invoke lifecycle methods on its own thread. The next generation must pass
    the delivery guard again.
@@ -198,7 +202,7 @@ unverified. These references do not create another acceptance checklist.
 | --- | --- | --- |
 | IC-D1 | A rejected generation invokes its callback. | [TGI-3 tests](../specs/spec_tool_generation_identity_contract.md#tests-5), `test_tgi_3_stale_or_interrupted_generation_is_not_delivered`. |
 | IC-D2 | Retirement overtakes a callback admitted by the guard. | [TRL tests](../specs/spec_tool_response_identity_lifecycle.md#tests-6), `test_tgi_2_generation_delivery_serializes_retirement`. |
-| IC-D3 | A retired generation changes CLI state after a close or turn reset. | [TRB-2 tests](../specs/spec_tool_response_boundaries.md#tests-5), `test_trb_2_generation_of_closed_response_is_dropped`. |
+| IC-D3 | A retired generation or argument delta changes CLI state after a close or turn reset. | [TRB-2 tests](../specs/spec_tool_response_boundaries.md#tests-5), `test_trb_2_generation_of_closed_response_is_dropped`. Argument deltas have no named check until the FU-9 follow-up spec exists. |
 | IC-D4 | A callback deadlocks on a lifecycle call or the next generation bypasses the guard. | [TGI-3 acceptance criteria](../specs/spec_tool_generation_identity_contract.md#acceptance-criteria-1), `test_tgi_3_stale_or_interrupted_generation_is_not_delivered`, including its lifecycle variants. |
 | IC-D5 | Lock inversion or a lifecycle wait blocks delivery permanently. | [TRL threading rules](../specs/spec_tool_response_identity_lifecycle.md#threading-rules) and [TGP-1 fix](../specs/spec_tool_generation_identity_projection.md#fix) own the lock rules. No dedicated cross-owner lock-order check is named; verification remains an open gap. |
 | IC-D6 | A worker changes Textual visual state directly. | [Tool block concurrency invariants](concept.md#concurrency-invariants) own the rule. `tests/tui/test_invariants.py::test_worker_thread_marshalling` checks worker reactive assignments only; full identity-path verification remains an open gap. |
@@ -408,3 +412,6 @@ This log records changes to the shared contract and its ownership.
 - 2026-10-15: Reconcile shared ownership with TGI, TRL, TGP, TRB, and TRF.
   Preserve approved behavior, DRAFT spec statuses, stopped reviews, FU-1,
   FU-2, and unverified integration gates. No version change.
+- 2026-10-15: Version 0.2. User decision (FU-9, option B): IC-D3 covers
+  argument deltas from a retired response; delta routing stays outside
+  scope. A follow-up spec owns the guard. No review pass; status unchanged.

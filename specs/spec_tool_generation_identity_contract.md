@@ -176,11 +176,12 @@ A separate residual concerns argument deltas, not call IDs.
 TGI-3 step 5 leaves `_fire_tool_gen_args_delta` without the delivery guard,
 and deltas keep the slot as their only key. After an interrupt, a retired
 stream worker can still deliver buffered argument deltas for a slot. A later
-response can have a pending generation in the same slot. This spec applies
-IC-D3 (`docs/tool-call-identity-concept.md`, "IC-D — Delivery and retirement
-invariants") to generation-start delivery only. Whether IC-D3 also covers
-argument deltas is open. Plan row FU-9 tracks the residual; the user must
-decide whether to accept it or to request a follow-up.
+response can have a pending generation in the same slot. IC-D3
+(`docs/tool-call-identity-concept.md` v0.2, "IC-D — Delivery and retirement
+invariants") covers argument deltas (user decision 2026-10-15, FU-9 option
+B). This spec implements IC-D3 for generation-start delivery only. The
+follow-up spec in plan row FU-9 owns the delta guard; until it is
+implemented, this residual remains.
 
 ---
 
@@ -626,9 +627,9 @@ specified. Each needs a user decision or a later spec.
 
 1. Known limits 1-3 (no provider call ID): accept them, or request the
    follow-up in plan row FU-1. Owner: the user.
-2. Argument-delta residual (Known limits): decide whether IC-D3 covers
-   argument deltas, and accept the residual or request a follow-up spec.
-   The completion plan records it as row FU-9. Owner: the user.
+2. Argument-delta residual (Known limits): decided 2026-10-15 (FU-9,
+   option B). IC-D3 covers deltas; the FU-9 follow-up spec owns the guard.
+   No decision remains; the spec is unwritten.
 
 ---
 
