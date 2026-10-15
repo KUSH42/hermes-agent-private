@@ -2143,43 +2143,6 @@ class W:
 # ---------------------------------------------------------------------------
 
 
-class TestIL10ERRStickyAggregation:
-    """IL-10: _recompute_group_state must return ERR (never PARTIAL, never DONE)
-    for any child set containing ERROR, regardless of DONE / CANCELLED siblings."""
-
-    def test_il10_no_partial_value_in_enum(self):
-        from hermes_cli.tui.tool_group import ToolGroupState
-        # Assert PARTIAL is gone and ERROR is renamed to ERR
-        assert "PARTIAL" not in {s.name for s in ToolGroupState}
-        assert "ERROR" not in {s.name for s in ToolGroupState}  # renamed to ERR
-        assert ToolGroupState.ERR.value == "err"
-
-    def test_il10_err_sticky_wins_over_done(self):
-        # Build 99 DONE stubs + 1 ERROR stub via types.SimpleNamespace.
-        # Call _recompute_group_state(children, current_state=ToolGroupState.RUNNING).
-        # Assert result is ToolGroupState.ERR (not DONE, not any PARTIAL residue).
-        from hermes_cli.tui.tool_group import ToolGroupState, _recompute_group_state
-        from hermes_cli.tui.services.tools import ToolCallState
-        import types
-        done_child = types.SimpleNamespace(_view_state=types.SimpleNamespace(state=ToolCallState.DONE))
-        err_child = types.SimpleNamespace(_view_state=types.SimpleNamespace(state=ToolCallState.ERROR))
-        children = [done_child] * 99 + [err_child]
-        result = _recompute_group_state(children, current_state=ToolGroupState.RUNNING)
-        assert result is ToolGroupState.ERR
-
-    def test_il10_terminal_absorbing_done(self):
-        # M-TB-1 (AUD-G): only ERR is sticky. DONE re-derives if a child is
-        # retried (STREAMING again), so the group surfaces RUNNING.
-        # The IL-10 invariant remains: ERR is absorbing (test above);
-        # DONE/CANCELLED are no longer absorbing.
-        from hermes_cli.tui.tool_group import ToolGroupState, _recompute_group_state
-        from hermes_cli.tui.services.tools import ToolCallState
-        import types
-        streaming_child = types.SimpleNamespace(_view_state=types.SimpleNamespace(state=ToolCallState.STREAMING))
-        result = _recompute_group_state([streaming_child], current_state=ToolGroupState.DONE)
-        assert result is ToolGroupState.RUNNING
-
-
 # ---------------------------------------------------------------------------
 # IL-11: Viewport pressure gates (TB-H3)
 # ---------------------------------------------------------------------------
@@ -3538,13 +3501,13 @@ def test_ilfallback_1_cls_result_preserved():
 # ILMSG-2 — _body.set_microcopy may only be called from the two allowlisted files
 _ILMSG2_ALLOWED = frozenset({
     "services/tool_microcopy.py",     # emit_tool_microcopy chokepoint
-    "tool_blocks/_streaming.py",       # _mark_abandoned + _update_microcopy (internal only)
+    "tool_blocks/_streaming.py",       # _update_microcopy (internal only)
 })
 
 class TestILMSG2:
     """`_body.set_microcopy` may only be called from:
        1. ``services/tool_microcopy.py`` — ``emit_tool_microcopy`` chokepoint
-       2. ``tool_blocks/_streaming.py`` — ``_mark_abandoned`` / ``_update_microcopy``
+       2. ``tool_blocks/_streaming.py`` — ``_update_microcopy``
           (internal; routing through chokepoint would silently drop the write)
     """
 
@@ -6376,64 +6339,6 @@ class TestILSTREAM2:
 # IL-GROUP-CAP-1 — ToolGroup per-tier overflow cap enforcement (M-8)
 # ---------------------------------------------------------------------------
 
-class TestILGroupCap1:
-    """IL-GROUP-CAP-1: ToolGroup._apply_overflow_cap respects per-tier caps.
-
-    Caps (from THRESHOLDS): HERO=∞, DEFAULT=12, COMPACT=4, TRACE=0.
-    ERR children are always promoted past the cap.
-    """
-
-    def _make_group(self):
-        """Import ToolGroup and GroupOverflowChip without mounting."""
-        from hermes_cli.tui.tool_group import ToolGroup, GroupOverflowChip
-        return ToolGroup, GroupOverflowChip
-
-    def test_group_overflow_chip_class_exists(self):
-        """IL-GROUP-CAP-1: GroupOverflowChip is importable from tool_group."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        assert GroupOverflowChip is not None
-
-    def test_group_overflow_chip_sentinel(self):
-        """IL-GROUP-CAP-1: GroupOverflowChip carries _is_overflow_chip sentinel."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        assert getattr(GroupOverflowChip, "_is_overflow_chip", False) is True
-
-    def test_group_overflow_chip_can_focus(self):
-        """IL-GROUP-CAP-1: GroupOverflowChip is focusable."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        assert GroupOverflowChip.can_focus is True
-
-    def test_group_overflow_chip_build_text_basic(self):
-        """IL-GROUP-CAP-1: _build_text returns a non-empty string for positive count."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        text = GroupOverflowChip._build_text(3, 0, 0)
-        assert "3" in text and "more" in text
-
-    def test_group_overflow_chip_build_text_with_errors(self):
-        """IL-GROUP-CAP-1: _build_text includes error count when >0."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        text = GroupOverflowChip._build_text(5, 2, 0)
-        assert "2" in text and ("error" in text.lower())
-
-    def test_group_overflow_chip_build_text_with_running(self):
-        """IL-GROUP-CAP-1: _build_text includes running count when >0."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        text = GroupOverflowChip._build_text(3, 0, 1)
-        assert "1" in text and "running" in text
-
-    def test_tool_group_has_apply_overflow_cap(self):
-        """IL-GROUP-CAP-1: ToolGroup._apply_overflow_cap method exists."""
-        from hermes_cli.tui.tool_group import ToolGroup
-        assert callable(getattr(ToolGroup, "_apply_overflow_cap", None))
-
-    def test_thresholds_group_caps_present(self):
-        """IL-GROUP-CAP-1: THRESHOLDS has GROUP_CAP_DEFAULT, GROUP_CAP_COMPACT, GROUP_CAP_TRACE."""
-        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
-        assert THRESHOLDS["GROUP_CAP_DEFAULT"] == 12
-        assert THRESHOLDS["GROUP_CAP_COMPACT"] == 4
-        assert THRESHOLDS["GROUP_CAP_TRACE"] == 0
-
-
 # ---------------------------------------------------------------------------
 # IL-OSC-5 — No raw os.write / sys.stdout.write for OSC sequences outside writer
 # ---------------------------------------------------------------------------
@@ -7055,8 +6960,8 @@ def test_grapheme_aware_slicing() -> None:
 
 
 def test_tool_state_exhaustive() -> None:
-    """DA-C criterion 8: every ToolCallState member must appear in the three
-    state-table files (_streaming.py, tool_group.py, layout_resolver.py).
+    """DA-C criterion 8: every ToolCallState member must appear in the two
+    state-table files (_streaming.py, layout_resolver.py).
 
     Strategy: import the enum, then AST-walk each file for ToolCallState.<member>
     attribute references inside if/elif conditions or match cases.
@@ -7074,7 +6979,6 @@ def test_tool_state_exhaustive() -> None:
 
     _files = [
         _root / "hermes_cli" / "tui" / "tool_blocks" / "_streaming.py",
-        _root / "hermes_cli" / "tui" / "tool_group.py",
         _root / "hermes_cli" / "tui" / "tool_panel" / "layout_resolver.py",
     ]
 
@@ -7682,13 +7586,12 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/tool_blocks/_header.py": 5,
     "hermes_cli/tui/tool_blocks/_shared.py": 2,
     "hermes_cli/tui/tool_blocks/_streaming.py": 6,
-    "hermes_cli/tui/tool_group.py": 20,
     "hermes_cli/tui/tool_panel/_actions.py": 22,
     "hermes_cli/tui/tool_panel/_completion.py": 5,
     "hermes_cli/tui/tool_panel/_core.py": 5,
     "hermes_cli/tui/tool_panel/_footer.py": 1,
     "hermes_cli/tui/tool_result_parse.py": 1,
-    "hermes_cli/tui/tools_overlay.py": 15,
+    "hermes_cli/tui/tools_overlay.py": 14,
     "hermes_cli/tui/tte_runner.py": 3,
     "hermes_cli/tui/types/__init__.py": 4,
     "hermes_cli/tui/widgets/_stream_effect.py": 2,
@@ -8867,3 +8770,70 @@ def test_no_open_coded_diff_gutter() -> None:
         "H-GUT-2: open-coded diff gutter literals found in body_renderers/:\n"
         + "\n".join(offenders)
     )
+
+
+# ---------------------------------------------------------------------------
+# GRP-3: placement stability — no live tool panel moves
+# ---------------------------------------------------------------------------
+
+_GRP3_PANEL_NAME_RE = re.compile(r"(^|_)(panel|tool_panel|block)$")
+_GRP3_SCANNED = (
+    "widgets/message_panel.py",
+    "services/tools.py",
+    "transcript/window.py",
+)
+# Qualified names allowed to remove a panel. _discard_generation (GPR-1) removes through
+# detach_live_shell in transcript/live.py, and services/transcript.py::detach_view
+# (output-history C unload) is outside the scanned files; neither needs an entry.
+_GRP3_ALLOWED = frozenset({
+    "services/tools.py::ToolRenderingService.remove_streaming_tool_block",
+    "services/tools.py::ToolRenderingService.lc_drain_gen_queue",
+})
+
+
+def _grp3_panel_moves(src: str, rel: str) -> list[str]:
+    """Return 'rel::qualname:line' for each X.remove() / P.move_child(X, ...) on a panel name."""
+    offenders: list[str] = []
+
+    def visit(node: ast.AST, scope: list[str]) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                qual = ".".join(scope + [child.name])
+                for call in ast.walk(child):
+                    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)):
+                        continue
+                    target = None
+                    if call.func.attr == "remove" and isinstance(call.func.value, ast.Name):
+                        target = call.func.value
+                    elif call.func.attr == "move_child" and call.args and isinstance(call.args[0], ast.Name):
+                        target = call.args[0]
+                    if target is not None and _GRP3_PANEL_NAME_RE.search(target.id):
+                        if f"{rel}::{qual}" not in _GRP3_ALLOWED:
+                            offenders.append(f"{rel}::{qual}:{call.lineno}")
+                visit(child, scope + [child.name])
+            elif isinstance(child, ast.ClassDef):
+                visit(child, scope + [child.name])
+
+    visit(ast.parse(src), [])
+    return offenders
+
+
+def test_regression_grp_3_no_live_tool_panel_moves() -> None:
+    """Placement stability (concept v3.11 guarantee 8): a placed tool block never moves.
+
+    Grouping moved placed panels with remove() and move_child(); a mechanical gate keeps
+    that pattern from returning outside the allowlisted runtime removals.
+    """
+    offenders: list[str] = []
+    for rel in _GRP3_SCANNED:
+        offenders += _grp3_panel_moves((_TUI_ROOT / rel).read_text(encoding="utf-8"), rel)
+    assert not offenders, f"tool panel remove/move_child outside the allowlist: {offenders}"
+
+    # Negative fixture: the old ToolGroup reparenting pattern must fail the gate.
+    pasted = (
+        "class Group:\n"
+        "    async def _do_apply(self, message_panel, new_panel):\n"
+        "        new_panel.remove()\n"
+        "        message_panel.move_child(new_panel, before=0)\n"
+    )
+    assert len(_grp3_panel_moves(pasted, "widgets/message_panel.py")) == 2

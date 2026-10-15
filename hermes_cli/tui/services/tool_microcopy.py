@@ -3,7 +3,6 @@
 # PRODUCER AUDIT (MCL-1.A step 1)
 # grep -rn "'↓ \\|'↑ \\|'→ \\|paged\\|scrolled\\|set_microcopy\\|_log\\.write" hermes_cli/tui/ | grep -v __pycache__
 #
-# PRODUCER: tool_blocks/_streaming.py:508,510,512 — _mark_abandoned: internal self._body.set_microcopy()
 # PRODUCER: tool_blocks/_streaming.py — _update_microcopy: calls should_emit_microcopy predicate;
 #   cannot use emit_tool_microcopy directly (needs to set _microcopy_shown on self). MCL-1.C exempt.
 # PRODUCER: widgets/output_panel.py:669 — W-11 OutputPanelScrollBadge.render(): "↓ scrolled" / "↓ N new"
@@ -59,10 +58,10 @@ def emit_tool_microcopy(
     if block is None:
         _log.debug("tool microcopy dropped: block %s not found", tool_call_id)
         return
-    if block._completed or block._broken or block._abandoned:
+    if block._completed or block._broken:
         _log.debug(
-            "tool microcopy dropped: block %s closed (completed=%s broken=%s abandoned=%s)",
-            tool_call_id, block._completed, block._broken, block._abandoned,
+            "tool microcopy dropped: block %s closed (completed=%s broken=%s)",
+            tool_call_id, block._completed, block._broken,
         )
         return
     if channel == "footer":

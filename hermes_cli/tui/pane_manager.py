@@ -61,7 +61,7 @@ class PaneManager:
     THREE_WIDE_RIGHT_W = 32
 
     MIN_SIDE_W = 16
-    MIN_CENTER_W = 80   # = resize_utils.THRESHOLD_TOOL_NARROW
+    MIN_CENTER_W = 80   # minimum centre width
     MIN_HEIGHT = 20     # below → force SINGLE
 
     def __init__(self, cfg: dict | None = None) -> None:

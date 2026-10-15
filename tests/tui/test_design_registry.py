@@ -122,15 +122,6 @@ class TestErrorGlyphCanonicalization:
         hits = _scan_for_literal(path, "✗")
         assert hits == [], f"Literal ✗ (U+2717) found at lines {hits} in tool_result_parse.py"
 
-    def test_tool_group_uses_glyph_err(self):
-        """tool_group.py stall widget must use GLYPH_ERR from constants."""
-        path = os.path.join(_tui_root(), "tool_group.py")
-        hits_cross = _scan_for_literal(path, "✕")  # ✕ (dismiss — wrong for error)
-        assert hits_cross == [], f"Literal ✕ (dismiss glyph) at lines {hits_cross} in tool_group.py"
-        hits_err = _scan_for_literal(path, "✗")    # ✗ (error — also should be constant)
-        assert hits_err == [], f"Literal ✗ at lines {hits_err} in tool_group.py"
-
-
 # ---------------------------------------------------------------------------
 # DSR-3: Expand/collapse glyph unification
 # ---------------------------------------------------------------------------

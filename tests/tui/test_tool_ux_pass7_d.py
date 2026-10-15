@@ -25,11 +25,6 @@ class TestD1PeekHint:
             "D1: power-tier overflow (F1) must be signalled in hint-building code"
         )
 
-    def test_get_tool_group_import_present(self):
-        """D1: _get_tool_group is importable from tool_group."""
-        from hermes_cli.tui.tool_group import _get_tool_group
-        assert callable(_get_tool_group)
-
     def test_peek_hint_logic_conditional(self):
         """D1: peek hint only added when _get_tool_group returns non-None."""
         # Simulate the hint logic without needing a full Textual app

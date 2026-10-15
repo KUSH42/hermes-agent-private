@@ -749,15 +749,6 @@ ToolsScreen > #prefix-legend.--hidden {
                 except NoMatches:  # il-ex-1-exempt: swallow
                     app._flash_hint("⚠  panel not found", 2.0)  # il-glyph-exempt: pre-DSR literal
                     return
-                # Expand enclosing ToolGroup if collapsed
-                try:
-                    from hermes_cli.tui.tool_group import ToolGroup as _TG
-                    for ancestor in panel.ancestors:
-                        if isinstance(ancestor, _TG) and ancestor.collapsed:
-                            ancestor.collapsed = False
-                            break
-                except Exception:  # il-ex-1-exempt: ancestor query failure — tool group stays collapsed, intentional_fire_and_forget
-                    pass
                 # Expand own body if collapsed
                 try:
                     if hasattr(panel, "_body") and not panel._body.has_class("expanded"):

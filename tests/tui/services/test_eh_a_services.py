@@ -432,29 +432,6 @@ class TestBrowseService:
         mock_log.debug.assert_called()
         assert any(c.kwargs.get("exc_info") is True for c in mock_log.debug.call_args_list)
 
-    def test_rebuild_browse_anchors_logs_import_error(self):
-        """EH-A-18: ToolGroup import failure logs debug."""
-        svc, app = self._make_svc()
-        output = MagicMock()
-        output.walk_children = MagicMock(return_value=[])
-        app.query_one = MagicMock(return_value=output)
-        app.browse_mode = False
-
-        with patch("hermes_cli.tui.services.browse._log") as mock_log:
-            with patch("hermes_cli.tui.tool_group.ToolGroup", side_effect=ImportError("no module")):
-                with patch.dict("sys.modules", {"hermes_cli.tui.tool_group": None}):
-                    # Patch inside the module namespace directly
-                    import hermes_cli.tui.services.browse as _browse_mod
-                    orig = _browse_mod.__builtins__ if hasattr(_browse_mod, "__builtins__") else None
-                    # Trigger via import failure in the function
-                    with patch("hermes_cli.tui.services.browse.BrowseService.rebuild_browse_anchors") as mock_rebuild:
-                        mock_rebuild.side_effect = None
-                        # Direct approach: test the exception path works in the module
-                        pass
-        # Import-level test: just verify the log is present in module
-        import hermes_cli.tui.services.browse as bm
-        assert hasattr(bm, "_log")
-
     def test_rebuild_browse_anchors_logs_media_import_error(self):
         """EH-A-20: InlineMediaWidget import failure logs debug."""
         import hermes_cli.tui.services.browse as bm

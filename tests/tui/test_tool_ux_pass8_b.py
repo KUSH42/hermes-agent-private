@@ -66,68 +66,6 @@ class TestB1CodeMicrocopyRate:
 # B2 — GroupHeader error count chip
 # ---------------------------------------------------------------------------
 
-class TestB2GroupHeaderErrorCount:
-    def _make_gh(self):
-        """Return a GroupHeader with minimal state (no Textual init needed)."""
-        from hermes_cli.tui.tool_group import GroupHeader
-        gh = GroupHeader.__new__(GroupHeader)
-        gh._summary_text = ""
-        gh._diff_add = 0
-        gh._diff_del = 0
-        gh._duration_ms = 0
-        gh._child_count = 0
-        gh._collapsed = False
-        gh._error_count = 0
-        gh.refresh = lambda: None  # suppress Textual refresh
-        return gh
-
-    def test_group_header_init_has_error_count_zero(self):
-        gh = self._make_gh()
-        assert gh._error_count == 0
-
-    def test_group_header_update_accepts_error_count(self):
-        gh = self._make_gh()
-        # update() positional: summary_text, diff_add, diff_del, duration_ms, child_count, collapsed, error_count
-        gh.update("tools", 0, 0, 100, 3, False, error_count=2)
-        assert gh._error_count == 2
-
-    def test_group_header_update_default_error_count_zero(self):
-        gh = self._make_gh()
-        gh.update("tools", 0, 0, 100, 3, False)
-        assert gh._error_count == 0
-
-    def test_group_header_render_source_has_error_count_chip(self):
-        """render() source must include code that appends an error count when _error_count > 0."""
-        import inspect
-        from hermes_cli.tui.tool_group import GroupHeader
-        src = inspect.getsource(GroupHeader.render)
-        assert "_error_count" in src, "render() must reference _error_count"
-        assert "err" in src, "render() must include 'err' string for error chip"
-
-    def test_group_header_error_count_stored_after_update(self):
-        """After update() with error_count=3, _error_count must be 3."""
-        gh = self._make_gh()
-        gh.update("files", 10, 2, 500, 5, False, error_count=3)
-        assert gh._error_count == 3, f"_error_count must be 3 after update, got {gh._error_count}"
-
-    def test_group_header_error_count_zero_by_default(self):
-        gh = self._make_gh()
-        gh.update("ok", 0, 0, 100, 3, False)
-        assert gh._error_count == 0
-
-    def test_recompute_aggregate_source_passes_error_count(self):
-        """recompute_aggregate source must pass error_count to header.update()."""
-        import inspect
-        from hermes_cli.tui.tool_group import ToolGroup
-        src = inspect.getsource(ToolGroup.recompute_aggregate)
-        assert "error_count" in src, (
-            "recompute_aggregate must pass error_count to header.update()"
-        )
-        assert "is_error" in src, (
-            "recompute_aggregate must count children with is_error"
-        )
-
-
 # ---------------------------------------------------------------------------
 # B3 — Artifact chip open failure flashes error
 # ---------------------------------------------------------------------------

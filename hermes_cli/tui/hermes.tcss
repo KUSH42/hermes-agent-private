@@ -1008,8 +1008,6 @@ ToolPanel.--minified.tool-panel--error { height: auto; }
 ToolPanel.--minified.tool-panel--error .--focus-hint { display: block; }
 /* E2: ToolPanelMini deleted */
 
-/* --- Tool grouping --- */
-/* H1: v2 CSS classes (tool-panel--grouped, group-id-*) removed; v4 ToolGroup widget is the sole path */
 ToolPanel.tool-panel--child-diff { margin-left: 2; }
 
 /* --- MathBlockWidget (math_renderer.py) --- */
@@ -1043,57 +1041,6 @@ ToolPanel.category-web    InlineCodeFence { border-left: vkey $success 30%; }
 ToolPanel.category-agent  InlineCodeFence { border-left: vkey $accent 30%; }
 ToolPanel.category-mcp    InlineCodeFence { border-left: vkey $tool-mcp-accent 30%; }
 ToolPanel.category-vision InlineCodeFence { border-left: vkey $tool-vision-accent 30%; }
-
-/* --- ToolGroup widget (v4) --- */
-ToolGroup {
-    height: auto;
-    layout: vertical;
-    margin: 0 0 1 0;
-    border-left: vkey $accent 20%;
-}
-ToolGroup.--group-done  { border-left: vkey $success 60%; }
-ToolGroup.--group-error { border-left: vkey $error 60%; }
-/* M-GUT-5: inner ToolPanel rail suppressed — ToolGroup rail is the parent signal */
-ToolGroup > ToolPanel { border-left: none; }
-/* H1/D2: ToolPanel inside SubAgentBody ToolGroup gets no extra left padding */
-SubAgentBody ToolGroup > ToolPanel { padding-left: 0; }
-
-ToolGroup:focus-within {
-    background: $accent 6%;
-}
-
-ToolGroup.--collapsed GroupBody {
-    display: none;
-}
-
-ToolGroup.--narrow GroupBody {
-    padding-left: 0;
-}
-
-GroupHeader {
-    height: 1;
-    color: $text-muted;
-    background: $surface;
-    padding: 0 1 0 0;
-}
-
-GroupHeader:hover {
-    background: $boost;
-}
-
-ToolGroup:focus-within GroupHeader { background: $boost; }
-
-/* E4: group header with one or more child errors */
-GroupHeader.--group-has-error {
-    color: $error;
-    background: $error 10%;
-}
-
-GroupBody {
-    height: auto;
-    padding-left: 2;
-    layout: vertical;
-}
 
 /* --- P6 focused-panel hint row --- */
 ToolPanel .--focus-hint {

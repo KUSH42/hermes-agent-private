@@ -172,82 +172,6 @@ class TestE3SortModeDisplay:
 # E4 — ToolGroup header aggregate error state
 # ---------------------------------------------------------------------------
 
-class TestE4GroupHeaderErrorState:
-    """ToolGroup.recompute_aggregate sets --group-has-error when children error."""
-
-    def _make_group_with_children(self, n_errors: int, n_success: int):
-        from hermes_cli.tui.tool_group import ToolGroup
-        from hermes_cli.tui.tool_result_parse import ResultSummaryV4
-        from hermes_cli.tui.tool_panel import ToolPanel
-
-        group = ToolGroup.__new__(ToolGroup)
-        header_mock = MagicMock()
-        group._header = header_mock
-        body_mock = MagicMock()
-
-        panels = []
-        for i in range(n_errors):
-            p = MagicMock(spec=ToolPanel)
-            p._result_summary = None
-            p._result_summary_v4 = ResultSummaryV4(
-                primary="✗ error", exit_code=1, chips=(), stderr_tail="",
-                actions=(), artifacts=(), is_error=True,
-            )
-            p._start_time = 0.0
-            p._completed_at = 1.0
-            panels.append(p)
-        for i in range(n_success):
-            p = MagicMock(spec=ToolPanel)
-            p._result_summary = None
-            p._result_summary_v4 = ResultSummaryV4(
-                primary="done", exit_code=0, chips=(), stderr_tail="",
-                actions=(), artifacts=(), is_error=False,
-            )
-            p._start_time = 0.0
-            p._completed_at = 1.0
-            panels.append(p)
-
-        body_mock.children = panels
-        group._body = body_mock
-        group._summary_rule = 0
-        return group, header_mock
-
-    def test_group_has_error_class_when_children_error(self):
-        """E4: recompute_aggregate source accumulates error_count and calls set_class."""
-        import inspect
-        from hermes_cli.tui.tool_group import ToolGroup
-        src = inspect.getsource(ToolGroup.recompute_aggregate)
-        assert "error_count" in src, "E4: error_count accumulation missing from recompute_aggregate"
-        assert "--group-has-error" in src, "E4: --group-has-error CSS class missing"
-        assert "set_class" in src, "E4: set_class call missing"
-
-    def test_group_no_error_class_when_all_success(self):
-        """E4: error_count logic correctly counts is_error=True children."""
-        # Test the accumulation logic directly
-        from hermes_cli.tui.tool_result_parse import ResultSummaryV4
-        panels = []
-        for i in range(2):
-            p = MagicMock()
-            p._result_summary_v4 = ResultSummaryV4(
-                primary="✗", exit_code=1, chips=(), stderr_tail="",
-                actions=(), artifacts=(), is_error=True,
-            )
-            panels.append(p)
-        for i in range(1):
-            p = MagicMock()
-            p._result_summary_v4 = ResultSummaryV4(
-                primary="done", exit_code=0, chips=(), stderr_tail="",
-                actions=(), artifacts=(), is_error=False,
-            )
-            panels.append(p)
-
-        error_count = sum(
-            1 for p in panels
-            if getattr(p._result_summary_v4, "is_error", False)
-        )
-        assert error_count == 2
-
-
 # ---------------------------------------------------------------------------
 # E5 — Dismiss all error banners
 # ---------------------------------------------------------------------------
@@ -290,14 +214,3 @@ class TestE5DismissAllErrorBanners:
             # Should not raise
             app.action_dismiss_all_error_banners()
 
-    def test_tcss_rule_for_group_has_error_exists(self):
-        """E4: hermes.tcss contains GroupHeader.--group-has-error rule."""
-        import os
-        tcss_path = os.path.join(
-            os.path.dirname(__file__), "../../hermes_cli/tui/hermes.tcss"
-        )
-        tcss_path = os.path.abspath(tcss_path)
-        with open(tcss_path) as f:
-            content = f.read()
-        assert "--group-has-error" in content, \
-            "GroupHeader.--group-has-error CSS rule missing from hermes.tcss"

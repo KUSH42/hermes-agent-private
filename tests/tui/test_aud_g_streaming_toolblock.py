@@ -297,47 +297,6 @@ def _make_child(state):
     return types.SimpleNamespace(_view_state=types.SimpleNamespace(state=state))
 
 
-class TestGroupStateStickyErr:
-    def test_err_is_sticky(self):
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-        children = [_make_child(ToolCallState.DONE)]
-        result = _recompute_group_state(children, current_state=ToolGroupState.ERR)
-        assert result is ToolGroupState.ERR
-
-    def test_done_not_sticky_on_retry(self):
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-        # Group was DONE; one child is now RUNNING (STREAMING) again.
-        children = [_make_child(ToolCallState.STREAMING)]
-        result = _recompute_group_state(children, current_state=ToolGroupState.DONE)
-        assert result is ToolGroupState.RUNNING
-
-    def test_cancelled_not_sticky_on_retry(self):
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-        children = [_make_child(ToolCallState.STREAMING)]
-        result = _recompute_group_state(children, current_state=ToolGroupState.CANCELLED)
-        assert result is ToolGroupState.RUNNING
-
-    def test_none_state_derives_normally(self):
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-        children = [
-            _make_child(ToolCallState.DONE),
-            _make_child(ToolCallState.STREAMING),
-        ]
-        result = _recompute_group_state(children, current_state=None)
-        assert result is ToolGroupState.RUNNING
-
-    def test_err_still_blocks_done_children(self):
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-        children = [_make_child(ToolCallState.DONE) for _ in range(5)]
-        result = _recompute_group_state(children, current_state=ToolGroupState.ERR)
-        assert result is ToolGroupState.ERR
-
-
 # ---------------------------------------------------------------------------
 # M-TB-2: COMPLETING phase never produces HERO density
 # ---------------------------------------------------------------------------

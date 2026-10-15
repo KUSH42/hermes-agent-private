@@ -146,10 +146,6 @@ def density_flash_text(
 class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletionMixin, Widget):
     """Unified tool-call display container — binary collapse.  # il-glyph-exempt: pre-DSR literal
 
-    Completion event:
-    ToolPanel.Completed is posted on set_result_summary so ToolGroup can
-    re-aggregate without coupling.
-
     Compose tree:
         ToolPanel
         ├── BodyPane      (hosts the streaming/static block)
@@ -159,9 +155,6 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
         False (default) → body + conditional footer visible
         True            → header only (body + footer hidden)
     """
-
-    class Completed(Message):
-        """Posted when the panel receives a result summary."""
 
     class PathFocused(Message):
         """Posted on first focus when block has a clickable path (OSC 8 hint)."""
@@ -185,7 +178,6 @@ class ToolPanel(_ToolPanelKindMixin, _ToolPanelActionsMixin, _ToolPanelCompletio
     COMPONENT_CLASSES = {
         "tool-panel--accent",
         "tool-panel--error",
-        "tool-panel--grouped",
         "tool-panel--focused",
     }
 

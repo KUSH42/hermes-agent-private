@@ -819,32 +819,6 @@ def test_omission_bar_more_toggles_advanced_visible():
 # ---------------------------------------------------------------------------
 
 
-def test_h1_do_apply_group_widget_no_v2_classes():
-    """H1: _do_apply_group_widget source does not add tool-panel--grouped or group-id-*."""
-    import inspect
-    from hermes_cli.tui import tool_group
-    src = inspect.getsource(tool_group._do_apply_group_widget)
-    assert "tool-panel--grouped" not in src, (
-        "_do_apply_group_widget still adds v2 class tool-panel--grouped"
-    )
-    assert 'add_class(f"group-id-' not in src, (
-        "_do_apply_group_widget still adds v2 class group-id-*"
-    )
-
-
-def test_h1_do_append_to_group_no_v2_classes():
-    """H1: _do_append_to_group source does not add tool-panel--grouped or group-id-*."""
-    import inspect
-    from hermes_cli.tui import tool_group
-    src = inspect.getsource(tool_group._do_append_to_group)
-    assert "tool-panel--grouped" not in src, (
-        "_do_append_to_group still adds v2 class tool-panel--grouped"
-    )
-    assert 'add_class(f"group-id-' not in src, (
-        "_do_append_to_group still adds v2 class group-id-*"
-    )
-
-
 def test_h1_tcss_no_v2_grouped_rule():
     """H1: hermes.tcss no longer has ToolPanel.tool-panel--grouped padding rule."""
     import os
@@ -858,14 +832,3 @@ def test_h1_tcss_no_v2_grouped_rule():
     )
 
 
-def test_h1_tcss_has_subagentbody_toolgroup_rule():
-    """H1: hermes.tcss has SubAgentBody ToolGroup > ToolPanel padding-left:0 rule."""
-    import os
-    tcss_path = os.path.realpath(os.path.join(
-        os.path.dirname(__file__), "..", "..", "hermes_cli", "tui", "hermes.tcss"
-    ))
-    with open(tcss_path) as f:
-        content = f.read()
-    assert "SubAgentBody ToolGroup > ToolPanel" in content, (
-        "H1 SubAgentBody ToolGroup > ToolPanel rule missing from hermes.tcss"
-    )

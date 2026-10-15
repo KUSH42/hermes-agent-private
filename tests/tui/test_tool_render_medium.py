@@ -24,30 +24,21 @@ from hermes_cli.tui.tool_category import (
     ToolSpec,
     _CATEGORY_DEFAULTS,
     _EMOJI_ICONS,
-    _emoji_for,
     resolve_icon_final,
 )
 from hermes_cli.tui.tool_result_parse import (
     Action,
-    Chip,
     ResultSummaryV4,
     _REMEDIATIONS,
     lookup_remediation,
     register_remediation,
     shell_result_v4,
-    code_result_v4,
-    mcp_result_v4,
     ParseContext,
     ToolStart,
     ToolComplete,
 )
 from hermes_cli.tui.tool_blocks._shared import truncate_path
-from hermes_cli.tui.tool_group import (
-    _find_diff_targets,
-    _find_diff_target,
-    GroupHeader,
-)
-from hermes_cli.tui.tools_overlay import _tools_state, _ToolsScreenState, ToolsScreen
+from hermes_cli.tui.tools_overlay import _tools_state, ToolsScreen
 
 
 # ===========================================================================
@@ -111,105 +102,6 @@ class TestM2CategoryIconDefaults:
         with patch("agent.display.get_tool_icon_mode", return_value="ascii"):
             result = resolve_icon_final(spec, nerd_font=False)
         assert result == "$"
-
-
-# ===========================================================================
-# M3 — _find_diff_targets collects all writes in window
-# ===========================================================================
-
-def _make_write_panel(tool_name: str, path: str, completed_at: float | None = None):
-    p = MagicMock()
-    p._tool_name = tool_name
-    p._completed_at = completed_at
-    p._label = path
-    # _get_header_label queries for ToolHeader then reads _label from it
-    from hermes_cli.tui.tool_blocks._header import ToolHeader as _TH
-    h = MagicMock(spec=_TH)
-    h._label = path
-    p.query = MagicMock(return_value=iter([h]))
-    return p
-
-
-class TestM3DiffTargetCollection:
-    def test_find_diff_targets_returns_all_in_window(self):
-        now = time.monotonic()
-        w1 = _make_write_panel("patch", "/a/foo.py", now - 5)
-        w2 = _make_write_panel("patch", "/a/foo.py", now - 2)
-        siblings = [w1, w2]
-        result = _find_diff_targets(siblings, window_s=15.0)
-        assert len(result) == 2
-        assert w1 in result
-        assert w2 in result
-
-    def test_find_diff_targets_filters_by_path(self):
-        now = time.monotonic()
-        w1 = _make_write_panel("patch", "/a/foo.py", now - 5)
-        w2 = _make_write_panel("patch", "/b/bar.py", now - 2)
-        siblings = [w1, w2]
-        result = _find_diff_targets(siblings, window_s=15.0)
-        # Only w2 path becomes anchor; w1 has different path
-        assert len(result) == 1
-        assert w2 in result
-        assert w1 not in result
-
-    def test_find_diff_targets_window_boundary(self):
-        now = time.monotonic()
-        w1 = _make_write_panel("patch", "/a/foo.py", now - 20)  # outside 15s window
-        w2 = _make_write_panel("patch", "/a/foo.py", now - 5)   # inside
-        siblings = [w1, w2]
-        result = _find_diff_targets(siblings, window_s=15.0)
-        # w1 is outside window; reversed scan breaks on first out-of-window hit
-        assert w2 in result
-        assert w1 not in result
-
-    def test_diff_group_contains_all_writes(self):
-        now = time.monotonic()
-        w1 = _make_write_panel("patch", "/a/foo.py", now - 10)
-        w2 = _make_write_panel("patch", "/a/foo.py", now - 5)
-        w3 = _make_write_panel("patch", "/a/foo.py", now - 1)
-        siblings = [w1, w2, w3]
-        result = _find_diff_targets(siblings, window_s=15.0)
-        assert len(result) == 3
-
-
-# ===========================================================================
-# M4 — GroupHeader ops chip compact form
-# ===========================================================================
-
-def _make_group_header(child_count: int) -> GroupHeader:
-    header = GroupHeader.__new__(GroupHeader)
-    header._collapsed = False
-    header._summary_text = "test group"
-    header._diff_add = 0
-    header._diff_del = 0
-    header._duration_ms = 0.0
-    header._error_count = 0
-    header._child_count = child_count
-    return header
-
-
-def _render_group_header(child_count: int, term_w: int) -> str:
-    header = _make_group_header(child_count)
-    size_mock = MagicMock()
-    size_mock.width = term_w
-    with patch.object(GroupHeader, "size", new_callable=PropertyMock, return_value=size_mock):
-        return header.render().plain
-
-
-class TestM4OpsChipCompactForm:
-    def test_ops_chip_wide_width_full_form(self):
-        plain = _render_group_header(child_count=5, term_w=80)
-        assert "5 ops" in plain
-
-    def test_ops_chip_narrow_compact_form(self):
-        plain = _render_group_header(child_count=5, term_w=45)
-        assert "×5" in plain
-        assert "ops" not in plain
-
-    def test_ops_chip_tiny_width_omitted(self):
-        plain = _render_group_header(child_count=5, term_w=35)
-        assert "ops" not in plain
-        assert "×5" not in plain
 
 
 # ===========================================================================
@@ -505,10 +397,6 @@ class TestMediumRegressions:
                 _REMEDIATIONS.pop(key, None)
             else:
                 _REMEDIATIONS[key] = original
-
-    def test_find_diff_targets_empty_siblings(self):
-        result = _find_diff_targets([], window_s=15.0)
-        assert result == []
 
     def test_truncate_path_no_slash(self):
         t = truncate_path("simplefile.py", max_w=40)

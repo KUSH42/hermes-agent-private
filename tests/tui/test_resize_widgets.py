@@ -9,19 +9,9 @@ seekbar refresh, StatusBar threshold jumps.
 from __future__ import annotations
 
 import inspect
-from unittest.mock import MagicMock, patch, call
+from unittest.mock import MagicMock
 
-import pytest
 
-from hermes_cli.tui.resize_utils import (
-    HYSTERESIS,
-    THRESHOLD_COMP_NARROW,
-    THRESHOLD_NARROW,
-    THRESHOLD_TOOL_NARROW,
-    THRESHOLD_ULTRA_NARROW,
-    THRESHOLD_MIN_HEIGHT,
-    crosses_threshold,
-)
 
 
 # ---------------------------------------------------------------------------
@@ -39,66 +29,6 @@ def _size_event(width: int, height: int = 24) -> MagicMock:
 # ---------------------------------------------------------------------------
 # ToolGroup hysteresis (W01-W02)
 # ---------------------------------------------------------------------------
-
-class TestToolGroupHysteresis:
-    """W01-W02: ToolGroup sets --narrow only on clean threshold crossing."""
-
-    def test_no_flip_within_band(self):
-        # W01: oscillate 79↔81 — no set_class calls
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = MagicMock(spec=ToolGroup)
-        group._last_resize_w = 90  # starts above hi=82
-        group.set_class = MagicMock()
-
-        for w in [82, 81, 80, 79, 78, 79, 80, 81]:
-            if crosses_threshold(group._last_resize_w, w, THRESHOLD_TOOL_NARROW):
-                group.set_class(w < THRESHOLD_TOOL_NARROW, "--narrow")
-            group._last_resize_w = w
-
-        # 90→82: 82 < lo=78? No. 82 >= hi=82? Yes. was_above=True, now_below=(82<78)=False → no cross
-        # 82→81: 81 < hi=82 — in band. was_above=(82>=82)=True, now_below=(81<78)=False → no
-        # continues in band; never crosses lo=78
-        group.set_class.assert_not_called()
-
-    def test_class_set_on_clear_crossing(self):
-        # W02: clear drop from 90 → 60 crosses THRESHOLD_TOOL_NARROW=80
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = MagicMock(spec=ToolGroup)
-        group._last_resize_w = 90
-        group.set_class = MagicMock()
-
-        w = 60
-        if crosses_threshold(group._last_resize_w, w, THRESHOLD_TOOL_NARROW):
-            group.set_class(w < THRESHOLD_TOOL_NARROW, "--narrow")
-        group._last_resize_w = w
-
-        group.set_class.assert_called_once_with(True, "--narrow")
-
-    def test_last_resize_w_updated(self):
-        # _last_resize_w must be updated even when no crossing
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = MagicMock(spec=ToolGroup)
-        group._last_resize_w = 90
-
-        w = 85
-        if crosses_threshold(group._last_resize_w, w, THRESHOLD_TOOL_NARROW):
-            pass
-        group._last_resize_w = w
-
-        assert group._last_resize_w == 85
-
-    def test_on_resize_method_exists(self):
-        from hermes_cli.tui.tool_group import ToolGroup
-        assert hasattr(ToolGroup, "on_resize")
-
-    def test_last_resize_w_attr_in_init(self):
-        from hermes_cli.tui.tool_group import ToolGroup
-        src = inspect.getsource(ToolGroup.__init__)
-        assert "_last_resize_w" in src
-
 
 # ---------------------------------------------------------------------------
 # FooterPane compact toggle (W03-W04)

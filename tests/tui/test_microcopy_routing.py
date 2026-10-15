@@ -21,12 +21,11 @@ from hermes_cli.tui.services.tool_microcopy import _find_tool_block, emit_tool_m
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _make_block(tool_call_id: str, *, completed=False, broken=False, abandoned=False):
+def _make_block(tool_call_id: str, *, completed=False, broken=False):
     block = types.SimpleNamespace(
         _tool_call_id=tool_call_id,
         _completed=completed,
         _broken=broken,
-        _abandoned=abandoned,
         set_microcopy=MagicMock(),
     )
     return block
@@ -90,13 +89,6 @@ class TestNoOrphanAfterClose:
         app = _make_app(block)
         emit_tool_microcopy(app, tool_call_id="call-5", text="leaked text")
         block.set_microcopy.assert_not_called()
-
-    def test_no_orphan_microcopy_abandoned_block(self):
-        block = _make_block("call-6", abandoned=True)
-        app = _make_app(block)
-        emit_tool_microcopy(app, tool_call_id="call-6", text="leaked text")
-        block.set_microcopy.assert_not_called()
-
 
 # ---------------------------------------------------------------------------
 # Import / public-API smoke test

@@ -355,59 +355,6 @@ class TestCommandsServiceRevertTimers:
 # TestToolGroupSweepTimer (THR2-8)
 # ---------------------------------------------------------------------------
 
-class TestToolGroupSweepTimer:
-    """THR2-8: _sweep_abandoned_children bails early when not mounted."""
-
-    def _make_group(self, mounted: bool = True):
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = object.__new__(ToolGroup)
-        group._group_id = "test-id"
-        group._group_swept = False
-        group._body = None
-        group._sweep_timer = None
-        # is_mounted is a property; patch it on the class
-        self._tool_group_cls = ToolGroup
-        self._mounted = mounted
-        return group
-
-    def test_sweep_bails_when_unmounted(self):
-        from hermes_cli.tui.tool_group import ToolGroup
-        group = self._make_group()
-
-        with patch.object(ToolGroup, "is_mounted", new_callable=PropertyMock, return_value=False):
-            group._sweep_abandoned_children()
-
-        # _group_swept should remain False (bailed before setting it)
-        assert group._group_swept is False
-
-    def test_sweep_runs_when_mounted(self):
-        from hermes_cli.tui.tool_group import ToolGroup
-        group = self._make_group()
-        group._group_swept = True  # already swept, so should return immediately
-
-        with patch.object(ToolGroup, "is_mounted", new_callable=PropertyMock, return_value=True):
-            group._sweep_abandoned_children()  # must not raise
-
-    def test_on_unmount_stops_sweep_timer(self):
-        from hermes_cli.tui.tool_group import ToolGroup
-        group = self._make_group()
-        timer = MagicMock()
-        group._sweep_timer = timer
-
-        group.on_unmount()
-
-        timer.stop.assert_called_once()
-        assert group._sweep_timer is None
-
-    def test_on_unmount_no_timer_is_no_op(self):
-        from hermes_cli.tui.tool_group import ToolGroup
-        group = self._make_group()
-        group._sweep_timer = None
-
-        group.on_unmount()  # must not raise
-
-
 # ---------------------------------------------------------------------------
 # TestNotifyListenerAppWrapping (THR2-12)
 # ---------------------------------------------------------------------------

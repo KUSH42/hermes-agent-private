@@ -276,17 +276,6 @@ class TestHTbPending:
             view2.tool_call_id = "t1"
             broker.on_view_state(view2, ToolCallState.STARTED, state)  # must not raise
 
-    def test_tool_group_recompute_handles_all_states(self):
-        """H-TB-6: _recompute_group_state handles all remaining ToolCallState values."""
-        from hermes_cli.tui.tool_group import _recompute_group_state
-        for state in ToolCallState:
-            # Should not raise for any individual state
-            try:
-                _recompute_group_state({state})
-            except AssertionError:
-                pass  # assert_exhaustive for unknown states is expected
-
-
 # ---------------------------------------------------------------------------
 # MED-tier
 # ---------------------------------------------------------------------------
@@ -476,23 +465,6 @@ class TestLowTb:
         b._render_timer = None
         # After nulling the timer, assert must hold
         assert b._render_timer is None
-
-    def test_l_tb3_recompute_group_unrecognised_state_raises(self):
-        """L-TB-3: _recompute_group_state raises on unrecognised state value."""
-        from hermes_cli.tui.tool_group import _recompute_group_state
-        import enum
-
-        class _FakeState(str, enum.Enum):
-            UNKNOWN = "unknown-state-xyz"
-
-        # Wrap in a fake child with _view_state
-        fake_view = MagicMock()
-        fake_view.state = _FakeState.UNKNOWN
-        fake_child = MagicMock()
-        fake_child._view_state = fake_view
-
-        with pytest.raises((AssertionError, Exception)):
-            _recompute_group_state([fake_child])
 
     def test_l_tb4_dur_ms_set_before_broker_fires(self):
         """L-TB-4: dur_ms is assigned on view before broker.on_view_state fires."""

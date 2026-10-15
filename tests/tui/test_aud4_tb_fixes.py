@@ -164,30 +164,6 @@ class TestMedAud4:
         # After fix, kind should remain None
         assert view.kind is None
 
-    def test_m_tb2_7_group_rollup_done_removed_cancelled(self):
-        """Group with DONE + REMOVED should resolve to CANCELLED."""
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-
-        children = [
-            SimpleNamespace(_view_state=SimpleNamespace(state=ToolCallState.DONE)),
-            SimpleNamespace(_view_state=SimpleNamespace(state=ToolCallState.REMOVED)),
-        ]
-
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.CANCELLED
-
-    def test_m_tb2_7_group_rollup_all_done_still_done(self):
-        """Group with all DONE should remain DONE."""
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-
-        children = [
-            SimpleNamespace(_view_state=SimpleNamespace(state=ToolCallState.DONE)),
-            SimpleNamespace(_view_state=SimpleNamespace(state=ToolCallState.DONE)),
-        ]
-
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.DONE
-
     def test_m_tb2_9_binary_renderer_in_all(self):
         """BinaryRenderer should be in __all__."""
         import hermes_cli.tui.body_renderers as br

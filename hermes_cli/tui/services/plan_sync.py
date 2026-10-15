@@ -3,9 +3,6 @@
 Responsibility: on_view_state(view, old, new): mirror single-view PHASE
 transitions onto plan rows via ToolRenderingService.mark_plan_*.
 
-Group rollup is owned by tool_group._recompute_group_state; the broker
-owns per-view plan-state mirroring only.
-
 Idempotency is enforced by each mark_plan_* method on ToolRenderingService.
 """
 from __future__ import annotations

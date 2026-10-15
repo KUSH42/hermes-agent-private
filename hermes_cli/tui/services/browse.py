@@ -14,7 +14,6 @@ from hermes_cli.tui.browse_types import (
     _BROWSE_TYPE_GLYPH_NARROW as _BROWSE_TYPE_GLYPH,
     _is_in_reasoning,
 )
-from hermes_cli.tui.constants import GLYPH_COLLAPSE, GLYPH_EXPAND
 from hermes_cli.tui.widgets import ScrollState
 from .base import AppService
 
@@ -218,14 +217,6 @@ class BrowseService(AppService):
             return
         anchors: list[BrowseAnchor] = []
         turn_id = 0
-        _tool_group_cls = None
-        try:
-            from hermes_cli.tui.tool_group import ToolGroup as _TG, GroupBody as _GB
-            _tool_group_cls = _TG
-            _group_body_cls = _GB
-        except ImportError:
-            _log.debug("rebuild_browse_anchors: ToolGroup import failed", exc_info=True)
-            _group_body_cls = None
         for widget in output.walk_children(with_self=False):
             if isinstance(widget, UserMessagePanel):
                 turn_id += 1
@@ -233,24 +224,6 @@ class BrowseService(AppService):
                     anchor_type=BrowseAnchorType.TURN_START,
                     widget=widget,
                     label=f"Turn {turn_id}",
-                    turn_id=turn_id,
-                ))
-            elif _tool_group_cls is not None and isinstance(widget, _tool_group_cls):
-                header = widget._header
-                label_text = (header._summary_text if header is not None else "") or "Group"
-                child_count = 0
-                if widget._body is not None:
-                    try:
-                        from hermes_cli.tui.tool_panel import ToolPanel as _TP
-                        child_count = sum(1 for c in widget._body.children if isinstance(c, _TP))
-                    except AttributeError:  # il-ex-1-exempt: swallow
-                        # child_count is best-effort; zero is a safe fallback for display
-                        pass
-                collapsed_mark = f" {GLYPH_EXPAND}" if widget.collapsed else f" {GLYPH_COLLAPSE}"
-                anchors.append(BrowseAnchor(
-                    anchor_type=BrowseAnchorType.TOOL_BLOCK,
-                    widget=widget,
-                    label=f"Group{collapsed_mark} · {label_text} ({child_count})",
                     turn_id=turn_id,
                 ))
             elif isinstance(widget, StreamingCodeBlock):
@@ -262,11 +235,6 @@ class BrowseService(AppService):
                         turn_id=turn_id,
                     ))
             elif isinstance(widget, _TH):
-                if _group_body_cls is not None and _tool_group_cls is not None:
-                    parent = getattr(widget, "parent", None)
-                    grandparent = getattr(parent, "parent", None)
-                    if isinstance(grandparent, _tool_group_cls) and grandparent.collapsed:
-                        continue
                 label = widget._label or "Tool"
                 if widget.has_class("--diff-header"):
                     label = f"Diff · {label}"

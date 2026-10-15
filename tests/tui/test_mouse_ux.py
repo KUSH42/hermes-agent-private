@@ -66,38 +66,6 @@ class TestA1DeadScrollbar:
 # Phase 1 — A2: GroupHeader right-click guard
 # ===========================================================================
 
-class TestA2GroupHeaderClickGuard:
-    def test_right_click_does_not_toggle(self) -> None:
-        """Right-click must not modify _user_collapsed (early return before toggle)."""
-        from hermes_cli.tui.tool_group import ToolGroup
-        tg = object.__new__(ToolGroup)
-        tg._user_collapsed = False
-        # Patch collapsed setter to track calls
-        calls = []
-        with patch.object(type(tg), "collapsed", new_callable=lambda: property(
-            lambda self: False,
-            lambda self, v: calls.append(v),
-        )):
-            ev = _make_click(button=3)
-            tg.on_click(ev)
-        assert calls == [], "right-click should not set collapsed"
-
-    def test_left_click_does_toggle(self) -> None:
-        """Left-click on GroupHeader must negate _user_collapsed and assign to collapsed."""
-        from hermes_cli.tui.tool_group import ToolGroup, GroupHeader
-        tg = object.__new__(ToolGroup)
-        tg._user_collapsed = False
-        calls = []
-        with patch.object(type(tg), "collapsed", new_callable=lambda: property(
-            lambda self: False,
-            lambda self, v: calls.append(v),
-        )):
-            ev = _make_click(button=1)
-            ev.widget = GroupHeader.__new__(GroupHeader)
-            tg.on_click(ev)
-        assert calls == [True], "left-click on GroupHeader should set collapsed=True"
-
-
 # ===========================================================================
 # Phase 1 — B1: Middle-click paste (Linux only)
 # ===========================================================================

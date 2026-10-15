@@ -548,16 +548,3 @@ class TestTB3ReplaceTimer:
 # TB3-20: streaming err regex search
 # ===========================================================================
 
-class TestTB3StreamingErrRe:
-    def test_matches_prefixed_error_line(self) -> None:
-        """TB3-20: _STREAMING_ERR_RE.search matches '[STDERR] Error: boom'."""
-        from hermes_cli.tui.tool_group import _STREAMING_ERR_RE
-        assert _STREAMING_ERR_RE.search("[STDERR] Error: boom") is not None
-
-    def test_does_not_match_mid_prose(self) -> None:
-        """TB3-20: _STREAMING_ERR_RE.search does not match 'Errors are common'."""
-        from hermes_cli.tui.tool_group import _STREAMING_ERR_RE
-        # "Errors" should not match because the pattern requires \W after the keyword
-        # (the 's' in 'Errors' does not match \W|:|$)
-        # Actually 'Errors' has 's' after 'Error' which is \w, not \W — so no match.
-        assert _STREAMING_ERR_RE.search("Errors are common") is None
