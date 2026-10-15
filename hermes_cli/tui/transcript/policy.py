@@ -11,8 +11,23 @@ FORMAT_VERSION = 1
 WARM_NAVIGATION_P95_MS = 350
 COLD_NAVIGATION_P95_MS = 1_300
 SOURCE_BYTE_MAP = "source_byte_map"
+PREVIEW_CONSUMED_RANGES = "preview_consumed_ranges"
 ENTRY_KINDS = frozenset(("user", "prose", "code", "table", "math", "citation", "rule",
                          "reasoning", "tool", "bash", "media", "warning", "status", "banner", "response"))
+
+
+def merge_preview_ranges(ranges):
+    """Union half-open raw UTF-8 intervals per source, including adjacent ranges."""
+    result = []
+    for value in sorted(ranges, key=lambda item: (item["source_id"], item["start_byte"], item["end_byte"])):
+        if value["end_byte"] <= value["start_byte"]:
+            continue
+        if (result and result[-1]["source_id"] == value["source_id"]
+                and result[-1]["end_byte"] >= value["start_byte"]):
+            result[-1]["end_byte"] = max(result[-1]["end_byte"], value["end_byte"])
+        else:
+            result.append(dict(value))
+    return result
 
 
 @dataclass(frozen=True)

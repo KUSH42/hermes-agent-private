@@ -37,21 +37,6 @@ metadata:
 
 > Quick module ownership lookup: [references/module-map.md](references/module-map.md)
 
-## Parallel session invariants
-
-- Each session = one git worktree + one branch + one process. Active: `HermesApp`. Background: `HeadlessSession` (no Textual import — keep it clean).
-- Session switch = `self.exit(callback=lambda: os.execvp(sys.argv[0], [sys.argv[0], "--worktree-session-id", sid]))`. Never call `execvp` from inside the Textual event loop.
-- Headless output hook: module-level `_output_hook: Optional[Callable] = None` in `cli.py`; `HeadlessSession.__init__` sets it; `_on_complete` clears it. `_cprint` calls it after normal output.
-- Cross-process IPC: `notify.sock` UNIX socket per session. Background sends newline-delimited JSON; `_NotifyListener` daemon thread receives and calls `app.call_from_thread(...)`.
-- `sessions.json` writes use `fcntl.flock(LOCK_EX)`. Reads are opportunistic (stale reads tolerable at 2s polling window).
-- Socket path limit: ~104 chars (macOS) / ~108 (Linux). Validate at creation with `SessionManager.validate_socket_path()`.
-- Startup race after `execvp`: notifications silently dropped until new process opens its socket — acceptable; 2s poll will catch the updated state.
-- Dock stacking: multiple `dock: bottom` widgets stack physically bottom-to-top in compose order. `_SessionNotification` uses `layer: overlay` + `dock: bottom` to float above the stack without disturbing it.
-- `_sessions_enabled` must be a reactive attribute, NOT a `@property` reading config — having both creates divergence bugs.
-- `_get_session_records()` returns the cached list; it must NOT read `SessionIndex` on every call.
-- Branch pre-check: `git show-ref --verify --quiet refs/heads/<branch>` (exit 0 = already exists) BEFORE `git worktree add`. Gives clean error without partial state.
-
-
 ### HermesApp mixin map + services layer (R4)
 
 **R4 architecture (complete, all 4 phases merged)**: All 10 `_app_*.py` mixin files deleted. `HermesApp(App)` — no mixin bases. Logic lives in `hermes_cli/tui/services/`. Forwarder methods (`watch_X`, `on_key`, `_handle_tui_command`, etc.) are inlined directly at the bottom of `HermesApp` in `app.py` (2654 lines).
@@ -273,8 +258,8 @@ Single widget handles 7 interrupt kinds (CLARIFY/APPROVAL/SUDO/SECRET/UNDO/NEW_S
 - `_LineClassifier` — pure detection methods, no mutable state. Instantiated as `self._clf`. **All regex calls in dispatchers must go through `self._clf`** — the classifier is the single source of truth; inline regex calls in dispatch methods will silently diverge.
 - `process_line()` uses `if self._state != "NORMAL": dispatch_non_normal(); if self._state == "NORMAL": ...` — both checks are `if`, not `elif`. When a non-NORMAL handler returns `False` (block close), state resets to NORMAL and the closing line re-enters the NORMAL classifiers. Do NOT convert to `elif`.
 - `_dispatch_non_normal_state`: `_active_block is None` guard in each state resets to NORMAL and returns `False` (recovery path, no assert). Safe under `python -O`.
-- `_emit_rule()` uses `self._prose_log.write_with_source(rule, "---")` — never append to `_prose_log._plain_lines` directly. The proxy handles dim wrap and plain tracking.
-- `_DimRichLogProxy` overrides `write_with_source` (dim italic wrap + plain append), `write` (forward only, no plain update), and `write_inline` (dim italic per TextSpan, plain accumulate). Use `write_with_source` for any call that needs copy-buffer tracking.
+- `_emit_rule()` uses `self._prose_log.write_with_source(rule, "---")` — never append to `_prose_log._plain_lines` directly. The proxy preserves separator styles and tracks copy text.
+- `_DimRichLogProxy` overrides `write_with_source` (style-preserving copy + plain append), `write` (raises `NotImplementedError`), and `write_inline` (style-preserving TextSpan copies, plain accumulate). Use `write_with_source` for any call that needs copy-buffer tracking.
 
 ### StatusBar / HintBar (`widgets/status_bar.py`)
 
@@ -356,84 +341,32 @@ Quick facts for TUI work:
 
 ## Changelog
 
-- 2026-10-13: Completion-only web renderers explicitly declare `kind_icon`
-  from their streaming renderer owners. Footer artifact hover uses `$accent`
-  text and a matching 10% background; inherited Button hover can make muted
-  text unreadable. Mounted extraction hover tests must scroll the footer
-  into view before `pilot.hover`. The capture harness sends body copy through
-  Textual `copy_to_clipboard` (OSC 52); physical clipboard receipt still
-  requires terminal verification.
-  Button hover also adds a `tall` top border: a one-row chip then has zero
-  content rows. Explicitly retain `border: none` on hover and assert rendered
-  label text; computed foreground color alone cannot verify visibility.
-
 - 2026-10-13: WR-L working changes use `complete_tool_call.raw_result` for
   authoritative renderer input, including an empty string. Overrides use
-  `_build_panel_payload` through `ToolPanel.build_renderer_payload()` across
-  package boundaries; capped display lines cannot establish completion.
+  `_build_panel_payload`; capped display lines cannot establish completion.
   `web_result_model.WEB_TOOL_NAMES` owns the literal scope. Streaming logs
   call `write_with_source(auto_links=False)` to suppress OSC injection while
   retaining copy sources. Semantic logs track `_web_width` independently of
   parent `_render_width`: Textual can invoke the parent resize handler first.
   Automatic height and preservation during the second streaming clear keep
-  the mounted body visible. Completion tests must name the invoked web tool
-  and supply `completed_output_raw`; raw fallback text can hide missing
-  semantic dispatch. The WR-L evidence report owns verification and acceptance.
+  the mounted body visible. Integration has 26 passing new cases, but six
+  regression failures remain. See the WR-L evidence report before claiming
+  completion or acceptance.
 
+- 2026-10-13: ThinkingWidget `STARTED` label now uses the resolved effect; `activate` no longer builds `_LabelLine("flash")`. Cause: `FlashEffect.render_tui` draws one static frame, `STARTED` lasts 5 s because `ThinkingWidget.on_token_delta` has no caller, and `services/io.py` deactivates the widget on the first output chunk, so a turn with first output under 5 s showed no label motion. Still open: `cosmic`, `glow_settle`, and `nier` are one-shot reveals (under 1 s, then static); only `breathe` and `shimmer` move continuously. `LONG_WAIT` picks a second random effect at `long_wait_after_s` (8 s). Real-entry check: `sitecustomize` wrapper on `_LabelLine.update` that logs a hash of plain text plus spans; count distinct hashes per second. The harness fake server waits a fixed 3 s before the first chunk; copy it and patch the sleep for a longer wait.
+- 2026-10-13: `widgets/thinking.py` swallow sites now log. 11 `except` blocks that held only a comment (`on_resize`, `_resolve_mode`, `_refresh_colors`, `_apply_background_styles`, `activate`, `_do_hide`, `clear_reserve`) call `_log.debug(..., exc_info=True)`; the `il-ex-1-exempt` tags on them are removed. Gotcha: `test_il8_baseline_is_tight` requires `_IL8_SPECIFICITY_BASELINE` in `tests/tui/test_invariants.py` to equal the actual tag count, so removing tags from a file requires lowering its entry in the same commit; delete the entry when the count reaches 0 (the table holds no 0 entries).
+- 2026-10-13: ThinkingWidget label flicker and blank label fixed. `_tick_state` (projection) writes the static label only while the label subscription is not eligible (`_ClockSubscription.eligible`, new) and only when the text differs from `_LabelLine._shown_text`; `ThinkingWidget._label_timer` holds the label subscription. `_LabelLine._feed_effect` registers the label through `clear_tui` + `register_token_tui` for each new effect instance; a later text change re-registers only after the reveal ends and then ticks the effect to rest (`_LABEL_SETTLE_TICKS`). Gotchas: `nier`, `cosmic`, `decrypt`, `cascade`, `zalgo`, `glitch_morph`, and `generator` render an empty `Text` until `register_token_tui` supplies text; `ShimmerEffect.clear_tui` restarts the sweep, so do not clear per tick. Two subscriptions with one interval drift apart by one frame when the decoration budget ends between them; two writers to one widget then alternate. A fake clock hides the drift unless a callback advances time by the budget; use binary fractions (`hz=32`, `decoration_seconds=1/256`) so the fake time stays exact at the budget boundary. Real-entry check: wrap `_LabelLine.update` through a `sitecustomize` injection in the tmux harness and log each write.
+- 2026-10-13: History scroll blank-row fixes (`TranscriptWindowController`). `seek` sets `_requested_anchor`, and `reconcile` then mounts the target entry alone (`descriptors = [selected]`); `reconcile` now calls `schedule()` after that pass so a second pass fills the page. `load_page("forward")` clamps `cursor` to `_extent["last_seq"] - _page_limit()` so the last page stays full. New `_page_limit()` owns the page-entry limit. Gotchas: `OutputPanel.watch_scroll_y` calls `scroll_changed` only while `_user_scroll_token` is set, so `panel.scroll_page_up()` and `pilot.press("pageup")` do not exercise history loading in tests; use `panel._scroll_by_user(y, animate=False)` or `panel.action_page_up()`. `scroll_changed` reads widget regions from the previous layout, so a test needs two user scroll steps before a placeholder (`RangeSpacer`) triggers navigation. A 32-entry reconcile takes about 1.6 s headless because `AnimationClock.apply_projection` admits one view per frame; await `window._navigation_task` and then `window.task`. Headless screen text: `[s.text for s in app.screen._compositor.render_strips()]`.
+- 2026-10-13: Stream and archive reasoning fixes (`6ceb4562c6d`). `cli._emit_stream_text` now holds only whitespace-only text while the reasoning box is open; visible answer text closes the box (no agent callback signals end of structured reasoning). `TranscriptWindowController.toggle_entry` exempts one entry from `_pinned` so its own toggle can rebuild it; `service.pinned` treats focus within a view as a pin, and a clicked `Button` holds focus. Gotchas: after `_drop(cache=True)` the old view stays attached but hidden, so `app.focused` still names the stale button; compare by class and parent, not by `is_attached`. A live entry has `current_revision == 0` until the first publish; `read_segments` answers `unavailable` for it, so skip it in `reconcile`. `flush_assistant` and `reasoning('close')` must keep the parser in `_parsers` during `finish()`, because `_prune_capture_cache` protects entries only through registered parsers (limit `policy.page_entries`, 32). Textual 8.2.8 CSS rejects `line-pad: 0`. Tests that click the toggle and then call `set_focus(None)` hide focus-pin defects. Headless look check: `app.export_screenshot()` and read the `<text>` rows from the SVG; ImageMagick does not render the text.
+- 2026-10-11: C1b amendment P (`98c76ed3650`). `AnimationWorkerController(publication="strips")` is prepared mode; default `"rows"` is production. New: `compact_palette_rows`, `expand_palette_rows`, `build_palette_strips` (`drawbraille_renderer.py`); `PreparedFrame`, `receive_prepared`, `swap`, `restyle`, `validate_palette_result`, `validate_result_envelope`, `cell_geometry`, `rows_bytes_max`, `display_bytes_max`, `display_runs_max`, `palette_charges`, `displayable` (`animation_workers.py`); `DrawbrailleOverlay.render_line` serves `_worker_frame` strips. Gotchas: `controller.read()` stores its `base_style` argument on the owner, so a test that calls `read` without it resets the style and the next receipt builds a new frame; use `widget._read_worker_mailbox`. A new frame costs 1.4-10 ms p95 in `render_lines` (styles cache and line filters), although `_tick` costs under 0.6 ms; measure `render_lines` too. `tests/conftest.py` stops a test after 30 s; parametrize a long matrix by group. `widget.visual_style.rich_style` works on an unmounted overlay. Two overlays in one `run_test` app compare render paths; nested `run_test` apps are not needed. Mounted fixture: `prepared_app`, `start_mounted`, `apply_frame` in `tests/tui/test_animation_worker_publication.py`.
+- 2026-10-11: `/markdown [on|off]` (alias `/md`) added. Flag `app._markdown_enabled` (config `display.markdown`, default True). `ResponseFlowEngine._style_prose_line` is the one gate for `apply_block_line`+`apply_inline_markdown` at the three prose sites (`_dispatch_prose`, `_emit_prose_line`, `_flush_block_buf`). Off still renders tables via `StreamingBlockBuffer` and code blocks; the inline-code-label site is not gated. Tests: `tests/tui/test_markdown_toggle.py`.
 
-- 2026-10-13: `WebExtractRenderer` renders complete literal page sections and
-  semantic body copy. `base.tail_indices` owns suffix selection for both row
-  clamps and extraction evidence. DEFAULT restores each selected page's
-  identity, errors, policy labels, and disclosures before measuring rows.
-  Tiny budgets show counted page/error omissions. The final one-row evidence
-  candidate shortens identity and oversized errors while retaining exact safe
-  link targets. `_WebExtractLog` renders after layout and rebuilds on width
-  changes; writing denial before resize duplicates the denied marker.
-  `tests/tui/test_web_extraction.py` checks mounted BodyPane density cycles,
-  widths 40/100, row budgets, scrolling, literal content, and raw preservation.
-
-- 2026-10-13: `WebSearchRenderer` supplies complete web/news bodies without
-  registry wiring until WR-L. `base.priority_indices` owns scored selection,
-  stable ties, source order, and absent-score fallback for rows and entries.
-  `base.web_omission_marker` owns counted web omissions. Search DEFAULT removes
-  later snippet tails before entries, then shortens identity labels, then uses
-  counted summaries. `_WebSearchLog.on_resize` rebuilds at actual body width;
-  RichLog must use `min_width=1`, `wrap=True`, and literal Rich `Text`.
-  Keep exact safe targets in `Style(link=...)` when labels shorten.
-  `copy_text()` returns complete semantic logical lines without clamp markers.
-  Test density cycles through `BodyPane.apply_density` inside `VerticalScroll`.
-  Use `_clamp_for_tier` in assertions instead of copying resolver budgets.
-
-- 2026-10-13: `web_result_model.py` owns complete `web_search` and
-  `web_extract` display interpretation. Frozen result/group/entry dataclasses
-  retain malformed list slots and source order. `web_link_target` checks all
-  Unicode `Cc` characters before URL parsing and retains exact HTTP(S) targets.
-  `literal_web_text` escapes other controls but keeps newlines and tabs.
-  Preserve extraction whitespace; collapse search snippets after escaping.
-  Consumers must retain their raw payload. WR-E and WR-L remain pending.
-
-- 2026-10-11: Failed skill-picker opening uses forced NONE cleanup because
-  PICKER has not been published. The rollback helper clears the path batch
-  key and pinned search directory. Defer dismissal with `call_after_refresh`
-  when the picker is registered but not mounted; `dismiss_overlay()` ignores
-  that state. Resolver stubs must forward keyword arguments and define path
-  token state. Test partial mount, focus restoration, and late batches with
-  a mounted `HermesInput` from NONE, GHOST, and OVERLAY.
-
-- 2026-10-11: Recovered scroll follow from `6522baa6924`. OutputPanel keeps
-  user intent through layout clamps and cancels stale deferred follow with
-  `_follow_generation`. `_user_scroll_token` marks user animations.
-  `DEFAULT_CONFIG["terminal"]["scroll_lines"]` owns the wheel default.
-  Preserve End's `TranscriptService.return_to_live()` dispatch in archive
-  mode; the older source patch replaces that dispatch. Run baselines in an
-  unchanged checkout before edits, because invariant tests read source files.
-
-- 2026-10-10: Verify Markdown-disabled response delivery by patching
-  `response_flow.MARKDOWN_ENABLED`, then checking visible text, ANSI-free
-  copy text, an empty pre-engine buffer, and no repeated writes.
-  `MessagePanel.open_thinking_block()` must require one `_reasoning_logs`
-  section before reusing an empty block. A fenced code block creates another
-  section even when `_plain_lines` and the current log are empty.
+- 2026-10-11: IOService tests: never set `type(svc).app = property(...)`; `app` is a plain instance attribute and the class patch leaks across tests in one process. `write_output` uses the legacy queue only if `app._stream_ingress is None`. Legacy stubs need `_io_dropped_event`, `_io_pressure_event`, `_io_dropped_lock`, and a `call_soon_threadsafe` that runs the callback inline. `flush_output` warns via module `_log`, not `logger`.
+- 2026-10-10: Markdown-disabled response delivery uses the allowlisted
+  `LiveLineWidget._write_raw_line` path. Test visible and ANSI-free copy text,
+  an empty replay buffer, and no repeated writes. Empty reasoning block reuse
+  requires one `_reasoning_logs` section; code creates another section even
+  when the current log and `_plain_lines` are empty.
 
 - 2026-10-10: Frame B adds bounded `AnimationClock.frame`, shared projection,
   status and decoration scheduling, retained dirty invalidation, visibility
@@ -451,21 +384,6 @@ Quick facts for TUI work:
   Gate and drain ingress before session binding or a new turn. See the output
   history reference for testing and ownership details.
 
-- 2026-10-10: Output-history C adds immutable `ArchiveLocator`, typed
-  `SessionTransitionSuccess`, committed `CopySnapshot`, bounded detail, and native
-  streamed export. The shared default is `windowed` after 32 resource cases pass.
-  Compression uses atomic child/link/parent transactions and publication cutoffs.
-  Resume banners and generated recap belong to `SessionsService`; `HermesApp`
-  delegates to preserve its size gate. Pending raw-prefix entries stay visible
-  in the current archive, but cutoff ancestors expose published revisions only.
-  Keep authored-scroll suppression active across DOM mutation and anchor restore;
-  Textual layout clamps otherwise start competing automatic seeks. Use `aclosing`
-  for snapshot generators so cancellation releases page leases. `ModalScreen.task`
-  is read-only; use `_read_task` or `_export_task`. Modal Escape bindings need
-  priority to precede global browse bindings. Repeated button tests must respect
-  Textual click debounce. See [output history](references/output-history.md).
-
-
 - 2026-10-09: Output-history B uses a shared resident ledger, bounded body
   windows, source anchors, and frozen archive copies. Clear departing Textual
   style caches before removal. Paint large segments with `render_line` instead
@@ -479,16 +397,60 @@ Quick facts for TUI work:
   tests cover truecolor ANSI sequences and orphaned CSI fragments. Textual
   `Static.render()` needs an active app, including in pure widget tests.
 
-- 2026-10-06: Reasoning code blocks split prose into ordered `InlineProseLog`
-  sections. `ReasoningPanel.current_prose_log()` returns the active section;
-  `ReasoningFlowEngine._sync_prose_log()` reuses response reflow tracking and
-  wraps the destination in `_DimRichLogProxy`. Late `open_box()` calls preserve
-  deltas and active fences. Invalid destinations raise with stack diagnostics.
+- 2026-10-06: A `SessionBar` `DuplicateIds` crash on `#sess-add-btn` came from
+  running the stale `main` checkout. `feat/textual-migration` fixed it in
+  0859d0d17d (AUD4-AL). Before fixing a pasted traceback, check that the
+  checkout is the dev branch and grep the dev branch for an existing fix.
+- 2026-10-06: `cli.py` `_set_terminal_title` writes OSC 0 with
+  `os.write(1, ...)`. Textual 8.2.8 never emits OSC titles, so in TUI mode
+  the OS title spinner comes only from the `spinner_loop` thread. The dead
+  `HermesApp._tick_title_spinner` / `_TITLE_SPINNER_FRAMES` were removed.
+  Gates: `tests/cli/test_terminal_title_osc.py` and
+  `test_status_line_uniformity.py::TestTokRate::test_hermes_app_does_not_run_a_second_title_spinner`.
+- 2026-10-06: test gotcha: `tests/cli/test_cli_init.py` used to put a
+  `MagicMock` in `sys.modules["prompt_toolkit*"]` at import even when the
+  package was installed. Every later real import got the mock, so
+  `KeyBindings()` bound nothing. Stub a module only when
+  `importlib.util.find_spec` returns None. `_make_cli()` reloads `cli` and
+  then drops it from `sys.modules`. To patch `_cprint`, patch
+  `type(cli).show_history.__globals__`, not `sys.modules["cli"]`.
+- 2026-10-06: test gotcha: `from cli import ...` at module level runs
+  `load_cli_config()` during collection, before per-test `HERMES_HOME`
+  isolation. It exports `terminal.*` keys from the real
+  `~/.hermes/config.yaml` to `os.environ`. A test that depends on a
+  `TERMINAL_*` variable must `monkeypatch.delenv` it.
+- 2026-10-06: `terminal` ToolSpec now has `render_header=True`.
+  `terminal_inline` is read nowhere; no inline chrome exists. A hidden
+  header gives `_render_v4` height 0, so the block has no click target:
+  a click only focuses the panel and shows the footer hints. Compact
+  density turns on automatically at width <= 120 or height <= 30
+  (`app.py`). Its rule `HermesApp.density-compact UserMessagePanel` must
+  not set `margin`; `margin: 0` there removed the LP-RHYTHM-1 gap.
+  The same `margin: 0` rule for `MessagePanel` was also removed (commit
+  `1003d577e`). An empty `MessagePanel` has height 0; a gap test must
+  write reply text through `_svc_io.write_output` + `flush_output` first.
+  A tall tool block plus the restored margin can scroll the output by one
+  row, so scroll home before a header click in tests. The gap tests in
+  `test_lp_rhythm_vertical_margins.py` use synthetic CSS and cannot catch
+  this; `test_terminal_header_and_turn_gap.py` mounts `HermesApp`.
+  The editable install points at the main checkout; in a worktree run
+  tests with `PYTHONPATH=$PWD`.
 
-- 2026-10-06: Committed separator sizing uses `CopyableRichLog._render_width`
-  before region geometry. The writer owns the render width during layout reflow.
-  Unwrap `_DimRichLogProxy` for reasoning separators. Stream diagnostics now
-  record queue depth, scheduling delay, dispatch duration, and flush state.
+- 2026-10-06: Typed file-drop detection in `HermesInput.on_text_area_changed`
+  looped forever on a file outside cwd. `format_link_token` re-inserts the
+  absolute path, and the input detected it as a new drop on every change.
+  `HermesInput._drop_echo_path` (written by `WatchersService.handle_file_drop_inner`
+  after `insert_link_tokens`) makes both detection sites (typed text and Enter)
+  skip that path. Empty input clears it. Do not clear it from the `Changed`
+  for `load_text("")`: that message can run before the app re-inserts the token.
+  Test: `test_regression_drop_echo_absolute_path_not_redropped`.
+
+- 2026-10-06: Reasoning prose preserves Markdown styles without blanket
+  dim or italic. `_DimRichLogProxy` keeps its existing name and copy tracking.
+  `ReasoningPanel._gutter_line` leaves live and raw fallback text unstyled.
+  Mounted tests check prose sections around code blocks. Textual 8.2.8
+  `Static.render()` returns `Content`; use `get_style_at_offset(offset)`
+  without a Rich console. Plain Rich segments can have `style=None`.
 
 - 2026-10-06: `_stream_effect_cfg` uses `skin_engine._parse_frontmatter`
   for DESIGN.md skins. Parse only YAML front matter; Markdown bodies are
@@ -2223,30 +2185,9 @@ heat = 2.0 * self.progress - 1.0
   Test gotchas: a bare `MagicMock` attribute is truthy, so a fake block
   passed to `_swap_renderer` needs `_owns_rendering = False`; an ATX
   heading line stays in `_pending_heading` until the next line arrives.
-
-## Changelog
-
-- 2026-10-09: InterruptOverlay activation owns sudo/secret input focus.
-  The deferred callback checks payload identity so stale prompts cannot
-  steal focus. Replacement rendering awaits `body.remove_children()` before
-  mounting children with reused IDs. Test both prompt kinds with real
-  HermesApp pilot typing, submission, and a one-input check after replacement.
-
-- 2026-10-06: StreamingToolBlock reads caps from `app.cli.config`, because
-  HermesApp has no `cfg` attribute. Input teardown tolerates `NoMatches`
-  when PathSearchProvider unmounts first. HermesApp logs fatal exceptions
-  through `app_utils.log_app_failure` during `on_unmount`. CLI
-  shutdown also interrupts the active agent; an interrupt flag does not
-  prove a user action. Use the neutral `interrupted` turn reason.
-
-- 2026-10-06: Cleanup catches in CLI and its terminal, browser, MCP, and
-  auxiliary-client backends retain tracebacks. The TUI log truncator sends
-  failure records to a separate stderr handler to avoid recursive emit.
-  Reverse-search previews keep the query in the input; prefix/suffix
-  ghosts change until acceptance. Apply `self.rich_style` to preview
-  strips because Textual terminal filters require non-null segment styles.
-  WatchersService owns workspace state and polling; do not restore the
-  deleted WorkspaceService for stale tests.
+- 2026-10-06: SessionBar DuplicateIds crash fixed (68e716ef5a). `Widget.remove()` only schedules removal; the node keeps its ID in the parent's `_nodes_by_id` until its message loop exits (after Unmount). Rebuilding children with fixed IDs must `await parent.remove_children()` before `await parent.mount(...)`, with a generation check after each await. Deterministic repro: `patch.object(Button, "_message_loop_exit", slow_exit)` where `slow_exit` sleeps 0.2s before calling the real method. Gotcha: Textual 8.2.8 `NodeList._append` appends before `_ensure_unique_id`, so a DuplicateIds traceback shows both widgets in the list.
+- 2026-10-06: Stale-test sweep (f640610e34, 8c79bd5d4c, 21f070e2de). Recurring cause: `MagicMock()` app has truthy `_unmounting`, so `SessionIndex.write`, `TimerHandle`, `on_workspace_updated` take the shutdown path — set `app._unmounting = False`. `_NotifyListener` requires `app` (H-AL-3); use `tests/tui/_inline_app.py::InlineCallApp`. Its executor initializer that set `.daemon` on a running thread broke the pool (every notification dropped) — never set daemon in a ThreadPoolExecutor initializer. `safe_call_from_thread` only debug-logs Textual's "App is not running"/"has no active app"; other RuntimeError → warning. Silent drops by b87c814059 (squash): Ctrl+J `open_sessions` binding + `_update_session_label` `[n/m]` StatusBar label — restored.
+- 2026-10-06: `ToolGroup._resolve_group_tier` restored (c8edbcf231). Merge `b87c814059` removed the TB-MED-2 method from `tool_group.py` but kept its caller in `OutputPanel._resolve_pass`; every resize raised `AttributeError`. `ToolGroup` now owns `_group_tier`, `_user_hero`, `_resolver`; `_apply_overflow_cap` reads `_group_tier`; `expand_to_hero` sets `_user_hero`. The M-8 code read `getattr(self, "_view_state", None)` on the group, which never exists, so the tier was always DEFAULT and `expand_to_hero` did nothing. Gotcha: after a merge, grep each dropped method name for live callers. 14 tests in `TestTBMed2GroupCap` still fail at import (`_CAP_FOR_TIER` is gone); they need a rewrite or removal.
 
 - 2026-10-06: Renderer regression checks: `ToolBlock._render_diff_line` calls
   `DiffRenderer.render_diff_line_static`; patch that method to verify error
@@ -2256,6 +2197,22 @@ heat = 2.0 * self.progress - 1.0
   the global hint row owns key hints (TBV-10). `_detect_lang_from_fence`
   rejects a closing fence inside the captured body, so trailing prose and
   multiple blocks stay unchanged. The check preserves linear scanning.
+
+- 2026-10-08: `SessionsService` is a plain object, so Textual `@work` asserts
+  (not a DOMNode). Use `_thread_worker` (`app.run_worker(thread=True)`).
+  `HermesApp.handle_session_resume` must keep `OutputPanelScrollBadge`,
+  `LiveLineWidget` and `ThinkingWidget`; removing them breaks later output.
+  `AIAgent.status_callback` (retry, rate limit) needs `HermesCLI._on_agent_status`,
+  which flashes the hint bar with `key="agent-status"`. Before this, a failing
+  endpoint (HTTP 404 retried 10 times, about 5 minutes) showed only "streaming".
+
+- 2026-10-08: Status bar shows reasoning effort. New reactive `HermesApp.status_reasoning_effort` (str, "" = hidden). `HermesCLI._push_tui_status` sets it from `reasoning_config` (None -> "medium", enabled False -> "none"). `_handle_reasoning_command` now calls `_push_tui_status()` after an effort change. `StatusBar` renders `effort <level>` after the model in full width and bare `<level>` in narrow width. `/effort` is an alias of `/reasoning` (`CommandDef.aliases`; also keyed in `_TAB_FOR_CMD` in `services/commands.py`, because that map matches the raw typed name, not the canonical name). Tests: `tests/tui/test_status_bar_effort.py`.
+- 2026-10-09: Motion/theme fixture ownership (spec 2026-10-08-tool-rendering-baseline-motion-theme-spec). Tests only. Startup reduced-motion now tested through mounted `HermesApp.run_test` with `patch("hermes_cli.config.read_raw_config")` (lazy import inside `on_mount`, so patch the definition) and `MotionService(app_stub).set_reduced_motion(True)` on the main thread. `skin_loader` rejects short hex (`#aaa`, `#gold`): use `#RRGGBB` in fixtures. `ThemeManager._source_mtime_ns` is the real owner; advance with `os.utime(ns=...)`, never assign it. Worker reload tests: queue `app.call_from_thread` calls and drain on the test thread; patch `theme_manager.load_skin_full` to record the reader thread.
+- 2026-10-09: Read forwarding + search pagination (spec 2026-10-08-tool-rendering-normalization-spec). `cli.py` `_on_tool_complete`: a started `read_file` with a JSON `content` string now sets `_result_lines = content.splitlines()` (`[]` for empty); malformed/missing/non-string/error keeps `None`. Owner of the wire format is `tools/file_tools.py`. The enclosing `except Exception: pass` now logs at debug with `exc_info`. `tool_result_parse.parse()` no longer strips the truncation hint for `ToolCategory.SEARCH`; `search_result_v4` owns trailer cleaning, so the `retry` action (payload = offset) is restored. The search chip text changed from `+N more` to `truncated` (offset is a cursor, not a remaining count). Test pattern: run real `_on_tool_complete` with `fake_tui.call_from_thread` side-effect that executes `svc.complete_tool_call` against a recording block stub. Gotcha: `tests/tui/test_tool_body_compose.py` pinned the old chip text; two other tests there (`test_action_chip_text_format`, `test_action_chip_copy_err_has_error_class`) fail before this change.
+
+- 2026-10-09: Stale tool-event guard (spec `2026-10-08-tool-rendering-lifecycle-stale-events-spec.md`). New: `agent/attempt_token.new_attempt_token()` (only token builder); executor `_invoke_tool_callback` passes `attempt=` only to callbacks declaring a keyword-only `attempt`; `unregister_streaming_callback(id, *, expected=)`; `ToolCallViewState.attempt`; service `start/append/complete(..., attempt=)`; CLI `_tool_attempts` / `_retired_attempts` / `_tool_attempts_lock`, helper `_cli_attempt_state(self)` is module-level because tests call `HermesCLI._on_tool_start(MagicMock(spec=HermesCLI), ...)` and a method would return a MagicMock. `_on_tool_complete` is now a guard wrapper; the old body is `_on_tool_complete_body` (source-pin test `test_term_completion_fallback` points there). CLI closure rewrite is compare-and-set by record tuple identity, not token equality, because two tokenless starts have equal tokens. Pass `attempt=` to `call_from_thread` only when not None so legacy call assertions stay valid. Pre-existing failures: 6 in `test_tool_call_system_audit_followup.py`, 6 in `tests/agent/test_tool_batch_callback.py`.
+- 2026-10-09: Per-tool panel binding, L-R1 (spec `2026-10-08-tool-rendering-lifecycle-retry-spec.md`, commit c56f6d33264). New: `ToolRenderingService._associate_tool_panel(view, panel=None)` (single bind op; no-op for non-ToolPanel such as SubAgentPanel; rejects cross-binding with a warning), `_bind_block_view` (writes `block._tool_call_view_state`), `ToolPanel._sync_footer_streaming(view)` (owns footer streaming rule). `_panel_for_block` now walks ancestors with lazy `isinstance(ToolPanel)` (matches ChildPanel). `ToolPanel.on_mount` re-calls association. Behaviour change: `action_retry` checks `live_by_id` first and flashes "per-tool retry unavailable" for archived ERROR views; turn retry only when no `_view_state` or no call ID. Gotchas: tests that patch `hermes_cli.tui.tool_panel.ToolPanel` with a MagicMock break `isinstance` in association (stub `_associate_tool_panel`); `ToolPanel.app` is a read-only property, so build unit panels with `cls.__new__` and test the service, not `panel.app`; do not edit code while a background baseline test run is active.
+- 2026-10-09: L-R2 runtime tool retry. `ToolRenderingService.retry_tool_call(tool_call_id, view)` now dispatches `AIAgent.retry_tool` on a thread worker; state in `_retry_inflight` / `_pending_retry` (hand-built service fixtures that skip `__init__` must set both or `start_tool_call` raises). `HermesApp.can_start_turn()` + `wait_for_retry_clear` (services/tools.py) gate the CLI `process_loop` right after `if not user_input: continue`. Gotcha: `getattr(obj, "_private", ...)` literal reads trip `test_getattr_literal_name_has_writer_baseline`; use direct attribute access.
 
 - 2026-10-09: `PathSearchProvider._walk` initializes `batch_index` once
   before scanning and increments the index after each intermediate batch.
@@ -2271,6 +2228,27 @@ heat = 2.0 * self.progress - 1.0
   pages must not advance their cursors. See
   [output-history reference](references/output-history.md). Performance limits
   remain proposed and unmeasured; legacy remains the initial default.
+
+- 2026-10-10: OutputPanel owns follow intent through ScrollState. The
+  BOTTOM_TOLERANCE_ROWS predicate applies only after downward user movement
+  at the true live edge. `_scroll_by_user` retains an origin token through
+  animation; `_scroll_to` clears that token for programmatic navigation.
+  `_scroll_update` excludes layout clamping from user movement. Automatic
+  output, echo, tool, resize, and history follow requests use
+  `scroll_end_if_pinned`, which checks state, live edge, and generation at
+  the final callback and calls `scroll_end(immediate=True)`. Upward movement
+  invalidates old callbacks even after follow resumes. Space resume loads
+  the latest history window before moving to bottom and enabling follow.
+  Wait for the resume worker only; waiting for all app workers includes
+  persistent output workers. Scroll tests require real mounted overflow.
+  Automatic follow also yields before the first user-animation frame; the
+  completion callback requests guarded follow if the pane remains pinned.
+  The wheel default owner is `hermes_cli.config.DEFAULT_CONFIG`, at
+  `terminal.scroll_lines`. OutputPanel._SCROLL_LINES aliases that owner;
+  HermesApp and the CLI launcher reuse the alias. Configuration overrides
+  remain on `app._scroll_lines`.
+  Scroll-config unit fixtures record `_scroll_by_user` and mock `scroll_y`;
+  mounted integration tests verify actual configured wheel movement.
 
 - 2026-10-10: `agent.tool_result_classification.classify_tool_failure` owns
   execution failure tags. `agent.display._detect_tool_failure` delegates;
@@ -2290,6 +2268,79 @@ heat = 2.0 * self.progress - 1.0
   `SessionDB.transcript_freeze_copy_plan` prefers the capture owner's
   `stream-copy` selection for tool source-copy, including zero-byte streams;
   display-copy retains its projection. Raw final JSON remains separately readable.
+
+## Changelog — 2026-10-10 — docs/motion-concept.md (DRAFT v0.1)
+
+- New concept doc `docs/motion-concept.md` owns animation: LAYER (BANNER /
+  OVERLAY / CHROME / STREAM / BLOCK) × TIER (`services/motion.py` `Tier`) ×
+  TRIGGER (phase signals `thinking, reasoning, tool, token, waiting, error,
+  complete`). Listed in the AGENTS.md concept-doc table. BLOCK motion stays
+  owned by `docs/concept.md`.
+- Facts recorded there that were previously code-only: `FRAME_POLICY.hz = 30`;
+  `MotionService._budget = 3` non-essential channels; reduced-motion sources
+  are env `HERMES_REDUCED_MOTION` and config `tui.reduced_motion`, both routed
+  through `set_reduced_motion` (SKN2-13); `terminal.stream_effect.enabled` ∈
+  `none|flash|gradient_tail|glow_settle|decrypt`; `terminal.typewriter.speed`
+  = 60 cps; overlay engine catalogue is `anim_engines/registry.py` (33 engines).
+- Drift noted: `_stream_effect_cfg` and `_pulse_enabled` read config.yaml
+  directly, bypassing `MotionService`; the 2026-04-24 reduced-motion spec is
+  still headed DRAFT although its tests exist.
+
+- 2026-10-11: Skin test triage (commits d63f5e8edf9, 9dac99d9525, e5b5dce49aa). 18 test files were repaired against current source. Source change was small. Non-obvious facts:
+  - `refresh_skin_consumers()` walks the registry. `ThemeService._do_refresh_runtime_skin_consumers` no longer does (L-4). `ThemeManager.apply()` calls the walk itself (SKN5-2/16), so hot-reload tests must patch `apply` and assert it ran once.
+  - Tests that clear `_skin_consumers` must also call `animation._reset_animation_consumers_registered()`. The dedup flag stays True otherwise and `_register_animation_skin_consumers()` registers nothing.
+  - `_rgb_cached` is not cleared on skin swap (M-STA-8). Only the sine table, `_warned_sine_periods` and `_rich_to_hex` are.
+  - `ThemeManager.__new__` stubs need `_source_lock` and `_component_vars_lock`. `SDFBaker.__new__` stubs need `_bake_lock`. All are set in `__init__`.
+  - `_apply_override_dict` re-raises non-validation errors (L-3). It returns False only for `SkinValidationError`. `vars:` rejects 3-digit hex (`#000`) and `$`-refs.
+  - `COMPONENT_VAR_DEFAULTS` values are `str` or `VarSpec`. Use `_default_of()` to read a default. `@skin-optional` TCSS vars must be `VarSpec(optional_in_skin=True)` (test_skin_theme_cleanup). `drawbraille-fg` is one now.
+  - `_check_drift()` exemptions live in `build_skin_vars.py`: `_PYTHON_ONLY_COMPONENT_VARS` (read only via Python css.get) and `_INVERSE_ALLOWLIST` (TCSS `$ref` with no hex default, e.g. `sub-agent-connector`). `_check_drift()` returns `[]` on HEAD. Keep it so.
+  - Retired names: `SkinColors.tool_header_gutter` / skin key `tool-header-gutter-color` (M-GUT-1), `tool-header-max-gap`, `tool-glyph-mcp`, `_RAW_ANIMATION_LABELS`, `skin_loader.load_skin` (use `load_skin_full()[0]`), `HermesApp.apply_skin` (use `app.theming.apply_skin`). `TIER_KEYS` = file/exec/query/agent.
+  - `SDFMorphEngine._mask_to_canvas` is an instance method with an `_mask_canvas` cache. `SDFBaker._CACHE_MAX` is 256: tests must read the constant.
+  - HTML export in `tool_panel/_actions.py` reads `app-bg`, then Textual's `background` (CSS-6). The stale `base` key had regressed.
+  - Nameplate timer runs while the widget is `display:none`: TitledRule embeds its render output (2026-05-20).
+  - SK-8 smoke gate accepts `il-hex-1-exempt` (DA-D) beside `il-tok-1-exempt`.
+  - `GLYPH_CHEVRON` prefixes SHELL microcopy and `· <elapsed>s` is appended. With `colors=None`, the stall style comes from `SkinColors._fallback().warning`.
+
+- 2026-10-11: YAML skin path removed (`feat(skin)!`). `load_skin_payload` accepts only `DESIGN.md` and raises `SkinError` otherwise; `_resolve_skin_path`/`list_skins` ignore `<name>.yaml`. Deleted: `_load_skin_from_yaml`, `load_legacy_skin_payload`, `_yaml_removal_unblocked`, `_YAML_DEPRECATED_SINCE`, `_DESIGN_MD_REMOVAL_ACTIVE`, `_resolve_user_skin_path`. Kept `_build_skin_config_from_yaml` (dict -> SkinConfig; 4 test files use it). Tests that fed a `.yaml` path to `ThemeManager.load_skin` must write a `DESIGN.md`. Still YAML-aware: `build_skin_vars.py`, `banner.py:446`, `tui/skin_loader.load_skin_full`.
+- 2026-10-11: remaining YAML leftovers removed. `skin_loader._read_structured` is JSON-only (tests must write `.json`, not `.yaml`). Deleted `_build_skin_config_from_yaml`, `_validate_hex`, `_mapping_or_empty`, `banner._recover_multiline_user_skin_art`. `build_skin_vars.scan_skin_keys` reads DESIGN.md only; IL-8 baseline for `build_skin_vars.py` is now 4. Kept `_bundled_default_payload` (used by `test_markdown_typography`).
+- 2026-10-11: docs refs moved to DESIGN.md (`skin-reference.md`, `gotchas.md`, `patterns.md`, `module-map.md`). `build_skin_vars --fill-skin` removed (it parsed whole-file YAML and would corrupt a DESIGN.md); add new component vars to bundled `DESIGN.md` files by hand. `tests/tui/test_css_var_single_source.py` has 6 pre-existing failures (T1/T3/T4/T5/T8/hash).
+
+- 2026-10-11: `HermesApp(cli=MagicMock())` now starts windowed output history; preflight rejects the mock session and drops stream output. Set `cli.config = {"display": {"output_history": {"mode": "legacy"}}}`. `_swap_renderer` calls `build_renderer_widget` (transcript/live.py); a MagicMock panel looks like a released lease, so patch `hermes_cli.tui.tool_panel._completion.build_renderer_widget`. Fixed `sleep(0.05)` before stream assertions flakes under load; use a 0.3 s settle.
+
+- 2026-10-11: `commit_paragraph` ISPD-1 and ISPD-2 are now gated on `_is_dedup_candidate` so `---`, `...` and bare `:shortcode:` lines may repeat (EOPD-2). `_ring_norm(":x:")` is `""`, so ungated ISPD-1 matched any two shortcodes. D-3: `kind="inline"` updates `_last_prose_idx`; use `kind="block"` to model a non-prose tail in ratchet tests.
+
+- 2026-10-11: `ResponseFlowEngine._write_prose_inline_emojis` D-6 ring check skips the slot being rewritten (`_new_norm != _ring_norm(prev_plain)`). The previous line's norm is always in the ring and emoji-suffix decoration keeps the norm, so the unguarded check dropped every in-place `foo` → `foo :snake:` upgrade. `_pending_source_line` and `IN_SOURCE_LIKE` are gone (PFR-1): flush() replays the trailing `_partial` through `process_line`, so tests feed text with `eng.feed(...)` then `eng.flush()`. `ReasoningFlowEngine._emit_rule` calls `_sync_prose_log()` first; a MagicMock panel needs `_reasoning_log` AND `response_log` set, and the log stub needs a real `set_streaming` (a `__getattr__`-returns-None stub passes `hasattr` and then fails on the call). ANSI helpers live in `hermes_cli.tui.ansi` (`strip_ansi`, `normalize_ansi_for_render`, `_ANSI_RE`). The I-3 warning text is `I-3 divergence`, not `log_index_violation`. `commit_paragraph` re-anchors `_last_prose_idx` on every non-blank prose line, separators included.
+
+- 2026-10-11: `_CPYTHON_FAST_PATH` no longer exists anywhere in `hermes_cli/` (deleted in AUD2-ST); tests that patch `hermes_cli.tui.services.io._CPYTHON_FAST_PATH` fail with AttributeError. `MessagePanel` no longer writes `_pending_source_line` on the reasoning engine. `tests/tui/test_streaming_integration.py` uses a local `_legacy_cli()` helper; 3 of its tests still fail because `io.write_output` now raises `StreamDeliveryError` through `stream_ingress.submit_required`.
+
+## Changelog — 2026-10-11 — stale TUI test cleanup (minimap, streaming integration)
+
+- Gotcha: a stub `HermesApp(cli=MagicMock())` with `cli.config = {}` uses windowed output history. Archive preflight then fails (`ValueError`, `StreamDeliveryError`). Use `cli.config = {"display": {"output_history": {"mode": "legacy"}}}`.
+- Gotcha: `StreamIngress` always exists on the real app (`app.py`). The legacy queue path runs only when `app._stream_ingress is None`. Tests that assert `call_soon_threadsafe` or queue behavior set it to `None` (`_legacy_app()` in `tests/tui/test_streaming_integration.py`).
+- Gotcha: `BrowseMinimap.render_line` reads `app._svc_browse.browse_anchors`/`browse_cursor` and `app._svc_transcript`. A `MagicMock` app makes `service.enabled` truthy and returns the archive-path blank cell. Stub `_svc_browse` with a `SimpleNamespace`, set `_svc_transcript = None`, and set `_browse_minimap_viewport_rect` explicitly (a bare mock is truthy).
+- Gotcha: `type(mm).app = PropertyMock(...)` on a `BrowseMinimap.__new__` stub stays on the class and leaks into later tests. The autouse fixture `_restore_browse_minimap_class_attrs` in `tests/tui/conftest.py` removes `app` and `size` after each test.
+- Gotcha: `HermesApp` has no `_browse_anchors`/`_browse_cursor` (MMP-M4 removed the shims). Use `app._svc_browse._browse_anchors` or the public `browse_anchors`.
+- Behavior change: `BrowseService.on_browse_mode` no longer auto-mounts the minimap when `_browse_markers_enabled` is False (matches `action_toggle_minimap`). Toggle tests set `_browse_minimap_default=False` so the toggle is the first mount.
+- Gate: `test_browse_service_no_bare_exception` accepts a line tagged `il-ex-1-exempt`.
+- Turn-start minimap glyph is `GLYPH_CHEVRON` (`constants.py`); import it in tests.
+- 2026-10-11: Legacy mode is also needed for sync `rebuild_browse_anchors()` (paged mode runs it on a worker) and for `OutputPanel.evict_old_turns` (paged mode defers to `history_window`). `ResponseFlowEngine` stubs that stub `_sync_prose_log` must set `_prose_log` themselves. Classifier `MagicMock` stubs need `block_math_open_with_head.return_value = None`.
+- 2026-10-11: `OutputPanel` now declares `scrollbar-gutter: stable` (hermes.tcss). Verify with `panel.scrollable_content_region.width` before and after overflow; it must stay equal.
+- 2026-10-11: Perf labels `content_classify_ms`, `content_classify_worker_ms`, `tool_panel_v3_mount_ms`, `renderer_swap_ms` record via `perf.measure(..., silent=True)`. `ToolPanel._swap_renderer` wraps `_swap_renderer_impl`; source-inspecting gates must read `_swap_renderer_impl`.
+- 2026-10-11: Mouse UX test stubs. `HermesApp.on_copyable_rich_log_link_clicked` delegates through `app.ctx` (alias of `_svc_context`), so a `MagicMock` app must set `app.ctx`. Double-click copy uses `app.theming.copy_text_with_hint`; set `app._svc_transcript = None` so `archive_copy` returns False. `HermesInput.on_click` (middle-click) needs `_paste_in_flight=False`, `_paste_source=None`, `insert_text`, and `PropertyMock` patches of `is_mounted` and `disabled` on the class. Context menu methods live on `ContextMenuService` (`show_context_menu_at`, `show_context_menu_for_focused`), not `HermesApp`. `_CopyBtn` is in `widgets.renderers`.
+- 2026-10-11: `test_mouse_integration.py` stubs. Patch `app.theming.copy_text_with_hint` and `app.theming.get_selected_text`, not `app._copy_text_with_hint` or `app._get_selected_text`. In a live `HermesApp` the transcript service is on, so `archive_copy` handles copies first; patch `hermes_cli.tui.transcript.copy.archive_copy` (or the importer, e.g. `services.context_menu.archive_copy`) to return False to reach the legacy copy and flash path. `ToolHeader` gutter glyph (DSR-3a): `▸` collapsed, `▾` expanded.
+- 2026-10-11: To call `ToolGroup.on_click` on an `object.__new__` stub, patch the `collapsed` reactive with `patch.object(ToolGroup, "collapsed", new_callable=PropertyMock, return_value=False)`. This avoids copying the method body into the test.
+- 2026-10-11: `HermesCLI.new_session(silent=False, title=None)` prints its banner through `_cprint`, which `capsys` does not capture. Tests capture it by swapping `cli.new_session.__globals__["_cprint"]` (helper `_capture_cprint` in `tests/cli/test_cli_new_session.py`). `/new <name>` is parsed in `process_command`; `_apply_new_session_title` returns the stored title or None.
+- 2026-10-11: `build_renderer_widget` (`transcript/live.py`) raises `CapacityError` for any renderer class missing from `RENDERER_SLOTS` when a transcript lease exists. `FileRenderer` is missing, so `_swap_renderer_impl` returns at the `CapacityError` branch after it already published `view.previewable_renderer`. Probe subclasses of a renderer must be added to `RENDERER_SLOTS` in the probe. `previewable_renderer` is written only in `_swap_renderer_impl` and is never cleared (see `2026-10-11-approval-preview-investigation.md`).
+- 2026-10-11: A MagicMock `host._block` has a truthy `_owns_rendering`, so `_swap_renderer_impl` returns before it builds the renderer. Set `host._block._owns_rendering = False` in swap tests (see `_swap_with_real_code` in `test_apv_open_proposed.py`). `test_apv_e_file_renderer_awaiting.py::TestApvE2InstantiationThreading` fails on this today. For key-handler tests on a `MagicMock` overlay, call `InterruptOverlay.on_key(ov, event)` so the real code runs.
+- 2026-10-11: Approval spec split. `2026-10-08-tool-rendering-lifecycle-approval-spec.md` keeps eligibility (`BodyPane.installed_renderer`, service-owned `previewable_renderer`) and the `o` key; `2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md` owns callback failure sites. `_approval_lock` serializes approvals, so one view awaits at a time.
+
+- 2026-10-11: Approval callback failures (cli.py `_write_approval_callback`, `services/watchers.py::on_approval_state`). Site (b): watcher now puts `deny` on `value.response_queue` when the InterruptOverlay is absent. Site (c): inner except logs with `exc_info`, clears `approval_state` + awaiting flag via `_clear_published`, returns deny. `hide_if_kind` and `present(replace=True)` tear down with `resolve=False`, so a late `dismiss_current` is harmless. Test pattern: real `HermesApp.run_test`, callback bound onto a fake CLI via `types.MethodType`, run with `asyncio.to_thread`; monkeypatch `app.mark_tool_awaiting_approval` / `app._svc_watchers.on_approval_state` to inject failures. `_flash_hint` level is an int (20/30), keyword-only.
+
+- 2026-10-11: L-A1 preview eligibility (commit 970ae9a38f0). `BodyPane.installed_renderer` (read-only) has one writer, `_set_installed_renderer`, which calls `app._svc_tools.on_installed_renderer_changed(pane)` only when `is_attached` (a bare `try/except` around `self.app` trips the IL-8 and IL-EX-1 gates). `ToolRenderingService._refresh_previewable(view)` is the only writer of `previewable_renderer`; it runs on awaiting True/False, `mark_tool_denied`, the APV-C-5 clear, `_associate_tool_panel`, and every pane change. `_swap_renderer_impl` no longer writes the flag. Gotcha: the swap's second `clear_streaming_lines` runs after install, so the `None` write sits at the first clear only, not inside `clear_streaming_lines`. `_do_swap_from_thread` and `_swap_in_real_widget` take an optional `renderer` (None for fallback widgets). Test pattern: real service via `object.__new__`, duck-typed panel with `_FakePane`; mutation table uses a real `BodyPane` in `run_test` with a recording `_svc_tools`.
+
+## Changelog — 2026-10-11 — L-A2 approval `o` key
+
+- 2026-10-11: `InterruptOverlay.on_key` now handles `o` in APPROVAL before the accelerator block. It calls `action_open_proposed()` and `prevent_default()`, and never calls `dismiss_current`. UNDO and CLARIFY accelerators are unchanged. The explicit `once` choice (Up/Down/Enter) still allows. Command approvals have no view, so `o` flashes "No preview for this approval" and the approval stays pending. Tests use the real `on_key` on a `MagicMock` overlay; bind `action_open_proposed` with a lambda that calls the real method.
 
 ## Animation compute workers C1a
 
@@ -2339,10 +2390,14 @@ with partial implementation; C2 remains separate. See
   Keep the two checks separate. Never enable adapters from a smaller fixture.
 - Baseline: 591 passed, 3 failed. Verification: 604 passed, the same 3 failed.
   All 13 named tests pass; no skips. Live CPU and latency remain unmeasured.
-- Prepared mode serves frames through `DrawbrailleOverlay.render_lines` and
-  skips `StylesCache` when `_worker_direct_fill` proves it an identity; the
-  default `ANSIToTruecolor` filter otherwise rebuilds every segment per frame.
-  See "Prepared-mode `render_lines`" in `references/frame-scheduling.md`.
+
+## Changelog — 2026-10-12 — Frame B amendment GC and C1a limit approval
+
+- 2026-10-12: `AnimationClock` subtracts garbage-collection time, on any thread, that overlaps a decoration callback before it compares the duration with `FramePolicy.decoration_seconds` (`2e78ad5`). A generation-2 collection inside a callback made benchmark runs suspend dense-single fixtures after a 42 to 70 ms overrun; `gc.freeze()` did not help.
+- 2026-10-12: Benchmark acceptance needs `accepted: true` and 0 `suspensions` in every `fixtures.*.ordinary` record, over several runs. Three runs at `c73ab82a80b` passed. The user approved the C1a limit values; adapters stay disabled.
+
+- 2026-10-12: `docs/composer-concept.md` v1.6 adds a "User view" section (sigil table, keys by state, Ctrl+C order). Ctrl+C lives in `services/keys.py`, not in `HermesInput._on_key`. It does nothing while an agent runs; Esc and Ctrl+Shift+C interrupt (drift §18). `detect_context()` has no BASH guard for slash commands; the suppression is structural (`^/` versus `!\w`).
+- 2026-10-12: LOCKED legend is `Esc close` and placeholder is `locked  ·  Esc to close` (`input_legend_bar.py`, `input/widget.py`). Only the undo prompt and browse mode set `disabled`; no agent-run lock exists. `docs/composer-concept.md` v1.7; open drift §19 (status bar/help say Ctrl+C) and §20 (possible stuck lock after undo). Tests reuse `_make_stub` from `test_composer_single_hint.py`.
 
 ## Changelog
 
@@ -2364,6 +2419,7 @@ with partial implementation; C2 remains separate. See
   the live anchor after reconciliation so new live shells precede them.
   Textual Button suppresses repeat clicks during its active effect; let the
   pilot settle for 0.4 seconds before testing a second toggle click.
+- 2026-10-13: Composer queue/send-now. `HermesInput.Submitted(value, interrupt=False)`; `action_submit()` and new `action_submit_now()` share `_submit(interrupt)`. Priority bindings `ctrl+enter` and `ctrl+s` both reach the action under `pilot.press` (no kitty protocol needed in Pilot). `dispatch_input_submitted` queues on Enter while an agent runs (`interrupt is not True and _cmd != "steer"`); `/steer` and send-now interrupt then queue. Test gotchas: `HermesApp(cli=MagicMock())` calls `cli.agent.interrupt` twice at startup, so `reset_mock()` after `pilot.pause()`; the archive preflight gates input in the test env, so set `app._svc_transcript.permit_input = lambda text=None: True` before submitting; `_make_keys_svc` returns a MagicMock `query_one`, so set `_slash_commands` with slash-prefixed entries or every slash command is judged unknown.
 
 - 2026-10-13: Transcript panel integration uses `host_for` for turn, reasoning
   region, and live-body ownership. Register tool shells before compose and
@@ -2383,15 +2439,38 @@ with partial implementation; C2 remains separate. See
   attached, focus the output pane for PageUp/PageDown, and keep the mixed turn
   visible during wheel checks.
 
-- 2026-10-13: `_order_children` recalculates mounted prose adjacency after
-  ordering. `history-paragraph-gap` owns no widgets; its CSS selector owns one
-  row. Reasoning roots need a separate final-segment-to-nested-entry boundary.
-  Hidden siblings preserve adjacency; displayed controls and continued labels
-  break adjacency. Recalculate cached-page spacing before restoring its anchor.
-  `transcript/resources.py::HISTORY_UNAVAILABLE_TEXT` owns archive read-recovery
-  wording, including export. HTML-copy tests must use real producer receipts,
-  capture `_svc_theme.copy_text_with_hint`, and await only `history-copy`
-  workers. Waiting for all application workers includes long-lived workers.
+- 2026-10-13: Windowed history follows the reader. `TranscriptWindowController`
+  has two page modes. A pinned panel reads the newest index page. An unpinned
+  panel with no explicit cursor (`_follows_reader`) reads a forward page that
+  starts `overscan_viewports` rows above the captured anchor (`_reader_page`).
+  `_page_limit` is row-sized: `rows + 1`, capped at
+  `metadata_cache_entries // 4`. The cap at `// 3` exhausts the metadata ledger
+  (page, height page, and view bodies each charge one entry) and every later
+  pass ends in `CapacityError`. `authored_scroll` covers only the controller's
+  own `scroll_to`; a pass-wide flag made the panel ignore wheel input during a
+  pass. `restore_anchor(user_rows=...)` adds the rows the user scrolled after
+  the capture. `hold()` re-applies the anchor after each change above it,
+  because a pass mounts one view per frame and can run for 3 s.
+  `_refill_near_edge` runs after a refresh; widget regions are stale inside
+  `watch_scroll_y`. `_scroll_drift` corrects `capture_anchor` for unpainted
+  scroll rows and must read only in-flow children (the scroll badge is docked).
+  `LiveTail` previews the unprojected stream text
+  (`TranscriptService._publish_tail` → `set_live_tail`); paint it with
+  `call_after_refresh`, not `AnimationClock.wake_projection`, whose 4 ms budget
+  belongs to archive views. A loop variable named `cursor` shadows a page
+  cursor in `reconcile`; the page value is `page_cursor`.
+  See [output history](references/output-history.md).
+- 2026-10-13: Stream order and preview spacing (`5d884286ade`, `5ab17e67418`).
+  `StreamingBlockBuffer.release_pending_prose()` and `.holds_output` are new.
+  The word-boundary flush in `cli.py` `_emit_stream_text` must release the
+  held line first, or the chunk shows before it. A `MagicMock` block buffer in
+  a CLI test must set `release_pending_prose.return_value = None` and
+  `holds_output = False`; the default mock is truthy and emits a mock line.
+  `ArchiveParser.unprojected_follows_blank()` is new. The tail snapshot in
+  `services/transcript.py` `_publish_tail` now has six fields; the sixth is
+  the blank-line flag. `LiveTail` text that starts with a newline paints one
+  blank row. Blank source lines create no archive entry; the archive row gap
+  appears when the next paragraph entry mounts.
 
 - 2026-10-13: `ArtifactWrapRow` in `tool_panel/_footer.py` owns artifact
   geometry. Measure labels with `rich.cells.cell_len`, split with
@@ -2426,3 +2505,33 @@ with partial implementation; C2 remains separate. See
   `scripts/capture_web_markdown.py` uses real completion and production skin.
   The shared panel does not enforce documented `MIN_BLOCK_COLS`; acceptance
   remains partial until that independent owner gap is resolved.
+
+- 2026-10-15: OHM (`88586b71624`) removed `display.output_history.mode`. `TranscriptPolicy.from_config` pops a stale `mode` and warns once unless it is `windowed`. Non-archive real-app tests use `tests/tui/_non_archive.make_non_archive_app()`, which sets `_svc_transcript.enabled=False` and `ready=True`. The window class is `TranscriptWindowController`. `test_output_panel.py` queue tests were flaky until fixed 2026-10-15: with `_stream_ingress` present, `write_output` raises `StreamDeliveryError` on capacity and delivery is async; wait with `await asyncio.to_thread(app._stream_ingress.wait_projection, deadline)` (`drain` does not wait for UI projection).
+
+- 2026-10-15: GRP removed tool grouping (`7e14212429c`, `f9cdd173102`). `hermes_cli/tui/tool_group.py`, `ToolPanel.Completed`, `tool-panel--grouped`, `StreamingToolBlock._abandoned`/`_mark_abandoned`, and the `shell_pipeline_ms`/`diff_attach_window_s` config keys no longer exist. `ToolPanel { border-left: vkey transparent; padding-left: 0 }` reserves the gutter column: a Textual left border takes one layout column even with `vkey`, so a late accent or ERR border no longer shifts the body from column 2 to 3. In Pilot tests, load `hermes.tcss` through `HermesApp` (a bare `App` skips it), and set `panel._category` for rules that read it. IL-8 baseline and the `test_tool_state_exhaustive` file list must drop deleted modules. Placement gate: `test_regression_grp_3_no_live_tool_panel_moves`.
+
+- 2026-10-15: GPR pairs tool generation and start by slot. New in `services/tools.py`: `generation_widget_signature(name)` (block and panel class names; single owner of generation compatibility), pure `select_generation_candidate(by_index, name_queues, tool_name, gen_index=None, generated_name=None, is_retry=False)` returning `(selected, discard)` identities `(slot, generation_sequence)`, `_discard_generation` (removes an unstarted GENERATED panel in a worker: awaits `_history_mount_ack`, then `detach_live_shell`, then releases `_history_generation_reservation`), `_adopt_selected_generation`, `_rename_adopted_generation`. `ToolCallViewState.generation_sequence`: ingress passes its event sequence to `open_tool_generation`; direct calls use negative local values. `open_tool_generation(..., new_response=)` and `start_tool_call(..., generated_name=, is_retry=, selected_generation=...)`. `MessagePanel._mount_nonprose_block` stores the `AwaitMount` on the shell as `_history_mount_ack` and lost its `parent_tool_call_id` routing (`_child_buffer`, `_flush_child_buffer`, `MessagePanel._subagent_panels` deleted); `_agent_stack` and `_explicit_parent_map` are gone, so top-level calls render flat. CLI: `_gen_boundary_pending` marks a response boundary; a non-file edit diff (for example `skill_manage`) is injected in place, never `remove_streaming_tool_block` plus a static diff. Gotchas: `classify_tool("delegate_task")` is UNKNOWN (no `TOOL_REGISTRY` entry); use the seed name `delegate` for a `SubAgentPanel` in tests. Ingress drops `cancel_tool_call(gen_index=...)` with no call id at `_valid_attempt`, so tests call the service directly for generation-only cancel. Archive-display Pilot fixture for tool tests: `tests/tui/test_tool_generation_pairing.py::ctx` (reuses `make_app`, `ready`, `produce`, `settle`). Duck-typed generation views need no `generation_sequence` (the selector reads it with `getattr`).
+
+- 2026-10-15: PDD (patch dedupe removal; `e8758f757a0`, `422872cf44c`, `84b26abccbf`, `445695f140e`, `45d7a6882b8`). New `ToolRenderingService._release_active_block(tool_call_id)` pops the call's `_active_streaming_blocks` entry and then clears `_active_tool_name` (only when the popped call owns it, or no call is open) and sets `status_phase` to REASONING or IDLE when the map is empty. Both `close_streaming_tool_block*` methods and `_terminalize_tool_view` call it, so cancel and preemption now release the unit that merge `b87c8140590` dropped. `ToolRenderingService._open_tool_count` is now a read-only property (`len(app._active_streaming_blocks)`); assigning it raises `AttributeError`, so test stubs seed the map instead. `HermesApp._streaming_tool_count` is deleted. `remove_streaming_tool_block` (service, app wrapper, ingress kind) and the `cli.py` per-path `patch` dedupe (`_pending_patch_paths`) are deleted; each `patch` call keeps its own block and diff. `_terminalize_tool_view` no longer takes `remove_visual` or `delete_view`. Gotchas: (1) a stub that calls a close, cancel, or terminalize method needs `app._active_streaming_blocks` as a real dict and a `_tool_views_by_id`; a `MagicMock` svc called unbound needs `svc._release_active_block = ToolRenderingService._release_active_block.__get__(svc)`. (2) A test that seeds N map entries now sees count N without any count write; a fixture that set the count with no block never occurs in production. (3) `MagicMock()` app has `len(app._active_streaming_blocks) == 0`, so a bare mock app reads count 0. (4) Preemption test: use `produce(ctx, ctx.app.start_tool_call, ...)` twice with attempts `a1` and `a2` and `await settle(ctx)` after each; compare `ToolPanel` positions, not block parents.
+
+- 2026-10-15: SLI (blocked slot identity; `d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1). New `AIAgent(tool_blocked_callback=)` (last constructor param; stored by `init_agent`), fired by `agent/tool_executor._notify_tool_blocked` once per plugin/guardrail-blocked call, in parsed-call order with starts; failures go through `agent._stream_callback_failed` (re-raises `StreamDeliveryError`, interrupts). CLI: `HermesCLI._pop_pending_generation_slot(name)` is the one GPR-3 slot selector (returns `(gen_index, original_queue_key)`), used by `_on_tool_start` and new `_on_tool_blocked`, which dispatches `tui.cancel_tool_call(gen_index=, generated_name=)` with no runtime ID and converts other errors to `StreamDeliveryError('projection')`. New `HermesApp.cancel_tool_call` forwarder; service `cancel_tool_call(..., *, generated_name=None)` discards only a matching GENERATED view. Ingress: `stream_ingress._generation_cancel(kind, payload)` is the single predicate; such events skip attempt validation and `tool_terminal`, seal their preview key at insert, unseal after projection. Gotcha: a `MagicMock(spec=HermesCLI)` self returns a mock from `_pop_pending_generation_slot`; bind the real helper in such stubs. Test pattern: call `ingress.submit(...)` from the event-loop coroutine to order deltas around a cancel deterministically (projection waits for the next await). ORD integration test `test_sli_3_ord_survivor_retains_own_anchor_after_block_and_reload` is pending.
+
+- 2026-10-15: ORD admission boundaries use `MOUNTING_KINDS`,
+  `_Pending.order_after`, and charged `StreamIngress.generation_mounts`.
+  Capture and projection share the GPR selection; SLI cancellation releases
+  only the original-name slot. `display_order_key` and
+  `TranscriptStore.mount_order_key` own message display order. Resolve durable
+  anchors through the controller read worker; keep paging on integer entry
+  sequences. Live ToolPanel/SubAgentPanel mounting keys are cached for their
+  lifetime. Move archive views and preview, never live tools.
+  `TranscriptService.order_gap` separates preview gaps;
+  `PREVIEW_CONSUMED_RANGES` carries raw UTF-8 consumption separately from copy
+  ranges. Release held lines only after rendered interval coverage and a ready
+  receipt. Replacement projections retain interval unions; numbered code keeps
+  its earliest raw boundary until the combined projection succeeds.
+  Associate a fresh write panel explicitly before mount: its block back-reference
+  is not installed yet. `track_message` must hold the capture lock while walking
+  `_entry_turn`, because ingress reserves entries concurrently. Reproduce the
+  race with a producer synchronized to the first ownership-binding callback.
+  Tests reuse the GPR archive fixture; finish calls before cold unload.
+  Import a fixture under an alias, then assign its pytest name to avoid F811.

@@ -5,8 +5,8 @@ If policy blocks the first of two same-name calls, the survivor must keep its
 own generation panel. The blocked call consumes its slot in the CLI, and a
 generation-only cancellation removes only the blocked, unstarted panel.
 
-Pending gate: ``test_sli_3_ord_survivor_retains_own_anchor_after_block_and_reload``
-is added during ORD integration (ORD-3 admission records do not exist yet).
+Integration gate: ``test_sli_3_ord_survivor_retains_own_anchor_after_block_and_reload``
+passes in ``tests/tui/test_tool_mount_order.py`` with ORD admission records.
 """
 from __future__ import annotations
 
