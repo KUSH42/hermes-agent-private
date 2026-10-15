@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (order 2 IMPLEMENTED; scoped acceptance passes; one pre-existing regression failure remains)
+Updated: 2026-10-15 (order 2 scoped acceptance passes; order 3 partial-flush spec DRAFT; runtime acceptance unverified)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `feat/order-2-tool-identity` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -117,6 +117,10 @@ acceptance passed. TGP, TRB, TRF, and the FU-2 amendment are IMPLEMENTED
 with scoped acceptance passed. The one baseline failure, full-suite
 exclusion, and real-provider limit remain explicit in order-2 evidence.
 Other specs below remain DRAFT.
+Order 3 now has a DRAFT owner: partial-flush integrity (SFP), with six
+acceptance criteria and 18 named planned tests. No review pass or
+implementation runs. The completion plan's order-3 drafting record owns
+document checks; the spec owns runtime tasks and acceptance.
 The checkout's `specs/` directory owns these documents. Each spec header
 owns its review log, pass count, and recommended profile.
 
@@ -127,6 +131,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_generation_identity_projection.md` (TGP) | CLI identity selection, selector `exact_only` | P1; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
+| `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | DRAFT; no review pass; not implemented; acceptance unverified | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
 | `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1) | Panel presentation of floors | A3; order 7 | Pass 6: 2/6/5; finding 9 rejected | Candidate (see below) |
 | `spec_web_output_test_harness.md` (WH) | Harness and native capture scene | FU-3 | Pass 3: 0/1/1 | No |
@@ -224,9 +229,11 @@ with `TERM=xterm-256color`. Full-suite and real-provider checks do not run.
 FU-2's reviewed amendment and FU-8's runtime liveness check pass. Review
 counts and stopped loops stay unchanged.
 
-Next action: FU-1's missing/late/empty provider-ID limits still need the
-user decision. The completion plan's order-3 partial-flush spec is the next
-unwritten spec; drafting or implementation requires a new user request.
+Next action: review the [order-3 partial-flush draft](../specs/spec_stream_partial_flush_integrity.md)
+when the user requests review. Implementation requires approval and an
+explicit implementation request. FU-1's missing/late/empty provider-ID
+limits still need the user decision. Archive-only removal (order 4) is the
+next unwritten spec.
 Order 2 does not close the whole completion plan.
 Other spec review loops remain stopped.
 
@@ -478,8 +485,8 @@ SLI acceptance remains partial: the blocked-call live-terminal check remains.
 
 Each implementation must follow its owner spec's test and acceptance gates.
 Approval of a spec does not establish runtime acceptance. ORD is implemented
-and its scoped gates pass. The 11 specs in "Drafting state" are drafted
-(TGI/TRL IMPLEMENTED; TGP/TRB/TRF APPROVED; others DRAFT); the other new detailed specs remain unwritten. The completion plan records their
+and its scoped gates pass. The 12 specs in "Drafting state" are drafted
+(TGI/TRL and TGP/TRB/TRF IMPLEMENTED; others DRAFT); the other new detailed specs remain unwritten. The completion plan records their
 outlines, dependencies, and follow-up items. Drafting, review loops,
 and implementation each follow the project's authorization rules.
 
@@ -588,3 +595,19 @@ why. The final broad run keeps one pre-existing coroutine warning and the
 baseline failure. Its additional comment-only failure passes its focused
 correction. The final live fixtures pass on the implementation's runtime
 AST. Next actions remain in "Drafting state" and the completion plan.
+
+Order-3 drafting continuation (2026-10-15): SFP is DRAFT against source
+`15234c51c19`, with six unverified acceptance criteria and 18 named planned
+tests. The [drafting record](../specs/tool-placement-completion-plan.md#order-3-drafting-record)
+owns document evidence and skipped checks. The local commit uses subject
+`docs(specs): draft stream partial-flush integrity`; after that commit,
+`private/dev..HEAD` contains 15 local commits. No push runs. Updated: SFP,
+the completion plan, this handover, catalog, and the existing stream
+workstream memory. Its memory index entry remains valid. Skill writes and
+new memory entries are skipped because no new runtime behavior or distinct
+lasting fact exists outside the source and draft. Archival is skipped
+because A1 and placement remain open. Runtime checks are skipped for this
+documentation-only task. Static checks pass: 11 added local links and
+anchors, six criteria, 18 named tests, catalog paths/counts, handover state,
+and whitespace. No concept edits, review passes, production code, or test
+changes run. Order 2 retains its scoped closure and recorded limits.
