@@ -33,7 +33,6 @@ def _make_mock_app():
     app.planned_calls = []
     app.agent_running = True
     app._turn_start_monotonic = time.monotonic()
-    app._explicit_parent_map = {}
     app.status_phase = None
     app._svc_commands = MagicMock()
     app._svc_browse = MagicMock()
@@ -49,7 +48,6 @@ def _make_svc(app=None):
     svc._tool_views_history_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._open_tool_count = 0
-    svc._agent_stack = []
     svc._turn_tool_calls = {}
     svc._plan_broker = PlanSyncBroker(svc)
     svc._set_view_state = lambda v, new: ToolRenderingService._set_view_state(svc, v, new)

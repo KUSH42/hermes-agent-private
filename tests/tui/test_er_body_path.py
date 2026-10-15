@@ -37,7 +37,6 @@ def _make_mock_app():
     app._browse_total = 0
     app.planned_calls = []
     app.agent_running = True
-    app._explicit_parent_map = {}
     app.status_phase = None
     app._svc_commands = MagicMock()
     return app
@@ -49,7 +48,6 @@ def _make_service():
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._open_tool_count = 0
     svc._tool_views_by_id = {}

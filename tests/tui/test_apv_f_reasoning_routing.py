@@ -53,7 +53,6 @@ def _make_service_with_msg(*, has_open: bool):
     svc.app._svc_commands = MagicMock()
     svc.app.agent_running = False
     svc.app.call_after_refresh = MagicMock()
-    svc._agent_stack = []
     svc._open_tool_count = 1
     svc._turn_tool_calls = {}
 

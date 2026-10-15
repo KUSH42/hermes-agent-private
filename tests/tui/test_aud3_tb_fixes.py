@@ -48,7 +48,6 @@ def _make_service() -> ToolRenderingService:
     app._active_streaming_blocks = {}
     app._streaming_tool_count = 0
     app._turn_start_monotonic = None
-    app._explicit_parent_map = {}
     app.planned_calls = []
     app.agent_running = True
     app.status_phase = None
@@ -59,7 +58,6 @@ def _make_service() -> ToolRenderingService:
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._nested_child_panels_by_tool_call_id = {}
     svc._open_tool_count = 0
