@@ -118,9 +118,9 @@ with scoped acceptance passed. The one baseline failure, full-suite
 exclusion, and real-provider limit remain explicit in order-2 evidence.
 Other specs below remain DRAFT.
 Next item (user request 2026-10-15): FRI, order 3a. The user accepted the
-recommendations for D1-D4 on 2026-10-15; the spec records them. Review pass 1
-was started and stopped by the user before any finding; the user then said
-"no review pass". Run a pass only on a new request. No implementation is authorized.
+recommendations for D1-D4 on 2026-10-15; the spec records them. The user
+requested a review-fix loop on 2026-10-15; the spec review log records each
+pass. No implementation is authorized.
 Order 3 partial-flush integrity (SFP) is IMPLEMENTED, with all six scoped
 criteria passed. Initial review pass 1 reports zero issues. The 18 named
 tests expand to 34 cases; the final comparison has 567 passes and 16
@@ -137,7 +137,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
-| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, next item | No pass yet (pass 1 stopped by the user before findings); D1-D4 resolved | No (17 tests, two owners) |
+| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, next item | Pass 1: 2/11/5, all applied; fixes not re-reviewed; D1-D4 resolved | No (18 tests, two owners) |
 | `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | No pass yet | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | No pass yet | No |
 | `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | No pass yet | No |
