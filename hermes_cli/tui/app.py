@@ -2101,6 +2101,9 @@ class HermesApp(App):
     def append_tool_output(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.append_tool_output(*args, **kwargs)
 
+    def cancel_tool_call(self, *args: Any, **kwargs: Any) -> None:
+        self._svc_tools.cancel_tool_call(*args, **kwargs)
+
     def open_tool_generation(self, *args: Any, **kwargs: Any) -> None:
         self._svc_tools.open_tool_generation(*args, **kwargs)
 
