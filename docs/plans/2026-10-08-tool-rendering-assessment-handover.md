@@ -58,7 +58,8 @@ The previous session read the concept's opening sections and the full renderer
 contract. Do not assume that the whole concept was reviewed.
 
 No adapted TOD-DL template was identified in the inspected locations.
-`~/.hermes/spec-template.md` remains the template named in `AGENTS.md`.
+[The tracked spec template](../spec-template.md) is now the template named in
+`AGENTS.md`; the outer copy is removed after relocation.
 TOD-DL's grouped contract library and dated evidence structure informed the
 new references. The origin or existence of another adapted template remains
 unverified.
@@ -129,11 +130,11 @@ The following items require verification rather than automatic fixes.
 | Envelope rendering | The October 6 draft reports raw JSON and fallback gaps | Reproduce each relevant case against current code |
 
 The envelope input is
-[the October 6 draft](../../../2026-10-06-tool-envelope-rendering-spec.md).
+[the October 6 draft](../../specs/2026-10-06-tool-envelope-rendering-spec.md).
 The proposed `tests/tui/test_tool_envelope_rendering.py` was absent in the
 setup snapshot. Recheck before assuming the draft remains unimplemented.
 
-The existing [convergence plan](../../../tool_block_convergence_plan.md) is
+The existing [convergence plan](../../specs/archive/tool_block_convergence_plan.md) is
 another evidence source. Do not infer that its completion criteria passed.
 Apply the conflict-resolution rules from `AGENTS.md`. Do not silently change
 instruction files, lifecycle states, or the concept to remove conflicts.

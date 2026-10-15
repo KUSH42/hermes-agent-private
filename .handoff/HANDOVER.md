@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (workflow assessment recorded; review loops remain stopped)
+Updated: 2026-10-15 (concept/execution templates and tracked navigation ready; reviews remain stopped)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -47,7 +47,7 @@ Report in the final message which of these you updated and which you skipped.
 
 | Workstream | Status | Owner document |
 |---|---|---|
-| Agentic workflow assessment | Assessment complete; task/evidence format, relocated navigation, and CI coverage gaps recorded. Runtime and hosted settings unverified; no implementation or review loop starts | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
+| Agentic workflow assessment | Concept/execution templates and tracked discovery ready (WF-1/WF-2). Catalog refresh and local links verified; automated evidence checks, CI alignment, and runtime acceptance remain open. Reviews stay stopped | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
 | Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
 | Markdown branch triage | Done; detail archived | `archive/2026-10-11-markdown-branch-triage-handover.md` |
 | Stale branch cleanup | Done 2026-10-11; 8 local branches deleted | Section below |
@@ -61,6 +61,20 @@ Report in the final message which of these you updated and which you skipped.
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
+
+Template/navigation follow-up (2026-10-15):
+[concept template](../docs/concept-template.md),
+[spec execution/evidence format](../docs/spec-template.md#implementation-order),
+workflow guidance, and tracked discovery links are ready.
+[Follow-up evidence](../docs/reports/2026-10-15-agentic-workflow-gaps.md#follow-up-evidence)
+records the checks and task dispositions. The catalog lists all tracked
+Markdown paths under `specs/`; missing headers and unmatched historical names
+stay explicit. All files changed in this follow-up remain in the repository.
+The local commit uses subject
+`docs(repo): add concept and execution templates with tracked links`.
+Runtime tests, builds, skill/memory writes, archival, and push are skipped for
+the reasons in the report. CI alignment and runtime acceptance remain open.
+No existing concept changes, approvals, or review passes run.
 
 Workflow assessment (2026-10-15):
 [assessment and evidence](../docs/reports/2026-10-15-agentic-workflow-gaps.md)
@@ -435,6 +449,6 @@ Skill and memory writes are skipped: no reusable implementation finding or
 fact absent from the documents and git history qualifies. Existing memory
 pointers already lead to the plan and handover. Archival is skipped because
 placement remains open. No push runs.
-Reference drift: `docs/README.md` and `docs/spec-workflow.md` still describe
-outer spec paths. Follow `AGENTS.md` (2026-10-15), which is newer than those
-guides (2026-10-10). The unrelated path wording is left for cleanup.
+Reference drift resolved (2026-10-15): the development guide, workflow,
+catalog, and edited assessment/renderer entry points now use tracked owners.
+The workflow report owns verification and unresolved historical names.
