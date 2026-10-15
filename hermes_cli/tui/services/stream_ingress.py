@@ -44,6 +44,15 @@ def _original_preview_key(event):
     return replace(event, attempt=None, tool_name=generated_name).preview_key
 
 
+def _generation_cancel(kind, payload):
+    """SLI-3: a cancellation of an unstarted generation slot, with no runtime ID or attempt."""
+    if kind != 'cancel_tool_call':
+        return False
+    args, kwargs = payload
+    return (kwargs.get('gen_index') is not None and (not args or args[0] is None)
+            and kwargs.get('tool_call_id') is None)
+
+
 class StreamDeliveryError(CaptureStopped):
     """Required reader content failed admission; the response must stop."""
 
@@ -197,6 +206,9 @@ class StreamIngress:
             kwargs.update(self.lineage.get(kwargs.get('attempt'), {}))
         payload = (args, kwargs)
         call_id = args[0] if args and kind in ('start_tool_call', 'append_tool_output', 'complete_tool_call', 'cancel_tool_call') else generation_index
+        if _generation_cancel(kind, payload):
+            # The preview key matches the blocked slot's argument deltas.
+            generation_index, tool_name, call_id = kwargs['gen_index'], kwargs.get('generated_name'), None
         with self.condition:
             identity = self.reader_bindings.get(threading.current_thread())
         identity = identity or self._identity()
@@ -288,6 +300,9 @@ class StreamIngress:
                 original = _original_preview_key(event)
                 if original is not None:
                     self.sealed.add(original)
+            if _generation_cancel(event.kind, event.payload):
+                # SLI-3: deltas admitted after the cancellation are omitted until it projects.
+                self.sealed.add(event.preview_key)
             if optional and event.preview_key in self.sealed:
                 return Acceptance(False, event.sequence, 'preview-omitted')
             if optional and (self.previews_disabled or event.preview_key in self.omitted):
@@ -445,7 +460,9 @@ class StreamIngress:
     def _valid_attempt(self, event):
         if event.kind not in ('start_tool_call', 'append_tool_output', 'complete_tool_call', 'cancel_tool_call'):
             return True
-        key = (event.session_generation, event.capture_generation, event.turn_id, event.source_id)
+        if _generation_cancel(event.kind, event.payload):
+            return True  # SLI-3: an unstarted generation has no execution attempt.
+        key =(event.session_generation, event.capture_generation, event.turn_id, event.source_id)
         if event.kind == 'start_tool_call':
             previous = self.attempts.get(key)
             if event.attempt is not None and previous is not None and previous[0] == event.attempt:
@@ -493,7 +510,8 @@ class StreamIngress:
                 tool_completion_metadata(kw['is_error'], duration_ms, summary,
                     paged_output=utf8_size(args[3]) > history.policy.specialized_payload_bytes),
                 lines, diff is None and lines is None, getattr(summary, 'stderr_tail', '') or '')
-        elif kind == 'cancel_tool_call':
+        elif kind == 'cancel_tool_call' and not _generation_cancel(kind, event.payload):
+            # SLI-3: an unstarted generation owns no archive entry to terminate.
             history.tool_terminal(args[0], event.attempt, 'CANCELLED')
         elif kind == 'handle_subagent_event':
             self._capture_child(args)
@@ -731,6 +749,10 @@ class StreamIngress:
                         # GPR-3: the view stores its unique generation-event sequence.
                         kw = {**kw, 'generation_sequence': event.sequence}
                     event.callback(*args, **kw)
+                    if _generation_cancel(event.kind, event.payload):
+                        # A later response can reuse the cancelled slot's name and index.
+                        self.omitted.discard(event.preview_key)
+                        self.sealed.discard(event.preview_key)
                     if event.kind == 'start_tool_call':
                         self.omitted.discard(event.preview_key)
                         self.sealed.discard(replace(event, attempt=None).preview_key)

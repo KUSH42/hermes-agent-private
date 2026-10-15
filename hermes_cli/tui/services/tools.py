@@ -2056,13 +2056,21 @@ class ToolRenderingService(AppService):
         self,
         tool_call_id: "str | None" = None,
         gen_index: "int | None" = None,
+        *,
+        generated_name: "str | None" = None,
     ) -> None:
-        """Cancel a GENERATED (by gen_index) or live (by tool_call_id) view."""
+        """Cancel a GENERATED (by gen_index) or live (by tool_call_id) view.
+
+        SLI-3: with ``generated_name``, only a GENERATED view with that original
+        name is discarded. An absent, adopted, or differently named view is a no-op.
+        """
         if gen_index is not None:
             gen_view = self._tool_views_by_gen_index.get(gen_index)
-            if gen_view is not None and gen_view.state == ToolCallState.GENERATED:
-                self._discard_generation(gen_index, gen_view)
-            self._pending_gen_arg_deltas.pop(gen_index, None)  # M-ST-2: drain buffered deltas on cancel
+            generated = gen_view is not None and gen_view.state == ToolCallState.GENERATED
+            if generated_name is None or (generated and gen_view.tool_name == generated_name):
+                if generated:
+                    self._discard_generation(gen_index, gen_view)
+                self._pending_gen_arg_deltas.pop(gen_index, None)  # M-ST-2: drain buffered deltas on cancel
         if tool_call_id is not None:
             view = self._tool_views_by_id.get(tool_call_id)
             if view is not None:
