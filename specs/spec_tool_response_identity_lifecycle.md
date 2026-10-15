@@ -5,7 +5,7 @@
 **Acceptance:** unverified
 **Date:** 2026-10-15 (split from TGI after review pass 7)
 **Branch base:** `dev`
-**Source revision:** `289cb2a7d26` (citations checked in review pass 11; no `.py` change since `98b4ae43285`)
+**Source revision:** `94de3cd1ce0` (citations checked in review pass 13; no `.py` change since `98b4ae43285`)
 **Concept owners:** `docs/tool-call-identity-concept.md` IC-V, IC-L, IC-D, IC-C; `docs/concept.md` UX guarantee 8 (related, not owning)
 **Addresses:** TGI-2; completion plan gap P2, response state and delivery ordering
 **Test file:** `tests/agent/test_tool_response_identity_lifecycle.py`
@@ -40,13 +40,18 @@ Pass 11 (2026-10-15, fresh reviewer, TRL with TGI) found 0 HIGH, 2 MEDIUM,
 and 6 LOW; TRL holds 1 MEDIUM and 3 LOW. All are applied; none rejected.
 Pass 12 (2026-10-15, fresh reviewer, TRL with TGI) found 0 HIGH, 2 MEDIUM,
 and 9 LOW; TRL holds 1 MEDIUM and 2 LOW, and both specs share 2 LOW. All
-are applied; none rejected. The user stopped the loop before pass 13
-(2026-10-15), so the pass-12 fixes are not re-reviewed.
+are applied; none rejected.
+Pass 13 (2026-10-15, fresh reviewer, TRL with TGI) found 0 HIGH, 2 MEDIUM,
+and 4 LOW; TRL holds 2 LOW (Summary and change-control row now name
+guarded argument-delta delivery; a "Scope and owners" section is added).
+All are applied; none rejected. The user said "do not start a pass 14"
+(2026-10-15), so the pass-13 fixes are not re-reviewed.
 
 ## Summary
 
 This spec owns response state, response ID allocation, begin/close/end/bar
-methods, and ordering between generation delivery and retirement. TGI owns
+methods, and ordering between retirement and both generation delivery and
+guarded argument-delta delivery (TGI-3 step 5). TGI owns
 the schema, matching algorithm, and producer payloads. The historical
 issue ID TGI-2 stays unchanged so dependent citations have one owner.
 Every TGI-2 citation now refers to this file. TRB owns close notifications;
@@ -60,6 +65,23 @@ compatibility boundaries (IC-C). This spec retains concrete state, methods,
 lock behavior, threading rules, and acceptance checks. The
 [ownership reconciliation](../docs/tool-call-identity-concept.md#ownership-reconciliation-record)
 changes no behavior, review count, or approval gate.
+
+## Scope and owners
+
+In scope: the response state and ID allocation, the begin, close, end, and
+bar methods, the reentrant response lock, the threading rules, and the
+ordering of retirement against generation and guarded argument-delta
+delivery (TGI-2 Fix steps 1-6).
+
+Not in scope:
+
+- The identity schema, the matcher, producer payloads, and the guard
+  predicates at the dispatch sites (TGI: TGI-1, TGI-3, TGI-4).
+- CLI identity selection and the CLI shutdown liveness of the
+  `call_from_thread` wait (TGP; plan row FU-8).
+- The response-closed notification and its emission points (TRB).
+- Close-delivery failure end states (TRF).
+- Any PHASE value or placement rule (`docs/concept.md`).
 
 ---
 
@@ -498,7 +520,7 @@ producer invalidation. No lifecycle definition remains in TGI.
 
 | Dependent spec | Lifecycle dependency |
 |---|---|
-| TGI | Response state and serialized identity delivery used by TGI-3/4 |
+| TGI | Response state, serialized identity delivery, and guarded argument-delta delivery used by TGI-3/4 |
 | TGP | Response IDs and producer delivery ordering |
 | TRB | State, close helpers, and delivery-before-retirement ordering |
 | TRF | Begin, close, end, and bar methods |

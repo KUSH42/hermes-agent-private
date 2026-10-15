@@ -5,13 +5,14 @@ Planning state: inventory and outlines recorded.
 Drafted (all DRAFT, not implemented): identity contract (TGI), response identity lifecycle (TRL), identity
 projection (TGP), response boundaries (TRB) with close failures (TRF), width
 floors (WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy
-spec is DRAFT again. TGI pass 7 split TGI-2 to TRL (2026-10-15). Passes
-8-10 then reviewed TGI and TRL together; the original 10-pass limit is
-reached, and the pass-10 fixes are not re-reviewed, so both stay DRAFT.
-The spec headers own the pass counts. The handover's "Drafting state" owns
-the next action and remaining split candidates.
+spec is DRAFT again. TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
+headers' review logs own the pass counts and review state of TGI and TRL.
+The handover's "Drafting state" owns the next action and remaining split
+candidates.
 The [shared identity concept](../docs/tool-call-identity-concept.md) is
-APPROVED (2026-10-15) at `5be9a33ef48`. Its review log owns the findings and
+APPROVED (2026-10-15) at `5be9a33ef48` (v0.1); the current v0.2
+(`289cb2a7d26`, IC-D3 argument deltas) had no review pass and keeps that
+status. Its review log owns the findings and
 document checks. Implementation is not started; runtime acceptance remains
 unverified. Ownership reconciliation assigns shared rules to the concept
 and concrete changes to the five specs. The reconciliation record owns the
@@ -218,8 +219,9 @@ because the session sources do not state its capability tier relative to
 Opus 5.5.
 
 Current drafting state (2026-10-15): the shared identity concept is APPROVED;
-ownership reconciliation is complete. Runtime integration remains unverified
-and spec review loops stay stopped. The handover's "Drafting state" owns the
+ownership reconciliation is complete. Runtime integration remains
+unverified. The spec headers' review logs own TGI and TRL review state; the
+handover's "Drafting state" owns the
 next action. TGI and TRL still require requested review and approval before
 order 1 implementation.
 Their implementation sequence remains TGI-1, TRL, then TGI-3/4. The adopted
