@@ -6,7 +6,7 @@ Use this catalog to find tracked specs, plans, and evidence notes. Start with
 [concept template](concept-template.md) or [spec template](spec-template.md)
 when drafting a new owner.
 
-Snapshot date: 2026-10-15. Scope: all 951 tracked Markdown files under
+Snapshot date: 2026-10-15. Scope: all 952 tracked Markdown files under
 `specs/`, including nested archives and evidence notes. There are 189
 files without a matching status header. Repository-relative links work in
 other checkout locations.
@@ -25,7 +25,7 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 67 tracked Markdown files. Location alone proves
+This group contains 68 tracked Markdown files. Location alone proves
 no lifecycle state.
 
 | Source file | First source status header |
@@ -79,6 +79,7 @@ no lifecycle state.
 | [order-2-verification/SUMMARY.md](../specs/order-2-verification/SUMMARY.md) | No matching status header |
 | [spec_global_agents_context.md](../specs/spec_global_agents_context.md) | DRAFT |
 | [spec_output_history_single_mode.md](../specs/spec_output_history_single_mode.md) | IMPLEMENTED |
+| [spec_stream_partial_flush_integrity.md](../specs/spec_stream_partial_flush_integrity.md) | DRAFT |
 | [spec_tool_blocked_slot_identity.md](../specs/spec_tool_blocked_slot_identity.md) | IMPLEMENTED |
 | [spec_tool_generation_identity_contract.md](../specs/spec_tool_generation_identity_contract.md) | IMPLEMENTED |
 | [spec_tool_generation_identity_projection.md](../specs/spec_tool_generation_identity_projection.md) | IMPLEMENTED |
