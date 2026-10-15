@@ -511,3 +511,4 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 
 - Footer wrapping acceptance: `docs/reports/2026-10-13-web-footer-wrap/README.md` records mounted evidence; physical-terminal and production-skin checks remain unverified.
 - [Web Markdown acceptance boundary](/home/xush/.codex/memories/hermes-agent/project_web_markdown_acceptance.md): measured shared width-floor gap and terminal acceptance limits.
+- [Tool placement and ordering specs](/home/xush/.claude/projects/-home-xush--hermes-hermes-agent/memory/project_tool_mount_order_specs.md) — OHM/GRP/GPR APPROVED; ORD APPROVED at pass 12 after cross-spec review; no implementation; spec 5 slot identity APPROVED at pass 2 (24 named tests, acceptance unverified); spec 6 archive-only cleanup unwritten; review state in HANDOVER.md
