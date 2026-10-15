@@ -77,3 +77,9 @@ Quick facts for TUI work:
   `_flush_stream` recovers retained reasoning text before `io.flush_output`.
   The archive parser owns line assembly and resource fallback. See
   [order-3 evidence](../../specs/order-3-verification/SUMMARY.md).
+- 2026-10-15: Known gap until PTC lands: archive capture starts at the first
+  user turn (`TranscriptService.begin_turn`), so `io.write_output` text
+  before it reaches no widget. The consumer only calls
+  `history_window.schedule()`. A headless probe needs a non-archive control
+  to prove that text can be seen. See
+  [PTC](../../specs/spec_archive_pre_turn_capture.md).
