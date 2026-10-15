@@ -110,22 +110,7 @@ def _seed_plan(svc, tool_call_id, state, tool_name="test"):
 # ---------------------------------------------------------------------------
 
 class TestTerminalCleanupHelper:
-    """Helper underwrites remove_streaming_tool_block, cancel_tool_call, close_streaming_tool_block."""
-
-    def test_remove_streaming_tool_block_decrements_open_count_and_phase(self):
-        from hermes_cli.tui.agent_phase import Phase
-
-        svc = _make_service()
-        view = _make_view(state=ToolCallState.STREAMING)
-        svc._tool_views_by_id["tid-1"] = view
-        svc.app._active_streaming_blocks["tid-1"] = view.block
-
-        with patch.object(svc, "_panel_for_block", return_value=None):
-            svc.remove_streaming_tool_block("tid-1")
-
-        assert svc._open_tool_count == 0
-        assert svc.app.status_phase == Phase.REASONING
-        assert "tid-1" not in svc._tool_views_by_id
+    """Helper underwrites cancel_tool_call, close_streaming_tool_block."""
 
     def test_cancel_started_tool_marks_plan_cancelled_and_decrements(self):
         svc = _make_service()
@@ -181,24 +166,6 @@ class TestTerminalCleanupHelper:
 
         assert svc.app._active_tool_name == "read_file"
         assert svc._open_tool_count == 1
-
-    def test_close_idempotent_after_remove(self):
-        """remove then close decrements _open_tool_count exactly once total."""
-        svc = _make_service()
-        view = _make_view(state=ToolCallState.STREAMING)
-        svc._tool_views_by_id["tid-1"] = view
-        svc.app._active_streaming_blocks["tid-1"] = view.block
-
-        with patch.object(svc, "_panel_for_block", return_value=None):
-            svc.remove_streaming_tool_block("tid-1")
-
-        assert svc._open_tool_count == 0
-
-        # close after remove — block already gone, no double-decrement
-        with patch.object(svc, "_get_output_panel", return_value=None):
-            svc.close_streaming_tool_block("tid-1", duration="0ms", is_error=False)
-
-        assert svc._open_tool_count == 0
 
     def test_cancel_via_gen_index_only_pops_gen_map(self):
         svc = _make_service()

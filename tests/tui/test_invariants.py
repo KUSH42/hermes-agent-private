@@ -8786,7 +8786,6 @@ _GRP3_SCANNED = (
 # detach_live_shell in transcript/live.py, and services/transcript.py::detach_view
 # (output-history C unload) is outside the scanned files; neither needs an entry.
 _GRP3_ALLOWED = frozenset({
-    "services/tools.py::ToolRenderingService.remove_streaming_tool_block",
     "services/tools.py::ToolRenderingService.lc_drain_gen_queue",
 })
 

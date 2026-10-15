@@ -2,7 +2,7 @@
 
 Test layout:
     TestAuthoritativeLifecycle  — TCS-HIGH-01: single complete_tool_call path (5 tests)
-    TestTerminalCleanup         — TCS-HIGH-02: _terminalize_tool_view + cancel/remove (5 tests)
+    TestTerminalCleanup         — TCS-HIGH-02: _terminalize_tool_view + cancel/remove (2 tests)
     TestGeneratedBlockIdentity  — TCS-HIGH-03: panel identity backfill on adoption (4 tests)
     TestNameplateTiming         — TCS-MED-01: error hook + morph/decrypt timing (3 tests)
     TestBlockerPhaseProjection  — TCS-MED-02: ui_phase blocker priority (3 tests)
@@ -236,37 +236,6 @@ class TestAuthoritativeLifecycle:
 class TestTerminalCleanup:
     """TCS-HIGH-02: shared terminal cleanup helper."""
 
-    def test_remove_streaming_tool_block_decrements_open_count(self):
-        """remove_streaming_tool_block decrements _open_tool_count for STARTED view."""
-        svc = _make_service()
-        block = MagicMock()
-        block.parent = None
-        view = _make_started_view("tid-r")
-        view.block = block
-        svc._tool_views_by_id["tid-r"] = view
-        svc.app._active_streaming_blocks["tid-r"] = block
-        svc._turn_tool_calls["tid-r"] = _make_turn_rec("tid-r")
-
-        svc.remove_streaming_tool_block("tid-r")
-
-        assert svc._open_tool_count == 0
-
-    def test_remove_streaming_tool_block_reverts_phase_when_last_tool(self):
-        """Removing last tool block reverts status_phase to REASONING when agent running."""
-        from hermes_cli.tui.agent_phase import Phase
-        svc = _make_service(agent_running=True)
-        block = MagicMock()
-        block.parent = None
-        view = _make_started_view("tid-phase")
-        view.block = block
-        svc._tool_views_by_id["tid-phase"] = view
-        svc.app._active_streaming_blocks["tid-phase"] = block
-        svc._turn_tool_calls["tid-phase"] = _make_turn_rec("tid-phase")
-
-        svc.remove_streaming_tool_block("tid-phase")
-
-        assert svc.app.status_phase == Phase.REASONING
-
     def test_cancel_started_tool_marks_plan_cancelled(self):
         """cancel_tool_call transitions RUNNING plan row to CANCELLED."""
         from hermes_cli.tui.plan_types import PlanState
@@ -299,36 +268,6 @@ class TestTerminalCleanup:
         assert "tid-d" not in svc._tool_views_by_id
         assert "tid-d" not in svc.app._active_streaming_blocks
         assert svc.app._active_tool_name == ""
-
-    def test_complete_after_remove_is_idempotent(self):
-        """complete_tool_call after explicit remove does not double-decrement counters."""
-        svc = _make_service()
-        block = MagicMock()
-        block.parent = None
-        view = _make_started_view("tid-e")
-        view.block = block
-        svc._tool_views_by_id["tid-e"] = view
-        svc.app._active_streaming_blocks["tid-e"] = block
-        svc._turn_tool_calls["tid-e"] = _make_turn_rec("tid-e")
-
-        # First: remove the block (terminal state = REMOVED)
-        svc.remove_streaming_tool_block("tid-e")
-        count_after_remove = svc._open_tool_count
-
-        # Second: complete arrives late (view already terminal)
-        with patch.object(svc, "close_streaming_tool_block") as mock_close, \
-             patch.object(svc, "mark_plan_done") as mock_plan:
-            svc.complete_tool_call(
-                "tid-e", "terminal", {}, "result",
-                is_error=False, summary=None, duration="100ms",
-            )
-
-        # Count must not go below zero
-        assert svc._open_tool_count == count_after_remove
-        # close_streaming_tool_block may be called but must be a no-op (block gone)
-        # — important invariant is no double-decrement, not that close is skipped
-        if mock_close.called:
-            assert svc._open_tool_count == count_after_remove  # no second decrement
 
 
 # ---------------------------------------------------------------------------
