@@ -6,8 +6,8 @@ Use this catalog to find tracked specs, plans, and evidence notes. Start with
 [concept template](concept-template.md) or [spec template](spec-template.md)
 when drafting a new owner.
 
-Snapshot date: 2026-10-15. Scope: all 948 tracked Markdown files under
-`specs/`, including nested archives and evidence notes. There are 186
+Snapshot date: 2026-10-15. Scope: all 951 tracked Markdown files under
+`specs/`, including nested archives and evidence notes. There are 189
 files without a matching status header. Repository-relative links work in
 other checkout locations.
 
@@ -25,7 +25,7 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 64 tracked Markdown files. Location alone proves
+This group contains 67 tracked Markdown files. Location alone proves
 no lifecycle state.
 
 | Source file | First source status header |
@@ -74,18 +74,21 @@ no lifecycle state.
 | [2026-10-13-web-renderers-output-copy-spec.md](../specs/2026-10-13-web-renderers-output-copy-spec.md) | DRAFT |
 | [2026-10-13-web-renderers-plan.md](../specs/2026-10-13-web-renderers-plan.md) | APPROVED |
 | [2026-10-13-web-renderers-search-spec.md](../specs/2026-10-13-web-renderers-search-spec.md) | APPROVED |
+| [agent-config-links-completion-plan.md](../specs/agent-config-links-completion-plan.md) | No matching status header |
+| [order-1-verification/SUMMARY.md](../specs/order-1-verification/SUMMARY.md) | No matching status header |
+| [order-2-verification/SUMMARY.md](../specs/order-2-verification/SUMMARY.md) | No matching status header |
 | [spec_global_agents_context.md](../specs/spec_global_agents_context.md) | DRAFT |
 | [spec_output_history_single_mode.md](../specs/spec_output_history_single_mode.md) | IMPLEMENTED |
 | [spec_tool_blocked_slot_identity.md](../specs/spec_tool_blocked_slot_identity.md) | IMPLEMENTED |
 | [spec_tool_generation_identity_contract.md](../specs/spec_tool_generation_identity_contract.md) | IMPLEMENTED |
-| [spec_tool_generation_identity_projection.md](../specs/spec_tool_generation_identity_projection.md) | APPROVED |
-| [spec_tool_generation_pairing.md](../specs/spec_tool_generation_pairing.md) | APPROVED |
+| [spec_tool_generation_identity_projection.md](../specs/spec_tool_generation_identity_projection.md) | IMPLEMENTED |
+| [spec_tool_generation_pairing.md](../specs/spec_tool_generation_pairing.md) | IMPLEMENTED |
 | [spec_tool_group_adjacency.md](../specs/spec_tool_group_adjacency.md) | IMPLEMENTED |
 | [spec_tool_mount_order.md](../specs/spec_tool_mount_order.md) | IMPLEMENTED |
 | [spec_tool_panel_width_floor_resolver.md](../specs/spec_tool_panel_width_floor_resolver.md) | DRAFT |
 | [spec_tool_patch_dedupe_removal.md](../specs/spec_tool_patch_dedupe_removal.md) | IMPLEMENTED |
-| [spec_tool_response_boundaries.md](../specs/spec_tool_response_boundaries.md) | APPROVED |
-| [spec_tool_response_close_failures.md](../specs/spec_tool_response_close_failures.md) | APPROVED |
+| [spec_tool_response_boundaries.md](../specs/spec_tool_response_boundaries.md) | IMPLEMENTED |
+| [spec_tool_response_close_failures.md](../specs/spec_tool_response_close_failures.md) | IMPLEMENTED |
 | [spec_tool_response_identity_lifecycle.md](../specs/spec_tool_response_identity_lifecycle.md) | IMPLEMENTED |
 | [spec_tui_destructive_slash_confirm.md](../specs/spec_tui_destructive_slash_confirm.md) | DRAFT |
 | [spec_web_native_clipboard_receipt.md](../specs/spec_web_native_clipboard_receipt.md) | DRAFT |

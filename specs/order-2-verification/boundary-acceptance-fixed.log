@@ -1,0 +1,141 @@
+▶ running pytest with 4 workers, hermetic env, in /home/xush/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+......FF..FF.F.F...                                                      [100%]
+=================================== FAILURES ===================================
+_ TestRemovalBarrier.test_removal_acknowledgement_preserves_capture_and_single_release[failure-abort] _
+[gw3] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_response_boundaries.py:223: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app._event_loop.run()
+tests/tui/test_stream_ingress.py:30: in run
+    fn(*args)
+hermes_cli/tui/services/transcript.py:589: in deliver
+    fn(*args)
+hermes_cli/tui/services/transcript.py:610: in _show_failure
+    if not panel.query(StorageFailure):
+           ^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'query'
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:804 Generation removal failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 797, in removed
+RuntimeError: RuntimeError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:472 Stream handoff interrupted generation=0 rejected_sequence=3 reason=projection
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 470, in _report_failure
+RuntimeError: StreamDeliveryError
+_ TestRemovalBarrier.test_removal_acknowledgement_preserves_capture_and_single_release[failure-none] _
+[gw2] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_response_boundaries.py:223: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app._event_loop.run()
+tests/tui/test_stream_ingress.py:30: in run
+    fn(*args)
+hermes_cli/tui/services/transcript.py:589: in deliver
+    fn(*args)
+hermes_cli/tui/services/transcript.py:610: in _show_failure
+    if not panel.query(StorageFailure):
+           ^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'query'
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:804 Generation removal failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 797, in removed
+RuntimeError: RuntimeError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:472 Stream handoff interrupted generation=0 rejected_sequence=3 reason=projection
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 470, in _report_failure
+RuntimeError: StreamDeliveryError
+_ TestRemovalBarrier.test_removal_acknowledgement_preserves_capture_and_single_release[cancel-abort] _
+[gw0] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_response_boundaries.py:223: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app._event_loop.run()
+tests/tui/test_stream_ingress.py:30: in run
+    fn(*args)
+hermes_cli/tui/services/transcript.py:589: in deliver
+    fn(*args)
+hermes_cli/tui/services/transcript.py:610: in _show_failure
+    if not panel.query(StorageFailure):
+           ^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'query'
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:804 Generation removal failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 797, in removed
+RuntimeError: CancelledError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:472 Stream handoff interrupted generation=0 rejected_sequence=3 reason=projection
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 470, in _report_failure
+RuntimeError: StreamDeliveryError
+_ TestRemovalBarrier.test_removal_acknowledgement_preserves_capture_and_single_release[cancel-none] _
+[gw1] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_response_boundaries.py:223: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app._event_loop.run()
+tests/tui/test_stream_ingress.py:30: in run
+    fn(*args)
+hermes_cli/tui/services/transcript.py:589: in deliver
+    fn(*args)
+hermes_cli/tui/services/transcript.py:610: in _show_failure
+    if not panel.query(StorageFailure):
+           ^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'query'
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:804 Generation removal failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 797, in removed
+RuntimeError: CancelledError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:472 Stream handoff interrupted generation=0 rejected_sequence=3 reason=projection
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 470, in _report_failure
+RuntimeError: StreamDeliveryError
+_ TestRemovalBarrier.test_removal_acknowledgement_preserves_capture_and_single_release[failure-same_session_abort] _
+[gw3] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_response_boundaries.py:223: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app._event_loop.run()
+tests/tui/test_stream_ingress.py:30: in run
+    fn(*args)
+hermes_cli/tui/services/transcript.py:589: in deliver
+    fn(*args)
+hermes_cli/tui/services/transcript.py:610: in _show_failure
+    if not panel.query(StorageFailure):
+           ^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'query'
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:804 Generation removal failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 797, in removed
+RuntimeError: RuntimeError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:472 Stream handoff interrupted generation=0 rejected_sequence=3 reason=projection
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 470, in _report_failure
+RuntimeError: StreamDeliveryError
+_ TestRemovalBarrier.test_removal_acknowledgement_preserves_capture_and_single_release[cancel-same_session_abort] _
+[gw1] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_response_boundaries.py:223: in test_removal_acknowledgement_preserves_capture_and_single_release
+    app._event_loop.run()
+tests/tui/test_stream_ingress.py:30: in run
+    fn(*args)
+hermes_cli/tui/services/transcript.py:589: in deliver
+    fn(*args)
+hermes_cli/tui/services/transcript.py:610: in _show_failure
+    if not panel.query(StorageFailure):
+           ^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'query'
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:804 Generation removal failed
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 797, in removed
+RuntimeError: CancelledError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:472 Stream handoff interrupted generation=0 rejected_sequence=3 reason=projection
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 470, in _report_failure
+RuntimeError: StreamDeliveryError
+=========================== short test summary info ============================
+FAILED tests/tui/test_tool_response_boundaries.py::TestRemovalBarrier::test_removal_acknowledgement_preserves_capture_and_single_release[failure-abort]
+FAILED tests/tui/test_tool_response_boundaries.py::TestRemovalBarrier::test_removal_acknowledgement_preserves_capture_and_single_release[failure-none]
+FAILED tests/tui/test_tool_response_boundaries.py::TestRemovalBarrier::test_removal_acknowledgement_preserves_capture_and_single_release[cancel-abort]
+FAILED tests/tui/test_tool_response_boundaries.py::TestRemovalBarrier::test_removal_acknowledgement_preserves_capture_and_single_release[cancel-none]
+FAILED tests/tui/test_tool_response_boundaries.py::TestRemovalBarrier::test_removal_acknowledgement_preserves_capture_and_single_release[failure-same_session_abort]
+FAILED tests/tui/test_tool_response_boundaries.py::TestRemovalBarrier::test_removal_acknowledgement_preserves_capture_and_single_release[cancel-same_session_abort]
+6 failed, 13 passed in 8.08s

@@ -336,7 +336,8 @@ def test_sli_1_callback_wiring_preserves_existing_callers():
     """Positional callers keep working; the new observer defaults to None."""
     from agent.agent_init import init_agent
     params = list(inspect.signature(AIAgent.__init__).parameters.values())
-    assert params[-1].name == "tool_blocked_callback" and params[-1].default is None
+    assert params[-2].name == "tool_blocked_callback" and params[-2].default is None
+    assert params[-1].name == "tool_response_callback" and params[-1].default is None
     init_param = inspect.signature(init_agent).parameters["tool_blocked_callback"]
     assert init_param.default is None
     assert _make_agent().tool_blocked_callback is None

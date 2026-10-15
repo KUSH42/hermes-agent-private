@@ -1,0 +1,40 @@
+│                                  red-teaming: godmode                                                               │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                     │
+│  claude-synthetic · Nous Resea…  smart-home: openhue                                                                │
+│  ⚠ YOLO mode — all approval pr…  social-media: xurl                                                                 │
+│  /tmp/hermes-order2-c6xjwol1     software-development: debugging-hermes-tui-commands …+10 more                      │
+│  Session: …261015_190743_6bf907    ↳ press ? for full skill index                                                   │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Run the synthetic order-2 fixture.
+
+▶ Hermes Agent ───────────────────────────────────────────────────────────────────────────── — tok/s · 2642ms · 19:07
+Synthetic paragraph A.
+▏▾  󰆍terminal  ✓ 1 lines · ✓ ok · 1.9s
+▏ SYNTHETIC_CALL-A
+▏
+▏ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏   Copy output                                                                                                        ▇
+▏ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+▏ SYNTHETIC_CALL-A
+▏
+▏
+
+
+▏▾  󰆍terminal  1667ms
+▏   ❯ 0 lines · 0B · 1s
+▏  󰆍 · · ·
+▏
+▏
+
+
+  ┊ 󰆍 $         printf SYNTHETIC_CALL-A                   0.1s
+
+ ⌃C interrupt · Esc dismiss
+⚕ Hermes Agent ────────────────────────────────────────────────────────────────────────────────────────────── live ▶▶▶
+❯                                                                                                                      ⠹
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚡ YOLO  claude-synthetic · effort medium · 10/100K ctx                                                    ● thinking

@@ -11,6 +11,8 @@ the old agent stack, so the delegate tests use it.
 """
 from __future__ import annotations
 
+import threading
+
 import ast
 import collections
 from pathlib import Path
@@ -106,6 +108,10 @@ def _cli(monkeypatch, *, pending_retry=None, agent=None):
     monkeypatch.setattr(terminal_tool, "register_streaming_callback", lambda *a, **k: None)
     inst = cli_module.HermesCLI.__new__(cli_module.HermesCLI)
     inst._pending_gen_index = {}
+    inst._pending_gen_identity = {}
+    inst._gen_state_lock = threading.Lock()
+    inst._gen_response_id = None
+    inst._last_closed_response_id = None
     inst._gen_boundary_pending = False
     inst._stream_box_opened = False
     inst._close_reasoning_box = lambda: None
@@ -292,8 +298,12 @@ class TestCliSlotIndices:
                     and any(ast.unparse(s) == "self._reset_stream_state()" for s in n.body))
         following = [ast.unparse(s) for s in body]
         start = following.index("self._reset_stream_state()")
-        assert "self._pending_gen_index.clear()" in following[start + 1:start + 3]
-        assert "self._gen_boundary_pending = False" in following[start + 1:start + 3]
+        reset = next(n for n in ast.walk(body[start + 1]) if isinstance(n, ast.With))
+        assert ast.unparse(reset.items[0].context_expr) == "self._gen_state_lock"
+        operations = [ast.unparse(n) for n in reset.body]
+        assert "self._pending_gen_index.clear()" in operations
+        assert "self._gen_boundary_pending = False" in operations
+        assert "self._pending_gen_identity.clear()" in operations
 
 
 # ---------------------------------------------------------------------------

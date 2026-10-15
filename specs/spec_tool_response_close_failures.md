@@ -1,8 +1,8 @@
 # Agent — Tool response close-failure handling spec (TRF)
 
-**Status:** APPROVED
-**Implementation:** not started <!-- not started | partial | complete -->
-**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
+**Acceptance:** passed <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15 (split from `spec_tool_response_boundaries.md`, TRB-1 "Failure handling")
 **Branch base:** `dev`
 **Review baseline:** `59afec5aadc` (2026-10-15; TGI/TRL implemented)
@@ -166,3 +166,16 @@ also does. Implementation requires explicit user instruction.
 class TestResponseCloseFailures: ...   # 3 tests (TRF-1)
 # Total: 3 tests
 ```
+
+## Implementation evidence
+
+The user authorizes implementation on 2026-10-15. The implementation commit
+uses subject `feat(tui): preserve tool identity across response boundaries`.
+[Order-2 evidence](order-2-verification/SUMMARY.md) owns the acceptance
+mapping, exact commands, baseline comparison, live captures, and limitations.
+All new acceptance checks pass. The broader comparison records 1,697 passes,
+one pre-existing failure, and one comment-specificity failure fixed by the
+passing focused check. Its only production edit is comment-only; the Python
+runtime AST stays identical. No further full scoped run follows that comment
+fix. The full suite and real-provider behavior remain unverified. FU-1's
+provider-ID limits remain open and unaccepted. No new review pass runs.

@@ -1731,11 +1731,14 @@ def interruptible_streaming_api_call(agent, api_kwargs: dict, *, on_first_delta=
                 if agent._interrupt_requested:
                     raise InterruptedError("Agent interrupted before stream retry")
                 if _stream_attempt > 0 and response_holder["id"] is not None:
+                    from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
                     try:
                         response_holder["id"] = agent._begin_tool_response(
                             from_worker=True, expected_id=response_holder["id"]
                         )
-                    except InterruptedError as error:
+                    except (InterruptedError, StreamDeliveryError) as error:
+                        if isinstance(error, StreamDeliveryError):
+                            agent.interrupt()
                         # The agent thread propagates the retired worker's begin failure.
                         result["begin_error"] = error
                         return

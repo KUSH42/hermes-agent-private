@@ -1,7 +1,7 @@
 # Handover index
 
-Updated: 2026-10-15 (FU-2 closed: GPR amendment APPROVED after fresh pass 8, 0/0/0; order 2 unimplemented)
-Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `docs/gpr-identity-supersession` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
+Updated: 2026-10-15 (order 2 IMPLEMENTED; scoped acceptance passes; one pre-existing regression failure remains)
+Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `feat/order-2-tool-identity` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -57,7 +57,7 @@ Report in the final message which of these you updated and which you skipped.
 | Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
 | Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
 | Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; CLI partial-flush leftovers | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
-| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF. TGI and TRL IMPLEMENTED 2026-10-15 after user approval (gate override) and an implementation request; scoped acceptance passes (975 tests, zero failures or skips). TGP, TRB, TRF are APPROVED after fresh joint pass 8 reports 0/0/0; implementation not started, acceptance unverified. FU-2 amendment APPROVED after fresh GPR pass 8 (0/0/0); document gate passed, runtime acceptance unverified. Shared identity concept APPROVED at `5be9a33ef48`; shared ownership reconciled; integration unverified; TGI/TRL passes 8-13 run 2026-10-15; other spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
+| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF. TGI and TRL IMPLEMENTED 2026-10-15 after user approval (gate override) and an implementation request; scoped acceptance passes (975 tests, zero failures or skips). TGP, TRB, TRF and the FU-2 amendment are IMPLEMENTED with scoped acceptance passed. Order-2 evidence records 1,697 broad-run passes, one baseline failure, and one comment-specificity failure corrected by its passing focused check. Both final tmux fixtures pass; real-provider behavior and FU-1 remain unverified. Shared identity concept APPROVED at `5be9a33ef48`; shared ownership reconciled; synthetic identity integration passes; real-provider behavior unverified; TGI/TRL passes 8-13 run 2026-10-15; other spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
@@ -113,8 +113,10 @@ next drafting or implementation task. Spec 6 covers archive-only deletion;
 it does not close every open gap.
 
 Drafting state (2026-10-15). TGI and TRL are IMPLEMENTED with scoped
-acceptance passed. TGP, TRB, and TRF are APPROVED and unimplemented;
-their runtime acceptance is unverified. Other specs below remain DRAFT.
+acceptance passed. TGP, TRB, TRF, and the FU-2 amendment are IMPLEMENTED
+with scoped acceptance passed. The one baseline failure, full-suite
+exclusion, and real-provider limit remain explicit in order-2 evidence.
+Other specs below remain DRAFT.
 The checkout's `specs/` directory owns these documents. Each spec header
 owns its review log, pass count, and recommended profile.
 
@@ -122,9 +124,9 @@ owns its review log, pass count, and recommended profile.
 |---|---|---|---|---|
 | `spec_tool_generation_identity_contract.md` (TGI) | Identity schema and producers | P1, P2; order 1 | Pass 13 (with TRL): 0/2/4, all applied; passes 11-12 0/2/6, 0/2/9; fixes not re-reviewed; user said "do not start a pass 14" (2 of 5 continuation passes unused) | TGI-2 split to TRL |
 | `spec_tool_response_identity_lifecycle.md` (TRL) | Response state, threading, and serialized delivery | P2; order 1 with TGI | Pass 13 (with TGI); shared count above; fixes not re-reviewed | Done |
-| `spec_tool_generation_identity_projection.md` (TGP) | CLI identity selection, selector `exact_only` | P1; order 2 | Joint pass 8: 0/0/0; APPROVED | No |
-| `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; APPROVED | No |
-| `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; APPROVED | No |
+| `spec_tool_generation_identity_projection.md` (TGP) | CLI identity selection, selector `exact_only` | P1; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
+| `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
+| `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
 | `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1) | Panel presentation of floors | A3; order 7 | Pass 6: 2/6/5; finding 9 rejected | Candidate (see below) |
 | `spec_web_output_test_harness.md` (WH) | Harness and native capture scene | FU-3 | Pass 3: 0/1/1 | No |
@@ -135,7 +137,7 @@ owns its review log, pass count, and recommended profile.
 Review policy (2026-10-15): TGI/TRL's loop stops before pass 14 by user
 instruction. The later authorized TGP/TRB/TRF loop ends at pass 8 with
 zero findings. Every pass uses a fresh subagent without earlier review
-context. TGP/TRB/TRF are APPROVED; other unimplemented spec reviews remain
+context. TGP/TRB/TRF are IMPLEMENTED; other unimplemented spec reviews remain
 stopped. A new review or implementation needs a user request.
 
 Split state and candidates (requested by the user):
@@ -210,28 +212,22 @@ Review-loop scope (user decision 2026-10-15): loops may edit tracking plans
 when a finding requires it; concept edits need a user approval request.
 `AGENTS.md` "Specs" owns the rule.
 
-Next action: order 1 is IMPLEMENTED. TGI and TRL scoped acceptance passes;
-[the evidence](../specs/order-1-verification/SUMMARY.md) records 975 passes
-with zero failures or skips, including the six repaired provider fixtures.
-The new fields stay inert until TGP. TGP, TRB, and TRF are now APPROVED
-following fresh joint passes 6-8 against the implemented producers.
-Counts (HIGH/MEDIUM/LOW): pass 6 0/2/0, pass 7 0/2/0, pass 8 0/0/0.
-All four MEDIUM findings are applied; none rejected. The loop stops at pass
-8. FU-8's approval gate is resolved by the specified nonblocking dispatch
-contract and named liveness check; runtime evidence remains unverified.
-The completion plan's "Order-2 review" owns findings and verification.
-FU-2 continuation: GPR-2/3's identity supersession amendment is APPROVED
-after fresh GPR pass 8 reports 0 HIGH, 0 MEDIUM, and 0 LOW. The amendment
-names TGP-1/2 and TRB-2, including the removal acknowledgement. GPR's other
-issues and historical evidence keep their scope. Static checks pass for
-eleven added or edited links and anchors, all 23
-original test names, unchanged original GPR bodies and code blocks, and
-unchanged approved dependencies. The completion plan's "FU-2: GPR identity
-supersession" section owns passing document evidence. The catalog and
-existing workstream memory summaries reflect the amendment. Next action:
-order-2 implementation requires an explicit user request. No code or tests
-change; runtime checks remain unverified. FU-1's provider-ID limits still
-need the user decision.
+Order 1 and order 2 are IMPLEMENTED with scoped acceptance passed.
+[Order-2 evidence](../specs/order-2-verification/SUMMARY.md) records the
+exact commands, criteria, and final terminal captures. The final broader
+comparison has 1,697 passes, the pre-existing
+`test_T5_last_file_tool_block_cleared_on_turn_end` failure, and one new
+comment-specificity failure fixed by a passing focused check. The only
+post-comparison production edit changes that comment; runtime ASTs stay
+identical. Both final synthetic Anthropic tmux fixtures pass at 120x40
+with `TERM=xterm-256color`. Full-suite and real-provider checks do not run.
+FU-2's reviewed amendment and FU-8's runtime liveness check pass. Review
+counts and stopped loops stay unchanged.
+
+Next action: FU-1's missing/late/empty provider-ID limits still need the
+user decision. The completion plan's order-3 partial-flush spec is the next
+unwritten spec; drafting or implementation requires a new user request.
+Order 2 does not close the whole completion plan.
 Other spec review loops remain stopped.
 
 User decisions 2026-10-15 (do not reopen):
@@ -373,20 +369,20 @@ Goal: a tool block appears after the prose written before it and never moves
 after placement (`docs/concept.md` v3.11, UX guarantee 8).
 
 Specs (in `specs/`; original OHM/GRP/GPR/PDD/SLI/ORD implemented;
-GPR-2/3 identity amendment APPROVED, unimplemented):
+GPR-2/3 identity amendment IMPLEMENTED with scoped acceptance passed):
 
 | Spec | Issues | Tests | Notes |
 |---|---|---|---|
 | `spec_output_history_single_mode.md` (OHM) | OHM-1..4 | 8 | removes `legacy` and `paged` settings; adds `tests/tui/_non_archive.py` test route; follow-up spec (delete the non-archive code path) not written |
 | `spec_tool_group_adjacency.md` (GRP; filename historical) | GRP-1..3 | 7 | removes tool grouping entirely; GRP-2 reserves the ToolPanel gutter column |
 | `spec_tool_mount_order.md` (ORD) | ORD-2, 3, 5, 6 | 29 | IMPLEMENTED; 35 definitions / 47 cases including SLI and defensive checks; ORD-1 and ORD-4 withdrawn |
-| `spec_tool_generation_pairing.md` (GPR) | GPR-1..5; FU-2 amendment | 23 unchanged | Original implementation retained; identity amendment APPROVED at fresh pass 8 (0/0/0), unimplemented |
+| `spec_tool_generation_pairing.md` (GPR) | GPR-1..5; FU-2 amendment | 23 unchanged | Original implementation retained; identity amendment IMPLEMENTED; scoped acceptance in order-2 evidence |
 | `spec_tool_blocked_slot_identity.md` (SLI; spec 5) | SLI-1..3 | 24 | IMPLEMENTED 2026-10-15 (acceptance partial); ordered blocked callback, shared CLI slot consumption, generation-only ingress cancellation; ORD integration test passes; SLI live-terminal check remains |
 | `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1/3/4 | 17 | IMPLEMENTED 2026-10-15; scoped acceptance passed; P1/P2 vocabulary and producers; TGI-2 moved to TRL; review state in "Drafting state" |
 | `spec_tool_response_identity_lifecycle.md` (TRL; this checkout's `specs/`) | TGI-2 (retained ID) | 6 | IMPLEMENTED 2026-10-15; scoped acceptance passed; response state and serialized delivery; inherits original review allowance |
-| `spec_tool_generation_identity_projection.md` (TGP; this checkout's `specs/`) | TGP-1..3 | 14 | APPROVED 2026-10-15; CLI identity selection and selector `exact_only`; review state in "Drafting state" |
-| `spec_tool_response_boundaries.md` (TRB; this checkout's `specs/`) | TRB-1..3 | 18 | APPROVED 2026-10-15; response-closed callback and CLI retirement; review state in "Drafting state" |
-| `spec_tool_response_close_failures.md` (TRF; this checkout's `specs/`) | TRF-1 | 3 | APPROVED 2026-10-15; split from TRB-1; close-delivery failure end states; review state in "Drafting state" |
+| `spec_tool_generation_identity_projection.md` (TGP; this checkout's `specs/`) | TGP-1..3 | 14 | IMPLEMENTED 2026-10-15; scoped acceptance passed; CLI identity selection and selector `exact_only`; review state in "Drafting state" |
+| `spec_tool_response_boundaries.md` (TRB; this checkout's `specs/`) | TRB-1..3 | 18 | IMPLEMENTED 2026-10-15; scoped acceptance passed; response-closed callback and CLI retirement; review state in "Drafting state" |
+| `spec_tool_response_close_failures.md` (TRF; this checkout's `specs/`) | TRF-1 | 3 | IMPLEMENTED 2026-10-15; scoped acceptance passed; split from TRB-1; close-delivery failure end states; review state in "Drafting state" |
 | `spec_tool_patch_dedupe_removal.md` (PDD) | PDD-1..5 | 14 | IMPLEMENTED 2026-10-15 (acceptance partial); D1 decided (option A). Deleted the `cli.py` patch dedupe, deletes the then-orphaned `remove_streaming_tool_block` path, restores the active-block release on cancel and preemption (lost in merge `b87c8140590`), makes `_active_streaming_blocks` the only open-call count, deletes two unused `_terminalize_tool_view` parameters |
 
 User decisions 2026-10-15 (do not reopen):
@@ -576,17 +572,19 @@ Existing memory pointers still name the owners. No concept, code, test,
 catalog, or GPR amendment changes in this review.
 
 
-FU-2 continuation maintenance (2026-10-15): current branch
-`docs/gpr-identity-supersession`, based on `71ef9ec73ef`. The local commit
-uses subject `docs(specs): approve GPR identity supersession amendment`.
-After that commit, `private/dev..HEAD` contains 13 local commits; use
-`git log private/dev..HEAD` for their exact IDs. The amendment, completion
-plan, catalog, current status table, and drafting next action are updated.
-Existing workstream memories and their three master index mirrors reflect
-amendment approval. Other index pointers already name the same owners.
-No concept, production code, or tests change. Runtime baseline/full-suite,
-single-test, build, and live checks are skipped for document-only work.
-Skill changelog and new memory writes are skipped because no qualifying
-reusable finding or fact is absent from source and history. Archival stays
-skipped because placement remains open. No push runs. Final document
-checks are recorded in the completion plan's FU-2 evidence section.
+Order-2 maintenance (2026-10-15): branch `feat/order-2-tool-identity`,
+based on `973a3644f44`. The implementation commit uses subject
+`feat(tui): preserve tool identity across response boundaries`; find its ID
+with `git log --grep="preserve tool identity across response boundaries"`.
+After that commit, `private/dev..HEAD` contains 14 local commits. No push
+runs. Updated: TGP/TRB/TRF and GPR metadata, completion plan, this handover's
+status and next action, catalog, evidence, TUI skill and gotchas, workstream
+memories, and their index mirrors. Concept contracts and review counts stay
+unchanged. New feedback/user/reference memories are skipped because no
+separate lasting fact needs an owner outside the source and skill notes.
+Archival stays skipped because placement remains open. Full-suite, build,
+formatter, and real-provider checks are excluded; the evidence records
+why. The final broad run keeps one pre-existing coroutine warning and the
+baseline failure. Its additional comment-only failure passes its focused
+correction. The final live fixtures pass on the implementation's runtime
+AST. Next actions remain in "Drafting state" and the completion plan.

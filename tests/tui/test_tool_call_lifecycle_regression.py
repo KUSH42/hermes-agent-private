@@ -106,6 +106,10 @@ class TestLiveOutputLifecycle:
             inst._stream_start_times = {}
             inst._active_stream_tool_ids = set()
             inst._pending_gen_index = {}
+            inst._pending_gen_identity = {}
+            inst._gen_state_lock = threading.Lock()
+            inst._gen_response_id = None
+            inst._last_closed_response_id = None
 
             inst._on_tool_start("tid-1", "terminal", {"command": "ls"})
 
@@ -755,6 +759,10 @@ def _cli_inst():
     inst._stream_start_times = {}
     inst._active_stream_tool_ids = set()
     inst._pending_gen_index = {}
+    inst._pending_gen_identity = {}
+    inst._gen_state_lock = threading.Lock()
+    inst._gen_response_id = None
+    inst._last_closed_response_id = None
     inst.tool_progress_mode = "off"
     return inst
 

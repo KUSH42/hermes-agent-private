@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
 
+import asyncio
 import logging
 import re
 import threading
@@ -338,6 +339,7 @@ def select_generation_candidate(
     gen_index: "int | None" = None,
     generated_name: "str | None" = None,
     is_retry: bool = False,
+    *, exact_only: bool = False,
 ) -> "tuple[tuple[int, Any] | None, tuple[int, Any] | None]":
     """GPR-3: single owner of generation selection; pure, mutates no input.
 
@@ -364,6 +366,8 @@ def select_generation_candidate(
         # L-TB2-2: an indexed view with a different name blocks the fallbacks.
         if record is not None and record.tool_name != tool_name:
             return None, None
+    if exact_only:
+        return None, None
     # Name FIFO, then the dictionary walk; generated_name never joins these fallbacks.
     for index in name_queues.get(tool_name, ()):
         record = by_index.get(index)
@@ -1529,7 +1533,7 @@ class ToolRenderingService(AppService):
         if queue is not None and gen_index in queue:
             queue.remove(gen_index)
 
-    def _discard_generation(self, gen_index: int, view: "ToolCallViewState") -> None:
+    def _discard_generation(self, gen_index: int, view: "ToolCallViewState", *, removal_done=None) -> None:
         """GPR-1: remove a GENERATED view whose call never started. It has no archive entry.
 
         No PHASE transition: GENERATED has no legal exit except STARTED.
@@ -1543,6 +1547,8 @@ class ToolRenderingService(AppService):
                 del self._pending_gen_by_name[view.tool_name]
         widget = view.panel or getattr(view.block, "_tool_panel", None) or view.block
         if widget is None:
+            if removal_done is not None and not removal_done.done():
+                removal_done.set_result(None)
             return
 
         async def remove_generation() -> None:
@@ -1555,14 +1561,18 @@ class ToolRenderingService(AppService):
                     await detach_live_shell(widget)
                 else:
                     release_live_shell(widget)
-            except Exception:
-                # Charges stay held: the subtree may still mount, so capacity is not free.
+                generation = getattr(view.block, "_history_generation_reservation", None)
+                if generation is not None:
+                    generation.release()
+                    view.block._history_generation_reservation = None
+            except Exception as error:
+                # Keep charges when cleanup fails; the subtree can still own capacity.
                 logger.exception("Discarding unstarted generation %d failed", gen_index)
+                if removal_done is not None and not removal_done.done():
+                    removal_done.set_exception(error)
                 return
-            generation = getattr(view.block, "_history_generation_reservation", None)
-            if generation is not None:
-                generation.release()
-                view.block._history_generation_reservation = None
+            if removal_done is not None and not removal_done.done():
+                removal_done.set_result(None)
 
         self.app.run_worker(remove_generation(), exclusive=False)
         self.app._browse_total = max(0, self.app._browse_total - 1)
@@ -1570,6 +1580,7 @@ class ToolRenderingService(AppService):
     def _pop_pending_gen_for(
         self, tool_name: str, gen_index: int | None = None,
         generated_name: "str | None" = None,
+        *, exact_only: bool = False,
     ) -> "ToolCallViewState | None":
         """Select and unindex the GENERATED view a start adopts (GPR-3 shared selector).
 
@@ -1578,7 +1589,7 @@ class ToolRenderingService(AppService):
         by_index = self._tool_views_by_gen_index
         selected, discard = select_generation_candidate(
             by_index, getattr(self, "_pending_gen_by_name", {}), tool_name,
-            gen_index=gen_index, generated_name=generated_name,
+            gen_index=gen_index, generated_name=generated_name, exact_only=exact_only,
         )
         if discard is not None:
             view = by_index.get(discard[0])
@@ -1800,6 +1811,7 @@ class ToolRenderingService(AppService):
         generated_name: "str | None" = None,
         is_retry: bool = False,
         selected_generation: "Any" = ...,
+        exact_only: bool = False,
     ) -> None:
         """Adopt a GENERATED view or open a new block; transition to STARTED. Event-loop only.
 
@@ -1844,7 +1856,8 @@ class ToolRenderingService(AppService):
             gen_view = None
         elif selected_generation is ...:
             gen_view = self._pop_pending_gen_for(
-                tool_name, gen_index=gen_index, generated_name=generated_name)
+                tool_name, gen_index=gen_index, generated_name=generated_name,
+                exact_only=exact_only)
         else:
             gen_view = self._adopt_selected_generation(selected_generation, tool_name)
 
@@ -2068,18 +2081,21 @@ class ToolRenderingService(AppService):
         gen_index: "int | None" = None,
         *,
         generated_name: "str | None" = None,
-    ) -> None:
+    ) -> "asyncio.Future | None":
         """Cancel a GENERATED (by gen_index) or live (by tool_call_id) view.
 
         SLI-3: with ``generated_name``, only a GENERATED view with that original
         name is discarded. An absent, adopted, or differently named view is a no-op.
         """
+        removal_done = None
         if gen_index is not None:
             gen_view = self._tool_views_by_gen_index.get(gen_index)
             generated = gen_view is not None and gen_view.state == ToolCallState.GENERATED
             if generated_name is None or (generated and gen_view.tool_name == generated_name):
                 if generated:
-                    self._discard_generation(gen_index, gen_view)
+                    if tool_call_id is None:
+                        removal_done = asyncio.get_running_loop().create_future()
+                    self._discard_generation(gen_index, gen_view, removal_done=removal_done)
                 self._pending_gen_arg_deltas.pop(gen_index, None)  # M-ST-2: drain buffered deltas on cancel
         if tool_call_id is not None:
             view = self._tool_views_by_id.get(tool_call_id)
@@ -2092,6 +2108,7 @@ class ToolRenderingService(AppService):
                     is_error=False,
                     view=view,
                 )
+        return removal_done
 
     def _release_active_block(self, tool_call_id: str) -> "Any | None":
         """Pop the call's active block and update the tool name and phase. Event-loop only.

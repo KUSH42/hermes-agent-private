@@ -1,6 +1,7 @@
 """Bounded reader handoff with worker-owned capture and event-loop projection."""
 from __future__ import annotations
 
+import asyncio
 import copy
 from contextlib import nullcontext
 from collections import deque
@@ -154,6 +155,9 @@ class StreamIngress:
         self.stopping = False
         self.wake_pending = False
         self.applying = False
+        self._projection_barrier = None
+        self._projection_barrier_token = None
+        self._projection_barrier_identity = None
         self.mount_order_after = None
         self.mount_order_sequence = None
         self.mount_order_gap = None
@@ -179,8 +183,11 @@ class StreamIngress:
                 history.generation, history.capture_id, history.turn_id)
 
     def bind_turn(self):
-        self._clear_generation_mounts()
-        self.turn_binding = self._identity()
+        with self.condition:
+            identity = self._identity()
+            if self.turn_binding != identity:
+                self._clear_generation_mounts()
+            self.turn_binding = identity
         self.bind_reader(force=True)
 
     def bind_reader(self, *, force=False):
@@ -520,7 +527,8 @@ class StreamIngress:
             queues.setdefault(name, []).append(index)
         selected, discard = select_generation_candidate(
             by_index, queues, event.payload[0][1], event.generation_index,
-            event.payload[1].get('generated_name'), event.payload[1].get('is_retry', False))
+            event.payload[1].get('generated_name'), event.payload[1].get('is_retry', False),
+            exact_only=event.payload[1].get('exact_only', False))
         for decision, field in ((selected, 'selected_generation'), (discard, 'discarded_generation')):
             if decision is not None:
                 record = by_index[decision[0]]
@@ -779,9 +787,74 @@ class StreamIngress:
                     self.preview_slots.pop(item.event.preview_key, None)
             self.condition.notify_all()
 
+    def _hold_generation_removal(self, future):
+        """Hold FIFO projection until the retired panel releases its resources."""
+        token, identity = object(), self._identity()
+        with self.condition:
+            if self.stopping:
+                future.cancel()
+            else:
+                self._projection_barrier = future
+                self._projection_barrier_token = token
+                self._projection_barrier_identity = identity
+
+        def removed(done):
+            try:
+                done.result()
+            except (Exception, asyncio.CancelledError):  # il-ex-1-exempt: active capture logs failure; retired callbacks have no effects
+                with self.condition:
+                    current = (self._projection_barrier_token is token
+                               and self._projection_barrier_identity == identity
+                               and self._identity() == identity)
+                if current:
+                    _log.error('Generation removal failed', exc_info=_redacted_traceback())
+                    self.fail('projection')
+                return  # Retired callbacks cannot change a replacement capture.
+            with self.condition:
+                if (self._projection_barrier_token is not token
+                        or self._projection_barrier_identity != identity
+                        or self._identity() != identity):
+                    return
+                self._projection_barrier = None
+                self._projection_barrier_token = None
+                self._projection_barrier_identity = None
+            self._schedule()
+
+        future.add_done_callback(removed)
+
+    def _retire_projection_barrier_locked(self):
+        """Retire the capture token before its projection queue is discarded."""
+        future = self._projection_barrier
+        self._projection_barrier_token = None
+        self._projection_barrier_identity = None
+        if future is None:
+            return
+
+        def cancel():
+            with self.condition:
+                if self._projection_barrier is future:
+                    self._projection_barrier = None
+            if not future.done():
+                future.cancel()
+
+        loop = future.get_loop()
+        try:
+            try:
+                on_loop = asyncio.get_running_loop() is loop
+            except RuntimeError:  # il-ex-1-exempt: expected when shutdown runs outside the app loop; schedule cancellation without waiting
+                on_loop = False  # Off-loop shutdown marshals cancellation without waiting.
+            if on_loop:
+                cancel()
+            else:
+                loop.call_soon_threadsafe(cancel)
+        except RuntimeError:
+            # A retired token still bars callbacks after the app loop closes.
+            _log.debug('Generation removal loop closed', exc_info=True)
+
     def _schedule(self):
         with self.condition:
-            if self.wake_pending or self.stopping or not self.projection:
+            if (self.wake_pending or self.stopping or not self.projection
+                    or self._projection_barrier is not None):
                 return
             self.wake_pending = True
         loop = getattr(self.app, '_event_loop', None)
@@ -795,6 +868,10 @@ class StreamIngress:
             self.fail('closed')
 
     def drain_ui(self):
+        with self.condition:
+            if self._projection_barrier is not None:
+                self.wake_pending = False
+                return
         # Textual timers and mounts resolve active_app from the callback context.
         # call_soon_threadsafe otherwise inherits the admission worker's context.
         context = getattr(self.app, '_context', nullcontext)  # il-gal-exempt: inherited Textual App context; absent on test hosts
@@ -809,7 +886,7 @@ class StreamIngress:
 
     def _project_one(self):
         with self.condition:
-            if not self.projection:
+            if self.stopping or self._projection_barrier is not None or not self.projection:
                 return False
             candidate = self.projection[0]
             if candidate.event.kind in ('assistant', 'flush') and self.app._output_queue.full():
@@ -842,7 +919,9 @@ class StreamIngress:
                     self.mount_order_after = item.order_after
                     self.mount_order_sequence = item.order_sequence
                     self.mount_order_gap = item.order_gap
-                    event.callback(*args, **kw)
+                    result = event.callback(*args, **kw)
+                    if _generation_cancel(event.kind, event.payload) and isinstance(result, asyncio.Future):
+                        self._hold_generation_removal(result)
                     if _is_order_boundary(event):
                         window = getattr(getattr(self.app, '_output_panel', None), 'history_window', None)
                         if window is not None:
@@ -876,7 +955,7 @@ class StreamIngress:
         record_frame_metric('ingress_depth', len(self.projection))
         record_frame_metric('ingress_age_ms', max(0, time.monotonic() - event.created_at) * 1000)
         with self.condition:
-            return bool(self.projection)
+            return bool(self.projection) and self._projection_barrier is None
 
     def _drain_ui(self):
         """Standalone hosts retain A's bounded delivery without a competing timer."""
@@ -929,6 +1008,7 @@ class StreamIngress:
         with self.condition:
             if self.transition_token != token:
                 return
+            self._retire_projection_barrier_locked()
             stale = tuple(self.projection)
             self.projection.clear()
             self.attempts.clear()
@@ -955,6 +1035,7 @@ class StreamIngress:
             self.fail('shutdown')
         with self.condition:
             self.stopping = True
+            self._retire_projection_barrier_locked()
             stale = (*self.projection, *self.live_output.values())
             self.projection.clear()
             self.live_output.clear()
