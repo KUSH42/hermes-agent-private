@@ -72,13 +72,15 @@ not delete gateway code. Removal is a separate, optional task.
 
 ### Agents / subagents
 
-- Do not spawn Agent tool subagents unless the user explicitly approves it in
-  the current turn. Describe the plan and ask first.
-- If subagents are approved, keep each delegated task concrete and scoped to a
-  disjoint file or responsibility. Prefer inheriting the current model unless a
-  stronger model is explicitly requested or clearly needed.
-- Do not carry over more permissive subagent policies from other agent-specific
-  instruction files into Codex sessions.
+- Agent tool subagents are allowed without per-turn approval. Use one when
+  the work splits into independent parts, or when a fresh context helps, such
+  as a spec review pass.
+- Do not spawn a subagent when a good reason applies: the task is small enough
+  to finish directly, the parts share files or state, the work needs the
+  current conversation context, or the user said not to.
+- Keep each delegated task concrete and scoped to a disjoint file or
+  responsibility. Prefer inheriting the current model unless a stronger model
+  is explicitly requested or clearly needed.
 
 ### Specs
 
