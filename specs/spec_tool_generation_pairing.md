@@ -1,7 +1,7 @@
 # TUI — Tool Generation Pairing Spec
 
-**Status:** IMPLEMENTED
-**Implementation:** complete <!-- not started | partial | complete -->
+**Status:** APPROVED
+**Implementation:** partial <!-- not started | partial | complete -->
 **Acceptance:** partial <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/textual-migration`
@@ -10,6 +10,16 @@
 **Estimated tests:** 23
 **Decision:** GPR-4 confirmed by the user on 2026-10-15: parallel top-level calls render flat.
 **Related specs:** `spec_tool_mount_order.md` (ORD), `spec_tool_group_adjacency.md` (GRP; its GRP-3 gate scans `services/tools.py` for panel removals), `spec_output_history_single_mode.md` (OHM).
+**Amendment:** FU-2, GPR-2/GPR-3 identity supersession (2026-10-15).
+**Review baseline:** `71ef9ec73ef`; TGI/TRL implemented, TGP/TRB/TRF APPROVED.
+**Execution owner:** [Completion plan, FU-2](tool-placement-completion-plan.md#fu-2-gpr-identity-supersession).
+
+The header includes the pending amendment. GPR-1, GPR-4, GPR-5, and the
+implemented GPR-2/3 legacy path retain their implementation and evidence.
+The GPR-2/3 amendment is APPROVED after fresh pass 8; its implementation
+is not started and its runtime acceptance is unverified. Overall acceptance
+remains partial because the historical headless evidence still applies to the
+unchanged path. It proves no identity-path or removal-barrier acceptance.
 
 Review log: pass 1 (2026-10-15) found 3 HIGH, 11 MEDIUM, 9 LOW; all applied.
 GPR-5 was added from pass-1 finding 13.
@@ -22,6 +32,13 @@ GPR-3 returned to DRAFT for ORD-3 shared compatibility decision (2026-10-15);
 acceptance stays unverified. Pass 6 found 0 HIGH, 0 MEDIUM, 0 LOW on that
 version. GPR-3 revised for the shared admission adoption decision required by
 ORD pass 9. Pass 7 found 0 HIGH, 0 MEDIUM, 0 LOW; APPROVED.
+
+Pass 8 (2026-10-15), fresh reviewer `gpr_amendment_pass8` without earlier
+context, reports 0 HIGH, 0 MEDIUM, and 0 LOW on the 798-line FU-2 draft.
+GPR-2/3's amendment moves from DRAFT to APPROVED. No findings require fixes
+or rejection. Earlier GPR issue evidence retains its original scope.
+The completion plan's FU-2 section records document verification; runtime
+acceptance remains unverified. No implementation is authorized.
 
 Implementation (2026-10-15): all five issues; 23 tests in the test file pass
 on the archive display (headless Pilot and CLI stubs). On the pre-change
@@ -50,6 +67,64 @@ reused by a later API response in the same turn. This spec pairs generation
 and start by slot, removes generation panels whose call never starts, stops
 nesting parallel top-level calls under a running `delegate_task`, and keeps a
 placed block in place when its call completes with an edit diff.
+
+### FU-2 amendment: identity supersession
+
+This amendment implements the user's FU-2 option A decision from
+2026-10-15. TGP and TRB are APPROVED after joint pass 8. The contracts below
+take effect together with order-2 implementation, after a fresh GPR review
+reports zero issues. This amendment authorizes no implementation.
+
+The [identity concept](../docs/tool-call-identity-concept.md), IC-V, IC-O,
+IC-L, IC-M, IC-P, and IC-C, owns identity vocabulary, responsibility,
+retirement, matching limits, placement, and legacy compatibility. IC-D
+owns delivery ordering. The tool concept's placement guarantee and PHASE
+transition model below still apply. No concept change is proposed.
+
+The following table names the replacement contracts once. The original
+GPR fix steps and tests below describe the implemented legacy path where
+this table limits their scope.
+
+| GPR contract | Identity-path owner after order-2 implementation | Retained behavior |
+| --- | --- | --- |
+| GPR-2 response-boundary rules (a)/(b) and generation Fix step 4 | [TRB-2, Fix](spec_tool_response_boundaries.md#trb-2--panels-of-a-retired-response-stay-until-turn-end) uses response identity and close notifications. | Generations without identity retain both heuristics. Retry exclusion, stream-end bookkeeping, turn-start reset, and turn-end cleanup remain backstops; TGP/TRB own their added locking and fields. |
+| GPR-3 Fix step 1, CLI smallest-compatible-slot selection | [TGP-1](spec_tool_generation_identity_projection.md#tgp-1--the-cli-ignores-the-call-identity) selects for identity-bearing starts and blocked notifications using the TGI matcher. | Events without identity retain GPR-3/SLI-2 selection. User retries consume no pending generation. Identity without a provider call ID follows TGP's response-scoped fallback, not the legacy branch. |
+| GPR-3 Fix step 4, downstream selector fallback | [TGP-2](spec_tool_generation_identity_projection.md#tgp-2--the-shared-selector-falls-back-by-name-after-an-identity-decision) adds `exact_only` through admission and projection. | GPR keeps widget compatibility, renaming, and ORD's admitted selection. Non-identity calls retain fallback. ORD's logged projection failure remains the result when an admitted selection is absent. |
+| GPR-1 removal helper as used by GPR-2 response retirement | [TRB-2, Ordered generation removal](spec_tool_response_boundaries.md#ordered-generation-removal) owns the optional `removal_done` future, cancellation return forwarding, and ingress projection barrier. | Existing callers keep their behavior. GPR-1 still owns unindexing, mount acknowledgement, shell removal, lease release, generation reservation release, and traceback logging with retained charges on failure. |
+
+The removal acknowledgement proves completed cleanup, not index removal
+alone. TRB-2 owns success, failure, cancellation, rebind, and shutdown
+handling. Admission remains nonblocking; the response-lock holder never
+waits for UI removal. GPR's original removal snippet applies when no
+`removal_done` is supplied. TRB-2 defines that optional extension and its
+tests; this amendment adds no second removal algorithm.
+
+After adoption, production streamed CLI events use the identity path.
+Legacy producers, direct calls without identity, and user retries keep
+their documented compatibility paths. The blocked duplicate-name finding
+below describes the original GPR limit. SLI supplements it; TGP supplies
+identity selection. Missing-provider-ID limits remain open under concept
+IC-M and plan FU-1. This amendment neither accepts nor closes those limits.
+
+### Amendment acceptance and evidence
+
+The following criteria concern document consistency. Runtime acceptance
+remains with the linked implementation owners.
+
+| Criterion | Required result | Evidence owner |
+| --- | --- | --- |
+| GPR-A-C1 | Each superseded GPR-2/3 rule names one approved replacement; legacy selection and retry exclusion remain explicit. | Supersession table; fresh GPR review and completion-plan GPR-A3 checks. |
+| GPR-A-C2 | Completed removal, retained cleanup ownership, nonblocking admission, and the TRB-2 barrier have one detailed owner. | TRB-2 "Ordered generation removal"; fresh GPR review. |
+| GPR-A-C3 | GPR-1/4/5, all original fix steps, and all 23 named GPR tests remain unchanged; historical evidence proves only its original scope. | Baseline comparison with `71ef9ec73ef`; completion-plan GPR-A3. |
+| GPR-A-C4 | Amendment approval requires a fresh zero-issue GPR pass; implementation and runtime acceptance remain separate and unverified. | Review log; TGP/TRB/TRF verification procedures for later runtime checks. |
+
+Run the existing 23 GPR tests during order-2 verification to retain legacy
+coverage. TGP's identity and selector tests and TRB's bookkeeping, delayed
+mount, removal failure, teardown, and archive-order checks own the new
+behavior. TRF owns required close-delivery failures. Their verification
+procedures remain unchanged. No test or runtime check runs for this
+document-only amendment. The completion plan records passing document
+evidence for GPR-A-C1 through GPR-A-C4; runtime acceptance is unverified.
 
 ### Concept-doc citations
 
@@ -235,6 +310,10 @@ and the response-2 panel at slot 0 stays GENERATED.
 
 ### Response boundary (owner: the CLI)
 
+For identity-bearing generations, the FU-2 supersession table replaces
+rules (a)/(b) and Fix step 4 with TRB-2. This section retains the legacy
+contract and its original evidence.
+
 All starts of response N reach the CLI before the first generation of
 response N+1. The agent signals the end of the response stream
 (`agent/conversation_loop.py:3382-3386`, when `stream_delta_callback` is set)
@@ -330,6 +409,10 @@ Residual gaps:
 ---
 
 ## GPR-3 — A repaired tool name breaks generation pairing
+
+For identity-bearing starts and blocked notifications, the FU-2 table
+limits Fix steps 1 and 4 to their retained responsibilities. TGP-1 owns CLI
+selection; TGP-2 owns `exact_only`. The legacy algorithm below stays intact.
 
 ### Problem
 
@@ -700,6 +783,11 @@ If an `APPROVED` spec changes behavior, set `Status` back to `DRAFT`, name the
 changed issue IDs, and mark their evidence unverified. Editorial fixes do not
 reset approval. `Acceptance` stays `unverified` until evidence exists; do not
 infer it from `IMPLEMENTED`.
+
+For the FU-2 amendment, a behavioral change to its approved TGP-1/2 or TRB-2
+dependencies reopens GPR-2/3 and invalidates amendment document evidence.
+Keep unchanged GPR issue evidence and historical acceptance separate.
+GPR's review count continues from pass 7; the amendment does not reset it.
 
 ---
 
