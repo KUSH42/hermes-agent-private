@@ -1,7 +1,7 @@
-"""Phase A — nested tool tree data model and stack inference.
+"""Phase A — tool tree data model.
 
-Tests for _ToolCallRecord dataclass and _agent_stack logic
-in ToolRenderingService.open_streaming_tool_block / close_*.
+Tests for the _ToolCallRecord dataclass in ToolRenderingService.open_streaming_tool_block
+and close_*. GPR-4 removed agent-stack inference: top-level calls render flat.
 """
 from __future__ import annotations
 
@@ -27,7 +27,6 @@ def _make_mock_app():
     app._active_tool_name = ""
     app._browse_total = 0
     app._cached_output_panel = None
-    app._explicit_parent_map = {}
     app._svc_commands.update_anim_hint = MagicMock()
     app.call_after_refresh = MagicMock()
     from textual.css.query import NoMatches
@@ -43,7 +42,6 @@ def _make_svc():
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._open_tool_count = 0
     svc._tool_views_by_id = {}
@@ -71,8 +69,11 @@ def _mock_output(msg=None):
 # Tests
 # ---------------------------------------------------------------------------
 
-def test_agent_stack_push_pop():
-    """AGENT tool is pushed on open and popped on close."""
+def test_agent_open_and_close_keep_no_parent_stack():
+    """GPR-4: an AGENT call no longer becomes the parent of later top-level calls.
+
+    Changed from asserting stack push/pop (removed behavior) to asserting flat records.
+    """
     svc = _make_svc()
     output = _mock_output()
 
@@ -81,8 +82,11 @@ def test_agent_stack_push_pop():
         mock_time.monotonic.return_value = 1.0
 
         svc.open_streaming_tool_block("tid-1", "Task", tool_name="delegate")
+        svc.open_streaming_tool_block("tid-2", "ReadFile", tool_name="Read")
 
-    assert "tid-1" in svc._agent_stack
+    assert svc._turn_tool_calls["tid-1"].depth == 0
+    assert svc._turn_tool_calls["tid-2"].parent_tool_call_id is None
+    assert svc._turn_tool_calls["tid-2"].depth == 0
 
     with patch.object(svc, "_get_output_panel", return_value=output), \
          patch("hermes_cli.tui.services.tools._time") as mock_time:
@@ -90,17 +94,19 @@ def test_agent_stack_push_pop():
 
         svc.close_streaming_tool_block("tid-1", "1s")
 
-    assert "tid-1" not in svc._agent_stack
+    assert svc._turn_tool_calls["tid-1"].dur_ms == 1000
 
 
-def test_agent_stack_pop_via_with_diff():
-    """AGENT tool popped from stack via close_with_diff path."""
+def test_agent_close_via_with_diff_records_duration():
+    """AGENT tool closes through the close_with_diff path without stack bookkeeping.
+
+    Changed from asserting the removed stack pop to asserting the recorded duration.
+    """
     from hermes_cli.tui.services.tools import ToolCallViewState, ToolCallState
     svc = _make_svc()
     output = _mock_output()
     block = MagicMock()
     svc.app._active_streaming_blocks["tid-2"] = block
-    svc._agent_stack.append("tid-2")
     # record needed for dur_ms update
     svc._turn_tool_calls["tid-2"] = _ToolCallRecord(
         tool_call_id="tid-2", parent_tool_call_id=None, label="Task",
@@ -121,14 +127,16 @@ def test_agent_stack_pop_via_with_diff():
             "tid-2", "500ms", False, [], MagicMock()
         )
 
-    assert "tid-2" not in svc._agent_stack
+    assert svc._turn_tool_calls["tid-2"].dur_ms == 500
 
 
-def test_child_assigned_to_parent():
-    """Non-AGENT tool opened while AGENT on stack gets parent_tool_call_id set."""
+def test_call_during_running_agent_stays_top_level():
+    """GPR-4: a non-AGENT call opened while an AGENT call runs has no parent.
+
+    Changed from asserting stack-inferred nesting (removed behavior) to flat rendering.
+    """
     svc = _make_svc()
     output = _mock_output()
-    svc._agent_stack.append("parent-tid")
     svc._turn_tool_calls["parent-tid"] = _ToolCallRecord(
         tool_call_id="parent-tid", parent_tool_call_id=None, label="Task",
         tool_name="delegate", category="agent", depth=0, start_s=0.0,
@@ -141,14 +149,18 @@ def test_child_assigned_to_parent():
 
         svc.open_streaming_tool_block("child-tid", "ReadFile", tool_name="Read")
 
-    assert svc._turn_tool_calls["child-tid"].parent_tool_call_id == "parent-tid"
+    assert svc._turn_tool_calls["child-tid"].parent_tool_call_id is None
+    kwargs = output.current_message.open_streaming_tool_block.call_args.kwargs
+    assert "parent_tool_call_id" not in kwargs and "depth" not in kwargs
 
 
-def test_explicit_parent_overrides_stack():
-    """_explicit_parent_map entry wins over stack inference."""
+def test_explicit_parent_map_does_not_nest_top_level_calls():
+    """GPR-4: _explicit_parent_map had no production writer and is no longer read.
+
+    Changed from asserting explicit-parent nesting (removed behavior) to flat rendering.
+    """
     svc = _make_svc()
     output = _mock_output()
-    svc._agent_stack.append("stack-parent")
     svc._turn_tool_calls["stack-parent"] = _ToolCallRecord(
         tool_call_id="stack-parent", parent_tool_call_id=None, label="T",
         tool_name="delegate", category="agent", depth=0, start_s=0.0,
@@ -167,7 +179,7 @@ def test_explicit_parent_overrides_stack():
 
         svc.open_streaming_tool_block("child-x", "Grep", tool_name="Grep")
 
-    assert svc._turn_tool_calls["child-x"].parent_tool_call_id == "explicit-parent"
+    assert svc._turn_tool_calls["child-x"].parent_tool_call_id is None
 
 
 def test_depth_computation_0_1_2():
@@ -204,11 +216,13 @@ def test_depth_cap_at_3():
     assert depth == 3
 
 
-def test_children_list_updated():
-    """Parent record's children list gets child_id appended."""
+def test_running_agent_children_list_stays_empty():
+    """GPR-4: a running AGENT record does not adopt later top-level calls as children.
+
+    Changed from asserting the removed parent children update to flat rendering.
+    """
     svc = _make_svc()
     output = _mock_output()
-    svc._agent_stack.append("parent-a")
     svc._turn_tool_calls["parent-a"] = _ToolCallRecord(
         tool_call_id="parent-a", parent_tool_call_id=None, label="T",
         tool_name="Task", category="agent", depth=0, start_s=0.0,
@@ -221,7 +235,7 @@ def test_children_list_updated():
 
         svc.open_streaming_tool_block("child-a", "Grep", tool_name="Grep")
 
-    assert "child-a" in svc._turn_tool_calls["parent-a"].children
+    assert svc._turn_tool_calls["parent-a"].children == []
 
 
 def test_current_turn_tool_calls_shape():

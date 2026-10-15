@@ -512,7 +512,7 @@ class HermesApp(App):
         self._guardrail_banners: "dict[tuple[str, str], TurnWarningBanner]" = {}
         self._emitted_guardrail_keys: "set[tuple[str, str]]" = set()
         # P7 — per-turn tool call tracking: now owned by ToolRenderingService (_svc_tools)
-        # _turn_tool_calls / _agent_stack remain here only until _svc_tools is constructed below.
+        # _turn_tool_calls remains here only until _svc_tools is constructed below.
         # After construction the compat property (defined at class level) delegates to the service.
         self._turn_start_monotonic: float | None = None
         self._response_metrics_active: bool = False

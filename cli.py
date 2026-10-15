@@ -3059,6 +3059,9 @@ class HermesCLI:
         self._pending_gen_queue: list = []
         # Side-channel: gen_index values waiting to be consumed by _on_tool_start, keyed by tool_name
         self._pending_gen_index: dict[str, collections.deque[int]] = {}
+        # GPR-2: a start or a stream end since the last generation; the next
+        # generation then begins a new API response.
+        self._gen_boundary_pending = False
         # Deduplication: path → tool_call_id of the active patch block
         self._pending_patch_paths: dict[str, str] = {}
         # ExecuteCodeBlock correlation maps (see §3.3 of ExecuteCodeBlock spec)
@@ -4283,6 +4286,8 @@ class HermesCLI:
             self._flush_stream()
             self._pause_stream_state(intermediate=True)
             self._reset_stream_state()
+            # GPR-2: keep pending slots (starts arrive after the stream ends).
+            self._gen_boundary_pending = True
             return
         if not text:
             return
@@ -12559,9 +12564,16 @@ class HermesCLI:
         if tui is None:
             return  # PT mode: no visual widget
 
+        # GPR-2: slot indices restart per API response; a pending index or a
+        # boundary since the last generation means this is a new response.
+        new_response = self._gen_boundary_pending or any(
+            idx in queue for queue in self._pending_gen_index.values())
+        if new_response:
+            self._pending_gen_index.clear()
+            self._gen_boundary_pending = False
         self._pending_gen_index.setdefault(tool_name, collections.deque()).append(idx)
         # SM-02: delegate entirely to the service; no CLI-owned gen queues.
-        tui.call_from_thread(tui.open_tool_generation, idx, tool_name)
+        tui.call_from_thread(tui.open_tool_generation, idx, tool_name, new_response=new_response)
 
     def _on_tool_gen_args_delta(self, idx: int, tool_name: str, delta: str, accumulated: str) -> None:
         """Route tool gen args delta through the service state machine. SM-HIGH-02."""
@@ -12740,13 +12752,33 @@ class HermesCLI:
         # SM-02: delegate UI lifecycle (incl. background terminal handling and
         # PlanPanel PENDING→RUNNING) to the service state machine.
         args_dict = dict(function_args) if isinstance(function_args, dict) else {}
+        # GPR-2: save the retry decision; projection removes retry membership
+        # during dispatch. A user retry never consumes a streamed call's slot.
+        is_retry = attempt is not None and attempt in tui._svc_tools._pending_retry
         gen_idx = None
-        queue = self._pending_gen_index.get(function_name)
-        if queue:
-            gen_idx = queue.popleft()
-            if not queue:
-                del self._pending_gen_index[function_name]
-        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx, **_kw)
+        if not is_retry:
+            # GPR-3: repeat the agent's deterministic name repair so a repaired
+            # start finds its generation's slot. The smallest pending slot wins.
+            run_agent = getattr(self, "agent", None)
+            candidates = []
+            for name, queue in self._pending_gen_index.items():
+                if not queue:
+                    continue
+                if name == function_name or (
+                        run_agent is not None and name not in run_agent.valid_tool_names
+                        and run_agent._repair_tool_call(name) == function_name):
+                    candidates.append((queue[0], name))
+            if candidates:
+                gen_idx, key = min(candidates)
+                self._pending_gen_index[key].popleft()
+                if not self._pending_gen_index[key]:
+                    del self._pending_gen_index[key]
+                if key != function_name:
+                    _kw["generated_name"] = key
+        tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx,
+                             is_retry=is_retry, **_kw)
+        if not is_retry:
+            self._gen_boundary_pending = True
 
         # Background terminal exits after delegating cancel to the service
         if function_name == "terminal" and args_dict.get("background"):
@@ -13032,10 +13064,6 @@ class HermesCLI:
                             deletions += 1
                     if additions or deletions:
                         header_stats = ToolHeaderStats(additions=additions, deletions=deletions)
-                _file_tools = frozenset({
-                    "patch", "read_file", "write_file", "create_file",
-                    "edit_file", "str_replace_editor", "view",
-                })
                 display_lines: list[str] = []
                 render_captured_diff_preview(diff_text, print_fn=display_lines.append, prefix=_TOOL_PREFIX)
                 if display_lines:
@@ -13045,14 +13073,12 @@ class HermesCLI:
                         display_lines = display_lines[1:]
                         plain = plain[1:]
 
-                    if _was_streaming and function_name in _file_tools:
-                        # SM-HIGH-01: complete_tool_call will call close_streaming_tool_block_with_diff
+                    if _was_streaming:
+                        # GPR-5: complete_tool_call injects the diff into the placed
+                        # block (close_streaming_tool_block_with_diff); never replace it.
                         pass
                     else:
-                        # Non-file or non-streaming: static child diff block.
-                        if _was_streaming:
-                            tui.call_from_thread(tui.remove_streaming_tool_block, tool_call_id)
-
+                        # Non-streaming (background terminal): static child diff block.
                         def _rerender_diff(_diff_text=diff_text):
                             rerendered: list[str] = []
                             render_captured_diff_preview(
@@ -14578,6 +14604,9 @@ class HermesCLI:
 
             # Reset streaming display state for this turn
             self._reset_stream_state()
+            # GPR-2: slots from a finished turn never pair.
+            self._pending_gen_index.clear()
+            self._gen_boundary_pending = False
             self._message_wall_start_time = None
             self._message_stream_active_s = 0.0
             self._message_stream_output_tokens = 0

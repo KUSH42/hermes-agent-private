@@ -29,7 +29,7 @@ Logic lives in `hermes_cli/tui/services/`:
 | `_svc_theme` | `ThemeService` | `flash_hint`, `apply_skin`, `copy_text_with_hint` |
 | `_svc_spinner` | `SpinnerService` | `set_hint_phase`, `tick_spinner`, helix cache |
 | `_svc_io` | `IOService` | `consume_output`, `commit_lines` |
-| `_svc_tools` | `ToolRenderingService` | `_streaming_map`, `_turn_tool_calls`, `_agent_stack` |
+| `_svc_tools` | `ToolRenderingService` | `_streaming_map`, `_turn_tool_calls` |
 | `_svc_browse` | `BrowseService` | `_browse_anchors`, `_browse_cursor` |
 | `_svc_sessions` | `SessionsService` | `_sessions_index` |
 | `_svc_context` | `ContextMenuService` | stateless |

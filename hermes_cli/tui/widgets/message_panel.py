@@ -367,9 +367,6 @@ class MessagePanel(Widget):
         self._carry_partial: "str | None" = None    # partial chunk (no \n) migrated from prev engine
         self._last_file_tool_block: "Any | None" = None   # tracks most-recent file-tool STB for diff connector
         self._adj_anchors: dict = {}
-        self._subagent_panels: dict[str, Any] = {}
-        self._child_buffer: dict[str, list] = {}
-        self._flush_scheduled: set[str] = set()
         self._raw_text: str = ""
         # Path-level dedup at the mount site: defense-in-depth so the same image
         # cannot be mounted twice regardless of engine-level dedup state. The
@@ -576,25 +573,10 @@ class MessagePanel(Widget):
         spacer.styles.min_height = 1
         self.mount(spacer)
 
-    def _mount_nonprose_block(self, block: Widget, parent_tool_call_id: "str | None" = None) -> None:
-        """Mount a non-prose block in timeline order.
-
-        If parent_tool_call_id is set, mount as a child of the corresponding SubAgentPanel.
-        """
+    def _mount_nonprose_block(self, block: Widget) -> None:
+        """Mount a top-level non-prose block in timeline order."""
         if not self.is_attached:
             return
-        if parent_tool_call_id is not None:
-            parent = self._subagent_panels.get(parent_tool_call_id)
-            if parent is not None:
-                parent.add_child_panel(block)
-                return
-            # Race: child arrives before parent — buffer
-            self._child_buffer.setdefault(parent_tool_call_id, []).append(block)
-            if parent_tool_call_id not in self._flush_scheduled:
-                self._flush_scheduled.add(parent_tool_call_id)
-                self.call_after_refresh(self._flush_child_buffer, parent_tool_call_id)
-            return
-        # Top-level path
         if (
             self._response_block.parent is self
             and self.children
@@ -603,7 +585,8 @@ class MessagePanel(Widget):
         ):
             # Bootstrap: mount before response_block, then add type gap
             # between the new block and response_block if types differ.
-            self.mount(block, before=self._response_block)
+            # GPR-1: discard of an unstarted generation awaits this mount.
+            block._history_mount_ack = self.mount(block, before=self._response_block)
             block_type = getattr(block, "_content_type", None)
             resp_type = getattr(self._response_block, "_content_type", None)
             if block_type and resp_type and block_type != resp_type:
@@ -613,18 +596,7 @@ class MessagePanel(Widget):
                 self.mount(spacer, before=self._response_block)
         else:
             self._maybe_insert_type_gap(block)
-            self.mount(block)
-
-    def _flush_child_buffer(self, parent_tool_call_id: str) -> None:
-        self._flush_scheduled.discard(parent_tool_call_id)
-        children = self._child_buffer.pop(parent_tool_call_id, [])
-        parent = self._subagent_panels.get(parent_tool_call_id)
-        if parent is None:
-            for child in children:
-                self._mount_nonprose_block(child, parent_tool_call_id=None)
-            return
-        for child in children:
-            parent.add_child_panel(child)
+            block._history_mount_ack = self.mount(block)
 
     def ensure_prose_block(self) -> CopyableBlock:
         """Return the current prose destination, creating a trailing block if needed."""
@@ -786,8 +758,6 @@ class MessagePanel(Widget):
         tool_name: "str | None" = None,
         panel_id: "str | None" = None,
         is_first_in_turn: bool = False,
-        parent_tool_call_id: "str | None" = None,
-        depth: int = 0,
         tool_call_id: "str | None" = None,
     ) -> Widget:
         # il-arc-3-exempt: pre-existing cross-subpkg import of tool_blocks private names; scheduled for cleanup
@@ -804,30 +774,9 @@ class MessagePanel(Widget):
 
         if cat_enum == ToolCategory.AGENT:
             from hermes_cli.tui.sub_agent_panel import SubAgentPanel
-            panel = SubAgentPanel(depth=depth)
+            panel = SubAgentPanel(depth=0)
             block._tool_panel = panel
-            if tool_call_id:
-                self._subagent_panels[tool_call_id] = panel
-                pending = self._child_buffer.pop(tool_call_id, [])
-                self._flush_scheduled.discard(tool_call_id)
-            else:
-                pending = []
-            self._mount_nonprose_block(panel, parent_tool_call_id=parent_tool_call_id)
-            # Drain after mount — add_child_panel needs self._body in the DOM for
-            # correct sibling-gutter styling.
-            for child in pending:
-                panel.add_child_panel(child)
-        elif parent_tool_call_id is not None:
-            from hermes_cli.tui.tool_panel import ChildPanel
-            parent_sap = self._subagent_panels.get(parent_tool_call_id)
-            panel = ChildPanel(
-                block,
-                tool_name=tool_name,
-                depth=depth,
-                parent_subagent=parent_sap,
-            )
-            block._tool_panel = panel
-            self._mount_nonprose_block(panel, parent_tool_call_id=parent_tool_call_id)
+            self._mount_nonprose_block(panel)
         else:
             panel = lease.construct(_ToolPanel, block, tool_name=tool_name, id=panel_id) if lease else _ToolPanel(block, tool_name=tool_name, id=panel_id)
             panel._plan_tool_call_id = tool_call_id  # P1-1: wire for BrowseService.scroll_to_tool

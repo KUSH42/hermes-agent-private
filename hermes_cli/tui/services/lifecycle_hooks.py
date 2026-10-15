@@ -223,7 +223,6 @@ class LifecycleService(AppService):
     def lc_reset_turn_state(self, **_: object) -> None:
         app = self.app
         app._svc_tools._turn_tool_calls = {}
-        app._svc_tools._agent_stack = []
         app._svc_tools._open_tool_count = 0
         app._turn_start_monotonic = None
         app._current_turn_tool_count = 0

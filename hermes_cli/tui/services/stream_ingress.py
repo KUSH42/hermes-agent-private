@@ -34,6 +34,16 @@ STREAM_CALLBACKS = frozenset((
 ))
 
 
+def _original_preview_key(event):
+    """GPR-3: preview key of the pre-repair generation a start adopts, or None."""
+    if event.kind != 'start_tool_call' or event.generation_index is None:
+        return None
+    generated_name = event.payload[1].get('generated_name')
+    if generated_name is None:
+        return None
+    return replace(event, attempt=None, tool_name=generated_name).preview_key
+
+
 class StreamDeliveryError(CaptureStopped):
     """Required reader content failed admission; the response must stop."""
 
@@ -275,6 +285,9 @@ class StreamIngress:
             event = replace(event, sequence=self.sequence)
             if event.kind == 'start_tool_call' and event.generation_index is not None:
                 self.sealed.add(replace(event, attempt=None).preview_key)
+                original = _original_preview_key(event)
+                if original is not None:
+                    self.sealed.add(original)
             if optional and event.preview_key in self.sealed:
                 return Acceptance(False, event.sequence, 'preview-omitted')
             if optional and (self.previews_disabled or event.preview_key in self.omitted):
@@ -714,10 +727,18 @@ class StreamIngress:
                     args, kw = item.projection_payload or event.payload
                     # Ingress-only lineage is detached from the UI owner.
                     kw = {key: value for key, value in kw.items() if key not in ('parent_id', 'retry_of_entry_id', 'archive_entry_id', 'source_projection')}
+                    if event.kind == 'open_tool_generation':
+                        # GPR-3: the view stores its unique generation-event sequence.
+                        kw = {**kw, 'generation_sequence': event.sequence}
                     event.callback(*args, **kw)
                     if event.kind == 'start_tool_call':
                         self.omitted.discard(event.preview_key)
                         self.sealed.discard(replace(event, attempt=None).preview_key)
+                        original = _original_preview_key(event)
+                        if original is not None:
+                            # A later response can reuse the original name and slot.
+                            self.omitted.discard(original)
+                            self.sealed.discard(original)
                     if event.kind == 'start_tool_call' and self.transcript.enabled:
                         entry = event.payload[1].get('archive_entry_id')
                         view = self.app._svc_tools._tool_views_by_id.get(event.source_id)
