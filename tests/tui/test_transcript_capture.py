@@ -19,7 +19,7 @@ from tests.tui.test_transcript_store import make_store, batch
 def make_capture(tmp_path, policy=POLICY):
     db, store = make_store(tmp_path)
     store.close_capture("synthetic-capture", "complete")
-    cli = SimpleNamespace(config={"display": {"output_history": {"mode": "paged"}}},
+    cli = SimpleNamespace(config={"display": {}},
                           agent=Mock(), preflight_output_history=lambda: (db, store.session_id))
     app = SimpleNamespace(cli=cli, _event_loop=None, _unmounting=False, _svc_bash=Mock())
     service = TranscriptService(app)
@@ -300,7 +300,7 @@ def test_archive_uses_profile_database_owner(tmp_path):
     from cli import HermesCLI
     fresh_db = SessionDB(tmp_path / "fresh-profile" / "state.db")
     cli = SimpleNamespace(_session_db=fresh_db, session_id="fresh-synthetic-session", model="synthetic-model", agent=Mock(),
-                          config={"display": {"output_history": {"mode": "paged"}}})
+                          config={"display": {}})
     cli.preflight_output_history = lambda: HermesCLI.preflight_output_history(cli)
     app = SimpleNamespace(cli=cli, _event_loop=None, _unmounting=False)
     fresh = TranscriptService(app)
@@ -354,8 +354,9 @@ async def test_shutdown_cannot_resurrect_widgets(tmp_path):
 def test_legacy_rollback_preserves_archived_history(tmp_path):
     db, store = make_store(tmp_path)
     store.append_batch("synthetic-capture", 1, batch())
-    app = SimpleNamespace(cli=SimpleNamespace(config={"display": {"output_history": {"mode": "legacy"}}}))
+    app = SimpleNamespace(cli=SimpleNamespace(config={"display": {}}))
     service = TranscriptService(app)
+    service.enabled, service.ready = False, True
     assert not service.enabled and service.preflight()
     assert store.lookup_entry(store.session_id, "entry")
     db.close()

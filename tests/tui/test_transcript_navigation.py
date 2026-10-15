@@ -19,7 +19,7 @@ from tests.tui.test_transcript_store import make_store, batch
 
 
 async def environment(app, store):
-    app.cli = SimpleNamespace(config={"display": {"output_history": {"mode": "paged"}}})
+    app.cli = SimpleNamespace(config={"display": {}})
     app._output_panel = app.query_one(WindowPanel)
     app._flash_hint = lambda *args: None
     service = TranscriptService(app)

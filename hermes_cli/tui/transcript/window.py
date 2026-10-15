@@ -1395,7 +1395,7 @@ class TranscriptWindowController:
                 self._navigation_guard = None
 
     def scroll_changed(self, old_y, new_y):
-        if self.closed or self.authored_scroll or self.policy.mode != "windowed":
+        if self.closed or self.authored_scroll:
             return
         self._user_scroll_rows += new_y - old_y
         if self._follows_reader():

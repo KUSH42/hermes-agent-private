@@ -278,7 +278,7 @@ def build_history_workload(workload):
 
 @pytest.mark.parametrize("values", [
     {"page_entries": 0}, {"page_entries": True}, {"source_chunk_bytes": 1},
-    {"mode": "invalid"}, {"unload_viewports": POLICY.overscan_viewports},
+    {"unload_viewports": POLICY.overscan_viewports},
     {"writer_queue_bytes": POLICY.writer_batch_bytes - 1},
     {"resident_payload_bytes": POLICY.read_page_bytes}, {"unknown": 1},
 ])
@@ -601,24 +601,22 @@ def _nearest_rank_p95(samples):
 @pytest.mark.skipif(os.environ.get("HERMES_HISTORY_BENCHMARK") != "1",
                     reason="Opt-in local latency and retained-allocation acceptance")
 @pytest.mark.parametrize("workload", ["mixed-session", "large-tool", "large-assistant", "active-bash"])
-@pytest.mark.parametrize("mode", ["paged", "windowed"])
 @pytest.mark.parametrize("terminal_size", [(80, 24), (160, 48)])
 @pytest.mark.parametrize("preparation", ["warm", "cold"])
 @pytest.mark.asyncio
 async def test_history_workloads_meet_local_latency_targets(
-        tmp_path, history_benchmark_archives, workload, mode, terminal_size, preparation):
+        tmp_path, history_benchmark_archives, workload, terminal_size, preparation):
     """Proposed limits require painted-frame evidence and a retained-memory plateau."""
     from hermes_state import SessionDB
     from hermes_cli.tui.services.transcript import ArchiveWriter
     from hermes_cli.tui.transcript.store import TranscriptStore
     from tests.tui.test_transcript_window import WindowApp, setup_window
     import textual
-    from textual.widgets import Button
 
     archive, fixture, targets = await asyncio.to_thread(history_benchmark_archives, workload)
     shutil.copyfile(archive, tmp_path / "state.db")
     db = SessionDB(tmp_path / "state.db")
-    store = TranscriptStore(db, "synthetic-session", replace(POLICY, mode=mode))
+    store = TranscriptStore(db, "synthetic-session", POLICY)
     resolved = []
     for entry_id, source_id, offset in targets:
         descriptor = store.lookup_entry(store.session_id, entry_id)
@@ -658,17 +656,9 @@ async def test_history_workloads_meet_local_latency_targets(
                 target = resolved[movement % 2]
                 if preparation == "cold":
                     await window.evict_caches()
-                if mode == "paged":
-                    direction = "forward" if movement % 2 else "backward"
-                    control = window.later if direction == "forward" else window.earlier
-                    control.set_locator(target)
-                    started = time.monotonic()
-                    await control.on_button_pressed(Button.Pressed(control))
-                    assert window.last_navigation_event == ("page", direction)
-                else:
-                    started = time.monotonic()
-                    await window.scroll_to_locator(target)
-                    assert window.last_navigation_event == ("scroll", None)
+                started = time.monotonic()
+                await window.scroll_to_locator(target)
+                assert window.last_navigation_event == ("scroll", None)
                 await _painted_history_frame(app)
                 elapsed = (time.monotonic() - started) * 1000
                 view = window.views.get(target["entry_id"])
@@ -748,9 +738,9 @@ async def test_history_workloads_meet_local_latency_targets(
         db.close()
         results_root = Path(os.environ.get("HERMES_HISTORY_BENCHMARK_RESULTS", str(tmp_path)))
         results_root.mkdir(parents=True, exist_ok=True)
-        result = dict(workload=workload, fixture=vars(fixture), mode=mode,
+        result = dict(workload=workload, fixture=vars(fixture), mode="windowed",
                       terminal_size=terminal_size, preparation=preparation, targets=resolved,
-                      event_contract="PageControl Button.Pressed frozen range cursor" if mode == "paged" else "Scrollbar frozen range cursor",
+                      event_contract="Scrollbar frozen range cursor",
                       acceptance_complete=(len(samples[1]) == 100 and benchmark_error is None
                                            and all(_nearest_rank_p95(cycle) <= (WARM_NAVIGATION_P95_MS if preparation == "warm" else COLD_NAVIGATION_P95_MS)
                                                    for cycle in samples)
@@ -769,7 +759,7 @@ async def test_history_workloads_meet_local_latency_targets(
                       revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                       working_tree_clean=not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip(),
                       error=benchmark_error)
-        name = f"{workload}-{mode}-{terminal_size[0]}x{terminal_size[1]}-{preparation}.json"
+        name = f"{workload}-{terminal_size[0]}x{terminal_size[1]}-{preparation}.json"
         (results_root / name).write_text(json.dumps(result, indent=2), encoding="utf-8")
     growth_limit = store.policy.resident_payload_bytes * 0.05 + 1024 * 1024
     assert cycle_retained[1] - cycle_retained[0] <= growth_limit

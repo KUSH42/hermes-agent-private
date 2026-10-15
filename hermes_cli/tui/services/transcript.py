@@ -16,7 +16,7 @@ import uuid
 from typing import Any, Callable
 
 from .base import AppService
-from ..transcript.policy import DEFAULT_MODE, POLICY, SOURCE_BYTE_MAP, TranscriptPolicy, canonical_json, canonical_json_slices, encoded_size, encoded_size_up_to, projection_record, operation_size, text_slices, projection_slices
+from ..transcript.policy import POLICY, SOURCE_BYTE_MAP, TranscriptPolicy, canonical_json, canonical_json_slices, encoded_size, encoded_size_up_to, projection_record, operation_size, text_slices, projection_slices
 from ..transcript.store import TranscriptStore
 from ..transcript.resources import HISTORY_UNAVAILABLE_TEXT, ResidentLedger, CapacityError, CAPACITY_TEXT, utf8_size
 
@@ -184,8 +184,8 @@ class TranscriptService(AppService):
         if not isinstance(config, dict):
             config = {}
         self.policy = TranscriptPolicy.from_config(config.get("display", {}).get("output_history", {}), logger=_log)
-        self.mode = self.policy.mode
-        self.enabled = self.mode in ("paged", "windowed")
+        # Always True in production; OHM-4's test helper may set False. The follow-up spec removes it.
+        self.enabled = True
         self.ledger = ResidentLedger(self.policy)
         self._workspace = self.ledger.reserve("projection-workspace")
         self._workspace_lock = threading.RLock()
@@ -559,12 +559,7 @@ class TranscriptService(AppService):
                 self.policy = POLICY
                 self.policy.validate_identities(session_id, self.capture_id,
                     entry_id=str(uuid.uuid4()), source_id=str(uuid.uuid4()))
-                self.mode = self.policy.mode
-                self.enabled = self.mode in ("paged", "windowed")
                 self.ledger.policy = self.policy
-                if not self.enabled:
-                    self.ready = True
-                    return True
             self.store = TranscriptStore(db, session_id, self.policy)
             self.store.open_capture(self.capture_id)
             self.writer = ArchiveWriter(self.store, self.capture_id,
