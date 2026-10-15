@@ -108,8 +108,8 @@ Skill and existing stream-memory updates retain reusable ownership and
 fixture details. New memories and feedback entries are skipped because the
 existing owners and history cover the facts. Archival is skipped because
 placement remains open. No dependency or concept changes and no push run.
-The next unwritten owner is archive-only removal (order 4); drafting or
-implementation of that work requires a new request.
+Archive-only removal (order 4) is drafted on 2026-10-15 as three DRAFT specs;
+see the outline row below. Review and implementation each need a new request.
 
 ## Scope and evidence
 
@@ -396,7 +396,7 @@ acceptance checks, and its own implementation order.
 | Response identity lifecycle | `spec_tool_response_identity_lifecycle.md` (TRL, IMPLEMENTED; historical issue TGI-2) | Own response state, begin/close/end/bar, threading, and serialized generation and guarded argument-delta delivery. Split after TGI pass 7; inherits its pass allowance. Shares order 1 with TGI: implement TGI-1, then TRL, then TGI-3/4. |
 | Identity projection | `spec_tool_generation_identity_projection.md` (APPROVED) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
 | Response boundaries | `spec_tool_response_boundaries.md` (APPROVED); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, APPROVED) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
-| Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
+| Archive-only removal, spec 6 | [`spec_archive_only_display.md`](spec_archive_only_display.md) (AOD, DRAFT index), with children [`spec_archive_pre_turn_capture.md`](spec_archive_pre_turn_capture.md) (PTC, DRAFT) and [`spec_archive_only_test_migration.md`](spec_archive_only_test_migration.md) (ATM, DRAFT); no review pass yet | Own P3 only. Drafting found that archive display drops output written before the first user turn; PTC archives it as `status` entries (user decision 2026-10-15). Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
 | Tool display cleanup | `spec_tool_display_cleanup.md` (unwritten) | Own P4 only. Draft after spec 6's deletion inventory to avoid duplicate removals. Resolve overlap in favor of spec 6 for non-archive-only code. |
 | Partial-flush integrity | [spec_stream_partial_flush_integrity.md](spec_stream_partial_flush_integrity.md) (SFP, IMPLEMENTED) | Own A1 on the supported Textual CLI producer. Raw delivery uses the existing parser; ordered IO flushes preserve boundaries. Initial review pass 1 reports zero issues; implementation and all six scoped criteria pass. The evidence owns skipped checks. |
 | Archive page-mount performance | `spec_archive_page_mount_performance.md` (unwritten) | Own A2 on the surviving archive path. Measure after archive-only removal; keep optional worker work deferred. |
@@ -475,7 +475,7 @@ scoped runtime acceptance.
 
 A split or re-review of the identity specs uses profile H. Partial-flush
 integrity (order 3, H) is IMPLEMENTED with scoped acceptance passed.
-The next unwritten spec is archive-only removal (order 4, H). This guidance does not
+Archive-only removal (order 4, H) is drafted as AOD, PTC, and ATM (DRAFT). This guidance does not
 approve specs or authorize implementation or subagents.
 
 Official OpenAI documentation recommends GPT-6.1 Sol for complex coding when
