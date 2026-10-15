@@ -7580,7 +7580,7 @@ _IL8_SPECIFICITY_BASELINE: dict[str, int] = {
     "hermes_cli/tui/services/session_state.py": 1,
     "hermes_cli/tui/services/sessions.py": 12,
     "hermes_cli/tui/services/theme.py": 3,
-    "hermes_cli/tui/services/tools.py": 8,
+    "hermes_cli/tui/services/tools.py": 6,
     "hermes_cli/tui/services/watchers.py": 3,
     "hermes_cli/tui/theme_manager.py": 5,
     "hermes_cli/tui/tool_blocks/_header.py": 5,

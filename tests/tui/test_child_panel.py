@@ -1,7 +1,6 @@
-"""Phase C / D1/D2 — ChildPanel structure, gutter suppression, and MessagePanel wiring tests."""
+"""Phase C / D1/D2 — ChildPanel structure and gutter suppression tests."""
 from __future__ import annotations
 
-import pytest
 from unittest.mock import MagicMock, patch, call
 
 from hermes_cli.tui.tool_panel._child import ChildPanel
@@ -163,92 +162,6 @@ def test_error_auto_expands_child():
 
     assert panel._compact_mode is False
     assert not panel.has_class("--compact")
-
-
-# ---------------------------------------------------------------------------
-# MessagePanel wiring
-# ---------------------------------------------------------------------------
-
-@pytest.mark.asyncio
-async def test_orphan_child_mounts_flat():
-    """Child with unknown parent_tool_call_id is buffered without crash."""
-    from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.widgets.message_panel import MessagePanel
-    from textual.widgets import Static
-    app = HermesApp(cli=MagicMock())
-    async with app.run_test() as pilot:
-        msg = MessagePanel()
-        await app.mount(msg)
-        await _pause(pilot)
-
-        block = Static("x")
-        block._content_type = "tool"  # type: ignore[attr-defined]
-        msg._mount_nonprose_block(block, parent_tool_call_id="nonexistent")
-
-        # Block synchronously buffered — check before flush runs
-        assert block in msg._child_buffer.get("nonexistent", [])
-        await _pause(pilot)
-
-
-@pytest.mark.asyncio
-async def test_flush_deduplication():
-    """Two children buffered for same parent → single call_after_refresh."""
-    from hermes_cli.tui.widgets.message_panel import MessagePanel
-    from hermes_cli.tui.app import HermesApp
-    app = HermesApp(cli=MagicMock())
-    async with app.run_test() as pilot:
-        msg = MessagePanel()
-        await app.mount(msg)
-        await _pause(pilot)
-
-        c1 = MagicMock()
-        c1._content_type = "tool"
-        c2 = MagicMock()
-        c2._content_type = "tool"
-
-        with patch.object(msg, "call_after_refresh") as mock_caf:
-            msg._mount_nonprose_block(c1, parent_tool_call_id="p-x")
-            msg._mount_nonprose_block(c2, parent_tool_call_id="p-x")
-
-        # Only one call_after_refresh for "p-x"
-        flush_calls = [c for c in mock_caf.call_args_list
-                       if c[0] and c[0][0] == msg._flush_child_buffer]
-        assert len(flush_calls) == 1
-
-
-@pytest.mark.asyncio
-async def test_subagent_panels_registration():
-    """SubAgentPanel registered in _subagent_panels before mount — verified by patching."""
-    from hermes_cli.tui.app import HermesApp
-    from hermes_cli.tui.widgets import OutputPanel
-    from hermes_cli.tui.sub_agent_panel import SubAgentPanel as SAP
-    app = HermesApp(cli=MagicMock())
-    async with app.run_test() as pilot:
-        app.agent_running = True
-        await _pause(pilot)
-
-        try:
-            panel = app.query_one(OutputPanel)
-        except Exception:
-            return  # No output panel, skip
-
-        msg = panel.current_message or panel.new_message()
-        registered_before_mount: list[bool] = []
-        original = msg._mount_nonprose_block
-
-        def side_effect(widget, parent_tool_call_id=None):
-            if isinstance(widget, SAP):
-                registered_before_mount.append(
-                    any(v is widget for v in msg._subagent_panels.values())
-                )
-            return original(widget, parent_tool_call_id)
-
-        msg._mount_nonprose_block = side_effect
-        app.tools.open_streaming_tool_block("sap-reg-1", "delegate task", tool_name="delegate")
-        await _pause(pilot)
-
-        assert registered_before_mount, "open_streaming_tool_block created no SubAgentPanel"
-        assert all(registered_before_mount), "Panel not registered before mount"
 
 
 # ---------------------------------------------------------------------------

@@ -196,6 +196,9 @@ class ToolCallViewState:
     # Attempt token the view was started with (None for producers outside the executor).
     # Late output/completion events carry the same token; a mismatch means a stale attempt.
     attempt: "str | None" = None
+    # GPR-3: unique generation-event sequence (ingress sequence, or a negative local
+    # value for direct calls). None for views that did not start as a generation.
+    generation_sequence: "int | None" = None
 
     def __post_init__(self) -> None:
         # AXIS-V2-5: seed _in_set_axis so the __setattr__ guard is live after init.
@@ -309,6 +312,67 @@ def set_user_kind_override(
     # Header refresh is driven by the axis watcher in attach_stream_axis_watcher;
     # this setter only mutates the axis field.
     set_axis(view, "user_kind_override", value)
+
+
+def generation_widget_signature(name: str) -> "tuple[str, str]":
+    """GPR-3: single owner of generation widget compatibility.
+
+    Returns (block class name, top-level panel class name) for a tool name.
+    Generation creation, service adoption, and ingress admission use this helper.
+    """
+    if name == "execute_code":
+        block = "ExecuteCodeBlock"
+    elif name in ("write_file", "create_file"):
+        block = "WriteFileBlock"
+    else:
+        block = "StreamingToolBlock"
+    from hermes_cli.tui.tool_category import classify_tool, ToolCategory
+    panel = "SubAgentPanel" if classify_tool(name or "") == ToolCategory.AGENT else "ToolPanel"
+    return block, panel
+
+
+def select_generation_candidate(
+    by_index: "Any",
+    name_queues: "Any",
+    tool_name: str,
+    gen_index: "int | None" = None,
+    generated_name: "str | None" = None,
+    is_retry: bool = False,
+) -> "tuple[tuple[int, Any] | None, tuple[int, Any] | None]":
+    """GPR-3: single owner of generation selection; pure, mutates no input.
+
+    ``by_index`` maps a slot index to a record with ``tool_name``, ``state``, and
+    ``generation_sequence``; ``name_queues`` maps a generated name to slot indices
+    in FIFO order. Returns ``(selected, discard)``; each is an identity
+    ``(index, generation_sequence)`` or None. A compatible candidate is selected;
+    an incompatible one is returned for discard. The caller removes indexes.
+    """
+    if is_retry:
+        return None, None
+
+    def decide(index: int, record: "Any") -> "tuple[tuple[int, Any] | None, tuple[int, Any] | None]":
+        identity = (index, getattr(record, "generation_sequence", None))
+        if generation_widget_signature(record.tool_name) == generation_widget_signature(tool_name):
+            return identity, None
+        return None, identity
+
+    if gen_index is not None:
+        record = by_index.get(gen_index)
+        names = (tool_name,) if generated_name is None else (tool_name, generated_name)
+        if record is not None and record.tool_name in names and record.state == ToolCallState.GENERATED:
+            return decide(gen_index, record)
+        # L-TB2-2: an indexed view with a different name blocks the fallbacks.
+        if record is not None and record.tool_name != tool_name:
+            return None, None
+    # Name FIFO, then the dictionary walk; generated_name never joins these fallbacks.
+    for index in name_queues.get(tool_name, ()):
+        record = by_index.get(index)
+        if record is not None and record.state == ToolCallState.GENERATED:
+            return decide(index, record)
+    for index, record in by_index.items():
+        if record.tool_name == tool_name and record.state == ToolCallState.GENERATED:
+            return decide(index, record)
+    return None, None
 
 
 @dataclass
@@ -432,7 +496,6 @@ class ToolRenderingService(AppService):
         super().__init__(app)
         self._streaming_map: dict = {}
         self._turn_tool_calls: dict = {}
-        self._agent_stack: list = []
         self._subagent_panels: dict = {}
         self._nested_child_panels_by_tool_call_id: dict = {}
         self._open_tool_count: int = 0  # A1: tracks concurrent open tool blocks
@@ -443,6 +506,9 @@ class ToolRenderingService(AppService):
         self._pending_gen_by_name: "dict[str, deque[int]]" = {}
         self._tool_views_history_by_id: dict = {}
         self._pending_gen_arg_deltas: dict = {}
+        # GPR-3: direct (non-ingress) generations count down from -1 so they never
+        # collide with positive ingress event sequences.
+        self._local_generation_sequence: int = 0
         # L-R2: tool_call_ids with a runtime retry in flight; attempt token -> bound view.
         self._retry_inflight: "set[str]" = set()
         self._pending_retry: "dict[str, ToolCallViewState]" = {}
@@ -954,32 +1020,17 @@ class ToolRenderingService(AppService):
             self.app._current_turn_tool_count = _turn_count
             _is_first = (_turn_count == 1)
 
-            # Stack inference — assign parent
-            parent_tool_call_id: "str | None" = getattr(self.app, "_explicit_parent_map", {}).pop(tool_call_id, None)
-            if parent_tool_call_id is None and self._agent_stack:
-                parent_tool_call_id = self._agent_stack[-1]
+            # GPR-4: top-level calls have no parent.
+            parent_tool_call_id = None
 
-            # Depth computation
-            from hermes_cli.tui.tool_category import classify_tool, ToolCategory
+            from hermes_cli.tui.tool_category import classify_tool
             try:
-                cat_enum = classify_tool(tool_name or "")
-                cat = cat_enum.value
+                cat = classify_tool(tool_name or "").value
             except Exception:  # il-ex-1-exempt: classify_tool unavailable; fallback to "unknown" is correct
                 logger.debug("services.tools:760: swallowed", exc_info=True)
-                cat_enum = None
                 cat = "unknown"
 
-            parent_rec = self._turn_tool_calls.get(parent_tool_call_id) if parent_tool_call_id else None
-            computed_depth = (parent_rec.depth + 1) if parent_rec else 0
-            depth = min(computed_depth, 3)
-
-            # Push AFTER parent assignment so tool is not its own parent
-            if cat_enum is ToolCategory.AGENT:
-                self._agent_stack.append(tool_call_id)
-
-            # Update parent's children list
-            if parent_rec is not None:
-                parent_rec.children.append(tool_call_id)
+            depth = 0
 
             now = _time.monotonic()
             if self.app._turn_start_monotonic is None:
@@ -999,23 +1050,9 @@ class ToolRenderingService(AppService):
             )
             self._turn_tool_calls[tool_call_id] = rec
 
-            # Depth warning if capped
-            if computed_depth > 3 and parent_tool_call_id is not None:
-                ancestor_panel = getattr(msg, "_subagent_panels", {}).get(parent_tool_call_id)
-                if ancestor_panel is not None:
-                    try:
-                        from textual.widgets import Static as _Static
-                        ancestor_panel._body.mount(
-                            _Static("… further nesting suppressed (depth limit reached)", classes="--depth-warning")
-                        )
-                    except Exception:  # il-ex-1-exempt: best-effort depth warning; ancestor panel may not be mounted; intentional_fire_and_forget
-                        pass
-
             block = msg.open_streaming_tool_block(
                 label=label, tool_name=tool_name, panel_id=panel_id,
                 is_first_in_turn=_is_first,
-                parent_tool_call_id=parent_tool_call_id,
-                depth=depth,
                 tool_call_id=tool_call_id,
             )
             self.app._active_streaming_blocks[tool_call_id] = block
@@ -1128,8 +1165,6 @@ class ToolRenderingService(AppService):
             panel = getattr(block, "_tool_panel", None)
             if panel is not None:
                 panel.set_result_summary_v4(summary)
-        if tool_call_id in self._agent_stack:
-            self._agent_stack.remove(tool_call_id)
         self.app._active_tool_name = ""
         # A1: decrement open tool count; revert phase when last tool closes
         self._open_tool_count = max(0, self._open_tool_count - 1)
@@ -1202,8 +1237,6 @@ class ToolRenderingService(AppService):
             panel = getattr(block, "_tool_panel", None)
             if panel is not None:
                 panel.set_result_summary_v4(summary)
-        if tool_call_id in self._agent_stack:
-            self._agent_stack.remove(tool_call_id)
         # A1: decrement open tool count; revert phase when last tool closes
         self._open_tool_count = max(0, self._open_tool_count - 1)
         if self._open_tool_count == 0:
@@ -1486,12 +1519,9 @@ class ToolRenderingService(AppService):
             return "unknown"
 
     def _compute_parent_depth(self, tool_call_id: str) -> "tuple[str | None, int]":
-        parent_id: "str | None" = getattr(self.app, "_explicit_parent_map", {}).pop(tool_call_id, None)
-        if parent_id is None and self._agent_stack:
-            parent_id = self._agent_stack[-1]
-        parent_rec = self._turn_tool_calls.get(parent_id) if parent_id else None
-        depth = min((parent_rec.depth + 1) if parent_rec else 0, 3)
-        return parent_id, depth
+        # GPR-4: parallel top-level calls render flat; subagent children arrive
+        # through handle_subagent_event, not through the top-level start path.
+        return None, 0
 
     def _wire_args(self, view: "ToolCallViewState", args: "dict[str, Any]") -> None:
         history = getattr(self.app, "_svc_transcript", None)
@@ -1525,55 +1555,153 @@ class ToolRenderingService(AppService):
             except Exception:  # il-ex-1-exempt: best-effort panel update; panel may not be fully mounted; intentional_fire_and_forget
                 pass
 
-    def _pop_pending_gen_for(
-        self, tool_name: str, gen_index: int | None = None
-    ) -> "ToolCallViewState | None":
-        if gen_index is not None:
-            view = self._tool_views_by_gen_index.get(gen_index)
-            if view is not None and view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
-                del self._tool_views_by_gen_index[gen_index]
-                # L-TB-3: keep name-keyed queue in sync on exact-match success.
-                name_queue = getattr(self, "_pending_gen_by_name", {}).get(tool_name)
-                if name_queue is not None:
-                    try:
-                        name_queue.remove(gen_index)
-                    except ValueError:  # il-ex-1-exempt: entry already drained by FIFO path; safe to skip
-                        pass
-                return view
-            # L-TB2-2: exact-match by gen_index but tool_name mismatch — do NOT fall through
-            # to FIFO walk; that would consume queue entries belonging to other tool_names.
-            if view is not None and view.tool_name != tool_name:
-                return None
-            # No view at this gen_index — fall through to FIFO walk per concept v3.6.1
-        # L-TB-3: O(1) amortised FIFO via name-keyed deque; drains stale entries.
-        queue = getattr(self, "_pending_gen_by_name", {}).get(tool_name)
-        if queue is not None:
-            while queue:
-                gi = queue.popleft()
-                view = self._tool_views_by_gen_index.get(gi)
-                if view is not None and view.state == ToolCallState.GENERATED:
-                    del self._tool_views_by_gen_index[gi]
-                    return view
-        # Final safety fallback: O(N) dict walk when the secondary index is
-        # missing or stale (e.g. test stubs that bypass open_tool_generation).
-        for gi, view in list(self._tool_views_by_gen_index.items()):
-            if view.tool_name == tool_name and view.state == ToolCallState.GENERATED:
-                del self._tool_views_by_gen_index[gi]
-                # M-TB-6: also remove from name-queue to prevent stale entries.
-                try:
-                    q = getattr(self, "_pending_gen_by_name", {}).get(view.tool_name)
-                    if q is not None:
-                        q.remove(gi)
-                except (KeyError, ValueError):  # il-ex-1-exempt: gen_index already drained from queue; safe to skip
-                    pass
-                return view
-        return None
+    def _unindex_generation(self, gen_index: int, view: "ToolCallViewState") -> None:
+        """Remove an adopted generation view from the slot index and its name queue."""
+        if self._tool_views_by_gen_index.get(gen_index) is view:
+            del self._tool_views_by_gen_index[gen_index]
+        queue = getattr(self, "_pending_gen_by_name", {}).get(view.tool_name)
+        if queue is not None and gen_index in queue:
+            queue.remove(gen_index)
 
-    def open_tool_generation(self, gen_index: int, tool_name: str) -> None:
-        """Open a gen-phase block and register a GENERATED view. Event-loop only."""
-        if tool_name == "execute_code":
+    def _discard_generation(self, gen_index: int, view: "ToolCallViewState") -> None:
+        """GPR-1: remove a GENERATED view whose call never started. It has no archive entry.
+
+        No PHASE transition: GENERATED has no legal exit except STARTED.
+        """
+        if self._tool_views_by_gen_index.get(gen_index) is view:
+            del self._tool_views_by_gen_index[gen_index]
+        queue = getattr(self, "_pending_gen_by_name", {}).get(view.tool_name)
+        if queue is not None and gen_index in queue:
+            queue.remove(gen_index)
+            if not queue:
+                del self._pending_gen_by_name[view.tool_name]
+        widget = view.panel or getattr(view.block, "_tool_panel", None) or view.block
+        if widget is None:
+            return
+
+        async def remove_generation() -> None:
+            from ..transcript.live import detach_live_shell, release_live_shell
+            try:
+                acknowledgement = getattr(widget, "_history_mount_ack", None)
+                if acknowledgement is not None:
+                    await acknowledgement
+                if widget.is_attached:
+                    await detach_live_shell(widget)
+                else:
+                    release_live_shell(widget)
+            except Exception:
+                # Charges stay held: the subtree may still mount, so capacity is not free.
+                logger.exception("Discarding unstarted generation %d failed", gen_index)
+                return
+            generation = getattr(view.block, "_history_generation_reservation", None)
+            if generation is not None:
+                generation.release()
+                view.block._history_generation_reservation = None
+
+        self.app.run_worker(remove_generation(), exclusive=False)
+        self.app._browse_total = max(0, self.app._browse_total - 1)
+
+    def _pop_pending_gen_for(
+        self, tool_name: str, gen_index: int | None = None,
+        generated_name: "str | None" = None,
+    ) -> "ToolCallViewState | None":
+        """Select and unindex the GENERATED view a start adopts (GPR-3 shared selector).
+
+        An incompatible candidate is discarded through GPR-1 and None is returned.
+        """
+        by_index = self._tool_views_by_gen_index
+        selected, discard = select_generation_candidate(
+            by_index, getattr(self, "_pending_gen_by_name", {}), tool_name,
+            gen_index=gen_index, generated_name=generated_name,
+        )
+        if discard is not None:
+            view = by_index.get(discard[0])
+            if view is not None:
+                self._discard_generation(discard[0], view)
+            return None
+        if selected is None:
+            return None
+        view = by_index[selected[0]]
+        self._unindex_generation(selected[0], view)
+        return view
+
+    def _adopt_selected_generation(
+        self, identity: "tuple[Any, ...]", tool_name: str,
+    ) -> "ToolCallViewState":
+        """GPR-3: adopt exactly the GENERATED view an admission decision selected.
+
+        No fallback search: a missing, non-GENERATED, or incompatible view raises,
+        and ingress records the projection failure.
+        """
+        sequence = identity[-1]
+        for index, view in self._tool_views_by_gen_index.items():
+            if view.generation_sequence == sequence:
+                break
+        else:
+            raise RuntimeError(f"Selected generation {identity!r} is not indexed")
+        if view.state != ToolCallState.GENERATED:
+            raise RuntimeError(f"Selected generation {identity!r} is {view.state.value}")
+        if generation_widget_signature(view.tool_name) != generation_widget_signature(tool_name):
+            raise RuntimeError(f"Selected generation {identity!r} is incompatible with {tool_name!r}")
+        self._unindex_generation(index, view)
+        return view
+
+    def _rename_adopted_generation(
+        self, gen_view: "ToolCallViewState", tool_name: str, label: str,
+    ) -> None:
+        """GPR-3: give a compatible adopted generation its repaired name."""
+        gen_view.tool_name = tool_name
+        gen_view.label = label
+        block = gen_view.block
+        if block is None:
+            return
+        block._tool_name = tool_name
+        block._label = label
+        header = getattr(block, "_header", None)
+        if header is not None:
+            header._label = label
+            header._tool_name = tool_name
+            header._refresh_tool_icon()
+            header.refresh()
+        panel = getattr(block, "_tool_panel", None)
+        from hermes_cli.tui.tool_panel import ToolPanel
+        # SubAgentPanel keeps its own header rendering and has no category state.
+        if isinstance(panel, ToolPanel):
+            from hermes_cli.tui.tool_category import classify_tool, ToolCategory
+            panel.remove_class(f"category-{panel._category.value}")
+            panel._tool_name = tool_name
+            panel._category = classify_tool(tool_name)
+            panel.add_class(f"category-{panel._category.value}")
+            if hasattr(block, "_should_strip_cwd"):
+                block._should_strip_cwd = panel._category == ToolCategory.SHELL
+
+    def open_tool_generation(
+        self, gen_index: int, tool_name: str, *,
+        new_response: bool = False,
+        generation_sequence: "int | None" = None,
+    ) -> None:
+        """Open a gen-phase block and register a GENERATED view. Event-loop only.
+
+        ``new_response`` (owned by the CLI, GPR-2) discards every GENERATED view
+        left from an earlier API response. A GENERATED view at the same slot is
+        always discarded (GPR-1).
+        """
+        if new_response:
+            for gi, prior in list(self._tool_views_by_gen_index.items()):
+                if prior.state == ToolCallState.GENERATED:
+                    self._discard_generation(gi, prior)
+        prior = self._tool_views_by_gen_index.get(gen_index)
+        if prior is not None and prior.state == ToolCallState.GENERATED:
+            self._discard_generation(gen_index, prior)
+        if generation_sequence is None:
+            # getattr: hand-built service fixtures skip __init__.
+            self._local_generation_sequence = getattr(self, "_local_generation_sequence", 0) - 1
+            generation_sequence = self._local_generation_sequence
+
+        block_class, _panel_class = generation_widget_signature(tool_name)
+        if block_class == "ExecuteCodeBlock":
             block = self.open_execute_code_block(gen_index)
-        elif tool_name in ("write_file", "create_file"):
+        elif block_class == "WriteFileBlock":
             block = self.open_write_file_block(gen_index, "")
         else:
             block = self.open_gen_block(tool_name)
@@ -1593,6 +1721,7 @@ class ToolRenderingService(AppService):
             category=self._make_view_category(tool_name),
             depth=0,
             start_s=round(now - turn_start, 4),
+            generation_sequence=generation_sequence,
         )
         self._tool_views_by_gen_index[gen_index] = view
         self._bind_block_view(block, view)
@@ -1695,8 +1824,18 @@ class ToolRenderingService(AppService):
         gen_index: int | None = None,
         *,
         attempt: "str | None" = None,
+        generated_name: "str | None" = None,
+        is_retry: bool = False,
+        selected_generation: "Any" = ...,
     ) -> None:
-        """Adopt a GENERATED view or open a new block; transition to STARTED. Event-loop only."""
+        """Adopt a GENERATED view or open a new block; transition to STARTED. Event-loop only.
+
+        ``generated_name`` is the pre-repair name the generation used (GPR-3).
+        ``is_retry`` is the CLI's saved retry decision (GPR-2); the service keeps
+        its own retry-state calculation. ``selected_generation`` is an admission
+        decision: Ellipsis means none was supplied (use the shared selector),
+        None means fresh construction, and an identity adopts exactly that view.
+        """
         existing = self._tool_views_by_id.get(tool_call_id)
         # Late duplicate start: its token already belongs to the live view or a history view.
         if attempt is not None:
@@ -1727,9 +1866,19 @@ class ToolRenderingService(AppService):
         turn_start = getattr(self.app, "_turn_start_monotonic", now) or now
         start_s = round(now - turn_start, 4)
 
-        # L-R2: a retry never adopts a pending GENERATED view.
+        # L-R2: a retry never adopts a pending GENERATED view. The service's own
+        # retry state stays authoritative over the CLI's ``is_retry`` keyword.
         is_retry = attempt is not None and attempt in self._pending_retry
-        gen_view = None if is_retry else self._pop_pending_gen_for(tool_name, gen_index=gen_index)
+        if is_retry or selected_generation is None:
+            gen_view = None
+        elif selected_generation is ...:
+            gen_view = self._pop_pending_gen_for(
+                tool_name, gen_index=gen_index, generated_name=generated_name)
+        else:
+            gen_view = self._adopt_selected_generation(selected_generation, tool_name)
+
+        if gen_view is not None and gen_view.tool_name != tool_name:
+            self._rename_adopted_generation(gen_view, tool_name, label)
 
         if gen_view is not None:
             # Adopt gen view: assign id, clear gen_index, update metadata.
@@ -1952,7 +2101,9 @@ class ToolRenderingService(AppService):
     ) -> None:
         """Cancel a GENERATED (by gen_index) or live (by tool_call_id) view."""
         if gen_index is not None:
-            self._tool_views_by_gen_index.pop(gen_index, None)
+            gen_view = self._tool_views_by_gen_index.get(gen_index)
+            if gen_view is not None and gen_view.state == ToolCallState.GENERATED:
+                self._discard_generation(gen_index, gen_view)
             self._pending_gen_arg_deltas.pop(gen_index, None)  # M-ST-2: drain buffered deltas on cancel
         if tool_call_id is not None:
             view = self._tool_views_by_id.get(tool_call_id)
@@ -2281,11 +2432,11 @@ class ToolRenderingService(AppService):
         }
         # H-TB-3: prune stale GENERATED views that never advanced to STARTED.
         stale_gen = [
-            gi for gi, v in list(self._tool_views_by_gen_index.items())
+            (gi, v) for gi, v in list(self._tool_views_by_gen_index.items())
             if v.state == ToolCallState.GENERATED
         ]
-        for gi in stale_gen:
-            self._tool_views_by_gen_index.pop(gi, None)
+        for gi, v in stale_gen:
+            self._discard_generation(gi, v)  # GPR-1: also removes the unstarted panel
         # Rebuild name-deque to remove gen_indexes no longer present.
         live_gen = set(self._tool_views_by_gen_index)
         for name, q in list(self._pending_gen_by_name.items()):

@@ -230,6 +230,7 @@ class TestCliAdapters:
         cli._tool_gen_active = False
         cli._stream_box_opened = False
         cli._pending_gen_index = {}
+        cli._gen_boundary_pending = False
 
         mock_tui = MagicMock()
         mock_tui.call_from_thread = MagicMock()
@@ -242,9 +243,10 @@ class TestCliAdapters:
         finally:
             cli_mod._hermes_app = orig
 
-        # Must have scheduled open_tool_generation with (3, "web_search")
+        # Must have scheduled open_tool_generation with (3, "web_search"); GPR-2 adds
+        # the CLI-owned response-boundary flag (first generation: not a new response).
         mock_tui.call_from_thread.assert_called_once_with(
-            mock_tui.open_tool_generation, 3, "web_search"
+            mock_tui.open_tool_generation, 3, "web_search", new_response=False
         )
         # Must NOT touch any CLI-owned generation queue
         assert not hasattr(cli, "_pending_gen_queue") or not getattr(cli, "_pending_gen_queue", None)

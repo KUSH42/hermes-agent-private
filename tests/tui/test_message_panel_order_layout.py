@@ -280,60 +280,6 @@ class TestToolBlockGrouping:
             # Two adjacent same-type tool blocks → no spacer between them.
             assert between == [], [type(c).__name__ for c in kids]
 
-    @pytest.mark.asyncio
-    async def test_child_buffer_flushes_under_registered_subagent(self):
-        """A child whose parent_tool_call_id is unknown is buffered; once the
-        SubAgentPanel is registered before the next refresh, the deferred
-        ``_flush_child_buffer`` re-mounts the child under that SAP rather than
-        the top-level fallback path."""
-        app = await _start_app()
-        async with app.run_test(size=(80, 24)) as pilot:
-            op = _output_panel(app)
-            mp = op.new_message(user_text="hi")
-            await _pause(pilot)
-
-            # Mount and register the SAP first, then issue a child mount.
-            from hermes_cli.tui.sub_agent_panel import SubAgentPanel
-            sap = SubAgentPanel(depth=0)
-            mp._mount_nonprose_block(sap)
-            await _pause(pilot)
-            mp._subagent_panels["parent-1"] = sap
-
-            child = _TypedStub("tool", "child")
-            mp._mount_nonprose_block(child, parent_tool_call_id="parent-1")
-            await _pause(pilot)
-
-            # Child must be reparented under the SAP, not under MessagePanel.
-            assert child.parent is not mp
-            # Walk up to confirm the SAP is an ancestor.
-            ancestors = []
-            node = child.parent
-            while node is not None and node is not mp:
-                ancestors.append(node)
-                node = node.parent
-            assert sap in ancestors, [type(a).__name__ for a in ancestors]
-
-    @pytest.mark.asyncio
-    async def test_child_buffered_when_parent_absent_then_flushed_top_level(self):
-        """If the parent SAP never arrives, the deferred flush falls back to
-        a top-level mount under MessagePanel (graceful degradation)."""
-        app = await _start_app()
-        async with app.run_test(size=(80, 24)) as pilot:
-            op = _output_panel(app)
-            mp = op.new_message(user_text="hi")
-            await _pause(pilot)
-
-            child = _TypedStub("tool", "child")
-            mp._mount_nonprose_block(child, parent_tool_call_id="ghost-parent")
-            # Synchronously buffered before the next refresh fires the flush.
-            assert "ghost-parent" in mp._child_buffer
-            assert child.parent is None
-
-            await _pause(pilot)  # call_after_refresh fires the flush
-            assert "ghost-parent" not in mp._child_buffer
-            # Top-level fallback mount.
-            assert child.parent is mp
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. Layout / reflow
