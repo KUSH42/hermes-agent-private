@@ -97,11 +97,12 @@ not delete gateway code. Removal is a separate, optional task.
   `APPROVED` spec returns it to `DRAFT`.
 - Update the spec header when a lifecycle transition completes. Do not leave a
   reviewed spec at `DRAFT`, or an implemented spec at `APPROVED`.
-- During "review spec / fix spec / loop" work, edit the spec only. Do not
-  write production code or tests until the user explicitly asks for
-  implementation.
-- In a spec review loop, fix all HIGH issues before MEDIUM before LOW, and stop
-  only when the reviewer reports zero remaining issues.
+- During "review spec / fix spec / loop" work, edit only the spec and its
+  resulting child specs. Do not write production code or tests until the
+  user explicitly asks for implementation.
+- In a spec review loop, fix all HIGH issues before MEDIUM before LOW. Stop
+  at zero remaining issues or the review-pass limit defined in `CLAUDE.md`
+  under "Spec review loops".
 - If a spec is still `DRAFT` in a later session, confirm with the user before
   implementing it.
 - Split a spec before writing the body if it touches more than two independent
@@ -114,6 +115,52 @@ not delete gateway code. Removal is a separate, optional task.
 - Spec issue sections must avoid vague language such as "handle X" or
   "improve Y"; each fix must be precise enough to implement without guessing.
 - Add an implementation order section when spec issues depend on each other.
+
+### Spec structure and concepts
+
+<!-- Shared spec rules mirror ~/.codex/AGENTS.md,
+"Spec structure and concepts". Keep this copy synchronized. -->
+
+Split a spec automatically during drafting or an authorized review when
+independently reviewable scopes make the combined spec too large to review
+effectively. Split along behavior or ownership boundaries. Follow any
+project-specific thresholds for splitting before drafting.
+
+If two consecutive review passes repeat unresolved findings, assess the
+cause. Split only when scope or coupling causes the repeated findings.
+Unresolved decisions or conflicting requirements need resolution; splitting
+alone does not resolve them.
+
+Give each child spec explicit scope, dependencies, acceptance criteria, and
+unresolved findings. Keep shared contracts in one named owner document.
+Keep the original spec as an index with links and implementation order.
+Preserve every requirement and finding. Review shared contracts and
+integration behavior before declaring the review complete.
+
+Splitting must not reset the review-pass limit, start an unrequested review
+loop, or authorize implementation. The existing pass limit applies across
+the parent and child specs; creating a child does not grant more passes.
+Report the reason for the split and the resulting structure.
+
+Before drafting or reviewing a terminal UI (TUI) spec, identify and read the
+concept documents that own the affected surfaces. Cite the relevant clauses.
+A concept defines shared vocabulary, ownership, lifecycle rules, and
+invariants. A spec defines a concrete change and its acceptance criteria.
+
+If no matching concept exists, assess whether the spec introduces shared
+vocabulary, state dimensions, ownership boundaries, lifecycle rules, or
+invariants. If those rules apply beyond the current change, recommend a
+concept document. State its proposed scope and explain which decisions need
+a shared owner. A split alone does not require a concept document.
+
+If an existing concept covers the surface but its rules no longer fit,
+recommend an update. Follow the document's approval requirements.
+During spec-only work, record the recommendation in the spec. Do not create
+or change a concept document without explicit authorization.
+
+A missing concept alone does not block a spec. Unresolved behavior or
+ownership blocks approval. Keep requirements in one owner document and
+reference them elsewhere.
 
 ### Testing workflow
 
