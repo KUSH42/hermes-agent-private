@@ -738,7 +738,7 @@ The most UX-critical moments are not happy.
 ```
 1. tool_invoked{id=t45} → STREAMING                                    (STREAMING / ? / DEFAULT)
 2. tool_invoked{id=t45} again (same id, fresh GENERATED).
-   - Preemption detected: prior block transitioned to CANCEL via _terminalize_tool_view.
+   - Preemption detected: prior block transitioned to REMOVED via _terminalize_tool_view.
    - Race-loser feedback fires before the new block enters STARTED (FC-2).
    - The new block mounts as a fresh GENERATED; old block's view-state is
      marked terminal and visually dimmed.
@@ -798,7 +798,7 @@ Rules: terminal states are absorbing (`_TERMINAL_STATES`); transitions are idemp
 Routing rules:
 
 1. **Inbound runtime events route to `live_by_id` only.** A `tool_output_chunk{id=t42}` arriving after `t42` was preempted is dropped (logged at `debug`); the new live `t42` view-state has not started yet, so the chunk does not belong to it either.
-2. **Preemption sequence.** On a fresh `tool_invoked{id=X}` while `live_by_id[X]` is non-terminal: (a) call `_terminalize_tool_view(prior, CANCEL)` which fires race-loser feedback; (b) move prior into `history_by_id[X]`; (c) `del live_by_id[X]`; (d) create new view-state and insert as `live_by_id[X]`. The new block enters GENERATED only after the prior is fully off `live_by_id` — there is no overlap window.
+2. **Preemption sequence.** On a fresh `tool_invoked{id=X}` while `live_by_id[X]` is non-terminal: (a) call `_terminalize_tool_view(prior, REMOVED)` which fires race-loser feedback; (b) move prior into `history_by_id[X]`; (c) `del live_by_id[X]`; (d) create new view-state and insert as `live_by_id[X]`. The new block enters GENERATED only after the prior is fully off `live_by_id` — there is no overlap window.
 3. **`r` retry semantics.** Same as preemption with one extra step: the new view-state inherits a `retry_of: prior_view_state_ref` link so the renderer can show "retry of <prior>" affordance. Scrollback position of prior is preserved (the prior view-state still owns its rows in scrollback; the new one mounts below).
 4. **Terminal-state events are no-ops.** A late `tool_done{id=t42}` for a view-state already in CANCEL/ERR is logged and dropped — `_TERMINAL_STATES` absorbs.
 5. **Widgets resolve once.** A `ToolBlock` widget binds to one specific view-state instance at mount time and never re-binds. Preemption mounts a *new* `ToolBlock`; the prior widget continues to render its now-terminal view-state until scrolled off.
@@ -1047,6 +1047,11 @@ focus rule and the group mouse-click toggle are removed. Implementation
 specs: `/home/xush/.hermes/spec_tool_mount_order.md`,
 `/home/xush/.hermes/spec_tool_group_adjacency.md`. The version change
 restarts the tool-block convergence clock.
+
+Factual correction (2026-10-15, no version change): the "Preemption" example
+and the preemption sequence rule said the prior view ends in CANCEL. The
+PHASE axis row, the legal-cell table, and `services/tools.py`
+(`start_tool_call` preemption) use REMOVED. Both passages now say REMOVED.
 
 ### v3.10 — 2026-10-13 — Archive persistence of user overrides (TPI-9)
 
