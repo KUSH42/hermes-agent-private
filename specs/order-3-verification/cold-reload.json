@@ -1,0 +1,67 @@
+{
+  "size": [
+    120,
+    40
+  ],
+  "running": false,
+  "tail": "",
+  "tail_visible": false,
+  "views": [
+    {
+      "entry": "ee260d5f-5793-4a95-a1bb-00638aa06a17",
+      "attached": true,
+      "text": [
+        "Run the synthetic order-3 fixture."
+      ]
+    },
+    {
+      "entry": "86204df6-5179-4727-92bf-b44ffe349761",
+      "attached": true,
+      "text": [
+        "Long synthetic heading with final words"
+      ]
+    },
+    {
+      "entry": "d23c5a12-28a4-449c-9b0a-ba67d62345da",
+      "attached": true,
+      "text": [
+        "Second synthetic heading with final words"
+      ]
+    },
+    {
+      "entry": "5e6d4095-7e10-43df-9203-651f512da59d",
+      "attached": true,
+      "text": [
+        " Long synthetic name  Synthetic value\n \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n alpha                beta           "
+      ]
+    },
+    {
+      "entry": "7eaf8837-6dba-4dfa-9e20-3002b9be7f41",
+      "attached": true,
+      "text": [
+        "A synthetic bold span continues."
+      ]
+    },
+    {
+      "entry": "ae8539c9-5399-4fce-ac0d-4b572246fd28",
+      "attached": true,
+      "text": [
+        "Synthetic before tool"
+      ]
+    },
+    {
+      "entry": "3a767983-2455-443b-ab56-eb856458e542",
+      "attached": true,
+      "text": [
+        "{\"exit_code\": 0, \"error\": null, \"output\": \"SYNTHETIC_TOOL_RESULT\", \"summary\": null, \"structured\": null, \"verbosity\": \"summary\", \"raw_available\": true, \"derived_output\": false, \"interceptor_kind\": null, \"raw_output_path\": null, \"truncated\": false, \"confidence\": \"raw\", \"capture_mode\": \"none\"}"
+      ]
+    },
+    {
+      "entry": "4906926d-91fa-4509-93d9-72a4539279c5",
+      "attached": true,
+      "text": [
+        "SYNTHETIC ORDER3 COMPLETE"
+      ]
+    }
+  ]
+}

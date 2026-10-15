@@ -1,0 +1,18 @@
+{
+  "size": [
+    120,
+    40
+  ],
+  "running": true,
+  "tail": "Long synthetic head",
+  "tail_visible": true,
+  "views": [
+    {
+      "entry": "ee260d5f-5793-4a95-a1bb-00638aa06a17",
+      "attached": true,
+      "text": [
+        "Run the synthetic order-3 fixture."
+      ]
+    }
+  ]
+}

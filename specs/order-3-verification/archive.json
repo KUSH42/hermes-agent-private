@@ -1,0 +1,140 @@
+{
+  "entries": [
+    {
+      "kind": "prose",
+      "entry": "86204df6-5179-4727-92bf-b44ffe349761",
+      "metadata": {
+        "projection_kind": "prose",
+        "response_header": {
+          "created_at": "2026-10-15T17:42:15Z",
+          "elapsed_s": 2.4897803860367276,
+          "title": "Hermes ",
+          "tok_s": 29.24587518040462
+        }
+      },
+      "text": [
+        "Long synthetic heading with final words"
+      ],
+      "annotations": [
+        [
+          {
+            "end": 39,
+            "role": "bold",
+            "start": 0
+          }
+        ]
+      ]
+    },
+    {
+      "kind": "prose",
+      "entry": "d23c5a12-28a4-449c-9b0a-ba67d62345da",
+      "metadata": {
+        "projection_kind": "prose"
+      },
+      "text": [
+        "Second synthetic heading with final words"
+      ],
+      "annotations": [
+        [
+          {
+            "end": 41,
+            "role": "bold",
+            "start": 0
+          }
+        ]
+      ]
+    },
+    {
+      "kind": "prose",
+      "entry": "5e6d4095-7e10-43df-9203-651f512da59d",
+      "metadata": {
+        "projection_kind": "prose"
+      },
+      "text": [
+        " Long synthetic name  Synthetic value\n \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n alpha                beta           "
+      ],
+      "annotations": [
+        []
+      ]
+    },
+    {
+      "kind": "prose",
+      "entry": "7eaf8837-6dba-4dfa-9e20-3002b9be7f41",
+      "metadata": {
+        "projection_kind": "prose"
+      },
+      "text": [
+        "A synthetic bold span continues."
+      ],
+      "annotations": [
+        [
+          {
+            "end": 21,
+            "role": "bold",
+            "start": 2
+          }
+        ]
+      ]
+    },
+    {
+      "kind": "prose",
+      "entry": "ae8539c9-5399-4fce-ac0d-4b572246fd28",
+      "metadata": {
+        "projection_kind": "prose"
+      },
+      "text": [
+        "Synthetic before tool"
+      ],
+      "annotations": [
+        []
+      ]
+    },
+    {
+      "kind": "tool",
+      "entry": "3a767983-2455-443b-ab56-eb856458e542",
+      "metadata": {
+        "arguments_source_id": "3a75e2af-155d-4655-9600-6c169da9e066",
+        "attempt": "8de6b067ad284a2ba761ec0d6c82888d",
+        "duration_ms": 107,
+        "exit_code": 0,
+        "final_display_source_id": "46e4b038-87a8-4afe-9e36-f0ce69faafa9",
+        "kind": "json",
+        "mount_order_after": "ae8539c9-5399-4fce-ac0d-4b572246fd28",
+        "mount_order_sequence": 27,
+        "outcome": "success",
+        "paged_output": false,
+        "phase": "DONE",
+        "result_source_id": "46e4b038-87a8-4afe-9e36-f0ce69faafa9",
+        "retry_of_entry_id": null,
+        "stream_source_id": "27ad6a37-2e86-401e-9017-8199a81433e3",
+        "tool_call_id": "synthetic-call",
+        "tool_name": "terminal",
+        "user_collapse_override": false,
+        "user_kind_override": null
+      },
+      "text": [
+        "{\"exit_code\": 0, \"error\": null, \"output\": \"SYNTHETIC_TOOL_RESULT\", \"summary\": null, \"structured\": null, \"verbosity\": \"summary\", \"raw_available\": true, \"derived_output\": false, \"interceptor_kind\": null, \"raw_output_path\": null, \"truncated\": false, \"confidence\": \"raw\", \"capture_mode\": \"none\"}"
+      ],
+      "annotations": [
+        []
+      ]
+    },
+    {
+      "kind": "prose",
+      "entry": "4906926d-91fa-4509-93d9-72a4539279c5",
+      "metadata": {
+        "projection_kind": "prose"
+      },
+      "text": [
+        "SYNTHETIC ORDER3 COMPLETE"
+      ],
+      "annotations": [
+        []
+      ]
+    }
+  ],
+  "sources": [
+    "Long synthetic heading with final words\n=====\n\nSecond synthetic heading with final words\n-----\n\nLong synthetic name | Synthetic value\n--- | ---\nalpha | beta\n\nA **synthetic bold span** continues.\n\nSynthetic before tool",
+    "SYNTHETIC ORDER3 COMPLETE"
+  ]
+}

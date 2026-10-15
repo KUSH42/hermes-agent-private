@@ -1,0 +1,110 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+.....................FFFFF..F.....F                                      [100%]
+=================================== FAILURES ===================================
+_ TestOrderedStreamFlush.test_false_reasoning_tag_recovery_reaches_raw_source_before_flush _
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:284: in test_false_reasoning_tag_recovery_reaches_raw_source_before_flush
+    assert sources(ctx) == ['Synthetic recovered content']
+E   AssertionError: assert ['hetic recovered content'] == ['Synthetic r...ered content']
+E
+E     At index 0 diff: 'hetic recovered content' != 'Synthetic recovered content'
+E     Use -v to get more diff
+_ TestOrderedStreamFlush.test_generation_flush_keeps_prose_before_tool_anchor __
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:289: in test_generation_flush_keeps_prose_before_tool_anchor
+    boundary_sequence(ctx)
+tests/cli/test_stream_partial_flush_integrity.py:240: in boundary_sequence
+    assert ctx.ingress.generation_mounts == mounts
+E   AssertionError: assert {} == {('synthetic-...leased=True))}
+E
+E     Right contains 1 more item:
+E     {('synthetic-session', 0, '181da8a3-fc93-4a7f-998f-5868e1a8f278', 'f71f81b3-0cc7-4be9-b418-cc18bb4ea33a', None, 1, 'synthetic_tool'): ('7ccee366-1156-4a37-b545-2fa55329d8e7',
+E                                                                                                                                            134,
+E                                                                                                                                            Reservation(ledger=<hermes_cli.tui.transcript.resources.ResidentLedger object at 0x7c2eacabb210>,
+E                                     ...
+E
+E     ...Full output truncated (6 lines hidden), use '-vv' to show
+_ TestOrderedStreamFlush.test_intermediate_reset_keeps_order_two_generation_ownership _
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:293: in test_intermediate_reset_keeps_order_two_generation_ownership
+    boundary_sequence(ctx)
+tests/cli/test_stream_partial_flush_integrity.py:240: in boundary_sequence
+    assert ctx.ingress.generation_mounts == mounts
+E   AssertionError: assert {} == {('synthetic-...leased=True))}
+E
+E     Right contains 1 more item:
+E     {('synthetic-session', 0, 'f5b16d3b-d2d5-454e-8304-b577e394fde1', '822f6e7d-625d-4acd-94f1-49859610d249', None, 1, 'synthetic_tool'): ('a809d787-6683-4562-991e-6d9c398909f2',
+E                                                                                                                                            134,
+E                                                                                                                                            Reservation(ledger=<hermes_cli.tui.transcript.resources.ResidentLedger object at 0x7c2ea4beb590>,
+E                                     ...
+E
+E     ...Full output truncated (6 lines hidden), use '-vv' to show
+_ TestOrderedStreamFlush.test_cumulative_stream_and_flush_do_not_duplicate_source _
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:297: in test_cumulative_stream_and_flush_do_not_duplicate_source
+    boundary_sequence(ctx)
+tests/cli/test_stream_partial_flush_integrity.py:240: in boundary_sequence
+    assert ctx.ingress.generation_mounts == mounts
+E   AssertionError: assert {} == {('synthetic-...leased=True))}
+E
+E     Right contains 1 more item:
+E     {('synthetic-session', 0, 'd96510f0-930e-45a1-a51c-ba103f9194d9', '573581f8-0a02-4921-9563-dd6578c1dd2b', None, 1, 'synthetic_tool'): ('997cd0a2-3856-4ea3-b88c-c8c8bbb1a508',
+E                                                                                                                                            134,
+E                                                                                                                                            Reservation(ledger=<hermes_cli.tui.transcript.resources.ResidentLedger object at 0x7c2ea4cc27d0>,
+E                                     ...
+E
+E     ...Full output truncated (6 lines hidden), use '-vv' to show
+_ TestOrderedStreamFlush.test_cold_reload_keeps_complete_heading_table_and_tool_order[delta] _
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:302: in test_cold_reload_keeps_complete_heading_table_and_tool_order
+    rows = boundary_sequence(ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/cli/test_stream_partial_flush_integrity.py:240: in boundary_sequence
+    assert ctx.ingress.generation_mounts == mounts
+E   AssertionError: assert {} == {('synthetic-...leased=True))}
+E
+E     Right contains 1 more item:
+E     {('synthetic-session', 0, '3c2fcfe1-687d-4c05-b535-a60dfe1b4541', '95ab1936-e883-4cff-8bbf-05bd618b603f', None, 1, 'synthetic_tool'): ('6df57908-bd6d-4899-bbfb-89b676802a5a',
+E                                                                                                                                            134,
+E                                                                                                                                            Reservation(ledger=<hermes_cli.tui.transcript.resources.ResidentLedger object at 0x7c2ea648da10>,
+E                                     ...
+E
+E     ...Full output truncated (6 lines hidden), use '-vv' to show
+_ TestOrderedStreamFlush.test_cold_reload_keeps_complete_heading_table_and_tool_order[cumulative] _
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:302: in test_cold_reload_keeps_complete_heading_table_and_tool_order
+    rows = boundary_sequence(ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/cli/test_stream_partial_flush_integrity.py:240: in boundary_sequence
+    assert ctx.ingress.generation_mounts == mounts
+E   AssertionError: assert {} == {('synthetic-...leased=True))}
+E
+E     Right contains 1 more item:
+E     {('synthetic-session', 0, 'a6801dc1-5e98-430b-88ef-26bcfa4bf597', '3d4371b0-5744-4671-8adc-0e7d262046fb', None, 1, 'synthetic_tool'): ('7c267aa9-3777-41e8-94b8-c882d9e2b4e4',
+E                                                                                                                                            134,
+E                                                                                                                                            Reservation(ledger=<hermes_cli.tui.transcript.resources.ResidentLedger object at 0x7c2ea4bdb150>,
+E                                     ...
+E
+E     ...Full output truncated (6 lines hidden), use '-vv' to show
+___ TestRawTextualSource.test_large_line_keeps_source_without_cli_retention ____
+[gw3] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:199: in test_large_line_keeps_source_without_cli_retention
+    assert all(kind == 'prose' for kind, *_ in snapshot(ctx.history))
+                                               ^^^^^^^^^^^^^^^^^^^^^
+tests/cli/test_stream_partial_flush_integrity.py:51: in snapshot
+    assert not page.has_more
+E   AssertionError: assert not True
+E    +  where True = Page(records=({'session_id': 'synthetic-session', 'entry_id': 'e9bd5c02-6d2f-47e5-bb7e-33b2effa8a45', 'segment_id': '2...y_id='e9bd5c02-6d2f-47e5-bb7e-33b2effa8a45', revision=486, position=419), status='ok', has_more=True, required_bytes=0).has_more
+=========================== short test summary info ============================
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_false_reasoning_tag_recovery_reaches_raw_source_before_flush
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_generation_flush_keeps_prose_before_tool_anchor
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_intermediate_reset_keeps_order_two_generation_ownership
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cumulative_stream_and_flush_do_not_duplicate_source
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cold_reload_keeps_complete_heading_table_and_tool_order[delta]
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cold_reload_keeps_complete_heading_table_and_tool_order[cumulative]
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestRawTextualSource::test_large_line_keeps_source_without_cli_retention
+7 failed, 28 passed in 30.24s

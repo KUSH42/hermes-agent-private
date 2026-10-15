@@ -1,0 +1,29 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+...FF..                                                                  [100%]
+=================================== FAILURES ===================================
+_ TestOrderedStreamFlush.test_cold_reload_keeps_complete_heading_table_and_tool_order[delta] _
+[gw1] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:321: in test_cold_reload_keeps_complete_heading_table_and_tool_order
+    assert reloaded == rows
+E   AssertionError: assert [{'capture_id...facca5', ...}] == [{'capture_id...facca5', ...}]
+E
+E     At index 0 diff: {'session_id': 'synthetic-session', 'entry_id': '58004aa2-a254-4bd8-9fc9-2dce1fcb557d', 'capture_id': '430c7278-4b12-4961-b655-2c2e7d2c3ec0', 'entry_seq': 2, 'turn_id': 'ee58c47e-19c5-434a-8cc6-eb7cdf861722', 'parent_entry_id': None, 'kind': 'prose', 'current_revision': 1, 'format_version': 1, 'capture_state': 'complete', 'sealed': 1, 'metadata': {'projection_kind': 'prose'}, 'segment_count': 1, 'logical_rows': 1, 'source_session_id': 'synthetic-session'} != {'session_id': 'synthetic-session', 'entry_id': '58004aa2-a254-4bd8-9fc9-2dce1fcb557d', 'capture...
+E
+E     ...Full output truncated (2 lines hidden), use '-vv' to show
+_ TestOrderedStreamFlush.test_cold_reload_keeps_complete_heading_table_and_tool_order[cumulative] _
+[gw2] linux -- Python 3.11.13 <repo>/venv/bin/python
+tests/cli/test_stream_partial_flush_integrity.py:321: in test_cold_reload_keeps_complete_heading_table_and_tool_order
+    assert reloaded == rows
+E   AssertionError: assert [{'capture_id...299a17', ...}] == [{'capture_id...299a17', ...}]
+E
+E     At index 0 diff: {'session_id': 'synthetic-session', 'entry_id': '6835f260-930f-451b-8d25-7c86b045d214', 'capture_id': 'c110a4ae-e303-4d6e-aa91-4b4c8e84b2fc', 'entry_seq': 2, 'turn_id': 'cf4fba83-1331-4758-a7f4-1f52874eedda', 'parent_entry_id': None, 'kind': 'prose', 'current_revision': 1, 'format_version': 1, 'capture_state': 'complete', 'sealed': 1, 'metadata': {'projection_kind': 'prose'}, 'segment_count': 1, 'logical_rows': 1, 'source_session_id': 'synthetic-session'} != {'session_id': 'synthetic-session', 'entry_id': '6835f260-930f-451b-8d25-7c86b045d214', 'capture...
+E
+E     ...Full output truncated (2 lines hidden), use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cold_reload_keeps_complete_heading_table_and_tool_order[delta]
+FAILED tests/cli/test_stream_partial_flush_integrity.py::TestOrderedStreamFlush::test_cold_reload_keeps_complete_heading_table_and_tool_order[cumulative]
+2 failed, 5 passed in 3.38s

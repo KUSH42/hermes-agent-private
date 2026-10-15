@@ -347,3 +347,18 @@ Test rules that follow from this:
 End-to-end checks: `~/.hermes/tui-e2e-harness/` runs the real `hermes` entry
 point in tmux against a fake streaming server with a scratch `HERMES_HOME`.
 A tree dump taken during a pass shows a transient layout; read `trace.log`.
+
+## Raw assistant producer
+
+When Textual has an active event loop, `HermesCLI._emit_stream_text` sends
+filtered Markdown through `IOService.write_output` and returns before CLI
+formatting. `_flush_stream` sends `IOService.flush_output` after reasoning
+recovery. The existing ingress FIFO preserves source and tool boundaries.
+The classic branch still owns CLI line buffering and speculative styling.
+
+Archive headings use bold annotations on prose; tables use formatted prose
+rows. Tests must compare semantic projections rather than inventing heading
+or table entry kinds. Bind the ingress turn before checking that an
+intermediate reset preserves generation mounts. Use bounded segment and
+source reads for large-line assertions. See the
+[order-3 evidence](../../../specs/order-3-verification/SUMMARY.md).

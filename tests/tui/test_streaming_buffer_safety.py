@@ -7,7 +7,6 @@ Classes:
 
 from __future__ import annotations
 
-import types
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -67,35 +66,27 @@ class TestStreamBufCap:
         import cli
 
         captured: list[str] = []
-        fake_app = types.SimpleNamespace(
-            _event_loop=object(),  # truthy — activates TUI write_output path
-            io=types.SimpleNamespace(write_output=lambda chunk: captured.append(chunk)),
-        )
-
         obj = _make_hermes_cli_stub()
         with (
-            patch.object(cli, "_hermes_app", fake_app),
+            patch.object(cli, "_hermes_app", None),
             patch.object(cli, "_RICH_RESPONSE", False),
+            patch.object(cli, "_cprint", lambda chunk: captured.append(chunk)),
         ):
             text = "A" * (cli._STREAM_BUF_MAX_CHARS + 1)
             cli.HermesCLI._emit_stream_text(obj, text)
 
-        assert captured, "write_output was not called — force-flush did not trigger"
-        assert len(captured[0]) >= cli._STREAM_BUF_MAX_CHARS
+        assert captured == [text]
+        assert obj._stream_buf == ""
 
     def test_stream_buf_cap_resets_after_flush(self):
         """After force-flush, _stream_buf must be below the cap."""
         import cli
 
-        fake_app = types.SimpleNamespace(
-            _event_loop=object(),
-            io=types.SimpleNamespace(write_output=lambda _: None),
-        )
-
         obj = _make_hermes_cli_stub()
         with (
-            patch.object(cli, "_hermes_app", fake_app),
+            patch.object(cli, "_hermes_app", None),
             patch.object(cli, "_RICH_RESPONSE", False),
+            patch.object(cli, "_cprint", lambda _: None),
         ):
             text = "B" * (cli._STREAM_BUF_MAX_CHARS + 1)
             cli.HermesCLI._emit_stream_text(obj, text)
@@ -106,17 +97,11 @@ class TestStreamBufCap:
         """A \\n at position 100 triggers line-split flush, NOT force-flush."""
         import cli
 
-        captured: list[str] = []
         printed: list[str] = []
-
-        fake_app = types.SimpleNamespace(
-            _event_loop=object(),
-            write_output=lambda chunk: captured.append(chunk),
-        )
 
         obj = _make_hermes_cli_stub()
         with (
-            patch.object(cli, "_hermes_app", fake_app),
+            patch.object(cli, "_hermes_app", None),
             patch.object(cli, "_RICH_RESPONSE", False),
             patch.object(cli, "_cprint", lambda s: printed.append(s)),
         ):
@@ -125,8 +110,7 @@ class TestStreamBufCap:
 
         # Line-split consumed the buffer; nothing should exceed the cap
         assert obj._stream_buf == ""
-        # Force-flush (write_output via TUI path) should not have fired for a short line
-        assert all(len(c) < cli._STREAM_BUF_MAX_CHARS for c in captured)
+        assert printed == [text.rstrip("\n")]
 
 
 # ---------------------------------------------------------------------------
