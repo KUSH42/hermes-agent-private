@@ -105,8 +105,9 @@ not delete gateway code. Removal is a separate, optional task.
   resulting child specs. Do not write production code or tests until the
   user explicitly asks for implementation.
 - In a spec review loop, fix all HIGH issues before MEDIUM before LOW. Stop
-  at zero remaining issues or the review-pass limit defined in `CLAUDE.md`
-  under "Spec review loops".
+  at zero remaining issues or after 10 passes for the initial review. Each
+  user-requested continuation permits at most 5 additional passes. A
+  continuation does not reset the initial allowance.
 - If a spec is still `DRAFT` in a later session, confirm with the user before
   implementing it.
 - Split a spec before writing the body if it touches more than two independent
@@ -231,7 +232,7 @@ cite it.
 | Doc | Surface owned | Status |
 |---|---|---|
 | `docs/concept.md` | Tool block subsystem (PHASE x KIND x DENSITY, placement stability, independent tool blocks, feedback contract, error recovery, hint pipeline, user overrides) | Active, v3.12, freeze lifted 2026-05-11 |
-| `docs/tool-call-identity-concept.md` | Proposed agent-to-CLI identity protocol, response lifecycle, and delivery invariants. Current specs retain authority pending an approved transfer. | DRAFT v0.1 |
+| `docs/tool-call-identity-concept.md` | Proposed agent-to-CLI identity protocol, response lifecycle, and delivery invariants. Current specs retain authority pending an approved transfer. | APPROVED v0.1 |
 | `docs/composer-concept.md` | Composer and input (MODE x KIND x ASSIST frame, ASSIST single write site, locked stash/restore) | Active |
 | `docs/streaming-concept.md` | Streaming response pipeline (chunk, line, paragraph, commit; KIND x SHAPE axes; invariants I-1 to I-4; failure modes FM-1 to FM-6) | APPROVED v0.1 |
 | `docs/renderers-concept.md` | BodyRenderer author surface in `hermes_cli/tui/body_renderers/` (ClassVar contract, tier opt-in, `_swap_renderer` lifecycle, registry order, FM-R-1 to FM-R-7). It does not redefine PHASE x KIND x DENSITY. | APPROVED v0.1 |
@@ -1074,7 +1075,7 @@ Per-job fields include `skills` (load specific skills), `model` /
 stdout is injected into the prompt; `no_agent=True` turns the script
 into the entire job), `context_from` (chain job A's last output into
 job B's prompt), `workdir` (run in a specific directory with its
-`AGENTS.md`/`CLAUDE.md` loaded), and multi-platform delivery.
+`AGENTS.md` loaded), and multi-platform delivery.
 
 Hardening invariants:
 - **3-minute hard interrupt** on cron sessions — runaway agent loops

@@ -1,18 +1,19 @@
 # Tool call identity concept
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Version:** 0.1
 **Date:** 2026-10-15
 **Implementation:** not started
 **Acceptance:** unverified
-**Review:** no concept review pass has run
+**Review:** 2 concept passes; 0 HIGH, 0 MEDIUM, 0 LOW remaining
 **Source baseline:** `dev` at `687bdb84b9d`
 **Scope:** the agent-to-CLI protocol for generation identity, call matching,
 response retirement, and delivery ordering.
 
-The proposed protocol keeps each tool call with its own generation panel.
-It also prevents an old response from changing a later response's display.
-This concept separates those guarantees from tool execution and visual state.
+The proposed protocol pairs calls with generations by unique, present provider
+call IDs. Missing-ID fallback retains the limits in IC-M. Identity-bearing
+generation delivery cannot change a later response's display after retirement.
+These guarantees remain separate from tool execution and visual state.
 
 ## Authority and scope
 
@@ -155,22 +156,25 @@ backstop when immediate retirement fails.
 TRL's "Delivery and retirement" section owns the concrete serialization
 contract. These invariants state what every producer and consumer depends on.
 
-1. **Validate before effects.** A rejected generation reaches no consumer
-   callback. A current response ID alone is insufficient; open, worker-bar,
-   and interrupt state also participate in the guard owned by TGI-3.
-2. **Serialize full delivery.** Admission by the guard and the synchronous
-   generation callback form one serialized operation with response lifecycle
-   changes. Retirement on another thread cannot occur between those actions.
-3. **Reject retired work.** After retirement, later generation attempts from
-   that response produce no consumer effects, including after a new turn's
+1. **IC-D1 — Validate before effects.** A rejected generation reaches no
+   consumer callback. A current response ID alone is insufficient; open,
+   worker-bar, and interrupt state also participate in the guard owned by TGI-3.
+2. **IC-D2 — Serialize full delivery.** Admission by the guard and the
+   synchronous generation callback form one serialized operation with response
+   lifecycle changes. Retirement on another thread cannot occur between those
+   actions.
+3. **IC-D3 — Reject retired work.** After retirement, later generation attempts
+   from that response produce no consumer effects, including after a new turn's
    CLI reset or multiple intervening closes.
-4. **Preserve same-thread lifecycle calls.** A generation callback can invoke
-   lifecycle methods on its own thread. The next generation must pass the
-   delivery guard again.
-5. **Keep lock order consistent.** Agent response serialization precedes CLI
-   generation-state protection. The CLI releases its generation-state lock
-   before dispatching to Textual. TRL and TGP-1 own the concrete lock rules.
-6. **Preserve UI ownership.** Agent serialization protects protocol state.
+4. **IC-D4 — Preserve same-thread lifecycle calls.** A generation callback can
+   invoke lifecycle methods on its own thread. The next generation must pass
+   the delivery guard again.
+5. **IC-D5 — Keep lock order consistent.** Agent response serialization
+   precedes CLI generation-state protection. The CLI releases its
+   generation-state lock before dispatching to Textual. TRL and TGP-1 own the
+   concrete lock rules.
+6. **IC-D6 — Preserve UI ownership.** Agent serialization protects protocol
+   state.
    Visual state changes still cross ingress and run on the Textual event
    loop, as required by `docs/concept.md`, "Concurrency invariants".
 
@@ -185,6 +189,19 @@ For a generation competing with retirement, one operation completes first:
 Synchronous delivery means that the callback completes its protocol work.
 It does not promise a completed terminal paint. Ingress keeps its existing
 admission and projection order.
+
+The following checks trace each invariant to its verification owner. Named
+identity checks are planned in the linked specs; runtime results remain
+unverified. These references do not create another acceptance checklist.
+
+| Invariant | Observable violation | Verification owner and named check |
+| --- | --- | --- |
+| IC-D1 | A rejected generation invokes its callback. | [TGI-3 tests](../specs/spec_tool_generation_identity_contract.md#tests-5), `test_tgi_3_stale_or_interrupted_generation_is_not_delivered`. |
+| IC-D2 | Retirement overtakes a callback admitted by the guard. | [TRL tests](../specs/spec_tool_response_identity_lifecycle.md#tests-6), `test_tgi_2_generation_delivery_serializes_retirement`. |
+| IC-D3 | A retired generation changes CLI state after a close or turn reset. | [TRB-2 tests](../specs/spec_tool_response_boundaries.md#tests-5), `test_trb_2_generation_of_closed_response_is_dropped`. |
+| IC-D4 | A callback deadlocks on a lifecycle call or the next generation bypasses the guard. | [TGI-3 acceptance criteria](../specs/spec_tool_generation_identity_contract.md#acceptance-criteria-1), `test_tgi_3_stale_or_interrupted_generation_is_not_delivered`, including its lifecycle variants. |
+| IC-D5 | Lock inversion or a lifecycle wait blocks delivery permanently. | [TRL threading rules](../specs/spec_tool_response_identity_lifecycle.md#threading-rules) and [TGP-1 fix](../specs/spec_tool_generation_identity_projection.md#fix) own the lock rules. No dedicated cross-owner lock-order check is named; verification remains an open gap. |
+| IC-D6 | A worker changes Textual visual state directly. | [Tool block concurrency invariants](concept.md#concurrency-invariants) own the rule. `tests/tui/test_invariants.py::test_worker_thread_marshalling` checks worker reactive assignments only; full identity-path verification remains an open gap. |
 
 ## IC-M — Matching and missing IDs
 
@@ -227,6 +244,11 @@ Ingress applies the shared selector, including widget compatibility, then
 records the selected generation for projection. ORD-3 owns that admission
 record and the inherited anchor. Production projection uses the admitted
 decision; it must not search independently for another generation.
+
+If the admitted generation is absent or no longer GENERATED during
+projection, preserve ORD-3's logged projection failure. Do not select another
+generation or construct a fresh panel. Fresh construction applies only to an
+admission decision with no selection.
 
 If a start has no selected generation, the display creates a fresh panel at
 the start boundary. If a blocked call has no selected generation, the CLI
@@ -287,11 +309,42 @@ The identity protocol supplements the existing display path. It does not
 claim that legacy callbacks have the identity-bearing delivery guarantee.
 Removing a legacy branch requires a separate authorized change.
 
+## User scenarios and contract checks
+
+These scenarios connect user-visible outcomes to the shared clauses and
+existing spec checks. All identity-path runtime checks remain unverified.
+
+| Scenario | Shared clauses | Observable outcome | Spec check owner |
+| --- | --- | --- | --- |
+| Two same-name calls with unique IDs start in a different order from generation. | IC-M, IC-P | Each start adopts its own compatible generation panel. | [TGP-1 tests](../specs/spec_tool_generation_identity_projection.md#tests-7), `test_regression_tgp_1_reordered_same_name_calls_keep_own_slots`. |
+| A call with a present ID starts without its preview; another call has an identified preview. | IC-M, IC-P | The missing preview does not consume the other call's panel. | [TGP-1 tests](../specs/spec_tool_generation_identity_projection.md#tests-7), `test_regression_tgp_1_missing_preview_does_not_consume_other_slot`. |
+| A call lacks a provider ID while an identified generation is pending. | IC-M | Fallback excludes the identified generation; exact pairing remains unproved for eligible unidentified generations. | [TGP-1 tests](../specs/spec_tool_generation_identity_projection.md#tests-7), `test_tgp_1_unresolved_fallback_skips_identified_slots`. |
+| One identified call is blocked before another starts. | IC-M, IC-P | Cancellation removes only the blocked generation; the survivor keeps its anchor. | [TGP-1 tests](../specs/spec_tool_generation_identity_projection.md#tests-7), `test_tgp_1_blocked_identity_cancels_only_its_slot`; [TGP-3 tests](../specs/spec_tool_generation_identity_projection.md#tests-2), `test_tgp_3_identity_start_after_blocked_call_keeps_survivor_anchor`. |
+| A retired worker delivers after the next turn resets CLI state. | IC-D2, IC-D3 | The old generation changes neither current bookkeeping nor TUI dispatches. | [TRB-2 tests](../specs/spec_tool_response_boundaries.md#tests-5), `test_trb_2_generation_of_closed_response_is_dropped`, next-turn variant. |
+| A required close notification fails before turn exit. | IC-F | The turn ends interrupted without another provider request. | [TRF tests](../specs/spec_tool_response_close_failures.md#tests-3), `test_trf_begin_close_delivery_failure_ends_turn_interrupted` and `test_trf_close_delivery_failure_ends_turn_interrupted`. |
+| A required close notification fails during turn exit. | IC-F | The completed turn keeps its result, and the next turn can run. | [TRF tests](../specs/spec_tool_response_close_failures.md#tests-3), `test_trf_turn_exit_close_failure_does_not_interrupt_next_turn`. |
+
 ## Review and ownership reconciliation
 
-This draft has no approval or runtime evidence. No review loop starts from
-drafting alone. The next review must check the shared protocol across all
-five identity specs, including the pass-7 lifecycle fix.
+The user requested this concept review loop on 2026-10-15. The loop checks
+the shared protocol across all five identity specs, including the pass-7
+lifecycle fix. Runtime acceptance remains unverified.
+
+Concept pass 1 found 0 HIGH, 3 MEDIUM, and 0 LOW issues. All three findings
+are applied; none are rejected. The fixes bound the opening guarantee,
+preserve ORD-3's failed-projection boundary, and trace invariants and user
+scenarios to named spec checks. Dependent spec review allowances remain
+unchanged.
+
+Concept pass 2 found 0 HIGH, 0 MEDIUM, and 0 LOW issues. The concept is
+APPROVED as a proposed contract. Ownership transfer has not occurred;
+existing specs retain authority. Their stopped review loops remain stopped.
+Concept approval accepts neither the missing-ID limit nor runtime behavior.
+
+Document checks use `dev` at `0ac8a8ff34e` plus this concept's review edits
+on Linux with Python 3. `git diff --check` passes. A Python standard-library
+check resolves all 27 local links and heading anchors. Runtime suites and
+single-test verification are skipped because no code or tests change.
 
 The review must resolve these items before ownership transfers:
 
@@ -318,3 +371,8 @@ This log records changes to the proposed shared contract.
 
 - 2026-10-15: Draft the shared identity boundaries and invariants. Preserve
   existing spec ownership, missing-ID limits, and stopped review loops.
+- 2026-10-15: Apply concept pass 1. Bound the pairing guarantee, preserve
+  IC-P's failed-projection behavior, and add IC-D1 through IC-D6 check
+  references and representative user scenarios.
+- 2026-10-15: Approve the proposed concept after pass 2 returns zero issues.
+  Preserve existing spec authority and record document-only verification.
