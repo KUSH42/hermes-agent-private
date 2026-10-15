@@ -5,7 +5,7 @@
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `dev`
-**Source revision:** `289cb2a7d26` (citations checked in review pass 11; no `.py` change since `98b4ae43285`)
+**Source revision:** `94de3cd1ce0` (citations checked in review pass 13; no `.py` change since `98b4ae43285`)
 **Concept owners:** `docs/tool-call-identity-concept.md` IC-V, IC-M, IC-P, IC-D (TGI-3), IC-C; `docs/concept.md` UX guarantee 8 (related, not owning)
 **Addresses:** TGI-1, TGI-3, TGI-4; TGI-2 moved to TRL; completion plan gaps P1 and P2 (vocabulary and producer side only); plan row FU-9 (IC-D3 argument-delta guard, TGI-3 step 5)
 **Test file:** `tests/agent/test_tool_call_identity.py`
@@ -61,9 +61,17 @@ and 6 LOW; TGI holds 1 MEDIUM and 3 LOW. All are applied; none rejected.
 TGI-3-AC4 gains part (c), a concurrent delta-serialization check.
 Pass 12 (2026-10-15, fresh reviewer, TGI with TRL) found 0 HIGH, 2 MEDIUM,
 and 9 LOW; TGI holds 1 MEDIUM and 4 LOW, both specs share 2 LOW, and plan
-context holds 1 LOW. All are applied; none rejected. The user stopped the
-loop before pass 13 (2026-10-15), so the pass-12 fixes are not
-re-reviewed.
+context holds 1 LOW. All are applied; none rejected.
+Pass 13 (2026-10-15, fresh reviewer, TGI with TRL; user request "continue
+handover") found 0 HIGH, 2 MEDIUM, and 4 LOW; TGI holds 2 MEDIUM and
+1 LOW, TRL holds 2 LOW, and plan context holds 1 LOW. All are applied;
+none rejected. TGI-3-AC2's test now covers all three producers, and
+"Verification procedure" step 1 adds every `run_conversation(` caller
+under `tests/agent/` and `tests/run_agent/` plus the SLI CLI test. The
+pass confirms the TGI-3 step 5 guard, TGI-3-AC4/AC5, and TRL's lock,
+threading, and liveness text against the source. The user said "do not
+start a pass 14" (2026-10-15), so the pass-13 fixes are not re-reviewed;
+2 of the 5 requested passes remain unused.
 
 ---
 
@@ -104,7 +112,9 @@ and delivery-before-retirement rules apply across TGI, TRL, TGP, TRB, and
 TRF, beyond one implementation change.
 
 The [shared identity concept](../docs/tool-call-identity-concept.md) is
-APPROVED (2026-10-15) at `5be9a33ef48`. Its
+APPROVED (2026-10-15) at `5be9a33ef48` (v0.1). This spec cites the current
+v0.2 at `289cb2a7d26` (IC-D3 argument deltas, user decision; no review
+pass, status unchanged) with owner pointers updated at `94de3cd1ce0`. Its
 [ownership reconciliation](../docs/tool-call-identity-concept.md#ownership-reconciliation-record)
 assigns shared vocabulary, responsibilities, lifecycle, and delivery
 invariants to the concept. This spec retains the concrete schema, ordered
@@ -465,11 +475,13 @@ an ID are listed under "Known limits."
   `test_tgi_3_chat_stream_generation_carries_provider_call_id`,
   `test_tgi_3_anthropic_stream_generation_carries_block_id`, and
   `test_tgi_3_bedrock_stream_generation_carries_tool_use_id`.
-- **TGI-3-AC2.** Precondition: the same stubs with a callback
-  `cb(idx, name)`. Action: the same run. Result: the callback receives two
-  positional arguments and no keyword. Failure: `TypeError` or an extra
-  argument. Verification:
-  `test_tgi_3_legacy_generation_callback_receives_no_identity`.
+- **TGI-3-AC2.** Precondition: each of the three TGI-3-AC1 producer stubs
+  (chat, Anthropic, Bedrock) with a callback `cb(idx, name)`. Action: the
+  same run, once per producer. Result: for each producer, the callback
+  receives two positional arguments and no keyword. Failure: `TypeError` or
+  an extra argument on any producer. Verification:
+  `test_tgi_3_legacy_generation_callback_receives_no_identity`,
+  parameterized over the three producers.
 - **TGI-3-AC3.** Precondition: an agent built through `AIAgent(...)`, so
   that `init_agent` sets `_tool_response_lock` to a `threading.RLock` (an
   `AIAgent.__new__` agent has no lock and cannot detect a non-reentrant lock);
@@ -545,9 +557,10 @@ an ID are listed under "Known limits."
   same assertion against the normalized final call. Why: same reason.
 - `test_tgi_3_bedrock_stream_generation_carries_tool_use_id` — Bedrock stub;
   same assertion. Why: same reason.
-- `test_tgi_3_legacy_generation_callback_receives_no_identity` — chat stub with
-  a two-parameter callback. Why: the gateway and existing tests must not
-  break.
+- `test_tgi_3_legacy_generation_callback_receives_no_identity` — parameterized
+  over the chat, Anthropic, and Bedrock stubs, each with a two-parameter
+  callback. Why: the gateway and existing tests must not break on any
+  producer whose callback call TGI-3 changes.
 - `test_tgi_3_stale_or_interrupted_generation_is_not_delivered` — third
   acceptance fixture. Why: a late worker event must not open a panel for a
   retired response.
@@ -693,6 +706,15 @@ This table is the execution list for TGI. TRL's table owns task TRL-T1.
    callback), `test_concurrent_interrupt.py` (`_Stub` agent without
    response state), `test_tool_executor_contextvar_propagation.py`,
    `test_dict_tool_call_args.py`, and `test_context_token_tracking.py`.
+   Also include every file under `tests/agent/` and `tests/run_agent/`
+   that calls `run_conversation(`; list them with
+   `grep -l "run_conversation(" tests/agent/*.py tests/run_agent/*.py`
+   (16 files at the source revision, including
+   `test_run_agent_codex_responses.py` for the Codex path and
+   `test_real_interrupt_subagent.py` for TRL step 6's forwarder). Also
+   include `tests/tui/test_tool_blocked_slot_identity.py`, which runs the
+   TGI-4 start and blocked callbacks through both executors into the real
+   CLI handlers. Record the resolved file list with the baseline counts.
    Run every pytest check in this procedure through
    `scripts/run_tests.sh` (`docs/spec-template.md`, "Verification evidence").
 2. Run the 17 tests in this spec's file with the single-test syntax for each
