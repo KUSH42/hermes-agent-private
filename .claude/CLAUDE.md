@@ -69,7 +69,13 @@ Before working on TUI code, read `skills/tui-development/SKILL.md` and the refer
 
 After every implementation that touches TUI code, update the tui-development skill files **before** closing the task:
 
-- `skills/tui-development/SKILL.md` (repo copy; `~/.claude/skills/tui-development/` is not available in cloud sessions) — add a dated changelog entry with: new APIs/methods, changed behaviour, gotchas hit during implementation, non-obvious test patterns.
+- `skills/tui-development/SKILL.md` is the canonical source to edit. Add a
+  dated changelog entry for new APIs, changed behavior, gotchas, and test patterns.
+  `~/.agents/skills/tui-development` links to the repo directory. The paths
+  under `~/.claude`, `~/.codex`, and `~/.hermes` link through `~/.agents`.
+  Do not copy between these paths. `~/.agents/bin/agents-links` owns the
+  link table. Run `~/.agents/bin/agents-links check` to find drift.
+  Cloud sessions use the repo directory directly.
 - Any relevant reference files inside that skill dir (e.g. `reference_textual_impl_gotchas.md`, `reference_tui_facts.md`) — append new gotchas or API notes discovered during the work.
 - Memory files (`~/.claude/projects/.../memory/`) — **do not** write a `project_spec_*.md` entry for an implemented spec (they become stale noise and are deleted during housekeeping). Only write a memory file if the work surfaced a non-obvious gotcha or a reusable pattern that future sessions genuinely need (e.g. a new mocking technique, a Textual API surprise, a non-obvious invariant exemption). Write a `feedback_*.md` for behavioral rules and `reference_*.md` for architecture facts.
 

@@ -58,8 +58,11 @@ not delete gateway code. Removal is a separate, optional task.
 - After every implementation that touches TUI code, update the
   `tui-development` skill files before closing the task:
   `skills/tui-development/SKILL.md` and any relevant reference files inside
-  that skill directory. When syncing from the source skill, copy-replace from
-  `~/.claude/skills/tui-development/` into the repo-local skill directory.
+  that skill directory. The repo directory is the canonical source to edit.
+  `~/.agents/skills/tui-development` links to that directory. The skill paths
+  under `~/.claude`, `~/.codex`, and `~/.hermes` link through `~/.agents`.
+  Do not copy between these paths. `~/.agents/bin/agents-links` owns the
+  link table; run `agents-links check` through that path to find drift.
 - TUI skill updates must capture reusable details such as new APIs or methods,
   changed behavior, gotchas hit during implementation, non-obvious test
   patterns, module-level constants or maps, changed dispatch logic,
