@@ -4,11 +4,13 @@
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-15 (split from TGI after review pass 7)
-**Branch base:** `dev` at `fe443235839`
+**Branch base:** `dev`
+**Source revision:** `98b4ae43285` (citations checked in review pass 8; no change in cited paths since `fe443235839`)
+**Concept owners:** `docs/tool-call-identity-concept.md` IC-V, IC-L, IC-D, IC-C; `docs/concept.md` UX guarantee 8 (related, not owning)
 **Addresses:** TGI-2; completion plan gap P2, response state and delivery ordering
 **Test file:** `tests/agent/test_tool_response_identity_lifecycle.py`
 **Estimated tests:** 6
-**Depends on:** `spec_tool_generation_identity_contract.md`, TGI-1 schema and response outcomes
+**Depends on:** `spec_tool_generation_identity_contract.md`, TGI-1 schema and response outcomes; TGI-3 guard predicates and producer `response_id`; TGI-4 start identity (spec invalidation; "Implementation order" owns code and verification order)
 **Related specs:** TGI-3/4 in `spec_tool_generation_identity_contract.md`; `spec_tool_generation_identity_projection.md` (TGP); `spec_tool_response_boundaries.md` (TRB); `spec_tool_response_close_failures.md` (TRF)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Response identity lifecycle"
 **Recommended profile:** H; E if recovery semantics remain disputed. Implementation order 1, together with TGI.
@@ -16,9 +18,19 @@
 Review log: inherits the TGI-2 review history through TGI pass 7; the split
 is not a new review allowance. TGI pass 7 (2026-10-15) found 1 HIGH here,
 0 MEDIUM, and 0 LOW. The HIGH is applied: serialize identity delivery and
-retirement with a reentrant response lock. No finding is rejected. The
-split and fix have not had a fresh review. Three passes remain before the
-original 10-pass limit. Do not start another pass without a user request.
+retirement with a reentrant response lock. No finding is rejected.
+Pass 8 (2026-10-15, fresh reviewer, TRL with TGI; user-requested loop) found
+0 HIGH, 6 MEDIUM, and 6 LOW across both files; TRL holds 2 MEDIUM and
+2 LOW. All are applied; none rejected. The pass confirms that retirement
+cannot overtake an admitted delivery.
+Pass 9 (2026-10-15, fresh reviewer, TRL with TGI) found 0 HIGH, 6 MEDIUM,
+and 6 LOW unique findings; TRL holds 4 MEDIUM and 4 LOW. All are applied;
+none rejected.
+Pass 10 (2026-10-15, fresh reviewer, TRL with TGI) found 1 HIGH, 4 MEDIUM,
+and 6 LOW; TRL holds 1 HIGH, 3 MEDIUM, and 4 LOW. All are applied except
+the location part of finding 5 (rejected: a review loop edits only the
+specs under review; see "Open decisions"). The original 10-pass limit is
+reached. The pass-10 fixes are not re-reviewed, so the spec stays DRAFT.
 
 ## Summary
 
@@ -51,7 +63,7 @@ line 962. `interruptible_streaming_api_call`
 inner `_call` (line 1705) retries the stream up to `HERMES_STREAM_RETRIES`
 times (default 2, line 1708; loop at line 1714). Two retry paths re-stream
 tool calls from slot 0 after resetting `tool_calls_acc` (lines 1389-1396):
-the mid-tool-call retry after text was delivered (lines 1782-1830), and the
+the mid-tool-call retry after text was delivered (lines 1751-1846), and the
 transient-error retry (lines 1878-1904), which a tool-call-only stream takes
 because only text sets `deltas_were_sent` (line 1452). The agent does not
 mark which request produced a generation or a start.
@@ -126,9 +138,9 @@ fixtures call `interruptible_streaming_api_call`.
    `tests/run_agent/test_stream_interrupt_retry.py:101` do), the retry skips
    the begin, keeps `response_holder["id"] = None`, and its generations carry
    no identity (TGI-3 step 1). In `_call`, catch `InterruptedError` (and,
-   with TRF, `StreamDeliveryError`, TRF row 2) raised by that call, store it in a new
-   `result["begin_error"]`, and return without a provider request. After the
-   join loop and before `if result["error"] is not None:` (line 2065), raise
+   with TRF, `StreamDeliveryError`, TRF row 2) raised by that call, store it
+   in a new `result["begin_error"]`, and return without a provider
+   request. After the join loop and before `if result["error"] is not None:` (line 2065), raise
    `InterruptedError("tool response begin failed")` from
    `result["begin_error"]` when it is set. The streaming call runs inside the
    attempt-loop `try` (`agent/conversation_loop.py:1010`), so its
@@ -179,8 +191,11 @@ Response ID scope, equality, and persistence boundaries are owned by
   generation delivery. TRB's display notification runs inside
   `_close_tool_response_locked` while the lock is held. Close notifications
   therefore follow state changes and completed generation deliveries.
-- A producer captures its response ID once (step 4); it never reads
-  `agent._tool_response_id` when a generation fires.
+- A producer captures its response ID at helper entry and at each retry
+  begin (step 4); it never reads `agent._tool_response_id` when a
+  generation fires.
+- "Delivery and retirement" below owns the lock order and the liveness
+  precondition for the response lock.
 
 ### Delivery and retirement
 
@@ -207,7 +222,24 @@ for another thread to enter an agent lifecycle method. A lifecycle method
 on another thread waits for the current synchronous generation callback;
 it must not time out and retire the response while that callback runs.
 
-This rule covers the pass-7 failure at the former contract line 399. An R1
+Liveness precondition: while a thread holds the response lock, every thread
+it waits on must not acquire the response lock. Each waited-on thread must
+finish or fail the work that the lock holder waits for. The response lock
+is held during a declaring generation callback and during TRB's close notification. Each consumer that
+waits on another thread inside those calls owns this precondition. For the
+CLI, TGP-1 owns the wait in `tui.call_from_thread`. Textual 8.2.8
+`App.call_from_thread` waits on `future.result()` with no timeout. It raises
+`RuntimeError` when the app loop is `None` or when it is called on the app
+thread. Failure scenario
+(inference, unverified): `cli.py:17724-17734` stops the app and then calls
+`agent.interrupt("CLI shutdown")`. A worker admitted into a generation
+callback can then stay blocked in `call_from_thread`. In that case, Fix
+step 5's `_bar_tool_workers()` blocks on the response lock, and Fix step 6's
+`finally` does not run. This spec does not add a timeout. The later TGP review
+must state how TGP-1 meets this precondition at shutdown.
+
+This rule covers the pass-7 failure at
+`fe443235839:specs/spec_tool_generation_identity_contract.md:396-400`. An R1
 generation cannot pass the guard, pause, and then mutate the CLI after R1
 closes and R2 starts. Retirement either runs before the guarded delivery,
 which drops R1, or waits until that delivery finishes. The rule does not
@@ -226,7 +258,8 @@ The table describes competing threads for one initialized agent.
 
 ### Acceptance criteria
 
-- Precondition: an agent built with `init_agent` with a stream consumer set;
+- **TGI-2-AC1.** Precondition: an agent built with `init_agent` with a
+  stream consumer set;
   `run_agent.AIAgent._create_request_openai_client` patched to return a
   scripted client, as `tests/run_agent/test_streaming.py:65` does. The
   scripted client's first streaming request raises
@@ -236,17 +269,24 @@ The table describes competing threads for one initialized agent.
   `agent._tool_response_id` on each call. Action: run one turn through
   `AIAgent.run_conversation`. Result: the three recorded IDs differ; every
   start of the turn carries the second. Failure: repeated IDs, or a start
-  that carries another ID. Verification: unit test with the recording
+  that carries another ID. Verification:
+  `test_tgi_2_each_request_attempt_gets_new_response_id`, with the recording
   client and a recording start callback.
-- Precondition: `agent._begin_tool_response()` returned R1; a stub chat
+- **TGI-2-AC2.** Precondition: `agent._begin_tool_response()` returned R1;
+  a stub chat
   stream delivers a tool-call-only chunk with a name, then raises
   `httpx.ConnectError`, then succeeds on the helper's retry
   (`HERMES_STREAM_RETRIES=2`). Action: run `interruptible_streaming_api_call`
   with a declaring generation callback. Result: the first generation
   carries R1, the re-streamed generation carries R2 ≠ R1, and
   `agent._tool_response_id == R2` afterward. Failure: equal IDs.
-  Verification: unit test.
-- Precondition: an agent mid-turn with an open response. Action: let
+  Verification: `test_tgi_2_stream_helper_retry_gets_new_response_id`.
+- **TGI-2-AC3.** Precondition: an agent built with `init_agent`, with no
+  stream consumer and `agent._disable_streaming = True`, so every request
+  takes the non-streaming path (`agent/conversation_loop.py:1079-1080`).
+  The streaming helper always builds one choice
+  (`agent/chat_completion_helpers.py:1612-1615`), so exit (a) needs this
+  path. Action: let
   `AIAgent.run_conversation` return through (a) the interrupt-during-retry
   return at `agent/conversation_loop.py:1316-1320`: the scripted client
   returns a response with an empty `choices` list (invalid,
@@ -261,35 +301,54 @@ The table describes competing threads for one initialized agent.
   `_tool_response_open` is False and `_tool_response_barrier` is True after
   each. Then `_begin_tool_response(from_worker=True)` raises
   `InterruptedError`. Failure: an open response, or a worker begin that
-  succeeds. Verification: unit test.
-- Precondition: an agent built with `AIAgent.__new__` as in
-  `tests/agent/test_wave5_callbacks_port.py:25-42`. Action: run
-  `interruptible_streaming_api_call` with a stub stream. Result: no
-  `AttributeError`; generations carry no identity. Failure: an
+  succeeds. Verification:
+  `test_tgi_2_turn_exit_closes_open_response_on_every_exit`.
+- **TGI-2-AC4.** Precondition: an agent built with `AIAgent.__new__` as in
+  `tests/agent/test_wave5_callbacks_port.py:25-42`, with a generation
+  callback that declares `*, identity=None` (TGI-1's declaration rule).
+  Action: run `interruptible_streaming_api_call` with a stub stream. Result: no
+  `AttributeError`; the callback receives no `identity`. Failure: an
   `AttributeError`, or a generation callback that receives `identity`.
-  Verification: the existing tests in that file pass unchanged
-  (Verification procedure).
-- Precondition: an agent built with `init_agent` and an open response.
-  Action: call `agent._close_tool_response("unknown")`. Result: `ValueError`;
-  `_tool_response_open` stays True. Failure: no exception, or a closed
+  Verification: `test_tgi_2_agent_without_requests_has_no_response_id`.
+  The existing tests in that file must also pass unchanged (Verification
+  procedure); their `lambda *a` callbacks cannot detect identity.
+- **TGI-2-AC5.** Precondition: an agent built with `init_agent` and an open
+  response. Action: call `agent._close_tool_response("unknown")`. Result:
+  `ValueError`; `_tool_response_open` stays True. Failure: no exception, or a closed
   response. Verification: `test_tgi_2_turn_exit_closes_open_response_on_every_exit`.
-- Precondition: an agent built with `init_agent` whose first turn ended
+- **TGI-2-AC6.** Precondition: an agent built with `init_agent` whose first
+  turn was a single text-only request and has ended
   (`_tool_response_barrier` is True). Action: run a second turn through
   `AIAgent.run_conversation` with a scripted text-only response. Result: the
   second turn's agent-thread begin sets `_tool_response_barrier` to False and
   allocates `resp-2` after `resp-1`. Failure: the barrier stays True, or the
   ID repeats. Verification: `test_tgi_2_response_id_unique_across_turns`.
-
-- Precondition: an initialized agent with R1 open; a declaring generation
-  callback pauses on a `threading.Event` after entry. A second thread
-  requests turn exit while the callback is paused. Action: release the
-  callback, finish turn exit, begin R2, and deliver its generation. Result:
-  the recorded order is R1 callback return, R1 close, R2 begin, R2 generation.
-  Then deliver another R1 generation: no callback occurs. Failure: retirement
+- **TGI-2-AC7.** Precondition: an agent built with `init_agent`; the test
+  thread called `agent._begin_tool_response()`, which returned R1; a
+  declaring generation callback pauses on a `threading.Event` after entry;
+  a wrapper around the real `_close_tool_response_locked` records
+  `"R1 close"` before it delegates. Action:
+  1. Worker thread W calls `agent._fire_tool_gen_started(0, name,
+     call_id="id-a", response_id=R1)`; the callback pauses.
+  2. Thread E calls `agent._end_tool_turn()` while the callback is paused.
+  3. The test thread releases the callback as described below and joins W
+     and E.
+  4. The test thread calls `agent._begin_tool_response()`, which returns R2,
+     then `agent._fire_tool_gen_started(0, name, call_id="id-b",
+     response_id=R2)`.
+  5. The test thread calls `agent._fire_tool_gen_started(1, name,
+     call_id="id-c", response_id=R1)`.
+  Result: the recorded order is R1 callback return, R1 close, R2 begin,
+  R2 generation. Step 5 causes no callback. Failure: retirement
   overtakes delivery, a deadlock, or the stale generation reaches the
   consumer. Verification: `test_tgi_2_generation_delivery_serializes_retirement`.
-  Synchronize the competing lock acquisition with an Event in a recording
-  wrapper around the real RLock; do not use sleeps to arrange the race.
+  Synchronize the competing lock acquisition with a recording wrapper around
+  the real RLock. The wrapper first tries a non-blocking acquire. If that
+  acquire fails, the wrapper records that it blocked, sets an Event, and then
+  makes a blocking acquire. The test thread releases the paused callback
+  only after that Event is set or the competing close has completed. The
+  test asserts that the competing acquire blocked. Do not use sleeps to
+  arrange the race.
   Use bounded Event waits only to fail a hung test. The TRB-2 regression
   named below checks the same failure through real CLI bookkeeping.
 
@@ -299,7 +358,8 @@ The table describes competing threads for one initialized agent.
   fixture. Why: a request retry is a new response; P2 retry case.
 - `test_tgi_2_turn_exit_closes_open_response_on_every_exit` — third
   acceptance fixture, parameterized over the three exits; also asserts that
-  an unknown outcome raises `ValueError`. Why: a late worker event after the
+  an unknown outcome raises `ValueError` and the response stays open
+  (fifth acceptance fixture). Why: a late worker event after the
   turn must not find or open a response.
 - `test_tgi_2_stream_helper_retry_gets_new_response_id` — second acceptance
   fixture. Why: P2 retry-inside-response case; slots restart at 0.
@@ -307,8 +367,9 @@ The table describes competing threads for one initialized agent.
   `resp-1` and `resp-2`, and the second turn's agent-thread begin clears the
   barrier. Why: a later turn must not match an earlier turn.
 - `test_tgi_2_agent_without_requests_has_no_response_id` — a new agent, and
-  an `AIAgent.__new__` agent, have `_tool_response_id is None`. Why: TGI-3
-  and TGI-4 must not invent an ID.
+  an `AIAgent.__new__` agent, have `_tool_response_id is None`; the
+  `__new__` agent's declaring generation callback receives no `identity`
+  (fourth acceptance fixture). Why: TGI-3 and TGI-4 must not invent an ID.
 - `test_tgi_2_generation_delivery_serializes_retirement` — the final
   acceptance fixture. Why: an old response must never reach a consumer after
   a later response starts, even when a worker pauses after guard admission.
@@ -320,34 +381,79 @@ The table describes competing threads for one initialized agent.
 Approve TGI and TRL before implementing their shared order-1 work.
 
 1. Implement TGI-1's schema and response outcomes.
-2. Implement this spec's TGI-2 state, lifecycle, and serialization contract.
+2. Implement this spec's TGI-2 state, lifecycle, and serialization contract
+   (TRL-T1). Verify only the criteria that need no TGI-3/4 code.
 3. Implement TGI-3 and TGI-4 against that state; the TGI-3 critical section
    must land with identity delivery, before any consumer declares `identity`.
-4. Verify the six lifecycle tests and TGI's producer regressions. TGP, TRB,
-   and TRF remain order 2; their later review uses the implemented producers.
+4. Verify all six lifecycle tests (TRL-T2), then TGI's producer regressions
+   (TGI-T4). TGP, TRB, and TRF remain order 2; their later review uses the
+   implemented producers.
 
 Implementation requires an explicit user request after approval.
+
+This table is the execution list for TRL. TGI's table owns tasks TGI-T0
+through TGI-T4, including the shared regression baseline and rerun.
+
+| Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TRL-T1 | TGI-2-AC3, TGI-2-AC5, TGI-2-AC6 | TGI-T1 | State, lifecycle methods, attempt-loop begin, stream-helper retry begin, interrupt bar, turn-exit `finally`, and the response lock | pending | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` and `test_tgi_2_response_id_unique_across_turns` pass | Not run; blocked on approval |
+| TRL-T2 | TGI-2-AC1 through TGI-2-AC7 | TRL-T1, TGI-T2, TGI-T3 | None; verification only | pending | All six TRL tests pass with single-test syntax | Not run |
 
 ## Verification procedure
 
 This review task writes no implementation or tests and runs no runtime checks.
 For a later authorized implementation, use the following procedure.
 
-1. Run the regression baseline owned by TGI's "Verification procedure",
-   step 1, before code changes.
-2. Run each of this spec's six tests with pytest single-test syntax.
-3. Run the regression set again and report new failures, existing failures,
-   and skips separately.
+1. TGI task TGI-T0 runs the regression baseline before code changes.
+2. Run each of this spec's six tests with pytest single-test syntax (TRL-T1
+   for its subset, TRL-T2 for all six).
+3. TGI task TGI-T4 reruns the regression set and reports new failures,
+   existing failures, and skips separately.
 4. After TGP and TRB are implemented, run TRB-2's
    `test_trb_2_generation_of_closed_response_is_dropped`, including its
    delayed-generation cases across multiple closes and a new turn.
    Lifecycle acceptance remains unverified for that consumer integration
    until the named regression runs; approval alone supplies no evidence.
+5. Record IC-D5 (`docs/tool-call-identity-concept.md`, "IC-D — Delivery and
+   retirement invariants") as unverified. No named check covers cross-owner
+   lock order or the liveness precondition in "Delivery and retirement",
+   including the CLI shutdown scenario there.
+
+## Verification evidence
+
+The header's `Acceptance` value follows the template's derivation rule.
+
+| Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TGI-2-AC1 | unverified | Not run | Not recorded | `test_tgi_2_each_request_attempt_gets_new_response_id` | No evidence yet | Run TRL-T2 |
+| TGI-2-AC2 | unverified | Not run | Not recorded | `test_tgi_2_stream_helper_retry_gets_new_response_id` | No evidence yet | Run TRL-T2 |
+| TGI-2-AC3 | unverified | Not run | Not recorded | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` | No evidence yet | Implement TRL-T1 |
+| TGI-2-AC4 | unverified | Not run | Not recorded | `test_tgi_2_agent_without_requests_has_no_response_id` | No evidence yet | Run TRL-T2 |
+| TGI-2-AC5 | unverified | Not run | Not recorded | `test_tgi_2_turn_exit_closes_open_response_on_every_exit` | No evidence yet | Implement TRL-T1 |
+| TGI-2-AC6 | unverified | Not run | Not recorded | `test_tgi_2_response_id_unique_across_turns` | No evidence yet | Implement TRL-T1 |
+| TGI-2-AC7 | unverified | Not run | Not recorded | `test_tgi_2_generation_delivery_serializes_retirement` | No evidence yet | Run TRL-T2; TRB-2 regression after order 2 |
+
+## Rollout and recovery
+
+Not applicable. The change adds in-process agent state and a lock. It
+changes no deployment, configuration, or durable data; response IDs are not
+persisted. A revert of the code commits restores the earlier behavior.
+
+## Open decisions
+
+None blocks TRL approval: the lifecycle behavior is fully specified.
+
+1. Liveness precondition at CLI shutdown ("Delivery and retirement"): the
+   TGP review must state how TGP-1 meets the precondition. This item blocks
+   TGP approval, not TRL approval. Owner: TGP. TGP and the completion plan
+   do not record this gate yet; editing them is outside this review. The
+   handover's "Drafting state" carries the gate until the user authorizes
+   a TGP edit.
 
 ## Change control
 
-A behavior change returns this spec to DRAFT and its acceptance to unverified.
-The dependency table below owns lifecycle invalidation; TGI's table owns
+After a behavior change, follow `docs/spec-template.md`, "Change control",
+for `Status`, `Implementation`, `Acceptance`, and evidence. The dependency table below owns lifecycle invalidation; TGI's table owns
 schema and producer invalidation. No lifecycle definition remains in TGI.
 
 | Dependent spec | Lifecycle dependency |
