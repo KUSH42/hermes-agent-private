@@ -6,7 +6,7 @@
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `6f501612e0c`
-**Concept owners:** `docs/concept.md` "KIND owns *recognition*", UX guarantee 2, "Renderer swap clear-on-no-stream (v3.9, AUD7-JSON)", and "Implementation map" › "KIND"; `docs/renderers-concept.md` "Swap semantics" step 2
+**Concept owners:** `docs/concept.md` "KIND owns *recognition*", UX guarantee 2, "Renderer swap clear-on-no-stream (v3.9, AUD7-JSON)", "Renderer purity rules" rule 2, and "Implementation map" › "KIND"; `docs/renderers-concept.md` "Swap semantics" step 2
 **Addresses:** FRI-1, FRI-2, FRI-3, FRI-4 (deferred items in `specs/2026-10-08-tool-rendering-normalization-spec.md`, "Deferred scope and policy blockers")
 **Test file:** `tests/tui/test_file_result_model.py` (new)
 **Estimated tests:** 18
@@ -19,9 +19,11 @@ The read summary reports the size of the transport envelope, not the size of
 the returned `content` field (line-number prefixes included). `search_files` results in files mode, count mode,
 and empty form show a false zero or raw JSON. A truncated content search shows
 the raw envelope and the producer hint. This spec adds one interpretation
-owner for the `read_file` and `search_files` wire formats. The summary, the
-classifier, and `SearchRenderer` then present each recognized result as file
-content, file rows, count rows, or a no-results message. The producer output
+owner for the `read_file` and `search_files` wire formats. For `read_file`,
+only the summary size changes; N1 already forwards the file content to the
+body. For `search_files`, the summary, the classifier, and `SearchRenderer`
+present each recognized result as content hits, file rows, count rows, or a
+no-results message. The producer output
 and the archive copy source stay unchanged. Non-archive copy of a
 `search_files` body follows `SearchRenderer.copy_text` (FRI-4).
 
@@ -38,9 +40,11 @@ Excluded:
 
 - Producer changes in `tools/file_tools.py` or `tools/file_operations.py`. The
   October 6 draft's R-TE1 producer change and its new read renderer stay
-  rejected (normalization spec line 127).
+  rejected (normalization spec line 127). That line also still calls the
+  October 6 draft `DRAFT`; after D4 the statement is stale. It is flagged
+  for cleanup in the normalization spec, not edited here.
 - The static verbose read preview without a start callback
-  (`cli.py` static branch). Its lifecycle has no decision yet.
+  (`cli.py:13201-13228`, the `read_file` branch of the static preview). Its lifecycle has no decision yet.
 - Pagination dispatch. N2 restores the action only.
 - `web_search`, `web_extract`, and other SEARCH tools. Their shapes keep the
   current parsers.
@@ -345,6 +349,9 @@ as `_extract_search_artifacts`. Apply the same `_ARTIFACT_DISPLAY_CAP` rule for
 | Content mode or empty | Current output for the same envelope without a guardrail suffix, except that the `truncated` chip and the `load +<offset>` action follow `model.next_offset` | Current | Current | Current |
 | Model returns `None` | Current output | Current | Current | Current |
 
+The primary, the count chip, and the `· N files` suffix use the fixed plural
+`files` at every count, as content mode does today
+(`tool_result_parse.py:698`): one file gives `✓ 1 files`.
 `edit_cmd` appears only when the query is non-empty, as today. Both modes
 show the producer `total_count` as given. The producer value can be the page
 length (`find` fallback, `tools/file_operations.py:1653-1656`) or a capped
@@ -474,10 +481,12 @@ which would copy `{"total_count": 0}`.
   (`tool_category.py:558`, `streaming=True`), in a mounted app built as in
   `tests/tui/test_tool_panel.py` (`_make_app`):
   `app.tools.open_streaming_tool_block("tc-1", "search_files", tool_name="search_files")`,
-  `app.tools.append_streaming_line("tc-1", line)` for each line of the
-  input, then `app.tools.close_streaming_tool_block("tc-1", "0.1s",
-  summary=parse(ctx), result_lines=input.splitlines())`, where `ctx` is a
-  `search_files` parse context for the same input. The close path calls
+  then `app.tools.complete_tool_call("tc-1", "search_files", args, input,
+  is_error=False, summary=parse(ctx), result_lines=input.splitlines(),
+  duration="0.1s")`, where `ctx` is a `search_files` parse context for the
+  same input. No per-line append step runs: SEARCH results arrive as one
+  blob (`cli.py:13260-13264`). `complete_tool_call` calls
+  `close_streaming_tool_block` (`services/tools.py:2042-2046`), which calls
   `set_result_summary_v4` (`services/tools.py:1169-1172`), which reaches the
   real `_update_kind_from_classifier` (`tool_panel/_completion.py:692`) and
   `_swap_renderer`. The streamed raw lines must not remain in the body
@@ -569,7 +578,8 @@ discipline", item 5).
 
 No durable data changes. The archive keeps the original tool result, and the
 producers do not change. Recovery is a revert of the implementation commits.
-An archived block rendered after a revert uses the previous classification.
+An archived block rendered after a revert is classified again by the
+reverted code.
 
 ## Open decisions
 
@@ -611,6 +621,11 @@ None. The user accepted the recommendation for each decision on 2026-10-15
   its test agree on the hint-in-match case; FRI-2 measures `content` after
   the TB3-17 strip; FRI-4-AC2 uses the streaming open, append, and close
   path; the page-past-the-end exclusion cites `SearchResult.to_dict`.
+- Pass 5 (2026-10-15, `spec-reviewer`, fresh context): 0 HIGH, 2 MEDIUM,
+  5 LOW; all 7 applied, none rejected. Main changes: FRI-4-AC2 uses
+  `complete_tool_call` without per-line appends; FRI-3 states the fixed
+  plural `files`; the summary limits the read change to the summary size;
+  the stale normalization-spec line 127 is flagged.
 
 ---
 

@@ -137,7 +137,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
-| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, next item | Pass 4: 2/3/2, all applied (passes 1-3: 2/11/5, 1/6/8, 0/4/7); fixes not re-reviewed; D1-D4 resolved | No (18 tests, two owners) |
+| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, next item | Pass 5: 0/2/5, all applied (passes 1-4: 2/11/5, 1/6/8, 0/4/7, 2/3/2); fixes not re-reviewed; D1-D4 resolved | No (18 tests, two owners) |
 | `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | No pass yet | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | No pass yet | No |
 | `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | No pass yet | No |
