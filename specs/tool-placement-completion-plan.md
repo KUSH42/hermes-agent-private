@@ -7,9 +7,9 @@ response identity lifecycle (TRL), identity projection (TGP), response
 boundaries (TRB), close failures (TRF), and GPR-2/3's FU-2 amendment.
 [Order-2 evidence](order-2-verification/SUMMARY.md) owns current runtime
 results and the remaining baseline failure. Review counts stay unchanged.
-Drafted (DRAFT, not implemented): partial-flush integrity (SFP), width floors
-(WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy spec is
-DRAFT again.
+Approved, not implemented: partial-flush integrity (SFP).
+Drafted (DRAFT, not implemented): width floors (WFR, WG-1, WH, WG-2) and
+clipboard receipt (WCR); the output-copy spec is DRAFT again.
 TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
 headers' review logs own the pass counts and review state of TGI and TRL.
 The handover's "Drafting state" owns the next action and remaining split
@@ -49,7 +49,8 @@ catalog paths, 68 active paths, and 12 handover specs pass. DRAFT metadata
 and documentation-only scope pass. `git diff --check` passes. The first
 catalog comparison used encoded paths literally; decoding those paths
 corrects the checker without changing catalog entries. Later edits to
-links, metadata, or counts require these checks again. SFP stays 334 lines.
+links, metadata, or counts require these checks again. The drafting snapshot
+contains 334 SFP lines; the review record below owns the current result.
 
 Runtime baseline, full-suite, single-test, build, and terminal checks are
 skipped for this documentation-only draft. No test or production file
@@ -61,6 +62,27 @@ behavior changes, and no distinct fact needs an owner outside the draft and
 source history. The existing stream workstream memory gains the draft
 pointer; its index entry remains valid. Archival is skipped because A1 and
 placement remain open. No push runs.
+
+## Order-3 review record
+
+The user requests the initial SFP review-fix loop on 2026-10-15. The
+[SFP review record](spec_stream_partial_flush_integrity.md#review-record)
+owns its task, allowance, findings, and document evidence. Fresh pass 1
+reports 0 HIGH, 0 MEDIUM, and 0 LOW findings; no fixes or split are required.
+SFP is APPROVED, with implementation not started and acceptance unverified.
+All six runtime criteria and the 18 planned tests remain pending.
+
+Final Python 3 checks on Linux resolve the spec's local links and heading
+anchors and verify metadata, criterion/test counts, and evidence rows.
+`git diff --check` passes against `6ea49ef17df` plus the spec and plan edits.
+Runtime baseline, single-test, full-suite, and terminal checks are skipped:
+this review changes documentation only. No new runtime evidence is claimed.
+
+Skill changes, new memories, and archival are skipped: this pass adds no
+API, runtime behavior, reusable correction, or fact outside the spec and
+history. The review scope permits only the spec and its tracking plan;
+the catalog and handover retain their pre-review snapshots. Use the spec
+header and this review record for current approval state. No push runs.
 
 ## Scope and evidence
 
@@ -316,7 +338,7 @@ from the handover when placement work finishes.
 
 | ID | Recorded gap and evidence | Spec owner or proposed outline | Completion evidence |
 | --- | --- | --- | --- |
-| A1 | Partial flush retains only a line remainder for setext headings and can emit a loose table header as prose. `project_stream_reasoning_open_items.md`; `cli.py::_emit_stream_text`. | [Partial-flush integrity](spec_stream_partial_flush_integrity.md) (SFP, DRAFT) | SFP owns the supported Textual producer change and acceptance. Classic fallback compatibility remains covered; its heading/table behavior is not expanded. Runtime acceptance is unverified. |
+| A1 | Partial flush retains only a line remainder for setext headings and can emit a loose table header as prose. `project_stream_reasoning_open_items.md`; `cli.py::_emit_stream_text`. | [Partial-flush integrity](spec_stream_partial_flush_integrity.md) (SFP, APPROVED) | SFP owns the supported Textual producer change and acceptance. Classic fallback compatibility remains covered; its heading/table behavior is not expanded. Runtime acceptance is unverified. |
 | A2 | Re-paging about 40 views took 1–3.5 seconds in the recorded run. Memory above; `AnimationClock.apply_projection`. | Archive page-mount performance | Reproduce and measure on the archive path. Set a measurable latency budget during spec review. Preserve reader position, input responsiveness, resource bounds, and fixed tool placement. No budget is invented by this plan. |
 | A3 | Shared panel width floors are not enforced. WG-1 and the web Markdown acceptance report. | WFR resolver spec (DRAFT), then WG-1 panel spec (DRAFT) with its harness spec WH (DRAFT); WG-2 split to `spec_web_native_link_receipt.md` (DRAFT); implementation not started | Review WFR, WG-1, WH, and WG-2 to approval before implementation. Prove one-row floor forms, resize recovery, focus, collapse intent, completion, child panels, and non-web panels. WG-2 separately owns native browser receipt. |
 | A4 | Semantic web presentation and compact output-copy controls are not implemented. | Output-copy spec: DRAFT since 2026-10-15 (WR-C1 acceptance gated on native clipboard receipt; WR-O1 and WR-C1 behavior changed in review passes 11-12); receipt method in `spec_web_native_clipboard_receipt.md` (WCR, DRAFT) | Follow WR-O1/WR-C1 for live and replay results. Preserve archive-source payloads and copy behavior. Do not redraft the output-copy spec without a behavior change. |
@@ -349,7 +371,7 @@ acceptance checks, and its own implementation order.
 | Response boundaries | `spec_tool_response_boundaries.md` (APPROVED); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, APPROVED) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
 | Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
 | Tool display cleanup | `spec_tool_display_cleanup.md` (unwritten) | Own P4 only. Draft after spec 6's deletion inventory to avoid duplicate removals. Resolve overlap in favor of spec 6 for non-archive-only code. |
-| Partial-flush integrity | [spec_stream_partial_flush_integrity.md](spec_stream_partial_flush_integrity.md) (SFP, DRAFT) | Own A1 on the supported Textual CLI producer. Raw delivery uses the existing parser; ordered IO flushes preserve boundaries. No implementation or review pass has run. |
+| Partial-flush integrity | [spec_stream_partial_flush_integrity.md](spec_stream_partial_flush_integrity.md) (SFP, APPROVED) | Own A1 on the supported Textual CLI producer. Raw delivery uses the existing parser; ordered IO flushes preserve boundaries. Initial review pass 1 reports zero issues; implementation remains pending. |
 | Archive page-mount performance | `spec_archive_page_mount_performance.md` (unwritten) | Own A2 on the surviving archive path. Measure after archive-only removal; keep optional worker work deferred. |
 | Panel floors | WFR resolver spec, WG-1 panel spec, WH harness spec, WG-2 receipt spec | Own A3. Split 2026-10-15 by user approval (more than two independent subsystems). Order: WFR, WH, WG-1; WG-2 is an independent evidence gate. |
 | Web output and copy | Output-copy spec; WCR receipt spec | Own A4. The output-copy spec gates WR-C1 acceptance on WCR. Reviews are stopped; a WR-O1 replay-loading split is recommended (handover "Drafting state"). Approval and an explicit implementation request come first. WCR runs after WR-C1 is implemented. |
@@ -425,7 +447,8 @@ fresh review pass their document gate; order-2 evidence now records passing
 scoped runtime acceptance.
 
 A split or re-review of the identity specs uses profile H. Partial-flush
-integrity (order 3, H) is DRAFT; review requires a user request. The next
+integrity (order 3, H) is APPROVED after initial pass 1; implementation
+requires an explicit user request. The next
 unwritten spec is archive-only removal (order 4, H). This guidance does not
 approve specs or authorize implementation or subagents.
 

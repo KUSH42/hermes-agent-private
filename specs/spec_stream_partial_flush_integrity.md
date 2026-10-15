@@ -1,6 +1,6 @@
 # CLI — Stream partial-flush integrity spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-15
@@ -10,7 +10,7 @@
 **Addresses:** Completion plan A1; implementation order 3
 **Test file:** `tests/cli/test_stream_partial_flush_integrity.py`
 **Estimated tests:** 18 named tests; parameterized cases counted separately
-**Review:** No review pass has run.
+**Review:** Initial pass 1: 0 HIGH, 0 MEDIUM, 0 LOW; review complete.
 
 ## Summary
 
@@ -255,7 +255,7 @@ request. Spec review is a separate user-requested action.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SFP-T1 | SFP-1-AC1 through AC3 | Approval and implementation request | Route active Textual fragments through raw IO; add the ten SFP-1 tests. | pending | Baseline and focused checks below; source and classification match the criteria. | Not run; review the draft. |
+| SFP-T1 | SFP-1-AC1 through AC3 | Approval and implementation request | Route active Textual fragments through raw IO; add the ten SFP-1 tests. | pending | Baseline and focused checks below; source and classification match the criteria. | Not run; approval passes; await an explicit implementation request. |
 | SFP-T2 | SFP-2-AC1 and AC2 | SFP-T1 | Admit ordered flushes; add the eight SFP-2 tests and update only affected IO fixtures. | pending | Focused checks preserve content, boundaries, reload, and order-2 ownership. | Not run. |
 | SFP-T3 | All criteria | SFP-T2 | Run regression comparison and terminal acceptance; update owner evidence. | pending | No new regression failures; SFP-2-AC3 passes in a real terminal. | Not run. |
 
@@ -332,3 +332,28 @@ The two classes correspond to the two issues above.
 class TestRawTextualSource: ...  # 10 named tests
 class TestOrderedStreamFlush: ...  # 8 named tests
 ```
+
+## Review record
+
+The user requests the initial review-fix loop on 2026-10-15. Each pass uses
+an independent reviewer without earlier conversation context. This record
+owns review counts; implementation tasks and runtime evidence stay separate.
+The initial allowance is ten passes across this spec and any children.
+
+| Task ID | Owner | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| SFP-R1 | All SFP criteria; streaming I-1 through I-4 | User review request | Review source contracts; fix HIGH, MEDIUM, then LOW findings; repeat within the review allowance. | complete | A fresh reviewer reports zero issues; document links and structure pass. | Pass 1: zero issues against `6ea49ef17df` plus review metadata; final document evidence is recorded below. |
+
+Pass 1 (2026-10-15) checks the complete behavior contract against streaming
+I-1 through I-4 and the CLI, IO, ingress, archive parser, transcript, preview,
+and capture-test owners. Result: 0 HIGH, 0 MEDIUM, 0 LOW. No finding needs a
+fix or rejection. No split is required: two dependent changes share the
+producer and 18 named tests. The initial loop stops after one pass.
+
+Final document checks use Python 3 on Linux against `6ea49ef17df` plus the
+spec and completion-plan edits. Local links and heading anchors resolve;
+six unique criteria retain unverified evidence, and 18 unique test names
+match the issue totals. `git diff --check` passes. This approved spec has
+359 lines. Later behavior edits invalidate this review and return the spec
+to DRAFT. No runtime check runs during this documentation-only review;
+implementation and all six acceptance criteria remain pending.
