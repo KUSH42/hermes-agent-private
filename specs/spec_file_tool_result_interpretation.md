@@ -144,7 +144,7 @@ The module imports nothing from `tool_result_parse`. It has a module logger.
 class SearchFilesResult:
     mode: str                          # "content" | "files" | "count" | "empty"
     total_count: int
-    envelope_text: str                 # JSON text without the trailer
+    envelope_text: str                 # JSON text without the trailer or guardrail suffix
     files: tuple[str, ...] = ()        # files mode, producer order
     counts: tuple[tuple[str, int], ...] = ()  # count mode, producer order
     next_offset: int | None = None
@@ -318,7 +318,7 @@ actions, and artifacts stay unchanged.
 `search_result_v4` (`tool_result_parse.py:650-732`) uses `_parse_search_json`,
 which requires a `matches` list (lines 578-581). Files and count results fall
 into the web fallback at lines 677-685 and report `✓ 0 matches` with only
-`edit_cmd` (stage 1 report, lines 55-56). Content and empty results produce
+`edit_cmd` (stage 1 report, lines 55-56 and 64-66). Content and empty results produce
 the correct summary unless a guardrail suffix follows the JSON. With the
 suffix, `json.loads` fails and the fallback counts lines
 (`tool_result_parse.py:677-685`): `{"total_count": 0}` plus a suffix shows
@@ -382,9 +382,14 @@ it.
 - `test_truncated_files_mode_keeps_next_page_available` — FRI-3-AC1, the third table row. Truncation must stay visible outside content mode.
 - `test_other_search_files_forms_keep_current_summary` — parameterized over
   a content envelope, an empty envelope, each with and without a guardrail
-  suffix, a content envelope with hint text inside a match line, and an
-  `error` envelope (FRI-3-AC2); compares each summary with the FRI-3-AC2
-  expected output for that input. The new branch must
+  suffix, a content envelope with the `tools/file_tools.py:1061` trailer
+  (`offset=50`), with and without a guardrail suffix, a content envelope with
+  hint text inside a match line, and an `error` envelope (FRI-3-AC2);
+  compares each summary with the FRI-3-AC2 expected output for that input.
+  The trailer cases must keep the `truncated` chip and `load +50` with
+  payload `50`. The N2 test does not reach this path: its hint follows one
+  newline (`tests/tui/test_tool_result_parse.py:155`), so the model returns
+  `None`. The new branch must
   not change forms that already summarize correctly.
 
 ---
@@ -480,8 +485,10 @@ which would copy `{"total_count": 0}`.
   streaming path that live `search_files` calls use
   (`tool_category.py:558`, `streaming=True`), in a mounted app built as in
   `tests/tui/test_tool_panel.py` (`_make_app`):
-  `app.tools.open_streaming_tool_block("tc-1", "search_files", tool_name="search_files")`,
-  then `app.tools.complete_tool_call("tc-1", "search_files", args, input,
+  `app.tools.start_tool_call("tc-1", "search_files", args)`, which opens the
+  streaming block and registers the view that `complete_tool_call` requires
+  (`services/tools.py:1806`; without a view, `complete_tool_call` returns
+  early at `services/tools.py:1977-1980`), then `app.tools.complete_tool_call("tc-1", "search_files", args, input,
   is_error=False, summary=parse(ctx), result_lines=input.splitlines(),
   duration="0.1s")`, where `ctx` is a `search_files` parse context for the
   same input. No per-line append step runs: SEARCH results arrive as one
@@ -515,13 +522,15 @@ which would copy `{"total_count": 0}`.
 - `test_unrecognized_search_files_output_keeps_existing_classification` — an
   `error` envelope and non-JSON text give the same result as before the
   change (FRI-4-AC1). Error output must not look like an empty search.
-- `test_files_and_count_bodies_show_rows_not_json` — FRI-4-AC3. `build`
-  plain text contains each path, count rows contain `2 matches`, and the text
+- `test_files_and_count_bodies_show_rows_not_json` — FRI-4-AC3. Each `build`
+  row's plain text equals `"  " + build_path_header(path, right_meta=...,
+  colors=colors).plain`, count rows contain `2 matches`, and the text
   contains no `{`. `summary_line` at DEFAULT and COMPACT equals the table
   value. The user must read files, not transport JSON.
 - `test_empty_search_body_says_no_matches` — FRI-4-AC3. `build` plain text
-  and `summary_line` at DEFAULT and COMPACT equal `NO_MATCHES_TEXT`. An empty
-  result must say so in words.
+  and `summary_line` at DEFAULT and COMPACT equal `NO_MATCHES_TEXT`, and the
+  `build` text carries the muted color. An empty result must say so in
+  words.
 - `test_truncated_content_body_shows_hits_without_trailer` — FRI-4-AC3.
   `build` contains the hit content and no `[Hint:`. `summary_line` at DEFAULT
   gives the current hit count and at COMPACT names the top hit. A variant
@@ -529,7 +538,8 @@ which would copy `{"total_count": 0}`.
   stay readable.
 - `test_large_files_result_uses_virtual_rows` — FRI-4-AC3. Parameterized
   over files and count mode: 101 rows give a `VirtualSearchList` with 101
-  `"hit"` entries whose path is set and line is `None`. Large results must keep the bounded widget and stay openable.
+  `"hit"` entries whose path is set, whose line is `None`, and whose
+  `row_text` slot equals the matching `build` row's plain text. Large results must keep the bounded widget and stay openable.
 - `test_search_copy_text_follows_result_form` — FRI-4-AC3. Parameterized over files,
   count, empty, and truncated content (current copy text from
   `envelope_text`, without `[Hint:`); asserts the `copy_text` column. Non-archive copy must
@@ -626,6 +636,12 @@ None. The user accepted the recommendation for each decision on 2026-10-15
   `complete_tool_call` without per-line appends; FRI-3 states the fixed
   plural `files`; the summary limits the read change to the summary size;
   the stale normalization-spec line 127 is flagged.
+- Pass 6 (2026-10-15, `spec-reviewer`, fresh context): 1 HIGH, 1 MEDIUM,
+  3 LOW; all 5 applied, none rejected. Main changes: the FRI-4-AC2 harness
+  opens the call with `start_tool_call` so `complete_tool_call` finds a
+  view; FRI-3 tests cover the content trailer path; FRI-4 tests check exact
+  row text, `row_text`, and the empty-mode color. The user said "dont start
+  pass 7"; the pass 6 fixes are not re-reviewed.
 
 ---
 
