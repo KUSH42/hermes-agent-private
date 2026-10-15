@@ -1,8 +1,8 @@
 # Tool Block Concept: Three Axes, One Pipeline
 
 **Status:** Active (freeze lifted 2026-05-11)
-**Version:** 3.10
-**Last updated:** 2026-10-13
+**Version:** 3.11
+**Last updated:** 2026-10-15
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
 **Audience:** anyone touching `tool_blocks/`, `tool_panel/` (including `layout_resolver.py`), `body_renderers/`, `services/tools.py`, `services/plan_sync.py`, `services/feedback.py`, or the renderer registry.
@@ -62,8 +62,8 @@ Tool blocks read like quiet paragraphs and only escalate when something demands 
                                     │
                        ┌────────────┴────────────┐
                        ▼                         ▼
-               PlanSyncBroker             ER cell rules,
-               (cube → cube coupling)     hint pipeline,
+               Placement stability        ER cell rules,
+               (no block moves)           hint pipeline,
                                           user overrides
 ```
 
@@ -83,10 +83,11 @@ Each axis has a **resolver** (decides the value) and **subscribers** (react to i
 
 The cube governs one block. Across blocks, a thin rhythm contract holds:
 HERO and DEFAULT blocks earn one row of vertical rest after them; COMPACT
-and TRACE pack tight (zero rows) so deep history stays dense. Group
-children never insert separators — the group header is the rhythm
-landmark for its members. ERR phase always earns the rest gap regardless
-of tier. The contract is CSS-only; no resolver decision touches it.
+and TRACE pack tight (zero rows) so deep history stays dense. Tool blocks
+are independent: no grouping changes the gap between them (see
+"Independent tool blocks"). ERR phase always earns
+the rest gap regardless of tier. The contract is CSS-only; no resolver
+decision touches it.
 
 ---
 
@@ -172,15 +173,7 @@ Focus is therefore a *qualifier*, not an override. The only override that bypass
 │ binary payload — body suppressed (press c to copy as data-URI)
 ```
 
-**Group — coupling between cubes (not a cube).** Single header summarizes child PHASE rollup; body is the children, each its own block governed by its own (phase, kind, density). Group bodies have an overflow rule (`…+N more children` chip) — see "ToolGroup / PlanSyncBroker" below.
-
-```
-▼ plan step · "refactor auth" · 3 calls · 2/3 done · RUNNING
-  │
-  ├─ ▸ shell · git status · DONE                    (T1)
-  ├─ ▸ code  · auth.py    · DONE                    (T1)
-  └─ ▸ shell · pytest …   · STREAMING ░░░ 12 rows  (T0, currently focused)
-```
+**No group surface (v3.11).** Each tool block is independent and top-level. Related calls are not bundled; density tiers keep finished bursts dense. See "Independent tool blocks" below.
 
 ---
 
@@ -247,6 +240,7 @@ These three intents are why the axes are orthogonal. Liveness, recognition, and 
 5. **User authority on KIND.** When classification disagrees with the user, the user wins (`t` override survives re-mount).
 6. **Errors are loud.** `PHASE = ERR` always overrides density clamp; an error is never compacted away.
 7. **Redundant signal across channels** (see channel rules below).
+8. **Placement stability.** Once a tool block is mounted, it keeps its parent and its order among its siblings until it is removed for good. No code path removes and re-mounts a live block, moves it with `move_child`, or replaces it with a stand-in widget. A block's top row moves only when content above it changes height, or when the block itself is first inserted. Its own height may change (PHASE, DENSITY, user collapse). Allowed exceptions: (a) a settled block of an earlier turn that is offscreen may be unloaded and replaced by its archive view at the same order position (output-history C); (b) preemption mounts the new block below and leaves the prior block in place (PHASE transition model rule 5). Archive views and the stream preview move around live blocks, never the other way round. Prose admitted before a block's mounting event renders above it; prose admitted after renders below.
 
 ---
 
@@ -272,7 +266,7 @@ Anything that looks like a fourth user override (e.g. "user-pinned PHASE") is a 
 
 ## Focus model
 
-`focused` is a resolver input on every axis decision; predictability is non-negotiable. The harness tracks one *primary focus* per scrollback. Group children participate as *secondary focus* only inside an expanded `ToolGroup`.
+`focused` is a resolver input on every axis decision; predictability is non-negotiable. The harness tracks one *primary focus* per scrollback.
 
 | Rule | Behaviour |
 |------|-----------|
@@ -281,7 +275,6 @@ Anything that looks like a fourth user override (e.g. "user-pinned PHASE") is a 
 | Stickiness through transitions | The focused block's PHASE/KIND/DENSITY changes never move focus. DONE → COMPACT while focused: focus stays. |
 | Stickiness across scroll | Scrolling does *not* change focus. A focused block can scroll out of view; the resolver still treats it as focused but with `is_in_view=False`. HERO eligibility requires `focused=True` **AND** `is_in_view=True` — see HERO precedence. |
 | Focus loss | Focus is lost only by (a) explicit movement, (b) unmount (e.g. scrollback eviction), or (c) overlay/modal capture. |
-| Group focus | When a `ToolGroup` is expanded (`Enter`), focus enters the group as *secondary focus* on its first non-terminal child; `j`/`k` cycle siblings; `Esc` returns focus to the group header. Only the group header counts as primary focus for HERO eligibility — children inside a group cannot independently claim a viewport-level HERO. |
 
 Focus is the user's relationship to the call. It lives on the **app**, not on the view-state — moving focus does not mutate `ToolCallViewState`. Resolvers read `app.focused_block_id == self.id` as a derived input.
 
@@ -482,14 +475,11 @@ Numbers are commitments, not aspirations. Failing one is a regression.
 | Motion freeze (pulse switches to frozen) | ≥1.5 s no chunks | motion | `MOTION_FREEZE_THRESHOLD_S=1.5`; distinguishes "running slowly" from "stuck" |
 | Stall microcopy escalation (chip 5s/30s/90s) | ≥5 s no chunks | visual + glyph | `STALL_SOFT_THRESHOLD_S=5.0`; escalating microcopy chip on header |
 | COMPLETING → final renderer swap | ≤ 250 ms | visual | classifier + render budget combined |
-| Group child transition → group header reflow | ≤ 50 ms (debounced 30 ms) | visual | broker debounces to avoid chatter under heavy fan-out |
 | User keypress → flash feedback | ≤ 16 ms | motion | next-frame; below this users perceive lag |
 | Density tier change → reflow | ≤ 200 ms | visual | longer than transition is acceptable; longer than 200 ms feels janky. **Repaint is instant — no easing, no interpolation.** See "Density tier transition repaint" row. |
-| Group expand/collapse → settled layout | ≤ 200 ms | visual + motion | growth animates downward only; focused block stays anchored (see ToolGroup expansion rule) |
 | Pulse cadence | 800 ms period | motion | shared across all running blocks for visual sync |
 | Flash duration | 240 ms | motion | uniform per channel (FC-1) |
 | DENSITY resolver run | ≤ 1 ms / block | — | one pass through `LayoutInputs` → `tier`+drop decisions; no I/O, no allocation in steady state |
-| Group aggregation tick | ≤ 5 ms / 100 children | — | broker debounces 30ms; one tick batches all transitions in window |
 | KIND classifier run | ≤ 50 ms / payload | — | runs once at COMPLETING; if exceeded, classifier returns `unknown` and renderer falls to `FallbackRenderer` |
 | Stall detector wakeup | 250 ms timer / streaming block | — | shared timer, not per-block; checks last-chunk timestamp |
 | Header scan time (recognition) | ≤ 500 ms / ≤ 7 chips | visual + glyph | a HERO header must be scannable inside a single fixation pass; chip count above 7 forces drop-order to fire even at low width pressure (Miller's 7±2). DEFAULT cap = 5 chips, COMPACT = 3, TRACE = 2. |
@@ -499,7 +489,7 @@ Numbers are commitments, not aspirations. Failing one is a regression.
 
 When a budget cannot be met, degrade visibly — show an explicit "(…)" or stall glyph rather than appearing frozen.
 
-**Compound budgets.** Group fan-out: 200 children entering STREAMING in the same tick must still repaint the group header within the 50ms group-repaint budget. Resolver + aggregation + paint must compose; if any leg blows it, the broker drops the tick and coalesces with the next debounce window rather than missing the perceptual deadline.
+**Compound budgets.** Fan-out: 200 blocks entering STREAMING in the same tick must each meet the 100 ms PHASE liveness budget. Resolver + paint must compose; there is no group aggregation leg.
 
 **How budgets are measured.** Budgets in this section are not lore — they are enforced through three mechanisms:
 
@@ -595,7 +585,7 @@ The cube has one event loop. Every mutation crosses through it.
 | Renderer `render()` | Event loop | Synchronous. Slow-renderer rule (see dispatch contract) governs the >250ms case. |
 | Stall detector | One shared `set_interval(0.25s)` on the app, not per-block | Reads last-chunk timestamp from each STREAMING block; emits a *motion-channel* swap, not a `set_axis` call (stall is not a PHASE transition). |
 | Motion-intensity swap | Event loop | When intensity changes (`prefers-reduced-motion`, user setting), motion subscribers re-bind synchronously; no in-flight flash leaks across the boundary. |
-| PlanSyncBroker tick | Event loop, debounced 30ms | Coalesces all child transitions in window; one repaint per tick. |
+| PlanSyncBroker tick (plan panel only) | Event loop, debounced 30ms | Coalesces plan-row transitions in window; one repaint per tick. Does not group tool blocks (v3.11). |
 | Feedback queue (`services/feedback.py`) | Event loop | Single-owner queue; queue guard rejects pile-up (FC-4). |
 | Skin hot-reload (DESIGN.md change) | Event loop | All in-flight pulses re-bind to new SkinColors at the next pulse-cadence boundary (≤800 ms); no mid-pulse colour swap. Cadence resets so all running blocks re-align on the new skin's pulse period. Stall-freeze cadence inherits the new period without restart. Glyph constants are static — skin reload never replaces a glyph mid-frame. |
 
@@ -651,7 +641,7 @@ Keys bound while a tool block has focus. Block-level only — global keys (e.g. 
 | `Enter` | toggle expand/collapse (binary) — `D` for full density cycle | DENSITY (override) | binary on every panel; HERO reachable only via D |
 | `F1` | help overlay for current block | — | pinned; not subject to drop order (HF-C) |
 | mouse-drag | terminal-native text selection (passes through to body widget) | — | does not move focus; yields raw text only — use `c` for kind-aware copy |
-| mouse-click on header | move focus to that block; if header is a ToolGroup, also toggle expand | DENSITY (group only) | the only legal mouse-driven focus mutation; mouse hover never moves focus (resolver inputs must be stable across cursor jitter) |
+| mouse-click on header | move focus to that block | — | the only legal mouse-driven focus mutation; mouse hover never moves focus (resolver inputs must be stable across cursor jitter) |
 
 User overrides are recorded on `ToolCallViewState`, not on the widget that received the keypress.
 
@@ -756,26 +746,18 @@ The most UX-critical moments are not happy.
      view-states sharing an id history.
 ```
 
-### Group fan-out with mixed states
+### Fan-out with mixed states
 
 ```
-plan_step{id=p7, "refactor auth", children=[t46, t47, t48]}
+Three shell calls in one batch: t46, t47, t48.
 
-1. broker.bind_children(p7, [t46, t47, t48])
-   - PlanSyncBroker creates ToolGroupState(p7, PENDING).
-   - Group header mounts: "▼ refactor auth · 3 calls · 0/3 done · PENDING"
-
-2. t46 → STARTED → STREAMING                    group: any-running → RUNNING
-3. t46 → DONE                                   group: 1/3 done; still RUNNING
-4. t47 → STARTED → STREAMING (concurrent with t48 starting)
-5. t48 → STARTED → ERR (stderr, exit 1)         group: any-error → ERR
-   - Group header re-binds to ERR cell rule: "▼ refactor auth · 3 calls · 1 error · ERR"
-   - Border tint propagates to group surround.
-   - DENSITY does NOT propagate up: group does not pick a tier from t48.
-   - Children render at their own (phase, kind, density). t48 is ERR DEFAULT;
-     t47 is STREAMING DEFAULT; t46 is DONE COMPACT (auto-collapsed after done).
-6. Aggregation is incremental: each child transition triggers one broker tick,
-   debounced 30ms, ≤50ms to repaint group header.
+1. Each generation event mounts its block at its admitted position, in order.
+2. t46 → DONE; t47 → STREAMING; t48 → ERR (stderr, exit 1).
+   - Each block renders at its own (phase, kind, density): t48 is ERR
+     DEFAULT, t47 is STREAMING DEFAULT, t46 is DONE COMPACT.
+   - t48's gutter takes the ERR tint in the column it reserved at mount;
+     no content shifts.
+   - Nothing aggregates and nothing moves. `A` collapses all three.
 ```
 
 ---
@@ -821,71 +803,26 @@ Routing rules:
 4. **Terminal-state events are no-ops.** A late `tool_done{id=t42}` for a view-state already in CANCEL/ERR is logged and dropped — `_TERMINAL_STATES` absorbs.
 5. **Widgets resolve once.** A `ToolBlock` widget binds to one specific view-state instance at mount time and never re-binds. Preemption mounts a *new* `ToolBlock`; the prior widget continues to render its now-terminal view-state until scrolled off.
 
-### ToolGroup / PlanSyncBroker — the multi-block primitive
+### Independent tool blocks
 
-**v3.7 NOTE:** In current production, the rollup broker is `tool_group.ToolGroup`, not `services/plan_sync.py::PlanSyncBroker`. Specifically, aggregation owner is `tool_group.py::_recompute_group_state` — child PHASE rollup runs there on every debounced tick. The clause below describes the intended contract; H-1 in spec `/home/xush/.hermes/audit_2026-05-16_tool_blocks.md` is the open reconciliation. Until H-1 lands, treat the 30ms-debounce and ≤5ms-aggregation-budget rows as aspirational, not enforced.
+**v3.11.** Tool grouping is removed: the `ToolGroup` container, its summary
+header, its PHASE rollup (`ToolGroupState`), its overflow chip, its density
+clamp, stall coalescing, and the heuristic grouping rules. Reasons: a
+container can only form after its first member is placed, which breaks UX
+guarantee 8 (placement stability); and density tiers, per-block PHASE, and
+per-block collapse already cover what grouping offered.
+`services/plan_sync.py::PlanSyncBroker` keeps its plan-panel duties.
 
-A plan step can spawn one or more tool calls. **`ToolGroup` is the only legal multi-block container in the harness** — there is no other way to bind blocks together, by design. Anything else (siblings, parents, "related" calls) must either be a group or be unrelated.
+Rules:
 
-```
-                        ┌───────────────────────┐
-                        │   ToolGroupState      │
-                        │   (broker aggregate)  │
-                        └──────────┬────────────┘
-                                   │  PHASE rollup only
-              ┌────────────────────┼────────────────────┐
-              ▼                    ▼                    ▼
-      ┌────────────┐       ┌────────────┐       ┌────────────┐
-      │  Cube t46  │       │  Cube t47  │       │  Cube t48  │
-      │ (P, K, D)  │       │ (P, K, D)  │       │ (P, K, D)  │
-      └────────────┘       └────────────┘       └────────────┘
-        ▲ parent_clamp       ▲ parent_clamp       ▲ parent_clamp
-        └────────── DENSITY propagates DOWN only ───────────┘
-```
-
-`services/plan_sync.py::PlanSyncBroker` aggregates child PHASE values into a parent group state (`ToolGroupState`: PENDING / RUNNING / DONE / ERR / CANCELLED). The group has its own header but no body — its body is the children. Aggregation is **incremental** (one child transition at a time), debounced 30ms, ≤50ms to repaint, so very long plans stay cheap.
-
-**ToolGroupState transition graph.** Group state is derived, not authored — it is a deterministic function of the multiset of child PHASE values. The broker recomputes after each debounced tick:
-
-```
-PENDING ─► RUNNING ─┬─► DONE       (all children DONE, none ERR/CANCEL)
-                    ├─► ERR        (any child ERR)
-                    └─► CANCELLED  (no ERR; ≥1 CANCEL; rest DONE/CANCEL)
-```
-
-Aggregation rules — order matters because they decide latching:
-
-1. **ERR is sticky once latched.** First child to reach ERR transitions the group to ERR. Subsequent child DONEs do *not* unlatch — group stays ERR for the rest of its life. (Otherwise a 99/100-success plan with one error silently becomes DONE on the last child's completion, hiding the failure.)
-2. **CANCELLED requires zero ERR.** If both ERR and CANCEL appear, ERR wins — errors out-rank cancellations in the rollup.
-3. **DONE only when all children are DONE.** A group with one PENDING child cannot be DONE even if all started children succeeded. Lingering PENDING children keep the group at RUNNING.
-4. **Terminal states are absorbing.** Once a group enters DONE/ERR/CANCELLED, late child transitions are logged but do not re-enter RUNNING. (Prevents a "phantom restart" if a delayed event arrives after the broker has rolled up.)
-5. **Idempotent ticks.** Computing rollup with no state change is a no-op — no flash, no repaint, no a11y announce.
-
-`bind_children` runs once at plan registration; rebinding is rejected (ToolGroup membership is immutable post-registration). Children added later belong to a new group.
-
-**Expansion reflow rule.** When a group expands (Enter on collapsed header), the group grows *downward only* — content below the group is pushed; content above (including any focused non-child block) is anchored. Collapse mirrors: rows shrink upward into the header. This is what makes "no surprise re-flow" hold even for a 50-child group expanding under heavy viewport pressure. If downward growth would push the harness footer off-screen, the harness scrolls the new content into view as one motion, not as a series of incremental reflows. When the focused block *is* a child of the expanding group, focus follows the child to its new position (not anchored to viewport offset) — the user is asking to see this group's contents, not to keep their offset.
-
-**Nesting depth.** Groups do not nest. A group's children are tool-call cubes, never other groups. `bind_children(p, [other_group, ...])` is rejected at registration (broker logs at `warning`, treats as no-op). Rationale: a 2-level nest already pushes header chrome past one row of indentation, and the parent_clamp ceiling stops being meaningful when a child is itself a clamp source. If a runtime emits plan-of-plans (e.g. agent-of-agents), the outer level becomes a *session-strip* surrounding surface, not a recursive ToolGroup — a different shape with its own rules. The hard "depth = 1" rule keeps the cube↔cube coupling diagram honest: one group, N cubes, no recursion.
-
-**Group degeneracy.** `bind_children(p, [])` is rejected (empty group is meaningless; broker logs at `warning` and treats as no-op). `bind_children(p, [single])` mounts a normal group surface — the group header is shown even with one child, because the *group* is the named plan-step; the child is the call inside it. Skipping the group surface for single-child plans would create a "where did the plan-step header go?" gap; the cost of one consistent extra row is worth the navigational uniformity.
-
-The group surface is *not* on the cube; it is a coupling between cubes:
-- **PHASE** aggregates via the broker (any-child-running → group RUNNING; all-done → group DONE; any-error → group ERR).
-- **KIND** does *not* aggregate — a group of mixed-kind children has no group-level kind.
-- **DENSITY** propagates *down* via parent_clamp, not up — the group does not pick a tier from its children. The clamp is a *ceiling*: a child's user override (`D`) cannot lift its tier above the parent group's tier; an attempted lift flashes feedback and reverts. Exception: ERR children always bypass clamp regardless of parent (errors out-rank user attention budget).
-
-**Group overflow rule.** Large fan-outs need a body cap — a 50-child plan even at TRACE is 50 rows. The group body has a `child_render_cap` per tier:
-
-| Group tier | Max visible children | Overflow chip |
-|------------|----------------------|---------------|
-| HERO       | unbounded            | — |
-| DEFAULT    | 12                   | `…+N more children · N_err errors · N_running running` |
-| COMPACT    | 4                    | same pattern, only ERR + RUNNING children visible above the chip |
-| TRACE      | 0 (children hidden)  | `… N children · N_err errors` |
-
-ERR children are always promoted past the cap (an error is never compacted away — same rule as the cube's ER cell). The overflow chip is focusable; pressing `Enter` expands the group to HERO, lifting the cap.
-
-(See spec PG-1..PG-4, R3-NESTED.)
+- Every top-level tool block is a direct child of its message, in admission
+  order. No widget wraps two tool blocks.
+- Every tool block reserves one left gutter column from its first paint. Plan
+  accent, ERR tint, and browse pips change only its colour.
+- **DENSITY** comes from each block's own resolver run. `parent_clamp`
+  remains only for subagent children, set by `SubAgentPanel`.
+- Subagent children render inside their `SubAgentPanel` (§"SubAgent body
+  content"); that panel is a block body, not a group.
 
 ### Feedback contract (motion channel)
 
@@ -925,7 +862,7 @@ The footer's affordance list is generated, not authored. `tool_panel/_actions.py
 **Hint priority order** (highest first; F1 always pinned, never subject to drop):
 
 1. **Recovery hints** for ERR (`[r]etry`, `[a]edit-args`, etc.) — branch on error category.
-2. **State-required hints** (`[Esc]exit-scroll` while in-block scroll mode; `[↵]expand` on group overflow chip).
+2. **State-required hints** (`[Esc]exit-scroll` while in-block scroll mode).
 3. **KIND-specific affordances** (`[c]opy` always present once payload exists; `[t]oggle-kind` when the eligibility set has >1 entry; `[T]revert` when `user_kind_override` is set).
 4. **Density / view controls** (`[D]ensity`, `[Shift+D]`).
 5. **Generic** (`[F1]help` — pinned).
@@ -1001,17 +938,18 @@ Patterns proposed in review and rejected. Recorded so we don't re-litigate.
 | `pinned` axis | Same shape as priority. User pin is a viewer-relationship concern. | View-state user override flag, not an axis. |
 | Skin token `$tier-compact-force` | Channel reaching an axis. Skin reshapes how tiers *look*, not which tier resolves. | Reject. |
 | Reading `view_state.phase` inside a renderer to swap renderer | KIND resolution leaking into a subscriber. | Route through `pick_renderer(*, phase=...)`. |
-| Group-level KIND (e.g. "this group is mostly diffs") | KIND does not aggregate; a mixed group has no kind. Inventing one creates ambiguity. | Reject; chips per child instead. |
 | User override of PHASE | PHASE is ground truth. "Mark as done" against the runtime is meaningless. | Reject; user *cancel* triggers a real CANCEL. |
 | Per-widget hint authoring (e.g. `widget.add_hint("[r]etry")`) | Bypasses the hint pipeline; static authoring rots fast. | Append candidate to `_collect_hints`. |
 | Second resolver for "auto-expand on error" | Errors are an ER cell rule, not a separate resolver. | Encode in `LayoutInputs.phase=ERR` clamp bypass. |
-| Multi-block container other than ToolGroup | Coupling sprawl. ToolGroup is the only legal one. | Use ToolGroup or treat as unrelated. |
+| Multi-block container (including the former `ToolGroup` widget) | Forming a container after the first block is placed requires moving that block (removed v3.11, placement stability). | Independent blocks (v3.11). |
+| Group summary header row | The header can only appear when the second member joins, so it pushes the first member down. Its PHASE rollup duplicates what each block already shows. | Removed v3.11. Each block shows its own PHASE. |
+| Coalescing stalled blocks into a chip | Replaces placed blocks with a stand-in widget. | Each block shows its own stall chip (perception budgets). |
 
 ---
 
 ## Regression-testing the UX guarantees
 
-The seven UX guarantees (liveness ≤100ms, recognition before reading, most-useful-most-prominent, no-surprise-reflow, user authority on KIND, errors-are-loud, redundant-signal) are testable, not aspirational. Each has a concrete fixture pattern:
+The eight UX guarantees (liveness ≤100ms, recognition before reading, most-useful-most-prominent, no-surprise-reflow, user authority on KIND, errors-are-loud, redundant-signal, placement stability) are testable, not aspirational. Each has a concrete fixture pattern:
 
 | Guarantee | Test shape |
 |-----------|------------|
@@ -1022,6 +960,7 @@ The seven UX guarantees (liveness ≤100ms, recognition before reading, most-use
 | User authority on KIND | `t` cycle; force re-mount; assert `user_kind_override` survives and `pick_renderer` honours it |
 | Errors are loud | Resolver fixture with parent_clamp=TRACE + child PHASE=ERR; assert child renders ≥ DEFAULT-equivalent three-row contract |
 | Redundant signal | Per-row in the redundant-signal table, assert ≥2 of (visual, glyph, motion, a11y) produce non-empty output for the signal |
+| Placement stability | Record `(id(panel), panel.parent, index in parent, region.x)` at mount; drive the block through every PHASE to DONE and ERR, a second tool mount, a late prose paint, and a plan-batch arrival; assert parent and sibling order unchanged, `region.x` unchanged, and no `remove`/`move_child` call on the panel |
 
 These belong in `tests/tui/` as resolver-level snapshot tests, not UI integration tests — fast, deterministic, run in seconds. A failing snapshot here is a *design* failure and should reach review, not be auto-blessed. The contrast gate (a11y channel) and motion-intensity-`none` mode are particularly worth testing because they're easy to silently regress.
 
@@ -1094,6 +1033,20 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### v3.11 — 2026-10-15 — Placement stability; tool grouping removed
+
+User-approved on 2026-10-15. New UX guarantee 8 (placement stability): a
+placed tool block keeps its parent and sibling order; archive views and the
+stream preview move around it. Tool grouping is removed: the `ToolGroup`
+container, summary header, `ToolGroupState` rollup, overflow chip, group
+density clamp, stall coalescing, and grouping rules. Every tool block
+reserves its left gutter column from first paint. Budgets for group header
+reflow, group expand/collapse, and group aggregation are removed; the group
+focus rule and the group mouse-click toggle are removed. Implementation
+specs: `/home/xush/.hermes/spec_tool_mount_order.md`,
+`/home/xush/.hermes/spec_tool_group_adjacency.md`. The version change
+restarts the tool-block convergence clock.
 
 ### v3.10 — 2026-10-13 — Archive persistence of user overrides (TPI-9)
 

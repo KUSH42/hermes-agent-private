@@ -176,7 +176,7 @@ cite it.
 
 | Doc | Surface owned | Status |
 |---|---|---|
-| `docs/concept.md` | Tool block subsystem (PHASE x KIND x DENSITY, ToolGroup/PlanSyncBroker, feedback contract, error recovery, hint pipeline, user overrides) | Active, v3.9, freeze lifted 2026-05-11 |
+| `docs/concept.md` | Tool block subsystem (PHASE x KIND x DENSITY, placement stability, independent tool blocks, feedback contract, error recovery, hint pipeline, user overrides) | Active, v3.11, freeze lifted 2026-05-11 |
 | `docs/composer-concept.md` | Composer and input (MODE x KIND x ASSIST frame, ASSIST single write site, locked stash/restore) | Active |
 | `docs/streaming-concept.md` | Streaming response pipeline (chunk, line, paragraph, commit; KIND x SHAPE axes; invariants I-1 to I-4; failure modes FM-1 to FM-6) | APPROVED v0.1 |
 | `docs/renderers-concept.md` | BodyRenderer author surface in `hermes_cli/tui/body_renderers/` (ClassVar contract, tier opt-in, `_swap_renderer` lifecycle, registry order, FM-R-1 to FM-R-7). It does not redefine PHASE x KIND x DENSITY. | APPROVED v0.1 |
@@ -193,7 +193,7 @@ in play. A frame name such as "concept G" is ambiguous. Quote the file path.
 
 `docs/concept.md` is the canonical concept note for the tool call system:
 PHASE x KIND x DENSITY, plus surrounding surfaces such as PHASE transitions,
-ToolGroup/PlanSyncBroker, feedback contract, error recovery, hint pipeline, and
+placement stability, independent tool blocks, feedback contract, error recovery, hint pipeline, and
 user overrides.
 
 - Always read `docs/concept.md` before working on `tool_blocks/`,
@@ -208,7 +208,7 @@ user overrides.
 
 #### Concept doc changes
 
-The freeze on `docs/concept.md` lifted on 2026-05-11. The file is at v3.9.
+The freeze on `docs/concept.md` lifted on 2026-05-11. The file is at v3.11.
 New clauses, new contract surfaces, new axis values, and a version bump
 require explicit user approval before you write them. Typo fixes, broken
 cross-reference fixes, factual corrections, and changelog entries do not need
