@@ -636,7 +636,7 @@ Keys bound while a tool block has focus. Block-level only — global keys (e.g. 
 | `D` | cycle DENSITY tier forward | DENSITY (override) | order: `DEFAULT → COMPACT → TRACE → HERO → DEFAULT`; wraps; pressure-forbidden tiers (HERO under `pressure ≥ 0.85` or `body_rows < HERO_MIN_BODY_ROWS`) flash + skip silently to next legal tier; flashes on no-op |
 | `Shift+D` | cycle DENSITY tier backward | DENSITY (override) | reverse order, same skip semantics |
 | `c` | copy block content (kind-aware) | — | uses `BodyRenderer.copy_text()` |
-| `r` | retry (errored blocks only) | PHASE (re-invokes runtime) | not an override; triggers a real new call. **Same id**: prior view-state collapses to CANCEL via the preemption path before the new GENERATED enters STARTED. Scrollback position preserved. The new view-state's `retry_count: int` (default 0) increments on each `r`-initiated retry; chip displays `retry × N` when N > 0 (N counts `r`-initiated retries since the original GENERATED — preemption-CANCELs do *not* increment). Implementation-backed via Part A M-7. |
+| `r` | retry (errored blocks only) | PHASE (re-invokes runtime) | not an override; triggers a real new call. **Same id**: prior view-state collapses to REMOVED via the preemption path before the new GENERATED enters STARTED. Scrollback position preserved. The new view-state's `retry_count: int` (default 0) increments on each `r`-initiated retry; chip displays `retry × N` when N > 0 (N counts `r`-initiated retries since the original GENERATED — preemption-CANCELs do *not* increment). Implementation-backed via Part A M-7. |
 | `e` | edit-and-retry args (errored blocks) | — | opens command editor; on submit, behaves like `r` (same `retry_count` semantics) |
 | `Enter` | toggle expand/collapse (binary) — `D` for full density cycle | DENSITY (override) | binary on every panel; HERO reachable only via D |
 | `F1` | help overlay for current block | — | pinned; not subject to drop order (HF-C) |
@@ -788,7 +788,7 @@ GENERATED ─► STARTED ─► STREAMING ─► COMPLETING ─┬─► DONE
                                                   └─► CANCEL   (terminal)
 ```
 
-Rules: terminal states are absorbing (`_TERMINAL_STATES`); transitions are idempotent on re-entry; `set_axis` is the choke-point that publishes new state to subscribers; preemption (a STREAMING block superseded by a fresh GENERATED with the same id) collapses the prior block to CANCEL before the new one enters STARTED. (See specs SM-01..06, SM-HARDENING-01/02, R3-AXIS.)
+Rules: terminal states are absorbing (`_TERMINAL_STATES`); transitions are idempotent on re-entry; `set_axis` is the choke-point that publishes new state to subscribers; preemption (a STREAMING block superseded by a fresh GENERATED with the same id) collapses the prior block to REMOVED before the new one enters STARTED. (See specs SM-01..06, SM-HARDENING-01/02, R3-AXIS.)
 
 **View-state lookup contract.** Tool-call ids are *not* unique across an entire session — preemption and user-`r` retry both reuse an id. The service maintains two indexes:
 
@@ -1052,6 +1052,10 @@ Factual correction (2026-10-15, no version change): the "Preemption" example
 and the preemption sequence rule said the prior view ends in CANCEL. The
 PHASE axis row, the legal-cell table, and `services/tools.py`
 (`start_tool_call` preemption) use REMOVED. Both passages now say REMOVED.
+A second correction (2026-10-15, no version change): the retry row of the user
+overrides table (`r`, same id) and the preemption rule in "PHASE transition
+model" still said CANCEL. Both now say REMOVED. The v3.1 changelog entry that
+quotes the old retry wording is historical and stays unchanged.
 
 ### v3.10 — 2026-10-13 — Archive persistence of user overrides (TPI-9)
 
