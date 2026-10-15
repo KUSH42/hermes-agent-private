@@ -5,11 +5,11 @@
 **Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `dev`
-**Source revision:** `98b4ae43285` (citations checked in review pass 8)
+**Source revision:** `289cb2a7d26` (citations checked in review pass 11; no `.py` change since `98b4ae43285`)
 **Concept owners:** `docs/tool-call-identity-concept.md` IC-V, IC-M, IC-P, IC-D (TGI-3), IC-C; `docs/concept.md` UX guarantee 8 (related, not owning)
-**Addresses:** TGI-1, TGI-3, TGI-4; TGI-2 moved to TRL; completion plan gaps P1 and P2 (vocabulary and producer side only)
+**Addresses:** TGI-1, TGI-3, TGI-4; TGI-2 moved to TRL; completion plan gaps P1 and P2 (vocabulary and producer side only); plan row FU-9 (IC-D3 argument-delta guard, TGI-3 step 5)
 **Test file:** `tests/agent/test_tool_call_identity.py`
-**Estimated tests:** 15
+**Estimated tests:** 17
 **Related specs:** `spec_tool_response_identity_lifecycle.md` (TRL, lifecycle owner); `spec_tool_generation_identity_projection.md` (TGP, consumer), `spec_tool_response_boundaries.md` (TRB, consumer), `spec_tool_response_close_failures.md` (TRF, close-delivery failures), `spec_tool_generation_pairing.md` (GPR), `spec_tool_blocked_slot_identity.md` (SLI), `spec_tool_mount_order.md` (ORD)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Identity contract"
 **Recommended profile:** H; E if identity or recovery semantics remain disputed. The plan's "Recommended implementation order and model guidance" (order 1) owns the profile's model and reasoning effort. The profile approves nothing.
@@ -52,6 +52,18 @@ record the TGP gate and the argument-delta residual.
 The original 10-pass limit is reached. The pass-10 fixes are not
 re-reviewed, so both specs stay DRAFT. Further passes need a user request
 (at most 5 per request).
+Fold (2026-10-15, user request "fold guard into tgi, then up to 5 more
+review passes"): TGI-3 step 5 now guards argument deltas (IC-D3, plan row
+FU-9), with TGI-3-AC4/AC5 and two tests. TRL's lock and liveness text
+names the guarded delta. Passes 11-15 follow.
+Pass 11 (2026-10-15, fresh reviewer, TGI with TRL) found 0 HIGH, 2 MEDIUM,
+and 6 LOW; TGI holds 1 MEDIUM and 3 LOW. All are applied; none rejected.
+TGI-3-AC4 gains part (c), a concurrent delta-serialization check.
+Pass 12 (2026-10-15, fresh reviewer, TGI with TRL) found 0 HIGH, 2 MEDIUM,
+and 9 LOW; TGI holds 1 MEDIUM and 4 LOW, both specs share 2 LOW, and plan
+context holds 1 LOW. All are applied; none rejected. The user stopped the
+loop before pass 13 (2026-10-15), so the pass-12 fixes are not
+re-reviewed.
 
 ---
 
@@ -125,9 +137,10 @@ identity matcher that TGP uses before that selector.
 
 ### Scope
 
-In scope: the identity schema, the matching rule, and the producer side of
-the generation, start, and blocked callbacks. TRL owns response state and
-delivery ordering; this spec consumes that contract.
+In scope: the identity schema, the matching rule, the producer side of
+the generation, start, and blocked callbacks, and the delivery guard for
+argument deltas (TGI-3 step 5). TRL owns response state and delivery
+ordering; this spec consumes that contract.
 
 Not in scope:
 
@@ -136,7 +149,8 @@ Not in scope:
   is received (TRB). TRL owns the open/closed state, the barrier, and the
   `"abandoned"` closes in TGI-2; TRB extends `_close_tool_response_locked`
   (TRL, TGI-2 Fix step 2).
-- Argument-delta routing. Deltas keep the slot as their only key.
+- Argument-delta routing. Deltas keep the slot as their only key; TGI-3
+  step 5 changes delivery admission only.
 - Persisting the identity in the transcript or session database. Cold reload
   uses the ORD mounting anchors, which this spec does not change.
 - Codex Responses and non-streaming paths emit no generation events today.
@@ -172,16 +186,14 @@ whether to accept these limits or to request a follow-up spec. This spec
 does not decide it. The completion plan's row FU-1 ("Follow-up specs from
 drafting") holds the follow-up outline.
 
-A separate residual concerns argument deltas, not call IDs.
-TGI-3 step 5 leaves `_fire_tool_gen_args_delta` without the delivery guard,
-and deltas keep the slot as their only key. After an interrupt, a retired
-stream worker can still deliver buffered argument deltas for a slot. A later
-response can have a pending generation in the same slot. IC-D3
+Argument deltas are not a known limit. IC-D3
 (`docs/tool-call-identity-concept.md` v0.2, "IC-D — Delivery and retirement
-invariants") covers argument deltas (user decision 2026-10-15, FU-9 option
-B). This spec implements IC-D3 for generation-start delivery only. The
-follow-up spec in plan row FU-9 owns the delta guard; until it is
-implemented, this residual remains.
+invariants") covers them (user decision 2026-10-15, FU-9 option B). TGI-3
+step 5 guards their delivery (user request 2026-10-15 folds plan row FU-9
+into TGI-3). Deltas still keep the slot as their only routing key. The
+guard is active only when the generation callback declares `identity`, so
+before TGP a retired stream worker can still deliver buffered deltas, as it
+does today.
 
 ---
 
@@ -305,6 +317,11 @@ behavior-table row 3). `declares_keyword_only` does not check the default.
   any field differs, the mapping changes, or the warning is missing or omits
   a slot. Verification: the first five TGI-1 tests below; evidence in
   "Verification evidence".
+- **TGI-1-AC2.** Precondition: `agent/tool_executor.py` delegates. Action: run
+  the regression files in "Verification procedure." Result: no new failure
+  against the baseline. Failure: any test that passed in the baseline fails.
+  Verification: the targeted pytest run in "Verification procedure", steps 1
+  and 3; record the command and counts in "Verification evidence".
 - **TGI-1-AC3.** Precondition: the module exists. Action: call
   `normalize_call_id` with the inputs in its test, and
   `declares_keyword_only` with keyword-only, positional, `**kwargs`, and
@@ -313,11 +330,6 @@ behavior-table row 3). `declares_keyword_only` does not check the default.
   Failure: any other result. Verification:
   `test_tgi_1_normalize_call_id_canonical_form` and
   `test_tgi_1_declares_keyword_only_matches_attempt_rule`.
-- **TGI-1-AC2.** Precondition: `agent/tool_executor.py` delegates. Action: run
-  the regression files in "Verification procedure." Result: no new failure
-  against the baseline. Failure: any test that passed in the baseline fails.
-  Verification: the targeted pytest run in "Verification procedure", steps 1
-  and 3; record the command and counts in "Verification evidence".
 
 ### Tests (7)
 
@@ -368,6 +380,14 @@ provider call ID but drop it:
   passes the name only. The helper's `_on_tool(name)`
   (`agent/chat_completion_helpers.py:1273-1277`) fires generation.
 
+Argument deltas have no delivery guard. `_fire_tool_gen_args_delta`
+(`run_agent.py:3177-3191`) calls `cb(idx, tool_name, delta, accumulated)`
+with no admission check, and the chat producer
+(`agent/chat_completion_helpers.py:1521-1526`) passes no response ID.
+After an interrupt, a retired stream worker can deliver buffered deltas to
+a later response's pending generation in the same slot, which IC-D3
+forbids (plan row FU-9).
+
 ### Fix
 
 1. Change the signature to `_fire_tool_gen_started(self, idx: int,
@@ -399,7 +419,30 @@ provider call ID but drop it:
    to `_on_tool(name, *, tool_use_id=None)` and pass `call_id=tool_use_id`
    and `response_id=response_holder["id"]`. Existing adapter tests that pass
    a one-argument callback stay valid.
-5. Do not change `_fire_tool_gen_args_delta`. Deltas carry no identity.
+5. Argument deltas (IC-D3; folded from plan row FU-9 by user request
+   2026-10-15). Change the signature to `_fire_tool_gen_args_delta(self,
+   idx: int, tool_name: str, delta: str, accumulated: str,
+   response_id=None)`. The delta callback keeps its signature
+   `cb(idx, tool_name, delta, accumulated)`. Deltas carry no identity, and
+   the slot stays their only routing key; this step guards delivery only.
+   - If `response_id` is `None`, or `self.tool_gen_callback` is `None`, or
+     `declares_keyword_only(self.tool_gen_callback, "identity")` is False,
+     call `cb(idx, tool_name, delta, accumulated)` exactly as today. Reason:
+     the delta guard follows the generation consumer's opt-in. It stays
+     inert until TGP declares `identity`, and a legacy consumer receives
+     every delta of every generation it receives.
+   - Otherwise acquire the response lock as in step 1 and apply the step-1
+     delivery guard. If the guard rejects, log at debug level and do not
+     call the callback. Otherwise call `cb(idx, tool_name, delta,
+     accumulated)` under the lock. Release the lock before the existing
+     exception handling through `_stream_callback_failed`.
+   - Put the step-1 guard predicate in one private method,
+     `_tool_response_admits(self, response_id) -> bool` (the caller holds
+     the lock). Steps 1 and 5 both call it; neither copies the predicate.
+   - Chat Completions: pass `response_id=response_holder["id"]` in the delta
+     call at `agent/chat_completion_helpers.py:1521-1526`. That call is the
+     only argument-delta producer; the Anthropic and Bedrock paths fire no
+     deltas.
 
 The final call ID must equal the streamed ID for identity matching to work.
 Code facts: the chat stream builds each final call with `id=tc["id"]`
@@ -428,8 +471,8 @@ an ID are listed under "Known limits."
   argument. Verification:
   `test_tgi_3_legacy_generation_callback_receives_no_identity`.
 - **TGI-3-AC3.** Precondition: an agent built through `AIAgent(...)`, so
-  that `init_agent` sets `_tool_response_lock` to a `threading.RLock` (an `AIAgent.__new__`
-  agent has no lock and cannot detect a non-reentrant lock);
+  that `init_agent` sets `_tool_response_lock` to a `threading.RLock` (an
+  `AIAgent.__new__` agent has no lock and cannot detect a non-reentrant lock);
   `agent._begin_tool_response()` returned R; a stub chat
   stream whose single chunk carries two tool-call deltas with names (slots 0
   and 1), so the stream loop's interrupt check (lines 1424-1425) cannot run
@@ -447,8 +490,53 @@ an ID are listed under "Known limits."
   (line 1997). The test accepts either outcome and asserts only the
   delivered slots. Failure: a slot-1 callback call. Verification:
   `test_tgi_3_stale_or_interrupted_generation_is_not_delivered`.
+- **TGI-3-AC4.** Precondition: an agent built through `AIAgent(...)`; a
+  generation callback that declares `*, identity=None`; a recording
+  argument-delta callback `cb(idx, name, delta, accumulated)`. Action, part
+  (a), on the test thread in this order: `_begin_tool_response()` returns
+  R1; fire a delta with `response_id=R1`; `_begin_tool_response()` returns
+  R2; fire a delta with R1, then one with R2; call `_bar_tool_workers()`
+  and fire a delta with R2; `_begin_tool_response()` returns R3; call
+  `_end_tool_turn()` and fire a delta with R3; `_begin_tool_response()`
+  returns R4; call `agent.interrupt()` and fire a delta with R4. Result
+  (a): the callback receives exactly two calls, the first R1 delta and the
+  R2 delta fired before the bar, each with four positional arguments and no
+  keyword. Precondition, part (b): a new `AIAgent(...)` instance with the
+  full TGI-3-AC3 precondition (`_begin_tool_response()` returned R; the
+  generation callback declares `identity`), the TGI-3-AC3 chat stub with
+  argument text in both tool-call deltas, and a generation callback that
+  calls `agent.interrupt()` when it receives slot 0. Action, part (b): run
+  `interruptible_streaming_api_call`. Result (b): the delta
+  callback receives slot 0's delta only. The stream fires a slot's delta
+  before its generation (`agent/chat_completion_helpers.py:1521` precedes
+  line 1541), so slot 0's delta is admitted before the interrupt. As in
+  TGI-3-AC3, the helper can raise `InterruptedError` or return; the test
+  asserts only the delivered deltas. Action, part (c), on a new
+  `AIAgent(...)` instance whose `_begin_tool_response()` returned R1, with
+  part (a)'s declaring generation callback: the delta callback pauses on a
+  `threading.Event` after entry, and a wrapper around the real
+  `_close_tool_response_locked` records `"R1 close"` only when it finds
+  the response open.
+  Worker thread W fires a delta with `response_id=R1`; while it is paused,
+  thread E calls `_end_tool_turn()`. Synchronize with the recording RLock
+  wrapper and release rule of TGI-2-AC7 (TRL), then join W and E and fire
+  a second delta with R1. Result (c): the competing acquire blocked; the
+  recorded order is delta callback return, then R1 close; the second delta
+  causes no callback. Failure: a delta callback call for a retired, barred,
+  ended, or interrupted response; an extra argument; or an R1 close
+  recorded before the paused delta callback returns. Verification:
+  `test_tgi_3_stale_or_interrupted_args_delta_is_not_delivered`.
+  Parts (a) and (c) call `_fire_tool_gen_args_delta` and the lifecycle
+  methods directly, because `run_conversation` cannot arrange these
+  retirement sequences or the paused race.
+- **TGI-3-AC5.** Precondition: the part (a) sequence of TGI-3-AC4, once with
+  a generation callback `cb(idx, name)` and once with no generation
+  callback. Action: the same calls. Result: the delta callback receives all
+  six deltas, in order, with four positional arguments. Failure: a dropped
+  delta or an extra argument. Verification:
+  `test_tgi_3_legacy_args_delta_delivery_unchanged`.
 
-### Tests (5)
+### Tests (7)
 
 - `test_tgi_3_chat_stream_generation_carries_provider_call_id` — chat stub;
   also asserts final `tool_calls[i].id` equals the generation ID. Why: the
@@ -463,6 +551,13 @@ an ID are listed under "Known limits."
 - `test_tgi_3_stale_or_interrupted_generation_is_not_delivered` — third
   acceptance fixture. Why: a late worker event must not open a panel for a
   retired response.
+- `test_tgi_3_stale_or_interrupted_args_delta_is_not_delivered` — TGI-3-AC4
+  fixture, parts (a)-(c). Why: IC-D3; a retired worker's buffered deltas
+  must not write into a later response's pending generation in the same
+  slot, even when a delta pauses after guard admission.
+- `test_tgi_3_legacy_args_delta_delivery_unchanged` — TGI-3-AC5 fixture.
+  Why: the guard must stay inert until a consumer declares `identity`; the
+  CLI registers a legacy generation callback today.
 
 ---
 
@@ -490,7 +585,8 @@ tells the consumer which response the call belongs to.
    `agent._tool_response_id` is `None`; otherwise it returns
    `ToolCallIdentity(agent._tool_response_id, normalize_call_id(raw_id))`.
 3. Extend `_notify_tool_blocked(agent, tool_call_id, function_name,
-   function_args)`: compute `_call_identity(agent, tool_call_id)` and pass
+   function_args)`: after its existing `callback is None` return, compute
+   `_call_identity(agent, tool_call_id)` and pass
    `identity=` only when it is not `None` and the callback declares it.
    Keep the existing failure handling.
 4. Do not pass `identity` from the user-retry start path
@@ -571,7 +667,7 @@ This table is the execution list for TGI. TRL's table owns task TRL-T1.
 | --- | --- | --- | --- | --- | --- | --- |
 | TGI-T0 | TGI-1-AC2 | Approval and implementation request | Run the step-1 regression baseline | pending | "Verification procedure" step 1; counts recorded | Not run; blocked on approval |
 | TGI-T1 | TGI-1-AC1, TGI-1-AC3 | TGI-T0 | Add `agent/tool_call_identity.py`; delegate `_declares_attempt` | pending | Seven TGI-1 tests pass | Not run |
-| TGI-T2 | TGI-3-AC1, TGI-3-AC2, TGI-3-AC3 | TGI-T1, TRL-T1 | Producer payloads and guarded identity dispatch | pending | Five TGI-3 tests pass | Not run |
+| TGI-T2 | TGI-3-AC1 through TGI-3-AC5 | TGI-T1, TRL-T1 | Producer payloads, guarded identity dispatch, and the argument-delta guard | pending | Seven TGI-3 tests pass | Not run |
 | TGI-T3 | TGI-4-AC1, TGI-4-AC2 | TGI-T1, TRL-T1 | Start and blocked identity | pending | Three TGI-4 tests pass | Not run |
 | TGI-T4 | TGI-1-AC2 | TGI-T2, TGI-T3, TRL-T2 | Rerun the regression set | pending | "Verification procedure" step 3; no new failure | Not run |
 
@@ -589,8 +685,17 @@ This table is the execution list for TGI. TRL's table owns task TRL-T1.
    `test_empty_response_recovery_persistence.py`, and
    `test_openai_client_lifecycle.py` (streaming helper on an
    `AIAgent.__new__` agent); and `tests/cli/test_surrogate_sanitization.py`
-   (`run_conversation` through the forwarder).
-2. Run the 15 tests in this spec's file with the single-test syntax for each
+   (`run_conversation` through the forwarder). Also include the executor
+   and `run_conversation` callers: `tests/agent/test_tool_batch_callback.py`,
+   `tests/test_denial_retry_policy.py`, `tests/tools/test_interrupt.py`
+   (`MagicMock` agent), and under `tests/run_agent/`:
+   `test_tool_call_guardrail_runtime.py` (legacy positional start
+   callback), `test_concurrent_interrupt.py` (`_Stub` agent without
+   response state), `test_tool_executor_contextvar_propagation.py`,
+   `test_dict_tool_call_args.py`, and `test_context_token_tracking.py`.
+   Run every pytest check in this procedure through
+   `scripts/run_tests.sh` (`docs/spec-template.md`, "Verification evidence").
+2. Run the 17 tests in this spec's file with the single-test syntax for each
    new or changed test. TRL's "Verification procedure" owns the run of its
    six lifecycle tests.
 3. Run the step-1 files again. No new failure against the baseline is
@@ -610,6 +715,8 @@ The header's `Acceptance` value follows the template's derivation rule.
 | TGI-3-AC1 | unverified | Not run | Not recorded | Three producer tests | No evidence yet | Implement TGI-T2 |
 | TGI-3-AC2 | unverified | Not run | Not recorded | Legacy generation test | No evidence yet | Implement TGI-T2 |
 | TGI-3-AC3 | unverified | Not run | Not recorded | Stale or interrupted generation test | No evidence yet | Implement TGI-T2 |
+| TGI-3-AC4 | unverified | Not run | Not recorded | Stale or interrupted argument-delta test | No evidence yet | Implement TGI-T2 |
+| TGI-3-AC5 | unverified | Not run | Not recorded | Legacy argument-delta test | No evidence yet | Implement TGI-T2 |
 | TGI-4-AC1 | unverified | Not run | Not recorded | Same-response identity test | No evidence yet | Implement TGI-T3 |
 | TGI-4-AC2 | unverified | Not run | Not recorded | Legacy and retry start tests | No evidence yet | Implement TGI-T3 |
 
@@ -622,14 +729,12 @@ code commits restores the earlier behavior.
 
 ## Open decisions
 
-None blocks TGI approval: each item below leaves the behavior to build fully
-specified. Each needs a user decision or a later spec.
+None blocks TGI approval: the item below leaves the behavior to build fully
+specified. It needs a user decision or a later spec. The argument-delta
+decision is closed; "Known limits" records it.
 
 1. Known limits 1-3 (no provider call ID): accept them, or request the
    follow-up in plan row FU-1. Owner: the user.
-2. Argument-delta residual (Known limits): decided 2026-10-15 (FU-9,
-   option B). IC-D3 covers deltas; the FU-9 follow-up spec owns the guard.
-   No decision remains; the spec is unwritten.
 
 ---
 
@@ -655,9 +760,9 @@ a listed TGI part returns the dependent spec to `DRAFT`:
 # tests/agent/test_tool_call_identity.py
 
 class TestIdentitySchemaAndMatch: ...      # 7 tests (TGI-1)
-class TestGenerationIdentityEmission: ...  # 5 tests (TGI-3)
+class TestGenerationIdentityEmission: ...  # 7 tests (TGI-3)
 class TestStartAndBlockedIdentity: ...     # 3 tests (TGI-4)
-# Total: 15 tests; TRL owns six lifecycle tests in its separate file
+# Total: 17 tests; TRL owns six lifecycle tests in its separate file
 ```
 
 All tests use stub streams, mock clients, and recording callbacks. No TUI app
