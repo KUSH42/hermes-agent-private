@@ -14,6 +14,7 @@ The following documents have separate responsibilities.
 | Start the whole-pipeline assessment | [Assessment handover](plans/2026-10-08-tool-rendering-assessment-handover.md) | Sol evidence collection, scope, and deliverables |
 | Write or maintain a spec | [Spec workflow](spec-workflow.md) | Separate lasting contracts, change specs, and evidence |
 | Find an existing spec | [Spec catalog](spec-catalog.md) | Searchable filename and status-header snapshot |
+| Tool call identity proposal | [Shared identity concept](tool-call-identity-concept.md) | Draft protocol, ownership, response retirement, and delivery invariants; current specs retain authority |
 | Tool block behavior | [Tool block concept](concept.md) | PHASE × KIND × DENSITY and surrounding channels |
 | Add or change a body renderer | [Renderer contract](renderers-concept.md) | Registry, lifecycle, and swap contracts |
 | Prose streaming | [Streaming contract](streaming-concept.md) | The prose pipeline around tool blocks |

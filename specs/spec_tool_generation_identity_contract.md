@@ -71,15 +71,15 @@ agent-to-CLI identity protocol. Response/call vocabulary, lifecycle ownership,
 and delivery-before-retirement rules apply across TGI, TRL, TGP, TRB, and
 TRF, beyond one implementation change.
 
-Recommend `docs/tool-call-identity-concept.md` for that shared protocol. Its
-scope would cover response/call/slot vocabulary, agent and CLI ownership,
-missing-ID policy, response lifecycle, and cross-thread delivery invariants.
-The current spec owners retain those requirements until an explicitly
-approved concept change transfers ownership. Do not copy their definitions
-into another document during this review. Creating the concept requires
-explicit authorization; no concept document changes here. The missing
-concept alone does not block approval. Any unresolved behavior or ownership
-still blocks approval under the adopted gate.
+The [shared identity concept](../docs/tool-call-identity-concept.md) is now
+DRAFT (2026-10-15), following the user's drafting request. It proposes
+response/call/slot vocabulary, agent and CLI ownership, missing-ID policy,
+response lifecycle, and delivery invariants. The current spec owners retain
+authority until concept review approves an ownership transfer. The concept
+has no review or implementation evidence. No review allowance resets and
+no additional review pass starts from drafting. Drafting the concept does
+not resolve open behavior or ownership questions under the adopted approval
+gate.
 
 ### Vocabulary (owner: this spec)
 
