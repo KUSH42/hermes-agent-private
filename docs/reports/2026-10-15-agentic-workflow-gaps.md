@@ -25,7 +25,8 @@ component. Written rules describe boundaries; executable tools enforce them.
 
 ## Missing connections
 
-The following findings concern workflow structure. They do not authorize
+The following findings record the initial assessment. The follow-up section
+below owns their current disposition. The findings do not authorize
 implementation, spec review loops, or changes to shared concept contracts.
 
 | ID | Evidence | Missing connection and recommended next action |
@@ -40,6 +41,44 @@ The path conflict is already recorded in the handover. Git history dates
 `AGENTS.md` to 2026-10-15 and `docs/spec-workflow.md` to 2026-10-08.
 Follow the newer project instructions. The older guide and catalog need
 cleanup; this assessment does not move or delete files.
+
+## Template and navigation follow-up
+
+The user authorizes the template and navigation work on 2026-10-15, including
+a concept template. This table owns the follow-up tasks. Existing concept
+contracts, review allowances, and implementation order keep their owners.
+
+| Task | Finding | Dependency | Bounded change | State | Verification and expected result | Evidence or blocker |
+| --- | --- | --- | --- | --- | --- | --- |
+| WF-T1 | WF-1 | None | Add a concept template and spec task/evidence sections; link project rules to the templates. | complete | Check that concepts cover shared contracts and specs link tasks to acceptance criteria and evidence. | [Follow-up evidence](#follow-up-evidence); no blocker. |
+| WF-T2 | WF-2 | WF-T1 | Repair tracked discovery paths and refresh catalog metadata. | complete | Resolve every local link in the edited guides and catalog; account for historical files outside the repository. | [Follow-up evidence](#follow-up-evidence); unresolved historical names retain no external links. |
+| WF-T3 | WF-1, WF-2, WF-5 | WF-T1, WF-T2 | Update the handover and record static verification. | complete | Verify metadata, links, whitespace, and commit scope; preserve stopped review loops. | [Follow-up evidence](#follow-up-evidence); CI alignment and runtime acceptance remain open. |
+
+### Follow-up evidence
+
+The follow-up checks revision `8bc2a3995bb` plus the eleven documentation
+changes in this commit. All created and changed files stay inside the
+repository. No global file, external memory file, runtime code, CI workflow,
+or existing concept contract changes in this follow-up.
+
+| Check | Procedure and expected result | Result |
+| --- | --- | --- |
+| Template structure | Read the concept sections against the vocabulary, lifecycle, invariant, and ownership patterns in `docs/tool-call-identity-concept.md`, IC-V, IC-O, IC-L, and IC-D. Check that the spec task row names a criterion and its evidence row names a tested revision and environment. | Passed; the templates define separate responsibilities and preserve approval gates. |
+| Local targets | Parse inline Markdown links in all eleven changed files, URL-decode each path, and resolve it relative to its source. Require every local target and heading fragment to exist within the repository. | Passed; 1,050 local links resolve, including 20 heading fragments. |
+| Catalog metadata | Compare catalog paths with `git ls-files` Markdown paths in `specs/`. Compare each status with the first matching header from `rg`. | Passed; 948 tracked files, 186 missing headers, and ten unmatched historical names remain explicit. Same-basename files retain separate paths. |
+| Scope and whitespace | Run `git diff --check` and inspect the staged paths and added text. | Passed; only eleven repository Markdown files change. |
+
+WF-1 and WF-2 are resolved for the inspected templates and discovery pages.
+WF-5 now has a manual task/evidence format; an automated checker remains
+open. WF-3/WF-4 and runtime acceptance remain open. This follow-up starts no
+review loop and approves no existing draft. Find its local commit with
+subject `docs(repo): add concept and execution templates with tracked links`.
+
+Baseline, single-test, full-suite, build, and live acceptance runs are skipped
+because the follow-up changes Markdown only. Skill writes are skipped because
+no applicable user-authored skill qualifies. Memory writes are skipped
+because the findings are recorded in tracked documents. Workstream archival
+is skipped because CI and acceptance work remain open. No push runs.
 
 ## Remaining project work
 
@@ -63,7 +102,7 @@ checks, not another acceptance document. Tool-subsystem closure also requires
 the 14-day observation period owned by
 [AGENTS.md](../../AGENTS.md#tool-block-definition-of-done).
 
-## Changes and verification
+## Initial assessment changes and verification
 
 The global instructions at `~/.codex/AGENTS.md`, “Execution plans and
 verification,” now require durable tasks, owner links, progress, blockers,
@@ -71,10 +110,11 @@ revision-specific evidence, and explicit acceptance dispositions. Rule 4
 keeps work order adaptable to evidence. The global rules permit execution
 sections inside existing specs and avoid duplicate task lists.
 
-This task adds this assessment and links it from the current handover.
-Project templates, workflow guides, CI, concepts, specs, and code remain
-unchanged. Follow-up work starts with WF-1/WF-2, then WF-3/WF-4. WF-5 uses
-the agreed task format. Existing implementation order stays with its owner.
+The initial task adds this assessment and links it from the current handover.
+That commit leaves project templates, workflow guides, CI, concepts, specs,
+and code unchanged. Its recommended follow-up starts with WF-1/WF-2, then
+WF-3/WF-4. The follow-up section above owns current completion results.
+Existing implementation order stays with its owner.
 
 Static verification covers local links, whitespace, and the scope of both
 commits. Baseline, single-test, full-suite, build, and live acceptance runs

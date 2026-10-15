@@ -156,8 +156,8 @@ draft named in the assessment, need comparison with current evidence before use.
 
 **Status:** DONE — reviewed scopes and explicit lifecycle blockers recorded
 
-Use `~/.hermes/spec-template.md` and the project's spec location and
-status convention. Separate normalization, lifecycle, and baseline corrections.
+Use [the tracked spec template](../spec-template.md) and the project's spec
+location and status convention. Separate normalization, lifecycle, and baseline corrections.
 Split further when the project subsystem, test-count, or rollback rule requires it.
 Do not prescribe unobserved fixes. Leave blocked work outside approved scope.
 

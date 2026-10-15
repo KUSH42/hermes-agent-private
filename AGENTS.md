@@ -85,6 +85,10 @@ not delete gateway code. Removal is a separate, optional task.
 ### Specs
 
 - Spec template: `docs/spec-template.md`
+- Concept template: `docs/concept-template.md`. Use it for new shared
+  contracts; existing concept owners keep their approval requirements.
+- Follow `docs/spec-workflow.md` for template selection and execution
+  tracking. The spec template owns the task and evidence format.
 - Specs and plans live in `specs/`. Files not modified for 30 days go to
   `specs/archive/`
 - Every spec header must include `**Status:** DRAFT | APPROVED | IMPLEMENTED`

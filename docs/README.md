@@ -13,6 +13,9 @@ The following documents have separate responsibilities.
 | Custom tool rendering and visual style | [Tool rendering](tool-rendering.md) | Source map, contract owners, checks, and first work items |
 | Start the whole-pipeline assessment | [Assessment handover](plans/2026-10-08-tool-rendering-assessment-handover.md) | Sol evidence collection, scope, and deliverables |
 | Write or maintain a spec | [Spec workflow](spec-workflow.md) | Separate lasting contracts, change specs, and evidence |
+| Draft a shared contract | [Concept template](concept-template.md) | Vocabulary, ownership, lifecycle, invariants, and open decisions |
+| Plan and verify a change | [Spec template](spec-template.md) | Requirements, tasks, verification evidence, and recovery |
+| Resume current work | [Current handover](../.handoff/HANDOVER.md) | Active owners, open work, and stopped reviews |
 | Find an existing spec | [Spec catalog](spec-catalog.md) | Searchable filename and status-header snapshot |
 | Tool call identity proposal | [Shared identity concept](tool-call-identity-concept.md) | Draft protocol, ownership, response retirement, and delivery invariants; current specs retain authority |
 | Tool block behavior | [Tool block concept](concept.md) | PHASE × KIND × DENSITY and surrounding channels |
@@ -25,9 +28,9 @@ The following documents have separate responsibilities.
 | Project instructions | [Development rules](../AGENTS.md) | Required workflow and test commands |
 | Durable context | [Project memory](project-memory.md) | Facts that source and git history do not preserve |
 
-Local specs remain under `~/.hermes`, as required by `AGENTS.md`. Catalog links
-resolve there from this checkout. A clone elsewhere needs the corresponding
-local files. Repository source and reference links remain portable.
+Specs and plans live in the tracked `specs/` directory. Archived material
+lives in `specs/archive/`. Templates live in `docs/`. Catalog links use
+repository-relative paths and work outside the original checkout location.
 
 ## Evidence limits
 
@@ -35,9 +38,10 @@ The catalog is a discovery tool. A spec's own header owns its status. A dated
 `IMPLEMENTED` label does not prove behavior on the current branch. Read source
 and run the relevant tests before changing the behavior.
 
-The catalog covers top-level filenames containing `spec`, plus the tool block
-convergence plan. Other notes and nested directories are outside its scope.
-No source specs were moved, deleted, approved, or reclassified.
+The catalog covers tracked Markdown files under `specs/`, including nested
+archives and evidence notes. A missing status header stays explicit. The
+catalog also retains unresolved entries from the historical outer-directory
+inventory. No source spec is approved or reclassified by catalog maintenance.
 
 ## Improve the library in bounded steps
 
