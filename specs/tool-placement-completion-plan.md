@@ -12,8 +12,10 @@ the next action and remaining split candidates.
 The [shared identity concept](../docs/tool-call-identity-concept.md) is
 APPROVED (2026-10-15) at `5be9a33ef48`. Its review log owns the findings and
 document checks. Implementation is not started; runtime acceptance remains
-unverified. Existing specs retain authority pending ownership reconciliation.
-Further reconciliation or review requires a user request.
+unverified. Ownership reconciliation assigns shared rules to the concept
+and concrete changes to the five specs. The reconciliation record owns the
+mapping and open integration gates. Spec reviews remain stopped; another
+pass requires a user request.
 Other new detailed specs are unwritten.
 Entry point: [Current handover](../.handoff/HANDOVER.md).
 
@@ -47,6 +49,7 @@ Use the named contract before drafting or implementing a dependent spec.
 | Surface | Owner |
 | --- | --- |
 | Tool PHASE, KIND, DENSITY; fixed placement; minimum width; block rhythm | `docs/concept.md` (v3.12), UX guarantee 8, “Minimum viable width”, and “Multi-block rhythm” |
+| Shared call identity vocabulary, responsibilities, lifecycle, and delivery invariants | `docs/tool-call-identity-concept.md`, IC-V through IC-C; its reconciliation record maps concrete spec owners |
 | Generation adoption and residual response boundaries | `spec_tool_generation_pairing.md`, GPR-2, GPR-3, and “Not in scope” |
 | Blocked-slot identity and provider-order limits | `spec_tool_blocked_slot_identity.md`, “Pairing guarantee and limits” |
 | Archive-only deletion boundary | `spec_output_history_single_mode.md`, “Follow-up” |
@@ -59,6 +62,41 @@ Use the named contract before drafting or implementing a dependent spec.
 New concept clauses require separate explicit approval. This plan changes no
 concept contract. Re-grep source locations before drafting; older spec line
 numbers predate PDD, SLI, and ORD.
+
+## Identity ownership reconciliation
+
+The 2026-10-15 continuation reconciles the approved concept with the five
+identity specs. This execution list covers documentation ownership only.
+The [concept reconciliation record](../docs/tool-call-identity-concept.md#review-and-ownership-reconciliation)
+owns the clause mapping and unresolved verification. Spec approval,
+implementation, and runtime acceptance keep their existing gates.
+
+| Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| IR-1 | Concept reconciliation: shared definitions and compatibility | None | Compare IC-V through IC-C with TGI, TRL, TGP, TRB, and TRF; identify shared and concrete owners. | complete | Read the six documents; preserve every concrete algorithm, issue ID, and acceptance check. | Comparison complete at `499a756f047`; record the mapping in IR-2. |
+| IR-2 | Concept reconciliation: shared definitions, FU-1, FU-2, and integration gates | IR-1 | Replace shared definitions with concept citations; retain concrete contracts and record unresolved runtime checks. | complete | Check clause coverage and unchanged test requirements; preserve all DRAFT statuses and review allowances. | Concept reconciliation record and five spec diffs; IR-3 verifies document consistency. |
+| IR-3 | Concept reconciliation: document evidence | IR-2 | Check links, ownership references, headers, review counts, whitespace, and handover state. | complete | Python standard-library checks and `git diff --check` pass; no runtime acceptance claim. | Verification evidence below; next spec review requires a user request. |
+
+### Reconciliation verification evidence
+
+The tested revision is `499a756f047` plus this 11-file Markdown diff on
+`docs/identity-ownership-reconciliation`. Environment: Linux, Bash, and
+Python 3. The checks verify document consistency, not runtime behavior.
+
+| Criterion or task | Result | Command or procedure | Evidence and observed result |
+| --- | --- | --- | --- |
+| IR-1/2: clause and concrete ownership | passed | Compare IC-V through IC-C with the five specs; map each shared clause to retained concrete owners. | The concept reconciliation table covers all eight clause groups. FU-1 and FU-2 remain open gates; retirement and failure checks retain named owners. |
+| IR-2: preserve spec requirements | passed | Run `python3` with standard-library `subprocess` and `re`; compare `git show 499a756f047:<path>` with each worktree spec. Compare metadata, acceptance sections, named test bullets, review logs, and fenced code blocks. | All five specs remain DRAFT; all compared content is unchanged, including 55 named planned tests. Concept status stays APPROVED v0.1. |
+| IR-3: navigation and owner consistency | passed | Parse added or edited Markdown links with Python; check local targets and heading anchors. Search tracked entry points for old pending-transfer and TGI-vocabulary claims. Run `git diff --check`. | All 17 added or edited local links and anchors resolve. No obsolete current-owner claims remain in the searched entry points. Whitespace passes. |
+
+Baseline, full-suite, single-test, build, and terminal checks are skipped:
+only Markdown changes. Runtime acceptance remains unverified. Formatting is
+skipped because the repository defines no format script. Skill and memory
+writes are skipped: this task adds no reusable implementation finding or
+fact absent from documents and git history. Existing memory pointers still
+name the handover and plan. Archival is skipped because placement remains
+open. Rollout, recovery, and operational checks do not apply to this
+documentation change. No push runs.
 
 ## Placement gap inventory
 
@@ -111,7 +149,7 @@ acceptance checks, and its own implementation order.
 
 | Outline | Proposed file or existing owner | Boundary and dependency |
 | --- | --- | --- |
-| Identity contract | `spec_tool_generation_identity_contract.md` (DRAFT) | Define response/call identity, producer ownership, blocked notifications, absent previews, and transport compatibility. Establish P1/P2 vocabulary once. Keep new fields inert until consumers support them. |
+| Identity contract | `spec_tool_generation_identity_contract.md` (DRAFT) | Define schema, matcher, producer payloads, blocked notifications, absent previews, and transport compatibility under the identity concept's shared rules. Keep new fields inert until consumers support them. |
 | Response identity lifecycle | `spec_tool_response_identity_lifecycle.md` (TRL, DRAFT; historical issue TGI-2) | Own response state, begin/close/end/bar, threading, and serialized generation delivery. Split after TGI pass 7; inherits its pass allowance. Shares order 1 with TGI: implement TGI-1, then TRL, then TGI-3/4. |
 | Identity projection | `spec_tool_generation_identity_projection.md` (DRAFT) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
 | Response boundaries | `spec_tool_response_boundaries.md` (DRAFT); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, DRAFT) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
@@ -177,10 +215,10 @@ because the session sources do not state its capability tier relative to
 Opus 5.5.
 
 Current drafting state (2026-10-15): the shared identity concept is APPROVED;
-ownership reconciliation remains pending and spec review loops stay stopped.
-The handover's "Drafting state" owns the next action. After requested
-ownership reconciliation, TGI and TRL require approval before order 1
-implementation.
+ownership reconciliation is complete. Runtime integration remains unverified
+and spec review loops stay stopped. The handover's "Drafting state" owns the
+next action. TGI and TRL still require requested review and approval before
+order 1 implementation.
 Their implementation sequence remains TGI-1, TRL, then TGI-3/4. The adopted
 spec approval gate remains 0 HIGH and 0 MEDIUM in one fresh pass.
 

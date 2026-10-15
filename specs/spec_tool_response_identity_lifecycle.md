@@ -24,12 +24,19 @@ original 10-pass limit. Do not start another pass without a user request.
 
 This spec owns response state, response ID allocation, begin/close/end/bar
 methods, and ordering between generation delivery and retirement. TGI owns
-the vocabulary, schema, matching rule, and producer payloads. The historical
+the schema, matching algorithm, and producer payloads. The historical
 issue ID TGI-2 stays unchanged so dependent citations have one owner.
 Every TGI-2 citation now refers to this file. TRB owns close notifications;
 TRF owns their delivery failures. This spec adds no PHASE value or edge in
 `docs/concept.md`, "PHASE transition model". Placement stability remains
 owned by that document's UX guarantee 8.
+
+The [identity concept](../docs/tool-call-identity-concept.md) owns shared
+vocabulary (IC-V), lifecycle intent (IC-L), delivery invariants (IC-D), and
+compatibility boundaries (IC-C). This spec retains concrete state, methods,
+lock behavior, threading rules, and acceptance checks. The
+[ownership reconciliation](../docs/tool-call-identity-concept.md#ownership-reconciliation-record)
+changes no behavior, review count, or approval gate.
 
 ---
 
@@ -144,9 +151,8 @@ fixtures call `interruptible_streaming_api_call`.
    a new response (step 2 barrier), and TGI-3's guard drops late generation
    events that it checks after that point, because no response is open.
 
-The ID is unique for the life of one `AIAgent`. It is not unique across
-processes or sessions, and no consumer may persist it. A consumer must treat
-it as opaque and compare it only for equality.
+Response ID scope, equality, and persistence boundaries are owned by
+[IC-V](../docs/tool-call-identity-concept.md#ic-v--vocabulary-and-identity-boundaries).
 
 ### Threading rules
 
@@ -178,7 +184,9 @@ it as opaque and compare it only for equality.
 
 ### Delivery and retirement
 
-This section owns the delivery rule used by TGI-3. When a callback declares
+This section implements the concept's
+[IC-D invariants](../docs/tool-call-identity-concept.md#ic-d--delivery-and-retirement-invariants)
+for TGI-3. When a callback declares
 `identity` and the producer captured a response ID, `_fire_tool_gen_started`
 holds `_tool_response_lock` from the first delivery-guard read until the
 callback returns or raises. The existing `_stream_callback_failed` handler
@@ -187,14 +195,10 @@ identity keeps its existing behavior. Agents constructed with `__new__`
 keep the lock-absent fixture behavior from Fix step 1; concurrent delivery
 checks use an agent initialized through `init_agent`.
 
-The guard reads the captured response ID, open state, barrier, and interrupt
-state under that lock, using the predicates owned by TGI-3. If the guard
-rejects the event, the consumer receives no call. If the guard admits the
-event, the entire synchronous callback finishes before another thread can
-close, bar, or replace the response. Do not release the lock between the
-guard and the callback. TGI-3's callback may reenter a lifecycle method on
-its own thread; the reentrant lock permits that call. Once that callback
-returns, the next generation must pass the guard again.
+Read TGI-3's guard predicates under the same lock. IC-D1 through IC-D4 own
+the rejection, full-callback serialization, stale-delivery, and reentrancy
+requirements. The `threading.RLock` in Fix steps 1-2 provides those rules;
+do not release it between the guard and callback.
 
 Lock order: acquire the response lock before TGP-1's CLI generation-state
 lock. TGP-1 releases its lock before `tui.call_from_thread`, as it already

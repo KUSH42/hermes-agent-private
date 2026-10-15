@@ -1,7 +1,7 @@
 # Handover index
 
-Updated: 2026-10-15 (identity concept approved; ownership reconciliation pending; spec reviews stopped)
-Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
+Updated: 2026-10-15 (identity ownership reconciled; integration unverified; spec reviews stopped)
+Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `docs/identity-ownership-reconciliation` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -56,7 +56,7 @@ Report in the final message which of these you updated and which you skipped.
 | Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
 | Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
 | Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; CLI partial-flush leftovers | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
-| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF; all DRAFT, not implemented. Shared identity concept APPROVED at `5be9a33ef48`; ownership reconciliation pending; spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
+| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF; all DRAFT, not implemented. Shared identity concept APPROVED at `5be9a33ef48`; shared ownership reconciled; integration unverified; spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
@@ -169,11 +169,19 @@ and user scenarios to named checks. All 27 concept links and heading anchors
 resolve; whitespace and prose-wrap checks pass. Runtime acceptance remains
 unverified; no implementation or tests run.
 
-Next action: reconcile the proposed concept ownership with TGI, TRL, TGP,
-TRB, and TRF only on a new user request. The concept's "Review and ownership
-reconciliation" section owns that gate. Current specs retain authority;
-concept approval transfers no ownership and approves no dependent spec.
-Missing-ID limits remain open and unaccepted. Spec reviews remain stopped.
+Ownership reconciliation (2026-10-15 continuation): the concept owns shared
+vocabulary, responsibilities, lifecycle intent, and delivery invariants.
+Its [reconciliation record](../docs/tool-call-identity-concept.md#ownership-reconciliation-record)
+maps concrete schema, matcher, lock behavior, emission sites, bookkeeping,
+and acceptance checks to TGI, TRL, TGP, TRB, and TRF. The plan's IR tasks own
+document verification. All five specs remain DRAFT; review allowances are
+unchanged. FU-1 stays open and unaccepted; FU-2 remains required. Retirement,
+failure integration, cross-owner lock ordering, and full identity-path UI
+verification remain unverified. No implementation or new review pass runs.
+
+Next action: resume TGI and TRL review only on a new user request. The
+pass-7 fix and split still need fresh review. The reconciliation grants no
+spec approval or implementation authorization.
 
 After concept review and ownership reconciliation, resume TGI and TRL review
 only on a user request. Their adopted approval gate remains unchanged.
@@ -200,7 +208,7 @@ User decisions 2026-10-15 (do not reopen):
   semantics", applied together with WFR Fix step 6 so the doc never
   describes unimplemented code.
 
-Concept ownership: the approved concept remains proposed until ownership
+Concept ownership: the approved concept owns shared rules after document
 reconciliation. TGI remains the split index; TRL owns lifecycle mechanics.
 Concrete schemas, matching algorithms, locking details, emission sites, and
 acceptance tests stay in the specs. The tracked `docs/concept-template.md`
@@ -374,9 +382,9 @@ because its blocked-call live-terminal check has not run. Provider streams
 with missing generation events or changed call order still need a provider
 generation identifier; that limit is outside ORD.
 
-Next step: reconcile ownership for the APPROVED identity concept only after
-a new user request. "Drafting state" owns the sequence and remaining gates.
-No further concept or spec review starts without a new user request. The user
+Next step: TGI and TRL need a requested fresh review of the pass-7 fix and
+split. Ownership reconciliation is complete; "Drafting state" owns the
+sequence and remaining gates. No further review starts without a new user request. The user
 decides the remaining split candidates. Identity limits for streams without a provider call ID stay open
 (TGI "Known limits"; plan row FU-1). Spec 6 remains the bounded archive-only deletion
 follow-up. OHM's Follow-up section owns its deletion boundary. Preserve startup
@@ -466,3 +474,26 @@ placement remains open. No push runs. The local handover commit uses subject
 Reference drift resolved (2026-10-15): the development guide, workflow,
 catalog, and edited assessment/renderer entry points now use tracked owners.
 The workflow report owns verification and unresolved historical names.
+
+
+Identity ownership continuation (2026-10-15): shared ownership is reconciled
+across the approved concept and five DRAFT specs. The completion plan's
+"Identity ownership reconciliation" section owns tasks and evidence; its
+record cites the tested base `499a756f047` plus this documentation diff.
+Navigation and this handover reflect the same owners. The concept's approved
+behavior, all spec acceptance criteria, named tests, review counts, and
+implementation gates are preserved. Static checks pass: all 17 added or
+edited local links resolve; acceptance criteria, 55 named planned tests,
+review logs, metadata, and code blocks are unchanged. Ownership-reference
+searches and whitespace checks pass. Runtime baseline/full-suite,
+single-test, build, and terminal checks are skipped for Markdown-only work.
+Formatting is skipped because no format script exists. Skill and memory
+writes are skipped because no qualifying finding or fact exists outside
+documents and history; existing pointers still name the owners. Archival is
+skipped because placement stays open. No review pass or push runs.
+
+Unpushed commits for this continuation: the new branch contains the ten
+existing commits from `377e030b468` through `499a756f047` above `private/dev`.
+The reconciliation commit uses subject
+`docs(repo): reconcile shared identity contract ownership` and remains local.
+Use `git log private/dev..HEAD` for the exact list. No push runs.

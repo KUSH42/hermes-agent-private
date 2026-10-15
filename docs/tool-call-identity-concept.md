@@ -10,26 +10,26 @@
 **Scope:** the agent-to-CLI protocol for generation identity, call matching,
 response retirement, and delivery ordering.
 
-The proposed protocol pairs calls with generations by unique, present provider
+The intended protocol pairs calls with generations by unique, present provider
 call IDs. Missing-ID fallback retains the limits in IC-M. Identity-bearing
 generation delivery cannot change a later response's display after retirement.
 These guarantees remain separate from tool execution and visual state.
 
 ## Authority and scope
 
-This document proposes a shared contract. The current specs retain authority
-until an approved ownership transfer reconciles their shared requirements.
+This approved document owns the shared identity contract. The 2026-10-15
+ownership reconciliation below maps each clause to its concrete spec owner.
 The clauses below describe intended behavior, not implemented behavior.
 Drafting this concept approves no spec and authorizes no implementation.
 
-The existing owners are the [identity contract](../specs/spec_tool_generation_identity_contract.md)
+The concrete change owners are the [identity contract](../specs/spec_tool_generation_identity_contract.md)
 (TGI), [response lifecycle](../specs/spec_tool_response_identity_lifecycle.md)
 (TRL), [identity projection](../specs/spec_tool_generation_identity_projection.md)
 (TGP), [response boundaries](../specs/spec_tool_response_boundaries.md)
 (TRB), and [close failures](../specs/spec_tool_response_close_failures.md)
 (TRF). Their headers own review counts and acceptance evidence.
 
-This concept proposes vocabulary, responsibilities, lifecycle rules, and
+This concept owns vocabulary, responsibilities, lifecycle rules, and
 delivery invariants shared across those five specs. Exact schemas, callback
 signatures, matching algorithms, lock types, emission sites, and acceptance
 tests remain in their named specs.
@@ -40,8 +40,8 @@ consumers are outside scope. Textual remains the supported TUI.
 
 ## IC-V — Vocabulary and identity boundaries
 
-The following vocabulary summarizes TGI's current definitions. TGI remains
-the authoritative vocabulary owner during drafting.
+This table owns shared vocabulary. TGI-1 owns its concrete representation
+and canonicalization; the specs cite this table rather than redefine terms.
 
 | Term | Meaning and boundary |
 | --- | --- |
@@ -91,7 +91,7 @@ The agent owns response validity. The CLI's last-closed-response check is
 defensive; it cannot establish validity after an old producer passes its
 delivery guard. IC-D defines the required ordering.
 
-The proposed path is:
+The intended path is:
 
 ```mermaid
 flowchart TD
@@ -153,8 +153,8 @@ backstop when immediate retirement fails.
 
 ## IC-D — Delivery and retirement invariants
 
-TRL's "Delivery and retirement" section owns the concrete serialization
-contract. These invariants state what every producer and consumer depends on.
+This clause owns the shared invariants. TRL's "Delivery and retirement"
+section owns their concrete serialization contract.
 
 1. **IC-D1 — Validate before effects.** A rejected generation reaches no
    consumer callback. A current response ID alone is insufficient; open,
@@ -337,8 +337,9 @@ scenarios to named spec checks. Dependent spec review allowances remain
 unchanged.
 
 Concept pass 2 found 0 HIGH, 0 MEDIUM, and 0 LOW issues. The concept is
-APPROVED as a proposed contract. Ownership transfer has not occurred;
-existing specs retain authority. Their stopped review loops remain stopped.
+APPROVED as a proposed contract at that revision. The ownership
+reconciliation below transfers shared prose without changing those approved
+rules. The specs' stopped review loops remain stopped.
 Concept approval accepts neither the missing-ID limit nor runtime behavior.
 
 Document checks use `dev` at `0ac8a8ff34e` plus this concept's review edits
@@ -346,15 +347,43 @@ on Linux with Python 3. `git diff --check` passes. A Python standard-library
 check resolves all 27 local links and heading anchors. Runtime suites and
 single-test verification are skipped because no code or tests change.
 
-The review must resolve these items before ownership transfers:
+### Ownership reconciliation record
 
-| Item | Required disposition |
+The user requests continuation from the handover on 2026-10-15. The next
+step is ownership reconciliation. This record transfers shared definitions
+to the already approved clauses; it adds no behavior or review pass.
+The five specs keep their DRAFT status, review allowances, implementation
+details, acceptance criteria, and evidence ownership.
+
+The following mapping records the shared owner and retained concrete owner.
+References to concrete rules in the concept remain citations, not second
+definitions of those rules.
+
+| Shared owner | Retained concrete owner |
 | --- | --- |
-| Shared definitions | Reconcile IC-V through IC-F with TGI, TRL, TGP, TRB, and TRF. Replace transferred shared prose with concept citations; retain implementation details in specs. |
-| Missing-ID limits | Record the FU-1 user decision, or preserve the explicit open limit and the bounded guarantee. Approval must not imply acceptance of that limit. |
-| Implemented GPR behavior | Preserve the FU-2 gate: after TGP and TRB approval, amend GPR-2/3 and re-review GPR before identity projection implementation. |
-| Retirement integration | Check delayed generations across closes and turn resets through the real CLI bookkeeping, using TRL and TRB acceptance criteria. |
-| Failure integration | Check every close emission point and next-turn behavior against TRF. |
+| IC-V: response, slot, and call vocabulary | TGI-1 schema and canonicalizer; TRL state representation |
+| IC-O: protocol responsibilities | TGI-3/4 producer payloads; TGP-1/2 consumer changes; TRB-1/2 notifications and bookkeeping |
+| IC-L: response lifecycle and retirement intent | TRL TGI-2 methods and retry integration; TRB-1 emission points and outcomes; TRB-2 cleanup |
+| IC-D1 through IC-D6: delivery invariants | TGI-3 guard predicates; TRL lock and threading contract; TGP-1 lock sites; TRB-2 stale-delivery regression |
+| IC-M: matching boundaries and bounded guarantee | TGI-1 ordered matcher; TGP-1 compatible-name and fallback algorithm; TGI "Known limits" |
+| IC-P: preserve the admitted selection and placement | TGP-2 flag propagation; ORD-3 admission record and projection-failure behavior; SLI generation-only cancellation |
+| IC-F: failed-delivery boundaries | TRB-1 callback handler; TRB-2 cancellation failure; TRF-1 per-emission handling |
+| IC-C: adoption and compatibility boundaries | TGI-1 capability detection; TGI-3/4 callback signatures; TRL direct-helper fixture behavior; TGP/TRB legacy branches |
+
+The reconciliation resolves document ownership. The dispositions below keep
+user decisions and runtime acceptance separate from that transfer.
+
+| Item | Disposition and remaining gate |
+| --- | --- |
+| Shared definitions | Replaced duplicate vocabulary and shared delivery prose with the clause citations above. Concrete algorithms, signatures, lock details, and tests remain in specs. |
+| Missing-ID limits | FU-1 remains open and unaccepted. IC-M cites TGI's three cases; the bounded guarantee is unchanged. |
+| Implemented GPR behavior | FU-2 remains required: after TGP and TRB approval, amend GPR-2/3 and re-review GPR before projection implementation. No GPR amendment occurs here. |
+| Retirement integration | TRL's synchronized delivery test and TRB-2's real CLI regression cover closes, multiple closes, and a turn reset in their planned assertions. Runtime result: unverified; run both during authorized implementation. |
+| Failure integration | TRF-1 maps attempt-loop begin, stream-helper begin, rejected/executed/no-tools closes, and turn exit to three parameterized tests. Runtime result: unverified; implement TRB-1 with TRF and run every case. |
+
+IC-D5's cross-owner lock-order check and IC-D6's full identity-path UI check
+remain verification gaps in their invariant table. Reconciliation closes
+neither gap. The completion plan's IR tasks own document execution evidence.
 
 Approval of the concept does not approve its dependent specs. The existing
 review allowances remain unchanged. After approval, implementation still
@@ -367,7 +396,7 @@ in the five specs.
 
 ## Changelog
 
-This log records changes to the proposed shared contract.
+This log records changes to the shared contract and its ownership.
 
 - 2026-10-15: Draft the shared identity boundaries and invariants. Preserve
   existing spec ownership, missing-ID limits, and stopped review loops.
@@ -376,3 +405,6 @@ This log records changes to the proposed shared contract.
   references and representative user scenarios.
 - 2026-10-15: Approve the proposed concept after pass 2 returns zero issues.
   Preserve existing spec authority and record document-only verification.
+- 2026-10-15: Reconcile shared ownership with TGI, TRL, TGP, TRB, and TRF.
+  Preserve approved behavior, DRAFT spec statuses, stopped reviews, FU-1,
+  FU-2, and unverified integration gates. No version change.

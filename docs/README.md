@@ -17,7 +17,7 @@ The following documents have separate responsibilities.
 | Plan and verify a change | [Spec template](spec-template.md) | Requirements, tasks, verification evidence, and recovery |
 | Resume current work | [Current handover](../.handoff/HANDOVER.md) | Active owners, open work, and stopped reviews |
 | Find an existing spec | [Spec catalog](spec-catalog.md) | Searchable filename and status-header snapshot |
-| Tool call identity proposal | [Shared identity concept](tool-call-identity-concept.md) | Approved proposal for protocol, ownership, response retirement, and delivery invariants; current specs retain authority pending reconciliation |
+| Tool call identity contract | [Shared identity concept](tool-call-identity-concept.md) | Shared protocol, ownership, response retirement, and delivery invariants; reconciliation maps concrete specs and open runtime checks |
 | Tool block behavior | [Tool block concept](concept.md) | PHASE × KIND × DENSITY and surrounding channels |
 | Add or change a body renderer | [Renderer contract](renderers-concept.md) | Registry, lifecycle, and swap contracts |
 | Prose streaming | [Streaming contract](streaming-concept.md) | The prose pipeline around tool blocks |
