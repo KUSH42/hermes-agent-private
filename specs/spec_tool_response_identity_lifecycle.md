@@ -5,7 +5,7 @@
 **Acceptance:** unverified
 **Date:** 2026-10-15 (split from TGI after review pass 7)
 **Branch base:** `dev`
-**Source revision:** `98b4ae43285` (citations checked in review pass 8; no change in cited paths since `fe443235839`)
+**Source revision:** `289cb2a7d26` (citations checked in review pass 11; no `.py` change since `98b4ae43285`)
 **Concept owners:** `docs/tool-call-identity-concept.md` IC-V, IC-L, IC-D, IC-C; `docs/concept.md` UX guarantee 8 (related, not owning)
 **Addresses:** TGI-2; completion plan gap P2, response state and delivery ordering
 **Test file:** `tests/agent/test_tool_response_identity_lifecycle.py`
@@ -32,6 +32,16 @@ the location part of finding 5 (rejected: a review loop edits only the
 specs under review; after the user allowed plan edits, plan row FU-8
 records the gate). The original 10-pass limit is
 reached. The pass-10 fixes are not re-reviewed, so the spec stays DRAFT.
+Fold (2026-10-15, user request): TGI-3 step 5 adds the argument-delta
+guard. This spec's lock scope, threading rules, delivery contract, and
+liveness precondition now name the guarded delta. Passes 11-15 follow
+(user request, at most 5).
+Pass 11 (2026-10-15, fresh reviewer, TRL with TGI) found 0 HIGH, 2 MEDIUM,
+and 6 LOW; TRL holds 1 MEDIUM and 3 LOW. All are applied; none rejected.
+Pass 12 (2026-10-15, fresh reviewer, TRL with TGI) found 0 HIGH, 2 MEDIUM,
+and 9 LOW; TRL holds 1 MEDIUM and 2 LOW, and both specs share 2 LOW. All
+are applied; none rejected. The user stopped the loop before pass 13
+(2026-10-15), so the pass-12 fixes are not re-reviewed.
 
 ## Summary
 
@@ -91,10 +101,11 @@ fixtures call `interruptible_streaming_api_call`.
 2. **Methods** in `run_agent.py`, next to `_fire_tool_gen_started`
    (line 3162). `_tool_response_lock` is a `threading.RLock`.
    `_close_tool_response`, `_begin_tool_response`, `_end_tool_turn`,
-   `_bar_tool_workers`, and identity generation delivery acquire it when
-   it is not `None`. TGI-3 applies this spec's "Delivery and retirement"
-   contract. Reentrancy lets a declaring generation callback call a
-   lifecycle method on the same thread, as TGI-3's guard fixture requires.
+   `_bar_tool_workers`, identity generation delivery, and guarded
+   argument-delta delivery (TGI-3 steps 1 and 5) acquire it when it is not
+   `None`. TGI-3 applies this spec's "Delivery and retirement" contract.
+   Reentrancy lets a declaring generation callback call a lifecycle method
+   on the same thread, as TGI-3's guard fixture requires.
    Lifecycle methods use the internal close helper while holding the lock:
    - `_close_tool_response_locked(self, outcome: str) -> None` (internal; the
      caller holds the lock): raise `ValueError` if
@@ -141,13 +152,16 @@ fixtures call `interruptible_streaming_api_call`.
    no identity (TGI-3 step 1). In `_call`, catch `InterruptedError` (and,
    with TRF, `StreamDeliveryError`, TRF row 2) raised by that call, store it
    in a new `result["begin_error"]`, and return without a provider
-   request. After the join loop and before `if result["error"] is not None:` (line 2065), raise
+   request. After the join loop and before
+   `if result["error"] is not None:` (line 2065), raise
    `InterruptedError("tool response begin failed")` from
    `result["begin_error"]` when it is set. The streaming call runs inside the
    attempt-loop `try` (`agent/conversation_loop.py:1010`), so its
    `except InterruptedError` (`agent/conversation_loop.py:1719`) ends the
    attempt as interrupted. Every producer in this function passes
-   `response_id=response_holder["id"]` to `_fire_tool_gen_started` (TGI-3).
+   `response_id=response_holder["id"]` to `_fire_tool_gen_started` (TGI-3),
+   and the chat producer passes it to `_fire_tool_gen_args_delta` (TGI-3
+   step 5).
 5. **Interrupt during streaming.** In `interruptible_streaming_api_call`,
    immediately before the agent thread raises
    `InterruptedError("Agent interrupted during streaming API call")`
@@ -162,7 +176,8 @@ fixtures call `interruptible_streaming_api_call`.
    `self._end_tool_turn()` in the `finally` block. This covers every return
    and exception path of `run_conversation`. After it, a worker cannot open
    a new response (step 2 barrier), and TGI-3's guard drops late generation
-   events that it checks after that point, because no response is open.
+   events and guarded argument deltas that it checks after that point,
+   because no response is open.
 
 Response ID scope, equality, and persistence boundaries are owned by
 [IC-V](../docs/tool-call-identity-concept.md#ic-v--vocabulary-and-identity-boundaries).
@@ -183,18 +198,23 @@ Response ID scope, equality, and persistence boundaries are owned by
   (lines 2053-2064 for the stream worker, line 1298 for the Bedrock thread)
   while the worker can continue. Step 5 sets the barrier first, so the worker
   cannot open a response, and TGI-3's delivery guard drops its later
-  generation events.
+  generation events and guarded argument deltas. The chat delta producer
+  runs on the same stream worker thread
+  (`agent/chat_completion_helpers.py:1521`).
 - The delivery guard and the declaring generation callback run in one
   response-lock critical section. "Delivery and retirement" below owns
   the ordering guarantee; TRB-2's last-closed-response field is only a
   defensive check. A turn-start reset cannot make a retired producer valid.
-- `_tool_response_lock` serializes begin, close, end, bar, and identity
-  generation delivery. TRB's display notification runs inside
-  `_close_tool_response_locked` while the lock is held. Close notifications
-  therefore follow state changes and completed generation deliveries.
+  A guarded argument delta (TGI-3 step 5) runs in its own critical section
+  under the same response lock.
+- `_tool_response_lock` serializes begin, close, end, bar, identity
+  generation delivery, and guarded argument-delta delivery. TRB's display
+  notification runs inside `_close_tool_response_locked` while the lock is
+  held. Close notifications therefore follow state changes and completed
+  generation and delta deliveries.
 - A producer captures its response ID at helper entry and at each retry
   begin (step 4); it never reads `agent._tool_response_id` when a
-  generation fires.
+  generation or an argument delta fires.
 - "Delivery and retirement" below owns the lock order and the liveness
   precondition for the response lock.
 
@@ -211,6 +231,12 @@ identity keeps its existing behavior. Agents constructed with `__new__`
 keep the lock-absent fixture behavior from Fix step 1; concurrent delivery
 checks use an agent initialized through `init_agent`.
 
+The same rule applies to `_fire_tool_gen_args_delta` when TGI-3 step 5
+activates its guard. It holds the lock from the first guard read until the
+delta callback returns or raises. TGI-3-AC4 part (c),
+`test_tgi_3_stale_or_interrupted_args_delta_is_not_delivered`, checks this
+rule for deltas.
+
 Read TGI-3's guard predicates under the same lock. IC-D1 through IC-D4 own
 the rejection, full-callback serialization, stale-delivery, and reentrancy
 requirements. The `threading.RLock` in Fix steps 1-2 provides those rules;
@@ -226,13 +252,17 @@ it must not time out and retire the response while that callback runs.
 Liveness precondition: while a thread holds the response lock, every thread
 it waits on must not acquire the response lock. Each waited-on thread must
 finish or fail the work that the lock holder waits for. The response lock
-is held during a declaring generation callback and during TRB's close notification. Each consumer that
-waits on another thread inside those calls owns this precondition. For the
-CLI, TGP-1 owns the wait in `tui.call_from_thread`. Textual 8.2.8
-`App.call_from_thread` waits on `future.result()` with no timeout. It raises
-`RuntimeError` when the app loop is `None` or when it is called on the app
-thread. Failure scenario
-(inference, unverified): `cli.py:17724-17734` stops the app and then calls
+is held during a declaring generation callback, during a guarded
+argument-delta callback, and during TRB's close notification. Each consumer
+that waits on another thread inside those calls owns this precondition. For
+the CLI, TGP-1 owns the wait in `tui.call_from_thread`. The CLI delta
+callback `_on_tool_gen_args_delta` (`cli.py:12577`) also waits in
+`tui.call_from_thread` (line 12583); the delta guard holds the lock there
+once TGP declares `identity`, so the TGP review must cover that wait too.
+Textual 8.2.8 `App.call_from_thread` waits on `future.result()` with no
+timeout. It raises `RuntimeError` when the app loop is `None` or when it
+is called on the app thread. Failure scenario (inference, unverified):
+`cli.py:17724-17734` stops the app and then calls
 `agent.interrupt("CLI shutdown")`. A worker admitted into a generation
 callback can then stay blocked in `call_from_thread`. In that case, Fix
 step 5's `_bar_tool_workers()` blocks on the response lock, and Fix step 6's
@@ -248,7 +278,9 @@ compare response IDs by order or retain a set of historical IDs.
 
 ### Behavior table
 
-The table describes competing threads for one initialized agent.
+The table describes competing threads for one initialized agent. Each row
+also applies to a guarded argument delta (TGI-3 step 5) in place of the
+generation.
 
 | First operation under the response lock | Competing operation | Result |
 |---|---|---|
@@ -315,8 +347,12 @@ The table describes competing threads for one initialized agent.
   procedure); their `lambda *a` callbacks cannot detect identity.
 - **TGI-2-AC5.** Precondition: an agent built with `init_agent` and an open
   response. Action: call `agent._close_tool_response("unknown")`. Result:
-  `ValueError`; `_tool_response_open` stays True. Failure: no exception, or a closed
-  response. Verification: `test_tgi_2_turn_exit_closes_open_response_on_every_exit`.
+  `ValueError`; `_tool_response_open` stays True. Failure: no exception, or
+  a closed response. Verification:
+  `test_tgi_2_turn_exit_closes_open_response_on_every_exit`. TGI-2-AC5 and
+  TGI-2-AC7 call lifecycle and delivery methods directly, because
+  `run_conversation` cannot pass an unknown outcome or arrange the paused
+  race.
 - **TGI-2-AC6.** Precondition: an agent built with `init_agent` whose first
   turn was a single text-only request and has ended
   (`_tool_response_barrier` is True). Action: run a second turn through
@@ -328,7 +364,8 @@ The table describes competing threads for one initialized agent.
   thread called `agent._begin_tool_response()`, which returned R1; a
   declaring generation callback pauses on a `threading.Event` after entry;
   a wrapper around the real `_close_tool_response_locked` records
-  `"R1 close"` before it delegates. Action:
+  `"R1 close"` before it delegates, only when it finds R1 open. The R2
+  begin's no-op close of the already closed R1 records nothing. Action:
   1. Worker thread W calls `agent._fire_tool_gen_started(0, name,
      call_id="id-a", response_id=R1)`; the callback pauses.
   2. Thread E calls `agent._end_tool_turn()` while the callback is paused.
@@ -407,7 +444,9 @@ For a later authorized implementation, use the following procedure.
 
 1. TGI task TGI-T0 runs the regression baseline before code changes.
 2. Run each of this spec's six tests with pytest single-test syntax (TRL-T1
-   for its subset, TRL-T2 for all six).
+   for its subset, TRL-T2 for all six). Run every pytest check through
+   `scripts/run_tests.sh` (`docs/spec-template.md`, "Verification
+   evidence").
 3. TGI task TGI-T4 reruns the regression set and reports new failures,
    existing failures, and skips separately.
 4. After TGP and TRB are implemented, run TRB-2's
@@ -445,15 +484,17 @@ persisted. A revert of the code commits restores the earlier behavior.
 None blocks TRL approval: the lifecycle behavior is fully specified.
 
 1. Liveness precondition at CLI shutdown ("Delivery and retirement"): the
-   TGP review must state how TGP-1 meets the precondition. This item blocks
-   TGP approval, not TRL approval. Owner: TGP. The completion plan records
-   the gate as row FU-8.
+   TGP review must state how TGP-1 meets the precondition, including the
+   guarded argument-delta callback's `call_from_thread` wait
+   (`cli.py:12577-12583`). This item blocks TGP approval, not TRL
+   approval. Owner: TGP. The completion plan records the gate as row FU-8.
 
 ## Change control
 
 After a behavior change, follow `docs/spec-template.md`, "Change control",
-for `Status`, `Implementation`, `Acceptance`, and evidence. The dependency table below owns lifecycle invalidation; TGI's table owns
-schema and producer invalidation. No lifecycle definition remains in TGI.
+for `Status`, `Implementation`, `Acceptance`, and evidence. The dependency
+table below owns lifecycle invalidation; TGI's table owns schema and
+producer invalidation. No lifecycle definition remains in TGI.
 
 | Dependent spec | Lifecycle dependency |
 |---|---|

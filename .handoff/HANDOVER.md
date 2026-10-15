@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (TGI/TRL passes 8-10 run; 10-pass limit reached; both DRAFT)
+Updated: 2026-10-15 (FU-9 delta guard folded into TGI-3; TGI/TRL passes 11-12 run; user stopped before pass 13; both DRAFT)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -118,8 +118,8 @@ and recommended profile; do not copy counts here.
 
 | Spec | Scope | Plan row | Last pass (H/M/L, all applied unless noted) | Split |
 |---|---|---|---|---|
-| `spec_tool_generation_identity_contract.md` (TGI) | Identity schema and producers | P1, P2; order 1 | Pass 10 (with TRL): 1/4/6; one location part rejected; fixes not re-reviewed; 10-pass limit reached | TGI-2 split to TRL |
-| `spec_tool_response_identity_lifecycle.md` (TRL) | Response state, threading, and serialized delivery | P2; order 1 with TGI | Pass 10 (with TGI); shared count above; fixes not re-reviewed | Done |
+| `spec_tool_generation_identity_contract.md` (TGI) | Identity schema and producers | P1, P2; order 1 | Pass 12 (with TRL): 0/2/9, all applied; pass 11 0/2/6; fixes not re-reviewed; user stopped before pass 13 (3 of 5 continuation passes unused) | TGI-2 split to TRL |
+| `spec_tool_response_identity_lifecycle.md` (TRL) | Response state, threading, and serialized delivery | P2; order 1 with TGI | Pass 12 (with TGI); shared count above; fixes not re-reviewed | Done |
 | `spec_tool_generation_identity_projection.md` (TGP) | CLI identity selection, selector `exact_only` | P1; order 2 | Pass 5 (with TGI) | No |
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Pass 5 (with TGI) | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Pass 5 (with TGI): 0/4/0 here | No |
@@ -191,7 +191,12 @@ pass-10 finding 5. The spec headers own the per-pass detail. The original
 specs stay DRAFT. Plan row FU-8 gates TGP approval on TGP-1's shutdown
 liveness (TRL "Delivery and retirement"). Open user decision: FU-1 known
 limits. FU-9 decided 2026-10-15 (option B): concept v0.2 IC-D3 covers
-argument deltas; the follow-up delta-guard spec is unwritten (draft on request).
+argument deltas. By user request the guard is folded into TGI-3 step 5
+(TGI-3-AC4/AC5, 2 tests, 17 total); concept and plan owner pointers
+updated, no concept version change. Passes 11 (0/2/6) and 12 (0/2/9) ran
+with fresh reviewers; all findings applied, none rejected. The user said
+"do not start pass 13"; 3 of the 5 requested passes remain unused, and
+the pass-12 fixes are not re-reviewed, so both specs stay DRAFT.
 Review-loop scope (user decision 2026-10-15): loops may edit tracking plans
 when a finding requires it; concept edits need a user approval request.
 `AGENTS.md` "Specs" owns the rule.
@@ -227,7 +232,7 @@ and `docs/spec-workflow.md` own template and workflow guidance.
 
 Open items: plan rows FU-1 (identity limits for streams without a provider
 call ID; user decision), FU-8 (TGP shutdown-liveness gate), FU-9
-(argument-delta guard spec; decided B, unwritten), FU-6 (child-panel own width floors; no spec
+(argument-delta guard; folded into TGI-3 step 5, no separate spec), FU-6 (child-panel own width floors; no spec
 yet), and FU-7 (scroll position across a width floor; no spec yet). FU-5 (silent catch at `conversation_loop.py:3383-3386`) is report-only.
 Archive-only deletion (spec 6) follows verified identity and
 response-boundary behavior. Implementation of any spec needs an explicit
@@ -350,7 +355,7 @@ Specs (all in `~/.hermes/`; OHM, GRP, GPR, PDD, SLI, ORD IMPLEMENTED):
 | `spec_tool_mount_order.md` (ORD) | ORD-2, 3, 5, 6 | 29 | IMPLEMENTED; 35 definitions / 47 cases including SLI and defensive checks; ORD-1 and ORD-4 withdrawn |
 | `spec_tool_generation_pairing.md` (GPR) | GPR-1..5 | 23 | GPR-5 added in pass 1 (skill_manage diff replaced a placed block) |
 | `spec_tool_blocked_slot_identity.md` (SLI; spec 5) | SLI-1..3 | 24 | IMPLEMENTED 2026-10-15 (acceptance partial); ordered blocked callback, shared CLI slot consumption, generation-only ingress cancellation; ORD integration test passes; SLI live-terminal check remains |
-| `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1/3/4 | 15 | DRAFT; P1/P2 vocabulary and producers; TGI-2 moved to TRL; review state in "Drafting state" |
+| `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1/3/4 | 17 | DRAFT; P1/P2 vocabulary and producers; TGI-2 moved to TRL; review state in "Drafting state" |
 | `spec_tool_response_identity_lifecycle.md` (TRL; this checkout's `specs/`) | TGI-2 (retained ID) | 6 | DRAFT; response state and serialized delivery; inherits original review allowance |
 | `spec_tool_generation_identity_projection.md` (TGP; this checkout's `specs/`) | TGP-1..3 | 13 | DRAFT 2026-10-15; CLI identity selection and selector `exact_only`; review state in "Drafting state" |
 | `spec_tool_response_boundaries.md` (TRB; this checkout's `specs/`) | TRB-1..3 | 18 | DRAFT 2026-10-15; response-closed callback and CLI retirement; review state in "Drafting state" |
@@ -394,8 +399,8 @@ because its blocked-call live-terminal check has not run. Provider streams
 with missing generation events or changed call order still need a provider
 generation identifier; that limit is outside ORD.
 
-Next step: TGI/TRL passes 8-10 ran on 2026-10-15; the 10-pass limit is
-reached and the pass-10 fixes are unreviewed. "Drafting state" owns the
+Next step: TGI/TRL passes 8-12 ran on 2026-10-15; the pass-12 fixes are
+unreviewed, and the user stopped the loop before pass 13. "Drafting state" owns the
 sequence and remaining gates. No further review starts without a new user request. The user
 decides the remaining split candidates. Identity limits for streams without a provider call ID stay open
 (TGI "Known limits"; plan row FU-1). Spec 6 remains the bounded archive-only deletion
