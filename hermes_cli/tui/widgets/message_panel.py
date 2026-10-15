@@ -577,6 +577,11 @@ class MessagePanel(Widget):
         """Mount a top-level non-prose block in timeline order."""
         if not self.is_attached:
             return
+        ingress = getattr(self.app, "_stream_ingress", None)
+        if ingress is not None and ingress.applying and not hasattr(block, "_mount_order_after"):
+            block._mount_order_after = ingress.mount_order_after
+            block._mount_order_sequence = ingress.mount_order_sequence
+            block._mount_order_gap = ingress.mount_order_gap
         if (
             self._response_block.parent is self
             and self.children

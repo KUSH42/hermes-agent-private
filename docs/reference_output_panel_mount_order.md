@@ -29,8 +29,31 @@ If the anchor is None the mount is skipped (logged at DEBUG).
 **Why this works across turns:** The table above owns dynamic mount order.
 Dynamic content mounts before the live anchor, except `MessagePanel`, which
 mounts after the latest `UserMessagePanel` when one exists. Without a user
-panel, it mounts before the live anchor. Each message shell contains the
-archive views of its turn in `entry_seq` order.
+panel, it mounts before the live anchor. Views inside a message shell use
+resolved display keys. `TranscriptStore.mount_order_key` resolves durable
+anchors, and `transcript/store.py::display_order_key` owns their comparison.
+OutputPanel paging and cursor comparisons keep integer `entry_seq` order.
+
+## Order of prose and live widgets
+
+Inside a `MessagePanel`, prose admitted before a tool's mounting event appears
+above the tool. Prose admitted after the event appears below the tool. A live
+`ToolPanel` or `SubAgentPanel` keeps its sibling order. Archive views and the
+stream preview move around live tools.
+
+`services/stream_ingress.py::MOUNTING_KINDS` owns the boundary events.
+`_Pending.order_after` carries the preceding archive entry. Admission selects
+one generation identity for both capture and projection. An adopted generation
+keeps its original anchor and admission ordinal. The tool entry stores both
+values for reload. Old archives and nested tools retain compatibility ordering.
+
+`TranscriptService.order_gap` separates preview text across mounting events.
+The preview shows the earliest pending gap. Rendered segments release held
+preview lines through raw byte intervals under
+`transcript/policy.py::PREVIEW_CONSUMED_RANGES`. Selection ranges keep their
+separate copy contract.
+
+These rules implement [placement stability](concept.md#ux-guarantees-the-contract-these-intents-create).
 
 **Bugs this prevents:**
 - `before=output.live_line` → STBs land between ThinkingWidget and LiveLineWidget; after next turn they're stranded below the new turn's content

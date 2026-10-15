@@ -10,6 +10,11 @@ if TYPE_CHECKING:
     from hermes_state import SessionDB
 
 
+def display_order_key(entry_seq, *, mount_sequence=None):
+    """ORD: compare archive entries and mounting boundaries within a message."""
+    return (entry_seq, 0, 0) if mount_sequence is None else (entry_seq, 1, mount_sequence)
+
+
 @dataclass(frozen=True)
 class SegmentCursor:
     entry_id: str
@@ -52,6 +57,22 @@ class TranscriptStore:
 
     def for_session(self, session_id):
         return TranscriptStore(self.db, session_id, self.policy)
+
+    def mount_order_key(self, descriptor):
+        """Resolve one durable boundary without following anchor chains."""
+        metadata = descriptor["metadata"]
+        if "mount_order_after" not in metadata:
+            return display_order_key(descriptor["entry_seq"])
+        sequence = metadata.get("mount_order_sequence")
+        if type(sequence) is not int:
+            raise ValueError("Mounting boundary has no integer ordinal")
+        anchor_id = metadata["mount_order_after"]
+        if anchor_id is None:
+            return display_order_key(0, mount_sequence=sequence)
+        anchor = self.lookup_entry(self.session_id, anchor_id)
+        if anchor is None or anchor.get("turn_id") != descriptor.get("turn_id"):
+            raise ValueError("Mounting anchor is missing or belongs to another turn")
+        return display_order_key(anchor["entry_seq"], mount_sequence=sequence)
 
     def descriptor_metadata_budget(self, entry_id: str, capture_id: str, turn_id=None,
                                    parent=None, kind="prose", revision=1) -> int:

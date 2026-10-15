@@ -16,7 +16,7 @@ import uuid
 from typing import Any, Callable
 
 from .base import AppService
-from ..transcript.policy import POLICY, SOURCE_BYTE_MAP, TranscriptPolicy, canonical_json, canonical_json_slices, encoded_size, encoded_size_up_to, projection_record, operation_size, text_slices, projection_slices
+from ..transcript.policy import POLICY, SOURCE_BYTE_MAP, PREVIEW_CONSUMED_RANGES, merge_preview_ranges, TranscriptPolicy, canonical_json, canonical_json_slices, encoded_size, encoded_size_up_to, projection_record, operation_size, text_slices, projection_slices
 from ..transcript.store import TranscriptStore
 from ..transcript.resources import HISTORY_UNAVAILABLE_TEXT, ResidentLedger, CapacityError, CAPACITY_TEXT, utf8_size
 
@@ -217,6 +217,8 @@ class TranscriptService(AppService):
         self._sources: dict[str, dict] = {}
         self._entries: dict[str, dict] = {}
         self._assistant_source: str | None = None
+        self._last_entry_id: str | None = None
+        self.order_gap = 0
         self._reasoning_source: str | None = None
         self._tool_entries: dict[tuple[str, str | None], str] = {}
         self._tool_prior: dict[str, str] = {}
@@ -662,7 +664,7 @@ class TranscriptService(AppService):
         gap = parser.unprojected_follows_blank()
         with self._notify_lock:
             self._tail_sources[source_id] = (channel, parser.projected_offset, text,
-                                             source["projection_future"], not closed, gap)
+                                             source["projection_future"], not closed, gap, source["order_gap"])
             if self._tail_pending == marker:
                 return
             self._tail_pending = marker
@@ -759,6 +761,8 @@ class TranscriptService(AppService):
                                            metadata=metadata or {}, committed=None)
             self._bound_metadata(entry_id, parent=parent)
             self._entry_turn[entry_id] = self.turn_id
+            if parent is None:
+                self._last_entry_id = entry_id
             if self.turn_id is not None and kind != "user" and self._header_entry[0] != self.turn_id:
                 self._header_entry = (self.turn_id, entry_id)
             self._post(self.bind_turn_entry, entry_id)
@@ -777,6 +781,11 @@ class TranscriptService(AppService):
         self.append_json_source(source, metadata)
         self.close_source(source)
         bounded = dict(metadata_source_id=source, formatting_fallback="plain-text")
+        for key in ("mount_order_after", "mount_order_sequence"):
+            if key in metadata:
+                bounded[key] = metadata[key]
+        if encoded_size_up_to(bounded, budget) > budget:
+            raise CapacityError(CAPACITY_TEXT)
         # These display fields and references remain usable without reading full metadata.
         for key in ("tool_name", "phase", "kind", "outcome", "exit_code", "duration_ms", "title",
                     "channel", "projection_kind", "user_kind_override", "user_collapse_override",
@@ -850,7 +859,8 @@ class TranscriptService(AppService):
                     self._workspace.resize(self.policy.projection_workspace_bytes(self._active_source_slots))
                 raise
             self._sources[source_id] = dict(entry_id=entry_id, source_type=source_type, closed=False,
-                                           offset=0, chunk_seq=0, selection=selection, projected=0, projection_future=None)
+                                           offset=0, chunk_seq=0, selection=selection, projected=0, projection_future=None,
+                                           order_gap=self.order_gap)
             return source_id
 
     def close_source(self, source_id):
@@ -905,7 +915,8 @@ class TranscriptService(AppService):
             self.append_source(source_id, "".join(parts))
 
     def project(self, entry_id: str, text: str, *, source_id=None, start=0, end=None,
-                replace=False, annotations=None, continuation=None, sealed=False, internal=False, advance_cursor=True):
+                replace=False, annotations=None, continuation=None, sealed=False, internal=False, advance_cursor=True,
+                preview_consumed_ranges=()):
         internal = internal or self._draining
         with self._lock:
             entry = self._entries[entry_id]
@@ -914,6 +925,12 @@ class TranscriptService(AppService):
             annotations = annotations or []
             continuation = continuation or {}
             policy = self.store.policy
+            previous_consumed = entry.get(PREVIEW_CONSUMED_RANGES, [])
+            all_consumed = merge_preview_ranges([*previous_consumed, *preview_consumed_ranges])
+            if encoded_size_up_to({"metadata": metadata, PREVIEW_CONSUMED_RANGES: all_consumed},
+                                  policy.descriptor_metadata_bytes) > policy.descriptor_metadata_bytes:
+                raise CapacityError(CAPACITY_TEXT)
+            remaining_consumed = all_consumed if replace else merge_preview_ranges(preview_consumed_ranges)
             metadata_limit = min(policy.descriptor_metadata_bytes, max(0, policy.read_page_bytes - 2048))
             if encoded_size_up_to(annotations, metadata_limit) + encoded_size_up_to(continuation, metadata_limit) > metadata_limit:
                 annotations, continuation = [], {"formatting_fallback": "plain-text"}
@@ -935,7 +952,9 @@ class TranscriptService(AppService):
             byte_offset = 0
             exact_range = source_id is not None and end - start == utf8_size(text)
             hashes = dict(entry["segment_hashes"])
-            for part in projection_slices(text, max(4, text_limit), policy.segment_rows):
+            total_bytes = utf8_size(text)
+            parts = projection_slices(text, max(4, text_limit), policy.segment_rows) if text else ("",) if remaining_consumed else ()
+            for part in parts:
                 clipped = [dict(annotation, start=max(0, annotation["start"] - character_offset),
                                 end=min(len(part), annotation["end"] - character_offset))
                            for annotation in annotations
@@ -959,12 +978,31 @@ class TranscriptService(AppService):
                     part_start = start + byte_offset
                     part_ranges = [dict(source_id=source_id, start_byte=part_start,
                                         end_byte=part_start + len(part.encode("utf-8")))]
+                consumed, leftover = [], []
+                # Split consumption at visible segment ends. The final segment owns trailing syntax.
+                boundary = (part_ranges[-1]["end_byte"] if part_ranges else start)
+                last_part = byte_offset + utf8_size(part) == total_bytes
+                for value in remaining_consumed:
+                    stop = value["end_byte"] if last_part else min(value["end_byte"], boundary)
+                    if stop > value["start_byte"]:
+                        consumed.append({**value, "end_byte": stop})
+                    if stop < value["end_byte"]:
+                        leftover.append({**value, "start_byte": max(value["start_byte"], stop)})
+                remaining_consumed = leftover
+                if consumed:
+                    part_continuation = {**part_continuation, PREVIEW_CONSUMED_RANGES: consumed}
                 segment = dict(segment_id=str(uuid.uuid4()), segment_seq=position, text=part,
                                annotations=clipped, continuation=part_continuation, source_ranges=part_ranges,
                                logical_rows=part.count("\n") + (not part.endswith("\n")))
                 envelope = projection_record(self.store.session_id, entry_id, revision, segment)
                 if encoded_size_up_to({key: value for key, value in envelope.items() if key != "text"}, policy.descriptor_metadata_bytes) > policy.descriptor_metadata_bytes:
-                    segment.update(annotations=[], continuation={"formatting_fallback": "plain-text"})
+                    required = {"formatting_fallback": "plain-text"}
+                    if consumed:
+                        required[PREVIEW_CONSUMED_RANGES] = consumed
+                    segment.update(annotations=[], continuation=required)
+                    envelope = projection_record(self.store.session_id, entry_id, revision, segment)
+                    if encoded_size_up_to({key: value for key, value in envelope.items() if key != "text"}, policy.descriptor_metadata_bytes) > policy.descriptor_metadata_bytes:
+                        raise CapacityError(CAPACITY_TEXT)
                 semantic = {key: value for key, value in segment.items()
                             if key not in ("segment_id", "source_ranges")}
                 semantic["source_ids"] = [value["source_id"] for value in ranges]
@@ -989,6 +1027,7 @@ class TranscriptService(AppService):
                                        if max(0, position - 2) <= key < position}
             entry["ranges"] = ranges
             entry["committed"] = last
+            entry[PREVIEW_CONSUMED_RANGES] = all_consumed
             if advance_cursor and source_id is not None and end is not None:
                 self._sources[source_id]["projected"] = end
                 self._sources[source_id]["projection_future"] = last
@@ -1020,6 +1059,7 @@ class TranscriptService(AppService):
                 self.wait_display()
             with self._lock:
                 self.turn_id = str(uuid.uuid4())
+                self.order_gap = 0
                 self.capture_started = self.enabled
                 self._assistant_source = None
                 self._tool_prior.clear()
@@ -1098,11 +1138,14 @@ class TranscriptService(AppService):
     def nested_response(self, subagent_id, text):
         self.capture_surface("response", text, parent=self._tool_prior.get(subagent_id))
 
-    def tool_start(self, call_id, attempt, name, args, parent_id=None, widget=None, *, retry_of_entry_id=None):
+    def tool_start(self, call_id, attempt, name, args, parent_id=None, widget=None, *, retry_of_entry_id=None,
+                   mount_order_after=..., mount_order_sequence=None):
         with self._lock:
             parent = self._tool_prior.get(parent_id)
             metadata = {"tool_name": name, "tool_call_id": call_id, "attempt": attempt,
                         "retry_of_entry_id": retry_of_entry_id or self._tool_prior.get(call_id), "phase": "STARTED"}
+            if parent_id is None and mount_order_after is not ...:
+                metadata.update(mount_order_after=mount_order_after, mount_order_sequence=mount_order_sequence)
             view = getattr(widget, "_view_state", None) if widget is not None else None
             if view is not None and getattr(view, "retry_of", None) is not None:
                 metadata["retry_of_entry_id"] = view.retry_of.archive_entry_id
@@ -1325,9 +1368,11 @@ class TranscriptService(AppService):
         controller = getattr(self.app._output_panel, "history_window", None)
         if turn is not None and controller is not None:
             self._post(controller.mount_turn, turn, widget)
-        for entry_id, turn_id in self._entry_turn.items():
-            if turn_id == turn and (turn is not None or self._entries[entry_id]["metadata"].get("projection_kind")):
-                self._post(self.bind_turn_entry, entry_id)
+        # Boundary capture reserves entries on another worker while shells bind.
+        with self._lock:
+            for entry_id, turn_id in self._entry_turn.items():
+                if turn_id == turn and (turn is not None or self._entries[entry_id]["metadata"].get("projection_kind")):
+                    self._post(self.bind_turn_entry, entry_id)
 
     def bind_turn_entry(self, entry_id):
         if entry_id not in self._entries:

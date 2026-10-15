@@ -12,9 +12,9 @@ from textual.widgets import Button, Static
 from textual.strip import Strip
 
 from .anchor import LogicalAnchor, resolve_anchor, row_offsets, source_offset_at
-from .policy import encoded_size
+from .policy import encoded_size, PREVIEW_CONSUMED_RANGES
 from .resources import HISTORY_UNAVAILABLE_TEXT, CapacityError, CAPACITY_TEXT
-from .store import SegmentCursor, Page
+from .store import SegmentCursor, Page, TranscriptStore, display_order_key
 from .copy import _worker
 from .live import resolve_body
 
@@ -106,6 +106,8 @@ class TranscriptWindowController:
         self._tail_reservation = None
         self._tail_sources = {}
         self._tail_held = []
+        self._tail_metadata = self.ledger.reserve("history-tail-coverage")
+        self._order_warned = set()
         self._tail_paint_pending = False
         self._ranged = set()
         self._end_cursor = None
@@ -213,25 +215,70 @@ class TranscriptWindowController:
             shell.call_after_refresh(self.schedule)
 
     def _entry_order(self, child):
+        from ..tool_panel import ToolPanel
+        from ..sub_agent_panel import SubAgentPanel
+        if isinstance(child, (ToolPanel, SubAgentPanel)) and hasattr(child, "_mount_order_after"):
+            cached = getattr(child, "_mount_order_key", None)
+            if cached is not None:
+                return cached
+            anchor = child._mount_order_after
+            descriptor = self._page_descriptors.get(anchor)
+            if anchor is not None and descriptor is None:
+                return None
+            child._mount_order_key = display_order_key(
+                descriptor["entry_seq"] if descriptor else 0, mount_sequence=child._mount_order_sequence)
+            return child._mount_order_key
         value = getattr(child, "descriptor", None)
         if value:
-            return value.get("entry_seq")
+            return value.get("_mount_order_key", display_order_key(value["entry_seq"]))
         keys = [self._page_descriptors[entry]["entry_seq"]
                 for entry in getattr(child, "_history_entries", {}) if entry in self._page_descriptors]
-        return min(keys) if keys else None
+        return display_order_key(min(keys)) if keys else None
+
+    def _order_label(self, panel):
+        entry = next(iter(getattr(panel, "_history_entries", {})), None)
+        return f"entry={entry}" if entry is not None else f"anchor={getattr(panel, '_mount_order_after', None)}"
+
+    def _warn_fixed_out_of_order(self, fixed):
+        for left, right in zip(fixed, fixed[1:]):
+            pair = (id(left), id(right))
+            if self._entry_order(left) > self._entry_order(right) and pair not in self._order_warned:
+                self._order_warned.add(pair)
+                _log.warning("live tool panels out of admission order: %s before %s",
+                             self._order_label(left), self._order_label(right))
 
     def _order_children(self, parent):
         """Restore entry order after live mounts acquire their page identities."""
         from .replay import HistoricalEntry, HistoricalSegment
+        from ..tool_panel import ToolPanel
+        from ..sub_agent_panel import SubAgentPanel
 
+        fixed_types = (ToolPanel, SubAgentPanel)
         ordered = sorted(((key, child) for child in parent.children
                           if (key := self._entry_order(child)) is not None), key=lambda item: item[0])
-        before = ordered[-1][1] if ordered else None
-        for _, child in reversed(ordered[:-1]):
-            children = list(parent.children)
-            if children.index(child) > children.index(before):
-                parent.move_child(child, before=before)
-            before = child
+        fixed = [child for child in parent.children
+                 if isinstance(child, fixed_types) and self._entry_order(child) is not None]
+        movable = [(key, child) for key, child in ordered if not isinstance(child, fixed_types)]
+        self._warn_fixed_out_of_order(fixed)
+        desired, index = [], 0
+        for panel in fixed:
+            panel_key = self._entry_order(panel)
+            while index < len(movable) and movable[index][0] < panel_key:
+                desired.append(movable[index][1])
+                index += 1
+            desired.append(panel)
+        desired.extend(child for _, child in movable[index:])
+        following = None
+        for child in reversed(desired):
+            if not isinstance(child, fixed_types):
+                keyed = [node for node in parent.children if node in desired]
+                position = keyed.index(child)
+                if following is None:
+                    if position != len(keyed) - 1:
+                        parent.move_child(child, after=keyed[-1])
+                elif position + 1 >= len(keyed) or keyed[position + 1] is not following:
+                    parent.move_child(child, before=following)
+            following = child
 
         def prose(view):
             if not isinstance(view, HistoricalEntry) or view.unavailable or view.collapsed:
@@ -285,13 +332,17 @@ class TranscriptWindowController:
                 else:
                     await parent.mount(view, before=self.bottom)
             return
-        for child in parent.children:
-            key = self._entry_order(child)
-            if key is not None and key > sequence:
-                await parent.mount(view, before=child)
-                break
+        key = descriptor.get("_mount_order_key", display_order_key(sequence))
+        keyed = [(self._entry_order(child), child) for child in parent.children
+                 if self._entry_order(child) is not None]
+        later = [(order, child) for order, child in keyed if order > key]
+        if later:
+            await parent.mount(view, before=min(later, key=lambda item: item[0])[1])
+        elif keyed:
+            # Stable max chooses the last DOM sibling when predecessor keys tie.
+            predecessor = max(enumerate(keyed), key=lambda item: (item[1][0], item[0]))[1][1]
+            await parent.mount(view, after=predecessor)
         else:
-            # The stream preview stays below every archive view of its turn.
             await parent.mount(view, before=self.tail if self.tail.parent is parent
                                else getattr(parent, "_response_block", None))
         show = getattr(parent, "show_response_rule", None)
@@ -345,20 +396,25 @@ class TranscriptWindowController:
         """Accept the unprojected text of each open top-level stream source."""
         if self.closed:
             return
-        for source_id, (channel, offset, text, receipt, is_open, gap) in sources.items():
+        for source_id, (channel, offset, text, receipt, is_open, gap, order_gap) in sources.items():
             previous = self._tail_sources.get(source_id)
             if previous is not None and offset > previous[1]:
                 # The archive took this prefix. Hold it until a pass paints its entry.
                 taken = previous[2].encode("utf-8")[:offset - previous[1]].decode("utf-8", "ignore")
-                # One source line becomes about one entry. A pass releases one line for each new view.
-                # A leading newline marks a line that follows a blank source line.
                 blank = previous[3]
-                for line in taken.splitlines():
+                raw_start = previous[1]
+                for raw_line in taken.splitlines(keepends=True):
+                    raw_end = raw_start + len(raw_line.encode("utf-8"))
+                    line = raw_line.rstrip("\r\n")
                     if line.strip():
-                        self._tail_held.append([channel, ("\n" if blank else "") + line, receipt, False])
+                        chunk = [channel, ("\n" if blank else "") + line, receipt, False,
+                                 previous[4], source_id, raw_start, raw_end, []]
+                        self._tail_metadata.resize(self._tail_metadata.payload_bytes + encoded_size(chunk[4:]))
+                        self._tail_held.append(chunk)
                     blank = not line.strip()
+                    raw_start = raw_end
             if is_open:
-                self._tail_sources[source_id] = (channel, offset, text, gap)
+                self._tail_sources[source_id] = (channel, offset, text, gap, order_gap)
             else:
                 self._tail_sources.pop(source_id, None)
         if not self._tail_paint_pending:
@@ -373,8 +429,13 @@ class TranscriptWindowController:
         if self.closed:
             return
         tail = self.tail
-        chunks = [(channel, text) for channel, text, _receipt, _ready in self._tail_held]
-        chunks += [(channel, ("\n" if gap else "") + text) for channel, _offset, text, gap in self._tail_sources.values()]
+        gaps = [chunk[4] for chunk in self._tail_held if chunk[1].strip()]
+        if not gaps:
+            gaps = [chunk[4] for chunk in self._tail_sources.values() if chunk[2].strip()]
+        order_gap = min(gaps) if gaps else None
+        chunks = [(chunk[0], chunk[1]) for chunk in self._tail_held if chunk[4] == order_gap]
+        chunks += [(channel, ("\n" if gap else "") + text)
+                   for channel, _offset, text, gap, current_gap in self._tail_sources.values() if current_gap == order_gap]
         # The archive puts a blank row between paragraphs. Keep one, so the text does not move when its entry mounts.
         chunks = [(channel, ("\n" if text.startswith("\n") else "") + text.strip("\n"))
                   for channel, text in chunks if text.strip()]
@@ -386,9 +447,14 @@ class TranscriptWindowController:
                     self._tail_reservation = None
             tail.display = False
             return
+        host = self.turn_host(self.service.turn_id)
+        block = getattr(host, "_response_block", None)
+        from ..tool_panel import ToolPanel
+        from ..sub_agent_panel import SubAgentPanel
+        target = next((child for child in host.children
+                       if isinstance(child, (ToolPanel, SubAgentPanel))
+                       and getattr(child, "_mount_order_gap", -1) > order_gap), block) if host is not None else block
         if not tail.is_attached:
-            host = self.turn_host(self.service.turn_id)
-            block = getattr(host, "_response_block", None)
             if block is None or not block.is_attached:
                 # The live turn shell composes later. The next update or pass mounts the preview.
                 return
@@ -397,10 +463,14 @@ class TranscriptWindowController:
             except CapacityError:
                 _log.debug("Stream preview skipped at widget capacity", exc_info=True)
                 return
-            host.mount(tail, before=block)
+            host.mount(tail, before=target)
             show = getattr(host, "show_response_rule", None)
             if show is not None and not host._response_rule.has_class("visible"):
                 show()
+        elif target is not None and target.is_attached and tail.parent is host:
+            children = list(host.children)
+            if children.index(tail) + 1 != children.index(target):
+                host.move_child(tail, before=target)
         content = Text()
         for index, (channel, text) in enumerate(chunks):
             content.append(("\n" if index else "") + text, style="dim italic" if channel == "reasoning" else "")
@@ -409,15 +479,28 @@ class TranscriptWindowController:
         tail.display = True
         self.panel.scroll_end_if_pinned(animate=False)
 
-    def _release_painted_tail(self, count=None, *, newest=False):
-        """Remove held lines that a pass painted: all of them, or `count` from one end."""
-        ready = [index for index, chunk in enumerate(self._tail_held) if chunk[3]]
-        if not ready:
+    def _release_painted_tail_for_view(self, view):
+        """Release only complete raw lines covered by rendered segments."""
+        if view.collapsed or view.unavailable or not view.is_attached or not view.display:
             return
-        if count is not None:
-            ready = ready[-count:] if newest else ready[:count]
-        for index in reversed(ready):
-            del self._tail_held[index]
+        if any(not ancestor.display or getattr(ancestor, 'collapsed', False) for ancestor in view.ancestors):
+            return
+        from .policy import merge_preview_ranges
+        from .replay import HistoricalSegment
+        rendered = {id(node._history_segment) for node in view.children
+                    if isinstance(node, HistoricalSegment) and node.is_attached and node.display}
+        ranges = [value for segment in view.segments if id(segment) in rendered
+                  for value in segment.get("continuation", {}).get(PREVIEW_CONSUMED_RANGES, ())]
+        for chunk in tuple(self._tail_held):
+            coverage = merge_preview_ranges(chunk[8] + [value for value in ranges
+                if value['source_id'] == chunk[5] and value['start_byte'] < chunk[7] and value['end_byte'] > chunk[6]])
+            old_size = encoded_size(chunk[4:])
+            new_size = encoded_size(chunk[4:8] + [coverage])
+            self._tail_metadata.resize(self._tail_metadata.payload_bytes + new_size - old_size)
+            chunk[8] = coverage
+            if chunk[3] and any(value['start_byte'] <= chunk[6] and value['end_byte'] >= chunk[7] for value in coverage):
+                self._tail_metadata.resize(self._tail_metadata.payload_bytes - new_size)
+                self._tail_held.remove(chunk)
         self._paint_tail()
 
     def schedule(self):
@@ -708,7 +791,6 @@ class TranscriptWindowController:
         for chunk in self._tail_held:
             # A durable projection is readable by this pass.
             chunk[3] = chunk[2] is None or chunk[2].done()
-        tail_floor = max((view.descriptor["entry_seq"] for view in self.views.values()), default=0)
         entries_limit = self._page_limit()
         page_cursor, page_direction, reader = self._reader_page(anchor)
         reader_page = reader is not None
@@ -740,6 +822,19 @@ class TranscriptWindowController:
                 descriptors = [selected if item['entry_id'] == selected['entry_id'] else item for item in descriptors]
                 if self._requested_anchor:
                     descriptors = [selected]
+            for index, descriptor in enumerate(descriptors):
+                # The read workspace holds one transient anchor lookup. No UI-thread DB reads.
+                def resolve_order(limit, descriptor=descriptor):
+                    resolved = dict(descriptor)
+                    resolved["_mount_order_key"] = TranscriptStore.mount_order_key(self.service.store, descriptor)
+                    if encoded_size(resolved) > limit:
+                        raise CapacityError(CAPACITY_TEXT)
+                    return Page((resolved,))
+                resolved_page, order_charge = await self._read(resolve_order, metadata=1)
+                try:
+                    descriptors[index] = resolved_page.records[0]
+                finally:
+                    order_charge.release()
             self._page_descriptors = {item["entry_id"]: item for item in descriptors}
             self.page_entry_ids = set(self._page_descriptors)
             for item in descriptors:
@@ -774,7 +869,7 @@ class TranscriptWindowController:
             newest_first = page_direction != "forward" or (
                 page_cursor is not None and page_cursor == self._end_cursor and not page.has_more and not reader_page
                 and not self._requested_anchor)
-            ordered = list(reversed(descriptors)) if newest_first else descriptors
+            ordered = sorted(descriptors, key=lambda item: item["_mount_order_key"], reverse=newest_first)
             # Prepare in-page reasoning roots before their children in either direction.
             roots = [item for item in ordered if item["kind"] == "reasoning"]
             ordered = roots + [item for item in ordered if item["kind"] != "reasoning"]
@@ -847,6 +942,8 @@ class TranscriptWindowController:
                             self.cached_views.pop(key)
                             await self._dispose(cached, self.cached_reservations.pop(key))
                 if old is not None and old.descriptor["current_revision"] == revision and old.descriptor["metadata"] == descriptor["metadata"] and self.segment_target is None and old.parent is host and old.header == header and old.collapsed == collapsed and not old.unavailable:
+                    old.descriptor["_mount_order_key"] = descriptor["_mount_order_key"]
+                    self._release_painted_tail_for_view(old)
                     retained_rows += sum(value["logical_rows"] for value in old.segments) + 1
                     continue
                 target = self.segment_target
@@ -872,10 +969,12 @@ class TranscriptWindowController:
                         cached = None
                     else:
                         cached.display = True
+                        cached.descriptor["_mount_order_key"] = descriptor["_mount_order_key"]
                         self.views[entry_id] = cached
                         self.reservations[entry_id] = self.cached_reservations.pop(cache_key)
                         self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
                         retained_rows += sum(value["logical_rows"] for value in cached.segments) + 1
+                        self._release_painted_tail_for_view(cached)
                         continue
                 try:
                     # The adapter's direction is keyword-only.
@@ -917,9 +1016,7 @@ class TranscriptWindowController:
                         continue
                     self.views[entry_id] = view
                     self.views = OrderedDict(sorted(self.views.items(), key=lambda item: item[1].descriptor["entry_seq"]))
-                    if descriptor["entry_seq"] > tail_floor:
-                        # A new view replaces its preview line. The newest page mounts the newest entry first.
-                        self._release_painted_tail(1, newest=page_direction != "forward")
+                    self._release_painted_tail_for_view(view)
                     await hold(view)
                     retained_rows += rows + 1
                     key = (entry_id, revision, self.panel.size.width,
@@ -944,7 +1041,8 @@ class TranscriptWindowController:
                         await self._drop(entry_id, cache=True)
             self.segment_target = None
             await hold()
-            self._release_painted_tail()
+            for view in self.views.values():
+                self._release_painted_tail_for_view(view)
             # A shell-bound user body can stay outside the retained rows. The ranges describe those rows.
             self._ranged = {entry_id for entry_id in self.views if entry_id in keep and entry_id not in over_budget}
             paged = [view for entry_id, view in self.views.items() if entry_id in self._ranged] or list(self.views.values())
@@ -1503,6 +1601,7 @@ class TranscriptWindowController:
         self.cached_views.clear()
         self._tail_sources.clear()
         self._tail_held.clear()
+        self._tail_metadata.release()
         if self.tail.is_attached:
             self.tail.remove()
         if self._tail_reservation is not None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 # il-arc-3-exempt: archive projections share the existing response grammar owner
-from ..response_flow import ResponseFlowEngine
+from ..response_flow import ResponseFlowEngine, _NUMBERED_LINE_RE
 from .policy import SOURCE_BYTE_MAP, encoded_size, encoded_size_up_to, projection_record
 from ..ansi import _ANSI_RE  # il-arc-3-exempt: The canonical ANSI utility owns escape matching.
 from .resources import PAGED_CAPTION
@@ -142,6 +142,10 @@ class ArchiveParser(ResponseFlowEngine):
         self._plain_fallback = None
         self._pending_source = ""
         self._map_cursor = 0
+        self._preview_consumed_offset = 0
+        self._numbered_raw_start = None
+        self._numbered_raw_end = None
+        self._numbered_project_end = None
         self.initial_entry = service._sources[source_id]["entry_id"]
         self.initial_used = False
         log = _PassiveLog(width)
@@ -172,7 +176,11 @@ class ArchiveParser(ResponseFlowEngine):
 
     def project(self, entry_id, text, **kwargs):
         start = kwargs.pop("start", self.projected_offset)
-        end = kwargs.pop("end", self.offset)
+        end = kwargs.pop("end", self._numbered_project_end if self._numbered_project_end is not None else self.offset)
+        buffer = self._block_buf
+        consumed_end = end
+        if (buffer._pending or buffer._emit_next) and self.line_start > self.projected_offset:
+            consumed_end = min(consumed_end, self.line_start)
         if kwargs.pop("map_source", False) and text:
             # Only the bounded unprojected lexical region participates in alignment.
             mapping = map_projection_to_source(
@@ -200,7 +208,7 @@ class ArchiveParser(ResponseFlowEngine):
             else:
                 buffer = self._block_buf
                 if (buffer._pending or buffer._emit_next) and self.line_start > self.projected_offset:
-                    end = self.line_start
+                    end = min(end, self.line_start)
                 start = self.projected_offset if kwargs.get("replace") else max(self.projected_offset, self._map_cursor)
                 start = min(start, end)
                 raw_bytes = self._pending_source.encode("utf-8")
@@ -210,8 +218,13 @@ class ArchiveParser(ResponseFlowEngine):
                 self.service._entries[entry_id]["metadata"].update(
                     formatting_fallback="plain-text", caption=PAGED_CAPTION)
                 self._map_cursor = max(self._map_cursor, end)
-        return self.service.project(entry_id, text, source_id=self.source_id,
-                                    start=start, end=end, advance_cursor=False, **kwargs)
+        consumed = ([dict(source_id=self.source_id, start_byte=self._preview_consumed_offset, end_byte=consumed_end)]
+                    if consumed_end > self._preview_consumed_offset else [])
+        receipt = self.service.project(entry_id, text, source_id=self.source_id,
+                                      start=start, end=end, advance_cursor=False,
+                                      preview_consumed_ranges=consumed, **kwargs)
+        self._preview_consumed_offset = max(self._preview_consumed_offset, consumed_end)
+        return receipt
 
     def commit_paragraph(self, rich_text, plain, *, kind, **kwargs):
         previous = self._logical_index
@@ -252,9 +265,38 @@ class ArchiveParser(ResponseFlowEngine):
         # InlineCodeFence is a data-only constructor. No mount hook runs here.
         lines = getattr(block, "_lines", ())
         entry = self.new_entry("code")
-        for line in lines:
-            self.project(entry, line + "\n")
-        self.project(entry, "", sealed=True)
+        self.project(entry, "".join(line + "\n" for line in lines), sealed=True,
+                     map_source=True, end=self._numbered_raw_end)
+
+    def _commit_prose_line(self, inline_ansi, plain):
+        if _NUMBERED_LINE_RE.match(plain):
+            mapping = map_projection_to_source(plain, self._pending_source, self.projected_offset,
+                self.policy.descriptor_metadata_bytes, search_start=self._map_cursor)
+            if not mapping:
+                # Keep raw numbered lines when their mapping exceeds the lexical bound.
+                self._enter_plain_fallback()
+                return
+            if mapping:
+                raw_start = mapping[0][2]
+                raw_end = mapping[-1][2] + mapping[-1][1] - mapping[-1][0]
+                raw = self._pending_source.encode("utf-8")
+                newline = raw.find(b"\n", raw_end - self.projected_offset)
+                if newline >= 0:
+                    raw_end = self.projected_offset + newline + 1
+                if self._numbered_raw_start is None:
+                    self._numbered_raw_start = raw_start
+                self._numbered_raw_end = raw_end
+        super()._commit_prose_line(inline_ansi, plain)
+
+    def _flush_code_fence_buffer(self):
+        if not self._code_fence_buffer:
+            return
+        self._numbered_project_end = self._numbered_raw_end
+        try:
+            super()._flush_code_fence_buffer()
+        finally:
+            self._numbered_project_end = None
+        self._numbered_raw_start = self._numbered_raw_end = None
 
     def accept(self, text):
         # Borrow input only for this call. Lexical buffers occupy one bounded slot.
@@ -340,6 +382,7 @@ class ArchiveParser(ResponseFlowEngine):
         self._block_buf._pending = self._block_buf._emit_next = None
         self._block_buf._table_buf.clear()
         self._code_fence_buffer.clear()
+        self._numbered_raw_start = self._numbered_raw_end = None
         self._math_lines.clear()
         self._cite_entries.clear()
         self._cite_order.clear()
@@ -372,6 +415,8 @@ class ArchiveParser(ResponseFlowEngine):
         elif not buffer._table_buf and not self._math_lines and not self._cite_partial_buf:
             # The current pending line follows the projections just accepted by the grammar.
             self.projected_offset = max(self.projected_offset, self.line_start)
+        if self._numbered_raw_start is not None:
+            self.projected_offset = min(self.projected_offset, self._numbered_raw_start)
         receipt = self.service._submit([dict(record="projected", source_id=self.source_id,
                                              entry_id=self.service._sources[self.source_id]["entry_id"],
                                              end_byte=self.projected_offset)], internal=self.service._draining)

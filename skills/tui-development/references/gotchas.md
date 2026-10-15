@@ -640,50 +640,6 @@ If you forget this distinction and the picker disappears unexpectedly on input c
   refresh path from the state transition itself; `watch_collapsed()` alone is
   insufficient.
 
-## Parallel session gotchas
-
-**Never call `os.execvp` from inside the Textual event loop.** Use
-`self.exit(callback=lambda: os.execvp(...))` so the callback fires after the
-event loop exits cleanly. Calling execvp from within the loop leaves Textual
-with open file handles and partial renders.
-
-**`on_unmount` does NOT run after `os.execvp`.** The process is replaced entirely.
-Stop `_notify_listener` and flush output.jsonl before calling `exit()`; Textual
-cleanup hooks will not run.
-
-**`_sessions_enabled` must not be a `@property` alongside a reactive.** The WIP
-code has both — the `@property` reads `CLI_CONFIG` on every call and shadows the
-reactive, causing state divergence. Remove the property; use only the reactive.
-
-**`_get_session_records()` must return the cache, not read SessionIndex.** Reading
-`sessions.json` on every overlay refresh causes unnecessary I/O. The 2s poll timer
-owns cache updates.
-
-**`_SessionNotification` timer race**: the 5s auto-dismiss timer callback can fire
-on an unmounted widget. Wrap the callback body in `try/except Exception` to guard
-against detached-widget AttributeErrors. Use `on_unmount` to call `self._timer.stop()`.
-
-**`subprocess.Popen(start_new_session=True)` is required for headless sessions.**
-Without this, `Ctrl+C` in the parent kills the child process group.
-
-**UNIX socket path limit**: ~104 chars (macOS) / ~108 chars (Linux). Default path
-`/tmp/hermes-sessions/<12-char-id>/notify.sock` is ~53 chars (safe). Custom
-`session_dir` deeper than ~50 chars risks overflow. Always validate with
-`SessionManager.validate_socket_path()` before spawning.
-
-**Headless sessions must NOT import Textual.** `HeadlessSession` and
-`session_manager.py` must stay clean. Adding any Textual import to these files
-breaks headless mode entirely (no TTY available for Textual's renderer).
-
-**Branch pre-check before `git worktree add`.** Run `git show-ref --verify --quiet
-refs/heads/<branch>` first. Exit code 0 = branch already exists → show inline error
-before any directory is created. `git worktree add -b` would also reject it, but
-gives a less clean error after partial state has been set up.
-
-**`fcntl.flock` on event loop is acceptable for `sessions.json`.** The file is tiny
-(≤8 sessions, ~1 KB); reads take ~0.1ms. Move to `@work(thread=True)` only if
-`session_dir` is on a slow filesystem (NFS, encrypted home).
-
 ## When to expand this file
 
 Add an entry only if it is:
@@ -940,11 +896,11 @@ After `anim_engines/` was split from `drawbraille_overlay.py`, engine classes li
 
 ## ThinkingWidget CSS vars: --thinking-chroma-a, --thinking-chroma-b, --thinking-hue-shift-speed (2026-05-03)
 
-ThinkingWidget reads three CSS vars at render time: `--thinking-chroma-a` (start color), `--thinking-chroma-b` (end color), `--thinking-hue-shift-speed` (float, hue rotation degrees per second). All three must be present in `COMPONENT_VAR_DEFAULTS` in `theme_manager.py` and in the skin DESIGN.md under `x-hermes.component-vars`. Missing vars cause silent fallback to defaults but log a WARNING.
+ThinkingWidget reads three CSS vars at render time: `--thinking-chroma-a` (start color), `--thinking-chroma-b` (end color), `--thinking-hue-shift-speed` (float, hue rotation degrees per second). All three must be present in `COMPONENT_VAR_DEFAULTS` in `theme_manager.py` and in the skin YAML under `x-hermes`. Missing vars cause silent fallback to defaults but log a WARNING.
 
-## per-skin stream_effect in skin DESIGN.md — top-level key, not nested (2026-05-03)
+## per-skin stream_effect in skin YAML — top-level key, not nested (2026-05-03)
 
-`stream_effect:` in a skin DESIGN.md front matter is a TOP-LEVEL key (same level as `name`, `colors`, `x-hermes`). It is NOT nested under `x-hermes`. If placed under `x-hermes`, it is silently ignored. Shape: `stream_effect: "cascade"` or `stream_effect: {enabled: true, cascade_ticks: 4}`.
+`stream_effect:` in a skin YAML file is a TOP-LEVEL key (same level as `name`, `palette`, `x-hermes`). It is NOT nested under `x-hermes`. If placed under `x-hermes`, it is silently ignored. Shape: `stream_effect: "cascade"` or `stream_effect: {enabled: true, cascade_ticks: 4}`.
 
 ## ToolGroupState.ERROR is ERR-sticky — terminal-absorbing (2026-05-03)
 
@@ -1345,31 +1301,63 @@ Combine both: use the `_FakeThread` pattern for behavioral assertions (exception
 
 When adding a new method to a module and running with `-n auto` (xdist workers), workers can import a stale `.pyc` that predates the new method. Symptom: `AttributeError: '<class>' object has no attribute '<new_method>'`. Fix: `find . -name "*.pyc" -path "*/target_module_dir/*" -delete` before the test run.
 
-### Scroll recovery and source-inspection baselines
-
-OutputPanel follows only when the deferred callback still has the same
-`_follow_generation`, the panel is PINNED, no user animation is active, and
-the archive window is at the live edge. Layout clamps must preserve reading
-intent. `scroll_end_if_pinned()` checks the conditions after both refreshes.
-For follow assertions, wait for the final callback with an `asyncio.Event`.
-
-Archive End dispatches `TranscriptService.return_to_live()`; scrolling to
-the mounted page bottom does not restore the archived tail. Space resume
-uses `TranscriptWindowController.return_to_live_edge()` before pinning.
-When adapting older patches, check for duplicate `action_scroll_end` methods.
-
-Wait for baseline completion before editing files. Invariant tests parse
-current source files after imports, so edits can invalidate a running baseline.
-
 ---
 
 
-## Completed web Markdown rows
+## Output-pane follow intent and deferred scrolling
 
-Rich quote and list elements calculate narrower child `ConsoleOptions` before
-calling `Console.render_lines`. Check those actual options, rather than copying
-indentation constants. A zero-width child must trigger whole-field source
-fallback so preceding styled prose cannot hide nested content. Tables must
-measure using the same child options. Rich pads physical rows; strip padding
-before the existing density resolver counts wrapped rows. `Text` renderables
-already emit newlines; an extra `Segment.line` doubles row budgets.
+OutputPanel owns the follow state. User input uses `_scroll_by_user`; a token
+marks actual movement until animation completes. Programmatic `_scroll_to`
+clears the token. Layout clamping through `_scroll_update` preserves intent.
+A historical page's bottom is not the live edge; use the history controller's
+`at_live_edge` and `authored_scroll` facts.
+
+Automatic callers must use `scroll_end_if_pinned`. The final callback checks
+state, live edge, and generation, then calls `scroll_end(immediate=True)`.
+Without `immediate=True`, Textual adds another unguarded refresh callback.
+The `virtual_size` watcher requests follow when child layout changes.
+Upward movement invalidates queued work, including work queued before a later
+resume. ScrollState transitions own badge dismissal and deferred collapse.
+
+Mounted tests need content with real overflow. Watcher calls alone cannot
+represent user intent. Queue refresh callbacks to test stale-work ordering.
+For Space resume tests, wait only for the `resume-follow` worker. Waiting for
+all HermesApp workers includes the persistent output consumer.
+
+Automatic follow must also yield while a user-origin token is active, even
+before the first animation frame moves the pane. When the user animation
+completes, request guarded follow if the state remains PINNED. Otherwise an
+old follow callback can cancel the user animation before movement starts.
+
+The wheel default owner is `hermes_cli.config.DEFAULT_CONFIG`, at
+`terminal.scroll_lines`. The pane aliases that value; the app and launcher
+reuse the alias. Scroll-config unit fixtures can record `_scroll_by_user`
+and mock `scroll_y`. Mounted tests must verify actual movement.
+
+Ingress ordering tests (SLI, 2026-10-15): `StreamIngress.submit` never waits
+for consumers, and projection runs on the event loop. Submit events from the
+test coroutine itself to fix their order relative to projection: nothing
+projects until the coroutine awaits. A `MagicMock(spec=HermesCLI)` self used
+to call `HermesCLI._on_tool_start` must bind `_pop_pending_generation_slot`
+to the real method, or the start path unpacks a mock.
+
+
+## Admission order and raw preview coverage (ORD, 2026-10-15)
+
+A start can adopt a generation mounted before intervening prose. Use ingress's
+selected identity for both durable metadata and UI adoption. A start that
+creates a fresh shell uses the start boundary. Cache the live shell's resolved
+key before anchor eviction; never replace the key with its execution entry.
+
+Preview release must use `PREVIEW_CONSUMED_RANGES`, not selection ranges or
+view counts. Formatting delimiters and newlines are raw bytes. Partial segment
+coverage remains charged on held chunks. A replacement revision must retain
+consumption owned by overwritten segments. Numbered-code buffering must clamp
+raw-source advancement until the single combined code projection succeeds.
+
+A fresh WriteFileBlock panel has no block-to-panel back-reference before mount.
+Pass the known panel to `_associate_tool_panel` before archive binding. When a
+worker calls `track_message`, lock `_entry_turn` iteration against ingress
+capture. Otherwise a concurrent boundary can raise `dictionary changed size
+during iteration` and stop the stream. Test the race with events, then run the
+original mounted ownership test by its exact node ID.

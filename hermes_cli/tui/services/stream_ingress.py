@@ -11,6 +11,7 @@ import time
 import weakref
 from enum import Enum
 from typing import Any
+from types import SimpleNamespace
 
 from ..transcript.policy import encoded_size_up_to
 from ..transcript.resources import CapacityError, CAPACITY_TEXT, utf8_size
@@ -32,6 +33,13 @@ STREAM_CALLBACKS = frozenset((
     'pause_response_stream', '_safe_widget_call', 'set_plan_batch',
     'show_guardrail_banner', '_trigger_git_poll',
 ))
+
+# ORD-2: these events seal assistant prose before reserving their own entry.
+MOUNTING_KINDS = frozenset(('open_tool_generation', 'start_tool_call', 'open_reasoning'))
+
+
+def _is_order_boundary(event):
+    return event.kind in MOUNTING_KINDS and not event.payload[1].get('parent_id')
 
 
 def _original_preview_key(event):
@@ -112,6 +120,11 @@ class _Pending:
     # Deltas are appended under the insertion lock and joined outside that lock.
     deltas: list[str] | None = None
     projection_payload: tuple | None = None
+    order_after: str | None = None
+    order_sequence: int | None = None
+    order_gap: int = 0
+    selected_generation: Any = None
+    discarded_generation: Any = None
 
 
 class StreamIngress:
@@ -141,6 +154,10 @@ class StreamIngress:
         self.stopping = False
         self.wake_pending = False
         self.applying = False
+        self.mount_order_after = None
+        self.mount_order_sequence = None
+        self.mount_order_gap = None
+        self.generation_mounts = {}
         self.attempts = {}
         self.started_at = {}
         self.omitted = set()
@@ -162,6 +179,7 @@ class StreamIngress:
                 history.generation, history.capture_id, history.turn_id)
 
     def bind_turn(self):
+        self._clear_generation_mounts()
         self.turn_binding = self._identity()
         self.bind_reader(force=True)
 
@@ -287,7 +305,7 @@ class StreamIngress:
                 return Acceptance(False, reason='stale')
             if not self.accepting:
                 return Acceptance(False, reason='stream-stopped')
-            if event.kind == 'flush':
+            if event.kind == 'flush' or _is_order_boundary(event):
                 self.planned_sources.discard((*source_key[:3], 'assistant'))
             if event.kind == 'close_reasoning':
                 self.planned_sources.discard((*source_key[:3], 'reasoning'))
@@ -478,16 +496,69 @@ class StreamIngress:
             self.attempts.pop(key, None)
         return True
 
-    def _capture(self, event):
+    def _clear_generation_mounts(self):
+        for _anchor, _sequence, charge in self.generation_mounts.values():
+            charge.release()
+        self.generation_mounts.clear()
+
+    def _remove_generation_mount(self, key):
+        record = self.generation_mounts.pop(key, None)
+        if record is not None:
+            record[2].release()
+        return record
+
+    def _select_generation_mount(self, event, item):
+        """Use the same GENERATED selection rule as the rendering service."""
+        from .tools import select_generation_candidate, ToolCallState
+        by_index, queues = {}, {}
+        for key, (_anchor, sequence, _charge) in self.generation_mounts.items():
+            if key[:4] != event.preview_key[:4]:
+                continue
+            index, name = key[-2:]
+            by_index[index] = SimpleNamespace(tool_name=name, state=ToolCallState.GENERATED,
+                                              generation_sequence=sequence, preview_key=key)
+            queues.setdefault(name, []).append(index)
+        selected, discard = select_generation_candidate(
+            by_index, queues, event.payload[0][1], event.generation_index,
+            event.payload[1].get('generated_name'), event.payload[1].get('is_retry', False))
+        for decision, field in ((selected, 'selected_generation'), (discard, 'discarded_generation')):
+            if decision is not None:
+                record = by_index[decision[0]]
+                setattr(item, field, (record.preview_key, decision[1]))
+                mount = self._remove_generation_mount(record.preview_key)
+                if field == 'selected_generation':
+                    item.order_sequence = mount[1]
+                    return mount[0]
+        return item.order_after
+
+    def _capture(self, event, item=None):
         history = self.transcript
         args, kw = event.payload
         kind = event.kind
+        anchor = None
+        if _is_order_boundary(event):
+            history.flush_assistant()
+            history.order_gap += 1
+            anchor = history._last_entry_id
+            if kind == 'open_tool_generation':
+                if kw.get('new_response'):
+                    self._clear_generation_mounts()
+                for key in tuple(self.generation_mounts):
+                    if key[:4] == event.preview_key[:4] and key[-2] == event.generation_index:
+                        self._remove_generation_mount(key)
+                size = self._size((event.preview_key, anchor, event.sequence), history.policy.descriptor_metadata_bytes)
+                if size > history.policy.descriptor_metadata_bytes:
+                    raise CapacityError(CAPACITY_TEXT)
+                charge = history.ledger.reserve('generation-mount', size, metadata=1)
+                self.generation_mounts[event.preview_key] = (anchor, event.sequence, charge)
+                return anchor
         if kind == 'assistant':
             history.write_assistant(args[0])
         elif kind == 'flush':
             history.flush_assistant()
         elif kind == 'turn-end':
             history.close_turn()
+            self._clear_generation_mounts()
             self.attempts.clear()
             self.started_at.clear()
             self.omitted.clear()
@@ -495,8 +566,15 @@ class StreamIngress:
         elif kind in ('open_reasoning', 'append_reasoning', 'close_reasoning'):
             history.reasoning({'open_reasoning': 'open', 'append_reasoning': 'append', 'close_reasoning': 'close'}[kind], args[0] if args else '')
         elif kind == 'start_tool_call':
+            boundary = {}
+            if not kw.get('parent_id'):
+                if item is not None:
+                    item.order_after = anchor
+                    anchor = self._select_generation_mount(event, item)
+                boundary = dict(mount_order_after=anchor,
+                                mount_order_sequence=item.order_sequence if item is not None else event.sequence)
             history.tool_start(args[0], event.attempt, args[1], args[2], kw.get('parent_id'),
-                               retry_of_entry_id=kw.get('retry_of_entry_id'))
+                               retry_of_entry_id=kw.get('retry_of_entry_id'), **boundary)
         elif kind == 'append_tool_output':
             history.tool_append(args[0], event.attempt, args[1])
         elif kind == 'complete_tool_call':
@@ -510,11 +588,15 @@ class StreamIngress:
                 tool_completion_metadata(kw['is_error'], duration_ms, summary,
                     paged_output=utf8_size(args[3]) > history.policy.specialized_payload_bytes),
                 lines, diff is None and lines is None, getattr(summary, 'stderr_tail', '') or '')
-        elif kind == 'cancel_tool_call' and not _generation_cancel(kind, event.payload):
-            # SLI-3: an unstarted generation owns no archive entry to terminate.
-            history.tool_terminal(args[0], event.attempt, 'CANCELLED')
+        elif kind == 'cancel_tool_call':
+            if _generation_cancel(kind, event.payload):
+                # SLI-3: cancellation consumes only this unstarted original-name slot.
+                self._remove_generation_mount(event.preview_key)
+            else:
+                history.tool_terminal(args[0], event.attempt, 'CANCELLED')
         elif kind == 'handle_subagent_event':
             self._capture_child(args)
+        return anchor
 
     def _capture_child(self, args):
         history = self.transcript
@@ -573,7 +655,9 @@ class StreamIngress:
                 if history.enabled and history.ready and history.capture_started:
                     history._ui_admission.active = True
                     try:
-                        self._capture(event)
+                        item.order_sequence = event.sequence
+                        item.order_after = self._capture(event, item)
+                        item.order_gap = history.order_gap
                     finally:
                         history._ui_admission.active = False
                         with history._workspace_lock:
@@ -618,6 +702,8 @@ class StreamIngress:
                         # Both descriptors borrow the same bounded summary objects.
                         retained_size = max(retained_size, self._size(item.projection_payload,
                             history.policy.specialized_payload_bytes * 4))
+                    retained_size += self._size((item.order_after, item.order_sequence, item.order_gap,
+                        item.selected_generation, item.discarded_generation), history.policy.descriptor_metadata_bytes)
                     with self.condition:
                         self.payload_bytes += retained_size - item.size
                         item.charge.resize(retained_size)
@@ -626,10 +712,10 @@ class StreamIngress:
                 with self.condition:
                     self.projection.append(item)
                 self._schedule()
-            except Exception:  # il-ex-1-exempt: log redacted traceback and stop required admission
+            except Exception as error:  # il-ex-1-exempt: log redacted traceback and stop required admission
                 _log.error('Stream admission failed sequence=%d generation=%d', event.sequence,
                            event.session_generation, exc_info=_redacted_traceback())
-                self.fail('storage')
+                self.fail('capacity' if isinstance(error, CapacityError) else 'storage')
                 with self.condition:
                     self.failed_items.append(item)
             finally:
@@ -748,7 +834,19 @@ class StreamIngress:
                     if event.kind == 'open_tool_generation':
                         # GPR-3: the view stores its unique generation-event sequence.
                         kw = {**kw, 'generation_sequence': event.sequence}
+                    if (event.kind == 'start_tool_call' and not event.payload[1].get('parent_id')
+                            and self.transcript.enabled):
+                        if item.discarded_generation is not None:
+                            self.app._svc_tools._discard_selected_generation(item.discarded_generation)
+                        kw = {**kw, 'selected_generation': item.selected_generation}
+                    self.mount_order_after = item.order_after
+                    self.mount_order_sequence = item.order_sequence
+                    self.mount_order_gap = item.order_gap
                     event.callback(*args, **kw)
+                    if _is_order_boundary(event):
+                        window = getattr(getattr(self.app, '_output_panel', None), 'history_window', None)
+                        if window is not None:
+                            window._paint_tail()
                     if _generation_cancel(event.kind, event.payload):
                         # A later response can reuse the cancelled slot's name and index.
                         self.omitted.discard(event.preview_key)
@@ -771,6 +869,7 @@ class StreamIngress:
             self.fail('projection')
         finally:
             self.applying = False
+            self.mount_order_after = self.mount_order_sequence = self.mount_order_gap = None
             if event.sequence not in self.live_output:
                 self._release(item)
         from ..perf import record_frame_metric
@@ -839,6 +938,7 @@ class StreamIngress:
             self.preview_slots.clear()
             self.planned_sources.clear()
             self.lineage.clear()
+            self._clear_generation_mounts()
             self.gap_recorded = False
             self.failure = None
             self.accepting = True
@@ -862,6 +962,8 @@ class StreamIngress:
         for item in stale:
             self._release(item)
         self.thread.join(max(0, deadline - time.monotonic()))
+        if not self.thread.is_alive():
+            self._clear_generation_mounts()
         for charge in tuple(self.reader_charges.values()):
             charge.release()
         self.reader_charges.clear()

@@ -1612,6 +1612,15 @@ class ToolRenderingService(AppService):
         self._unindex_generation(index, view)
         return view
 
+    def _discard_selected_generation(self, identity) -> None:
+        """ORD-3: discard only the rejected, still-GENERATED admission identity."""
+        key, sequence = identity
+        index = key[-2]
+        view = self._tool_views_by_gen_index.get(index)
+        if (view is not None and view.state == ToolCallState.GENERATED
+                and view.generation_sequence == sequence and view.tool_name == key[-1]):
+            self._discard_generation(index, view)
+
     def _rename_adopted_generation(
         self, gen_view: "ToolCallViewState", tool_name: str, label: str,
     ) -> None:
@@ -1922,7 +1931,8 @@ class ToolRenderingService(AppService):
             view.retry_count = stored.retry_count + 1
         self._tool_views_by_id[tool_call_id] = view
         self._bind_block_view(view.block, view)
-        self._associate_tool_panel(view)
+        # A fresh write panel has not mounted its block back-reference yet.
+        self._associate_tool_panel(view, view.panel)
         # PG-1: route through _set_view_state so broker fires mark_plan_running
         self._set_view_state(view, ToolCallState.STARTED)
         self._capture_history("tool_start", tool_call_id, attempt, tool_name, args, parent_id, view.panel or view.block)
