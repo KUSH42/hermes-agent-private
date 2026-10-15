@@ -32,7 +32,7 @@ no lifecycle state.
 | --- | --- |
 | [2026-10-06-custom-provider-request-params-spec.md](../specs/2026-10-06-custom-provider-request-params-spec.md) | IMPLEMENTED |
 | [2026-10-06-custom-provider-thinking-controls-spec.md](../specs/2026-10-06-custom-provider-thinking-controls-spec.md) | IMPLEMENTED |
-| [2026-10-06-tool-envelope-rendering-spec.md](../specs/2026-10-06-tool-envelope-rendering-spec.md) | DRAFT |
+| [2026-10-06-tool-envelope-rendering-spec.md](../specs/2026-10-06-tool-envelope-rendering-spec.md) | SUPERSEDED 2026-10-15 |
 | [2026-10-08-tool-rendering-baseline-motion-theme-spec.md](../specs/2026-10-08-tool-rendering-baseline-motion-theme-spec.md) | IMPLEMENTED |
 | [2026-10-08-tool-rendering-baseline-recovery-spec.md](../specs/2026-10-08-tool-rendering-baseline-recovery-spec.md) | IMPLEMENTED |
 | [2026-10-08-tool-rendering-baseline-search-spec.md](../specs/2026-10-08-tool-rendering-baseline-search-spec.md) | IMPLEMENTED |
