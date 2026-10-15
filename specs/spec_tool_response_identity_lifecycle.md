@@ -29,7 +29,8 @@ none rejected.
 Pass 10 (2026-10-15, fresh reviewer, TRL with TGI) found 1 HIGH, 4 MEDIUM,
 and 6 LOW; TRL holds 1 HIGH, 3 MEDIUM, and 4 LOW. All are applied except
 the location part of finding 5 (rejected: a review loop edits only the
-specs under review; see "Open decisions"). The original 10-pass limit is
+specs under review; after the user allowed plan edits, plan row FU-8
+records the gate). The original 10-pass limit is
 reached. The pass-10 fixes are not re-reviewed, so the spec stays DRAFT.
 
 ## Summary
@@ -445,10 +446,8 @@ None blocks TRL approval: the lifecycle behavior is fully specified.
 
 1. Liveness precondition at CLI shutdown ("Delivery and retirement"): the
    TGP review must state how TGP-1 meets the precondition. This item blocks
-   TGP approval, not TRL approval. Owner: TGP. TGP and the completion plan
-   do not record this gate yet; editing them is outside this review. The
-   handover's "Drafting state" carries the gate until the user authorizes
-   a TGP edit.
+   TGP approval, not TRL approval. Owner: TGP. The completion plan records
+   the gate as row FU-8.
 
 ## Change control
 

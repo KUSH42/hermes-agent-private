@@ -378,8 +378,9 @@ reference them elsewhere.
 
 # Spec review loops
 
-When the task is to review, fix, or loop on a spec, edit only the spec and
-its resulting child specs.
+When the task is to review, fix, or loop on a spec, edit only the spec, its
+resulting child specs, and the plans that track them when a finding requires
+it. Request the user's approval before editing a concept document.
 Write no production code, no tests, and no implementation. Wait for an
 explicit instruction such as "implement" or "go ahead and build this" before
 you write code.

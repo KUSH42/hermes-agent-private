@@ -47,6 +47,8 @@ and 6 LOW; TGI holds 1 MEDIUM and 2 LOW, and finding 1 (HIGH, task cycle)
 also covers TGI's task rows. All are applied except the location part of
 finding 5 (rejected: a review loop edits only the specs under review, so
 the TGP gate is recorded in TRL and the handover, not in TGP or the plan).
+After the user allowed plan edits (2026-10-15), plan rows FU-8 and FU-9
+record the TGP gate and the argument-delta residual.
 The original 10-pass limit is reached. The pass-10 fixes are not
 re-reviewed, so both specs stay DRAFT. Further passes need a user request
 (at most 5 per request).
@@ -177,8 +179,8 @@ stream worker can still deliver buffered argument deltas for a slot. A later
 response can have a pending generation in the same slot. This spec applies
 IC-D3 (`docs/tool-call-identity-concept.md`, "IC-D — Delivery and retirement
 invariants") to generation-start delivery only. Whether IC-D3 also covers
-argument deltas is open. No spec owns the residual; the user must decide
-whether to accept it or to request a follow-up.
+argument deltas is open. Plan row FU-9 tracks the residual; the user must
+decide whether to accept it or to request a follow-up.
 
 ---
 
@@ -626,7 +628,7 @@ specified. Each needs a user decision or a later spec.
    follow-up in plan row FU-1. Owner: the user.
 2. Argument-delta residual (Known limits): decide whether IC-D3 covers
    argument deltas, and accept the residual or request a follow-up spec.
-   No spec or plan row owns it yet. Owner: the user.
+   The completion plan records it as row FU-9. Owner: the user.
 
 ---
 
