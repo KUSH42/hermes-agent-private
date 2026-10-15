@@ -1,0 +1,263 @@
+"""Live audit driver for hermes-agent TUI.
+
+Boots HermesApp via Pilot, exercises canonical flows, captures
+screenshots and logs to /home/xush/.hermes/audit-2026-04-28-live/.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import sys
+import traceback
+from pathlib import Path
+from unittest.mock import MagicMock
+
+# Activate keystroke log BEFORE importing the TUI module
+os.environ["HERMES_KEYSTROKE_LOG"] = "1"
+os.environ.pop("HERMES_CI", None)
+
+# Initialize file logging at DEBUG before app boots
+sys.path.insert(0, "/home/xush/.hermes/hermes-agent")
+
+from hermes_logging import setup_logging  # noqa: E402
+
+setup_logging(log_level="DEBUG", force=True)
+# Also force root to DEBUG for thoroughness
+logging.getLogger().setLevel(logging.DEBUG)
+
+from hermes_cli.tui.app import HermesApp  # noqa: E402
+
+ARTIFACTS = Path("/home/xush/.hermes/audit-2026-04-28-live-2")
+ARTIFACTS.mkdir(parents=True, exist_ok=True)
+
+FINDINGS: list[tuple[str, str, str]] = []  # (flow, step, status)
+
+
+def snap(app, label: str) -> None:
+    try:
+        text = app.export_screenshot(simplify=True)
+    except Exception as e:
+        text = f"[snapshot error: {e!r}]"
+    p = ARTIFACTS / f"snap_{label}.txt"
+    p.write_text(text)
+
+
+async def flow_cold_start(app, pilot) -> None:
+    """Flow 1: Cold start, capture initial state."""
+    label = "01_cold_start"
+    try:
+        await pilot.pause()
+        snap(app, label)
+        focused = app.focused.__class__.__name__ if app.focused else None
+        FINDINGS.append((label, f"focused={focused}", "OK"))
+        FINDINGS.append((label, f"size={app.size}", "OK"))
+        FINDINGS.append((label, f"status_phase={getattr(app, 'status_phase', None)}", "OK"))
+        FINDINGS.append((label, f"status_cwd={getattr(app, 'status_cwd', None)}", "OK"))
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_type_prompt(app, pilot) -> None:
+    """Flow 2: Type into input, observe ghost/legend behavior, then ESC."""
+    label = "02_type_prompt"
+    try:
+        # Focus input
+        from hermes_cli.tui.input.widget import HermesInput
+        inp = app.query_one(HermesInput)
+        inp.focus()
+        await pilot.pause()
+        await pilot.press("h", "e", "l", "l", "o")
+        await pilot.pause()
+        FINDINGS.append((label, f"input_text={inp.text!r}", "OK"))
+        snap(app, label + "_typed")
+        # Slash command surface
+        await pilot.press("escape")
+        await pilot.pause()
+        # Clear via ctrl+a then backspace? just type slash
+        for _ in range(5):
+            await pilot.press("backspace")
+        await pilot.press("/")
+        await pilot.pause()
+        snap(app, label + "_slash")
+        FINDINGS.append((label, f"slash_text={inp.text!r}", "OK"))
+        await pilot.press("escape")
+        for _ in range(5):
+            await pilot.press("backspace")
+        await pilot.pause()
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_overlays(app, pilot) -> None:
+    """Flow 3: Open and close each canonical overlay; verify focus restoration."""
+    label = "03_overlays"
+    try:
+        from hermes_cli.tui.overlays.skill_picker import SkillPickerOverlay
+        # F1 = help (KeymapOverlay or ToolPanelHelp)
+        await pilot.press("f1")
+        await pilot.pause()
+        snap(app, label + "_f1")
+        await pilot.press("escape")
+        await pilot.pause()
+        # ctrl+r history search
+        await pilot.press("ctrl+r")
+        await pilot.pause()
+        snap(app, label + "_ctrl_r")
+        await pilot.press("escape")
+        await pilot.pause()
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_density_kind_toggles(app, pilot) -> None:
+    """Flow 4: With no tool blocks, density/kind toggles are a no-op but
+    we exercise the bindings to surface missing state errors."""
+    label = "04_keys_no_block"
+    try:
+        # These keys are bound on ToolPanel only; pressing here should be inert
+        for k in ["d", "t", "shift+d", "f"]:
+            await pilot.press(k)
+        await pilot.pause()
+        FINDINGS.append((label, "no crash", "OK"))
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_resize(app, pilot) -> None:
+    """Flow 5: Resize and observe layout."""
+    label = "05_resize"
+    try:
+        # Pilot doesn't expose resize directly but we can inject Resize
+        from textual.events import Resize
+        from textual.geometry import Size
+        for w, h in [(80, 24), (160, 48), (60, 20), (120, 36)]:
+            app.post_message(Resize(Size(w, h), Size(w, h)))
+            await pilot.pause()
+            FINDINGS.append((label, f"resize_to_{w}x{h}", "OK"))
+        snap(app, label)
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_focus_traversal(app, pilot) -> None:
+    """Flow 6: Tab / Shift-Tab focus traversal."""
+    label = "06_focus_traversal"
+    try:
+        focuses = []
+        for _ in range(8):
+            focuses.append(app.focused.__class__.__name__ if app.focused else None)
+            await pilot.press("tab")
+            await pilot.pause()
+        FINDINGS.append((label, f"focus_chain={focuses}", "OK"))
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_streaming_simulation(app, pilot) -> None:
+    """Flow 7: Simulate a streaming response by injecting bytes via IOService."""
+    label = "07_streaming"
+    try:
+        # Push some text directly to the IO queue
+        if hasattr(app, "_svc_io"):
+            for chunk in ["Hello, ", "world. ", "Here is some prose.\n\n",
+                          "```python\n", "def foo():\n", "    return 42\n", "```\n",
+                          "And more text.\n"]:
+                app._svc_io.write_output(chunk)
+                await pilot.pause()
+            await pilot.pause(delay=0.3)
+            snap(app, label)
+            FINDINGS.append((label, "streamed prose+code fence", "OK"))
+        else:
+            FINDINGS.append((label, "no _svc_io", "SKIP"))
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_tool_call_simulated(app, pilot) -> None:
+    """Flow 8: Simulate a tool call using the service layer directly."""
+    label = "08_tool_call"
+    try:
+        if hasattr(app, "_svc_tools"):
+            svc = app._svc_tools
+            # Open a generation block
+            svc.open_tool_generation(0, "execute_code")
+            await pilot.pause()
+            svc.start_tool_call("tc1", "execute_code", {"code": "print(1+1)"})
+            await pilot.pause()
+            for line in ["2\n"]:
+                svc.append_tool_output("tc1", line)
+                await pilot.pause()
+            svc.complete_tool_call(
+                "tc1", "execute_code", {"code": "print(1+1)"}, "2\n",
+                is_error=False, summary="ran",
+            )
+            await pilot.pause()
+            snap(app, label + "_success")
+            FINDINGS.append((label, "tool_call success", "OK"))
+
+            # Error path
+            svc.open_tool_generation(1, "execute_code")
+            svc.start_tool_call("tc2", "execute_code", {"code": "raise ValueError('boom')"})
+            await pilot.pause()
+            svc.append_tool_output("tc2", "Traceback...\nValueError: boom\n")
+            svc.complete_tool_call(
+                "tc2", "execute_code", {"code": "..."}, "ValueError: boom",
+                is_error=True, summary="failed",
+            )
+            await pilot.pause()
+            snap(app, label + "_error")
+            FINDINGS.append((label, "tool_call error", "OK"))
+        else:
+            FINDINGS.append((label, "no _svc_tools", "SKIP"))
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def flow_session_interrupt(app, pilot) -> None:
+    """Flow 9: ESC during streaming."""
+    label = "09_interrupt"
+    try:
+        # Mark agent running, then interrupt
+        if hasattr(app, "agent_running"):
+            app.agent_running = True
+            await pilot.pause()
+            await pilot.press("escape")
+            await pilot.pause()
+            FINDINGS.append((label, f"agent_running_after_esc={app.agent_running}", "OK"))
+        else:
+            FINDINGS.append((label, "no agent_running", "SKIP"))
+    except Exception:
+        FINDINGS.append((label, "EXCEPTION", traceback.format_exc()))
+
+
+async def main():
+    cli = MagicMock()
+    cli.config = {"display": {}, "tui": {}}
+    app = HermesApp(cli=cli)
+    try:
+        async with app.run_test(size=(120, 36)) as pilot:
+            await flow_cold_start(app, pilot)
+            await flow_type_prompt(app, pilot)
+            await flow_overlays(app, pilot)
+            await flow_density_kind_toggles(app, pilot)
+            await flow_resize(app, pilot)
+            await flow_focus_traversal(app, pilot)
+            await flow_streaming_simulation(app, pilot)
+            await flow_tool_call_simulated(app, pilot)
+            await flow_session_interrupt(app, pilot)
+            snap(app, "99_final")
+    except Exception:
+        FINDINGS.append(("HARNESS", "FATAL", traceback.format_exc()))
+
+    # Write findings
+    out = ARTIFACTS / "flow_results.txt"
+    with out.open("w") as fh:
+        for flow, step, status in FINDINGS:
+            fh.write(f"=== {flow} | {step}\n{status}\n\n")
+    print(f"Wrote {out}")
+    print(f"Findings: {len(FINDINGS)}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

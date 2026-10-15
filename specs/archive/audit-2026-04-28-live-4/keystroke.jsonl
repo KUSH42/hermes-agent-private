@@ -1,0 +1,14 @@
+{"ts": 1777356276.474, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "default", "focused": true, "key": "<other>"}
+{"ts": 1777356276.661, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "default", "focused": true, "key": "<other>"}
+{"ts": 1777356276.85, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "default", "focused": true, "key": "shift+d"}
+{"ts": 1777356276.858, "event_type": "component", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "action": "density_toggle", "widget": "ToolPanel", "extra": {"from": "default", "to": "trace"}}
+{"ts": 1777356277.067, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "t"}
+{"ts": 1777356277.227, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "t"}
+{"ts": 1777356277.438, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "f"}
+{"ts": 1777356277.588, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "<other>"}
+{"ts": 1777356277.729, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "k"}
+{"ts": 1777356277.89, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "p"}
+{"ts": 1777356278.082, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "<other>"}
+{"ts": 1777356278.27, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "<other>"}
+{"ts": 1777356278.487, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "<other>"}
+{"ts": 1777356280.581, "event_type": "key", "block_id": "tc1", "phase": "unknown", "kind": null, "density": "trace", "focused": true, "key": "escape"}

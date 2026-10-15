@@ -1,0 +1,24 @@
+=== preflight | stale_sessions_before=0
+OK
+
+=== A_cold_mount | booted=True
+OK
+
+=== A_cold_mount | cap_len=8241 nonblank_lines=45
+OK
+
+=== B_resize | shrunk_lines=24
+OK
+
+=== B_resize | regrown_lines=60
+OK
+
+=== C_keystorm_focus | post_storm_lines=40
+OK
+
+=== C_keystorm_focus | post_focus_lines=40
+OK
+
+=== postflight | stale_sessions_after=0
+OK
+

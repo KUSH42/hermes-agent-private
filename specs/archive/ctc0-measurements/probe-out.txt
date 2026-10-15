@@ -1,0 +1,27 @@
+=== HEADERS ===
+cache-control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+cf-ray: a48229af7db0a6cc-EWR
+connection: close
+content-length: 17
+content-type: text/plain; charset=UTF-8
+date: Sat, 10 Oct 2026 02:23:24 GMT
+expires: Thu, 01 Jan 1970 00:00:01 GMT
+referrer-policy: same-origin
+server: cloudflare
+x-frame-options: SAMEORIGIN
+=== status=403 elapsed=0.46s ===
+=== raw body (first 800) === error code: 1010
+
+Traceback (most recent call last):
+  File "/home/xush/.hermes/ctc0-measurements/probe.py", line 53, in <module>
+    d = json.loads(raw)
+        ^^^^^^^^^^^^^^^
+  File "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xush/.local/share/uv/python/cpython-3.11.13-linux-x86_64-gnu/lib/python3.11/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

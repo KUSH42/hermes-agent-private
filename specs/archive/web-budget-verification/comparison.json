@@ -1,0 +1,27 @@
+{
+  "new_failures": [
+    [
+      "tests.tools.test_vision_tools.TestVisionRequirements",
+      "test_check_requirements_accepts_codex_auth"
+    ]
+  ],
+  "resolved_failures": [
+    [
+      "tests.hermes_cli.test_update_hangup_protection.TestInstallHangupProtection",
+      "test_wraps_stdout_and_stderr_with_mirror"
+    ],
+    [
+      "tests.tools.test_vision_tools.TestHandleVisionAnalyze",
+      "test_falls_back_to_default_model"
+    ],
+    [
+      "tests.tools.test_vision_tools.TestHandleVisionAnalyze",
+      "test_prompt_contains_question"
+    ],
+    [
+      "tests.tools.test_vision_tools.TestHandleVisionAnalyze",
+      "test_uses_auxiliary_vision_model_env"
+    ]
+  ],
+  "remaining_preexisting": 171
+}

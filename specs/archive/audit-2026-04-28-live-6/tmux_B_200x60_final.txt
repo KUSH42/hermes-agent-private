@@ -1,0 +1,60 @@
+
+
+██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗
+███████╗███╗   ██╗████████╗
+██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝
+██╔════╝████╗  ██║╚══██╔══╝
+███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗█████╗███████║██║  ███╗█████╗
+██╔██╗ ██║   ██║
+██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║╚════╝██╔══██║██║   ██║██╔══╝
+██║╚██╗██║   ██║
+██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║
+██║╚██████╔╝███████╗██║ ╚████║   ██║
+╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝      ╚═╝  ╚═╝ ╚═════╝
+╚══════╝╚═╝  ╚═══╝   ╚═╝
+
+╭─ Hermes Agent v0.8.0 (2026.4.8) · upstream 8081425a · local 2ad65c81 (+1003 ─╮
+│                                  Available Tools                             │
+│   ｳ ﾎ               ﾗ            browser: browser_back, browser_click, ...   │
+│                     ¦            clarify: clarify                            │
+│                     ﾘ            code_execution: execute_code                │
+│                                  cronjob: cronjob                            │
+│                                  delegation: delegate_task                   │
+│                                  file: patch, read_file, search_files,       │
+│                                  write_file                                  │
+│                                  homeassistant: ha_call_service,             │
+│                                  ha_get_state, ...                           │
+│                                  image_gen: image_generate                   │
+│                                  (and 9 more toolsets...)                    │
+│                                                                              │
+│                                  Available Skills                            │
+│                                  autonomous-ai-agents: claude-code, codex,   │
+│                                  hermes-agent, opencode                      │
+│                                  browser-automation:                         │
+│   mimo-v2-pro · Nous Research    browser-tool-architecture-debugging         │
+│  /home/xush/.hermes/hermes-age…  configuration: hermes-personality-config    │
+│  Session: 20260428_084111_a141…  creative: architecture-diagram,             │
+│                                  baoyu-comic, baoyu-infogr...                │
+│                                  data-science: jupyter-live-kernel           │
+│                                  devops: webhook-subscriptions               │
+│                                  general: caveman, code-review-sonnet,       │
+│                                  frontend-design, h...                       │
+│                                  github: codebase-inspection, github-auth,   │
+│                                  github-code-r...                            │
+│                                  inference-sh: inference-sh-cli              │
+│                                  mcp: mcporter, native-mcp                   │
+│                                  media: spotify                              │
+│                                  mlops: audiocraft-audio-generation,         │                                                                                                                       ▃
+│                                  axolotl, chroma, c...                       │
+│                                  note-taking: obsidian                       │
+│                                  productivity: docs-changelog, docs-writer,  │
+│                                  find-skills, linea...                       │
+│                                  research: architecture-overview, arxiv,     │
+│                                  blogwatcher, deep...                        │
+│                                  social-media: xurl                          │
+│                                  software-development: code-review, plan,    │
+^C interrupt  ·  Esc dismiss
+ ⚕ Hermes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ❯ Type a message  @file  /cmd  !shell
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ hermes-agent · connecting…
