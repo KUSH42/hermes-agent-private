@@ -259,7 +259,7 @@ Single widget handles 7 interrupt kinds (CLARIFY/APPROVAL/SUDO/SECRET/UNDO/NEW_S
 - `process_line()` uses `if self._state != "NORMAL": dispatch_non_normal(); if self._state == "NORMAL": ...` — both checks are `if`, not `elif`. When a non-NORMAL handler returns `False` (block close), state resets to NORMAL and the closing line re-enters the NORMAL classifiers. Do NOT convert to `elif`.
 - `_dispatch_non_normal_state`: `_active_block is None` guard in each state resets to NORMAL and returns `False` (recovery path, no assert). Safe under `python -O`.
 - `_emit_rule()` uses `self._prose_log.write_with_source(rule, "---")` — never append to `_prose_log._plain_lines` directly. The proxy preserves separator styles and tracks copy text.
-- `_DimRichLogProxy` overrides `write_with_source` (style-preserving copy + plain append), `write` (raises `NotImplementedError`), and `write_inline` (style-preserving TextSpan copies, plain accumulate). Use `write_with_source` for any call that needs copy-buffer tracking.
+- `_DimRichLogProxy` overrides `write_with_source` (wraps text in dim italic via `_dim_italic`; bold spans get `not dim`; plain append), `write` (raises `NotImplementedError`), and `write_inline` (TextSpan text wrapped in dim italic, ImageSpans pass through, plain accumulate). Use `write_with_source` for any call that needs copy-buffer tracking.
 
 ### StatusBar / HintBar (`widgets/status_bar.py`)
 
