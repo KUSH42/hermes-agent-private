@@ -223,7 +223,6 @@ class LifecycleService(AppService):
     def lc_reset_turn_state(self, **_: object) -> None:
         app = self.app
         app._svc_tools._turn_tool_calls = {}
-        app._svc_tools._open_tool_count = 0
         app._turn_start_monotonic = None
         app._current_turn_tool_count = 0
         import time as _time
@@ -261,7 +260,6 @@ class LifecycleService(AppService):
         from hermes_cli.tui.widgets import OutputPanel
         app = self.app
         app._active_streaming_blocks.clear()
-        app._streaming_tool_count = 0
         try:
             msg = app.query_one(OutputPanel).current_message
             if msg is not None:

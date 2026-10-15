@@ -321,14 +321,13 @@ class TestMedAl:
 
         stub_svc.wire_hooks.assert_called_once_with(app.hooks)
 
-    # M-AL-12: lc_clear_streaming_blocks resets _streaming_tool_count
+    # M-AL-12: lc_clear_streaming_blocks clears the active blocks
     def test_lc_clear_streaming_blocks_resets_count(self):
         from hermes_cli.tui.services.lifecycle_hooks import LifecycleService
 
         svc = LifecycleService.__new__(LifecycleService)
         app = MagicMock()
         app._active_streaming_blocks = {"a": 1, "b": 2, "c": 3}
-        app._streaming_tool_count = 3
         svc.app = app
 
         with patch.object(app, "query_one", side_effect=Exception("NoMatches")):
@@ -336,7 +335,7 @@ class TestMedAl:
             app.query_one.side_effect = NoMatches()
             svc.lc_clear_streaming_blocks()
 
-        assert app._streaming_tool_count == 0
+        assert app._active_streaming_blocks == {}
 
 
 # ---------------------------------------------------------------------------

@@ -75,7 +75,6 @@ class WebApp(App):
         self.block._tool_panel = self.panel
         self.block._tool_call_id = "synthetic-call"
         self._active_streaming_blocks = {"synthetic-call": self.block}
-        self._streaming_tool_count = 1
         self._svc_transcript = history
         self._svc_commands = MagicMock()
         self.feedback = MagicMock()

@@ -23,7 +23,6 @@ def _make_mock_app():
     app._turn_tool_calls = {}
     app._turn_start_monotonic = 0.0
     app._current_turn_tool_count = 0
-    app._streaming_tool_count = 0
     app._active_tool_name = ""
     app._browse_total = 0
     app._cached_output_panel = None
@@ -43,7 +42,6 @@ def _make_svc():
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._tool_views_history_by_id = {}

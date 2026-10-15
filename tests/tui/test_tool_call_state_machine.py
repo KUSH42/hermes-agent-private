@@ -37,7 +37,6 @@ def _make_mock_app(**kwargs):
     """Return a minimal mock HermesApp for service unit tests."""
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._browse_total = 0
     app.planned_calls = []
     app.agent_running = True
@@ -58,7 +57,6 @@ def _make_service(app=None, **app_kwargs):
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._pending_gen_by_name = {}
@@ -181,13 +179,12 @@ class TestStateModel:
             svc.start_tool_call("tid-rev", "web_search", {})
 
         svc.app._active_streaming_blocks["tid-rev"] = block
-        svc._open_tool_count = 1
 
         with patch.object(svc, "close_streaming_tool_block") as mock_close:
             with patch.object(svc, "mark_plan_done"):
                 # Simulate close_streaming_tool_block decrementing and reverting phase
                 def _fake_close(*a, **kw):
-                    svc._open_tool_count = max(0, svc._open_tool_count - 1)
+                    svc.app._active_streaming_blocks.pop("tid-rev", None)
                     if svc._open_tool_count == 0:
                         svc.app.status_phase = Phase.REASONING
                 mock_close.side_effect = _fake_close

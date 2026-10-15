@@ -25,7 +25,6 @@ def _make_app():
     """Minimal app stub that satisfies ToolRenderingService.__init__."""
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._turn_start_monotonic = None
     app._thread_id = threading.get_ident()
     return app
@@ -45,7 +44,6 @@ def _make_service(app=None):
     svc._pending_gen_arg_deltas = {}
     svc._turn_tool_calls = {}
     svc._plan_broker = None
-    svc._open_tool_count = 0
     return svc
 
 
@@ -158,7 +156,6 @@ class TestH7AdoptionClearsGenIndex:
         svc.app._active_streaming_blocks = {}
         svc._wire_args = MagicMock()
         svc._panel_for_block = MagicMock(return_value=None)
-        svc._open_tool_count = 0
         svc.app.status_phase = None
 
         svc.start_tool_call("call-abc", "read_file", {})
@@ -330,7 +327,7 @@ class TestH9KindBeforeCompleting:
         svc.mark_plan_done = MagicMock()
         svc.close_streaming_tool_block = MagicMock()
         svc.app._active_streaming_blocks = {}
-        svc._open_tool_count = 1
+        svc.app._active_streaming_blocks["open-0"] = MagicMock()  # PDD-4: one open call
 
         # Only test the H9 reorder — call the two lines directly
         svc._stamp_kind_on_completing(v, [])
@@ -549,7 +546,6 @@ class TestL13ResetPartialState:
         svc._set_view_state = MagicMock()
         svc.app._active_streaming_blocks = {}
         svc._panel_for_block = MagicMock(return_value=None)
-        svc._open_tool_count = 0
         svc.app.status_phase = None
 
         wire_calls = []
@@ -581,7 +577,6 @@ class TestL13ResetPartialState:
         svc._set_view_state = MagicMock()
         svc.app._active_streaming_blocks = {}
         svc._panel_for_block = MagicMock(return_value=None)
-        svc._open_tool_count = 0
         svc.app.status_phase = None
         svc._wire_args = MagicMock()
 
@@ -623,7 +618,6 @@ class TestL13ResetPartialState:
         svc._set_view_state = MagicMock()
         svc.app._active_streaming_blocks = {}
         svc._panel_for_block = MagicMock(return_value=None)
-        svc._open_tool_count = 0
         svc.app.status_phase = None
 
         wire_called = []

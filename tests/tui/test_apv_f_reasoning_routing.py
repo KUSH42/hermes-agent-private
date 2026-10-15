@@ -48,12 +48,10 @@ def _make_service_with_msg(*, has_open: bool):
     svc.app = MagicMock()
     svc.app._active_streaming_blocks = {}
     svc.app._dismiss_turn_warning_banner = MagicMock()
-    svc.app._streaming_tool_count = 0
     svc.app._active_tool_name = ""
     svc.app._svc_commands = MagicMock()
     svc.app.agent_running = False
     svc.app.call_after_refresh = MagicMock()
-    svc._open_tool_count = 1
     svc._turn_tool_calls = {}
     svc._tool_views_by_id = {}  # PDD-3: release helper reads it
 

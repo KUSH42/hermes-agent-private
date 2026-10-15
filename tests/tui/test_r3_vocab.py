@@ -81,7 +81,6 @@ def _make_app(**overrides):
     app._browse_total = 0
     app._current_turn_tool_count = 0
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._active_tool_name = ""
     app._turn_start_monotonic = 0.0
     app._svc_commands = MagicMock()
@@ -311,7 +310,6 @@ class TestExceptionSweepBareSwallows:
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
         svc._subagent_panels = {}
-        svc._open_tool_count = 0
         svc._tool_views_by_id = {}
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}
@@ -369,7 +367,6 @@ class TestExceptionSweepValueCoalesce:
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
         svc._subagent_panels = {}
-        svc._open_tool_count = 0
         svc._tool_views_by_id = {}
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}
@@ -470,7 +467,6 @@ class TestExceptionSweepLoggerContract:
             svc._streaming_map = {}
             svc._turn_tool_calls = {}
             svc._subagent_panels = {}
-            svc._open_tool_count = 0
             svc._tool_views_by_id = {}
             svc._tool_views_by_gen_index = {}
             svc._tool_views_history_by_id = {}

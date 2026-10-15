@@ -498,7 +498,6 @@ class ToolRenderingService(AppService):
         self._turn_tool_calls: dict = {}
         self._subagent_panels: dict = {}
         self._nested_child_panels_by_tool_call_id: dict = {}
-        self._open_tool_count: int = 0  # A1: tracks concurrent open tool blocks
         # SM-01: unified tool-call state machine indexes
         self._tool_views_by_id: dict = {}
         self._tool_views_by_gen_index: dict = {}
@@ -519,6 +518,11 @@ class ToolRenderingService(AppService):
         # The lock is NOT reentrant. Watcher callbacks fired from inside the lock
         # must not trigger further state transitions — doing so causes deadlock.
         self._state_lock = threading.Lock()
+
+    @property
+    def _open_tool_count(self) -> int:
+        """Open calls: one per entry in app._active_streaming_blocks (the owner)."""
+        return len(self.app._active_streaming_blocks)
 
     # ------------------------------------------------------------------
     # PG-1: single choke-point for view state changes
@@ -1056,7 +1060,6 @@ class ToolRenderingService(AppService):
                 tool_call_id=tool_call_id,
             )
             self.app._active_streaming_blocks[tool_call_id] = block
-            self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
             self.app._active_tool_name = tool_name or ""
             try:
                 panel = getattr(block, "_tool_panel", None)
@@ -1075,8 +1078,7 @@ class ToolRenderingService(AppService):
                             )
             except Exception:  # il-ex-1-exempt: best-effort class addition; panel may not be attached; intentional_fire_and_forget
                 pass
-            # A1: increment open tool count and set TOOL_EXEC phase
-            self._open_tool_count += 1
+            # A1: set TOOL_EXEC phase
             from hermes_cli.tui.agent_phase import Phase as _Phase
             self.app.status_phase = _Phase.TOOL_EXEC
             try:
@@ -1252,7 +1254,6 @@ class ToolRenderingService(AppService):
         block = self.app._active_streaming_blocks.pop(tool_call_id, None)
         if block is None:
             return
-        self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
         try:
             from hermes_cli.tui.tool_panel import ToolPanel as _TP
             body_pane = block.parent
@@ -1791,8 +1792,6 @@ class ToolRenderingService(AppService):
                 msg = output.current_message or output.new_message()
                 msg._mount_nonprose_block(panel)
             self.app._active_streaming_blocks[tool_call_id] = block
-            self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
-            self._open_tool_count += 1
             from hermes_cli.tui.agent_phase import Phase as _Phase
             self.app.status_phase = _Phase.TOOL_EXEC
             return block, panel
@@ -1874,14 +1873,12 @@ class ToolRenderingService(AppService):
 
             block = gen_view.block
             self.app._active_streaming_blocks[tool_call_id] = block
-            self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
 
             if tool_name in ("write_file", "create_file", "str_replace_editor"):
                 path = args.get("path", "")
                 if block is not None and hasattr(block, "set_final_path"):
                     block.set_final_path(path)
 
-            self._open_tool_count += 1
             from hermes_cli.tui.agent_phase import Phase as _Phase
             self.app.status_phase = _Phase.TOOL_EXEC
 
@@ -2101,17 +2098,14 @@ class ToolRenderingService(AppService):
                 )
 
     def _release_active_block(self, tool_call_id: str) -> "Any | None":
-        """Pop the call's active block and release its open-tool unit. Event-loop only.
+        """Pop the call's active block and update the tool name and phase. Event-loop only.
 
-        Each _open_tool_count increment follows a write of
-        _active_streaming_blocks[tool_call_id], so a successful pop is the
-        only release point. Returns the popped block, or None.
+        The popped entry is the open-call unit (_open_tool_count reads the
+        map). Returns the popped block, or None.
         """
         block = self.app._active_streaming_blocks.pop(tool_call_id, None)
         if block is None:
             return None
-        self.app._streaming_tool_count = len(self.app._active_streaming_blocks)
-        self._open_tool_count = max(0, self._open_tool_count - 1)
         view = self._tool_views_by_id.get(tool_call_id)
         tool_name = view.tool_name if view is not None else getattr(block, "_tool_name", "")
         if self._open_tool_count == 0 or self.app._active_tool_name == tool_name:

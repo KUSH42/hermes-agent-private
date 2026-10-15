@@ -62,14 +62,12 @@ def _make_svc():
 
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
 
     svc = ToolRenderingService.__new__(ToolRenderingService)
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._tool_views_history_by_id = {}

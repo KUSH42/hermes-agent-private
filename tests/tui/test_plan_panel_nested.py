@@ -81,7 +81,6 @@ def test_set_plan_batch_all_depth_zero():
     mock_app.planned_calls = []
     mock_app._turn_tool_calls = {}
     mock_app._active_streaming_blocks = {}
-    mock_app._streaming_tool_count = 0
     mock_app._turn_start_monotonic = None
     mock_app._browse_total = 0
     mock_app._current_turn_tool_count = 0

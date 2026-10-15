@@ -78,12 +78,10 @@ class TestAB2NoPostStateWrites:
         svc._tool_views_by_id = {}
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}
-        svc._open_tool_count = 1
         svc._turn_tool_calls = {}
         svc._panel_for_block = MagicMock(return_value=None)
         svc.app = MagicMock()
         svc.app._active_streaming_blocks = {"t1": MagicMock()}
-        svc.app._streaming_tool_count = 1
         svc.app._active_tool_name = ""
         svc.app.agent_running = False
 

@@ -65,14 +65,12 @@ class TestHRND1RendererOutputRaw:
         """Build a minimal ToolsService-like object for _renderer_output_raw logic."""
         app = MagicMock()
         app._active_streaming_blocks = {tool_call_id: block}
-        app._streaming_tool_count = 1
         app._dismiss_turn_warning_banner = MagicMock()
         app._active_tool_name = ""
         app._svc_commands = MagicMock()
         svc = MagicMock()
         svc.app = app
         svc._turn_tool_calls = {}
-        svc._open_tool_count = 1
         svc._tool_views_by_id = {}
         from hermes_cli.tui.services.tools import ToolRenderingService
         # PDD-3: close methods call the release helper; bind the real one.

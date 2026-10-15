@@ -30,7 +30,6 @@ from hermes_cli.tui.services.tools import (
 def _make_mock_app(**kwargs):
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._browse_total = 0
     app.planned_calls = []
     app.agent_running = True
@@ -50,7 +49,6 @@ def _make_service(app=None, **app_kwargs):
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._tool_views_history_by_id = {}

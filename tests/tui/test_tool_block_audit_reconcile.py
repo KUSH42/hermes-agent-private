@@ -153,7 +153,6 @@ class TestTB4_PreemptionFlash:
 
         app = MagicMock()
         app._active_streaming_blocks = {}
-        app._streaming_tool_count = 0
         app.feedback = MagicMock()
         # feedback.flash must be callable
         app.feedback.flash = MagicMock()
@@ -163,7 +162,6 @@ class TestTB4_PreemptionFlash:
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
         svc._subagent_panels = {}
-        svc._open_tool_count = 0
         svc._tool_views_by_id = {}
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}

@@ -372,7 +372,6 @@ def _make_service():
 
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app.planned_calls = []
     app.agent_running = True
     app._turn_start_monotonic = time.monotonic()
@@ -384,7 +383,6 @@ def _make_service():
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._tool_views_history_by_id = {}

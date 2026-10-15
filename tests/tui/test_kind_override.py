@@ -693,7 +693,6 @@ class TestPopPendingGenFifoFallback:
             _turn_start_monotonic = None
             _browse_total = 0
             _active_streaming_blocks = {}
-            _streaming_tool_count = 0
             _active_tool_name = ""
             _current_turn_tool_count = 0
             agent_running = False
@@ -706,7 +705,6 @@ class TestPopPendingGenFifoFallback:
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
         svc._subagent_panels = {}
-        svc._open_tool_count = 0
         svc._plan_broker = None
         import threading
         svc._state_lock = threading.RLock()
