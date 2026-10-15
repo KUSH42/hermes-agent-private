@@ -330,9 +330,56 @@ Before creating, configuring, restarting, stopping, or resizing Runpod pods,
 or writing models, caches, or checkpoints to pod storage, you must read
 `~/.claude/skills/runpod-storage-policy/SKILL.md` and follow its rules.
 
+# Spec structure and concepts
+
+<!-- Shared spec rules mirror ~/.codex/AGENTS.md,
+"Spec structure and concepts". Keep this copy synchronized. -->
+
+Split a spec automatically during drafting or an authorized review when
+independently reviewable scopes make the combined spec too large to review
+effectively. Split along behavior or ownership boundaries. Follow any
+project-specific thresholds for splitting before drafting.
+
+If two consecutive review passes repeat unresolved findings, assess the
+cause. Split only when scope or coupling causes the repeated findings.
+Unresolved decisions or conflicting requirements need resolution; splitting
+alone does not resolve them.
+
+Give each child spec explicit scope, dependencies, acceptance criteria, and
+unresolved findings. Keep shared contracts in one named owner document.
+Keep the original spec as an index with links and implementation order.
+Preserve every requirement and finding. Review shared contracts and
+integration behavior before declaring the review complete.
+
+Splitting must not reset the review-pass limit, start an unrequested review
+loop, or authorize implementation. The existing pass limit applies across
+the parent and child specs; creating a child does not grant more passes.
+Report the reason for the split and the resulting structure.
+
+Before drafting or reviewing a terminal UI (TUI) spec, identify and read the
+concept documents that own the affected surfaces. Cite the relevant clauses.
+A concept defines shared vocabulary, ownership, lifecycle rules, and
+invariants. A spec defines a concrete change and its acceptance criteria.
+
+If no matching concept exists, assess whether the spec introduces shared
+vocabulary, state dimensions, ownership boundaries, lifecycle rules, or
+invariants. If those rules apply beyond the current change, recommend a
+concept document. State its proposed scope and explain which decisions need
+a shared owner. A split alone does not require a concept document.
+
+If an existing concept covers the surface but its rules no longer fit,
+recommend an update. Follow the document's approval requirements.
+During spec-only work, record the recommendation in the spec. Do not create
+or change a concept document without explicit authorization.
+
+A missing concept alone does not block a spec. Unresolved behavior or
+ownership blocks approval. Keep requirements in one owner document and
+reference them elsewhere.
+
 # Spec review loops
 
-When the task is to review, fix, or loop on a spec, edit the spec file only.
+When the task is to review, fix, or loop on a spec, edit only the spec and
+its resulting child specs.
 Write no production code, no tests, and no implementation. Wait for an
 explicit instruction such as "implement" or "go ahead and build this" before
 you write code.
