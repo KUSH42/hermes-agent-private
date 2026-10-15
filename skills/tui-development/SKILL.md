@@ -70,3 +70,10 @@ Quick facts for TUI work:
   acknowledgements; `services/stream_ingress.py` owns the projection barrier.
   A same-turn stream reset preserves admitted generation mounts. See
   [order-2 evidence](../../specs/order-2-verification/SUMMARY.md).
+
+- 2026-10-15: Textual assistant fragments bypass the CLI line buffer and
+  speculative Markdown formatter. `_emit_stream_text` preserves filtering,
+  metrics, and first-response handling, then calls `io.write_output`.
+  `_flush_stream` recovers retained reasoning text before `io.flush_output`.
+  The archive parser owns line assembly and resource fallback. See
+  [order-3 evidence](../../specs/order-3-verification/SUMMARY.md).

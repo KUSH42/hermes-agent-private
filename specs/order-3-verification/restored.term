@@ -1,0 +1,37 @@
+ alpha                beta
+
+A synthetic bold span continues.
+
+Synthetic before tool
+▏▾  󰆍○ terminal  ✓ 1 lines · ✓ ok · 0.7s                                                                               ▇
+▏
+▏ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏   Copy output
+▏ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+▏ {"exit_code": 0, "error": null, "output": "SYNTHETIC_TOOL_RESULT", "summary": null, "structured": null, "verbosity":
+▏ "summary", "raw_available": true, "derived_output": false, "interceptor_kind": null, "raw_output_path": null, "trunca
+▏ ted": false, "confidence": "raw", "capture_mode": "none"}
+▏
+▏
+
+SYNTHETIC ORDER3 COMPLETE
+
+
+▎Connecting…
+ F1 help · ⌃F search · / cmd · ⌃J session
+⚕ Hermes Agent ───────────────────────────────────────────────────────────────────────────────────────────────────────
+❯Type a message · @file · /cmd · $skill · !shell
+⚕ Hermes Agent ──────────────────────────────────────────────────────────────── ───────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+ Type a message · @file · /cmd · $skill · !shell

@@ -1,8 +1,8 @@
 # CLI — Stream partial-flush integrity spec
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-15
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `15234c51c19`
@@ -250,14 +250,14 @@ Mock the provider and terminal tool result, not the archive parser.
 
 ## Implementation order
 
-All tasks remain pending until approval and an explicit implementation
-request. Spec review is a separate user-requested action.
+The user authorizes implementation on 2026-10-15. Approval passes; the
+existing tasks below own implementation order and acceptance evidence.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SFP-T1 | SFP-1-AC1 through AC3 | Approval and implementation request | Route active Textual fragments through raw IO; add the ten SFP-1 tests. | pending | Baseline and focused checks below; source and classification match the criteria. | Not run; approval passes; await an explicit implementation request. |
-| SFP-T2 | SFP-2-AC1 and AC2 | SFP-T1 | Admit ordered flushes; add the eight SFP-2 tests and update only affected IO fixtures. | pending | Focused checks preserve content, boundaries, reload, and order-2 ownership. | Not run. |
-| SFP-T3 | All criteria | SFP-T2 | Run regression comparison and terminal acceptance; update owner evidence. | pending | No new regression failures; SFP-2-AC3 passes in a real terminal. | Not run. |
+| SFP-T1 | SFP-1-AC1 through AC3 | Approval and implementation request | Route active Textual fragments through raw IO; add the ten SFP-1 tests. | complete | Baseline and focused checks below; source and classification match the criteria. | Baseline: 533 passed, 16 skipped. Raw source, formatting, Unicode, large-line, failure, and classic checks pass in focused logs; final regression follows. |
+| SFP-T2 | SFP-2-AC1 and AC2 | SFP-T1 | Admit ordered flushes; add the eight SFP-2 tests and update only affected IO fixtures. | complete | Focused checks preserve content, boundaries, reload, and order-2 ownership. | Focused boundary and cold-reload checks pass; final regression follows. |
+| SFP-T3 | All criteria | SFP-T2 | Run regression comparison and terminal acceptance; update owner evidence. | complete | No new regression failures; SFP-2-AC3 passes in a real terminal. | Final: 567 passed, 16 opt-in benchmarks skipped; terminal acceptance passes. See [order-3 evidence](order-3-verification/SUMMARY.md). |
 
 ## Verification procedure
 
@@ -287,18 +287,19 @@ archive read and resource helpers; do not add a test framework.
 
 ## Verification evidence
 
-Drafting checks verify document structure and links only. They do not pass
-runtime criteria. Implementation logs must name the exact revision, worktree
-changes, Python version, operating system, terminal, and command.
+The [order-3 evidence](order-3-verification/SUMMARY.md) records runtime checks,
+exact tested file hashes, environment, commands, development failures, and
+skipped checks. All six criteria pass within that scope; the full suite and
+real-provider behavior remain unverified.
 
 | Criterion | Result | Revision and worktree | Environment | Procedure | Evidence | Next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SFP-1-AC1 | unverified | Not run | Not recorded | Fragment/source and archive checks | None | Implement after approval. |
-| SFP-1-AC2 | unverified | Not run | Not recorded | Large-line, Unicode, and resource checks | None | Implement after approval. |
-| SFP-1-AC3 | unverified | Not run | Not recorded | Admission failure and classic regression checks | None | Implement after approval. |
-| SFP-2-AC1 | unverified | Not run | Not recorded | Completion and repeated-flush checks | None | Implement after approval. |
-| SFP-2-AC2 | unverified | Not run | Not recorded | CLI/ingress boundary and cold-reload checks | None | Implement after approval. |
-| SFP-2-AC3 | unverified | Not run | Not recorded | Real-entry-point terminal procedure | None | Run after implementation. |
+| SFP-1-AC1 | passed | `a1581980f13` plus CLI/test diff; runtime hashes in evidence | Linux; Python 3.11.13; terminal details in evidence | Fragment/source and archive checks | [Order-3 evidence](order-3-verification/SUMMARY.md#acceptance-criteria) | Scoped acceptance passes; real-provider check remains separate. |
+| SFP-1-AC2 | passed | `a1581980f13` plus CLI/test diff; runtime hashes in evidence | Linux; Python 3.11.13; terminal details in evidence | Large-line, Unicode, and resource checks | [Order-3 evidence](order-3-verification/SUMMARY.md#acceptance-criteria) | Scoped acceptance passes; real-provider check remains separate. |
+| SFP-1-AC3 | passed | `a1581980f13` plus CLI/test diff; runtime hashes in evidence | Linux; Python 3.11.13; terminal details in evidence | Admission failure and classic regression checks | [Order-3 evidence](order-3-verification/SUMMARY.md#acceptance-criteria) | Scoped acceptance passes; real-provider check remains separate. |
+| SFP-2-AC1 | passed | `a1581980f13` plus CLI/test diff; runtime hashes in evidence | Linux; Python 3.11.13; terminal details in evidence | Completion and repeated-flush checks | [Order-3 evidence](order-3-verification/SUMMARY.md#acceptance-criteria) | Scoped acceptance passes; real-provider check remains separate. |
+| SFP-2-AC2 | passed | `a1581980f13` plus CLI/test diff; runtime hashes in evidence | Linux; Python 3.11.13; terminal details in evidence | CLI/ingress boundary and cold-reload checks | [Order-3 evidence](order-3-verification/SUMMARY.md#acceptance-criteria) | Scoped acceptance passes; real-provider check remains separate. |
+| SFP-2-AC3 | passed | `a1581980f13` plus CLI/test diff; runtime hashes in evidence | Linux; Python 3.11.13; terminal details in evidence | Real-entry-point terminal procedure | [Order-3 evidence](order-3-verification/SUMMARY.md#acceptance-criteria) | Scoped acceptance passes; real-provider check remains separate. |
 
 ## Rollout and recovery
 
@@ -353,7 +354,8 @@ producer and 18 named tests. The initial loop stops after one pass.
 Final document checks use Python 3 on Linux against `6ea49ef17df` plus the
 spec and completion-plan edits. Local links and heading anchors resolve;
 six unique criteria retain unverified evidence, and 18 unique test names
-match the issue totals. `git diff --check` passes. This approved spec has
+match the issue totals. `git diff --check` passes. The approved review snapshot has
 359 lines. Later behavior edits invalidate this review and return the spec
-to DRAFT. No runtime check runs during this documentation-only review;
-implementation and all six acceptance criteria remain pending.
+to DRAFT. At review close, no runtime check ran; implementation and all six
+acceptance criteria remained pending. The runtime evidence above supersedes
+that acceptance snapshot without changing the review count.

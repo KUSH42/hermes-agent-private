@@ -1,0 +1,7 @@
+▶ running pytest with 4 workers, hermetic env, in <repo>
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+..                                                                       [100%]
+2 passed in 0.97s

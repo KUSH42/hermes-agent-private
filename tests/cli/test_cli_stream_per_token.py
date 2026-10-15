@@ -604,8 +604,8 @@ class TestWordBoundaryFlush:
 # Partial flush order against the block buffer lookahead
 # ---------------------------------------------------------------------------
 
-def _stream_writes(text):
-    """Feed text word by word through the real buffers; return TUI writes."""
+def _stream_writes(text, *, classic=False):
+    """Feed real formatters in classic mode or raw Textual IO."""
     import re
 
     import cli as cli_mod
@@ -618,9 +618,10 @@ def _stream_writes(text):
     c = _make_emit_cli()
     c._stream_block_buf = StreamingBlockBuffer()
     c._stream_code_hl = StreamingCodeBlockHighlighter()
-    with patch.object(cli_mod, "_hermes_app", app), \
+    with patch.object(cli_mod, "_hermes_app", None if classic else app), \
             patch.object(cli_mod, "_RICH_RESPONSE", True), \
-            patch.object(cli_mod, "_record_output_history"):
+            patch.object(cli_mod, "_record_output_history"), \
+            patch.object(cli_mod, "_cprint", side_effect=lambda line: written.append(line + "\n")):
         for token in re.findall(r"\S+\s*|\s+", text):
             c._emit_stream_text(token)
         c._flush_stream()
@@ -656,5 +657,8 @@ class TestPartialFlushKeepsSourceOrder:
         A partial chunk of the separator row would print as prose and the
         table would not render.
         """
-        writes = _stream_writes("a | b | c\n----- | ----- | -----\nx | y | z\n")
-        assert writes and all(w.endswith("\n") for w in writes)
+        writes = _stream_writes("a | b | c\n----- | ----- | -----\nx | y | z\n", classic=True)
+        assert len(writes) == 3
+        assert all(cell in writes[0] for cell in ("a", "b", "c"))
+        assert "─" in writes[1]
+        assert all(cell in writes[2] for cell in ("x", "y", "z"))

@@ -7,7 +7,9 @@ response identity lifecycle (TRL), identity projection (TGP), response
 boundaries (TRB), close failures (TRF), and GPR-2/3's FU-2 amendment.
 [Order-2 evidence](order-2-verification/SUMMARY.md) owns current runtime
 results and the remaining baseline failure. Review counts stay unchanged.
-Approved, not implemented: partial-flush integrity (SFP).
+Implemented with scoped acceptance passed: partial-flush integrity (SFP).
+[Order-3 evidence](order-3-verification/SUMMARY.md) records 567 passes,
+16 skipped opt-in benchmarks, and passing synthetic terminal acceptance.
 Drafted (DRAFT, not implemented): width floors (WFR, WG-1, WH, WG-2) and
 clipboard receipt (WCR); the output-copy spec is DRAFT again.
 TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
@@ -69,8 +71,9 @@ The user requests the initial SFP review-fix loop on 2026-10-15. The
 [SFP review record](spec_stream_partial_flush_integrity.md#review-record)
 owns its task, allowance, findings, and document evidence. Fresh pass 1
 reports 0 HIGH, 0 MEDIUM, and 0 LOW findings; no fixes or split are required.
-SFP is APPROVED, with implementation not started and acceptance unverified.
-All six runtime criteria and the 18 planned tests remain pending.
+At review close, SFP was APPROVED, with implementation not started and
+acceptance unverified. The implementation record below supersedes that
+runtime snapshot; the review count stays one.
 
 Final Python 3 checks on Linux resolve the spec's local links and heading
 anchors and verify metadata, criterion/test counts, and evidence rows.
@@ -80,9 +83,33 @@ this review changes documentation only. No new runtime evidence is claimed.
 
 Skill changes, new memories, and archival are skipped: this pass adds no
 API, runtime behavior, reusable correction, or fact outside the spec and
-history. The review scope permits only the spec and its tracking plan;
-the catalog and handover retain their pre-review snapshots. Use the spec
-header and this review record for current approval state. No push runs.
+history. That review changed only the spec and its tracking plan; the catalog and
+handover then retained their pre-review snapshots. The implementation
+record below owns the later runtime result and tracking updates. No push ran.
+
+## Order-3 implementation record
+
+The user authorizes SFP implementation on 2026-10-15. The
+[SFP execution table](spec_stream_partial_flush_integrity.md#implementation-order)
+owns its tasks; [order-3 evidence](order-3-verification/SUMMARY.md) owns the
+commands, tested file hashes, criterion mapping, and limits. SFP is
+IMPLEMENTED with all six scoped criteria passed. Its 18 named tests expand
+to 34 cases. Raw Textual delivery and ordered IO flushes change only two
+CLI branches; classic rendering retains its existing formatter.
+
+The baseline has 533 passes and 16 skips. The first comparison finds one
+stale TUI formatter assertion. After its focused correction and the
+user-authorized third comparison, 567 tests pass, zero fail, and the same
+16 opt-in performance benchmark cases skip. The real entry point passes
+synthetic terminal acceptance at 120x40, 80x24, restored 120x40, and process
+restart. The full suite and real-provider behavior remain unverified.
+
+Skill and existing stream-memory updates retain reusable ownership and
+fixture details. New memories and feedback entries are skipped because the
+existing owners and history cover the facts. Archival is skipped because
+placement remains open. No dependency or concept changes and no push run.
+The next unwritten owner is archive-only removal (order 4); drafting or
+implementation of that work requires a new request.
 
 ## Scope and evidence
 
@@ -338,7 +365,7 @@ from the handover when placement work finishes.
 
 | ID | Recorded gap and evidence | Spec owner or proposed outline | Completion evidence |
 | --- | --- | --- | --- |
-| A1 | Partial flush retains only a line remainder for setext headings and can emit a loose table header as prose. `project_stream_reasoning_open_items.md`; `cli.py::_emit_stream_text`. | [Partial-flush integrity](spec_stream_partial_flush_integrity.md) (SFP, APPROVED) | SFP owns the supported Textual producer change and acceptance. Classic fallback compatibility remains covered; its heading/table behavior is not expanded. Runtime acceptance is unverified. |
+| A1 | Partial flush retains only a line remainder for setext headings and can emit a loose table header as prose. `project_stream_reasoning_open_items.md`; `cli.py::_emit_stream_text`. | [Partial-flush integrity](spec_stream_partial_flush_integrity.md) (SFP, IMPLEMENTED) | SFP owns the supported Textual producer change and acceptance. Classic fallback compatibility remains covered; its heading/table behavior is not expanded. [Order-3 evidence](order-3-verification/SUMMARY.md) passes all six scoped criteria; full-suite and real-provider checks remain unverified. |
 | A2 | Re-paging about 40 views took 1–3.5 seconds in the recorded run. Memory above; `AnimationClock.apply_projection`. | Archive page-mount performance | Reproduce and measure on the archive path. Set a measurable latency budget during spec review. Preserve reader position, input responsiveness, resource bounds, and fixed tool placement. No budget is invented by this plan. |
 | A3 | Shared panel width floors are not enforced. WG-1 and the web Markdown acceptance report. | WFR resolver spec (DRAFT), then WG-1 panel spec (DRAFT) with its harness spec WH (DRAFT); WG-2 split to `spec_web_native_link_receipt.md` (DRAFT); implementation not started | Review WFR, WG-1, WH, and WG-2 to approval before implementation. Prove one-row floor forms, resize recovery, focus, collapse intent, completion, child panels, and non-web panels. WG-2 separately owns native browser receipt. |
 | A4 | Semantic web presentation and compact output-copy controls are not implemented. | Output-copy spec: DRAFT since 2026-10-15 (WR-C1 acceptance gated on native clipboard receipt; WR-O1 and WR-C1 behavior changed in review passes 11-12); receipt method in `spec_web_native_clipboard_receipt.md` (WCR, DRAFT) | Follow WR-O1/WR-C1 for live and replay results. Preserve archive-source payloads and copy behavior. Do not redraft the output-copy spec without a behavior change. |
@@ -371,7 +398,7 @@ acceptance checks, and its own implementation order.
 | Response boundaries | `spec_tool_response_boundaries.md` (APPROVED); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, APPROVED) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
 | Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
 | Tool display cleanup | `spec_tool_display_cleanup.md` (unwritten) | Own P4 only. Draft after spec 6's deletion inventory to avoid duplicate removals. Resolve overlap in favor of spec 6 for non-archive-only code. |
-| Partial-flush integrity | [spec_stream_partial_flush_integrity.md](spec_stream_partial_flush_integrity.md) (SFP, APPROVED) | Own A1 on the supported Textual CLI producer. Raw delivery uses the existing parser; ordered IO flushes preserve boundaries. Initial review pass 1 reports zero issues; implementation remains pending. |
+| Partial-flush integrity | [spec_stream_partial_flush_integrity.md](spec_stream_partial_flush_integrity.md) (SFP, IMPLEMENTED) | Own A1 on the supported Textual CLI producer. Raw delivery uses the existing parser; ordered IO flushes preserve boundaries. Initial review pass 1 reports zero issues; implementation and all six scoped criteria pass. The evidence owns skipped checks. |
 | Archive page-mount performance | `spec_archive_page_mount_performance.md` (unwritten) | Own A2 on the surviving archive path. Measure after archive-only removal; keep optional worker work deferred. |
 | Panel floors | WFR resolver spec, WG-1 panel spec, WH harness spec, WG-2 receipt spec | Own A3. Split 2026-10-15 by user approval (more than two independent subsystems). Order: WFR, WH, WG-1; WG-2 is an independent evidence gate. |
 | Web output and copy | Output-copy spec; WCR receipt spec | Own A4. The output-copy spec gates WR-C1 acceptance on WCR. Reviews are stopped; a WR-O1 replay-loading split is recommended (handover "Drafting state"). Approval and an explicit implementation request come first. WCR runs after WR-C1 is implemented. |
@@ -447,9 +474,8 @@ fresh review pass their document gate; order-2 evidence now records passing
 scoped runtime acceptance.
 
 A split or re-review of the identity specs uses profile H. Partial-flush
-integrity (order 3, H) is APPROVED after initial pass 1; implementation
-requires an explicit user request. The next
-unwritten spec is archive-only removal (order 4, H). This guidance does not
+integrity (order 3, H) is IMPLEMENTED with scoped acceptance passed.
+The next unwritten spec is archive-only removal (order 4, H). This guidance does not
 approve specs or authorize implementation or subagents.
 
 Official OpenAI documentation recommends GPT-6.1 Sol for complex coding when

@@ -4500,6 +4500,11 @@ class HermesCLI:
                 right = max(0, w - left_pad - len(f" {label} "))
                 _cprint(f"\n{_DIM}{'─' * left_pad}{_RST}{_resp_border_ansi()} {label} {_RST}{_DIM}{'─' * right}{_RST}")
 
+        if _hermes_app is not None and _hermes_app._event_loop is not None:
+            # Textual's parser owns line assembly and Markdown formatting.
+            _hermes_app.io.write_output(text)
+            return
+
         # Emit complete lines, keep partial remainder in buffer
         _tc = getattr(self, "_stream_text_ansi", "")
 
@@ -4640,6 +4645,10 @@ class HermesCLI:
 
         # Close reasoning box if still open (in case no content tokens arrived)
         self._close_reasoning_box()
+
+        if _hermes_app is not None and _hermes_app._event_loop is not None:
+            _hermes_app.io.flush_output()
+            return
 
         _tc = getattr(self, "_stream_text_ansi", "")
 

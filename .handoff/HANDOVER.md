@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (order 2 scoped acceptance passes; order 3 partial-flush spec DRAFT; runtime acceptance unverified)
+Updated: 2026-10-15 (order 2 scoped acceptance passes; order 3 partial-flush implemented; scoped acceptance passes; real-provider behavior unverified)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `feat/order-2-tool-identity` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -56,7 +56,7 @@ Report in the final message which of these you updated and which you skipped.
 | Tool rendering remediation | All specs IMPLEMENTED (parent spec header set 2026-10-12): L-A1 `970ae9a38f0`, L-A2 `3cf1e1fa2b6`, callback failures (2 tests). No open items; acceptance on a live terminal is unverified | `2026-10-08-tool-rendering-lifecycle-approval-spec.md`; `2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md`; report `2026-10-11-approval-preview-investigation.md`; handover `2026-10-09-tool-rendering-handover.md` |
 | Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
 | Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
-| Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; CLI partial-flush leftovers | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
+| Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; partial-flush scoped acceptance passes in order-3 evidence | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
 | Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF. TGI and TRL IMPLEMENTED 2026-10-15 after user approval (gate override) and an implementation request; scoped acceptance passes (975 tests, zero failures or skips). TGP, TRB, TRF and the FU-2 amendment are IMPLEMENTED with scoped acceptance passed. Order-2 evidence records 1,697 broad-run passes, one baseline failure, and one comment-specificity failure corrected by its passing focused check. Both final tmux fixtures pass; real-provider behavior and FU-1 remain unverified. Shared identity concept APPROVED at `5be9a33ef48`; shared ownership reconciled; synthetic identity integration passes; real-provider behavior unverified; TGI/TRL passes 8-13 run 2026-10-15; other spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
@@ -117,10 +117,11 @@ acceptance passed. TGP, TRB, TRF, and the FU-2 amendment are IMPLEMENTED
 with scoped acceptance passed. The one baseline failure, full-suite
 exclusion, and real-provider limit remain explicit in order-2 evidence.
 Other specs below remain DRAFT.
-Order 3 now has a DRAFT owner: partial-flush integrity (SFP), with six
-acceptance criteria and 18 named planned tests. No review pass or
-implementation runs. The completion plan's order-3 drafting record owns
-document checks; the spec owns runtime tasks and acceptance.
+Order 3 partial-flush integrity (SFP) is IMPLEMENTED, with all six scoped
+criteria passed. Initial review pass 1 reports zero issues. The 18 named
+tests expand to 34 cases; the final comparison has 567 passes and 16
+skipped opt-in benchmarks. [Order-3 evidence](../specs/order-3-verification/SUMMARY.md)
+owns runtime results, terminal captures, and remaining verification limits.
 The checkout's `specs/` directory owns these documents. Each spec header
 owns its review log, pass count, and recommended profile.
 
@@ -131,7 +132,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_generation_identity_projection.md` (TGP) | CLI identity selection, selector `exact_only` | P1; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
-| `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | DRAFT; no review pass; not implemented; acceptance unverified | No |
+| `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
 | `spec_tool_panel_width_floor_resolver.md` (WFR) | Resolver floor decisions (split from WG-1) | A3; order 7 | Split after WG-1 pass 5; no own pass yet | No |
 | `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1) | Panel presentation of floors | A3; order 7 | Pass 6: 2/6/5; finding 9 rejected | Candidate (see below) |
 | `spec_web_output_test_harness.md` (WH) | Harness and native capture scene | FU-3 | Pass 3: 0/1/1 | No |
@@ -229,11 +230,10 @@ with `TERM=xterm-256color`. Full-suite and real-provider checks do not run.
 FU-2's reviewed amendment and FU-8's runtime liveness check pass. Review
 counts and stopped loops stay unchanged.
 
-Next action: review the [order-3 partial-flush draft](../specs/spec_stream_partial_flush_integrity.md)
-when the user requests review. Implementation requires approval and an
-explicit implementation request. FU-1's missing/late/empty provider-ID
-limits still need the user decision. Archive-only removal (order 4) is the
-next unwritten spec.
+Order 3 is implemented with [scoped acceptance passed](../specs/order-3-verification/SUMMARY.md).
+Next action: draft archive-only removal (order 4) when the user requests it.
+FU-1's missing/late/empty provider-ID limits still need the user decision.
+Full-suite and real-provider checks remain unverified.
 Order 2 does not close the whole completion plan.
 Other spec review loops remain stopped.
 
@@ -611,3 +611,16 @@ documentation-only task. Static checks pass: 11 added local links and
 anchors, six criteria, 18 named tests, catalog paths/counts, handover state,
 and whitespace. No concept edits, review passes, production code, or test
 changes run. Order 2 retains its scoped closure and recorded limits.
+
+
+Order-3 implementation continuation (2026-10-15): the user authorizes
+implementation after initial pass 1 approves SFP with zero issues. All six
+scoped acceptance criteria pass. The final user-authorized bounded run has
+567 passes, zero failures, and 16 skipped opt-in performance cases. Real
+`hermes` entry-point checks pass against an isolated synthetic provider:
+preview before a newline, complete headings/table, tool order, resize, and
+process restart. The [evidence index](../specs/order-3-verification/SUMMARY.md)
+retains development failures, final logs, file hashes, and terminal frames.
+The full suite and real-provider behavior remain unverified. The spec,
+completion plan, catalog, TUI skill, and existing stream memory reflect the
+scoped result. New memories and archival are skipped. No push runs.
