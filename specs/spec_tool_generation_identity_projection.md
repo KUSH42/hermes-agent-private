@@ -8,7 +8,7 @@
 **Addresses:** TGP-1..TGP-3; completion plan gap P1
 **Test file:** `tests/tui/test_tool_generation_identity_projection.py`
 **Estimated tests:** 13
-**Depends on:** `spec_tool_generation_identity_contract.md` (TGI) at APPROVED
+**Depends on:** `spec_tool_generation_identity_contract.md` (TGI) and `spec_tool_response_identity_lifecycle.md` (TRL), both at APPROVED
 **Related specs:** `spec_tool_response_boundaries.md` (TRB), `spec_tool_generation_pairing.md` (GPR), `spec_tool_blocked_slot_identity.md` (SLI), `spec_tool_mount_order.md` (ORD)
 **Plan owner:** `specs/tool-placement-completion-plan.md`, "Spec outlines and dependencies", row "Identity projection"
 **Recommended profile:** H. The plan's "Recommended implementation order and model guidance" (order 2) owns the profile's model and reasoning effort. The profile approves nothing.
@@ -24,6 +24,12 @@ Pass 4 (2026-10-15) found 4 HIGH, 5 MEDIUM, 1 LOW across the three specs;
 all applied; none rejected.
 Pass 5 (2026-10-15) found 2 HIGH, 10 MEDIUM, 6 LOW across TGI, TGP, TRB, and
 TRF; all applied except part of one LOW (recorded in TGI).
+
+Lifecycle owner after TGI pass 7 (2026-10-15):
+`spec_tool_response_identity_lifecycle.md` (TRL) owns every TGI-2 citation
+in this file. Its "Delivery and retirement" section owns serialized
+identity delivery. This citation update is not a new review pass; the
+split and pass-7 fix remain unreviewed.
 
 ---
 
@@ -146,7 +152,7 @@ slot and opens a fresh panel.
    (`cli.py:4288`), and the turn-start reset (`cli.py:14623-14626`). Release
    it before `tui.call_from_thread`. Reason: generation callbacks run on a
    worker thread and start/blocked callbacks on the agent thread (TGI-2,
-   "Threading rules").
+   "Threading rules", now owned by TRL).
 4. Change `_pop_pending_generation_slot(self, function_name, identity=None)`.
    It returns `(gen_idx, generated_name, exact_only)`.
    - If `identity` is `None`: run the existing GPR-3/SLI-2 algorithm
@@ -364,7 +370,8 @@ If an `APPROVED` spec changes behavior, set `Status` back to `DRAFT`, name the
 changed issue IDs, and mark their evidence unverified. Editorial fixes do not
 reset approval. `Acceptance` stays `unverified` until evidence exists; do not
 infer it from `IMPLEMENTED`. TGI's "Change control" dependency map owns
-which TGI changes return this spec to `DRAFT`.
+which TGI changes return this spec to `DRAFT`; TRL's dependency table owns
+lifecycle invalidation.
 
 ---
 

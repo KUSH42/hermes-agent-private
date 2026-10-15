@@ -386,7 +386,7 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [ADEL-1/2/3 IMPLEMENTED](/home/xush/.codex/memories/hermes-agent/project_adel_async_delegate_helper.md) — kanban+curator delegate funcs deduped to ~15+~10 LOC wrappers; silent fixes (level= kwarg, args[0] guard); 13 tests.
 - [Main merge plan](/home/xush/.codex/memories/hermes-agent/project_main_merge_plan.md) — MERGED 2026-05-16; snapshot tag pre-main-merge-2026-05-16.
 - [Post-audit convergence 2026-05-14](/home/xush/.codex/memories/hermes-agent/project_post_audit_convergence_2026_05_14.md) — restored 6 silent regressions from Spec 31 HYG4 + MOD-R3.
-- [Handover index](/home/xush/.codex/memories/hermes-agent/reference_handover_index.md) — "continue handover" = read ONE entry point `~/.hermes/HANDOVER.md` and resume; update it, don't add dated handover files
+- [Handover index](/home/xush/.codex/memories/hermes-agent/reference_handover_index.md) — "continue handover" = read ONE entry point `~/.hermes/hermes-agent/.handoff/HANDOVER.md` and resume; update it, don't add dated handover files
 - [_get_prose_width canonical](/home/xush/.codex/memories/hermes-agent/reference_get_prose_width.md) — ResponseFlowEngine._get_prose_width; cascades scrollable_content_region → size → app.size−6 → _LIST_WRAP_WIDTH; always positive
 - [Single-level CSS var resolution](/home/xush/.codex/memories/hermes-agent/reference_single_level_css_var.md) — COMPONENT_VAR_DEFAULTS values must be bare hex; $-refs silently fall back to #00d7ff
 - [TUI concept docs map](/home/xush/.codex/memories/hermes-agent/reference_concept_docs.md) — Multiple concept docs in `docs/`: `concept.md` (tool blocks, Active v3.10; freeze lifted 2026-05-11), `composer-concept.md` (input MODE×KIND×ASSIST), output pane / thinking / skin specs
@@ -456,7 +456,7 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 - [CopyableRichLog clear partial reset](/home/xush/.codex/memories/hermes-agent/feedback_copyable_rich_log_clear.md) — clear() leaves _source_ops + _rendered_max_width; producers that re-render must clear all three
 - [Staticmethod class attr](/home/xush/.codex/memories/hermes-agent/feedback_staticmethod_class_attr.md) — staticmethod vs class attribute gotcha
 - [Spec format](/home/xush/.codex/memories/hermes-agent/feedback_spec_format.md) — spec authoring format rules
-- [Spec location](/home/xush/.codex/memories/hermes-agent/feedback_spec_location_hermes.md) — specs live in /home/xush/.hermes/, not project dir
+- [Spec location](/home/xush/.codex/memories/hermes-agent/feedback_spec_location_hermes.md) — specs live in the tracked hermes-agent/specs/ directory
 - [Tool block done definition](/home/xush/.codex/memories/hermes-agent/feedback_tool_block_done_definition.md) — 4-criterion convergence gate; "0 issues" from fresh reviewer is NOT the stop signal
 - [Wontfix tool result role](/home/xush/.codex/memories/hermes-agent/feedback_wontfix_tool_result_role.md) — tool_result role behaviour: intentional, not a bug
 - [xdist stdin patch](/home/xush/.codex/memories/hermes-agent/feedback_xdist_stdin_patch.md) — stdin patching required when running tests with xdist
@@ -511,4 +511,4 @@ Memory index links use canonical absolute targets under `~/.hermes` when availab
 
 - Footer wrapping acceptance: `docs/reports/2026-10-13-web-footer-wrap/README.md` records mounted evidence; physical-terminal and production-skin checks remain unverified.
 - [Web Markdown acceptance boundary](/home/xush/.codex/memories/hermes-agent/project_web_markdown_acceptance.md): measured shared width-floor gap and terminal acceptance limits.
-- [Tool placement and ordering specs](/home/xush/.claude/projects/-home-xush--hermes-hermes-agent/memory/project_tool_mount_order_specs.md) — OHM/GRP/GPR/PDD/SLI/ORD IMPLEMENTED; scoped ORD evidence retained. Remaining gap inventory, proposed specs, implementation order, model guidance, and acceptance checks: ~/.hermes/tool-placement-completion-plan.md; spec 6 alone is insufficient.
+- [Tool placement and ordering specs](/home/xush/.claude/projects/-home-xush--hermes-hermes-agent/memory/project_tool_mount_order_specs.md) — OHM/GRP/GPR/PDD/SLI/ORD IMPLEMENTED; scoped ORD evidence retained. Remaining gap inventory, proposed specs, implementation order, model guidance, and acceptance checks: ~/.hermes/hermes-agent/specs/tool-placement-completion-plan.md; spec 6 alone is insufficient.
