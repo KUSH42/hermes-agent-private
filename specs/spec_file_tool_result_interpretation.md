@@ -502,8 +502,10 @@ which would copy `{"total_count": 0}`.
   `SearchRenderer` `build`, `_build_lines_list`, `copy_text`, and
   `summary_line` at DEFAULT and COMPACT density return the values in each
   FRI-4 behavior-table cell that defines a value. The empty-mode
-  `_build_lines_list` cell is "Not reached" and has no check. Output that contains `{"total_count"` or `[Hint:`
-  fails. Verification: the same file.
+  `_build_lines_list` cell is "Not reached" and has no check. For fixtures
+  without literal markers in match content, output that contains
+  `{"total_count"` or `[Hint:` fails. Literal markers inside match content
+  stay intact, as FRI-1 requires. Verification: the same file.
 - `FRI-4-AC4`: In a real `hermes` process in tmux at 120x40, with a
   synthetic provider that issues `search_files` calls for the four probe
   forms and one `read_file` call, each completed block shows rows or the
@@ -534,6 +536,8 @@ which would copy `{"total_count": 0}`.
 - `test_truncated_content_body_shows_hits_without_trailer` — FRI-4-AC3.
   `build` contains the hit content and no `[Hint:`. `summary_line` at DEFAULT
   gives the current hit count and at COMPACT names the top hit. A variant
+  with literal `[Hint:` text inside a match keeps that text in the rendered
+  hit and copy payload, as FRI-1 requires. A variant
   with 101 hits gives `_build_lines_list` entries with no `[Hint:` text. The common large-repository case must
   stay readable.
 - `test_large_files_result_uses_virtual_rows` — FRI-4-AC3. Parameterized
@@ -642,6 +646,12 @@ None. The user accepted the recommendation for each decision on 2026-10-15
   view; FRI-3 tests cover the content trailer path; FRI-4 tests check exact
   row text, `row_text`, and the empty-mode color. The user said "dont start
   pass 7"; the pass 6 fixes are not re-reviewed.
+- Pass 7 (2026-10-15, fresh reviewer): 0 HIGH, 1 MEDIUM, 1 LOW; both
+  applied, none rejected. FRI-4-AC3 limits marker rejection to fixtures
+  without literal markers and preserves match content; its test includes
+  a literal-hint variant. Plan A10 now points to FRI-4-AC4 for tmux.
+  The user resumed the review loop with "continue plan/handover"; the
+  initial 10-pass allowance remains in force. The pass 7 fixes need review.
 
 ---
 
