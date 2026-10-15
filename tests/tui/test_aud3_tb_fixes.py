@@ -391,8 +391,6 @@ class TestMedTb:
             "tid-7",
             terminal_state=ToolCallState.REMOVED,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=view,
         )
         svc.app.feedback.flash.assert_called_once()
@@ -480,8 +478,6 @@ class TestLowTb:
             "tid-4",
             terminal_state=ToolCallState.DONE,
             is_error=False,
-            remove_visual=False,
-            delete_view=False,
             view=view,
             dur_ms=42,
         )
