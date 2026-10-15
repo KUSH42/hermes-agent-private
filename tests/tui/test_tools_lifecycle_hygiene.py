@@ -27,7 +27,6 @@ def _make_app():
     app._active_streaming_blocks = {}
     app._streaming_tool_count = 0
     app._turn_start_monotonic = None
-    app._explicit_parent_map = {}
     app._thread_id = threading.get_ident()
     return app
 
@@ -47,7 +46,6 @@ def _make_service(app=None):
     svc._turn_tool_calls = {}
     svc._plan_broker = None
     svc._open_tool_count = 0
-    svc._agent_stack = []
     return svc
 
 
@@ -527,65 +525,6 @@ class TestM19DomIdAssignment:
             panel.id = new_id
 
         assert not assign_called, "Assignment attempted even though id was already correct"
-
-
-# ---------------------------------------------------------------------------
-# M21 — open_tool_generation derives depth from agent stack
-# ---------------------------------------------------------------------------
-
-class TestM21OpenGenDepth:
-    def test_open_tool_generation_depth_zero_no_agent_stack(self):
-        """No agent stack → depth=0."""
-        svc = _make_service()
-        svc._agent_stack = []
-
-        # Exercise the M21 depth-computation block directly
-        gen_parent_id = None
-        gen_depth = 0
-        if svc._agent_stack:
-            gen_parent_id = svc._agent_stack[-1]
-            parent_rec = svc._turn_tool_calls.get(gen_parent_id)
-            gen_depth = min((parent_rec.depth + 1) if parent_rec else 0, 3)
-
-        assert gen_depth == 0
-        assert gen_parent_id is None
-
-    def test_open_tool_generation_depth_inherits_agent_stack(self):
-        """Agent stack with parent at depth=2 → new gen has depth=3."""
-        from collections import namedtuple
-        FakeRec = namedtuple("FakeRec", ["depth"])
-
-        svc = _make_service()
-        svc._agent_stack = ["parent-id"]
-        svc._turn_tool_calls = {"parent-id": FakeRec(depth=2)}
-
-        gen_parent_id = None
-        gen_depth = 0
-        if svc._agent_stack:
-            gen_parent_id = svc._agent_stack[-1]
-            parent_rec = svc._turn_tool_calls.get(gen_parent_id)
-            gen_depth = min((parent_rec.depth + 1) if parent_rec else 0, 3)
-
-        assert gen_depth == 3
-        assert gen_parent_id == "parent-id"
-
-    def test_open_tool_generation_depth_clamped_to_three(self):
-        """Parent at depth=3 → new gen clamped to depth=3 (not 4)."""
-        from collections import namedtuple
-        FakeRec = namedtuple("FakeRec", ["depth"])
-
-        svc = _make_service()
-        svc._agent_stack = ["parent-deep"]
-        svc._turn_tool_calls = {"parent-deep": FakeRec(depth=3)}
-
-        gen_parent_id = None
-        gen_depth = 0
-        if svc._agent_stack:
-            gen_parent_id = svc._agent_stack[-1]
-            parent_rec = svc._turn_tool_calls.get(gen_parent_id)
-            gen_depth = min((parent_rec.depth + 1) if parent_rec else 0, 3)
-
-        assert gen_depth == 3
 
 
 # ---------------------------------------------------------------------------

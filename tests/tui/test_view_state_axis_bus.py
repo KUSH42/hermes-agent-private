@@ -199,7 +199,6 @@ class TestKindStampOnCompleting:
         svc._tool_views_history_by_id = {}
         svc._pending_gen_arg_deltas = {}
         svc._turn_tool_calls = {}
-        svc._agent_stack = []
         svc._open_tool_count = 0
         svc._state_lock = threading.RLock()
         from hermes_cli.tui.services.plan_sync import PlanSyncBroker

@@ -21,7 +21,6 @@ def _make_app_stub():
     mock_app._turn_tool_calls = {}
     mock_app._active_streaming_blocks = {}
     mock_app._streaming_tool_count = 0
-    mock_app._agent_stack = []
     mock_app._turn_start_monotonic = None
     mock_app._browse_total = 0
     mock_app._current_turn_tool_count = 0
@@ -33,7 +32,6 @@ def _make_app_stub():
     svc.app = mock_app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     return svc
 

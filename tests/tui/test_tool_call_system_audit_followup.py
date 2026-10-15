@@ -37,7 +37,6 @@ def _make_mock_app(**kwargs):
     app.planned_calls = []
     app.agent_running = True
     app._turn_start_monotonic = time.monotonic()
-    app._explicit_parent_map = {}
     app.status_phase = None
     app._active_tool_name = ""
     app._svc_commands = MagicMock()
@@ -54,7 +53,6 @@ def _make_service(app=None, **app_kwargs):
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._open_tool_count = 0
     svc._tool_views_by_id = {}
@@ -289,8 +287,8 @@ class TestTerminalCleanup:
         done_states = {c.state for c in svc.app.planned_calls}
         assert PlanState.CANCELLED in done_states
 
-    def test_cancel_started_tool_clears_active_maps_and_agent_stack(self):
-        """cancel_tool_call removes view from active maps and agent stack."""
+    def test_cancel_started_tool_clears_active_maps(self):
+        """cancel_tool_call removes view from active maps."""
         svc = _make_service()
         block = MagicMock()
         block.parent = None
@@ -298,7 +296,6 @@ class TestTerminalCleanup:
         view.block = block
         svc._tool_views_by_id["tid-d"] = view
         svc.app._active_streaming_blocks["tid-d"] = block
-        svc._agent_stack = ["tid-d"]
         svc._open_tool_count = 1
         svc._turn_tool_calls["tid-d"] = _make_turn_rec("tid-d")
         svc.app._active_tool_name = "terminal"
@@ -307,7 +304,6 @@ class TestTerminalCleanup:
 
         assert "tid-d" not in svc._tool_views_by_id
         assert "tid-d" not in svc.app._active_streaming_blocks
-        assert "tid-d" not in svc._agent_stack
         assert svc.app._active_tool_name == ""
 
     def test_complete_after_remove_is_idempotent(self):
@@ -405,7 +401,6 @@ class TestGeneratedBlockIdentity:
         view, block, panel = self._make_gen_view(1, "web_search")
         svc._tool_views_by_gen_index[1] = view
         svc._turn_tool_calls["tid-gen-2"] = _make_turn_rec("tid-gen-2", "web_search")
-        svc.app._explicit_parent_map = {}
         svc.app.query.return_value = []
         svc.app._active_streaming_blocks = {}
 
@@ -442,7 +437,6 @@ class TestGeneratedBlockIdentity:
             start_s=0.0,
         )
         svc._tool_views_by_gen_index[2] = view
-        svc.app._explicit_parent_map = {}
         svc.app.query.return_value = []
         svc.app._active_streaming_blocks = {}
 
@@ -481,7 +475,6 @@ class TestGeneratedBlockIdentity:
             start_s=0.0,
         )
         svc._tool_views_by_gen_index[3] = view
-        svc.app._explicit_parent_map = {}
         svc.app.query.return_value = []
         svc.app._active_streaming_blocks = {}
 

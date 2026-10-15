@@ -71,7 +71,6 @@ class TestHRND1RendererOutputRaw:
         app._svc_commands = MagicMock()
         svc = MagicMock()
         svc.app = app
-        svc._agent_stack = []
         svc._turn_tool_calls = {}
         svc._open_tool_count = 1
         return svc, app

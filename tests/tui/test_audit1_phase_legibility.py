@@ -75,7 +75,6 @@ class TestAgentRunningPhase(unittest.TestCase):
         svc = ToolRenderingService.__new__(ToolRenderingService)
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
-        svc._agent_stack = []
         svc._subagent_panels = {}
         svc._open_tool_count = 0
         svc._tool_views_by_id = {}
@@ -162,7 +161,6 @@ class TestToolExecPhase(unittest.TestCase):
         svc = ToolRenderingService.__new__(ToolRenderingService)
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
-        svc._agent_stack = []
         svc._subagent_panels = {}
         svc._open_tool_count = 0
         svc._tool_views_by_id = {}

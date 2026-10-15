@@ -696,7 +696,6 @@ class TestPopPendingGenFifoFallback:
             _streaming_tool_count = 0
             _active_tool_name = ""
             _current_turn_tool_count = 0
-            _explicit_parent_map = {}
             agent_running = False
 
         svc = ToolRenderingService.__new__(ToolRenderingService)
@@ -706,7 +705,6 @@ class TestPopPendingGenFifoFallback:
         svc._pending_gen_arg_deltas = {}
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
-        svc._agent_stack = []
         svc._subagent_panels = {}
         svc._open_tool_count = 0
         svc._plan_broker = None

@@ -42,7 +42,6 @@ def _make_mock_app(**kwargs):
     app.planned_calls = []
     app.agent_running = True
     app._turn_start_monotonic = time.monotonic()
-    app._explicit_parent_map = {}
     app.status_phase = None
     app._svc_commands = MagicMock()
     for k, v in kwargs.items():
@@ -58,7 +57,6 @@ def _make_service(app=None, **app_kwargs):
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._open_tool_count = 0
     svc._tool_views_by_id = {}

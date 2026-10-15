@@ -39,7 +39,6 @@ def _make_service():
     app.planned_calls = []
     app.agent_running = True
     app._turn_start_monotonic = time.monotonic()
-    app._explicit_parent_map = {}
     app.status_phase = None
     app._svc_commands = MagicMock()
     app._svc_browse = MagicMock()
@@ -54,7 +53,6 @@ def _make_service():
     svc._tool_views_history_by_id = {}
     svc._pending_gen_arg_deltas = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._open_tool_count = 0
     svc._state_lock = threading.RLock()

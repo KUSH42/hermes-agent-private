@@ -79,7 +79,6 @@ class TestAB2NoPostStateWrites:
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}
         svc._open_tool_count = 1
-        svc._agent_stack = []
         svc._turn_tool_calls = {}
         svc._panel_for_block = MagicMock(return_value=None)
         svc.app = MagicMock()

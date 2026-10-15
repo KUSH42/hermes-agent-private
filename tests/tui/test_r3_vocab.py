@@ -80,7 +80,6 @@ def _make_app(**overrides):
     app.agent_running = True
     app._browse_total = 0
     app._current_turn_tool_count = 0
-    app._explicit_parent_map = {}
     app._active_streaming_blocks = {}
     app._streaming_tool_count = 0
     app._active_tool_name = ""
@@ -233,34 +232,6 @@ def _trigger_l219(svc, app):
     svc.close_reasoning()
 
 
-def _trigger_l392(svc, app):
-    """L389/L392: depth-warning Static mount on ancestor panel."""
-    parent_id = "parent"
-    tool_call_id = "child"
-    parent_rec = tools_mod._ToolCallRecord(
-        tool_call_id=parent_id,
-        parent_tool_call_id=None,
-        label="L", tool_name="agent",
-        category="agent", depth=3,
-        start_s=0.0, dur_ms=None,
-        is_error=False, error_kind=None, mcp_server=None,
-    )
-    svc._turn_tool_calls[parent_id] = parent_rec
-    app._explicit_parent_map = {tool_call_id: parent_id}
-    output = MagicMock()
-    output._user_scrolled_up = True
-    msg = MagicMock()
-    msg._subagent_panels = {parent_id: MagicMock()}
-    msg._subagent_panels[parent_id]._body.mount.side_effect = RuntimeError("mount-fail")
-    output.current_message = msg
-    output.is_mounted = True
-    app._cached_output_panel = output
-    # Stub query_one for panel_id collision check (NoMatches branch).
-    from textual.css.query import NoMatches
-    app.query_one = MagicMock(side_effect=NoMatches("free"))
-    svc.open_streaming_tool_block(tool_call_id, label="lbl", tool_name="bash")
-
-
 def _trigger_l409(svc, app):
     """L406/L409: panel.add_class('--streaming') failure."""
     output = MagicMock()
@@ -325,7 +296,6 @@ def _trigger_l777(svc, app):
 SITE_TRIGGERS = [
     ("l201", _trigger_l201, "DrawbrailleOverlay.signal('reasoning') failed"),
     ("l219", _trigger_l219, "DrawbrailleOverlay.signal('thinking') failed"),
-    ("l392", _trigger_l392, "depth-warning _Static mount on ancestor panel failed"),
     ("l409", _trigger_l409, "panel.add_class('--streaming') failed"),
     ("l418", _trigger_l418, "DrawbrailleOverlay.signal('tool') failed"),
     ("l777", _trigger_l777, "header.refresh() post-arg-wire failed"),
@@ -340,7 +310,6 @@ class TestExceptionSweepBareSwallows:
         svc.app = app
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
-        svc._agent_stack = []
         svc._subagent_panels = {}
         svc._open_tool_count = 0
         svc._tool_views_by_id = {}
@@ -399,7 +368,6 @@ class TestExceptionSweepValueCoalesce:
         svc.app = app
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
-        svc._agent_stack = []
         svc._subagent_panels = {}
         svc._open_tool_count = 0
         svc._tool_views_by_id = {}
@@ -501,7 +469,6 @@ class TestExceptionSweepLoggerContract:
             svc.app = app
             svc._streaming_map = {}
             svc._turn_tool_calls = {}
-            svc._agent_stack = []
             svc._subagent_panels = {}
             svc._open_tool_count = 0
             svc._tool_views_by_id = {}

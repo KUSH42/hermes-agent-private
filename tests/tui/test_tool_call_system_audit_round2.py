@@ -36,7 +36,6 @@ def _make_mock_app(**kwargs):
     app.planned_calls = []
     app.agent_running = True
     app._turn_start_monotonic = time.monotonic()
-    app._explicit_parent_map = {}
     app.status_phase = None
     app._active_tool_name = ""
     app._svc_commands = MagicMock()
@@ -52,7 +51,6 @@ def _make_service(app=None, **app_kwargs):
     svc.app = app
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
-    svc._agent_stack = []
     svc._subagent_panels = {}
     svc._open_tool_count = 0
     svc._tool_views_by_id = {}
@@ -151,18 +149,16 @@ class TestTerminalCleanupHelper:
         # View terminal state stamped via axis bus
         assert view.state == ToolCallState.CANCELLED
 
-    def test_cancel_clears_active_maps_and_agent_stack(self):
+    def test_cancel_clears_active_maps(self):
         svc = _make_service()
         view = _make_view(state=ToolCallState.STREAMING)
         svc._tool_views_by_id["tid-1"] = view
-        svc._agent_stack.append("tid-1")
         svc.app._active_streaming_blocks["tid-1"] = view.block
 
         with patch.object(svc, "_panel_for_block", return_value=None):
             svc.cancel_tool_call(tool_call_id="tid-1")
 
         assert "tid-1" not in svc._tool_views_by_id
-        assert "tid-1" not in svc._agent_stack
         assert "tid-1" not in svc.app._active_streaming_blocks
 
     def test_close_with_other_tools_open_keeps_active_tool_name(self):
