@@ -98,7 +98,7 @@ class TestHeaderGutterWidth:
     def test_header_and_body_columns_align(self):
         """Gutter width (2) must equal body content left-indent (2).
 
-        Body content starts at column 2 (toolpanel padding-left 1 + bodypane padding-left 1
+        Body content starts at column 2 (toolpanel reserved left border 1 + bodypane padding-left 1
         per concept v3.6 §LP-COL-2). Header gutter must also be 2.
         """
         import inspect
