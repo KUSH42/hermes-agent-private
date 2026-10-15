@@ -240,6 +240,7 @@ class TestM5PreemptionRaceLoserFlash:
         calls = []
         svc = ToolRenderingService.__new__(ToolRenderingService)
         svc.app = MagicMock()
+        svc.app._active_streaming_blocks = {}  # PDD-3: pop returns None, release helper returns early
         svc.app.feedback.flash.side_effect = lambda *a, **k: calls.append(("flash", a, k))
         svc._capture_history = MagicMock()
         svc._set_view_state = MagicMock(side_effect=lambda *a, **k: calls.append(("state", a, k)))
