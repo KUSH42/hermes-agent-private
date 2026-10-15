@@ -11,6 +11,7 @@ import inspect
 import json
 import logging
 import threading
+from copy import deepcopy
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -230,6 +231,90 @@ def test_sli_1_required_block_delivery_failure_stops_later_starts(monkeypatch, c
     # Sequential ran A before B and must not replay it; concurrent workers never launched.
     expected = [COMMANDS[0]] if path == "_execute_tool_calls_sequential" else []
     assert run.executions == expected
+
+
+@pytest.mark.parametrize("path", PATHS)
+@pytest.mark.parametrize("position", [0, 1, 2], ids=["first", "middle", "last"])
+@pytest.mark.parametrize("policy", ["plugin", "guardrail"])
+def test_sli_delivery_failure_repairs_history_before_next_request(monkeypatch, path, position, policy):
+    """A lost blocked notice must stop execution without poisoning the next provider request."""
+    blocked = {COMMANDS[position]}
+    _block_by_plugin(monkeypatch, blocked if policy == "plugin" else set())
+    run = _Run(monkeypatch)
+    agent = run.agent
+    if policy == "guardrail":
+        agent._tool_guardrails = _BlockingGuardrails(blocked)
+    monkeypatch.setattr(run_agent, "_should_parallelize_tool_batch",
+                        lambda calls: path == "_execute_tool_calls_concurrent")
+    agent._cached_system_prompt = "Synthetic system prompt."
+    agent._disable_streaming = True
+    agent._use_prompt_caching = False
+    agent.compression_enabled = False
+
+    def fail(tool_call_id, name, args):
+        run._record(("blocked", tool_call_id, args["command"]))
+        raise StreamDeliveryError("projection")
+
+    agent.tool_blocked_callback = fail
+    calls = [SimpleNamespace(id=call_id, type="function", function=SimpleNamespace(
+        name="terminal", arguments=json.dumps({"command": command})))
+        for call_id, command in _calls()]
+    responses = iter([
+        SimpleNamespace(choices=[SimpleNamespace(finish_reason="tool_calls",
+            message=SimpleNamespace(content="", tool_calls=calls))], usage=None),
+        SimpleNamespace(choices=[SimpleNamespace(finish_reason="stop",
+            message=SimpleNamespace(content="synthetic continuation", tool_calls=None))], usage=None),
+    ])
+    requests = []
+
+    def create(**kwargs):
+        requests.append(deepcopy(kwargs["messages"]))
+        # Model a strict provider: every call needs exactly one contiguous result.
+        pending = set()
+        for message in requests[-1]:
+            if message["role"] == "tool":
+                assert message["tool_call_id"] in pending
+                pending.remove(message["tool_call_id"])
+            else:
+                assert not pending
+                pending = {call["id"] for call in message.get("tool_calls", [])}
+        assert not pending
+        return next(responses)
+
+    agent.client.chat.completions.create.side_effect = create
+    persisted = []
+    with (
+        patch.object(agent, "_persist_session", side_effect=lambda messages, history: persisted.append(deepcopy(messages))),
+        patch.object(agent, "_save_trajectory"),
+        patch.object(agent, "_cleanup_task_resources"),
+    ):
+        result = agent.run_conversation("synthetic first request")
+        assert result["interrupted"] and result["turn_exit_reason"] == "interrupted"
+        assert len(requests) == 1
+        assert not agent._interrupt_requested
+        messages = result["messages"]
+        results = [message for message in messages if message["role"] == "tool"]
+        assert [message["tool_call_id"] for message in results] == [call_id for call_id, _ in _calls()]
+        completed = position if path == "_execute_tool_calls_sequential" else 0
+        assert run.executions == list(COMMANDS[:completed])
+        for index, message in enumerate(results):
+            if index < completed:
+                assert json.loads(message["content"])["output"] == "synthetic"
+            else:
+                assert "Error executing tool:" in message["content"]
+        assert persisted[-1] == messages
+        assert run.dispositions() == [
+            ("blocked" if index == position else "start", f"call-{index}", command)
+            for index, command in enumerate(COMMANDS[:position + 1])]
+        resumed = agent.run_conversation("synthetic next request", conversation_history=messages)
+
+    assert len(requests) == 2
+    wire_fields = ("role", "name", "content", "tool_call_id")
+    assert [message for message in requests[-1] if message["role"] == "tool"] == [
+        {key: message[key] for key in wire_fields} for message in results]
+    assert resumed["final_response"] == "synthetic continuation"
+    assert resumed["completed"] and not resumed["interrupted"]
+    assert run.executions == list(COMMANDS[:completed])
 
 
 @pytest.mark.parametrize("path", PATHS)
