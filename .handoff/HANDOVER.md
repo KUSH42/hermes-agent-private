@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (order 2 scoped acceptance passes; order 3 partial-flush implemented; scoped acceptance passes; order 4 drafted as AOD/PTC/ATM, DRAFT; order 3a FRI drafted as next item, DRAFT; real-provider behavior unverified)
+Updated: 2026-10-15 (order 2 scoped acceptance passes; order 3 partial-flush implemented; scoped acceptance passes; order 4 drafted as AOD/PTC/ATM, DRAFT; order 3a FRI drafted as next item, DRAFT, decisions D1-D4 resolved, no review pass; real-provider behavior unverified)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `feat/order-2-tool-identity` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -53,7 +53,7 @@ Report in the final message which of these you updated and which you skipped.
 | Stale branch cleanup | Done 2026-10-11; 8 local branches deleted | Section below |
 | Upstream gap and dropped-commit recovery | Active; hard fork, no upstream merge | `2026-10-10-upstream-gap-handover.md` and `2026-10-11-code-recovery-ledger.md` |
 | Textual pipeline (stream isolation A, Frame B, animation workers C1a/C1b/C2) | A, B, C1a implemented and pushed. C1b amendment P implemented at `98c76ed3650` (pushed to `private`; snapshot of spec, handover, and benchmark record in `.handoff/c1b/` at `c0d23acb32f`); amendment P failed the direct render gate (I6r); amendment Q (`fe33f02c3c6`, review fixes to `8c6c800c8e3`) passes all seven fixtures and was IMPLEMENTED 2026-10-12 (`77b274c`, acceptance partial); parent spec stays APPROVED; production on rows mode; 28 adapters disabled; C2 DRAFT and DEFERRED by the user 2026-10-12 (10 review passes, not converged; pass 10 fixes unreviewed). Frame B amendment GC (`2e78ad5`, `c73ab82a80b`) excludes collection time from the decoration overrun; three local benchmark runs pass with 0 suspensions; the user approved the C1a limit values 2026-10-12 (limit part of the adapter gate only; adapters stay disabled). Headless I7 (p95 1.2-1.5 ms) and 30 s CPU measured 2026-10-12; live-tty paint and input latency unmeasured. **Animation-worker series DEFERRED 2026-10-12 by the user:** the Drawbraille engines are optional and can be turned off; no further C1a/C1b/C2 work, adapter enabling, or worker measurements unless the user reopens the series | `2026-10-10-textual-pipeline-handover.md` |
-| Tool rendering remediation | All specs IMPLEMENTED (parent spec header set 2026-10-12): L-A1 `970ae9a38f0`, L-A2 `3cf1e1fa2b6`, callback failures (2 tests). Acceptance on a live terminal is unverified. Open: the normalization spec's deferred read/search items are drafted 2026-10-15 as FRI (`spec_file_tool_result_interpretation.md`, DRAFT, no review pass; open decisions D1-D4); plan row A10, order 3a | `2026-10-08-tool-rendering-lifecycle-approval-spec.md`; `2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md`; report `2026-10-11-approval-preview-investigation.md`; handover `2026-10-09-tool-rendering-handover.md` |
+| Tool rendering remediation | All specs IMPLEMENTED (parent spec header set 2026-10-12): L-A1 `970ae9a38f0`, L-A2 `3cf1e1fa2b6`, callback failures (2 tests). Acceptance on a live terminal is unverified. Open: the normalization spec's deferred read/search items are drafted 2026-10-15 as FRI (`spec_file_tool_result_interpretation.md`, DRAFT, no review pass; D1-D4 resolved 2026-10-15 by user recommendation acceptance). The October 6 envelope draft is SUPERSEDED by FRI; plan row A10, order 3a | `2026-10-08-tool-rendering-lifecycle-approval-spec.md`; `2026-10-11-tool-rendering-lifecycle-approval-callback-spec.md`; report `2026-10-11-approval-preview-investigation.md`; handover `2026-10-09-tool-rendering-handover.md` |
 | Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
 | Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
 | Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; partial-flush scoped acceptance passes in order-3 evidence | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
@@ -117,8 +117,10 @@ acceptance passed. TGP, TRB, TRF, and the FU-2 amendment are IMPLEMENTED
 with scoped acceptance passed. The one baseline failure, full-suite
 exclusion, and real-provider limit remain explicit in order-2 evidence.
 Other specs below remain DRAFT.
-Next item (user request 2026-10-15): FRI, order 3a. Resolve its open decisions
-D1-D4, then run a review pass when the user asks. No implementation is authorized.
+Next item (user request 2026-10-15): FRI, order 3a. The user accepted the
+recommendations for D1-D4 on 2026-10-15; the spec records them. Review pass 1
+was started and stopped by the user before any finding; the user then said
+"no review pass". Run a pass only on a new request. No implementation is authorized.
 Order 3 partial-flush integrity (SFP) is IMPLEMENTED, with all six scoped
 criteria passed. Initial review pass 1 reports zero issues. The 18 named
 tests expand to 34 cases; the final comparison has 567 passes and 16
@@ -135,7 +137,7 @@ owns its review log, pass count, and recommended profile.
 | `spec_tool_response_boundaries.md` (TRB) | Response-closed notification, CLI retirement | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_tool_response_close_failures.md` (TRF) | Close-delivery failure handling (split from TRB) | P2; order 2 | Joint pass 8: 0/0/0; IMPLEMENTED, scoped acceptance passed | No |
 | `spec_stream_partial_flush_integrity.md` (SFP) | Raw Textual assistant source and ordered flushes | A1; order 3 | Initial pass 1: 0/0/0; IMPLEMENTED; scoped acceptance passed | No |
-| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, next item | No pass yet; open decisions D1-D4 need the user | No (17 tests, two owners) |
+| `spec_file_tool_result_interpretation.md` (FRI) | Read summary size; `search_files` files/count/empty/truncated summary and body | A10; order 3a, next item | No pass yet (pass 1 stopped by the user before findings); D1-D4 resolved | No (17 tests, two owners) |
 | `spec_archive_only_display.md` (AOD) | Spec 6 index: delete `enabled`, live output route, `evict_old_turns` | P3; order 4 | No pass yet | Split into PTC and ATM at drafting |
 | `spec_archive_pre_turn_capture.md` (PTC) | Archive pre-turn output as `status` entries; logged drop before capture | P3; order 4, first | No pass yet | No |
 | `spec_archive_only_test_migration.md` (ATM) | Move about 190 tests off the non-archive path | P3; order 4, second | No pass yet | No |

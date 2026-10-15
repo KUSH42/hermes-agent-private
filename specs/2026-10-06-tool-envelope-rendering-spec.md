@@ -1,6 +1,6 @@
 # Tool Result Envelope Rendering — read_file / search_files Acceptance Spec
 
-**Status:** DRAFT
+**Status:** SUPERSEDED 2026-10-15 by [`spec_file_tool_result_interpretation.md`](spec_file_tool_result_interpretation.md). The 2026-10-08 assessment did not adopt this draft; R-TE1's producer change and R-TE3's read renderer are rejected.
 **Date:** 2026-10-06
 **Branch base:** `feat/textual-migration`
 **Addresses:** R-TE1, R-TE2, R-TE3, R-TE4 (this spec)

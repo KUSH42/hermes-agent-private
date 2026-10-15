@@ -49,8 +49,8 @@ Excluded:
   reads.
 
 Superseded: this spec replaces the intent of R-TE2, R-TE3, and R-TE4 in
-`specs/2026-10-06-tool-envelope-rendering-spec.md`. That draft keeps its
-header until the user decides its status.
+`specs/2026-10-06-tool-envelope-rendering-spec.md`. That draft's header is
+`SUPERSEDED` and links here (decision D4).
 
 Dependencies: N1 and N2 (normalization spec, IMPLEMENTED). FRI-2, FRI-3, and
 FRI-4 depend on FRI-1. No identity or archive-only work is a prerequisite.
@@ -208,8 +208,8 @@ Copy evidence, no change required: the `copy_body` action payload from
 `copy_content()`. Without the archive, `copy_content()` returns the decoded
 lines that N1 forwards. With the archive, the copy is the archive source. The
 user decided on 2026-10-13 to keep the archive source as the copy payload
-(`specs/2026-10-13-web-renderers-output-copy-spec.md:431-433`). Open decision
-D2 asks whether `read_file` keeps that rule.
+(`specs/2026-10-13-web-renderers-output-copy-spec.md:431-433`). Decision D2
+keeps that rule for `read_file`.
 
 ### Fix
 
@@ -449,25 +449,21 @@ An archived block rendered after a revert uses the previous classification.
 
 ## Open decisions
 
-The policy rows below have recommendations from the normalization spec
-(lines 118-122). The user must confirm them before approval.
+None. The user accepted the recommendation for each decision on 2026-10-15
+("D1-D4 take your recommendations"):
 
-- D1, read size: the size of the returned `content` (recommended and written
-  in FRI-2), or the producer's whole-file `file_size`.
-- D2, read copy with the archive: keep the archive source (the envelope) as
-  the copy payload, following the 2026-10-13 output-copy decision
-  (recommended; no change in this spec), or copy decoded content for
-  `read_file`. The second choice changes archive source copy and needs its
-  own fix section.
-- D3, search presentation: file rows, count rows, and `(no matches)` as
-  written in FRI-4 (recommended), or another presentation.
-- D4, October 6 draft: set its header to show that this spec supersedes it,
-  or leave it unchanged. The project status convention has no superseded
-  value.
+- D1, read size: the summary shows the size of the returned `content`
+  (FRI-2). The producer's whole-file `file_size` is not used.
+- D2, read copy with the archive: the archive source stays the copy payload,
+  following the 2026-10-13 output-copy decision. This spec does not change
+  copy.
+- D3, search presentation: file rows, count rows, and `(no matches)` (FRI-4).
+- D4, October 6 draft: its header is `SUPERSEDED` with a link to this spec.
 
 ## Review log
 
-No review pass yet.
+No completed review pass. Pass 1 was started on 2026-10-15 and stopped by
+the user before any finding; the user then said "no review pass".
 
 ---
 
