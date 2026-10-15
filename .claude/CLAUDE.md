@@ -35,7 +35,7 @@ Audits, specs, and reviews must cite the **specific** concept doc whose clause i
 - Use the frame's vocabulary in specs and reviews ("which axis does this touch?", "is this a vocabulary or a resolver change?").
 - Feel free to suggest updates/improvements to `docs/concept.md` as you work — when implementation drifts from the doc, when a new surface needs naming, or when the frame stops fitting cleanly. Flag drift to the user; don't edit silently.
 
-### Concept doc changes (freeze lifted 2026-05-11; `docs/concept.md` is v3.11)
+### Concept doc changes (freeze lifted 2026-05-11; `docs/concept.md` is v3.12)
 
 - Allowed without approval: typo fixes, broken cross-references, factual corrections, changelog entries.
 - New clauses, contract surfaces, axis values, or a version bump **require explicit user approval** before any writing begins. Redirect requests to `specs/archive/tool_block_convergence_plan.md`.

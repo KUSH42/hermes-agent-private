@@ -2,7 +2,12 @@
 
 Updated: 2026-10-15
 Planning state: inventory and outlines recorded.
-New detailed specs are unwritten.
+Drafted (all DRAFT, not implemented): identity contract (TGI), identity
+projection (TGP), response boundaries (TRB) with close failures (TRF), width
+floors (WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy
+spec is DRAFT again. Review passes are stopped by the user (2026-10-15); the
+handover's "Drafting state" owns each spec's last pass and split candidates.
+Other new detailed specs are unwritten.
 Entry point: [HANDOVER.md](HANDOVER.md).
 
 ## Scope and evidence
@@ -34,15 +39,15 @@ Use the named contract before drafting or implementing a dependent spec.
 
 | Surface | Owner |
 | --- | --- |
-| Tool PHASE, KIND, DENSITY; fixed placement; minimum width | `hermes-agent/docs/concept.md`, UX guarantee 8 and “Minimum viable width” |
+| Tool PHASE, KIND, DENSITY; fixed placement; minimum width; block rhythm | `hermes-agent/docs/concept.md` (v3.12), UX guarantee 8, “Minimum viable width”, and “Multi-block rhythm” |
 | Generation adoption and residual response boundaries | `spec_tool_generation_pairing.md`, GPR-2, GPR-3, and “Not in scope” |
 | Blocked-slot identity and provider-order limits | `spec_tool_blocked_slot_identity.md`, “Pairing guarantee and limits” |
 | Archive-only deletion boundary | `spec_output_history_single_mode.md`, “Follow-up” |
 | Archive mount order, admission anchors, preview coverage | `spec_tool_mount_order.md`, ORD-2/3/5/6; `hermes-agent/docs/reference_output_panel_mount_order.md` |
 | Exactly-once streaming and parser preservation | `hermes-agent/docs/streaming-concept.md`, I-1 through I-4 and archive-path notes |
 | Composer modes, assistance, and lock restoration | `hermes-agent/docs/composer-concept.md`, contracts and drift sections |
-| Width-floor fix and browser evidence | `2026-10-13-web-markdown-acceptance-gap-spec.md`, WG-1 and WG-2 |
-| Semantic web output and output-copy controls | `2026-10-13-web-renderers-output-copy-spec.md`, WR-O1 and WR-C1 |
+| Width-floor fix, its harness, and browser evidence | `spec_tool_panel_width_floor_resolver.md` (WFR, resolver), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1, panel presentation), `spec_web_output_test_harness.md` (WH), `spec_web_native_link_receipt.md` (WG-2); split 2026-10-15 |
+| Semantic web output and output-copy controls | `2026-10-13-web-renderers-output-copy-spec.md`, WR-O1 and WR-C1; native clipboard receipt in `spec_web_native_clipboard_receipt.md` (WCR) |
 
 New concept clauses require separate explicit approval. This plan changes no
 concept contract. Re-grep source locations before drafting; older spec line
@@ -74,8 +79,8 @@ from the handover when placement work finishes.
 | --- | --- | --- | --- |
 | A1 | Partial flush retains only a line remainder for setext headings and can emit a loose table header as prose. `project_stream_reasoning_open_items.md`; `cli.py::_emit_stream_text`. | Partial-flush integrity | Chunked long headings and table headers preserve complete content and structure through partial flush and completion, without duplicate paragraphs. |
 | A2 | Re-paging about 40 views took 1–3.5 seconds in the recorded run. Memory above; `AnimationClock.apply_projection`. | Archive page-mount performance | Reproduce and measure on the archive path. Set a measurable latency budget during spec review. Preserve reader position, input responsiveness, resource bounds, and fixed tool placement. No budget is invented by this plan. |
-| A3 | Shared panel width floors are not enforced. WG-1 and the web Markdown acceptance report. | Existing WG spec: DRAFT, implementation not started | Review WG-1 before implementation. Prove one-row floor forms, resize recovery, focus, collapse intent, completion, child panels, and non-web panels. WG-2 separately owns native browser receipt. |
-| A4 | Semantic web presentation and compact output-copy controls are not implemented. | Existing output-copy spec: APPROVED | Follow WR-O1/WR-C1 for live and replay results. Preserve archive-source payloads and copy behavior. Do not redraft the approved spec without a behavior change. |
+| A3 | Shared panel width floors are not enforced. WG-1 and the web Markdown acceptance report. | WFR resolver spec (DRAFT), then WG-1 panel spec (DRAFT) with its harness spec WH (DRAFT); WG-2 split to `spec_web_native_link_receipt.md` (DRAFT); implementation not started | Review WFR, WG-1, WH, and WG-2 to approval before implementation. Prove one-row floor forms, resize recovery, focus, collapse intent, completion, child panels, and non-web panels. WG-2 separately owns native browser receipt. |
+| A4 | Semantic web presentation and compact output-copy controls are not implemented. | Output-copy spec: DRAFT since 2026-10-15 (WR-C1 acceptance gated on native clipboard receipt; WR-O1 and WR-C1 behavior changed in review passes 11-12); receipt method in `spec_web_native_clipboard_receipt.md` (WCR, DRAFT) | Follow WR-O1/WR-C1 for live and replay results. Preserve archive-source payloads and copy behavior. Do not redraft the output-copy spec without a behavior change. |
 | A5 | Undo dismissal may restore a disabled composer. Composer drift section 20; code-derived, not reproduced. | Composer lock restoration | Reproduce the issue or record evidence that excludes it. Verify undo dismissal and browse-mode unlock restore prior input state and draft text. |
 | A6 | Dequeue activation/reset is untraced; `/steer` injection is unverified. Queue/send-now spec and handover. | Composer queued-turn lifecycle | Trace the real processing loop. Prove activation/reset for dequeued messages and exactly-once steer injection at the intended boundary. Keep accepted queue order and send-now decisions. |
 | A7 | Status/help promise Ctrl+C interruption, omit send-now keys, and website docs retain old behavior. `/background` acknowledgment is misleading; `/busy` affects the classic CLI only. Composer drift section 19 and queue/send-now follow-ups. | Composer controls and documentation | Match actual dispatch, key bindings, queue behavior, and surface-specific settings. Cover programmatic submit callers. Document accepted differences without changing queue policy. |
@@ -99,15 +104,15 @@ acceptance checks, and its own implementation order.
 
 | Outline | Proposed file or existing owner | Boundary and dependency |
 | --- | --- | --- |
-| Identity contract | `spec_tool_generation_identity_contract.md` (unwritten) | Define response/call identity, producer ownership, blocked notifications, absent previews, and transport compatibility. Establish P1/P2 vocabulary once. Keep new fields inert until consumers support them. |
-| Identity projection | `spec_tool_generation_identity_projection.md` (unwritten) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
-| Response boundaries | `spec_tool_response_boundaries.md` (unwritten) | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
+| Identity contract | `spec_tool_generation_identity_contract.md` (DRAFT) | Define response/call identity, producer ownership, blocked notifications, absent previews, and transport compatibility. Establish P1/P2 vocabulary once. Keep new fields inert until consumers support them. |
+| Identity projection | `spec_tool_generation_identity_projection.md` (DRAFT) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
+| Response boundaries | `spec_tool_response_boundaries.md` (DRAFT); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, DRAFT) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
 | Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
 | Tool display cleanup | `spec_tool_display_cleanup.md` (unwritten) | Own P4 only. Draft after spec 6's deletion inventory to avoid duplicate removals. Resolve overlap in favor of spec 6 for non-archive-only code. |
 | Partial-flush integrity | `spec_stream_partial_flush_integrity.md` (unwritten) | Own A1 at the CLI producer. Add no alternate TUI prose writer or parser. |
 | Archive page-mount performance | `spec_archive_page_mount_performance.md` (unwritten) | Own A2 on the surviving archive path. Measure after archive-only removal; keep optional worker work deferred. |
-| Panel floors | Existing WG spec | Own A3. Review the existing DRAFT; preserve its separate native-browser gate. |
-| Web output and copy | Existing output-copy spec | Own A4. Already APPROVED; await explicit implementation request. |
+| Panel floors | WFR resolver spec, WG-1 panel spec, WH harness spec, WG-2 receipt spec | Own A3. Split 2026-10-15 by user approval (more than two independent subsystems). Order: WFR, WH, WG-1; WG-2 is an independent evidence gate. |
+| Web output and copy | Output-copy spec; WCR receipt spec | Own A4. The output-copy spec gates WR-C1 acceptance on WCR. Reviews are stopped; a WR-O1 replay-loading split is recommended (handover "Drafting state"). Approval and an explicit implementation request come first. WCR runs after WR-C1 is implemented. |
 | Composer lock restoration | `spec_composer_lock_restore.md` (unwritten) | Own A5. Preserve the composer lock/stash contract; no new mode. |
 | Composer queued-turn lifecycle | `spec_composer_queue_lifecycle.md` (unwritten) | Own A6. Establish runtime evidence before the controls/docs spec claims behavior. |
 | Composer controls and docs | `spec_composer_control_guidance.md` (unwritten) | Own A7, including relevant stale test strings/names. Depends on verified lock and queue behavior. |
@@ -119,6 +124,25 @@ Split a proposed spec before its body if it spans more than two independent
 subsystems, needs more than about 35 tests, or has a phase that needs separate
 rollback. The identity contract owns the schema; dependent specs cite it.
 
+### Follow-up specs from drafting (2026-10-15)
+
+Drafting the identity set and reviewing the WG spec left the items below.
+Each row names its trigger. A conditional row is not drafted until its
+trigger holds. Profiles refer to the model guidance below.
+
+| ID | Item and evidence | Proposed spec or disposition | Trigger and dependency | Profile |
+| --- | --- | --- | --- | --- |
+| FU-1 | P1 stays open for streams without a provider call ID, with the ID after the name, or with an empty final ID. Identity contract, "Known limits" 1–3. | `spec_tool_generation_slot_binding.md` (conditional, unwritten). Candidate approaches: carry the generation slot through chat normalization in tool-call `provider_data` (`agent/transports/chat_completions.py:568-584`; verify that no serializer copies `provider_data` wholesale), and a deferred identity update when the ID arrives after the name. | Drafted only if the user declines to accept the limits. Depends on implemented identity contract and projection. Does not block spec 6. | H |
+| FU-2 | The identity projection and response-boundary specs supersede GPR-3 step 1 and GPR-2 rules (a)/(b) for identity events; after the identity contract, those GPR rules no longer run on production CLI events. GPR and SLI change control require a GPR return to DRAFT on a behavior change. | No new spec. Decided 2026-10-15 by the user (option A): after the identity projection and response-boundary specs reach APPROVED, return GPR-2 and GPR-3 to DRAFT, add a supersession clause citing TGP-1 and TRB-2, and re-review GPR to zero issues. | Before identity projection implementation. | H |
+| FU-3 | WG-1 needs a test harness with an `OutputPanel` and the production stylesheet. | Done: `spec_web_output_test_harness.md` (WH, DRAFT), made unconditional by the 2026-10-15 split. Its stop rule still applies if `OutputPanel` cannot mount outside `HermesApp`. | Review loop on WH; implement before WG-1. | M |
+| FU-4 | Clipboard receipt scope. Resolved 2026-10-15: the user keeps clipboard receipt in scope. | Done: output-copy spec WR-C1 criterion 4 is a gate on `spec_web_native_clipboard_receipt.md` (WCR), split out after output-copy pass 9 by the recorded split rule. Copy behavior is unchanged. | Review loops on the output-copy spec and WCR. | Order 8 owns it (M for WCR) |
+| FU-5 | Silent catch: `except Exception: pass` around `stream_delta_callback(None)` at `agent/conversation_loop.py:3383-3386`, in a file the response-boundary spec changes. | Reported only. Fix under a bounded exception-discipline change if the user asks; the response-boundary spec does not touch it. | User request. | M |
+| FU-6 | `ChildPanel`s get no view state in production (`services/tools.py:792`), so WG-1 cannot give them their own width floor; they hide only with a floored delegate parent. | Rhythm drift: resolved 2026-10-15; `docs/concept.md` v3.12 now matches `hermes.tcss` LP-RHYTHM-1 (user-approved). Child-panel floors: no spec yet; needs a design for child-panel resolve inputs. | Child-panel floors: user request. | H |
+| FU-7 | A width floor can clamp `OutputPanel.scroll_y` to 0, and the resize path keeps only a scroll fraction (`hermes_cli/tui/widgets/output_panel.py:833-840`), so a user-scrolled position is not kept across a floor. Found by WG-1 review pass 6. | No spec yet. WG-1 criterion 3 asserts only that floor mode adds no scroll write. A follow-up needs a scroll-anchor design (capture before floor entry, apply on restore). | User request. | H |
+
+Not follow-ups: the WG threshold-comment drift (`layout_resolver.py:61-62`)
+is corrected inside WG; Gateway and Ink identity consumers stay excluded.
+
 ## Recommended implementation order and model guidance
 
 The order below is a recommendation for future authorized implementation.
@@ -127,19 +151,30 @@ Detailed specs and approval come first. No implementation starts from this map.
 Use these profiles for the table. The assignments are engineering judgment,
 not a measured comparison of models on this repository.
 
-- **H:** `gpt-6.1-sol`, high reasoning. Use for spec design, shared state,
-  event ordering, parser integrity, and performance work.
-- **M:** `gpt-6.1-sol`, medium reasoning. Use for bounded caller migration,
-  presentation work, documentation, and established acceptance procedures.
-- **E:** `gpt-6-astra`, high reasoning. Use as an escalation for unresolved
-  cross-owner correctness or conflicting evidence. Keep medium/high model
-  choices explicit; do not infer equivalence with older provider labels.
+| Profile | OpenAI model and reasoning | Anthropic equivalent and effort | Use |
+| --- | --- | --- | --- |
+| **H** | `gpt-6.1-sol`, high | `claude-opus-5-5` (Opus 5.5), effort `high` | Spec design, shared state, event ordering, parser integrity, and performance work |
+| **M** | `gpt-6.1-sol`, medium | `claude-opus-5-5` (Opus 5.5), effort `medium` | Bounded caller migration, presentation work, documentation, and established acceptance procedures |
+| **E** | `gpt-6-astra`, high | `claude-opus-5-5` (Opus 5.5), effort `max` | Escalation for unresolved cross-owner correctness or conflicting evidence |
 
-Immediate next drafting task: write
-`spec_tool_generation_identity_contract.md` with profile H. Then draft
-`spec_tool_generation_identity_projection.md` and
-`spec_tool_response_boundaries.md`. This guidance does not approve the specs
-or authorize implementation or subagents.
+Keep model and effort choices explicit; do not infer equivalence with older
+provider labels. The Anthropic column is engineering judgment, not a measured
+comparison. It keeps the OpenAI column's structure: M is the H model at a
+lower effort. Anthropic has no separate escalation model in the same role as
+`gpt-6-astra`, so E is the H model at the highest effort level. Model IDs and
+effort levels (`low`, `medium`, `high`, `xhigh`, `max`) come from the Claude
+Code session environment, checked 2026-10-15. `claude-sonnet-5-5` and
+`claude-haiku-5-5` are not assigned. `claude-fable-5-1` is not assigned,
+because the session sources do not state its capability tier relative to
+Opus 5.5.
+
+Next drafting task (2026-10-15): the identity, response-boundary, width-floor,
+and clipboard-receipt specs are drafted. The approval gate is 0 HIGH and
+0 MEDIUM in one fresh pass (handover "Drafting state"); TGI is reviewed
+and implemented first, then order 2.
+A split or re-review of the identity specs uses profile H. The next unwritten
+spec in this order is partial-flush integrity (order 3, H). This guidance
+does not approve the specs or authorize implementation or subagents.
 
 Official OpenAI documentation recommends GPT-6.1 Sol for complex coding when
 available and Astra for the most demanding work. High reasoning suits
@@ -150,15 +185,15 @@ change the active model, account settings, or permissions.
 
 | Order | Work | Prerequisite and reason | Profile |
 | --- | --- | --- | --- |
-| 0 | Classify P5, investigate A5/A6/A8/A9, and draft the identity contract | Confirm recorded gaps and boundaries before detailed dependent specs. This is evidence/drafting work. | H |
-| 1 | Identity producer contract | Approve the shared schema and define compatible producer changes first. | H; E if identity or recovery semantics remain disputed |
-| 2 | Identity projection, then response boundaries | Finish the P1/P2 vertical path; run adoption, block, retry, rejection, and cold-reload checks together. | H |
+| 0 | Classify P5 and investigate A5/A6/A8/A9 (identity contract drafted 2026-10-15) | Confirm recorded gaps and boundaries before detailed dependent specs. This is evidence/drafting work. | H |
+| 1 | Identity producer contract (TGI) | Approve the shared schema and define compatible producer changes first. If TGI-2 is split out (candidate), the split spec stays in this order step. | H; E if identity or recovery semantics remain disputed |
+| 2 | Identity projection (TGP), then response boundaries (TRB) with close-failure handling (TRF) in the same change | Finish the P1/P2 vertical path; run adoption, block, retry, rejection, and cold-reload checks together. FU-2 (GPR re-review) comes before TGP implementation. | H |
 | 3 | Partial-flush integrity | Preserve source content before final archive and real-model acceptance. Independent of identity once its own spec is approved. | H |
 | 4 | Archive-only removal, spec 6 | Pairing/boundaries and ORD archive gates pass. Migrate test callers with the branch deletion. | H |
 | 5 | Tool display cleanup | Check the post-deletion caller graph. P4 removals must not duplicate spec 6. | M; H if lifecycle ownership changes |
 | 6 | Archive page-mount performance | Measure the single surviving display path; preserve placement and resource bounds. | H; E for an unresolved scheduling tradeoff |
-| 7 | Shared panel width floors | Review the existing WG DRAFT first. Stabilize shared geometry before final renderer captures. | H |
-| 8 | Approved web output-copy spec; code-copy presentation if confirmed | Use the existing approved behavior. Keep A8 separate and preserve copy sources. | M; H if shared replay ownership changes |
+| 7 | Shared panel width floors: WFR, then WH, then WG-1; WG-2 is an independent evidence gate | Approve the four specs first. Stabilize shared geometry before final renderer captures. | H; M for WH (row FU-3) |
+| 8 | Web output-copy spec (status in row A4), then the WCR clipboard-receipt check; code-copy presentation if confirmed | Use the behavior the output-copy spec defines; review passes 11-12 changed it after its pass-6 approval, and it needs approval again before implementation. WR-O1 now changes shared replay ownership (`replace_web_body` in the transcript controller, ledger reservations, `projected_widget_count`). Keep A8 separate and preserve copy sources. | H for the output-copy spec; M for WCR and for code-copy presentation |
 | 9 | Composer lock restoration, then queued-turn lifecycle | Confirm the runtime facts before revising user guidance. These can be scheduled earlier because placement has no dependency on them. | H |
 | 10 | Composer controls/docs and confirmed drift fixes | Use the runtime evidence from order 9. Keep behavior changes separately approved. | M for guidance; H for confirmed behavior changes |
 | 11 | Finish bounded P5 test reconciliation | Migrate obsolete contracts after their owner changes; fix relevant product failures before final acceptance. | M for fixtures; H for product failures |
