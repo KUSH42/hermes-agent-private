@@ -18,10 +18,10 @@ It does not authorize new product behavior or change spec approval states.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | BC-T1 | BC-AC1, BC-AC2 | None | Save recovery refs and compare branch histories. | complete | `git cherry HEAD dev` reports every unique dev patch as equivalent. | All 137 dev patches are equivalent; web-renderer tip is already an ancestor. |
-| BC-T2 | BC-AC2 | BC-T1 | Run a targeted runtime baseline. | in-progress | Canonical runner completes; record failures and skipped tests. | Run identity, streaming, completion, and renderer checks. |
-| BC-T3 | BC-AC1, BC-AC2 | BC-T2 | Merge equivalent histories and archive ancestry without replacing current runtime code. | pending | `git diff d01abcd9f5c` has no runtime changes. | Archive has 11 conflicts against retired structures; retain current tree. |
-| BC-T4 | BC-AC3 | BC-T3 | Merge webhook documentation and preserve current navigation. | pending | Guide exists, navigation links resolve, website checks pass or have explicit limits. | Three website files conflict. |
-| BC-T5 | BC-AC1, BC-AC4 | BC-T4 | Verify, commit, and fast-forward dev to integration. | pending | Every local branch is an ancestor; checkout is clean on dev. | No push or branch deletion. |
+| BC-T2 | BC-AC2 | BC-T1 | Run a targeted runtime baseline. | complete | Canonical runner completes; record failures and skipped tests. | 658 passed in 71.25 seconds; no skips. |
+| BC-T3 | BC-AC1, BC-AC2 | BC-T2 | Merge equivalent histories and archive ancestry without replacing current runtime code. | complete | `git diff d01abcd9f5c` has no runtime changes. | Dev, original identity, and archive histories merged with the current tree retained. |
+| BC-T4 | BC-AC3 | BC-T3 | Merge webhook history, reuse the newer guide, and recover missing navigation links. | complete | Guide exists, navigation links resolve, website checks pass or have explicit limits. | Seven navigation links resolve. English build passes; remaining build stopped by user request. |
+| BC-T5 | BC-AC1, BC-AC4 | BC-T4 | Verify, commit, and fast-forward dev to integration. | in-progress | Every local branch is an ancestor; checkout is clean on dev. | Every branch is contained in integration; commit and promote now. |
 
 ## Evidence
 
@@ -38,6 +38,43 @@ Full-suite verification is excluded because repository instructions prohibit
 the full TUI suite. Targeted checks cover the retained runtime tree.
 No new test is written, so the separate single-test step does not apply.
 No deployment or durable application-data change occurs.
+
+Runtime baseline command: `scripts/run_tests.sh
+tests/agent/test_tool_call_identity.py
+tests/agent/test_tool_response_boundaries.py
+tests/agent/test_tool_response_identity_lifecycle.py
+tests/cli/test_stream_partial_flush_integrity.py
+tests/tui/test_invariants.py
+tests/tui/test_tool_generation_identity_projection.py
+tests/tui/test_file_result_model.py tests/tui/test_completion_context.py
+tests/tui/test_frame_scheduler.py tests/tui/test_web_interpretation.py`.
+Log: `/tmp/hermes-consolidation-runtime-baseline.log`.
+
+Website baseline first fails because Docusaurus is absent. Installing from
+the unchanged lockfile succeeds. The next baseline fails because generated
+`src/data/skills.json` is absent; lifecycle scripts were disabled during
+dependency installation. Run the existing prebuild explicitly for final
+verification. Logs: `/tmp/hermes-consolidation-website-baseline.log` and
+`/tmp/hermes-consolidation-website-install.log`.
+
+The newer webhook guide owns the content. Reuse
+`website/docs/guides/webhook-github-pr-review.md` instead of adding an older
+duplicate. Retain existing sidebar entries, tool counts, and platform lists.
+
+Final runtime verification: the same 658 tests pass in 71.26 seconds, with
+no skips. Log: `/tmp/hermes-consolidation-runtime-final.log`.
+The runtime tree still matches `d01abcd9f5c`. Only three website documents
+and this plan differ. All local branch tips are ancestors of integration.
+Seven integration navigation links resolve to existing documents.
+
+The user requested stopping the website build and committing immediately.
+The English build passes after explicit prebuild. The remaining locale
+builds are unverified. Log: `/tmp/hermes-consolidation-website-final.log`.
+No further build is authorized in this task.
+
+Skill and memory hygiene: skipped. No runtime API, reusable skill method,
+lasting correction, or project fact outside this tracked plan is introduced.
+No TUI implementation is changed relative to the retained runtime baseline.
 
 ## Recovery
 
