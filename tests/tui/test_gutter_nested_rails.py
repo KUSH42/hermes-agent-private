@@ -166,43 +166,6 @@ class TestNestedRailCategoryInherit:
 # M-GUT-5 — ToolGroup suppresses inner ToolPanel rail
 # ---------------------------------------------------------------------------
 
-class TestToolGroupSuppressInnerRail:
-    """ToolGroup > ToolPanel has border-left: none; standalone ToolPanels still have rails."""
-
-    _css = None
-
-    @classmethod
-    def _get_css(cls) -> str:
-        if cls._css is None:
-            cls._css = _TCSS.read_text()
-        return cls._css
-
-    def test_grouped_tool_panel_no_inner_rail(self):
-        """ToolGroup > ToolPanel rule suppresses border-left."""
-        css = self._get_css()
-        match = re.search(
-            r"ToolGroup\s*>\s*ToolPanel\s*\{[^}]+border-left:\s*none",
-            css,
-        )
-        assert match, "Expected 'ToolGroup > ToolPanel { border-left: none }' rule in hermes.tcss"
-
-    def test_standalone_tool_panel_still_has_rail(self):
-        """Category rules still specify border-left colors for standalone ToolPanels.
-
-        The bare ToolPanel.tool-panel--accent fallback was removed by GUT-D (M-GUT-8)
-        to eliminate the flash. Category rules are the authoritative rail source.
-        """
-        css = self._get_css()
-        assert re.search(
-            r"ToolPanel\.category-shell\.tool-panel--accent\s*\{[^}]+border-left:\s*vkey\s+\$warning",
-            css,
-        ), "Expected ToolPanel.category-shell.tool-panel--accent { border-left: vkey $warning ... }"
-        assert re.search(
-            r"ToolPanel\.category-file\.tool-panel--accent\s*\{[^}]+border-left:\s*vkey\s+\$accent",
-            css,
-        ), "Expected ToolPanel.category-file.tool-panel--accent { border-left: vkey $accent ... }"
-
-
 # ---------------------------------------------------------------------------
 # L-GUT-1 — Stale comment replaced
 # ---------------------------------------------------------------------------

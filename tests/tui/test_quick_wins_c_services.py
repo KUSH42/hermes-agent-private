@@ -74,42 +74,6 @@ class TestSC1RendererPurityNoMessages:
         renderer.build()
         assert posted == [], f"build() posted {len(posted)} message(s): {posted}"
 
-    def test_diff_renderer_exposes_diff_lines_property(self) -> None:
-        """After build(), diff_lines returns parsed line list."""
-        from hermes_cli.tui.body_renderers.diff import DiffRenderer
-        text = "+added line\n-removed line\n context\n"
-        payload, cls_r = self._make_payload(text)
-        renderer = DiffRenderer(payload, cls_r)
-        renderer.build()
-        lines = renderer.diff_lines
-        assert isinstance(lines, list)
-        assert any(l.startswith("+") for l in lines)
-        assert any(l.startswith("-") for l in lines)
-
-    def test_panel_emits_per_line_diff_stat_updates(self) -> None:
-        """_emit_diff_stat_for_renderer posts one DiffStatUpdate per diff line."""
-        from hermes_cli.tui.tool_panel._completion import _ToolPanelCompletionMixin
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        posted: list[Any] = []
-        fake_app = SimpleNamespace(post_message=lambda msg: posted.append(msg))
-
-        # Build a minimal mixin instance with app wired
-        mixin = _ToolPanelCompletionMixin.__new__(_ToolPanelCompletionMixin)
-        mixin.app = fake_app  # type: ignore[attr-defined]
-
-        # Create a renderer stub with diff_lines already set
-        renderer = SimpleNamespace(diff_lines=["+a", "+b", "+c", "-x", "-y"])
-        mixin._emit_diff_stat_for_renderer(renderer)
-
-        assert len(posted) == 5
-        adds = sum(m.add for m in posted)
-        dels = sum(m.del_ for m in posted)
-        assert adds == 3
-        assert dels == 2
-        assert all(isinstance(m, ToolGroup.DiffStatUpdate) for m in posted)
-
-
 # ---------------------------------------------------------------------------
 # SC-2: Stall reduced-motion fallback glyph
 # ---------------------------------------------------------------------------
@@ -384,46 +348,6 @@ class TestSC4ClassifierTimeout:
 # ---------------------------------------------------------------------------
 # SC-5: ToolGroupState ERR-sticky regression tests
 # ---------------------------------------------------------------------------
-
-
-class TestSC5GroupStatePartial:
-    def test_group_running_with_one_pending_child(self) -> None:
-        """STARTED child present → RUNNING (ERR-sticky fires only after all non-terminal clear)."""
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-
-        children = [
-            _make_child(ToolCallState.DONE),
-            _make_child(ToolCallState.ERROR),
-            _make_child(ToolCallState.STARTED),
-        ]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.ERR
-
-    def test_group_err_when_all_terminal_mixed(self) -> None:
-        """All terminal with mix of DONE and ERROR → ERR (ERR-sticky; was wrongly PARTIAL)."""
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-
-        children = [
-            _make_child(ToolCallState.DONE),
-            _make_child(ToolCallState.ERROR),
-            _make_child(ToolCallState.DONE),
-        ]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.ERR
-
-    def test_group_err_when_all_terminal_no_done(self) -> None:
-        """All terminal ERROR/CANCELLED with ERROR present → ERR (sticky wins)."""
-        from hermes_cli.tui.tool_group import _recompute_group_state, ToolGroupState
-        from hermes_cli.tui.services.tools import ToolCallState
-
-        children = [
-            _make_child(ToolCallState.ERROR),
-            _make_child(ToolCallState.CANCELLED),
-        ]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.ERR
 
 
 # ---------------------------------------------------------------------------

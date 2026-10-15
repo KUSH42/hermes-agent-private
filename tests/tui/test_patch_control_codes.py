@@ -36,7 +36,6 @@ def test_colored_patch_selects_diff_instead_of_python_source(prefix):
     renderer = DiffRenderer(payload, result)
     expected = DiffRenderer(_payload(plain), result)
     assert renderer.build().plain == expected.build().plain
-    assert renderer.diff_lines == plain.splitlines()
     assert renderer.summary_line() == "1 files · +1 −1"
 
     def body_text(instance):

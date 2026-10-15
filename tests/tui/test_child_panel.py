@@ -124,27 +124,6 @@ def test_child_panel_header_is_child_attribute_exists():
 # D2: grouped padding does not stack inside SubAgentBody
 # ---------------------------------------------------------------------------
 
-def test_grouped_child_no_extra_padding():
-    """D2: ChildPanel inside SubAgentBody gets padding-left:0 via TCSS override."""
-    # This is a TCSS structural test — verify the rule exists in hermes.tcss
-    import os
-    tcss_path = os.path.join(
-        os.path.dirname(__file__), "..", "..", "hermes_cli", "tui", "hermes.tcss"
-    )
-    tcss_path = os.path.realpath(tcss_path)
-    with open(tcss_path) as f:
-        content = f.read()
-
-    # Either D2 rule OR Phase 6 H1 replacement rule must be present.
-    # H1 alternative: SubAgentBody ToolGroup > ToolPanel { padding-left: 0 }
-    # D2 original: SubAgentBody ToolPanel.tool-panel--grouped { padding-left: 0 }
-    has_d2 = "SubAgentBody ToolPanel.tool-panel--grouped" in content
-    has_h1_alt = "SubAgentBody ToolGroup > ToolPanel" in content
-    assert has_d2 or has_h1_alt, (
-        "Neither D2 grouped-padding override nor H1 SubAgentBody ToolGroup rule found in hermes.tcss"
-    )
-
-
 # ---------------------------------------------------------------------------
 # Parent notification
 # ---------------------------------------------------------------------------
@@ -235,32 +214,6 @@ async def test_flush_deduplication():
         flush_calls = [c for c in mock_caf.call_args_list
                        if c[0] and c[0][0] == msg._flush_child_buffer]
         assert len(flush_calls) == 1
-
-
-@pytest.mark.asyncio
-async def test_maybe_start_group_skipped():
-    """Child with parent_tool_call_id does NOT trigger _maybe_start_group."""
-    from hermes_cli.tui.widgets.message_panel import MessagePanel
-    from hermes_cli.tui.app import HermesApp
-    app = HermesApp(cli=MagicMock())
-    async with app.run_test() as pilot:
-        msg = MessagePanel()
-        await app.mount(msg)
-        await _pause(pilot)
-
-        parent_panel = MagicMock(spec=SubAgentPanel)
-        parent_panel.add_child_panel = MagicMock()
-        msg._subagent_panels["p-y"] = parent_panel
-
-        child = MagicMock()
-        child._content_type = "tool"
-
-        # _maybe_start_group is imported inside the function; patch it at source
-        with patch("hermes_cli.tui.tool_group._maybe_start_group") as mock_msg:
-            msg._mount_nonprose_block(child, parent_tool_call_id="p-y")
-
-        mock_msg.assert_not_called()
-        parent_panel.add_child_panel.assert_called_once_with(child)
 
 
 @pytest.mark.asyncio

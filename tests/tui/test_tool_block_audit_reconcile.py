@@ -509,57 +509,6 @@ class TestTB11_CompletingDisposition:
 # TestTB12_GroupOverflowErrRhythm
 # ---------------------------------------------------------------------------
 
-class TestTB12_GroupOverflowErrRhythm:
-    """TB-12: ToolGroup overflow cap and ERR rhythm class."""
-
-    def test_group_overflow_cap_default_tier_thresholds(self) -> None:
-        """GROUP_CAP_DEFAULT must be defined in THRESHOLDS and >= 6."""
-        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
-        assert "GROUP_CAP_DEFAULT" in THRESHOLDS, (
-            "GROUP_CAP_DEFAULT missing from THRESHOLDS"
-        )
-        assert THRESHOLDS["GROUP_CAP_DEFAULT"] >= 6, (
-            f"GROUP_CAP_DEFAULT={THRESHOLDS['GROUP_CAP_DEFAULT']} is below 6"
-        )
-
-    def test_group_overflow_cap_compact_tier_thresholds(self) -> None:
-        """GROUP_CAP_COMPACT must be smaller than GROUP_CAP_DEFAULT."""
-        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
-        assert "GROUP_CAP_COMPACT" in THRESHOLDS, (
-            "GROUP_CAP_COMPACT missing from THRESHOLDS"
-        )
-        assert THRESHOLDS["GROUP_CAP_COMPACT"] < THRESHOLDS["GROUP_CAP_DEFAULT"], (
-            "GROUP_CAP_COMPACT must be < GROUP_CAP_DEFAULT"
-        )
-
-    def test_err_phase_sets_rhythm_class(self) -> None:
-        """tool-panel--phase-err CSS rule must exist in hermes.tcss."""
-        tcss = (_TUI_ROOT / "hermes.tcss").read_text()
-        assert "tool-panel--phase-err" in tcss, (
-            "hermes.tcss missing tool-panel--phase-err rule (TB-12)"
-        )
-
-    def test_err_phase_margin_bottom_in_tcss(self) -> None:
-        """The tool-panel--phase-err rule must set margin-bottom: 1."""
-        tcss = (_TUI_ROOT / "hermes.tcss").read_text()
-        match = re.search(
-            r"tool-panel--phase-err\s*\{[^}]*margin-bottom\s*:\s*1",
-            tcss,
-            re.DOTALL,
-        )
-        assert match is not None, (
-            "tool-panel--phase-err rule in hermes.tcss must include margin-bottom: 1"
-        )
-
-    def test_group_overflow_chip_class_exists(self) -> None:
-        """GroupOverflowChip must be defined in tool_group.py."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        assert GroupOverflowChip is not None
-        chip = GroupOverflowChip(5)
-        assert chip._overflow_count == 5
-        assert getattr(chip, "_is_overflow_chip", False) is True
-
-
 # ---------------------------------------------------------------------------
 # TestTB13_MiscCleanup
 # ---------------------------------------------------------------------------

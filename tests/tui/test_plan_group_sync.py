@@ -3,21 +3,13 @@ from __future__ import annotations
 
 import ast
 import threading
-import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, call
 
-import pytest
 
 from hermes_cli.tui.services.plan_sync import PlanSyncBroker
 from hermes_cli.tui.services.tools import ToolCallState, ToolCallViewState, set_axis
-from hermes_cli.tui.tool_group import (
-    ToolGroup,
-    ToolGroupState,
-    _recompute_group_state,
-    _STREAMING_ERR_RE,
-)
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +160,6 @@ class TestPG1Broker:
     def test_broker_dispatch_is_idempotent(self):
         """Second _set_view_state with same state is a no-op (old==new early return)."""
         svc = _make_svc_mock()
-        from hermes_cli.tui.services.tools import ToolRenderingService
         # Build a minimal svc-like object with _set_view_state
         view = _make_view("t7", ToolCallState.COMPLETING)
         view.dur_ms = 100
@@ -188,7 +179,6 @@ class TestPG1Broker:
     def test_set_view_state_idempotent_via_service(self):
         """_set_view_state early-returns when old==new; broker not fired on second call."""
         import threading
-        from unittest.mock import patch as _patch
 
         view = _make_view("t8", ToolCallState.DONE)
         fired: list[int] = []
@@ -336,157 +326,7 @@ class TestPG2Atomicity:
 # TestPG3IncrementalAgg
 # ---------------------------------------------------------------------------
 
-class TestPG3IncrementalAgg:
-
-    def _make_group(self) -> ToolGroup:
-        """Build a minimal ToolGroup with mock header (bypasses Textual init)."""
-        g = ToolGroup.__new__(ToolGroup)
-        g._group_id = "g1"
-        g._summary_rule = 1
-        g._user_collapsed = False
-        g._last_resize_w = 0
-        # Textual reactives store in `_reactive_{name}`; DOMNode.id reads _id
-        g.__dict__["_id"] = None
-        g.__dict__["_reactive_collapsed"] = False
-        g._streaming_err_count = 0
-        g._terminal_err_count = 0
-        g._running_diff_add = 0
-        g._running_diff_del = 0
-        g._last_header_kwargs = {}
-        g._group_state = ToolGroupState.PENDING
-        g._group_terminal_at = None
-        g._group_swept = False
-        g._header = MagicMock()
-        g._body = MagicMock()
-        g._body.children = []
-        return g
-
-    def test_streaming_error_increments_group_count(self):
-        g = self._make_group()
-        g._last_header_kwargs = dict(
-            summary_text="bash", diff_add=0, diff_del=0,
-            duration_ms=0, child_count=1, collapsed=False, error_count=0,
-        )
-        block = MagicMock()
-        block._line_err_count = 0
-        event = ToolGroup.StreamingLineAppended("Error: boom")
-        event._control = block
-        # Simulate event.control access
-        event.__dict__["_control"] = block
-        # Patch control property
-        with patch.object(type(event), "control", new_callable=lambda: property(lambda self: block)):
-            g.on_tool_group_streaming_line_appended(event)
-        assert g._streaming_err_count == 1
-        g._header.update.assert_called()
-        call_kwargs = g._header.update.call_args.kwargs
-        assert call_kwargs.get("error_count", -1) == 1
-
-    def test_terminal_error_replaces_streaming_count(self):
-        """3 streaming error lines then child completes as ERROR → streaming=0, terminal=1, header=1."""
-        g = self._make_group()
-        g._streaming_err_count = 3
-        g._terminal_err_count = 0
-        g._last_header_kwargs = dict(
-            summary_text="bash", diff_add=0, diff_del=0,
-            duration_ms=0, child_count=1, collapsed=False, error_count=0,
-        )
-        # Manually run the reconciliation logic from on_tool_panel_completed
-        child_errs = 3
-        g._streaming_err_count = max(0, g._streaming_err_count - child_errs)
-        g._terminal_err_count += 1  # child completed as ERROR
-        assert g._streaming_err_count == 0
-        assert g._terminal_err_count == 1
-        # header error_count = streaming(0) + terminal(1) = 1
-        g._refresh_header_counts()
-        call_kwargs = g._header.update.call_args.kwargs
-        assert call_kwargs.get("error_count", -1) == 1
-
-    def test_diff_stats_increment_per_line(self):
-        g = self._make_group()
-        g._last_header_kwargs = dict(
-            summary_text="bash", diff_add=0, diff_del=0,
-            duration_ms=0, child_count=1, collapsed=False, error_count=0,
-        )
-        for _ in range(3):
-            event = ToolGroup.DiffStatUpdate(add=1, del_=0)
-            g.on_tool_group_diff_stat_update(event)
-        assert g._running_diff_add == 3
-
-    def test_diff_stats_finalize_on_complete(self):
-        """recompute_aggregate resets running diff totals to 0."""
-        g = self._make_group()
-        g._running_diff_add = 5
-        g._running_diff_del = 2
-        # recompute_aggregate with empty children resets counters and calls header.update
-        g.recompute_aggregate()
-        assert g._running_diff_add == 0
-        assert g._running_diff_del == 0
-
-    def test_group_header_shows_live_counts(self):
-        """_refresh_header_counts merges streaming counts into _last_header_kwargs."""
-        g = self._make_group()
-        g._last_header_kwargs = dict(
-            summary_text="bash", diff_add=0, diff_del=0,
-            duration_ms=0, child_count=1, collapsed=False, error_count=0,
-        )
-        g._streaming_err_count = 2
-        g._terminal_err_count = 0
-        g._refresh_header_counts()
-        g._header.update.assert_called_once()
-        call_kwargs = g._header.update.call_args.kwargs
-        assert call_kwargs["error_count"] == 2
-
-    def test_no_double_count_on_terminal(self):
-        """Child streams 2 error lines then completes as ERROR → final error_count=1."""
-        g = self._make_group()
-        g._last_header_kwargs = dict(
-            summary_text="bash", diff_add=0, diff_del=0,
-            duration_ms=0, child_count=1, collapsed=False, error_count=0,
-        )
-        g._streaming_err_count = 2
-        # Reconcile
-        child_errs = 2
-        g._streaming_err_count = max(0, g._streaming_err_count - child_errs)
-        g._terminal_err_count += 1
-        assert g._streaming_err_count == 0
-        assert g._terminal_err_count == 1
-        g._refresh_header_counts()
-        call_kwargs = g._header.update.call_args.kwargs
-        assert call_kwargs["error_count"] == 1
-
-
 # ---------------------------------------------------------------------------
 # TestPG4GroupTerminal
 # ---------------------------------------------------------------------------
 
-class TestPG4GroupTerminal:
-
-    def test_all_children_done_group_done(self):
-        children = [_make_child_mock(ToolCallState.DONE) for _ in range(3)]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.DONE
-
-    def test_one_child_error_group_err(self):
-        children = [
-            _make_child_mock(ToolCallState.ERROR),
-            _make_child_mock(ToolCallState.ERROR),
-        ]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.ERR
-
-    def test_mix_done_error_group_err(self):
-        """ERR-sticky: any child ERROR latches group to ERR regardless of DONE siblings."""
-        children = [
-            _make_child_mock(ToolCallState.DONE),
-            _make_child_mock(ToolCallState.ERROR),
-        ]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.ERR
-
-    def test_all_cancelled_group_cancelled(self):
-        children = [
-            _make_child_mock(ToolCallState.CANCELLED),
-            _make_child_mock(ToolCallState.CANCELLED),
-        ]
-        result = _recompute_group_state(children)
-        assert result == ToolGroupState.CANCELLED

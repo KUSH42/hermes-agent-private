@@ -53,11 +53,6 @@ THRESHOLDS: dict[str, int] = {
     "COMPACT_MAX_CHIPS":        3,
     "TRACE_MAX_CHIPS":          2,
 
-    # Group caps (TB-MED-2 lands here)
-    "GROUP_CAP_DEFAULT":       12,
-    "GROUP_CAP_COMPACT":        4,
-    "GROUP_CAP_TRACE":          0,
-
     # Promotion thresholds (TB-MED-1 lands here)
     "LONG_CALL_THRESHOLD_S":    5,    # duration_s above which duration chip is promoted
     "LARGE_PAYLOAD_ROWS":     200,    # body rows above which linecount chip is promoted

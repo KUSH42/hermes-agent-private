@@ -17,7 +17,6 @@ from hermes_cli.tui.resize_utils import (
     THRESHOLD_COMP_NARROW,
     THRESHOLD_MIN_HEIGHT,
     THRESHOLD_NARROW,
-    THRESHOLD_TOOL_NARROW,
     THRESHOLD_ULTRA_NARROW,
     crosses_threshold,
 )
@@ -144,34 +143,6 @@ class TestMinSizeBackdrop:
 
 class TestHysteresisNoFlip:
     """R04–R05: hysteresis prevents class flip-flop."""
-
-    def test_toolgroup_no_flip_in_dead_band(self):
-        # R04: width oscillates in [78, 82) — no class change
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = MagicMock(spec=ToolGroup)
-        group._last_resize_w = 0
-        group.set_class = MagicMock()
-
-        # Simulate resize events within dead-band
-        for w in [79, 80, 81, 78, 82]:
-            if crosses_threshold(group._last_resize_w, w, THRESHOLD_TOOL_NARROW):
-                group.set_class(w < THRESHOLD_TOOL_NARROW, "--narrow")
-            group._last_resize_w = w
-
-        # Only the very first event (0→79) should trigger (0 < lo=78 is False,
-        # wait: 0 < 78 = True, 79 >= 82? No → no crossing). Then 79→80 etc in band.
-        # Actually 0 → 79: was_below=(0<78)=True, now_above=(79>=82)=False → False
-        # So NO crossing at all — set_class never called
-        group.set_class.assert_not_called()
-
-    def test_toolgroup_class_applied_clear_crossing(self):
-        # R05: w moves from 90 → 70 — clear crossing of threshold 80
-        from hermes_cli.tui.resize_utils import crosses_threshold as ct
-
-        last_w = 90
-        w = 70
-        assert ct(last_w, w, THRESHOLD_TOOL_NARROW) is True
 
     def test_footerpane_compact_uses_hysteresis(self):
         # FooterPane.on_resize should only toggle at clear crossings

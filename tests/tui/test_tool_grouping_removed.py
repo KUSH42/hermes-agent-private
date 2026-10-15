@@ -154,3 +154,29 @@ class TestGutterReserve:
             x2 = body.content_region.x
             assert child.has_class("tool-panel--error")
             assert x0 == x1 == x2
+
+
+class TestModuleRemoved:
+    def test_grp_3_tool_group_module_removed(self):
+        """A stray import of the grouping code would revive a dead path."""
+        import ast
+        import importlib.util
+        from pathlib import Path
+
+        import hermes_cli
+
+        assert importlib.util.find_spec("hermes_cli.tui.tool_group") is None
+        banned = {"ToolGroup", "GroupBody", "GroupHeader"}
+        offenders: list[str] = []
+        for path in Path(hermes_cli.__file__).parent.rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                names = []
+                if isinstance(node, ast.Name):
+                    names = [node.id]
+                elif isinstance(node, ast.Attribute):
+                    names = [node.attr]
+                elif isinstance(node, ast.alias):
+                    names = [node.name.split(".")[-1], node.asname or ""]
+                if banned.intersection(names):
+                    offenders.append(f"{path.name}:{getattr(node, 'lineno', '?')}")
+        assert not offenders, offenders

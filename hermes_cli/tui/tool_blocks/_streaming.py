@@ -225,7 +225,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         self._omission_bar_top_mounted: bool = False
         self._omission_bar_bottom_mounted: bool = False
         self._completed: bool = False
-        self._abandoned: bool = False  # STALL-GC-H1: set by ToolGroup._sweep_abandoned_children
         self._is_unmounted: bool = False  # PERF-4: guard timer resurrection after unmount
         self._render_timer: "Timer | None" = None  # PERF-4: pre-init; on_mount overwrites with live handle
         self._tail = ToolTail()
@@ -245,13 +244,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         self._truncated_line_count: int = 0
         self._should_strip_cwd: bool = False
         self._detected_cwd: str | None = None
-        # PG-3: streaming error line count; reset to 0 in complete()
-        self._line_err_count: int = 0
-        # L-ST-3: batch StreamingLineAppended to reduce message volume at high line rates.
-        # Counter accumulates lines/errors; flushed at 0.1s intervals.
-        self._line_msg_pending: int = 0
-        self._line_msg_err_pending: int = 0
-        self._line_msg_timer: "Timer | None" = None
         # LL-5: adoption flash — True on GENERATED entry, False on terminal states.
         self._was_generated: bool = False
         self._remove_adopted_timer: "Timer | None" = None
@@ -294,8 +286,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         self._header._duration_seconds = 0.0
         self._render_timer = self._register_timer(frame_interval(self, 1 / 60, self._flush_pending, kind='projection', visible=lambda: bool(self._pending)))
         self._duration_timer = self._register_timer(frame_interval(self, 1 / 20, self._tick_duration, kind='status'))
-        # L-ST-3: batch StreamingLineAppended posts at 0.1s intervals.
-        self._line_msg_timer = self._register_timer(frame_interval(self, 0.1, self._flush_line_messages, kind='projection', visible=lambda: self._line_msg_pending > 0))
         try:
             config = getattr(getattr(self.app, "cli", None), "config", {})
             display_cfg = config.get("display", {}) if isinstance(config, dict) else {}
@@ -425,32 +415,9 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
             elif self._render_timer is not None:
                 self._render_timer.stop()
                 self._render_timer = None
-        # PG-3: notify ToolGroup ancestor for live error-count tracking.
-        # L-ST-3: check error regex here (block side) so batched message carries count.
-        # Accumulate in counters; _flush_line_messages timer posts in 0.1s batches.
-        from hermes_cli.tui.tool_group import _STREAMING_ERR_RE as _ERR_RE  # noqa: PLC0415  # lazy: avoid top-level circular import
-        if _ERR_RE.search(plain):  # TB3-20: search not match
-            self._line_msg_err_pending += 1
-        self._line_msg_pending += 1
         clock = getattr(self.app, "_anim_clock", None)
         if clock is not None:
             clock.visibility_changed()
-
-    def _flush_line_messages(self) -> None:
-        """L-ST-3: post a single batched StreamingLineAppended if any lines are pending.
-
-        Called by the 0.1s timer; reduces message volume for high-rate tools
-        (shell, file) that previously posted one message per line.
-        """
-        if self._line_msg_pending <= 0:
-            return
-        from hermes_cli.tui.tool_group import ToolGroup as _TG  # noqa: PLC0415
-        self.post_message(_TG.StreamingLineAppended(
-            count=self._line_msg_pending,
-            err_count=self._line_msg_err_pending,
-        ))
-        self._line_msg_pending = 0
-        self._line_msg_err_pending = 0
 
     # ------------------------------------------------------------------
     # SK-1: pre-first-chunk skeleton row
@@ -575,7 +542,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
             return
         self._completed = True
         self._follow_tail = False
-        self._line_err_count = 0  # PG-3: reset; on_tool_panel_completed reconciles group counter
         # TB5-5: _stop_all_managed MUST precede _dismiss_skeleton — _stop_all_managed marks
         # entries stopped=True so on_unmount skips them (no double-stop), while
         # _dismiss_skeleton may post messages that re-enter managed-timer iteration.
@@ -641,36 +607,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
                     self._body.set_args_row(_args_text)
             except Exception:  # il-ex-1-exempt: spec_for unavailable; args row is optional decoration; intentional_fire_and_forget
                 pass
-
-    def _mark_abandoned(self) -> None:
-        """Reclassify this block as abandoned after group-terminal grace expires.
-
-        Called by ToolGroup._sweep_abandoned_children (STALL-GC-H2). Idempotent.
-        """
-        if self._abandoned:
-            return
-        self._abandoned = True
-        # Stop the pulse timer completely (mirrors complete() at line 430).
-        self._header._pulse_stop()
-        self._header.set_stall_level(None)
-        # Microcopy: muted "no result" with optional category suffix.
-        # NB: direct _body.set_microcopy writes inside _mark_abandoned and
-        # _update_microcopy are INTENTIONAL. Both methods are internal to this
-        # class and run in contexts where routing through emit_tool_microcopy
-        # would silently drop the write (_abandoned is already True here, so the
-        # chokepoint guard fires). ILMSG-2 codifies the full allowlist.
-        try:
-            from hermes_cli.tui.tool_category import spec_for
-            spec = spec_for(self._tool_name or "")
-            cat = spec.category.value  # e.g. "search", "web", "unknown"
-            if cat and cat != "unknown":
-                self._body.set_microcopy(f"no result · {cat}")
-            else:
-                self._body.set_microcopy("no result")
-        except Exception:  # il-ex-1-exempt: spec_for optional; "no result" is a safe fallback
-            logger.debug("tool_blocks._streaming:587: swallowed", exc_info=True)
-            self._body.set_microcopy("no result")
-        self._microcopy_shown = True
 
     def set_microcopy(self, text: str) -> None:
         """Public single-point write for tool-scoped footer microcopy."""
@@ -768,10 +704,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         # MCL-1.C AUDIT: already correctly routed via _completed guard; no migration needed.
         if self._completed:
             return
-        # STR2-12: also gate on _abandoned (mirrors _completed guard; abandoned blocks
-        # should not receive microcopy updates after _mark_abandoned runs).
-        if self._abandoned:
-            return
         started = getattr(self, "_stream_started_at", None)
         if started is None:
             return
@@ -805,7 +737,7 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
         # 1. Compute stall level (STALL-ESC-1)
         elapsed_since_line = (
             (time.monotonic() - self._last_line_time)
-            if (not self._completed and not self._abandoned and self._last_line_time > 0.0)
+            if (not self._completed and self._last_line_time > 0.0)
             else 0.0
         )
         # APV-C-2: suppress stall escalation while awaiting user approval input.
@@ -876,6 +808,8 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
                 text,
                 guardrail_banner_active=_guardrail_active_for(self.app, self._tool_call_id),
             ):
+                # ILMSG-2: _update_microcopy owns the internal streaming status and _microcopy_shown flag.
+                # It writes to the body directly so the status write and flag update stay together.
                 self._body.set_microcopy(text)
                 self._microcopy_shown = True
 
@@ -1231,7 +1165,6 @@ class StreamingToolBlock(FrameRefreshMixin, ManagedTimerMixin, ToolBlock):
     def is_stalled_zero_byte(self) -> bool:
         return (
             not self._completed
-            and not self._abandoned
             and not self._is_unmounted  # PERF-4: mirror guard used in _update_microcopy
             and self._bytes_received == 0
             and self._last_line_time > 0.0  # set in on_mount (:210); 0.0 before mount

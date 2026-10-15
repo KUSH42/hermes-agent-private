@@ -409,14 +409,6 @@ class TestVisionCategoryP23:
 # P2-4: shell pipeline threshold configurable
 # ---------------------------------------------------------------------------
 
-class TestShellPipelineThreshold:
-    def test_shell_pipeline_threshold_configurable(self):
-        """shell_pipeline_ms in DEFAULT_CONFIG and respected by grouping."""
-        from hermes_cli.config import DEFAULT_CONFIG
-        assert "shell_pipeline_ms" in DEFAULT_CONFIG.get("display", {})
-        assert DEFAULT_CONFIG["display"]["shell_pipeline_ms"] == 500
-
-
 # ---------------------------------------------------------------------------
 # P2-8: emoji mode guard in resolve_icon_final
 # ---------------------------------------------------------------------------

@@ -388,56 +388,6 @@ class TestM7RetryCount:
 # M-8: Group overflow chip + child_render_cap
 # ---------------------------------------------------------------------------
 
-class TestM8GroupOverflow:
-    def test_group_cap_default_applied(self) -> None:
-        """GROUP_CAP_DEFAULT constant is 12."""
-        from hermes_cli.tui.tool_panel.layout_resolver import THRESHOLDS
-        assert THRESHOLDS["GROUP_CAP_DEFAULT"] == 12, (
-            "M-8: GROUP_CAP_DEFAULT must be 12"
-        )
-
-    def test_group_cap_err_children_promoted(self) -> None:
-        """_apply_overflow_cap source must implement ERR promotion logic."""
-        from hermes_cli.tui.tool_group import ToolGroup
-        src = textwrap.dedent(inspect.getsource(ToolGroup._apply_overflow_cap))
-        assert "err_panels" in src or "is_error_for_ui" in src, (
-            "M-8: _apply_overflow_cap must promote ERR children past cap"
-        )
-
-    def test_group_overflow_chip_text_full(self) -> None:
-        """GroupOverflowChip.render must include 'more children', 'errors', 'running' parts."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        chip = GroupOverflowChip.__new__(GroupOverflowChip)
-        chip._overflow_count = 5
-        chip._err_count = 2
-        chip._running_count = 1
-        text = chip.render()
-        plain = text.plain
-        assert "more children" in plain, f"M-8: chip text {plain!r} must include 'more children'"
-        assert "errors" in plain, f"M-8: chip text {plain!r} must include 'errors'"
-        assert "running" in plain, f"M-8: chip text {plain!r} must include 'running'"
-
-    def test_group_overflow_chip_enter_expands_to_hero(self) -> None:
-        """GroupOverflowChip.action_expand_to_hero must call group.expand_to_hero()."""
-        from hermes_cli.tui.tool_group import GroupOverflowChip
-        src = textwrap.dedent(inspect.getsource(GroupOverflowChip.action_expand_to_hero))
-        assert "expand_to_hero" in src, (
-            "M-8: GroupOverflowChip.action_expand_to_hero must call expand_to_hero()"
-        )
-
-    def test_il_group_cap_gate_passes(self) -> None:
-        """ToolGroup.expand_to_hero exists and _apply_overflow_cap respects cap logic."""
-        from hermes_cli.tui.tool_group import ToolGroup, GroupOverflowChip
-        # Verify expand_to_hero is defined
-        assert hasattr(ToolGroup, "expand_to_hero"), (
-            "M-8 IL-GROUP-CAP-1: ToolGroup.expand_to_hero must exist"
-        )
-        # Verify chip has can_focus=True
-        assert GroupOverflowChip.can_focus is True, (
-            "M-8 IL-GROUP-CAP-1: GroupOverflowChip must be focusable for Enter handler"
-        )
-
-
 # ---------------------------------------------------------------------------
 # M-9: GLYPH_SKELETON as named constant
 # ---------------------------------------------------------------------------

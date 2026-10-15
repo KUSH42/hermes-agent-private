@@ -18,7 +18,6 @@ from hermes_cli.tui.resize_utils import (
     THRESHOLD_COMP_NARROW,
     THRESHOLD_MIN_HEIGHT,
     THRESHOLD_NARROW,
-    THRESHOLD_TOOL_NARROW,
     THRESHOLD_ULTRA_NARROW,
     crosses_threshold,
 )
@@ -250,20 +249,6 @@ class TestDebounce:
 class TestNoStaleState:
     """I07: No stale _last_resize_w from previous burst."""
 
-    def test_toolgroup_last_w_always_updated(self):
-        # Even without a crossing, _last_resize_w tracks last event
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = MagicMock(spec=ToolGroup)
-        group._last_resize_w = 90
-        group.set_class = MagicMock()
-
-        # Small deltas — no crossings
-        for w in [89, 88, 87, 86, 85]:
-            ToolGroup.on_resize(group, _size_event(w))
-
-        assert group._last_resize_w == 85
-
     def test_footerpane_last_w_always_updated(self):
         from hermes_cli.tui.tool_panel import FooterPane
 
@@ -288,10 +273,6 @@ class TestInitialStateCrossing:
         # 0 → 80: old=0 < lo=58, new=80 >= hi=62 → crossing
         assert crosses_threshold(0, 80, THRESHOLD_NARROW) is True
 
-    def test_zero_to_wide_crosses_threshold_tool_narrow(self):
-        # 0 → 100 crosses THRESHOLD_TOOL_NARROW=80
-        assert crosses_threshold(0, 100, THRESHOLD_TOOL_NARROW) is True
-
     def test_zero_to_wide_crosses_comp_narrow(self):
         # 0 → 120 crosses THRESHOLD_COMP_NARROW=100
         assert crosses_threshold(0, 120, THRESHOLD_COMP_NARROW) is True
@@ -299,17 +280,6 @@ class TestInitialStateCrossing:
     def test_zero_to_narrow_crosses_threshold_narrow(self):
         # 0 → 40 stays below lo=58 — no crossing (was_below=True, now_above=False)
         assert crosses_threshold(0, 40, THRESHOLD_NARROW) is False
-
-    def test_toolgroup_first_resize_fires(self):
-        # W initial: group._last_resize_w=0, first event w=100 → fires, --narrow removed
-        from hermes_cli.tui.tool_group import ToolGroup
-
-        group = MagicMock(spec=ToolGroup)
-        group._last_resize_w = 0
-        group.set_class = MagicMock()
-
-        ToolGroup.on_resize(group, _size_event(100))
-        group.set_class.assert_called_once_with(False, "--narrow")
 
     def test_footerpane_first_resize_fires(self):
         from hermes_cli.tui.tool_panel import FooterPane

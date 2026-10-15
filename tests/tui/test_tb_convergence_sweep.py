@@ -4,12 +4,8 @@ spec: /home/xush/.hermes/spec-tb-convergence-sweep.md
 """
 from __future__ import annotations
 
-import ast
-import types
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 from rich.text import Text
@@ -33,60 +29,6 @@ class TestTBMed5SwallowComments:
             "_grouping_enabled",
         }
     )
-
-    def test_tool_group_swallow_sites_have_comments(self) -> None:
-        src_path = (
-            Path(__file__).parent.parent.parent
-            / "hermes_cli"
-            / "tui"
-            / "tool_group.py"
-        )
-        source = src_path.read_text()
-        lines = source.splitlines()
-        tree = ast.parse(source)
-
-        violations = []
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ExceptHandler):
-                continue
-            # Only bare broad-catch handlers: exactly `except Exception:`
-            if not (isinstance(node.type, ast.Name) and node.type.id == "Exception"):
-                continue
-            # Only handlers whose body is exactly [Pass()]
-            if len(node.body) != 1 or not isinstance(node.body[0], ast.Pass):
-                continue
-
-            pass_lineno = node.body[0].lineno  # 1-based
-            # Check: pass line or the line immediately before it contains '#'
-            pass_line = lines[pass_lineno - 1]
-            prev_line = lines[pass_lineno - 2] if pass_lineno >= 2 else ""
-            has_comment = "#" in pass_line or "#" in prev_line
-            if has_comment:
-                continue  # passes the check
-
-            # Find enclosing function name
-            func_name = None
-            for parent in ast.walk(tree):
-                if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    for child in ast.walk(parent):
-                        if child is node:
-                            func_name = parent.name
-                            break
-                    if func_name:
-                        break
-            if func_name in self._WHITELIST:
-                continue
-
-            violations.append(
-                f"  bare except-Exception-pass without comment at line {pass_lineno}"
-                f" (in function: {func_name!r})"
-            )
-
-        assert not violations, (
-            "Bare except-Exception-pass without comment in tool_group.py:\n"
-            + "\n".join(violations)
-        )
-
 
 # ---------------------------------------------------------------------------
 # TestTBMed1Promotions
@@ -289,7 +231,7 @@ def _make_tool_panel_stub(state_name: str) -> Any:
 
 def _make_group(tier_name: str = "DEFAULT") -> Any:
     """Create a ToolGroup with a fake _body and the given tier."""
-    from hermes_cli.tui.tool_group import ToolGroup, GroupOverflowChip
+    from hermes_cli.tui.tool_group import ToolGroup
     from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
 
     tier = DensityTier[tier_name]
@@ -328,113 +270,3 @@ def _make_group(tier_name: str = "DEFAULT") -> Any:
     return group
 
 
-class TestTBMed2GroupCap:
-    @pytest.fixture(autouse=True)
-    def _imports(self) -> None:
-        from hermes_cli.tui.tool_group import ToolGroup
-        from hermes_cli.tui.tool_panel.layout_resolver import DensityTier, THRESHOLDS
-
-        self.ToolGroup = ToolGroup
-        self.DT = DensityTier
-        self.THRESHOLDS = THRESHOLDS
-
-    # ---- tests ---------------------------------------------------------------
-
-    def test_group_pressure_resolves_compact(self) -> None:
-        """Resolver returns COMPACT when pressure=0.9 for a DONE group (kind=None).
-
-        Tests the resolver inputs that _resolve_group_tier would construct;
-        calls the resolver directly to avoid Textual widget init requirements
-        (has_focus / _parent raise RuntimeError without full init).
-        """
-        from hermes_cli.tui.tool_panel.layout_resolver import (
-            LayoutInputs,
-            ToolBlockLayoutResolver,
-            THRESHOLDS,
-        )
-        from hermes_cli.tui.services.tools import ToolCallState
-
-        resolver = ToolBlockLayoutResolver()
-        inputs = LayoutInputs(
-            phase=ToolCallState.DONE,
-            is_error=False,
-            has_focus=False,
-            user_scrolled_up=False,
-            user_override=False,
-            user_override_tier=None,
-            body_line_count=5,          # < GROUP_CAP_DEFAULT=12
-            threshold=THRESHOLDS["GROUP_CAP_DEFAULT"],
-            kind=None,                  # HERO ineligible for groups
-            parent_clamp=None,
-            width=120,
-            user_collapsed=False,
-            has_footer_content=False,
-            is_streaming=False,
-            pressure=0.9,               # > 0.85 threshold → pressure_forces_compact
-            viewport_rows=40,
-            is_offscreen=False,
-        )
-        tier = resolver.resolve(inputs)
-        assert tier == self.DT.COMPACT, f"Expected COMPACT at pressure=0.9, got {tier}"
-
-    def test_group_no_pressure_resolves_default(self) -> None:
-        """Resolver returns DEFAULT when pressure=0.3 for a DONE group (kind=None)."""
-        from hermes_cli.tui.tool_panel.layout_resolver import (
-            LayoutInputs,
-            ToolBlockLayoutResolver,
-            THRESHOLDS,
-        )
-        from hermes_cli.tui.services.tools import ToolCallState
-
-        resolver = ToolBlockLayoutResolver()
-        inputs = LayoutInputs(
-            phase=ToolCallState.DONE,
-            is_error=False,
-            has_focus=False,
-            user_scrolled_up=False,
-            user_override=False,
-            user_override_tier=None,
-            body_line_count=5,          # < threshold → base=DEFAULT
-            threshold=THRESHOLDS["GROUP_CAP_DEFAULT"],
-            kind=None,
-            parent_clamp=None,
-            width=120,
-            user_collapsed=False,
-            has_footer_content=False,
-            is_streaming=False,
-            pressure=0.3,               # < 0.85 → no pressure-forces-compact
-            viewport_rows=40,
-            is_offscreen=False,
-        )
-        tier = resolver.resolve(inputs)
-        assert tier == self.DT.DEFAULT, f"Expected DEFAULT at pressure=0.3, got {tier}"
-
-    def test_on_click_clears_user_hero(self) -> None:
-        """A header click is an explicit collapse choice, so it must release the HERO lock."""
-        from unittest.mock import PropertyMock, patch
-        from hermes_cli.tui.tool_group import GroupHeader, ToolGroup
-
-        group = _make_group("HERO")
-        group._user_hero = True
-        event = SimpleNamespace(button=1, widget=MagicMock(spec=GroupHeader), stop=MagicMock())
-
-        # `collapsed` is a Textual reactive that needs full widget init; patch it on the class.
-        with patch.object(ToolGroup, "collapsed", new_callable=PropertyMock, return_value=False):
-            group.on_click(event)
-
-        assert group._user_hero is False
-        event.stop.assert_called_once()
-
-    def test_on_click_right_click_does_not_clear_user_hero(self) -> None:
-        """A non-left click must not release the HERO lock, or context-menu clicks would collapse it."""
-        from unittest.mock import PropertyMock, patch
-        from hermes_cli.tui.tool_group import GroupHeader, ToolGroup
-
-        group = _make_group("HERO")
-        group._user_hero = True
-        event = SimpleNamespace(button=2, widget=MagicMock(spec=GroupHeader), stop=MagicMock())
-
-        with patch.object(ToolGroup, "collapsed", new_callable=PropertyMock, return_value=False):
-            group.on_click(event)
-
-        assert group._user_hero is True, "Right-click should not clear _user_hero"

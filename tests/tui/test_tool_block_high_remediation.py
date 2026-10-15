@@ -19,7 +19,6 @@ from hermes_cli.tui.services.tools import (
     _TERMINAL_STATES,
 )
 from hermes_cli.tui.services.plan_sync import PlanSyncBroker
-from hermes_cli.tui.tool_group import _recompute_group_state
 
 
 # ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ H5: OmissionBar._reset_label missing
 from __future__ import annotations
 
 import time
-from unittest.mock import MagicMock, patch, AsyncMock
+from unittest.mock import MagicMock, patch
 import pytest
 
 from hermes_cli.tui.tool_result_parse import (
@@ -21,18 +21,6 @@ from hermes_cli.tui.tool_result_parse import (
     ToolStart,
     web_result_v4,
     file_result_v4,
-)
-from hermes_cli.tui.tool_group import (
-    RULE_SHELL_PIPE,
-    RULE_SHELL_BATCH,
-    RULE_FILE_EDIT,
-    RULE_DIFF_ATTACH,
-    _find_rule_match,
-    _build_summary_text,
-    _get_effective_tp_siblings,
-    _PIPELINE_OPS_RE,
-    _FILE_READ_TOOLS,
-    _FILE_WRITE_TOOLS,
 )
 
 
@@ -171,306 +159,14 @@ class TestH1ChipToneContract:
 # ---------------------------------------------------------------------------
 
 
-class TestH2ShellPipelineGrouping:
-
-    def _shell(self, label, *, dt_ago=0.0):
-        from hermes_cli.tui.tool_category import ToolCategory
-        p = _mock_panel(category=ToolCategory.SHELL, tool_name="bash", label=label)
-        p._start_time = time.monotonic() - dt_ago
-        return p
-
-    def test_shell_pipeline_with_operator_groups_long_window(self):
-        """ls && make + make test 800ms apart → RULE_SHELL_PIPE (wide window)."""
-        prev = self._shell("ls && make", dt_ago=0.8)
-        new = self._shell("make test", dt_ago=0.0)
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"shell_pipeline_ms": 500}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new)
-        assert match is not None
-        assert match[1] == RULE_SHELL_PIPE
-
-    def test_shell_pipeline_summary_names_pipeline(self):
-        """RULE_SHELL_PIPE summary starts with 'shell pipeline'."""
-        from hermes_cli.tui.tool_category import ToolCategory
-        ch = _mock_panel(category=ToolCategory.SHELL, tool_name="bash", label="ls | head")
-        with patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label):
-            text = _build_summary_text(RULE_SHELL_PIPE, [ch])
-        assert text.startswith("shell pipeline")
-
-    def test_shell_temporal_only_groups_as_batch(self):
-        """Two unrelated cmds 100ms apart → RULE_SHELL_BATCH, not RULE_SHELL_PIPE."""
-        prev = self._shell("ls", dt_ago=0.1)
-        new = self._shell("echo hi", dt_ago=0.0)
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"shell_pipeline_ms": 500}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new)
-        assert match is not None
-        _, rule = match
-        assert rule == RULE_SHELL_BATCH
-        assert rule != RULE_SHELL_PIPE
-
-    def test_shell_temporal_batch_names_first_and_last(self):
-        """RULE_SHELL_BATCH summary contains both first and last command."""
-        from hermes_cli.tui.tool_category import ToolCategory
-        first = _mock_panel(category=ToolCategory.SHELL, label="ls")
-        last = _mock_panel(category=ToolCategory.SHELL, label="echo hi")
-        with patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label):
-            text = _build_summary_text(RULE_SHELL_BATCH, [first, last])
-        assert "ls" in text
-        assert "echo hi" in text
-        assert "shell pipeline" not in text
-
-    def test_shell_no_operator_outside_window_no_group(self):
-        """Two unrelated cmds 800ms apart → no group."""
-        prev = self._shell("ls", dt_ago=0.8)
-        new = self._shell("echo hi", dt_ago=0.0)
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"shell_pipeline_ms": 500}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new)
-        assert match is None
-
-    def test_shell_pipeline_operator_only_in_new_cmd(self):
-        """ls (prev) + ls | wc (new) 300ms → RULE_SHELL_PIPE."""
-        prev = self._shell("ls", dt_ago=0.3)
-        new = self._shell("ls | wc", dt_ago=0.0)
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"shell_pipeline_ms": 500}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new)
-        assert match is not None
-        assert match[1] == RULE_SHELL_PIPE
-
-    def test_shell_single_pipe_detected_not_double(self):
-        """Regex: | detected, || also detected, ||| doesn't cause double-match."""
-        assert _PIPELINE_OPS_RE.search("a | b")
-        assert _PIPELINE_OPS_RE.search("a || b")
-        # ||| should match once for ||, not twice causing issues
-        matches = _PIPELINE_OPS_RE.findall("a ||| b")
-        assert len(matches) >= 1
-
-
 # ---------------------------------------------------------------------------
 # H3 — Read + write same-path grouping
 # ---------------------------------------------------------------------------
 
 
-class TestH3FileEditPairing:
-
-    def _file_panel(self, tool_name, label, *, dt_ago=0.0):
-        from hermes_cli.tui.tool_category import ToolCategory
-        p = _mock_panel(category=ToolCategory.FILE, tool_name=tool_name, label=label)
-        p._start_time = time.monotonic() - dt_ago
-        return p
-
-    def _rule_match_with_label(self, prev, new):
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"diff_attach_window_s": 15.0}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            return _find_rule_match(mp, new)
-
-    def test_read_then_edit_same_path_groups(self):
-        prev = self._file_panel("read_file", "a.py", dt_ago=2.0)
-        new = self._file_panel("edit_file", "a.py", dt_ago=0.0)
-        match = self._rule_match_with_label(prev, new)
-        assert match is not None
-        assert match[1] == RULE_FILE_EDIT
-
-    def test_read_then_edit_summary_names_basename(self):
-        from hermes_cli.tui.tool_category import ToolCategory
-        read = _mock_panel(category=ToolCategory.FILE, tool_name="read_file", label="/some/path/a.py")
-        edit = _mock_panel(category=ToolCategory.FILE, tool_name="edit_file", label="/some/path/a.py")
-        with patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label):
-            text = _build_summary_text(RULE_FILE_EDIT, [read, edit])
-        assert text == "edited a.py"
-
-    def test_read_then_edit_different_paths_no_group(self):
-        prev = self._file_panel("read_file", "a.py", dt_ago=2.0)
-        new = self._file_panel("edit_file", "b.py", dt_ago=0.0)
-        match = self._rule_match_with_label(prev, new)
-        assert match is None
-
-    def test_read_then_edit_outside_window_no_group(self):
-        prev = self._file_panel("read_file", "a.py", dt_ago=30.0)
-        new = self._file_panel("edit_file", "a.py", dt_ago=0.0)
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"diff_attach_window_s": 15.0}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new)
-        assert match is None
-
-    def test_read_then_shell_no_group(self):
-        from hermes_cli.tui.tool_category import ToolCategory
-        from hermes_cli.tui.tool_panel import ToolPanel as _TP
-        prev = self._file_panel("read_file", "a.py", dt_ago=2.0)
-        new_shell = MagicMock(spec=_TP)
-        new_shell._category = ToolCategory.SHELL
-        new_shell._tool_name = "bash"
-        new_shell._label = "a.py"
-        new_shell._start_time = time.monotonic()
-        new_shell.parent = None
-        new_shell.is_attached = True
-        new_shell.classes = []
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new_shell)
-        assert match is None or match[1] != RULE_FILE_EDIT
-
-    def test_view_then_patch_groups(self):
-        """view is a read alias; patch is a write alias — group should form."""
-        prev = self._file_panel("view", "a.py", dt_ago=5.0)
-        new = self._file_panel("patch", "a.py", dt_ago=0.0)
-        match = self._rule_match_with_label(prev, new)
-        assert match is not None
-        assert match[1] == RULE_FILE_EDIT
-
-
 # ---------------------------------------------------------------------------
 # H4 — Collapsed group append
 # ---------------------------------------------------------------------------
-
-
-class TestH4CollapsedGroupAppend:
-
-    def _make_group(self, *, collapsed: bool):
-        from hermes_cli.tui.tool_group import ToolGroup, GroupHeader, GroupBody
-        group = MagicMock(spec=ToolGroup)
-        group.collapsed = collapsed
-        header = MagicMock(spec=GroupHeader)
-        header.classes = set()
-
-        def add_class(cls):
-            header.classes.add(cls)
-
-        def remove_class(cls):
-            header.classes.discard(cls)
-
-        header.add_class = add_class
-        header.remove_class = remove_class
-        group._header = header
-
-        body = MagicMock(spec=GroupBody)
-        group._body = body
-
-        # recompute_aggregate is a no-op
-        group.recompute_aggregate = MagicMock()
-        return group
-
-    def _make_async_group(self, *, collapsed: bool):
-        """Group mock with AsyncMock for mount/remove."""
-        from hermes_cli.tui.tool_group import GroupHeader, GroupBody
-
-        header_classes: set[str] = set()
-        group = MagicMock()
-        group.recompute_aggregate = MagicMock()
-        group.set_timer = MagicMock()
-        group.app = MagicMock()
-
-        body = MagicMock()
-        body.mount = AsyncMock()
-        group._body = body
-
-        header = MagicMock()
-        header.classes = header_classes
-        header.add_class = lambda c: header_classes.add(c)
-        header.remove_class = lambda c: header_classes.discard(c)
-        group._header = header
-
-        group._collapsed_value = collapsed
-
-        type(group).collapsed = property(
-            lambda self: self._collapsed_value,
-            lambda self, v: setattr(self, "_collapsed_value", v),
-        )
-
-        return group, header_classes
-
-    @pytest.mark.asyncio
-    async def test_append_to_collapsed_group_expands(self):
-        from hermes_cli.tui.tool_group import _do_append_to_group
-
-        group, _ = self._make_async_group(collapsed=True)
-        new_panel = MagicMock()
-        new_panel.parent = MagicMock()  # not message_panel
-        message_panel = MagicMock()
-
-        await _do_append_to_group(group, new_panel, message_panel)
-        assert group._collapsed_value is False
-
-    @pytest.mark.asyncio
-    async def test_append_to_expanded_group_no_flash(self):
-        from hermes_cli.tui.tool_group import _do_append_to_group
-
-        group, header_classes = self._make_async_group(collapsed=False)
-        new_panel = MagicMock()
-        new_panel.parent = MagicMock()
-        message_panel = MagicMock()
-
-        await _do_append_to_group(group, new_panel, message_panel)
-        assert "--group-appended" not in header_classes
-
-    @pytest.mark.asyncio
-    async def test_append_to_collapsed_group_flashes_header(self):
-        from hermes_cli.tui.tool_group import _do_append_to_group
-
-        group, header_classes = self._make_async_group(collapsed=True)
-        new_panel = MagicMock()
-        new_panel.parent = MagicMock()
-        message_panel = MagicMock()
-
-        await _do_append_to_group(group, new_panel, message_panel)
-        assert "--group-appended" in header_classes
-
-    @pytest.mark.asyncio
-    async def test_flash_class_removed_after_timer(self):
-        """set_timer is called with 0.6 delay and a lambda that removes the class."""
-        from hermes_cli.tui.tool_group import _do_append_to_group
-
-        group, header_classes = self._make_async_group(collapsed=True)
-        timer_callbacks: list = []
-
-        def _set_timer(delay, cb):
-            timer_callbacks.append((delay, cb))
-
-        group.set_timer = _set_timer
-
-        new_panel = MagicMock()
-        new_panel.parent = MagicMock()
-        message_panel = MagicMock()
-
-        await _do_append_to_group(group, new_panel, message_panel)
-
-        assert timer_callbacks, "set_timer should have been called"
-        delay, cb = timer_callbacks[0]
-        assert delay == pytest.approx(0.6, abs=0.05)
-
-        # Simulate timer firing — class should be removed
-        header_classes.add("--group-appended")
-        cb()
-        assert "--group-appended" not in header_classes
 
 
 # ---------------------------------------------------------------------------
@@ -581,48 +277,6 @@ class TestH5OmissionBarReset:
 
 class TestHighRegressions:
 
-    def test_rule4_evaluated_before_rule1(self):
-        """A read→write match should not accidentally become diff-attach."""
-        from hermes_cli.tui.tool_category import ToolCategory
-        from hermes_cli.tui.tool_panel import ToolPanel as _TP
-
-        # prev = read_file("a.py")
-        prev = MagicMock(spec=_TP)
-        prev._category = ToolCategory.FILE
-        prev._tool_name = "read_file"
-        prev._label = "a.py"
-        prev._start_time = time.monotonic() - 2.0
-        prev._completed_at = time.monotonic() - 1.5
-        prev.classes = []
-        prev.parent = None
-        prev.is_attached = True
-        prev._result_paths = []
-
-        # new = patch("a.py") — would also match Rule 1 (diff tool), but Rule 4 wins
-        new = MagicMock(spec=_TP)
-        new._category = ToolCategory.FILE
-        new._tool_name = "patch"
-        new._label = "a.py"
-        new._start_time = time.monotonic()
-        new._completed_at = None
-        new.classes = []
-        new.parent = None
-        new.is_attached = True
-        new._result_paths = []
-
-        mp = _make_mp([prev])
-        with (
-            patch("hermes_cli.config.read_raw_config", return_value={"display": {"diff_attach_window_s": 15.0}}),
-            patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label),
-            patch("hermes_cli.tui.tool_group._get_effective_tp_siblings", return_value=[prev]),
-        ):
-            match = _find_rule_match(mp, new)
-
-        # Rule 4 wins — not diff-attach
-        assert match is not None
-        _, rule = match
-        assert rule == RULE_FILE_EDIT
-
     def test_tone_validator_off_path_kind_not_in_table(self):
         """Chip kinds not in _TONE_BY_KIND skip the validator — no error raised."""
         # "bytes" kind only allows "neutral" — this is in the table and should pass
@@ -634,22 +288,3 @@ class TestHighRegressions:
         )
         assert rs.chips[0].tone == "neutral"
 
-    def test_shell_batch_summary_n_greater_than_2(self):
-        """RULE_SHELL_BATCH with 3 children uses 'N shell calls · first … last'."""
-        from hermes_cli.tui.tool_category import ToolCategory
-        c1 = _mock_panel(category=ToolCategory.SHELL, label="git status")
-        c2 = _mock_panel(category=ToolCategory.SHELL, label="git diff")
-        c3 = _mock_panel(category=ToolCategory.SHELL, label="git log")
-        with patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label):
-            text = _build_summary_text(RULE_SHELL_BATCH, [c1, c2, c3])
-        assert "3 shell calls" in text
-        assert "git status" in text
-        assert "git log" in text
-
-    def test_file_edit_summary_falls_back_when_no_label(self):
-        """_build_summary_text RULE_FILE_EDIT with no label falls back to 'edited file'."""
-        from hermes_cli.tui.tool_category import ToolCategory
-        child = _mock_panel(category=ToolCategory.FILE, tool_name="edit_file", label="")
-        with patch("hermes_cli.tui.tool_group._get_header_label", side_effect=lambda p: p._label):
-            text = _build_summary_text(RULE_FILE_EDIT, [child])
-        assert text == "edited file"

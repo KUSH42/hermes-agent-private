@@ -435,21 +435,6 @@ class KeyDispatchService(AppService):
                 event.prevent_default()
                 return
             elif key == "enter":
-                focused = self.app.focused
-                if focused is not None:
-                    try:
-                        from hermes_cli.tui.tool_group import ToolGroup as _TG
-                        if isinstance(focused, _TG):
-                            focused.collapsed = not focused.collapsed
-                            if not focused.collapsed:
-                                focused.focus_first_child()
-                            event.prevent_default()
-                            return
-                    except NoMatches:  # il-ex-1-exempt: swallow
-                        # Widget not found — skip navigation (expected mid-animation)
-                        pass
-                    except Exception:
-                        _log.debug("dispatch_key (%s): navigation call failed", key, exc_info=True)
                 if headers:
                     idx = self.app.browse_index % len(headers)
                     parent = headers[idx].parent
@@ -482,22 +467,6 @@ class KeyDispatchService(AppService):
                 event.prevent_default()
                 return
             elif key == "escape":
-                focused = self.app.focused
-                if focused is not None:
-                    try:
-                        from hermes_cli.tui.tool_group import ToolGroup as _TG, GroupBody as _GB
-                        parent = getattr(focused, "parent", None)
-                        if isinstance(parent, _GB):
-                            grandparent = getattr(parent, "parent", None)
-                            if isinstance(grandparent, _TG):
-                                grandparent.focus()
-                                event.prevent_default()
-                                return
-                    except NoMatches:  # il-ex-1-exempt: swallow
-                        # Widget not found — skip navigation (expected mid-animation)
-                        pass
-                    except Exception:
-                        _log.debug("dispatch_key (%s): navigation call failed", key, exc_info=True)
                 self.app.browse_mode = False
                 event.prevent_default()
                 return
