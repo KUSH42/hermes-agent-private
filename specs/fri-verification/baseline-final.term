@@ -1,0 +1,40 @@
+▏ ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏   Copy output
+▏ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+▏ {"total_count": 3, "matches": [{"path": "<fixture>/alp
+▏ ha.txt", "line": 1, "content": "needle one"}], "truncated": true}
+▏
+▏
+▏ [Hint: Results truncated. Use offset=1 to see more, or narrow with a more specific pattern or file_glob.]
+▏  truncated
+▏   alpha.txt
+▏
+
+
+  ┊ 󰍉 grep      needle                                    0.2s
+▏▾  󰧮 read  ✓ 154b · 1.1s
+▏ ── json ──
+▏ {
+▏   "content": "     1|needle one\n     2|needle two\n     3|",
+▏   "total_lines": 2,
+▏   "file_size": 22,
+▏   "truncated": false,
+▏   "is_binary": false,
+▏   "is_image": false
+▏ }
+▏
+▏                                                                                                                      ▃
+▏   alpha.txt
+▏
+
+  ┊ 󰧮 read      <fixture>/alpha.txt  0.5s
+
+FRI acceptance finished.
+
+
+ F1 help · ⌃F search · / cmd · ⌃J session
+⚕ ❯ (¬_¬) brainstorm ─────────────────────────────────────────────────────────────────────────────────────────────────
+❯Type a message · @file · /cmd · $skill · !shell
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ fake-model · effort medium · ▰▱▱▱▱▱▱▱▱▱ · 18% · 17.7K/100K ctx

@@ -35,6 +35,9 @@ from hermes_cli.tui.body_renderers._grammar import (
 )
 from hermes_cli.tui.body_renderers.base import BodyRenderer
 from hermes_cli.tui.io_boundary import safe_edit_cmd
+from hermes_cli.tui.file_result_model import (
+    SEARCH_FILES_TOOL, SearchFilesResult, interpret_search_files_result,
+)
 
 if TYPE_CHECKING:
     from hermes_cli.tui.tool_payload import ClassificationResult, ToolPayload
@@ -45,6 +48,8 @@ if TYPE_CHECKING:
 
 _HIT_RE     = re.compile(r"^(\s*)(\d+)[:]\s*(.*)")
 _CONTEXT_RE = re.compile(r"^(\s*)(\d+)[\-]\s*(.*)")
+
+NO_MATCHES_TEXT = "(no matches)"
 
 _LINK_COLOR_FALLBACK = "#7fa8d8"  # il-hex-1-exempt: module-level fallback constant
 
@@ -462,12 +467,35 @@ class SearchRenderer(BodyRenderer):
             return False
         return cls_result.kind == ResultKind.SEARCH
 
+    def _search_files_model(self) -> SearchFilesResult | None:
+        if self.payload.tool_name == SEARCH_FILES_TOOL:
+            return interpret_search_files_result(self.payload.output_raw or "")
+        return None
+
+    def _file_rows(self, model: SearchFilesResult) -> list[tuple[str, Text]]:
+        """Build the same openable file rows for static and virtual bodies."""
+        paths = ((path, "") for path in model.files) if model.mode == "files" else (
+            (path, f"{count} matches") for path, count in model.counts
+        )
+        rows = []
+        for path, meta in paths:
+            row = Text("  ")
+            row.append_text(build_path_header(path, right_meta=meta, colors=self.colors))
+            rows.append((path, row))
+        return rows
+
     def build(self, viewport_width: "int | None" = None):
         """Build Rich Text with grammar path headers and hit/context distinction. R-Sr1/R-Sr2."""
         from rich.style import Style
         from hermes_cli.tui.body_renderers._grammar import build_rule
 
-        raw = self.payload.output_raw or ""
+        model = self._search_files_model()
+        raw = model.envelope_text if model is not None else self.payload.output_raw or ""
+        if model is not None:
+            if model.mode == "empty":
+                return Text(NO_MATCHES_TEXT, style=self.colors.muted)
+            if model.mode in ("files", "count"):
+                return Text("\n").join(row for _, row in self._file_rows(model))
         query = self.cls_result.metadata.get("query") if self.cls_result.metadata else None
         groups = _parse_search_output(raw, link_color=self.colors.accent)
         colors = self.colors
@@ -527,7 +555,10 @@ class SearchRenderer(BodyRenderer):
         Each entry: (formatted_line, kind, path_or_none, line_num_or_none)
         kind ∈ {"header", "hit", "context", "rule", "blank"}
         """
-        raw = self.payload.output_raw or ""
+        model = self._search_files_model()
+        raw = model.envelope_text if model is not None else self.payload.output_raw or ""
+        if model is not None and model.mode in ("files", "count"):
+            return [(row.plain, "hit", path, None) for path, row in self._file_rows(model)]
         query = self.cls_result.metadata.get("query") if self.cls_result.metadata else None
         groups = _parse_search_output(raw)
         colors = self.colors
@@ -558,7 +589,15 @@ class SearchRenderer(BodyRenderer):
 
     def copy_text(self) -> str:
         """Return normalized results as plain text, one line per hit."""
-        raw = self.payload.output_raw or ""
+        model = self._search_files_model()
+        raw = model.envelope_text if model is not None else self.payload.output_raw or ""
+        if model is not None:
+            if model.mode == "empty":
+                return NO_MATCHES_TEXT
+            if model.mode == "files":
+                return "\n".join(model.files)
+            if model.mode == "count":
+                return "\n".join(f"{path}:{count}" for path, count in model.counts)
         groups = _parse_search_output(raw)
         lines = []
         for _group_name, hits in groups:
@@ -578,8 +617,17 @@ class SearchRenderer(BodyRenderer):
 
     def summary_line(self, *, density=None, cls_result=None) -> str:
         from hermes_cli.tui.tool_panel.layout_resolver import DensityTier
+        model = self._search_files_model()
+        raw = model.envelope_text if model is not None else self.payload.output_raw or ""
+        if model is not None:
+            if model.mode == "empty":
+                return NO_MATCHES_TEXT
+            if model.mode == "files":
+                return f"{model.total_count} file(s)"
+            if model.mode == "count":
+                return f"{model.total_count} hit(s)"
         if density == DensityTier.COMPACT:
-            groups = _parse_search_output(self.payload.output_raw or "")
+            groups = _parse_search_output(raw)
             top_hit_title = None
             if groups:
                 _group_name, hits = groups[0]
@@ -592,9 +640,9 @@ class SearchRenderer(BodyRenderer):
                 from hermes_cli.tui.body_renderers._grammar import GLYPH_META_SEP, glyph
                 sep = glyph(GLYPH_META_SEP)
                 return f"{top_hit_title} {sep} {n_hits} hits"
-            return f"{n_hits} hit(s)" if n_hits else "(no matches)"
+            return f"{n_hits} hit(s)" if n_hits else NO_MATCHES_TEXT
         hits = self.hit_count()
-        return f"{hits} hit(s)" if hits else "(no matches)"
+        return f"{hits} hit(s)" if hits else NO_MATCHES_TEXT
 
     def build_widget(self, density=None, clamp_rows=None):
         """Return BodyFrame wrapping VirtualSearchList (>100 hits) or CopyableRichLog."""

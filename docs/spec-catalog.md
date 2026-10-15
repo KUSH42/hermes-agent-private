@@ -6,8 +6,8 @@ Use this catalog to find tracked specs, plans, and evidence notes. Start with
 [concept template](concept-template.md) or [spec template](spec-template.md)
 when drafting a new owner.
 
-Snapshot date: 2026-10-15. Scope: all 957 tracked Markdown files under
-`specs/`, including nested archives and evidence notes. There are 190
+Snapshot date: 2026-10-16. Scope: all 965 tracked Markdown files under
+`specs/`, including nested archives and evidence notes. There are 191
 files without a matching status header. Repository-relative links work in
 other checkout locations.
 
@@ -25,7 +25,7 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 73 tracked Markdown files. Location alone proves
+This group contains 81 tracked Markdown files. Location alone proves
 no lifecycle state.
 
 | Source file | First source status header |
@@ -74,14 +74,22 @@ no lifecycle state.
 | [2026-10-13-web-renderers-output-copy-spec.md](../specs/2026-10-13-web-renderers-output-copy-spec.md) | DRAFT |
 | [2026-10-13-web-renderers-plan.md](../specs/2026-10-13-web-renderers-plan.md) | APPROVED |
 | [2026-10-13-web-renderers-search-spec.md](../specs/2026-10-13-web-renderers-search-spec.md) | APPROVED |
+| [2026-10-16-stream-effects-archive-spec.md](../specs/2026-10-16-stream-effects-archive-spec.md) | DRAFT |
+| [2026-10-16-stream-effects-config-spec.md](../specs/2026-10-16-stream-effects-config-spec.md) | DRAFT |
+| [2026-10-16-stream-effects-nameplate-spec.md](../specs/2026-10-16-stream-effects-nameplate-spec.md) | DRAFT |
+| [2026-10-16-stream-effects-pacing-spec.md](../specs/2026-10-16-stream-effects-pacing-spec.md) | DRAFT |
+| [2026-10-16-stream-effects-rendering-spec.md](../specs/2026-10-16-stream-effects-rendering-spec.md) | DRAFT |
+| [2026-10-16-stream-effects-tte-spec.md](../specs/2026-10-16-stream-effects-tte-spec.md) | DRAFT |
+| [2026-10-16-streaming-text-effects-plan.md](../specs/2026-10-16-streaming-text-effects-plan.md) | DRAFT |
 | [agent-config-links-completion-plan.md](../specs/agent-config-links-completion-plan.md) | No matching status header |
+| [fri-verification/SUMMARY.md](../specs/fri-verification/SUMMARY.md) | No matching status header |
 | [order-1-verification/SUMMARY.md](../specs/order-1-verification/SUMMARY.md) | No matching status header |
 | [order-2-verification/SUMMARY.md](../specs/order-2-verification/SUMMARY.md) | No matching status header |
 | [order-3-verification/SUMMARY.md](../specs/order-3-verification/SUMMARY.md) | No matching status header |
 | [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | DRAFT |
 | [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | DRAFT |
 | [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | DRAFT |
-| [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | APPROVED |
+| [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | IMPLEMENTED |
 | [spec_global_agents_context.md](../specs/spec_global_agents_context.md) | DRAFT |
 | [spec_output_history_single_mode.md](../specs/spec_output_history_single_mode.md) | IMPLEMENTED |
 | [spec_stream_partial_flush_integrity.md](../specs/spec_stream_partial_flush_integrity.md) | IMPLEMENTED |

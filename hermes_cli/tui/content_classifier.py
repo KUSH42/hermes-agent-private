@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+from hermes_cli.tui.file_result_model import SEARCH_FILES_TOOL, interpret_search_files_result
 
 import hashlib
 import json
@@ -213,6 +214,12 @@ def classify_content(payload: object) -> ClassificationResult:
         return ClassificationResult(ResultKind.TEXT, 1.0, {
             "page_count": model.result_count, "page_error_count": model.page_error_count,
         })
+    if tool_name == SEARCH_FILES_TOOL:
+        file_model = interpret_search_files_result(output_raw)
+        if file_model is not None:
+            return ClassificationResult(ResultKind.SEARCH, 1.0, {
+                "hit_count": file_model.row_count, "query": query, "json": True, "mode": file_model.mode,
+            })
     # STR-7: truncate before passing to cached function; prevents large string cache pinning
     from hermes_cli.tui.perf import measure
 

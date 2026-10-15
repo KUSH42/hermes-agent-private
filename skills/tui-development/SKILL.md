@@ -60,12 +60,29 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: Long pytest runs need incremental result files, not only redirected
+  console output: pytest defers its failure list until the final summary.
+  `specs/fri-verification/result_log.py` records controller reports as JSONL
+  with node IDs, phases, outcomes, and UTC timestamps. Line buffering preserves
+  completed reports after a process timeout; a missing finish event marks an
+  unfinished run. See the FRI evidence for the verified timeout procedure.
+
 - 2026-10-16: Trace assistant animation through archive IO before tuning
   `LiveLineWidget`; the archive preview currently bypasses its pacer and
   stream effects. Effect `tick_tui()` returning False can still leave future
   Generator work. Renderer benchmarks need fragmented tokens and settled
   prefixes; a single-token GlowSettle benchmark hides token-span growth.
   See [stream-effect audit](../../docs/reports/2026-10-16-streaming-text-effects-audit.md).
+
+- 2026-10-15: `file_result_model.py` owns TUI interpretation of `read_file`
+  content and `search_files` envelopes. Summary parsing, classification, and
+  `SearchRenderer` share its four modes. Strip guardrail suffixes before
+  end-anchored truncation trailers; preserve hint text inside match content.
+  File and count virtual rows use `("row text", "hit", path, None)`.
+  A real truncated-content probe needs positive `context`: the producer's
+  zero-context fetch is capped at `limit + offset`. FRI runtime evidence
+  records the pre-existing raw read body despite its corrected size summary.
+  See [FRI evidence](../../specs/fri-verification/SUMMARY.md).
 
 - 2026-10-15: Make the repo directory the canonical edit location. Move
   architecture detail and inline history into linked references. Preserve
