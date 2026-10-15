@@ -71,15 +71,15 @@ agent-to-CLI identity protocol. Response/call vocabulary, lifecycle ownership,
 and delivery-before-retirement rules apply across TGI, TRL, TGP, TRB, and
 TRF, beyond one implementation change.
 
-The [shared identity concept](../docs/tool-call-identity-concept.md) is now
-DRAFT (2026-10-15), following the user's drafting request. It proposes
+The [shared identity concept](../docs/tool-call-identity-concept.md) is
+APPROVED (2026-10-15) at `5be9a33ef48`. It proposes
 response/call/slot vocabulary, agent and CLI ownership, missing-ID policy,
 response lifecycle, and delivery invariants. The current spec owners retain
-authority until concept review approves an ownership transfer. The concept
-has no review or implementation evidence. No review allowance resets and
-no additional review pass starts from drafting. Drafting the concept does
-not resolve open behavior or ownership questions under the adopted approval
-gate.
+authority until a separate ownership reconciliation approves the transfer.
+The concept's review log owns its review evidence; runtime acceptance remains
+unverified. Concept approval resets no review allowance, approves no dependent
+spec, and starts no additional spec review. Open behavior and ownership
+questions remain subject to the adopted approval gate.
 
 ### Vocabulary (owner: this spec)
 
