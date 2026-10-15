@@ -1,7 +1,7 @@
 # Handover index
 
 Updated: 2026-10-15 (identity ownership reconciled; integration unverified; spec reviews stopped)
-Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `docs/identity-ownership-reconciliation` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
+Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
 `fe443235839` on `private/dev`. The cloud spec revisions are authoritative.
@@ -492,8 +492,18 @@ writes are skipped because no qualifying finding or fact exists outside
 documents and history; existing pointers still name the owners. Archival is
 skipped because placement stays open. No review pass or push runs.
 
-Unpushed commits for this continuation: the new branch contains the ten
-existing commits from `377e030b468` through `499a756f047` above `private/dev`.
-The reconciliation commit uses subject
-`docs(repo): reconcile shared identity contract ownership` and remains local.
-Use `git log private/dev..HEAD` for the exact list. No push runs.
+Default development branch: `dev`. User confirmation, 2026-10-15:
+"merge to dev; dev is default development branch". New development branches
+use `dev` as their base unless the user names another base.
+
+Local merge: `docs/identity-ownership-reconciliation` fast-forwards into
+`dev`, including reconciliation commit `e730f05e45c` and the handover update
+with subject `docs(repo): record dev integration and branch convention`.
+`dev` contains 12 commits above `private/dev`: the ten existing commits from
+`377e030b468` through `499a756f047`, plus these two documentation commits.
+Use `git log private/dev..HEAD` for the exact list. Ancestry, included commits,
+clean worktree, and whitespace are checked. Runtime tests are skipped because
+the merge changes documentation only. No push runs. The existing branch-base
+feedback memory records the user correction; its index pointers stay valid.
+Skill updates and archival are skipped because no reusable domain finding
+qualifies and placement remains open.
