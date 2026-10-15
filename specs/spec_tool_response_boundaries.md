@@ -46,10 +46,17 @@ at turn end.
 
 ### Terms
 
-This spec uses the TGI vocabulary ("Open response," "Response outcome," and
-the others) and does not redefine it.
+The [identity concept, IC-V](../docs/tool-call-identity-concept.md#ic-v--vocabulary-and-identity-boundaries),
+owns shared terms. TRL owns open-response state; TGI-1 owns
+`RESPONSE_OUTCOMES` and the identity representation.
 
 ### Concept-doc citations
+
+The [identity concept](../docs/tool-call-identity-concept.md), IC-L, owns
+shared retirement intent; IC-D owns delivery ordering; IC-F owns failure
+boundaries; IC-C owns legacy compatibility. This spec retains callback
+signatures, emission sites, CLI bookkeeping, cancellation, and acceptance
+checks. The reconciliation changes no behavior or review allowance.
 
 - `docs/concept.md` UX guarantee 8 (Placement stability): only unstarted
   generation panels are removed; no started block moves.
@@ -278,10 +285,9 @@ GENERATED panels, however, stay visible until GPR-1's turn-end cleanup.
 4. The outcome does not change the CLI behavior. Log it at debug level with
    the response ID and the number of discarded slots.
 
-For `executed`, every start and blocked notification of the response has
-arrived before the close (TGI-4, last paragraph). A slot that is still
-pending then belongs to a generation with no final call, so the discard is
-correct for every outcome.
+The concept's [IC-L retirement rule](../docs/tool-call-identity-concept.md#closing-and-retirement)
+owns outcome-independent cleanup and executed-close ordering. TGI-4's final
+Fix paragraph supplies the executor ordering used by this implementation.
 
 ### Behavior table
 

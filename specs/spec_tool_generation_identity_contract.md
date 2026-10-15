@@ -50,7 +50,7 @@ TRB make the CLI use the identity.
 
 ### Spec index
 
-This file is the index for the split and the shared contract owner. It
+This file is the split index and the concrete identity implementation owner. It
 retains schema, matching, and producer payloads. TRL owns response lifecycle
 and delivery ordering. The split isolates the cross-thread lifecycle scope;
 the pass-7 fix resolves the ordering defect rather than moving an unresolved
@@ -59,11 +59,12 @@ The "Implementation order" below owns their sequence.
 
 | Scope | Owner | Requirement before implementation |
 |---|---|---|
-| Vocabulary, schema, matching, producer payloads | This file, TGI-1/3/4 | Approve TGI and TRL; start with TGI-1 |
+| Shared vocabulary and protocol invariants | [Identity concept](../docs/tool-call-identity-concept.md), IC-V through IC-C | Approved shared contract; dependent specs still require approval |
+| Schema, matching algorithm, producer payloads | This file, TGI-1/3/4 | Approve TGI and TRL; start with TGI-1 |
 | Response state, lifecycle, and serialized delivery | [Response identity lifecycle](spec_tool_response_identity_lifecycle.md), TRL (historical TGI-2) | Implement TGI-1 first; implement before TGI-3/4 |
 | Consumer projection and response retirement | [Identity projection](spec_tool_generation_identity_projection.md), [response boundaries](spec_tool_response_boundaries.md), [close failures](spec_tool_response_close_failures.md) | Review against implemented TGI and TRL before order 2 |
 
-### Concept recommendation
+### Shared concept owner
 
 `docs/concept.md`, UX guarantee 8 and "PHASE transition model", owns fixed
 placement and view-state transitions. Those clauses do not define the
@@ -72,45 +73,28 @@ and delivery-before-retirement rules apply across TGI, TRL, TGP, TRB, and
 TRF, beyond one implementation change.
 
 The [shared identity concept](../docs/tool-call-identity-concept.md) is
-APPROVED (2026-10-15) at `5be9a33ef48`. It proposes
-response/call/slot vocabulary, agent and CLI ownership, missing-ID policy,
-response lifecycle, and delivery invariants. The current spec owners retain
-authority until a separate ownership reconciliation approves the transfer.
+APPROVED (2026-10-15) at `5be9a33ef48`. Its
+[ownership reconciliation](../docs/tool-call-identity-concept.md#ownership-reconciliation-record)
+assigns shared vocabulary, responsibilities, lifecycle, and delivery
+invariants to the concept. This spec retains the concrete schema, ordered
+matching algorithm, capability detector, producer payloads, and known limits.
 The concept's review log owns its review evidence; runtime acceptance remains
 unverified. Concept approval resets no review allowance, approves no dependent
 spec, and starts no additional spec review. Open behavior and ownership
 questions remain subject to the adopted approval gate.
 
-### Vocabulary (owner: this spec)
+### Vocabulary references
 
-Dependent specs use these terms and do not redefine them.
-
-- **Response:** one provider request attempt. Two producers start one: each
-  request of the conversation loop's attempt loop (TGI-2 step 3), and each
-  retry inside the streaming helper (TGI-2 step 4).
-- **Response ID:** an opaque string that the agent assigns to a response.
-- **Slot:** the generation index that the agent already passes as `idx` to
-  `tool_gen_callback`. A slot is unique only inside one response.
-- **Provider call ID:** the tool-call identifier that the provider stream
-  reports for a call. An empty or whitespace-only value means "absent."
-- **Call identity:** the pair (response ID, provider call ID).
-- **Identified generation:** a generation whose provider call ID is present.
-- **Match decision:** the result of TGI-1's matching function: `matched`,
-  `none`, or `unresolved`.
-- **Open response:** a response whose ID `_begin_tool_response` allocated and
-  that no close (`_close_tool_response_locked`, reached from
-  `_close_tool_response`, `_begin_tool_response`, or `_end_tool_turn`) has
-  closed.
-- **Response outcome:** the reason a response closed: `"executed"`,
-  `"rejected"`, `"no_tools"`, or `"abandoned"`. The module-level `frozenset`
-  `RESPONSE_OUTCOMES` in `agent/tool_call_identity.py` defines them once.
+The [identity concept, IC-V](../docs/tool-call-identity-concept.md#ic-v--vocabulary-and-identity-boundaries),
+owns shared terms. TGI-1 owns `GenerationMatch` and `RESPONSE_OUTCOMES`.
+TRL's TGI-2 Fix steps 1-2 own the concrete open-response state and methods.
+Dependent specs cite these owners rather than redefine their terms.
 
 ### Rule ownership and concept citations
 
-No concept clause owns adoption correctness. GPR-3 owns generation selection
-(`select_generation_candidate`); this spec owns the identity rule that TGP adds
-in front of it: a start must not adopt a generation that belongs to another
-call identity.
+The identity concept's IC-M and IC-P own shared matching and projection
+boundaries. GPR-3 owns `select_generation_candidate`; TGI-1 owns the ordered
+identity matcher that TGP uses before that selector.
 
 - `docs/concept.md` UX guarantee 8 (Placement stability, line 244): related,
   not owning. A wrong adoption leaves panels in place but shows one call's
@@ -534,8 +518,8 @@ a listed TGI part returns the dependent spec to `DRAFT`:
 | Dependent spec | TGI parts it depends on |
 |---|---|
 | TRL | TGI-1 schema and response outcomes |
-| TGP | Vocabulary, TGI-1, TGI-3, TGI-4 |
-| TRB | Vocabulary, TGI-1, TGI-3, TGI-4 |
+| TGP | TGI-1, TGI-3, TGI-4 |
+| TRB | TGI-1, TGI-3, TGI-4 |
 
 ---
 

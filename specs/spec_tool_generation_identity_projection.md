@@ -44,8 +44,8 @@ panel. Starts without an identity keep the GPR behavior.
 
 ### Terms
 
-This spec uses the TGI vocabulary ("Vocabulary" section of the contract) and
-does not redefine it. "Identity start" means a start or blocked notification
+This spec uses the [identity concept's IC-V vocabulary](../docs/tool-call-identity-concept.md#ic-v--vocabulary-and-identity-boundaries).
+"Identity start" means a start or blocked notification
 that arrives with an `identity` keyword.
 
 ### Design decision: the decision crosses ingress, not the identity
@@ -74,8 +74,12 @@ ingress and the service. It repeats TGI-1 in three places and changes
 
 ### Rule ownership and concept citations
 
-No concept clause owns adoption correctness. GPR-3 owns the selector; TGI owns
-the identity rule; this spec owns the CLI and selector use of it.
+The [identity concept](../docs/tool-call-identity-concept.md), IC-M and IC-P,
+owns shared matching and projection boundaries. TGI-1 owns the identity
+matcher; GPR-3 owns the selector. This spec retains CLI selection, compatible
+names, lock sites, and `exact_only` propagation. IC-D5 owns the shared lock
+order; IC-C owns compatibility boundaries. The ownership reconciliation
+changes no behavior, review allowance, or acceptance check.
 
 - `docs/concept.md` UX guarantee 8 (Placement stability): related, not
   owning. This spec moves no panel; a wrong adoption shows one call's output

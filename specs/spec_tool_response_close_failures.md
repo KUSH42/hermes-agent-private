@@ -33,6 +33,12 @@ reason, and must not cancel the user's next turn. This spec owns that
 handling; TRB owns the notification and its emission points, and TGI-2 owns
 the response state and the begin, close, end, and bar methods.
 
+The [identity concept, IC-F](../docs/tool-call-identity-concept.md#ic-f--delivery-failures),
+owns the shared failure boundaries. IC-L and IC-D own response retirement
+and delivery ordering. This spec retains per-emission exception handling,
+exact end states, and tests. The ownership reconciliation changes no behavior,
+review allowance, or acceptance check.
+
 ## TRF-1 — A failed close notification has no defined end state
 
 ### Problem
