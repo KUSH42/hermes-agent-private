@@ -6,6 +6,12 @@ v4 parsers: `parse(ctx: ParseContext) -> ResultSummaryV4` (pure, frozen, all 8 c
 from __future__ import annotations
 
 from hermes_cli.tui.web_result_model import WEB_TOOL_NAMES
+from hermes_cli.tui.file_result_model import (
+    SEARCH_FILES_TOOL,
+    interpret_search_files_result,
+    read_file_content,
+    strip_truncation_hint as _strip_truncation_hint,
+)
 
 import dataclasses
 import json
@@ -355,7 +361,8 @@ def file_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         )
     else:
         # Read: bytes
-        size = len(raw.encode("utf-8", errors="replace"))
+        content = read_file_content(raw) if ctx.start.name == "read_file" else None
+        size = len((content if content is not None else raw).encode("utf-8", errors="replace"))
         size_str = _humanize_bytes(size)
         copy_body = _make_copy_body(raw)
         return ResultSummaryV4(
@@ -633,20 +640,6 @@ def _count_distinct_files(artifacts: tuple[Artifact, ...]) -> int:
     return sum(1 for a in artifacts if a.kind == "file")
 
 
-_TRUNC_HINT_RE = re.compile(
-    r"\[Hint:\s*Results truncated\.\s*Use offset=(\d+)\s*to see more[^\]]*\]",
-)
-
-
-def _strip_truncation_hint(text: str) -> tuple[str, int | None]:
-    m = _TRUNC_HINT_RE.search(text)
-    if not m:
-        return text, None
-    offset = int(m.group(1))
-    cleaned = _TRUNC_HINT_RE.sub("", text).rstrip()
-    return cleaned, offset
-
-
 def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
     raw = _raw_str(ctx.complete.raw_result)
     is_error = ctx.complete.is_error
@@ -659,7 +652,10 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
             artifacts=(), is_error=True, error_kind=ctx.complete.error_kind,
         )
 
-    if ctx.start.name == "web_search":
+    file_model = interpret_search_files_result(raw) if ctx.start.name == SEARCH_FILES_TOOL else None
+    if file_model is not None:
+        raw, trunc_offset = file_model.envelope_text, file_model.next_offset
+    elif ctx.start.name == "web_search":
         from hermes_cli.tui.web_result_model import interpret_web_result
         model = interpret_web_result(ctx.start.name, raw)
         if model is not None:
@@ -667,33 +663,42 @@ def search_result_v4(ctx: ParseContext) -> ResultSummaryV4:
         trunc_offset = None
     else:
         raw, trunc_offset = _strip_truncation_hint(raw)
-    lines = [l for l in raw.splitlines() if l.strip()]
-    # Prefer structured counts when result is JSON (search_files, web_search)
-    search_json = _parse_search_json(raw)
-    if search_json is not None:
-        matches = search_json.get("matches") or []
-        total = search_json.get("total_count")
-        match_count = int(total) if isinstance(total, int) else len(matches)
+
+    if file_model is not None and file_model.mode in ("files", "count"):
+        match_count = file_model.total_count
+        paths = file_model.files if file_model.mode == "files" else tuple(path for path, _ in file_model.counts)
+        artifacts = tuple(Artifact(label=os.path.basename(path), path_or_url=path, kind="file") for path in paths)
     else:
-        try:
-            import json as _json
-            _parsed = _json.loads(raw)
-            _web = _parsed.get("data", {}).get("web", [])
-            match_count = len(_web) if isinstance(_web, list) else len(lines)
-        except Exception:
-            _log.debug("tool_result_parse: web search JSON parse failed", exc_info=True)
-            match_count = len(lines)
-    artifacts = _extract_search_artifacts(raw)
-    if ctx.start.name == "web_search":
-        from hermes_cli.tui.web_result_model import web_link_target
-        artifacts = tuple(a for a in artifacts if a.kind != "url" or web_link_target(a.path_or_url) is not None)
+        lines = [l for l in raw.splitlines() if l.strip()]
+        # Prefer structured counts when result is JSON (search_files, web_search).
+        search_json = _parse_search_json(raw)
+        if search_json is not None:
+            matches = search_json.get("matches") or []
+            total = search_json.get("total_count")
+            match_count = int(total) if isinstance(total, int) else len(matches)
+        else:
+            try:
+                import json as _json
+                _parsed = _json.loads(raw)
+                _web = _parsed.get("data", {}).get("web", [])
+                match_count = len(_web) if isinstance(_web, list) else len(lines)
+            except Exception:
+                _log.debug("tool_result_parse: web search JSON parse failed", exc_info=True)
+                match_count = len(lines)
+        artifacts = _extract_search_artifacts(raw)
+        if ctx.start.name == "web_search":
+            from hermes_cli.tui.web_result_model import web_link_target
+            artifacts = tuple(a for a in artifacts if a.kind != "url" or web_link_target(a.path_or_url) is not None)
     artifacts_truncated = len(artifacts) > _ARTIFACT_DISPLAY_CAP  # B3
     file_count = _count_distinct_files(artifacts)
     has_urls = any(a.kind == "url" for a in artifacts)
 
-    if has_urls:
+    if file_model is not None and file_model.mode == "files":
+        primary = f"{GLYPH_OK} {match_count} files"
+        chips: list[Chip] = [Chip(f"{match_count} files", "count", "neutral")]
+    elif has_urls:
         primary = f"✓ {match_count} results"  # il-glyph-exempt: pre-DSR literal
-        chips: list[Chip] = [Chip(f"{match_count} results", "count", "neutral")]
+        chips = [Chip(f"{match_count} results", "count", "neutral")]
     elif file_count > 0:
         primary = f"✓ {match_count} matches · {file_count} files"  # il-glyph-exempt: pre-DSR literal
         chips = [Chip(f"{match_count} matches", "count", "neutral")]
