@@ -73,6 +73,20 @@ def _invoke_tool_callback(callback: Any, *args: Any, attempt: Optional[str]) -> 
     else:
         callback(*args)
 
+
+def _notify_tool_blocked(agent, tool_call_id: str, function_name: str, function_args: dict) -> None:
+    """SLI-1: tell the display that a policy-blocked call consumed its batch position.
+
+    Required delivery failure propagates through ``_stream_callback_failed``.
+    """
+    callback = getattr(agent, "tool_blocked_callback", None)
+    if callback is None:
+        return
+    try:
+        callback(tool_call_id, function_name, function_args)
+    except Exception as error:
+        agent._stream_callback_failed(error)
+
 # Maximum number of concurrent worker threads for parallel tool execution.
 # Mirrors the constant in ``run_agent`` for tests/imports that look here.
 _MAX_TOOL_WORKERS = 8
@@ -207,8 +221,10 @@ def execute_tool_calls_concurrent(agent, assistant_message, messages: list, effe
     from agent.attempt_token import new_attempt_token
     attempt_tokens = [None if pc[3] is not None else new_attempt_token() for pc in parsed_calls]
 
+    # Each call emits either blocked or start, in parsed-call order.
     for idx, (tc, name, args, block_result, blocked_by_guardrail) in enumerate(parsed_calls):
         if block_result is not None:
+            _notify_tool_blocked(agent, tc.id, name, args)
             continue
         if agent.tool_start_callback:
             try:
@@ -644,7 +660,8 @@ def execute_tool_calls_sequential(agent, assistant_message, messages: list, effe
         if _execution_blocked:
             # Tool blocked by plugin or guardrail policy — skip counters,
             # callbacks, checkpointing, activity mutation, and real execution.
-            pass
+            # Only the blocked notification fires, so the display consumes its slot.
+            _notify_tool_blocked(agent, tool_call.id, function_name, function_args)
         # Reset nudge counters when the relevant tool is actually used
         elif function_name == "memory":
             agent._turns_since_memory = 0
