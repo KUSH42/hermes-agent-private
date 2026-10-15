@@ -81,7 +81,7 @@ no lifecycle state.
 | [spec_archive_only_display.md](../specs/spec_archive_only_display.md) | DRAFT |
 | [spec_archive_only_test_migration.md](../specs/spec_archive_only_test_migration.md) | DRAFT |
 | [spec_archive_pre_turn_capture.md](../specs/spec_archive_pre_turn_capture.md) | DRAFT |
-| [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | DRAFT |
+| [spec_file_tool_result_interpretation.md](../specs/spec_file_tool_result_interpretation.md) | APPROVED |
 | [spec_global_agents_context.md](../specs/spec_global_agents_context.md) | DRAFT |
 | [spec_output_history_single_mode.md](../specs/spec_output_history_single_mode.md) | IMPLEMENTED |
 | [spec_stream_partial_flush_integrity.md](../specs/spec_stream_partial_flush_integrity.md) | IMPLEMENTED |

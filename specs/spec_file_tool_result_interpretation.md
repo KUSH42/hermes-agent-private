@@ -1,6 +1,6 @@
 # Tool rendering — File-tool result interpretation spec
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-15
@@ -558,7 +558,7 @@ which would copy `{"total_count": 0}`.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| FRI-T1 | FRI-1-AC1, FRI-1-AC2 | Approval | Add `file_result_model.py`; move the trailer helper; reuse `read_file_content` in `cli.py` | pending | `scripts/run_tests.sh tests/tui/test_file_result_model.py tests/tui/test_tool_call_lifecycle_regression.py tests/tui/test_tool_body_compose.py tests/tui/test_tool_result_parse.py`; FRI-1 tests pass, no new failures | Not run; needs approval |
+| FRI-T1 | FRI-1-AC1, FRI-1-AC2 | Approval | Add `file_result_model.py`; move the trailer helper; reuse `read_file_content` in `cli.py` | pending | `scripts/run_tests.sh tests/tui/test_file_result_model.py tests/tui/test_tool_call_lifecycle_regression.py tests/tui/test_tool_body_compose.py tests/tui/test_tool_result_parse.py`; FRI-1 tests pass, no new failures | Not run; needs an implementation request |
 | FRI-T2 | FRI-2-AC1, FRI-2-AC2 | FRI-T1 | Read branch of `file_result_v4` | pending | `scripts/run_tests.sh tests/tui/test_file_result_model.py tests/tui/test_tool_result_parse.py`; FRI-2 tests pass | Not run |
 | FRI-T3 | FRI-3-AC1, FRI-3-AC2, FRI-3-AC3 | FRI-T1 | `search_files` branch in `search_result_v4` | pending | Same command as FRI-T2; FRI-3 tests and the N2 test pass | Not run |
 | FRI-T4 | FRI-4-AC1, FRI-4-AC2, FRI-4-AC3 | FRI-T1 | Classifier branch; `SearchRenderer` mode rows | pending | `scripts/run_tests.sh tests/tui/test_file_result_model.py tests/tui/test_content_classifier.py tests/tui/test_render_search_overhaul.py tests/tui/test_tool_body_renderer_regression.py tests/tui/test_renderer_registry_streaming.py tests/tui/test_invariants.py`; FRI-4 tests pass, no new failures | Not run |
@@ -651,7 +651,22 @@ None. The user accepted the recommendation for each decision on 2026-10-15
   without literal markers and preserves match content; its test includes
   a literal-hint variant. Plan A10 now points to FRI-4-AC4 for tmux.
   The user resumed the review loop with "continue plan/handover"; the
-  initial 10-pass allowance remains in force. The pass 7 fixes need review.
+  initial 10-pass allowance remains in force. The pass 7 fixes are reviewed
+  in pass 8.
+- Pass 8 (2026-10-15, fresh reviewer): 0 HIGH, 0 MEDIUM, 0 LOW at
+  `cba5ad77be9`. No fixes or rejections. Set Status to APPROVED; the loop
+  ends after 8 of the initial 10 passes. The estimate remains 18 tests.
+  Implementation is not started; all runtime criteria remain unverified.
+  Static checks at that revision pass: `git diff --check`, all 33 local
+  Markdown link targets in the spec, plan, and handover exist, and the spec
+  lists 18 unique test names. The link check resolves each relative
+  Markdown target with Python `pathlib` after removing its fragment;
+  heading anchors are not checked. The final check on Linux with Python
+  3.11.13 includes the catalog: all 995 link targets exist after URL decoding;
+  test-name and lifecycle checks pass. Runtime tests are skipped for this
+  documentation-only task; the skill's package formatter is outside scope.
+  Skill and memory updates are
+  skipped: no new reusable knowledge or facts absent from tracked history.
 
 ---
 
