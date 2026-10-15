@@ -1,7 +1,7 @@
 # Tool Block Concept: Three Axes, One Pipeline
 
 **Status:** Active (freeze lifted 2026-05-11)
-**Version:** 3.11
+**Version:** 3.12
 **Last updated:** 2026-10-15
 **Freeze rationale:** code catch-up cycle. Concept evolved v3.0 → v3.6 in three days, faster than implementation can converge. Audits keep producing findings against doc-deltas rather than code regressions. Freeze gives the lint-gate + scaffolding-sweep work (see `/home/xush/.hermes/tool_block_convergence_plan.md`) a stable target.
 **Scope:** the visual representation of a single tool call in the TUI — header, live tail, body, footer.
@@ -82,12 +82,13 @@ Each axis has a **resolver** (decides the value) and **subscribers** (react to i
 ### Multi-block rhythm
 
 The cube governs one block. Across blocks, a thin rhythm contract holds:
-HERO and DEFAULT blocks earn one row of vertical rest after them; COMPACT
-and TRACE pack tight (zero rows) so deep history stays dense. Tool blocks
-are independent: no grouping changes the gap between them (see
-"Independent tool blocks"). ERR phase always earns
-the rest gap regardless of tier. The contract is CSS-only; no resolver
-decision touches it.
+every top-level tool block earns one row of vertical rest after it, at
+every tier (HERO, DEFAULT, COMPACT, and TRACE) and in ERR phase. Density
+compresses inside the block (body height, line clamps, footer toggle) and
+never changes the whitespace between blocks. Nested child panels pack
+tight (zero rows). Tool blocks are independent: no grouping changes the gap
+between them (see "Independent tool blocks"). The contract is CSS-only
+(`hermes.tcss`, LP-RHYTHM-1); no resolver decision touches it.
 
 ---
 
@@ -1033,6 +1034,18 @@ This is a direction indicator, not an affordance label. "▸ open" (wrong) means
 ---
 
 ## Changelog
+
+### v3.12 — 2026-10-15 — Uniform multi-block rhythm
+
+User-approved on 2026-10-15. "Multi-block rhythm" now matches the
+stylesheet: every top-level tool block earns one row of vertical rest at
+every tier, including COMPACT and TRACE; nested child panels pack tight.
+v3.6 (SLR-1) gave COMPACT and TRACE zero rows; `hermes.tcss` LP-RHYTHM-1
+had already replaced that with a uniform gap, so this edit closes the
+drift without a code change. Recorded in
+`specs/2026-10-13-web-markdown-acceptance-gap-spec.md` ("Flagged drift")
+and plan row FU-6. The version change restarts the tool-block convergence
+clock.
 
 ### v3.11 — 2026-10-15 — Placement stability; tool grouping removed
 
