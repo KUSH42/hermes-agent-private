@@ -80,6 +80,72 @@ no applicable user-authored skill qualifies. Memory writes are skipped
 because the findings are recorded in tracked documents. Workstream archival
 is skipped because CI and acceptance work remain open. No push runs.
 
+## Template and workflow review
+
+The user requests a review-fix loop on 2026-10-15 for the concept template,
+spec template, and workflow guidance added in `4276f1ee5e6`. This review
+includes the commit's navigation and evidence claims. Existing concept
+contracts, runtime code, tests, and CI configuration remain outside scope.
+Other workstreams retain their stopped or deferred review states.
+
+The review has three acceptance criteria:
+
+- R-AC1: A fresh reviewer reports zero remaining issues across the reviewed
+  documents. Stop after ten passes if issues remain.
+- R-AC2: Local links and catalog metadata pass static checks after fixes.
+- R-AC3: The report and handover state results, skipped checks, and open work.
+
+The following table owns execution for this review.
+
+| Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| R-T1 | R-AC1 | None | Run fresh review passes and fix findings in severity order. | complete | Fresh reviewer reports zero issues within ten passes. | Pass 2 reports zero issues; see the pass table below. |
+| R-T2 | R-AC2 | R-T1 | Check links, catalog metadata, and whitespace after fixes. | complete | Resolve local targets and compare catalog paths and headers with tracked sources. | Post-fix checks pass; see review verification below. |
+| R-T3 | R-AC3 | R-T2 | Record final results and update the handover. | complete | Review the diff for scope, evidence, and explicit skipped checks. | Report and handover record the result and remaining work. |
+
+Initial verification checks `4276f1ee5e6` without worktree changes on Linux
+using Python 3, `rg`, and Git. Inline-link checks resolve all 1,050 local
+links and 20 heading fragments in the original eleven changed files.
+Catalog comparison finds 948 tracked paths, 186 missing status headers,
+and ten unmatched historical names. No metadata mismatch exists.
+`git diff --check` passes.
+
+### Review passes
+
+Each pass uses a fresh reviewer without earlier-pass context. The templates'
+`DRAFT` headers are placeholders for new documents, not review status for
+the templates themselves.
+
+| Pass | Findings | Disposition | Remaining |
+| --- | --- | --- | --- |
+| 1 | 0 HIGH, 2 MEDIUM, 0 LOW | Fixed both MEDIUM findings in the spec template: define header acceptance aggregation, and reset behavioral amendments to approved or implemented specs. Reassess implementation progress and invalidate affected evidence. No findings rejected. | Both fixes receive fresh review in pass 2. |
+| 2 | 0 HIGH, 0 MEDIUM, 0 LOW | Fresh reviewer checks current templates, guidance, navigation, and evidence claims. No findings rejected. | None; stop the loop. |
+
+### Review verification
+
+The tested revision is `4276f1ee5e6` plus the three-file Markdown diff in
+`docs/spec-template.md`, this report, and `.handoff/HANDOVER.md`. The
+environment is Linux with Python 3, `rg`, and Git. The review changes no
+existing concept contract and approves no dependent spec. Template status
+placeholders remain unchanged.
+
+| Criterion | Result | Procedure and observed result |
+| --- | --- | --- |
+| R-AC1 | passed | Fresh pass 2 reports zero issues after the two pass 1 fixes. |
+| R-AC2 | passed | Parse inline Markdown links across the original eleven files; URL-decode paths and resolve targets and heading fragments. All 1,052 local links and 22 fragments resolve. Compare catalog rows against `git ls-files specs` and the first status header from `rg`: all 948 paths and statuses match, with 186 missing headers and ten unmatched historical names. `git diff --check` passes. |
+| R-AC3 | passed | Inspect the three-file diff: findings, review scope, handover result, and skipped checks are explicit. No runtime or CI files change. |
+
+Baseline, single-test, full-suite, build, live acceptance, and runtime checks
+are skipped because only Markdown changes. No test is added or changed.
+`npm run format` is skipped because the repository defines no format script.
+Skill updates are skipped because no applicable user-authored skill gains
+reusable domain knowledge. Memory updates are skipped because the findings
+and decisions are recorded here and in Git. Archival is skipped because
+WF-3/WF-4, the automated evidence checker, and runtime acceptance remain open.
+Rollout, recovery, and operational checks do not apply to these documentation
+changes. The fixes remain local; no push runs. The commit subject is
+`docs(repo): clarify template acceptance and amendment rules`.
+
 ## Remaining project work
 
 The [completion plan](../../specs/tool-placement-completion-plan.md) remains
