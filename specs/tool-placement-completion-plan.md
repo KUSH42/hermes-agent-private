@@ -2,7 +2,9 @@
 
 Updated: 2026-10-15
 Planning state: inventory and outlines recorded.
-Drafted (all DRAFT, not implemented): identity contract (TGI), response identity lifecycle (TRL), identity
+Approved, not implemented (user decision 2026-10-15, gate override): identity
+contract (TGI) and response identity lifecycle (TRL).
+Drafted (all DRAFT, not implemented): identity
 projection (TGP), response boundaries (TRB) with close failures (TRF), width
 floors (WFR, WG-1, WH, WG-2), and clipboard receipt (WCR); the output-copy
 spec is DRAFT again. TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
@@ -151,8 +153,8 @@ acceptance checks, and its own implementation order.
 
 | Outline | Proposed file or existing owner | Boundary and dependency |
 | --- | --- | --- |
-| Identity contract | `spec_tool_generation_identity_contract.md` (DRAFT) | Define schema, matcher, producer payloads, the argument-delta delivery guard (TGI-3 step 5), blocked notifications, absent previews, and transport compatibility under the identity concept's shared rules. Keep new fields inert until consumers support them. |
-| Response identity lifecycle | `spec_tool_response_identity_lifecycle.md` (TRL, DRAFT; historical issue TGI-2) | Own response state, begin/close/end/bar, threading, and serialized generation and guarded argument-delta delivery. Split after TGI pass 7; inherits its pass allowance. Shares order 1 with TGI: implement TGI-1, then TRL, then TGI-3/4. |
+| Identity contract | `spec_tool_generation_identity_contract.md` (APPROVED) | Define schema, matcher, producer payloads, the argument-delta delivery guard (TGI-3 step 5), blocked notifications, absent previews, and transport compatibility under the identity concept's shared rules. Keep new fields inert until consumers support them. |
+| Response identity lifecycle | `spec_tool_response_identity_lifecycle.md` (TRL, APPROVED; historical issue TGI-2) | Own response state, begin/close/end/bar, threading, and serialized generation and guarded argument-delta delivery. Split after TGI pass 7; inherits its pass allowance. Shares order 1 with TGI: implement TGI-1, then TRL, then TGI-3/4. |
 | Identity projection | `spec_tool_generation_identity_projection.md` (DRAFT) | Carry the approved identity through ingress, adoption, cancellation, and archive anchors. Depends on the contract; preserves ORD placement and SLI blocked-slot behavior. |
 | Response boundaries | `spec_tool_response_boundaries.md` (DRAFT); close-failure handling split to `spec_tool_response_close_failures.md` (TRF, DRAFT) 2026-10-15 | Define rejection, empty response, retries, and response retirement using the shared identity contract. Depends on the contract; coordinate projection tests without copying the identity schema. |
 | Archive-only removal, spec 6 | `spec_archive_only_display.md` (unwritten; proposed filename) | Own P3 only. Depends on verified identity/boundary behavior and the existing archive ordering gates. Preserve startup output and the parser base class. |
@@ -222,8 +224,8 @@ Current drafting state (2026-10-15): the shared identity concept is APPROVED;
 ownership reconciliation is complete. Runtime integration remains
 unverified. The spec headers' review logs own TGI and TRL review state; the
 handover's "Drafting state" owns the
-next action. TGI and TRL still require requested review and approval before
-order 1 implementation.
+next action. TGI and TRL are APPROVED (user decision 2026-10-15); order 1
+implementation still needs an explicit user request.
 Their implementation sequence remains TGI-1, TRL, then TGI-3/4. The adopted
 spec approval gate remains 0 HIGH and 0 MEDIUM in one fresh pass.
 

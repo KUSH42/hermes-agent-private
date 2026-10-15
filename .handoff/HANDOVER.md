@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (TGI/TRL pass 13 run and applied: 0/2/4; user said "do not start a pass 14"; both DRAFT)
+Updated: 2026-10-15 (TGI/TRL pass 13 applied: 0/2/4; both APPROVED by user decision, gate override; not implemented)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -57,7 +57,7 @@ Report in the final message which of these you updated and which you skipped.
 | Composer concept user view | Doc and queue/send-now implemented. Runtime, guidance, drift, and live checks remain open; completion plan A5–A9 owns the inventory. Detail below | `docs/composer-concept.md` v1.8 |
 | Transcript panel integration | Repair and follow-up complete. Latest owner evidence: 564 passed, 32 opt-in benchmark skips, zero failures at `bcce09b1817`; both terminal sizes pass. Historical provenance stays unknown after bounded investigation. Not rerun here | `2026-10-13-transcript-panel-open-items-spec.md`, Implementation evidence; `docs/reports/2026-10-13-transcript-panel-open-items.md`; prior repair detail in `archive/transcript-panel-integration-handover.md` |
 | Windowed transcript live defects | Reader-follow window and live preview at `e190e3fcd0a`; CLI stream paragraph order at `5d884286ade`; preview blank row at `5ab17e67418` (2026-10-13; not pushed). Verified in tmux with a fake server; a real model run is unverified. `docs/streaming-concept.md` names `LiveTail` at `cac945a51da`. 26 stream test failures fixed at `af00fdde893` (OSC 8 image link target) and `0ab5e0536b2` (stale stubs). Open: slow page mount; CLI partial-flush leftovers | memory `project_stream_reasoning_open_items.md`; harness `tui-e2e-harness/README.md` |
-| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF; all DRAFT, not implemented. Shared identity concept APPROVED at `5be9a33ef48`; shared ownership reconciled; integration unverified; TGI/TRL passes 8-10 run 2026-10-15 (limit reached, still DRAFT); other spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
+| Tool placement and ordering (ORD, GRP, GPR, OHM, SLI, PDD) | Concept v3.11 committed `806642340d7`. OHM IMPLEMENTED at `88586b71624` (acceptance partial: real-start e2e not run); GRP IMPLEMENTED 2026-10-15 (`7e14212429c` GRP-1/2, `f9cdd173102` GRP-3; acceptance partial: no live-terminal gutter capture; 3 pre-existing `test_lp_gutter_philosophy.py` failures and 152 other per-file failures in 62 grouping-related test files are not from GRP); GPR IMPLEMENTED 2026-10-15 at `9e072d3ec3b` (23 tests pass; targeted set 118 failed = baseline, no new failures; acceptance partial: headless only; ingress-side generation records and `selected_generation` sending now implemented by ORD-3). SLI IMPLEMENTED 2026-10-15 (`d96cd9ea5e3` SLI-3, `aa33242c958` SLI-2, `f1357b27e2d` SLI-1; 23 named tests pass; scoped set 36 failed = baseline 35 + 1 stub defect fixed in `aa33242c958`; acceptance partial: ORD integration passes; SLI blocked-call live-terminal check remains); SLI delivery-failure follow-up `ad814b8e3a8` verifies continuation in 12 cases, no production fix; ORD now implemented. OHM was APPROVED at pass 5; GRP at pass 3; GPR at pass 7. ORD IMPLEMENTED 2026-10-15 at `84f64d00fc5`; scoped acceptance passed: 608 targeted cases, no failures or skips, one existing RuntimeWarning; 69 tmux captures preserve both paragraphs above the write_file header. See `ord-verification/SUMMARY.md`. PDD (patch dedupe removal, terminal cleanup, count owner) IMPLEMENTED 2026-10-15 (`45d7a6882b8` PDD-3, `445695f140e` PDD-4, `84b26abccbf` PDD-5, `422872cf44c` PDD-1, `e8758f757a0` PDD-2; 14 tests pass; targeted set 128 failed = baseline 136 minus 8, no new failures; acceptance partial: headless only, the tmux live check was not run). Local, unpushed. Completion remains open: plan P1–P5, not spec 6 alone. P1/P2 specs drafted 2026-10-15: TGI, TRL, TGP, TRB, TRF; none implemented. TGI and TRL APPROVED 2026-10-15 by user decision (gate override); TGP, TRB, TRF DRAFT. Shared identity concept APPROVED at `5be9a33ef48`; shared ownership reconciled; integration unverified; TGI/TRL passes 8-13 run 2026-10-15; other spec reviews remain stopped. See "Drafting state" below | `tool-placement-completion-plan.md`; section below; `spec_tool_blocked_slot_identity.md`; `spec_tool_patch_dedupe_removal.md`; SLI evidence `slot-identity-verification/SUMMARY.md` |
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
@@ -112,8 +112,8 @@ profiles, implementation order, and final acceptance checklist before the
 next drafting or implementation task. Spec 6 covers archive-only deletion;
 it does not close every open gap.
 
-Drafting state (2026-10-15). All specs below are DRAFT and unimplemented, in
-this checkout's `specs/`. Each spec header owns its review log, pass count,
+Drafting state (2026-10-15). All specs below are unimplemented and DRAFT,
+except TGI and TRL (APPROVED by user decision), in this checkout's `specs/`. Each spec header owns its review log, pass count,
 and recommended profile; do not copy counts here.
 
 | Spec | Scope | Plan row | Last pass (H/M/L, all applied unless noted) | Split |
@@ -136,8 +136,8 @@ review pass after applying fixes". All passes have finished and their
 findings are applied. The user authorizes TGI pass 7 in the current
 2026-10-15 session; that pass is complete and its finding is applied.
 The split and fix have not had a fresh review. No additional pass may start
-without a new user instruction. No spec reached zero issues, so all stay
-DRAFT. The fixes from each last pass are not yet re-reviewed.
+without a new user instruction. No spec reached zero issues; all stay
+DRAFT except TGI and TRL (user approval override, 2026-10-15). The fixes from each last pass are not yet re-reviewed.
 
 Split state and candidates (requested by the user):
 - Output copy, recommended: move WR-O1's replay loading (eligibility,
@@ -202,14 +202,16 @@ plus `tests/tui/test_tool_blocked_slot_identity.py`; TRL gains a "Scope
 and owners" section; the plan points to the spec review logs. All
 findings applied, none rejected. The user said "do not start a pass 14";
 2 of the 5 requested passes remain unused, and the pass-13 fixes are not
-re-reviewed, so both specs stay DRAFT. Passes 11-13 each found 0 HIGH
-and 2 MEDIUM; the MEDIUM findings were test-setup precision, not design.
+re-reviewed. Passes 11-13 each found 0 HIGH and 2 MEDIUM; the MEDIUM
+findings were test-setup precision, not design. The user then approved
+both specs ("approve", 2026-10-15) as an override of the 0 HIGH / 0 MEDIUM
+gate; both spec review logs record the basis and the unreviewed pass-13
+fixes.
 Review-loop scope (user decision 2026-10-15): loops may edit tracking plans
 when a finding requires it; concept edits need a user approval request.
 `AGENTS.md` "Specs" owns the rule.
 
-Next action: a further TGI/TRL review needs a user request (passes 14-15
-remain in the current request; the 0 HIGH / 0 MEDIUM gate is unchanged). After approval and an explicit implementation
+Next action: TGI and TRL are APPROVED. After an explicit implementation
 request, implement order 1: TGI-1, TRL, TGI-3/4. Their fields stay inert until
 TGP. Then review TGP, TRB, and TRF against the implemented producers, apply
 plan row FU-2 (GPR re-review), and implement order 2. No implementation is
@@ -362,8 +364,8 @@ Specs (all in `~/.hermes/`; OHM, GRP, GPR, PDD, SLI, ORD IMPLEMENTED):
 | `spec_tool_mount_order.md` (ORD) | ORD-2, 3, 5, 6 | 29 | IMPLEMENTED; 35 definitions / 47 cases including SLI and defensive checks; ORD-1 and ORD-4 withdrawn |
 | `spec_tool_generation_pairing.md` (GPR) | GPR-1..5 | 23 | GPR-5 added in pass 1 (skill_manage diff replaced a placed block) |
 | `spec_tool_blocked_slot_identity.md` (SLI; spec 5) | SLI-1..3 | 24 | IMPLEMENTED 2026-10-15 (acceptance partial); ordered blocked callback, shared CLI slot consumption, generation-only ingress cancellation; ORD integration test passes; SLI live-terminal check remains |
-| `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1/3/4 | 17 | DRAFT; P1/P2 vocabulary and producers; TGI-2 moved to TRL; review state in "Drafting state" |
-| `spec_tool_response_identity_lifecycle.md` (TRL; this checkout's `specs/`) | TGI-2 (retained ID) | 6 | DRAFT; response state and serialized delivery; inherits original review allowance |
+| `spec_tool_generation_identity_contract.md` (TGI; this checkout's `specs/`) | TGI-1/3/4 | 17 | APPROVED 2026-10-15 (user decision); P1/P2 vocabulary and producers; TGI-2 moved to TRL; review state in "Drafting state" |
+| `spec_tool_response_identity_lifecycle.md` (TRL; this checkout's `specs/`) | TGI-2 (retained ID) | 6 | APPROVED 2026-10-15 (user decision); response state and serialized delivery; inherits original review allowance |
 | `spec_tool_generation_identity_projection.md` (TGP; this checkout's `specs/`) | TGP-1..3 | 13 | DRAFT 2026-10-15; CLI identity selection and selector `exact_only`; review state in "Drafting state" |
 | `spec_tool_response_boundaries.md` (TRB; this checkout's `specs/`) | TRB-1..3 | 18 | DRAFT 2026-10-15; response-closed callback and CLI retirement; review state in "Drafting state" |
 | `spec_tool_response_close_failures.md` (TRF; this checkout's `specs/`) | TRF-1 | 3 | DRAFT 2026-10-15; split from TRB-1; close-delivery failure end states; review state in "Drafting state" |
@@ -406,8 +408,9 @@ because its blocked-call live-terminal check has not run. Provider streams
 with missing generation events or changed call order still need a provider
 generation identifier; that limit is outside ORD.
 
-Next step: TGI/TRL passes 8-13 ran on 2026-10-15; the pass-13 fixes are
-unreviewed, and the user stopped the loop before pass 14. "Drafting state" owns the
+Next step: TGI/TRL passes 8-13 ran on 2026-10-15; the user stopped the
+loop before pass 14 and approved both specs (gate override). Order 1
+implementation needs an explicit request. "Drafting state" owns the
 sequence and remaining gates. No further review starts without a new user request. The user
 decides the remaining split candidates. Identity limits for streams without a provider call ID stay open
 (TGI "Known limits"; plan row FU-1). Spec 6 remains the bounded archive-only deletion
@@ -461,7 +464,7 @@ SLI acceptance remains partial: the blocked-call live-terminal check remains.
 Each implementation must follow its owner spec's test and acceptance gates.
 Approval of a spec does not establish runtime acceptance. ORD is implemented
 and its scoped gates pass. The 11 specs in "Drafting state" are drafted
-(DRAFT); the other new detailed specs remain unwritten. The completion plan records their
+(DRAFT except TGI and TRL, APPROVED); the other new detailed specs remain unwritten. The completion plan records their
 outlines, dependencies, and follow-up items. Drafting, review loops,
 and implementation each follow the project's authorization rules.
 
