@@ -1,0 +1,9 @@
+Extracted exact failure and result lines; source excerpts and local paths omitted.
+E   RuntimeError: No LLM provider configured. Run `hermes model` to select a provider, or run `hermes setup` for first-time configuration.
+FAILED tests/agent/test_tool_batch_callback.py::test_aiagent_accepts_tool_batch_callback
+FAILED tests/agent/test_tool_batch_callback.py::test_aiagent_accepts_usage_callback
+FAILED tests/agent/test_tool_batch_callback.py::test_tool_batch_callback_default_none
+FAILED tests/agent/test_tool_batch_callback.py::test_usage_callback_default_none
+FAILED tests/agent/test_tool_batch_callback.py::test_tool_batch_callback_fires_before_tool_start_sequential
+FAILED tests/agent/test_tool_batch_callback.py::test_tool_batch_callback_crash_does_not_crash_agent
+6 failed, 969 passed in 96.11s (0:01:36)
