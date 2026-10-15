@@ -27,7 +27,7 @@ STREAM_CALLBACKS = frozenset((
     'open_reasoning', 'append_reasoning', 'close_reasoning',
     'open_tool_generation', 'append_generation_args_delta',
     'start_tool_call', 'append_tool_output', 'complete_tool_call',
-    'cancel_tool_call', 'remove_streaming_tool_block', 'handle_subagent_event',
+    'cancel_tool_call', 'handle_subagent_event',
     'mark_response_stream_started', 'mark_response_stream_delta',
     'pause_response_stream', '_safe_widget_call', 'set_plan_batch',
     'show_guardrail_banner', '_trigger_git_poll',
@@ -196,7 +196,7 @@ class StreamIngress:
         if kind == 'start_tool_call':
             kwargs.update(self.lineage.get(kwargs.get('attempt'), {}))
         payload = (args, kwargs)
-        call_id = args[0] if args and kind in ('start_tool_call', 'append_tool_output', 'complete_tool_call', 'cancel_tool_call', 'remove_streaming_tool_block') else generation_index
+        call_id = args[0] if args and kind in ('start_tool_call', 'append_tool_output', 'complete_tool_call', 'cancel_tool_call') else generation_index
         with self.condition:
             identity = self.reader_bindings.get(threading.current_thread())
         identity = identity or self._identity()
@@ -443,7 +443,7 @@ class StreamIngress:
                 and (event.turn_id == history.turn_id or (closed_turn and history.turn_id is None)))
 
     def _valid_attempt(self, event):
-        if event.kind not in ('start_tool_call', 'append_tool_output', 'complete_tool_call', 'cancel_tool_call', 'remove_streaming_tool_block'):
+        if event.kind not in ('start_tool_call', 'append_tool_output', 'complete_tool_call', 'cancel_tool_call'):
             return True
         key = (event.session_generation, event.capture_generation, event.turn_id, event.source_id)
         if event.kind == 'start_tool_call':
@@ -457,7 +457,7 @@ class StreamIngress:
         current = self.attempts.get(key)
         if current is None or current != (event.attempt, True):
             return False
-        if event.kind in ('complete_tool_call', 'cancel_tool_call', 'remove_streaming_tool_block'):
+        if event.kind in ('complete_tool_call', 'cancel_tool_call'):
             self.attempts.pop(key, None)
         return True
 
@@ -493,8 +493,8 @@ class StreamIngress:
                 tool_completion_metadata(kw['is_error'], duration_ms, summary,
                     paged_output=utf8_size(args[3]) > history.policy.specialized_payload_bytes),
                 lines, diff is None and lines is None, getattr(summary, 'stderr_tail', '') or '')
-        elif kind in ('cancel_tool_call', 'remove_streaming_tool_block'):
-            history.tool_terminal(args[0], event.attempt, 'CANCELLED' if kind == 'cancel_tool_call' else 'REMOVED')
+        elif kind == 'cancel_tool_call':
+            history.tool_terminal(args[0], event.attempt, 'CANCELLED')
         elif kind == 'handle_subagent_event':
             self._capture_child(args)
 

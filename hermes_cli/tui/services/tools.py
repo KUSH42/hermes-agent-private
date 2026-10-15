@@ -1249,22 +1249,6 @@ class ToolRenderingService(AppService):
         except Exception:  # il-ex-1-exempt: overlay absent; signal is optional; intentional_fire_and_forget
             pass
 
-    def remove_streaming_tool_block(self, tool_call_id: str) -> None:
-        """Remove a streaming block from the DOM entirely. Event-loop only."""
-        block = self.app._active_streaming_blocks.pop(tool_call_id, None)
-        if block is None:
-            return
-        try:
-            from hermes_cli.tui.tool_panel import ToolPanel as _TP
-            body_pane = block.parent
-            tool_panel = body_pane.parent if body_pane is not None else None
-            if isinstance(tool_panel, _TP):
-                tool_panel.remove()
-            else:
-                block.remove()
-        except Exception:  # il-ex-1-exempt: block may already be removed; removal failure is safe to skip; intentional_fire_and_forget
-            pass
-
     # ------------------------------------------------------------------
     # PlanPanel mutations — event-loop only
     # ------------------------------------------------------------------

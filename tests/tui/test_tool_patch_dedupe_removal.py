@@ -62,6 +62,20 @@ class TestPdd1PatchDedupe:
         assert "_pending_patch_paths" not in _CLI_PY.read_text(encoding="utf-8")
 
 
+class TestPdd2RemovePathDeleted:
+    def test_pdd_2_remove_streaming_tool_block_is_deleted(self):
+        """The method bypassed terminal cleanup; with no caller it must not stay available."""
+        from hermes_cli.tui.app import HermesApp
+        assert not hasattr(ToolRenderingService, "remove_streaming_tool_block")
+        assert not hasattr(HermesApp, "remove_streaming_tool_block")
+
+    def test_pdd_2_ingress_has_no_remove_kind(self):
+        """The ingress kind closed attempts and dropped later completions."""
+        from hermes_cli.tui.services import stream_ingress
+        assert "remove_streaming_tool_block" not in stream_ingress.STREAM_CALLBACKS
+        assert "remove_streaming_tool_block" not in Path(stream_ingress.__file__).read_text(encoding="utf-8")
+
+
 class TestPdd3ActiveBlockRelease:
     def test_regression_pdd_3_cancel_releases_active_block_and_phase(self):
         """A cancelled call that stays counted keeps the status bar in the tool phase."""

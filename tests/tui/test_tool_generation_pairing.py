@@ -517,7 +517,6 @@ class TestDiffInPlace:
             "synthetic-call", "skill_manage", {"name": "synthetic-skill"},
             '{"success": true}', attempt="synthetic-attempt",
         )
-        tui.remove_streaming_tool_block.assert_not_called()
         tui.mount_tool_block.assert_not_called()
         tui.complete_tool_call.assert_called_once()
         assert tui.complete_tool_call.call_args.kwargs["diff_lines"]
