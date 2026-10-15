@@ -108,8 +108,16 @@ logs and measurements. Link the report instead of copying its results.
 
 Use `unverified`, `passed`, `failed`, or `deferred` for each result. A deferred
 result must cite the user decision; deferral does not count as passing.
-Derive the header's `Acceptance` field from the applicable evidence under
-project rules. Never infer acceptance from task state or spec approval.
+Derive the header's `Acceptance` field from all criterion results using the
+first matching rule below. A deferred criterion remains unresolved.
+Never infer acceptance from task state or spec approval.
+
+| Criterion results | Header acceptance |
+| --- | --- |
+| At least one criterion fails. | failed |
+| At least one criterion exists, and every criterion passes. | passed |
+| At least one criterion passes, and another remains unverified or deferred. | partial |
+| No criterion passes or fails, including when no criteria exist yet. | unverified |
 
 Record the exact tested commit and any uncommitted changes. After a relevant
 change, mark affected evidence unverified and name the checks to renew.
@@ -136,10 +144,14 @@ authorize implementation.
 
 ## Change control
 
-If an `APPROVED` spec changes behavior, set `Status` back to `DRAFT`, name the
-changed issue IDs, and mark their evidence unverified. Editorial fixes do not
-reset approval. `Acceptance` stays `unverified` until evidence exists; do not
-infer it from `IMPLEMENTED`.
+If an `APPROVED` or `IMPLEMENTED` spec changes required behavior, set `Status`
+back to `DRAFT`. Name the changed issue IDs and mark their evidence unverified.
+Reassess `Implementation` against the revised requirements: use `not started`
+when no required changes exist in code, `partial` when only part exists, and
+`complete` when all required changes exist. Derive `Acceptance` from the
+[criterion results](#verification-evidence). Editorial fixes preserve approval
+and valid evidence. Review and explicit implementation authorization are
+required before implementing the revised behavior.
 
 ---
 

@@ -1,6 +1,6 @@
 # Handover index
 
-Updated: 2026-10-15 (concept/execution templates and tracked navigation ready; reviews remain stopped)
+Updated: 2026-10-15 (template/workflow review complete; other reviews remain stopped)
 Repo: `/home/xush/.hermes/hermes-agent`. Checkout branch: `dev` (checked 2026-10-15). Start here. Open a deep document only for its workstream.
 
 Local synchronization: `dev` fast-forwards from `a5480d27d26` to cloud commit
@@ -47,7 +47,7 @@ Report in the final message which of these you updated and which you skipped.
 
 | Workstream | Status | Owner document |
 |---|---|---|
-| Agentic workflow assessment | Concept/execution templates and tracked discovery ready (WF-1/WF-2). Catalog refresh and local links verified; automated evidence checks, CI alignment, and runtime acceptance remain open. Reviews stay stopped | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
+| Agentic workflow assessment | Template/workflow review complete: pass 2 reports zero issues after two MEDIUM fixes. Link and catalog checks pass. Other reviews remain stopped. Automated evidence checks, CI alignment, and runtime acceptance remain open | `docs/reports/2026-10-15-agentic-workflow-gaps.md` |
 | Stale TUI test cleanup | Done; detail archived | `archive/2026-10-11-stale-tui-test-cleanup-handover.md` |
 | Markdown branch triage | Done; detail archived | `archive/2026-10-11-markdown-branch-triage-handover.md` |
 | Stale branch cleanup | Done 2026-10-11; 8 local branches deleted | Section below |
@@ -61,6 +61,19 @@ Report in the final message which of these you updated and which you skipped.
 | Web renderers Markdown, footer wrap, output copy | Markdown and footer APPROVED; output copy DRAFT since 2026-10-15 (clipboard-receipt acceptance added; WR-O1 and WR-C1 behavior changed in review passes 11-12; split recommended, see "Drafting state"). Footer wrap implemented at `e922af5cf2c`; Markdown implemented at `deb502127a5` (concept amendments `c2d84454e0b`). Output copy not implemented. Markdown/footer acceptance is partial; output-copy acceptance is unverified. Width floors split 2026-10-15 into WFR, WG-1, WH, and WG-2; clipboard receipt in WCR; all DRAFT, not implemented; see "Drafting state" below. "Copy output" keeps archive-source payloads. Resolver/concept COMPACT and TRACE footer drift is flagged in the output-copy spec. | Markdown: `2026-10-13-web-renderers-markdown-spec.md`; footer: `2026-10-13-web-renderers-footer-wrap-spec.md`; output copy: `2026-10-13-web-renderers-output-copy-spec.md`; floors: `spec_tool_panel_width_floor_resolver.md` (WFR), `2026-10-13-web-markdown-acceptance-gap-spec.md` (WG-1), harness: `spec_web_output_test_harness.md`, browser receipt: `spec_web_native_link_receipt.md`, clipboard receipt: `spec_web_native_clipboard_receipt.md` |
 
 ## Completion inventory, implementation order, and model guidance
+
+Template/workflow review (2026-10-15): the user requests a review-fix loop
+for the templates and workflow guidance in `4276f1ee5e6`.
+[Review execution and evidence](../docs/reports/2026-10-15-agentic-workflow-gaps.md#template-and-workflow-review)
+owns the pass results and static checks. Pass 2 reports zero issues after
+two MEDIUM fixes: acceptance aggregation and behavioral amendments to
+implemented specs. Post-fix checks confirm all 1,052 local links and catalog
+metadata for 948 tracked documents. Runtime tests, builds, formatting,
+skill/memory updates, and archival are skipped for the report's stated
+reasons. The local commit uses subject
+`docs(repo): clarify template acceptance and amendment rules`; no push runs.
+Other review loops remain stopped. CI alignment, the automated evidence
+checker, and runtime acceptance remain open.
 
 Template/navigation follow-up (2026-10-15):
 [concept template](../docs/concept-template.md),
