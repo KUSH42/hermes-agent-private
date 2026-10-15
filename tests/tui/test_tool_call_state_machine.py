@@ -225,6 +225,10 @@ class TestCliAdapters:
         cli._tool_gen_active = False
         cli._stream_box_opened = False
         cli._pending_gen_index = {}
+        cli._pending_gen_identity = {}
+        cli._gen_state_lock = threading.Lock()
+        cli._gen_response_id = None
+        cli._last_closed_response_id = None
         cli._gen_boundary_pending = False
 
         mock_tui = MagicMock()
@@ -255,7 +259,11 @@ class TestCliAdapters:
         cli._active_stream_tool_ids = set()
         cli._stream_callback_tokens = {}
         cli._pending_gen_index = {}
-        cli._pop_pending_generation_slot = lambda name: HermesCLI._pop_pending_generation_slot(cli, name)
+        cli._pending_gen_identity = {}
+        cli._gen_state_lock = threading.Lock()
+        cli._gen_response_id = None
+        cli._last_closed_response_id = None
+        cli._pop_pending_generation_slot = lambda name, identity=None: HermesCLI._pop_pending_generation_slot(cli, name, identity)
 
         mock_tui = MagicMock()
         captured_calls = []
@@ -476,14 +484,16 @@ class TestCompletionModes:
 
         assert svc.app.planned_calls[0].state == PlanState.DONE
 
-    def test_cancelled_generated_tool_marks_cancelled(self):
-        """Interrupt before start transitions the view to CANCELLED."""
+    @pytest.mark.asyncio
+    async def test_cancelled_generated_tool_marks_cancelled(self):
+        """A pre-start cancellation must unindex its generation before another start."""
         svc = _make_service()
         block = MagicMock()
         with patch.object(svc, "open_gen_block", return_value=block):
             svc.open_tool_generation(0, "web_search")
 
-        svc.cancel_tool_call(gen_index=0)
+        acknowledgement = svc.cancel_tool_call(gen_index=0)
+        acknowledgement.cancel()  # This mock-host check covers unindexing, not DOM removal.
 
         # Not in active indexes
         assert 0 not in svc._tool_views_by_gen_index

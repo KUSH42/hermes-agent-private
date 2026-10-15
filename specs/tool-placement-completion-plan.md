@@ -3,9 +3,10 @@
 Updated: 2026-10-15
 Planning state: inventory and outlines recorded.
 Implemented with scoped acceptance passed: identity contract (TGI) and
-response identity lifecycle (TRL). Approved, not implemented: identity
-projection (TGP), response boundaries (TRB), close failures (TRF), and
-GPR-2/3's FU-2 amendment (fresh GPR pass 8: 0/0/0).
+response identity lifecycle (TRL), identity projection (TGP), response
+boundaries (TRB), close failures (TRF), and GPR-2/3's FU-2 amendment.
+[Order-2 evidence](order-2-verification/SUMMARY.md) owns current runtime
+results and the remaining baseline failure. Review counts stay unchanged.
 Drafted (DRAFT, not implemented): width floors (WFR, WG-1, WH, WG-2) and
 clipboard receipt (WCR); the output-copy spec is DRAFT again.
 TGI pass 7 split TGI-2 to TRL (2026-10-15). The spec
@@ -16,8 +17,8 @@ The [shared identity concept](../docs/tool-call-identity-concept.md) is
 APPROVED (2026-10-15) at `5be9a33ef48` (v0.1); the current v0.2
 (`289cb2a7d26`, IC-D3 argument deltas) had no review pass and keeps that
 status. Its review log owns the findings and
-document checks. Order-2 implementation is not started; runtime acceptance
-remains unverified. Ownership reconciliation assigns shared rules to the
+document checks. Order-2 implementation and scoped acceptance now pass;
+real-provider behavior and FU-1 remain unverified. Ownership reconciliation assigns shared rules to the
 concept and concrete changes to the five specs. The reconciliation record
 owns the mapping and open integration gates. Another review pass requires a user
 request.
@@ -102,6 +103,28 @@ fact absent from documents and git history. Existing memory pointers still
 name the handover and plan. Archival is skipped because placement remains
 open. Rollout, recovery, and operational checks do not apply to this
 documentation change. No push runs.
+
+## Order-2 implementation execution
+
+The user authorizes order-2 implementation on 2026-10-15. The approved
+TGP, TRB, and TRF criteria own behavior; this table owns execution.
+Baseline revision: `973a3644f44`. Evidence lives in
+`order-2-verification/`. Runtime acceptance stays unverified until measured.
+
+| Task | Owning criterion | Dependencies | Bounded change | State | Verification and expected result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| O2-T0 | TGP/TRB verification step 1 | FU-2 approved | Record the regression baseline before production edits. | complete | Run the owner-named scoped regression set through `scripts/run_tests.sh`; record each failure and skip. | `order-2-verification/baseline.log` |
+| O2-T1 | TGP-2 | O2-T0 | Preserve exact-only selection through admission and rendering. | complete | Four TGP-2 checks preserve unmatched generations and exact adoption. | Acceptance log |
+| O2-T2 | TGP-1, shutdown acceptance | O2-T1 | Select identities in CLI callbacks under the generation-state lock. | complete | CLI selection and synchronized ingress checks preserve identities and nonblocking admission. | Acceptance log |
+| O2-T3 | TRB-1, TRF-1 | O2-T0 | Emit response closes and end failed deliveries safely. | complete | Every emission and failure fixture returns the specified result without an extra request. | Acceptance log |
+| O2-T4 | TRB-2 | O2-T2, O2-T3 | Retire CLI slots and acknowledge DOM removal through an ingress barrier. | complete | Delayed removal blocks projection; transitions and shutdown preserve capture and release ownership. | Acceptance log |
+| O2-T5 | TGP-3, TRB-3 | O2-T4 | Verify pairing, response retirement, archive anchors, and reload. | complete | Integration and live fixtures preserve panel ownership, removal order, and anchors. | Acceptance and live evidence |
+| O2-T6 | TGP/TRB verification step 3 | O2-T5 | Compare final regressions with baseline and record each acceptance disposition. | complete | No new regression failure; all omissions remain explicit. | `final-verified.log`, `comment-check.log`, and summary |
+
+The repository prohibits a complete TUI suite run because it times out.
+Use the owner-named scoped set rather than the default all-tests command.
+No deployment or durable-data migration is involved. Recovery uses the
+implementation commit's revert; no push is authorized.
 
 ## Order-2 review
 
@@ -244,9 +267,10 @@ foundation. Proposed filenames below are outlines, not existing specs.
 | P4 | `_adj_anchors` retains panels; static `execute_code`/`read_file` preview branches are recorded as unreachable; `mount_tool_block` ignores `parent_id`. GPR, “Not in scope.” | Tool display cleanup, after caller checks | Prove each path unused before deletion. Remove retained references and obsolete arguments with their callers. Keep active mount paths and real subagent children. Do not send `rerender_fn` through ingress. |
 | P5 | GRP, GPR, PDD, and SLI report pre-existing failures in overlapping targeted sets. HANDOVER workstream evidence and owner specs. | Test contract reconciliation, split into bounded batches after classification | Record current failure identities once. Classify each failure as obsolete contract, fixture defect, product defect, or environment gap. Fix relevant defects without deleting valid coverage or raising lint limits. Relevant final tool gates pass without skips or xfail; other baseline and environment gaps retain explicit dispositions. |
 
-P1 and P2 are unresolved correctness limits. This plan does not classify the
-affected provider streams as unsupported. The detailed specs must define
-the supported event contract and failure behavior before implementation.
+P2's approved response-boundary criteria pass in order-2 evidence. P1's
+identified-call projection criteria also pass; FU-1's missing/late/empty
+provider-ID limits remain open. The plan does not classify those streams
+as unsupported or accept their limits.
 
 ## Adjacent active workstreams
 
@@ -312,13 +336,13 @@ trigger holds. Profiles refer to the model guidance below.
 | ID | Item and evidence | Proposed spec or disposition | Trigger and dependency | Profile |
 | --- | --- | --- | --- | --- |
 | FU-1 | P1 stays open for streams without a provider call ID, with the ID after the name, or with an empty final ID. Identity contract, "Known limits" 1–3. | `spec_tool_generation_slot_binding.md` (conditional, unwritten). Candidate approaches: carry the generation slot through chat normalization in tool-call `provider_data` (`agent/transports/chat_completions.py:568-584`; verify that no serializer copies `provider_data` wholesale), and a deferred identity update when the ID arrives after the name. | Drafted only if the user declines to accept the limits. Depends on implemented identity contract and projection. Does not block spec 6. | H |
-| FU-2 | The approved identity specs replace GPR-2/3 rules for identity events and extend generation removal acknowledgement. | Closed: GPR-2/3 amendment APPROVED after fresh GPR pass 8 reports 0/0/0; legacy contracts and historical evidence retained. See "FU-2: GPR identity supersession" for document evidence. | Document prerequisite passed; implement with order 2 and verify runtime acceptance. | H |
+| FU-2 | The approved identity specs replace GPR-2/3 rules for identity events and extend generation removal acknowledgement. | Closed: GPR-2/3 amendment APPROVED after fresh GPR pass 8 reports 0/0/0; legacy contracts and historical evidence retained. See "FU-2: GPR identity supersession" for document evidence. | Implemented with order 2; scoped runtime acceptance passes. See order-2 evidence. | H |
 | FU-3 | WG-1 needs a test harness with an `OutputPanel` and the production stylesheet. | Done: `spec_web_output_test_harness.md` (WH, DRAFT), made unconditional by the 2026-10-15 split. Its stop rule still applies if `OutputPanel` cannot mount outside `HermesApp`. | Review loop on WH; implement before WG-1. | M |
 | FU-4 | Clipboard receipt scope. Resolved 2026-10-15: the user keeps clipboard receipt in scope. | Done: output-copy spec WR-C1 criterion 4 is a gate on `spec_web_native_clipboard_receipt.md` (WCR), split out after output-copy pass 9 by the recorded split rule. Copy behavior is unchanged. | Review loops on the output-copy spec and WCR. | Order 8 owns it (M for WCR) |
 | FU-5 | Silent catch: `except Exception: pass` around `stream_delta_callback(None)` at `agent/conversation_loop.py:3383-3386`, in a file the response-boundary spec changes. | Reported only. Fix under a bounded exception-discipline change if the user asks; the response-boundary spec does not touch it. | User request. | M |
 | FU-6 | `ChildPanel`s get no view state in production (`services/tools.py:792`), so WG-1 cannot give them their own width floor; they hide only with a floored delegate parent. | Rhythm drift: resolved 2026-10-15; `docs/concept.md` v3.12 now matches `hermes.tcss` LP-RHYTHM-1 (user-approved). Child-panel floors: no spec yet; needs a design for child-panel resolve inputs. | Child-panel floors: user request. | H |
 | FU-7 | A width floor can clamp `OutputPanel.scroll_y` to 0, and the resize path keeps only a scroll fraction (`hermes_cli/tui/widgets/output_panel.py:833-840`), so a user-scrolled position is not kept across a floor. Found by WG-1 review pass 6. | No spec yet. WG-1 criterion 3 asserts only that floor mode adds no scroll write. A follow-up needs a scroll-anchor design (capture before floor entry, apply on restore). | User request. | H |
-| FU-8 | TRL's liveness precondition: a thread that holds the response lock must not wait forever on another thread. TGI/TRL pass 8 raises a shutdown concern from Textual's unbounded base wait. Joint review verifies HermesApp instead uses the nonblocking producer/ingress wrapper for generation, delta, and cancellation callbacks. | No new spec. TGP "Shutdown delivery contract" specifies the existing nonblocking ingress path and its named liveness test; TRB-2 keeps removal waits on the event loop. Joint pass 8 verifies the contract with zero findings; runtime evidence is unverified. Owner text: TRL, "Delivery and retirement" and "Open decisions". | Approval gate resolved at joint pass 8; named runtime check remains an implementation requirement. | H |
+| FU-8 | TRL's liveness precondition: a thread that holds the response lock must not wait forever on another thread. TGI/TRL pass 8 raises a shutdown concern from Textual's unbounded base wait. Joint review verifies HermesApp instead uses the nonblocking producer/ingress wrapper for generation, delta, and cancellation callbacks. | No new spec. TGP "Shutdown delivery contract" specifies the existing nonblocking ingress path and its named liveness test; TRB-2 keeps removal waits on the event loop. Joint pass 8 verifies the contract with zero findings; runtime evidence is unverified. Owner text: TRL, "Delivery and retirement" and "Open decisions". | Approval gate resolved at joint pass 8; the named runtime check passes in order-2 evidence. | H |
 | FU-9 | Argument deltas: `_fire_tool_gen_args_delta` has no delivery guard and keys by slot only, so a retired stream worker can deliver buffered deltas to a later response's pending generation in the same slot. Identity contract, TGI-3 "Problem". Found by TGI/TRL review pass 8. | Decided 2026-10-15 by the user (option B): concept v0.2 IC-D3 covers argument deltas; delta routing stays slot-keyed. Folded into TGI-3 step 5 by user request 2026-10-15 (no separate spec): the guard uses the producer's captured response ID under TRL's response lock; regression `test_tgi_3_stale_or_interrupted_args_delta_is_not_delivered`. | Resolved into TGI; implement with TGI-T2 in order 1. TGP review (FU-8) also covers the CLI delta callback's `call_from_thread` wait. | H |
 
 Not follow-ups: the WG threshold-comment drift (`layout_resolver.py:61-62`)
@@ -357,10 +381,11 @@ next action. TGI and TRL are IMPLEMENTED (2026-10-15); their scoped
 acceptance passes. The sequence was TGI-1, TRL, then TGI-3/4.
 [Order-1 evidence](order-1-verification/SUMMARY.md) records 975 passes with
 zero failures or skips after the user-authorized provider-fixture repair.
-TGP, TRB, and TRF are APPROVED after fresh joint pass 8 reports 0 HIGH,
-0 MEDIUM, and 0 LOW against the implemented producers. The order-2 review
-record owns the findings and document evidence. FU-2's GPR amendment and
-fresh review now pass their document gate; runtime acceptance is unverified.
+TGP, TRB, and TRF are IMPLEMENTED with scoped acceptance passed. Fresh
+joint pass 8 approved their contracts with 0 HIGH, 0 MEDIUM, and 0 LOW
+findings. The order-2 review record owns that document evidence. FU-2's GPR amendment and
+fresh review pass their document gate; order-2 evidence now records passing
+scoped runtime acceptance.
 
 A split or re-review of the identity specs uses profile H. The next unwritten
 spec in this order is partial-flush integrity (order 3, H). This guidance
@@ -431,3 +456,52 @@ Whole tool-subsystem closure has an additional observation gate. Follow
 must hold for 14 consecutive days. A single green run cannot close that gate.
 Keep the older convergence plan open; its historical freeze wording does not
 override the current project instructions.
+
+Order-2 baseline (Linux, Python 3.11, source `973a3644f44`):
+`baseline.log` records 1,492 passes and one pre-existing failure,
+`tests/tui/test_tool_blocks.py::test_T5_last_file_tool_block_cleared_on_turn_end`.
+`baseline-callers.log` records 127 passes and one warning. Production edits
+start after both baselines finish. No check is skipped in either set.
+
+Order-2 live finding: the first sparse Anthropic tmux run admits slots 1
+and 3 but opens fresh start panels. `_stream_delta(None)` calls
+`_reset_stream_state`, whose same-turn `bind_turn` cleared admitted ORD
+mounts before execution. Preserve mounts when the capture/turn identity is
+unchanged; identity changes still release them. The TGP-3 sparse/reload
+check now includes the real intermediate stream reset. The first capture
+is diagnostic evidence; final live acceptance must run after this fix.
+
+Order-2 acceptance checkpoint (Linux, Python 3.11): `acceptance.log`
+records 82 passes with no failures or skips. `shutdown-check.log` adds the
+queue-retirement race check and verifies close failures (19 passes).
+`live-check-fixed.log` records both tmux fixtures passing at 120x40 with
+`TERM=xterm-256color`: sparse Anthropic indices 1/3 retain their panels;
+rejected indices 0/1 detach before replacement index 2 projects. Both
+fixtures execute synthetic terminal commands and finish normally. The
+final regression comparison remains in progress; real-provider behavior
+and FU-1's provider-ID limits remain outside this evidence.
+
+First order-2 final regression (`final-regression.log`): 1,692 passed,
+7 failed, zero skips. One failure matches baseline. Six new failures cover
+append-only callback-signature expectations, four architecture checks,
+and a cancellation fixture without an event loop. Fixes preserve callback
+position, use the existing bound-service delegation convention, annotate
+intentional exception handling, and run the cancellation fixture on its
+required loop. The six node IDs run individually in `regression-fixes.log`.
+The next complete scoped run requires user permission under WR-009.
+
+Verification authorization: the user first keeps focused checks, then says
+"fine do broader regression comp" on 2026-10-15. That later instruction
+authorizes the third scoped comparison. `final-verified.log` owns its result;
+this authorization changes no test scope or implementation requirement.
+
+Final order-2 result (2026-10-15): `final-verified.log` records 1,697 passed,
+2 failed, zero skipped, and one pre-existing coroutine warning. The
+`test_T5_last_file_tool_block_cleared_on_turn_end` failure matches baseline.
+The new `test_il8_justification_specificity` failure is corrected by a
+comment-only edit and passes in `comment-check.log` (1 pass). Runtime ASTs
+before and after that comment are identical (`static-checks.log`); no further
+full scoped run follows. All new checks now pass. Both final live fixtures
+pass in `live-check-verified.log`. The implementation and scoped acceptance
+are complete; the baseline failure, full-suite exclusion, real-provider
+behavior, and FU-1 stay explicit. This closes order 2, not the whole plan.

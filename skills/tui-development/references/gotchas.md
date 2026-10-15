@@ -1361,3 +1361,28 @@ worker calls `track_message`, lock `_entry_turn` iteration against ingress
 capture. Otherwise a concurrent boundary can raise `dictionary changed size
 during iteration` and stop the stream. Test the race with events, then run the
 original mounted ownership test by its exact node ID.
+
+## Response retirement and generation removal
+
+Order-2 implementation (2026-10-15) uses these ownership boundaries:
+
+- `StreamIngress.bind_turn` preserves generation mounts when its capture
+  and turn identity stays unchanged. `_stream_delta(None)` resets text
+  before execution; clearing these mounts there creates duplicate panels
+  even when CLI identity selection is correct.
+- `ToolRenderingService.cancel_tool_call` returns an event-loop future for
+  matching generation-only cancellation. Its completion includes mount
+  acknowledgement, DOM detachment, and reservation release. The app's bound
+  service delegate preserves that return value.
+- Ingress owns the removal barrier. Check the barrier reference, not
+  `future.done()`: completion still needs its done callback to validate
+  success. Admission stays nonblocking. Aborted transitions retain the
+  barrier; committed rebind and shutdown retire its token before releasing
+  the old queue. Future cancellation does not cancel the removal worker.
+- CLI callback stubs built with `__new__` must initialize the generation
+  state from the constructor contract. The slot selector returns three
+  values; its third value controls downstream exact-only adoption.
+
+The named owner methods define the exact schema and behavior. The
+`specs/order-2-verification/` evidence covers shutdown, failure, removal,
+archive reload, and the real tmux entry point with a synthetic provider.

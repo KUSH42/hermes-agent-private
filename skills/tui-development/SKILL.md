@@ -63,3 +63,10 @@ Quick facts for TUI work:
 - 2026-10-15: Make the repo directory the canonical edit location. Move
   architecture detail and inline history into linked references. Preserve
   the existing guidance. Directory symlinks share updates across agents.
+
+- 2026-10-15: Implement order-2 tool identity projection and response retirement.
+  `cli.py` owns identity slot selection and its generation-state lock.
+  `services/tools.py` owns `exact_only` selection and generation-removal
+  acknowledgements; `services/stream_ingress.py` owns the projection barrier.
+  A same-turn stream reset preserves admitted generation mounts. See
+  [order-2 evidence](../../specs/order-2-verification/SUMMARY.md).

@@ -1,0 +1,126 @@
+▶ running pytest with 4 workers, hermetic env, in /home/xush/.hermes/hermes-agent
+  (TZ=UTC LANG=C.UTF-8 PYTHONHASHSEED=0; all credential env vars unset)
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  4%]
+........................................................................ [  8%]
+.......................................................................F [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 25%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+.............................F.......................................... [ 50%]
+...............................................F....F................... [ 55%]
+.............................F.......................................... [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+.......................................................................F [ 76%]
+........................................................................ [ 80%]
+...F.................................................................... [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+____________ test_sli_1_callback_wiring_preserves_existing_callers _____________
+[gw2] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/agent/test_tool_blocked_callback.py:339: in test_sli_1_callback_wiring_preserves_existing_callers
+    assert params[-1].name == "tool_blocked_callback" and params[-1].default is None
+E   AssertionError: assert ('tool_response_callback' == 'tool_blocked_callback'
+E     
+E     - tool_blocked_callback
+E     + tool_response_callback)
+_________ TestIL8ExceptHandling.test_no_silent_swallows_in_owner_paths _________
+[gw3] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_invariants.py:1051: in test_no_silent_swallows_in_owner_paths
+    assert offenders == [], (
+E   AssertionError: IL-8 silent swallow violations (1):
+E     hermes_cli/tui/services/stream_ingress.py:844: except RuntimeError:
+E   assert ['hermes_cli/...untimeError:'] == []
+E     
+E     Left contains one more item: 'hermes_cli/tui/services/stream_ingress.py:844: except RuntimeError:'
+E     Use -v to get more diff
+__________________ TestILAPP2.test_no_svc_tools_passthroughs ___________________
+[gw3] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_invariants.py:4650: in test_no_svc_tools_passthroughs
+    assert not violations, f"ILAPP-2: _svc_tools passthroughs in HermesApp: {violations}"
+E   AssertionError: ILAPP-2: _svc_tools passthroughs in HermesApp: [('cancel_tool_call', 2104)]
+E   assert not [('cancel_tool_call', 2104)]
+___________________ TestILEX1.test_il_ex_1_no_silent_swallow ___________________
+[gw2] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_invariants.py:2948: in test_il_ex_1_no_silent_swallow
+    assert violations == [], (
+E   AssertionError: IL-EX-1: silent except blocks — re-raise, log with exc_info, or annotate `# il-ex-1-exempt: <reason>`: ['/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py:844']
+E   assert ['/home/xush/...gress.py:844'] == []
+E     
+E     Left contains one more item: '/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py:844'
+E     Use -v to get more diff
+_______________________ test_ilex_2_no_untagged_swallows _______________________
+[gw2] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_invariants.py:3702: in test_ilex_2_no_untagged_swallows
+    assert not violations, "untagged exception swallows:\n" + "\n".join(violations)
+E   AssertionError: untagged exception swallows:
+E     /home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py:804
+E     /home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py:844
+E   assert not ['/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py:804', '/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py:844']
+_______________ test_T5_last_file_tool_block_cleared_on_turn_end _______________
+[gw1] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_blocks.py:1119: in test_T5_last_file_tool_block_cleared_on_turn_end
+    app.agent_running = False
+    ^^^^^^^^^^^^^^^^^
+venv/lib/python3.11/site-packages/textual/reactive.py:374: in __set__
+    self._set(obj, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:355: in _set
+    self._check_watchers(obj, name, current_value)
+venv/lib/python3.11/site-packages/textual/reactive.py:396: in _check_watchers
+    invoke_watcher(obj, public_watch_function, old_value, value)
+venv/lib/python3.11/site-packages/textual/reactive.py:114: in invoke_watcher
+    watch_result = cast(WatchCallbackNewValueType, watch_function)(value)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+hermes_cli/tui/app.py:1740: in watch_agent_running
+    self._svc_io._handle_turn_abort()
+hermes_cli/tui/services/io.py:358: in _handle_turn_abort
+    ingress.submit_required(ingress.event('flush'))
+hermes_cli/tui/services/stream_ingress.py:253: in submit_required
+    return result.require()
+           ^^^^^^^^^^^^^^^^
+hermes_cli/tui/services/stream_ingress.py:82: in require
+    raise StreamDeliveryError(self.reason or 'Stream admission stopped')
+E   hermes_cli.tui.services.stream_ingress.StreamDeliveryError: stream-stopped
+----------------------------- Captured stdout call -----------------------------
+_Ga=d,d=A;\
+------------------------------ Captured log call -------------------------------
+ERROR    hermes_cli.tui.services.transcript:transcript.py:574 Archive startup preflight failed capture=aeddabbf-966e-48ec-9770-0238b9387523
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/transcript.py", line 555, in preflight
+RuntimeError: ValueError
+ERROR    hermes_cli.tui.services.stream_ingress:stream_ingress.py:475 Stream handoff interrupted generation=0 rejected_sequence=1 reason=storage
+Traceback (most recent call last):
+  File "/home/xush/.hermes/hermes-agent/hermes_cli/tui/services/stream_ingress.py", line 473, in _report_failure
+RuntimeError: StreamDeliveryError
+INFO     hermes_cli.tui.kitty_graphics:kitty_graphics.py:371 kitty_graphics: TTY unavailable (errno=25); skipping further probes this process
+______ TestCompletionModes.test_cancelled_generated_tool_marks_cancelled _______
+[gw0] linux -- Python 3.11.13 /home/xush/.hermes/hermes-agent/venv/bin/python
+tests/tui/test_tool_call_state_machine.py:494: in test_cancelled_generated_tool_marks_cancelled
+    svc.cancel_tool_call(gen_index=0)
+hermes_cli/tui/services/tools.py:2097: in cancel_tool_call
+    removal_done = asyncio.get_running_loop().create_future()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   RuntimeError: no running event loop
+------------------------------ Captured log call -------------------------------
+WARNING  hermes_cli.tui.services.tools:tools.py:1394 L-R1: block already bound to another view; keeping it (call None)
+=========================== short test summary info ============================
+FAILED tests/agent/test_tool_blocked_callback.py::test_sli_1_callback_wiring_preserves_existing_callers
+FAILED tests/tui/test_invariants.py::TestIL8ExceptHandling::test_no_silent_swallows_in_owner_paths
+FAILED tests/tui/test_invariants.py::TestILAPP2::test_no_svc_tools_passthroughs
+FAILED tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow
+FAILED tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows - Asser...
+FAILED tests/tui/test_tool_blocks.py::test_T5_last_file_tool_block_cleared_on_turn_end
+FAILED tests/tui/test_tool_call_state_machine.py::TestCompletionModes::test_cancelled_generated_tool_marks_cancelled
+7 failed, 1692 passed in 203.13s (0:03:23)

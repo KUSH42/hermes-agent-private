@@ -1,0 +1,5 @@
+{"kind": "probe_ready"}
+{"kind": "generation", "slot": 1, "name": "terminal", "panel": 135452089074704, "retired_attached": 0}
+{"kind": "generation", "slot": 3, "name": "terminal", "panel": 135452085676368, "retired_attached": 0}
+{"kind": "start", "call": "call-a", "slot": 1, "panel": 135452089074704, "generated_left": 1}
+{"kind": "start", "call": "call-b", "slot": 3, "panel": 135452085676368, "generated_left": 0}

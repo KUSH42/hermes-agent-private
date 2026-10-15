@@ -1,0 +1,7 @@
+{"kind": "probe_ready"}
+{"kind": "generation", "slot": 0, "name": "terminal", "panel": 129457191790544, "retired_attached": 0}
+{"kind": "generation", "slot": 1, "name": "frobnicate_widget", "panel": 129460162908688, "retired_attached": 0}
+{"kind": "cancel", "slot": 0, "acknowledged": true}
+{"kind": "cancel", "slot": 1, "acknowledged": true}
+{"kind": "generation", "slot": 2, "name": "terminal", "panel": 129457193571728, "retired_attached": 0}
+{"kind": "start", "call": "survivor", "slot": 2, "panel": 129457193571728, "generated_left": 0}

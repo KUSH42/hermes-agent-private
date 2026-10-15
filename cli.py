@@ -3059,6 +3059,10 @@ class HermesCLI:
         self._pending_gen_queue: list = []
         # Side-channel: gen_index values waiting to be consumed by _on_tool_start, keyed by tool_name
         self._pending_gen_index: dict[str, collections.deque[int]] = {}
+        self._pending_gen_identity: dict[int, "ToolCallIdentity"] = {}
+        self._gen_state_lock = threading.Lock()
+        self._gen_response_id: "str | None" = None
+        self._last_closed_response_id: "str | None" = None
         # GPR-2: a start or a stream end since the last generation; the next
         # generation then begins a new API response.
         self._gen_boundary_pending = False
@@ -4285,7 +4289,8 @@ class HermesCLI:
             self._pause_stream_state(intermediate=True)
             self._reset_stream_state()
             # GPR-2: keep pending slots (starts arrive after the stream ends).
-            self._gen_boundary_pending = True
+            with self._gen_state_lock:
+                self._gen_boundary_pending = True
             return
         if not text:
             return
@@ -5181,6 +5186,7 @@ class HermesCLI:
                 usage_callback=self._on_usage,
                 status_callback=self._on_agent_status,
                 tool_blocked_callback=self._on_tool_blocked,
+                tool_response_callback=self._on_tool_response_closed,
             )
             # Store reference for atexit memory provider shutdown
             global _active_agent_ref
@@ -12545,14 +12551,12 @@ class HermesCLI:
             block._header._compact_tail = True
         block._header.refresh()
 
-    def _on_tool_gen_start(self, idx: int, tool_name: str) -> None:
-        """Called when the model begins generating tool-call arguments.
-
-        Closes any open streaming boxes (reasoning / response) exactly once,
-        then delegates block creation to the state machine service so the user
-        sees an animated header (spinner + timer) while argument generation is
-        in progress.
-        """
+    def _on_tool_gen_start(self, idx: int, tool_name: str, *, identity=None) -> None:
+        """Record the generation identity before admitting its display event."""
+        with self._gen_state_lock:
+            if identity is not None and identity.response_id == self._last_closed_response_id:
+                logger.debug("Dropped generation for closed response %s", identity.response_id)
+                return
         self._tool_gen_active = True
         if getattr(self, "_stream_box_opened", False):
             self._flush_stream()
@@ -12561,18 +12565,49 @@ class HermesCLI:
 
         tui = _hermes_app
         if tui is None:
-            return  # PT mode: no visual widget
-
-        # GPR-2: slot indices restart per API response; a pending index or a
-        # boundary since the last generation means this is a new response.
-        new_response = self._gen_boundary_pending or any(
-            idx in queue for queue in self._pending_gen_index.values())
-        if new_response:
-            self._pending_gen_index.clear()
-            self._gen_boundary_pending = False
-        self._pending_gen_index.setdefault(tool_name, collections.deque()).append(idx)
-        # SM-02: delegate entirely to the service; no CLI-owned gen queues.
+            return  # PT mode has no generation panels.
+        with self._gen_state_lock:
+            if identity is None:
+                # Legacy producers retain GPR-2's response-boundary heuristics.
+                new_response = self._gen_boundary_pending or any(
+                    idx in queue for queue in self._pending_gen_index.values())
+            else:
+                new_response = identity.response_id != self._gen_response_id
+            if new_response:
+                self._pending_gen_index.clear()
+                self._pending_gen_identity.clear()
+                self._gen_boundary_pending = False
+            if identity is not None:
+                self._gen_response_id = identity.response_id
+                self._pending_gen_identity[idx] = identity
+            self._pending_gen_index.setdefault(tool_name, collections.deque()).append(idx)
         tui.call_from_thread(tui.open_tool_generation, idx, tool_name, new_response=new_response)
+
+    def _on_tool_response_closed(self, response_id: str, outcome: str) -> None:
+        """Retire unstarted generations without waiting for UI projection."""
+        with self._gen_state_lock:
+            self._last_closed_response_id = response_id
+            if response_id != self._gen_response_id:
+                return
+            pending = [(slot, name) for name, queue in self._pending_gen_index.items()
+                       for slot in queue]
+            self._pending_gen_index.clear()
+            self._pending_gen_identity.clear()
+            self._gen_boundary_pending = True
+            self._gen_response_id = None
+        logger.debug("Closed tool response %s (%s), discarded %d slots",
+                     response_id, outcome, len(pending))
+        tui = _hermes_app
+        if tui is None:
+            return
+        from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+        try:
+            for slot, name in pending:
+                tui.call_from_thread(tui.cancel_tool_call, gen_index=slot, generated_name=name)
+        except StreamDeliveryError:
+            raise
+        except Exception as error:
+            raise StreamDeliveryError('projection') from error
 
     def _on_tool_gen_args_delta(self, idx: int, tool_name: str, delta: str, accumulated: str) -> None:
         """Route tool gen args delta through the service state machine. SM-HIGH-02."""
@@ -12715,31 +12750,36 @@ class HermesCLI:
         except Exception:
             pass
 
-    def _pop_pending_generation_slot(self, function_name: str) -> "tuple[int | None, str | None]":
-        """Consume the generation slot of a starting or blocked call (GPR-3, SLI-2).
-
-        Repeats the agent's deterministic name repair; the smallest pending slot
-        wins. Returns ``(gen_index, generated_name)``, where ``generated_name`` is
-        the queue's original key, or ``(None, None)`` when no slot matches.
-        """
+    def _pop_pending_generation_slot(self, function_name: str, identity=None) -> "tuple[int | None, str | None, bool]":
+        """Select and consume one compatible slot. The caller holds the state lock."""
+        from agent.tool_call_identity import match_generation
         run_agent = getattr(self, "agent", None)
+        match = match_generation(self._pending_gen_identity, identity) if identity is not None else None
         candidates = []
         for name, queue in self._pending_gen_index.items():
-            if not queue:
-                continue
-            if name == function_name or (
-                    run_agent is not None and name not in run_agent.valid_tool_names
-                    and run_agent._repair_tool_call(name) == function_name):
-                candidates.append((queue[0], name))
+            compatible = name == function_name or (
+                run_agent is not None and name not in run_agent.valid_tool_names
+                and run_agent._repair_tool_call(name) == function_name)
+            if match is not None and match.decision == "matched" and match.slot in queue:
+                if not compatible:
+                    logger.warning("Generation name %s is incompatible with start name %s", name, function_name)
+                    return None, None, True
+                candidates.append((match.slot, name))
+            elif compatible and queue:
+                if match is None:
+                    candidates.append((queue[0], name))
+                elif match.decision == "unresolved":
+                    candidates.extend((slot, name) for slot in queue if slot in match.fallback_slots)
         if not candidates:
-            return None, None
+            return None, None, identity is not None
         gen_idx, key = min(candidates)
-        self._pending_gen_index[key].popleft()
+        self._pending_gen_index[key].remove(gen_idx)
         if not self._pending_gen_index[key]:
             del self._pending_gen_index[key]
-        return gen_idx, key
+        self._pending_gen_identity.pop(gen_idx, None)
+        return gen_idx, key, identity is not None
 
-    def _on_tool_blocked(self, tool_call_id: str, function_name: str, function_args: dict) -> None:
+    def _on_tool_blocked(self, tool_call_id: str, function_name: str, function_args: dict, *, identity=None) -> None:
         """SLI-2: a policy-blocked call consumes its generation slot and drops its panel.
 
         The call never starts, so there is no edit snapshot, streaming
@@ -12752,7 +12792,8 @@ class HermesCLI:
             return  # PT mode: no generation panel
         from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
         try:
-            gen_idx, generated_name = self._pop_pending_generation_slot(function_name)
+            with self._gen_state_lock:
+                gen_idx, generated_name, _exact_only = self._pop_pending_generation_slot(function_name, identity)
             if gen_idx is not None:
                 # No runtime ID: the event targets the GENERATED slot, not a live view.
                 tui.call_from_thread(tui.cancel_tool_call,
@@ -12761,9 +12802,10 @@ class HermesCLI:
             raise
         except Exception as error:
             raise StreamDeliveryError('projection') from error
-        self._gen_boundary_pending = True
+        with self._gen_state_lock:
+            self._gen_boundary_pending = True
 
-    def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict, *, attempt: "str | None" = None):
+    def _on_tool_start(self, tool_call_id: str, function_name: str, function_args: dict, *, attempt: "str | None" = None, identity=None):
         """Capture local before-state for write-capable tools, then delegate UI to service.
 
         Non-UI concerns (edit snapshots, streaming callbacks, voice) remain here.
@@ -12804,13 +12846,17 @@ class HermesCLI:
         is_retry = attempt is not None and attempt in tui._svc_tools._pending_retry
         gen_idx = None
         if not is_retry:
-            gen_idx, key = self._pop_pending_generation_slot(function_name)
+            with self._gen_state_lock:
+                gen_idx, key, exact_only = self._pop_pending_generation_slot(function_name, identity)
             if key is not None and key != function_name:
                 _kw["generated_name"] = key
+            if exact_only:
+                _kw["exact_only"] = True
         tui.call_from_thread(tui.start_tool_call, tool_call_id, function_name, args_dict, gen_idx,
                              is_retry=is_retry, **_kw)
         if not is_retry:
-            self._gen_boundary_pending = True
+            with self._gen_state_lock:
+                self._gen_boundary_pending = True
 
         # Background terminal exits after delegating cancel to the service
         if function_name == "terminal" and args_dict.get("background"):
@@ -14622,8 +14668,12 @@ class HermesCLI:
             # Reset streaming display state for this turn
             self._reset_stream_state()
             # GPR-2: slots from a finished turn never pair.
-            self._pending_gen_index.clear()
-            self._gen_boundary_pending = False
+            with self._gen_state_lock:
+                self._pending_gen_index.clear()
+                self._gen_boundary_pending = False
+                self._pending_gen_identity.clear()
+                self._gen_response_id = None
+                self._last_closed_response_id = None
             self._message_wall_start_time = None
             self._message_stream_active_s = 0.0
             self._message_stream_output_tokens = 0

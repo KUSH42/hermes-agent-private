@@ -1,0 +1,40 @@
+│                                  media: gif-search, heartmula, songsee, spotify …+1 more                            │
+│                                  mlops: audiocraft-audio-generation, dspy …+7 more                                  │
+│                                  note-taking: obsidian                                                              │
+│                                  productivity: airtable, google-workspace, linear, maps …+5 more                    │
+│                                  red-teaming: godmode                                                               │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                     │
+│  claude-synthetic · Nous Resea…  smart-home: openhue                                                                │
+│  ⚠ YOLO mode — all approval pr…  social-media: xurl                                                                 │
+│  /tmp/hermes-order2-c6xjwol1     software-development: debugging-hermes-tui-commands …+10 more                      │
+│  Session: …261015_190743_6bf907    ↳ press ? for full skill index                                                   │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Run the synthetic order-2 fixture.
+
+▶ Hermes Agent ───────────────────────────────────────────────────────────────────────────── 3 tok/s · 1859ms · 19:07
+Synthetic paragraph A.                                                                                                 ▇
+▏▾  󰆍terminal  1474ms
+▏   ❯ 0 lines · 0B · 1s
+▏  󰆍 · · ·
+▏
+▏
+
+
+▏▾  󰆍terminal  885ms
+▏   ❯ 0 lines · 0B
+▏  󰆍 · · ·
+▏
+▏
+
+
+  ┊ 󰆍 $         printf SYNTHETIC_CALL-A                   0.1s
+
+ ⌃C interrupt · Esc dismiss
+⚕ Hermes Agent ────────────────────────────────────────────────────────────────────────────────────────────── live ▶▶▶
+❯                                                                                                                      ⠇
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚡ YOLO  claude-synthetic · effort medium · 10/100K ctx                                                       ● tools

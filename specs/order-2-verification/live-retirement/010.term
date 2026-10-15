@@ -1,0 +1,40 @@
+│              ⣿⠁⢰⡆⠈⡿              ──────────────────────────────                                                     │
+│              ⠈⠳⠈⣡⠞⠁              Available Skills                                                                   │
+│                ⠈                 autonomous-ai-agents: claude-code, codex, hermes-agent …+2 more                    │
+│                                  creative: architecture-diagram, ascii-art, ascii-video …+17 more                   │
+│                                  data-science: jupyter-live-kernel                                                  │
+│                                  devops: kanban-orchestrator, kanban-worker …+1 more                                │
+│                                  email: himalaya                                                                    │
+│                                  gaming: minecraft-modpack-server, pokemon-player                                   │
+│                                  general: dogfood, skin-yaml-authoring, tui-development …+1 more                    │
+│                                  github: codebase-inspection, github-auth …+4 more                                  │
+│                                  mcp: native-mcp                                                                    │
+│                                  media: gif-search, heartmula, songsee, spotify …+1 more                            │
+│                                  mlops: audiocraft-audio-generation, dspy …+7 more                                  │
+│                                  note-taking: obsidian                                                              │
+│                                  productivity: airtable, google-workspace, linear, maps …+5 more                    │▇
+│                                  red-teaming: godmode                                                               │
+│                                  research: arxiv, blogwatcher, deep-research, llm-wiki …+2 more                     │
+│  claude-synthetic · Nous Resea…  smart-home: openhue                                                                │
+│  ⚠ YOLO mode — all approval pr…  social-media: xurl                                                                 │
+│  /tmp/hermes-order2-bvg_s2pi     software-development: debugging-hermes-tui-commands …+10 more                      │
+│  Session: …261015_190752_b9f3a3    ↳ press ? for full skill index                                                   │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+▏ ●
+▏ Run the synthetic order-2 fixture.
+
+▶ Hermes Agent ────────────────────────────────────────────────────────────────────────────── 60 tok/s · 63ms · 19:07
+
+
+Synthetic correction.
+
+Synthetic replacement.
+
+▎Connecting…
+ ⌃C interrupt · Esc dismiss
+⚕ Hermes Agent ────────────────────────────────────────────────────────────────────────────────────────────── live ▶▶▶
+❯Type a message · @file · /cmd · $skill · !shell
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚡ YOLO  claude-synthetic · effort medium · 10/100K ctx                                                   ● streaming

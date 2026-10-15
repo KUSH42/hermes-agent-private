@@ -465,6 +465,7 @@ class AIAgent:
         checkpoint_max_file_size_mb: int = 10,
         pass_session_id: bool = False,
         tool_blocked_callback: callable = None,
+        tool_response_callback: callable = None,
     ):
         """Forwarder — see ``agent.agent_init.init_agent``."""
         from agent.agent_init import init_agent
@@ -538,6 +539,7 @@ class AIAgent:
             checkpoint_max_file_size_mb=checkpoint_max_file_size_mb,
             pass_session_id=pass_session_id,
             tool_blocked_callback=tool_blocked_callback,
+            tool_response_callback=tool_response_callback,
         )
 
     def _get_session_db_for_recall(self):
@@ -3176,6 +3178,12 @@ class AIAgent:
         if not self._tool_response_open:
             return
         self._tool_response_open = False
+        callback = getattr(self, "tool_response_callback", None)
+        if callback is not None:
+            try:
+                callback(self._tool_response_id, outcome)
+            except Exception as error:
+                self._stream_callback_failed(error)
 
     def _close_tool_response(self, outcome: str) -> None:
         with self._tool_response_lock if self._tool_response_lock is not None else nullcontext():
@@ -4109,7 +4117,13 @@ class AIAgent:
             with turn_beacon():
                 return run_conversation(self, user_message, system_message, conversation_history, task_id, stream_callback, persist_user_message)
         finally:
-            self._end_tool_turn()
+            from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+            try:
+                self._end_tool_turn()
+            except StreamDeliveryError:
+                # The turn is over; CLI reset retires display state before the next turn.
+                logger.warning("Turn-exit tool response delivery failed", exc_info=True)
+                self.clear_interrupt()
 
     def chat(self, message: str, stream_callback: Optional[callable] = None) -> str:
         """

@@ -1,7 +1,7 @@
 # TUI — Tool Generation Pairing Spec
 
-**Status:** APPROVED
-**Implementation:** partial <!-- not started | partial | complete -->
+**Status:** IMPLEMENTED
+**Implementation:** complete <!-- not started | partial | complete -->
 **Acceptance:** partial <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
 **Date:** 2026-10-15
 **Branch base:** `feat/textual-migration`
@@ -14,12 +14,13 @@
 **Review baseline:** `71ef9ec73ef`; TGI/TRL implemented, TGP/TRB/TRF APPROVED.
 **Execution owner:** [Completion plan, FU-2](tool-placement-completion-plan.md#fu-2-gpr-identity-supersession).
 
-The header includes the pending amendment. GPR-1, GPR-4, GPR-5, and the
-implemented GPR-2/3 legacy path retain their implementation and evidence.
-The GPR-2/3 amendment is APPROVED after fresh pass 8; its implementation
-is not started and its runtime acceptance is unverified. Overall acceptance
-remains partial because the historical headless evidence still applies to the
-unchanged path. It proves no identity-path or removal-barrier acceptance.
+The header includes the implemented FU-2 amendment. GPR-1, GPR-4, GPR-5,
+and the GPR-2/3 legacy path retain their implementation and historical
+evidence. The identity amendment has passing scoped acceptance in
+[order-2 evidence](order-2-verification/SUMMARY.md), including removal
+acknowledgement and both live synthetic fixtures. Overall acceptance stays
+partial: the amendment does not prove every original live-terminal gate
+or real-provider behavior.
 
 Review log: pass 1 (2026-10-15) found 3 HIGH, 11 MEDIUM, 9 LOW; all applied.
 GPR-5 was added from pass-1 finding 13.
@@ -803,3 +804,8 @@ class TestTopLevelParent: ...      # GPR-4, 2 tests
 class TestDiffInPlace: ...         # GPR-5, 1 test
 # Total: 23 tests
 ```
+
+FU-2 implementation (2026-10-15): TGP-1/2 and TRB-2 apply the reviewed
+supersession and removal-acknowledgement contract. The user requests order-2
+implementation after approval. The linked order-2 evidence owns runtime
+results. Review counts and the original GPR requirement bodies stay unchanged.

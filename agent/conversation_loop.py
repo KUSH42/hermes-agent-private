@@ -72,6 +72,8 @@ from utils import base_url_host_matches, env_var_enabled
 
 logger = logging.getLogger(__name__)
 
+_TOOL_DISPLAY_DELIVERY_FAILED = "Operation interrupted: tool display delivery failed."
+
 # Retry cap for a generic HTTP 404 (see error_classifier: unknown, retryable).
 _MAX_GENERIC_404_RETRIES = 3
 
@@ -1096,7 +1098,12 @@ def run_conversation(
                     if isinstance(getattr(agent, "client", None), Mock):
                         _use_streaming = False
 
-                agent._begin_tool_response()
+                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                try:
+                    agent._begin_tool_response()
+                except StreamDeliveryError as error:
+                    agent.interrupt()
+                    raise InterruptedError("tool response delivery failed") from error
                 if _use_streaming:
                     response = agent._interruptible_streaming_api_call(
                         api_kwargs, on_first_delta=_stop_spinner
@@ -3176,6 +3183,16 @@ def run_conversation(
                     if tc.function.name not in agent.valid_tool_names
                 ]
                 if invalid_tool_calls:
+                    from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                    try:
+                        agent._close_tool_response("rejected")
+                    except StreamDeliveryError:
+                        agent.interrupt()
+                        interrupted = True
+                        _turn_exit_reason = "interrupted"
+                        if final_response is None:
+                            final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                        break
                     # Track retries for invalid tool calls
                     agent._invalid_tool_retries += 1
 
@@ -3236,6 +3253,16 @@ def run_conversation(
                         invalid_json_args.append((tc.function.name, str(e)))
                 
                 if invalid_json_args:
+                    from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                    try:
+                        agent._close_tool_response("rejected")
+                    except StreamDeliveryError:
+                        agent.interrupt()
+                        interrupted = True
+                        _turn_exit_reason = "interrupted"
+                        if final_response is None:
+                            final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                        break
                     # Check if the invalid JSON is due to truncation rather
                     # than a model formatting mistake.  Routers sometimes
                     # rewrite finish_reason from "length" to "tool_calls",
@@ -3387,6 +3414,16 @@ def run_conversation(
                         pass
 
                 agent._execute_tool_calls(assistant_message, messages, effective_task_id, api_call_count)
+                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                try:
+                    agent._close_tool_response("executed")
+                except StreamDeliveryError:
+                    agent.interrupt()
+                    interrupted = True
+                    _turn_exit_reason = "interrupted"
+                    if final_response is None:
+                        final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                    break
 
                 if agent._tool_guardrail_halt_decision is not None:
                     decision = agent._tool_guardrail_halt_decision
@@ -3474,6 +3511,16 @@ def run_conversation(
             
             else:
                 # No tool calls - this is the final response
+                from hermes_cli.tui.services.stream_ingress import StreamDeliveryError
+                try:
+                    agent._close_tool_response("no_tools")
+                except StreamDeliveryError:
+                    agent.interrupt()
+                    interrupted = True
+                    _turn_exit_reason = "interrupted"
+                    if final_response is None:
+                        final_response = _TOOL_DISPLAY_DELIVERY_FAILED
+                    break
                 final_response = assistant_message.content or ""
                 
                 # Fix: unmute output when entering the no-tool-call branch
