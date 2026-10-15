@@ -395,7 +395,7 @@ async def test_mutation_archive_records_execution_outcome_without_losing_diagnos
     monkeypatch.setattr(cli_module, "_hermes_app", fake_tui)
     cli = SimpleNamespace(
         _pending_edit_snapshots={}, _active_stream_tool_ids=set(),
-        _pending_patch_paths={}, _stream_lines_emitted={}, tool_progress_mode="off",
+        _stream_lines_emitted={}, tool_progress_mode="off",
     )
     cases = [
         ("write_file", {"bytes_written": 0, "lint": {"status": "error"}}, "DONE", "success"),
@@ -467,7 +467,6 @@ async def capture_empty_terminal(monkeypatch, archive):
     cli = cli_module.HermesCLI.__new__(cli_module.HermesCLI)
     cli._pending_edit_snapshots = {}
     cli._active_stream_tool_ids = {view.tool_call_id}
-    cli._pending_patch_paths = {}
     cli._stream_start_times = {}
     cli._stream_lines_emitted = {view.tool_call_id: 0}
     cli.tool_progress_mode = "compact"

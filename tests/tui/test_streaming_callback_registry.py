@@ -316,7 +316,6 @@ def _make_fake_cli():
     cli._stream_start_times = {}
     cli._stream_lines_emitted = {}
     cli._pending_gen_index = {}
-    cli._pending_patch_paths = {}
     cli._pending_edit_snapshots = {}
     return cli
 

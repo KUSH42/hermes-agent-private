@@ -105,7 +105,6 @@ class TestLiveOutputLifecycle:
             inst._pending_edit_snapshots = {}
             inst._stream_start_times = {}
             inst._active_stream_tool_ids = set()
-            inst._pending_patch_paths = {}
             inst._pending_gen_index = {}
 
             inst._on_tool_start("tid-1", "terminal", {"command": "ls"})
@@ -175,7 +174,6 @@ class TestCompletionLifecycle:
             inst._pending_edit_snapshots = {}
             inst._stream_start_times = {}
             inst._active_stream_tool_ids = set()
-            inst._pending_patch_paths = {}
             inst._stream_callback_tokens = {}
             inst.tool_progress_mode = "off"
 
@@ -213,7 +211,6 @@ class TestCompletionLifecycle:
             inst._pending_edit_snapshots = {"tid-diff": MagicMock()}
             inst._stream_start_times = {"tid-diff": time.monotonic() - 1.0}
             inst._active_stream_tool_ids = {"tid-diff"}
-            inst._pending_patch_paths = {}
             inst._stream_callback_tokens = {}
             inst.tool_progress_mode = "normal"
             inst._code_highlight_enabled = False
@@ -247,7 +244,6 @@ class TestCompletionLifecycle:
             inst._pending_edit_snapshots = {}
             inst._stream_start_times = {"tid-web": time.monotonic() - 0.5}
             inst._active_stream_tool_ids = {"tid-web"}
-            inst._pending_patch_paths = {}
             inst._stream_callback_tokens = {}
             inst.tool_progress_mode = "normal"
             inst._code_highlight_enabled = False
@@ -612,7 +608,6 @@ def _complete_started_read(result: str, mode: str):
         inst._pending_edit_snapshots = {}
         inst._stream_start_times = {"tid-read": time.monotonic() - 0.5}
         inst._active_stream_tool_ids = {"tid-read"}
-        inst._pending_patch_paths = {}
         inst._stream_callback_tokens = {}
         inst.tool_progress_mode = mode
         inst._code_highlight_enabled = mode == "verbose"
@@ -759,7 +754,6 @@ def _cli_inst():
     inst._pending_edit_snapshots = {}
     inst._stream_start_times = {}
     inst._active_stream_tool_ids = set()
-    inst._pending_patch_paths = {}
     inst._pending_gen_index = {}
     inst.tool_progress_mode = "off"
     return inst

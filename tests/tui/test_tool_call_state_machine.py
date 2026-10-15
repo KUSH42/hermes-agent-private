@@ -254,7 +254,6 @@ class TestCliAdapters:
         cli._stream_start_times = {}
         cli._active_stream_tool_ids = set()
         cli._stream_callback_tokens = {}
-        cli._pending_patch_paths = {}
         cli._pending_gen_index = {}
 
         mock_tui = MagicMock()

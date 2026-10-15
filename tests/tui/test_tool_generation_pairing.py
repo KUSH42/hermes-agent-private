@@ -112,7 +112,6 @@ def _cli(monkeypatch, *, pending_retry=None, agent=None):
     inst._pending_edit_snapshots = {}
     inst._stream_start_times = {}
     inst._active_stream_tool_ids = set()
-    inst._pending_patch_paths = {}
     inst.agent = agent
     return inst, tui
 
@@ -511,7 +510,6 @@ class TestDiffInPlace:
         inst = cli_module.HermesCLI.__new__(cli_module.HermesCLI)
         inst._pending_edit_snapshots = {"synthetic-call": object()}
         inst._active_stream_tool_ids = {"synthetic-call"}
-        inst._pending_patch_paths = {}
         inst._stream_start_times = {}
         inst._stream_lines_emitted = {}
         inst.tool_progress_mode = "compact"
