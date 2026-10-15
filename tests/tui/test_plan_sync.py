@@ -18,7 +18,6 @@ class TestGroupAdoption:
         svc._tool_views_by_id = {}
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}
-        svc._open_tool_count = 0
         svc._turn_tool_calls = {}
 
         # Configure MagicMock method return values directly (instance shadow takes
@@ -39,7 +38,6 @@ class TestGroupAdoption:
         # App stubs
         svc.app = MagicMock()
         svc.app._active_streaming_blocks = {}
-        svc.app._streaming_tool_count = 0
         svc.app._active_tool_name = ""
         svc.app.agent_running = False
         svc.app._turn_start_monotonic = None

@@ -46,7 +46,6 @@ def _make_view(
 def _make_service() -> ToolRenderingService:
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._turn_start_monotonic = None
     app.planned_calls = []
     app.agent_running = True
@@ -60,7 +59,6 @@ def _make_service() -> ToolRenderingService:
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
     svc._nested_child_panels_by_tool_call_id = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._pending_gen_by_name = {}

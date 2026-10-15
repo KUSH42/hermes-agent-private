@@ -186,7 +186,6 @@ class TestKindStampOnCompleting:
         app = MagicMock()
         app._turn_start_monotonic = None
         app._active_streaming_blocks = {}
-        app._streaming_tool_count = 0
         app.planned_calls = []
         app._browse_total = 0
         app._user_scrolled_up = False
@@ -199,7 +198,6 @@ class TestKindStampOnCompleting:
         svc._tool_views_history_by_id = {}
         svc._pending_gen_arg_deltas = {}
         svc._turn_tool_calls = {}
-        svc._open_tool_count = 0
         svc._state_lock = threading.RLock()
         from hermes_cli.tui.services.plan_sync import PlanSyncBroker
         svc._plan_broker = PlanSyncBroker(svc)

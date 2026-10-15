@@ -194,33 +194,3 @@ class TestD4StderrHintInCollapsedTail:
 
 
 # ---------------------------------------------------------------------------
-# D5 — Streaming tool count in StatusBar
-# ---------------------------------------------------------------------------
-
-class TestD5StreamingToolCount:
-    """HermesApp._streaming_tool_count increments/decrements with open/close."""
-
-    def test_streaming_count_reactive_exists(self):
-        """D5: _streaming_tool_count reactive field exists on HermesApp."""
-        from hermes_cli.tui.app import HermesApp
-        assert hasattr(HermesApp, '_streaming_tool_count'), \
-            "_streaming_tool_count reactive field missing from HermesApp"
-
-    def test_count_increments_on_open(self):
-        """D5: _active_streaming_blocks length drives _streaming_tool_count."""
-        # Simulate what open_streaming_tool_block does
-        active = {}
-        active["tool1"] = MagicMock()
-        count = len(active)
-        assert count == 1
-
-        active["tool2"] = MagicMock()
-        count = len(active)
-        assert count == 2
-
-    def test_count_decrements_on_close(self):
-        """D5: count decrements when tool completes."""
-        active = {"tool1": MagicMock(), "tool2": MagicMock()}
-        active.pop("tool1", None)
-        count = len(active)
-        assert count == 1

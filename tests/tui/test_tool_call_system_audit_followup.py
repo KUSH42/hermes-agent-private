@@ -32,7 +32,6 @@ from hermes_cli.tui.services.tools import (
 def _make_mock_app(**kwargs):
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._browse_total = 0
     app.planned_calls = []
     app.agent_running = True
@@ -54,7 +53,6 @@ def _make_service(app=None, **app_kwargs):
     svc._streaming_map = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._tool_views_by_id = {}
     svc._tool_views_by_gen_index = {}
     svc._tool_views_history_by_id = {}
@@ -205,7 +203,6 @@ class TestAuthoritativeLifecycle:
         # Block must be in _active_streaming_blocks so close_streaming_tool_block
         # doesn't bail early before calling _terminalize_tool_view.
         svc.app._active_streaming_blocks["tid-3"] = block
-        svc._open_tool_count = 1
 
         svc.complete_tool_call(
             "tid-3", "terminal", {}, "result",
@@ -247,7 +244,6 @@ class TestTerminalCleanup:
         view = _make_started_view("tid-r")
         view.block = block
         svc._tool_views_by_id["tid-r"] = view
-        svc._open_tool_count = 1
         svc.app._active_streaming_blocks["tid-r"] = block
         svc._turn_tool_calls["tid-r"] = _make_turn_rec("tid-r")
 
@@ -264,7 +260,6 @@ class TestTerminalCleanup:
         view = _make_started_view("tid-phase")
         view.block = block
         svc._tool_views_by_id["tid-phase"] = view
-        svc._open_tool_count = 1
         svc.app._active_streaming_blocks["tid-phase"] = block
         svc._turn_tool_calls["tid-phase"] = _make_turn_rec("tid-phase")
 
@@ -280,7 +275,7 @@ class TestTerminalCleanup:
         svc._tool_views_by_id["tid-c"] = view
         svc.app.planned_calls = [_fake_plan_call("tid-c", PlanState.RUNNING)]
         svc._turn_tool_calls["tid-c"] = _make_turn_rec("tid-c")
-        svc._open_tool_count = 1
+        svc.app._active_streaming_blocks["open-0"] = MagicMock()  # PDD-4: one open call
 
         svc.cancel_tool_call(tool_call_id="tid-c")
 
@@ -296,7 +291,6 @@ class TestTerminalCleanup:
         view.block = block
         svc._tool_views_by_id["tid-d"] = view
         svc.app._active_streaming_blocks["tid-d"] = block
-        svc._open_tool_count = 1
         svc._turn_tool_calls["tid-d"] = _make_turn_rec("tid-d")
         svc.app._active_tool_name = "terminal"
 
@@ -315,7 +309,6 @@ class TestTerminalCleanup:
         view.block = block
         svc._tool_views_by_id["tid-e"] = view
         svc.app._active_streaming_blocks["tid-e"] = block
-        svc._open_tool_count = 1
         svc._turn_tool_calls["tid-e"] = _make_turn_rec("tid-e")
 
         # First: remove the block (terminal state = REMOVED)

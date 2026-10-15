@@ -76,7 +76,6 @@ class TestAgentRunningPhase(unittest.TestCase):
         svc._streaming_map = {}
         svc._turn_tool_calls = {}
         svc._subagent_panels = {}
-        svc._open_tool_count = 0
         svc._tool_views_by_id = {}
         svc._tool_views_by_gen_index = {}
         svc._tool_views_history_by_id = {}
@@ -156,77 +155,12 @@ class TestStreamingPhase(unittest.TestCase):
 class TestToolExecPhase(unittest.TestCase):
     """A1: tool mount sets TOOL_EXEC; close decrements and reverts."""
 
-    def _make_svc(self):
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        svc = ToolRenderingService.__new__(ToolRenderingService)
-        svc._streaming_map = {}
-        svc._turn_tool_calls = {}
-        svc._subagent_panels = {}
-        svc._open_tool_count = 0
-        svc._tool_views_by_id = {}
-        svc._tool_views_by_gen_index = {}
-        svc._tool_views_history_by_id = {}
-        svc._pending_gen_arg_deltas = {}
-        svc._state_lock = threading.RLock()
-        from hermes_cli.tui.services.plan_sync import PlanSyncBroker
-        svc._plan_broker = PlanSyncBroker(svc)
-        return svc
-
     def test_open_tool_count_initialized_to_zero(self):
         """_open_tool_count is 0 after __init__."""
         from hermes_cli.tui.services.tools import ToolRenderingService
         app = _make_app()
         svc = ToolRenderingService(app)
         self.assertEqual(svc._open_tool_count, 0)
-
-    def test_phase_tool_exec_on_tool_mount(self):
-        """open_streaming_tool_block sets phase=TOOL_EXEC."""
-        import inspect
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = inspect.getsource(ToolRenderingService.open_streaming_tool_block)
-        self.assertIn("TOOL_EXEC", src)
-        self.assertIn("_open_tool_count", src)
-
-    def test_open_tool_count_increments_on_open(self):
-        """Source shows _open_tool_count is incremented on open."""
-        import inspect
-        from hermes_cli.tui.services.tools import ToolRenderingService
-        src = inspect.getsource(ToolRenderingService.open_streaming_tool_block)
-        self.assertIn("_open_tool_count += 1", src)
-
-    def test_phase_stays_tool_exec_with_two_open(self):
-        """With two open tools, closing one leaves TOOL_EXEC (count > 0)."""
-        svc = self._make_svc()
-        svc._open_tool_count = 2
-
-        mock_app = _make_app(phase="tool_exec", agent_running=True)
-        svc.app = mock_app
-
-        # Simulate close of one tool
-        svc._open_tool_count -= 1
-        if svc._open_tool_count == 0:
-            from hermes_cli.tui.agent_phase import Phase
-            mock_app.status_phase = Phase.REASONING
-
-        # Still 1 open → should NOT have set REASONING
-        self.assertEqual(svc._open_tool_count, 1)
-        self.assertEqual(mock_app.status_phase, "tool_exec")
-
-    def test_phase_reasoning_when_last_tool_closes(self):
-        """With one open tool, closing it reverts to REASONING."""
-        svc = self._make_svc()
-        svc._open_tool_count = 1
-
-        from hermes_cli.tui.agent_phase import Phase
-        mock_app = _make_app(phase="tool_exec", agent_running=True)
-        svc.app = mock_app
-
-        svc._open_tool_count -= 1
-        if svc._open_tool_count == 0 and mock_app.agent_running:
-            mock_app.status_phase = Phase.REASONING
-
-        self.assertEqual(svc._open_tool_count, 0)
-        self.assertEqual(mock_app.status_phase, Phase.REASONING)
 
 
 # ---------------------------------------------------------------------------

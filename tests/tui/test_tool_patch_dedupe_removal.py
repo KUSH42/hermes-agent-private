@@ -18,12 +18,10 @@ from tests.tui.test_transcript_panel_integration import produce, settle
 
 
 def _open_call(svc, tool_call_id, tool_name, state=ToolCallState.STREAMING):
-    """Seed one open call: a view, its active block, and one open-tool unit."""
+    """Seed one open call: a view and its active block (the map carries the count)."""
     view = _make_view(tool_call_id=tool_call_id, tool_name=tool_name, state=state)
     svc._tool_views_by_id[tool_call_id] = view
     svc.app._active_streaming_blocks[tool_call_id] = view.block
-    # PDD-3 commit: the count is still a plain counter, seed it with the map.
-    svc._open_tool_count += 1
     return view
 
 
@@ -139,3 +137,37 @@ class TestPdd3ActiveBlockRelease:
         assert svc._open_tool_count == 1
         assert "B" in svc.app._active_streaming_blocks
         assert svc.app.status_phase == Phase.TOOL_EXEC
+
+
+class TestPdd4OpenCountOwner:
+    def test_pdd_4_open_count_reads_active_blocks(self):
+        """A second writable count is how cancel and preemption drifted; the map is the only owner."""
+        svc = _make_service(agent_running=True)
+        _open_call(svc, "A", "execute_code")
+        _open_call(svc, "B", "read_file")
+        assert svc._open_tool_count == 2
+
+        with patch.object(svc, "_get_output_panel", return_value=None):
+            svc.close_streaming_tool_block("A", duration="1ms", is_error=False)
+        assert svc._open_tool_count == 1
+
+        with pytest.raises(AttributeError):
+            svc._open_tool_count = 5
+
+    @pytest.mark.asyncio
+    async def test_pdd_4_turn_end_clear_zeroes_open_count(self, ctx):  # noqa: F811
+        """Between turn end and the next turn start the old count stayed above 0 for vanished blocks."""
+        await produce(ctx, ctx.app.start_tool_call, "synthetic-call", "terminal",
+                      {"command": "printf synthetic"}, 0, attempt="a1")
+        await settle(ctx)
+        assert "synthetic-call" in ctx.app._active_streaming_blocks
+        assert ctx.svc._open_tool_count == 1
+
+        ctx.app._svc_lifecycle.lc_clear_streaming_blocks()
+
+        assert ctx.svc._open_tool_count == 0
+
+    def test_pdd_4_streaming_tool_count_reactive_deleted(self):
+        """The reactive had no reader; a write-only copy can only drift."""
+        from hermes_cli.tui.app import HermesApp
+        assert not hasattr(HermesApp, "_streaming_tool_count")

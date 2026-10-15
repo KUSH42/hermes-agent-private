@@ -34,7 +34,6 @@ def _make_service():
 
     app = MagicMock()
     app._active_streaming_blocks = {}
-    app._streaming_tool_count = 0
     app._browse_total = 0
     app.planned_calls = []
     app.agent_running = True
@@ -54,7 +53,6 @@ def _make_service():
     svc._pending_gen_arg_deltas = {}
     svc._turn_tool_calls = {}
     svc._subagent_panels = {}
-    svc._open_tool_count = 0
     svc._state_lock = threading.RLock()
     svc._plan_broker = PlanSyncBroker(svc)
     return svc

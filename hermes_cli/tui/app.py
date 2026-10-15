@@ -372,9 +372,6 @@ class HermesApp(App):
     # Output backpressure flag — display-only; set when queue reaches 75% capacity
     status_output_pressure: reactive[bool] = reactive(False)
 
-    # D5: count of currently-streaming tool blocks (shows badge in StatusBar)
-    _streaming_tool_count: reactive[int] = reactive(0, repaint=False)
-
     # Image attachments — reactive(list) uses factory form to avoid shared mutable default
     attached_images: reactive[list] = reactive(list)
 
