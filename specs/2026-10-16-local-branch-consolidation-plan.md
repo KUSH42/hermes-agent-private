@@ -21,7 +21,7 @@ It does not authorize new product behavior or change spec approval states.
 | BC-T2 | BC-AC2 | BC-T1 | Run a targeted runtime baseline. | complete | Canonical runner completes; record failures and skipped tests. | 658 passed in 71.25 seconds; no skips. |
 | BC-T3 | BC-AC1, BC-AC2 | BC-T2 | Merge equivalent histories and archive ancestry without replacing current runtime code. | complete | `git diff d01abcd9f5c` has no runtime changes. | Dev, original identity, and archive histories merged with the current tree retained. |
 | BC-T4 | BC-AC3 | BC-T3 | Merge webhook history, reuse the newer guide, and recover missing navigation links. | complete | Guide exists, navigation links resolve, website checks pass or have explicit limits. | Seven navigation links resolve. English build passes; remaining build stopped by user request. |
-| BC-T5 | BC-AC1, BC-AC4 | BC-T4 | Verify, commit, and fast-forward dev to integration. | in-progress | Every local branch is an ancestor; checkout is clean on dev. | Every branch is contained in integration; commit and promote now. |
+| BC-T5 | BC-AC1, BC-AC4 | BC-T4 | Verify, commit, and fast-forward dev to integration. | complete | Every local branch is an ancestor; checkout is clean on dev. | Dev promoted to db0750e5e9e; branch-union missing count is 0; working tree is clean. |
 
 ## Evidence
 
