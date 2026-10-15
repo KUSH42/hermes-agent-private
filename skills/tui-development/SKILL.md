@@ -60,6 +60,15 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: `CharacterPacer` (SEP-1) subscribes to `AnimationClock` as a
+  projection with no interval, so it drains on every policy frame (30 Hz).
+  A callback emits `1 + floor(elapsed / interval)` units; overdue time clamps
+  to `max(2 frame periods, 2 char intervals)`. Scheduled callbacks carry a
+  generation; `_stop_timer` increments it first, so a stale queued tick
+  reveals nothing. Direct `pacer._tick()` calls pass no generation and still
+  run. Test with a real `AnimationClock(clock=fake)` and a weakref-able app
+  object that exposes `_anim_clock`; `MagicMock` apps take the
+  `set_interval` fallback path instead.
 - 2026-10-16: Long pytest runs need incremental result files, not only redirected
   console output: pytest defers its failure list until the final summary.
   `specs/fri-verification/result_log.py` records controller reports as JSONL

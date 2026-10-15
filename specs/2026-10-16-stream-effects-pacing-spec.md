@@ -1,8 +1,8 @@
 # Streaming effects: character pacing
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
@@ -112,12 +112,12 @@ scripts/run_tests.sh tests/tui/test_character_pacer.py tests/tui/test_timer_pace
 
 ## Verification evidence
 
-No check below has run against a proposed fix.
+Fake-clock checks pass. Terminal results belong to SEA-3.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEP-1-AC1 | unverified | Not implemented | Fake monotonic clock; record Python and Textual versions | Bounded command above | `stream-effects-verification/pacing.md`, not created | Implement and measure rate |
-| SEP-1-AC2 | unverified | Not implemented | Same shared-clock harness | Stall, flush, ANSI, and retirement cases | Same planned evidence | Verify every pacer caller |
+| SEP-1-AC1 | passed | `bd3df504454` plus pacer and test changes | Real `AnimationClock`, fake monotonic time; Python 3.11.13, Textual 8.2.8 | Bounded command above; each new test alone | [pacing.md](stream-effects-verification/pacing.md): 66 passed; rate and jitter within one char at 30/60/120 cps | Terminal smoothness deferred to SEA-3 |
+| SEP-1-AC2 | passed | Same | Same shared-clock harness | Stall, flush, ANSI, and retirement cases | Same evidence: stall batch equals the clamp; stale callbacks reveal nothing; subscriptions return to 0 | Three callers use only the public API; three pre-existing caller-test failures stay open |
 
 ## Rollout and recovery
 

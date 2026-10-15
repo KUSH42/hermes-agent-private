@@ -10,16 +10,24 @@ from typing import Callable
 
 _log = logging.getLogger(__name__)
 
+# Drain interval for a standalone host without an AnimationClock.
+_FALLBACK_INTERVAL_S = 1 / 60
+# Tolerance, in character intervals, so exact fake-clock deadlines count as due.
+_DUE_EPSILON = 1e-9
+
 
 class CharacterPacer:
+    _frame_period: float = _FALLBACK_INTERVAL_S
+    _generation: int = 0
     """Paces character reveal at a configured chars-per-second rate.
 
     cps=0: pass-through — every feed() returns the full input immediately.
-    cps>0: buffer chars, drain on a 60fps timer using deadline-based emission.
-           Guarantees steady cadence regardless of feed burst rate.
-           Bounded catch-up after stalls: if the emission schedule falls more than
-           2 intervals behind the clock, the deadline is reset to now, preventing a
-           thundering-herd burst through the entire backlog.
+    cps>0: buffer chars, drain on the shared frame clock using deadline-based
+           emission (SEP-1). Each callback emits the deadline char plus every
+           interval elapsed since it. Overdue time is clamped to a catch-up
+           horizon of max(2 frame periods, 2 char intervals), so one callback
+           emits at most 1 + floor(cps * horizon) units; excess time credit is
+           discarded, buffered text never is.
 
     clock: injectable monotonic clock (default: time.monotonic) for deterministic tests.
     """
@@ -149,6 +157,8 @@ class CharacterPacer:
             self._reveal_failure_count = 0
 
     def _stop_timer(self) -> None:
+        # Retire the generation first so an already-queued callback reveals nothing.
+        self._generation += 1
         if self._timer is not None:
             try:
                 self._timer.stop()
@@ -166,21 +176,34 @@ class CharacterPacer:
                     self._warned_no_app = True
                 return
             from .animation import AnimationClock
+            generation = self._generation
+
+            def tick() -> None:
+                self._tick(generation)
+
             clock = getattr(app, '_anim_clock', None)
             if isinstance(clock, AnimationClock):
                 owner = self._owner_widget_ref() if self._owner_widget_ref is not None else None
-                self._timer = clock.subscribe(1, self._tick, owner=owner,
-                    interval=1 / 60, kind='projection', visible=lambda: bool(self._buf))
+                self._frame_period = 1 / clock.policy.hz
+                self._timer = clock.subscribe(1, tick, owner=owner,
+                    kind='projection', visible=lambda: bool(self._buf))
             else:
-                self._timer = app.set_interval(1 / 60, self._tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle
+                self._frame_period = _FALLBACK_INTERVAL_S
+                self._timer = app.set_interval(_FALLBACK_INTERVAL_S, tick)  # il-timer-exempt: pacer-managed; CharacterPacer.stop() stops timer via handle
         except ReferenceError:  # il-ex-1-swallow: weakref expired; owner GC'd, log+stop is correct
             # THR2-16: weakref.proxy expired — owner was GC'd; stop pacing
             _log.debug("CharacterPacer._start_timer: app weakref expired; stopping pacer")
             self._app = None
             self._warned_no_app = False  # SKN4-13: reset so next None re-warns
 
-    def _tick(self) -> None:
-        """Timer callback — emit chars due at the configured cps rate."""
+    def _tick(self, generation: int | None = None) -> None:
+        """Timer callback — emit chars due at the configured cps rate.
+
+        *generation* binds a scheduled callback to its subscription; a callback
+        from a retired subscription returns without revealing text.
+        """
+        if generation is not None and generation != self._generation:
+            return
         if self._owner_widget_ref is not None:
             w = self._owner_widget_ref()
             if w is None or not getattr(w, "is_mounted", True):
@@ -206,14 +229,15 @@ class CharacterPacer:
             self._reveal_failure_count = 0
             return
 
-        # Burst guard: if we are more than 2 intervals behind schedule (e.g. after a
-        # stall), reset the deadline to now to avoid a thundering-herd catch-up burst.
-        if now - self._next_emit_at > 2 * interval:
-            self._next_emit_at = now
+        # Bounded catch-up: clamp overdue time to the horizon and discard the
+        # excess credit, so a stall never bursts through the backlog.
+        horizon = max(2 * self._frame_period, 2 * interval)
+        if now - self._next_emit_at > horizon:
+            self._next_emit_at = now - horizon
 
-        # Emit as many chars as have become due since the last scheduled deadline.
+        # The deadline char plus every whole interval elapsed since it is due.
         elapsed_since_deadline = now - self._next_emit_at
-        chars_due = max(1, math.floor(elapsed_since_deadline / interval) or 1)
+        chars_due = 1 + math.floor(elapsed_since_deadline / interval + _DUE_EPSILON)
 
         batch: list[str] = []
         for _ in range(chars_due):
