@@ -1,0 +1,89 @@
+{
+  "source_revision": "2354ca202bc2d19e4358e1b25b1ff0a884efe3ec",
+  "baseline": {
+    "passed": 741,
+    "failed": 31,
+    "skipped": 0
+  },
+  "verification": {
+    "passed": 914,
+    "failed": 52,
+    "skipped": 0
+  },
+  "named_spec_tests": 23,
+  "new_frame_tests": 29,
+  "baseline_failures": [
+    "tests/tui/services/test_feedback_service.py::TestSettledSuppressionReason::test_settled_exempt_tones_unaffected",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer1TimerLeak::test_anim_config_panel_timer_stopped_on_unmount",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer1TimerLeak::test_gallery_preview_on_unmount_noop_when_no_timer",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer1TimerLeak::test_gallery_preview_timer_stopped_on_unmount",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer2ParamsPersist::test_preview_tick_advances_t",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer2ParamsPersist::test_preview_tick_engine_exception_debug_logged",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer2ParamsPersist::test_preview_tick_t_resets_on_engine_change",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer4NoOpTimers::test_action_preview_revert_noop_when_overlay_unmounted",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer4NoOpTimers::test_action_preview_reverts_after_timer",
+    "tests/tui/test_anim_timer_lifecycle.py::TestAnimTimer4NoOpTimers::test_do_save_hint_cleared_after_timer",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_body_flashes_nothing_when_empty",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_body_flashes_on_success",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_err_flashes_nothing_when_no_payload",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_full_path_flashes_nothing_when_no_path",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_html_flashes_nothing_when_no_rich",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_paths_flashes_nothing_when_empty",
+    "tests/tui/test_feedback_contract.py::TestFC1CopyActions::test_copy_urls_flashes_nothing_when_empty",
+    "tests/tui/test_feedback_contract.py::TestFC2CancellationRace::test_cancel_after_done_flashes_user",
+    "tests/tui/test_feedback_contract.py::TestFC2CancellationRace::test_cancel_after_done_logs_debug",
+    "tests/tui/test_feedback_contract.py::TestFC2CancellationRace::test_cancel_after_error_flashes_user",
+    "tests/tui/test_feedback_contract.py::TestFC2CancellationRace::test_done_after_cancelled_logs_no_flash",
+    "tests/tui/test_feedback_contract.py::TestFC2CancellationRace::test_idempotent_recall_no_log",
+    "tests/tui/test_feedback_contract.py::TestFC2CancellationRace::test_removed_state_logs_no_flash",
+    "tests/tui/test_feedback_contract.py::TestFC4OtherActions::test_cycle_kind_flash_regression",
+    "tests/tui/test_feedback_contract.py::TestFC4OtherActions::test_meta_state_mutating_actions_flash",
+    "tests/tui/test_feedback_contract.py::TestFC4OtherActions::test_open_url_no_url_found_flashes_warning",
+    "tests/tui/test_invariants.py::test_il8_justification_specificity",
+    "tests/tui/test_thinking_widget_anim.py::TestTWD_FpsScaling::test_compact_mode_uses_cfg_hz",
+    "tests/tui/test_thinking_widget_anim.py::TestTWD_FpsScaling::test_default_mode_uses_cfg_hz",
+    "tests/tui/test_thinking_widget_anim.py::TestTWD_FpsScaling::test_hz_floor_respected",
+    "tests/tui/test_thinking_widget_anim.py::TestTWD_FpsScaling::test_line_mode_uses_4hz"
+  ],
+  "unchanged_extra_failures": [
+    "tests/tui/test_image_bar_interactive.py::TestAttachmentChipClick::test_attachment_chip_click_on_body_does_not_remove",
+    "tests/tui/test_image_bar_interactive.py::TestAttachmentChipClick::test_attachment_chip_click_on_x_emits_removed",
+    "tests/tui/test_image_bar_interactive.py::TestAttachmentChipKeyboard::test_attachment_chip_escape_focuses_input_area",
+    "tests/tui/test_image_bar_interactive.py::TestAttachmentChipKeyboard::test_attachment_chip_focusable_and_delete_emits_removed",
+    "tests/tui/test_image_bar_interactive.py::TestImageBarDiffMount::test_image_bar_diff_mount_keeps_existing_chips_on_append",
+    "tests/tui/test_image_bar_interactive.py::TestImageBarDiffMount::test_image_bar_remove_reindexes_remaining_chips",
+    "tests/tui/test_image_bar_interactive.py::TestImageBarKeyboardCycling::test_attachment_chips_left_right_cycle",
+    "tests/tui/test_image_bar_interactive.py::TestImageBarKeyboardCycling::test_attachment_chips_tab_reaches_first_when_focused_on_input_area",
+    "tests/tui/test_nameplate_and_polish.py::TestProseEmojiBoundaryDedup::test_prose_dedup_no_emoji_uses_existing_path",
+    "tests/tui/test_timer_pacer_lifecycle.py::TestH8PacerCadence::test_pacer_cadence_steady_under_burst"
+  ],
+  "corrected_new_failures": [
+    "tests/tui/test_animation.py::test_pulse_step_advances_pulse_t",
+    "tests/tui/test_animation.py::test_pulse_stop_resets_pulse_t",
+    "tests/tui/test_execute_code_block.py::test_pacer_buffered",
+    "tests/tui/test_invariants.py::TestIL8ExceptHandling::test_no_silent_swallows_in_owner_paths",
+    "tests/tui/test_invariants.py::TestILAPP1::test_app_py_loc_under_2500",
+    "tests/tui/test_invariants.py::TestILEX1::test_il_ex_1_no_silent_swallow",
+    "tests/tui/test_invariants.py::TestILSuperChain1::test_ilsuper_chain1_runs_against_real_codebase",
+    "tests/tui/test_invariants.py::test_getattr_literal_name_has_writer_baseline",
+    "tests/tui/test_invariants.py::test_ilex_2_no_untagged_swallows",
+    "tests/tui/test_stream_ingress.py::test_drain_yields_before_input_starves",
+    "tests/tui/test_stream_ingress.py::test_textual_projection_preserves_tool_arguments_without_duplicate_capture",
+    "tests/tui/test_timer_pacer_lifecycle.py::TestH8PacerCadence::test_pacer_cadence_steady_under_starvation",
+    "tests/tui/test_timer_pacer_lifecycle.py::TestH8PacerCadence::test_pacer_recovers_from_stall"
+  ],
+  "intermittent": [
+    "tests/tui/test_stream_ingress.py::test_textual_projection_preserves_tool_arguments_without_duplicate_capture"
+  ],
+  "full_repository_suite": "not run: project requires selected Textual owner files",
+  "manual_performance_acceptance": "not measured",
+  "third_complete_pass": "not run: prohibited without additional approval",
+  "new_frame_tests_in_complete_verification": 26,
+  "additional_individual_tests": 3,
+  "scoped_lint": {
+    "new_findings": 0,
+    "existing_findings": [
+      "hermes_cli/tui/widgets/status_bar.py: undefined Strip annotation"
+    ]
+  }
+}

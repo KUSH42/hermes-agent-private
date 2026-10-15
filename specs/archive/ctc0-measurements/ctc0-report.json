@@ -1,0 +1,156 @@
+[
+ {
+  "case": "baseline",
+  "request_additions": {},
+  "utc_time": "2026-10-10T02:58:39+00:00",
+  "http_status": 200,
+  "elapsed_s": 11.98,
+  "finish_reason": "stop",
+  "prompt_tokens": 37,
+  "completion_tokens": 282,
+  "has_reasoning_details": false,
+  "reasoning_content_present": true,
+  "reasoning_code_points": 322,
+  "content_code_points": 276,
+  "content_first_200": "# Calculating 27 \u00d7 43\n\n**Step 1:** Break 43 into 40 + 3 to make the multiplication easier.\n\n**Step 2:** Multiply 27 by 3.\n27 \u00d7 3 = 81\n\n**Step 3:** Multiply 27 by 40.\n27 \u00d7 40 = 1,080\n\n**Step 4:** Add t",
+  "reasoning_first_200": "The user wants me to calculate 27 * 43 and show my work step by step.\n\nLet me break this down using the standard multiplication algorithm:\n\n27 \u00d7 43\n\nI can split 43 into 40 + 3:\n\n27 \u00d7 3 = 81\n27 \u00d7 40 = ",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "disabled",
+  "request_additions": {
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  },
+  "utc_time": "2026-10-10T02:58:51+00:00",
+  "http_status": 200,
+  "elapsed_s": 67.53,
+  "finish_reason": "stop",
+  "prompt_tokens": 39,
+  "completion_tokens": 828,
+  "has_reasoning_details": false,
+  "reasoning_content_present": false,
+  "reasoning_code_points": null,
+  "content_code_points": 2043,
+  "content_first_200": "To calculate the product of $27 \\times 43$, we can use the standard multiplication algorithm, breaking the problem down into simpler steps by distributing the multiplication based on place value.\n\n**S",
+  "reasoning_first_200": "",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "enabled",
+  "request_additions": {
+   "chat_template_kwargs": {
+    "enable_thinking": true
+   }
+  },
+  "utc_time": "2026-10-10T02:59:58+00:00",
+  "http_status": 200,
+  "elapsed_s": 45.95,
+  "finish_reason": "stop",
+  "prompt_tokens": 37,
+  "completion_tokens": 282,
+  "has_reasoning_details": false,
+  "reasoning_content_present": true,
+  "reasoning_code_points": 322,
+  "content_code_points": 276,
+  "content_first_200": "# Calculating 27 \u00d7 43\n\n**Step 1:** Break 43 into 40 + 3 to make the multiplication easier.\n\n**Step 2:** Multiply 27 by 3.\n27 \u00d7 3 = 81\n\n**Step 3:** Multiply 27 by 40.\n27 \u00d7 40 = 1,080\n\n**Step 4:** Add t",
+  "reasoning_first_200": "The user wants me to calculate 27 * 43 and show my work step by step.\n\nLet me break this down using the standard multiplication algorithm:\n\n27 \u00d7 43\n\nI can split 43 into 40 + 3:\n\n27 \u00d7 3 = 81\n27 \u00d7 40 = ",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "low",
+  "request_additions": {
+   "reasoning_effort": "low"
+  },
+  "utc_time": "2026-10-10T03:00:44+00:00",
+  "http_status": 200,
+  "elapsed_s": 6.9,
+  "finish_reason": "stop",
+  "prompt_tokens": 67,
+  "completion_tokens": 331,
+  "has_reasoning_details": false,
+  "reasoning_content_present": true,
+  "reasoning_code_points": 400,
+  "content_code_points": 358,
+  "content_first_200": "## Step-by-Step Solution\n\nI'll use the standard multiplication algorithm to compute 27 \u00d7 43.\n\n**Step 1:** Multiply 27 by the ones digit of 43 (which is 3):\n\n27 \u00d7 3 = 81\n\n**Step 2:** Multiply 27 by the",
+  "reasoning_first_200": "The user wants me to multiply 27 by 43 and show my work step by step.\n\nI'll use the standard multiplication algorithm:\n\n27 \u00d7 43\n\nStep 1: Multiply 27 by 3 (the ones digit of 43)\n27 \u00d7 3 = 81\n\nStep 2: Mu",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "medium",
+  "request_additions": {
+   "reasoning_effort": "medium"
+  },
+  "utc_time": "2026-10-10T03:00:51+00:00",
+  "http_status": 200,
+  "elapsed_s": 6.15,
+  "finish_reason": "stop",
+  "prompt_tokens": 37,
+  "completion_tokens": 282,
+  "has_reasoning_details": false,
+  "reasoning_content_present": true,
+  "reasoning_code_points": 322,
+  "content_code_points": 276,
+  "content_first_200": "# Calculating 27 \u00d7 43\n\n**Step 1:** Break 43 into 40 + 3 to make the multiplication easier.\n\n**Step 2:** Multiply 27 by 3.\n27 \u00d7 3 = 81\n\n**Step 3:** Multiply 27 by 40.\n27 \u00d7 40 = 1,080\n\n**Step 4:** Add t",
+  "reasoning_first_200": "The user wants me to calculate 27 * 43 and show my work step by step.\n\nLet me break this down using the standard multiplication algorithm:\n\n27 \u00d7 43\n\nI can split 43 into 40 + 3:\n\n27 \u00d7 3 = 81\n27 \u00d7 40 = ",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "high",
+  "request_additions": {
+   "reasoning_effort": "high"
+  },
+  "utc_time": "2026-10-10T03:00:57+00:00",
+  "http_status": 200,
+  "elapsed_s": 3.83,
+  "finish_reason": "stop",
+  "prompt_tokens": 79,
+  "completion_tokens": 162,
+  "has_reasoning_details": false,
+  "reasoning_content_present": true,
+  "reasoning_code_points": 242,
+  "content_code_points": 79,
+  "content_first_200": "27 \u00d7 43  \n= 27 \u00d7 (40 + 3)  \n= (27 \u00d7 40) + (27 \u00d7 3)  \n= 1080 + 81  \n= 1161\n\n1161",
+  "reasoning_first_200": "We need answer simple multiplication. Need final with step by step, final answer last line. Compute 27*43. Could show 27*40 + 27*3 = 1080+81=1161. Or 43*20+43*7=860+301=1161. Ensure final line exactly",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "diag_xhigh",
+  "request_additions": {
+   "reasoning_effort": "xhigh"
+  },
+  "utc_time": "2026-10-10T03:01:01+00:00",
+  "http_status": 200,
+  "elapsed_s": 4.13,
+  "finish_reason": "stop",
+  "prompt_tokens": 79,
+  "completion_tokens": 162,
+  "has_reasoning_details": false,
+  "reasoning_content_present": true,
+  "reasoning_code_points": 242,
+  "content_code_points": 79,
+  "content_first_200": "27 \u00d7 43  \n= 27 \u00d7 (40 + 3)  \n= (27 \u00d7 40) + (27 \u00d7 3)  \n= 1080 + 81  \n= 1161\n\n1161",
+  "reasoning_first_200": "We need answer simple multiplication. Need final with step by step, final answer last line. Compute 27*43. Could show 27*40 + 27*3 = 1080+81=1161. Or 43*20+43*7=860+301=1161. Ensure final line exactly",
+  "system_fingerprint": "b11515-3d65c90d0"
+ },
+ {
+  "case": "diag_bogus",
+  "request_additions": {
+   "reasoning_effort": "bogus"
+  },
+  "utc_time": "2026-10-10T03:01:05+00:00",
+  "http_status": 500,
+  "elapsed_s": 0.57,
+  "finish_reason": null,
+  "prompt_tokens": null,
+  "completion_tokens": null,
+  "has_reasoning_details": false,
+  "reasoning_content_present": false,
+  "reasoning_code_points": null,
+  "content_code_points": null,
+  "content_first_200": "",
+  "reasoning_first_200": "",
+  "system_fingerprint": null
+ }
+]

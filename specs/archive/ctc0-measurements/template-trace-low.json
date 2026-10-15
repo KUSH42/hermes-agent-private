@@ -1,0 +1,3 @@
+{
+  "prompt": "<|im_start|>system\nReasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.<|im_end|>\n<|im_start|>user\nWhat is 27 * 43? Show your work step by step, then give the final answer on the last line.<|im_end|>\n<|im_start|>assistant\n<think>\n"
+}

@@ -1,0 +1,529 @@
+# Code recovery ledger
+
+Date: 2026-10-11
+Branch: `feat/textual-migration`
+Inspected HEAD: `8d33f8a5ca4`
+
+## Scope and result
+
+Recover dropped work or adapt its behavior. Gateway removal remains deferred.
+This pass compares the four interceptor, compaction, and timeout candidates.
+No production code changes, cherry-picks, stash application, or deletion ran.
+
+A `git cherry` plus sign means the patch is absent. It does not establish
+that the behavior is absent. Preserve every recovery source during this audit.
+
+## Integration candidates
+
+The dispositions below apply only to the named behavior. Unresolved means
+that comparison or verification remains incomplete.
+
+| Source commit | Disposition | Evidence or next action |
+|---|---|---|
+| `f87d1ac301a` | Adapted | `e6e872e48fa` restores raw response visibility. Prior targeted checks pass. |
+| `cb9f23e8db6` | Adapted for code-only reuse | `e6e872e48fa` adds the `_reasoning_logs` reuse condition. Review any other changes separately. |
+| `929f93ece8a` | Already present for production fixes | `b7cb4338259` preserves the system prompt; `04b6cd82e99` drops stored system messages from API messages. Current tests cover both. |
+| `792e190ab2d` | Adapted for listed timeout gaps; broader comparison unresolved | `625a9e73ba2` adds strict validation, stable expired results, and monotonic concurrent durations through current config ownership. |
+| `e07327163b0` | Adapted for listed interceptor gaps; broader comparison unresolved | `19615afbcc3`, `625a9e73ba2`, and `dcb1a2f6d5b` restore integration coverage, shared policy, configured poll verbosity, and epoch capture names. |
+| `5400f6ae012` | Unresolved; capture behavior exists | Capture policy, failure clues, report fields, and sandbox verbosity survive. Benchmark stability and integration checks are missing. |
+| `443cde838fd` | Recovered | `de19bc26ebe` restores the exact fixture whitespace rule. Attribute checks pass. |
+| `5b1aff9f642` | Unresolved | Recovery inventory, specs, reports, and unsupported UI instructions need individual review. Do not restore unsupported Ink instructions. |
+| `eb1050359b0` | Unresolved | Compare added `AGENTS.md` rules with current instructions; do not replace the current file wholesale. |
+| `104921b3246` | Unresolved | Reasoning changes need behavior comparison beyond the verified code-only fix. |
+| `7d6bf1764ac` | Unresolved | Test changes need comparison with current reasoning coverage. |
+| `3e55688b501` | Unresolved | TUI skill changes need comparison with current skill knowledge. |
+
+## Confirmed differences requiring recovery decisions
+
+The table records differences from the initial audit. The two follow-ups below
+resolve these listed gaps. Broader source-commit comparison remains incomplete.
+
+| Current location | Difference from source | Required next check |
+|---|---|---|
+| `tools/process_registry.py:956` | `resolve_output_verbosity(verbosity or "summary")` forces summary when verbosity is omitted. Source honors the configured default. | Reproduce with a configured `full` default and omitted poll/wait verbosity. Check caller intent before adapting. |
+| `tools/output_interceptor.py:210` | Capture filenames use local second-resolution `strftime`; source uses `time.time_ns()`. | Check same-text captures within one second and UTC filename requirements. |
+| `tools/output_interceptor.py`, terminal/process schemas | `OUTPUT_VERBOSITIES`, shared defaults, and shared environment map are absent. Current schemas and config bridges repeat values. | Count importing test files and check blame before selecting the owner under AGENTS rule 7. Record unavoidable copies with comparison tests. |
+| `scripts/output_interceptor_bench.py:126` | Source normalizes the capture path before measuring payload size. Current code measures host-dependent paths. | Restore a path-length independence check and verify a failing baseline before adapting normalization. |
+| `tests/tools/test_output_interceptor_integration.py` | The source file is absent. No matching named tests appear in the current search. | Adapt the foreground/background verbosity contract check and real terminal capture recovery test to current APIs. |
+| `agent/agent_init.py:1098` | Current config uses `agent.tool_call_timeout`; source uses `tools.call_timeout`. Current conversion accepts booleans, numeric strings, and positive infinity. | Preserve the current config owner. Decide validation compatibility with existing config tests before adapting strict validation. |
+| `agent/tool_executor.py:373` | Current code permits late writes to replace timeout results before consumption. Source locks results and prevents expired-slot writes. | Add controlled synchronization coverage for late completion at the deadline; retain completed fast results. |
+| `agent/tool_executor.py` | Deadline uses a monotonic clock; heartbeat and worker timing still use wall time. Source changes those interval measurements too. | Compare all affected durations before adapting monotonic timing. |
+
+The current compactor retains a user-role continuity note while keeping the
+system prompt unchanged. The older candidate removes the system note without
+that replacement. Preserve the current continuity behavior.
+
+## Other recovery sources
+
+The current scan finds eight stashes, rather than the three in the original
+handover. Stash numbers can move; use the object IDs below. Only file statistics
+were inspected. Content equivalence remains unresolved.
+
+| Stash at scan | Object ID | Scope from statistics |
+|---|---|---|
+| `stash@{0}` | `4991f9ba8585c95e75da94fc0a730ffe7ac97c18` | Session IO, pane lifecycle, and timer changes. |
+| `stash@{1}` | `e31f6ddf0fac99b9f3086c442c6055f405f9c157` | App, response flow, notifications, skin, and service changes. |
+| `stash@{2}` | `53bdd662a868f4bd39d668eb17006f1ed69ecada` | Composer history, paths, autocomplete, and context menu. |
+| `stash@{3}` | `74e0d02b4e6a7c0af71c2e8880d04f690f75d135` | Theme, feedback, overlays, tests, and spec/backup deletions. |
+| `stash@{4}` | `bb957ff4d5029773b5e674c920c5753653536c05` | Braille overlay, app, configuration, and tests. |
+| `stash@{5}` | `281d6813ecd3cb92b0d99d03812e52a897118fd8` | Tracked diff is empty; inspect untracked entries before declaring empty. |
+| `stash@{6}` | `2eade5f831b303ead1bc8538a93ad41bf7ef0e20` | Similar skin integration scope; compare before declaring duplicate. |
+| `stash@{7}` | `1f03fa0f47b706b62f956207c6ddb0510504e4d0` | Similar skin integration scope; compare with stash 6 before declaring duplicate. |
+
+The original handover also lists `6522baa6924`, `60180c0e464`,
+`e9898e72220`, and `3b27726d195`. Those branch candidates remain unresolved.
+The 29 upstream gap candidates retain their original unverified triage status.
+Do not exclude gateway changes because removal was previously proposed.
+
+## Verification
+
+Targeted audit checks pass: **464 passed in 59.53 seconds**, with no skips.
+
+```bash
+scripts/run_tests.sh tests/tools/test_output_interceptor.py tests/tools/test_output_interceptor_benchmarks.py tests/tools/test_output_interceptor_llm_eval.py tests/tools/test_mcp_image_content.py tests/agent/test_context_compressor.py tests/agent/test_context_compressor_summary_continuity.py tests/run_agent/test_run_agent.py -q
+```
+
+These checks exercise existing code. They do not reproduce every gap above.
+The LLM-evaluation tests do not constitute a live model evaluation.
+The full suite and manual UI checks did not run. This pass changes no code.
+The single-test step is skipped because no test was added or changed.
+
+## Next action
+
+The follow-ups below recover the listed interceptor and timeout gaps.
+Review the remaining contents of those source commits, then audit the remaining
+branches, stashes, and upstream candidates.
+Do not mark a whole commit recovered from one passing behavior test.
+
+## Interceptor recovery follow-up
+
+Recovery commit: `19615afbcc3` on `feat/textual-migration`.
+
+The follow-up restores two integration checks from `5400f6ae012`, adapted to
+the current APIs. Both schemas are checked against the existing `Verbosity`
+type. A real local terminal command verifies that summary capture preserves
+all 80 synthetic filenames and that full output matches the captured text.
+The repeated schema definitions remain unresolved.
+
+`scripts/output_interceptor_bench.py` now measures a fixed capture path while
+retaining the real capture path for recovery checks. The new path-length test
+failed before the fix: identical output measured 629 versus 744 payload
+characters. The test passes after normalization and checks captured content.
+The benchmark stability and missing integration-file rows above are closed.
+The other interceptor rows and the whole source commit remain unresolved.
+
+Verification: **467 passed in 58.42 seconds**, with no skips.
+The command from the prior verification adds
+`tests/tools/test_output_interceptor_integration.py`. The three new checks
+also passed separately. Before the production edit, the interceptor subset
+recorded 27 passes and the expected new path-length regression failure.
+
+The default full-suite baseline was interrupted because the default command
+includes the prohibited full TUI run. The full-suite verification was skipped
+for the same reason. Targeted checks cover the changed behavior; they do not
+verify the entire repository. No live model evaluation or manual UI check ran.
+
+All eight stash object IDs remain present. No stash application or deletion ran.
+The existing silent `except Exception` in the benchmark chart fallback remains
+unchanged. Skill and memory writes are skipped: no matching user-authored
+domain skill or new fact outside code and this ledger requires an update.
+
+
+## Interceptor policy and timeout recovery follow-up
+
+Recovery commits: `625a9e73ba2` and `dcb1a2f6d5b` on
+`feat/textual-migration`. Overall recovery remains incomplete.
+
+The listed interceptor gaps are resolved:
+
+- `ProcessRegistry.poll()` honors the configured default when callers omit
+  verbosity. Explicit overrides still apply. The new parameterized check
+  covers poll and wait with a configured `full` default.
+- `persist_raw_output()` uses epoch nanoseconds from `time.time_ns()`.
+  Repeated captures within one local clock second preserve separate files.
+  The regression checks both paths and their contents.
+- `tools/output_interceptor_config.py` owns `Verbosity`, `OUTPUT_VERBOSITIES`,
+  `INTERCEPTOR_DEFAULTS`, and `INTERCEPTOR_ENV_MAP`. The prefixed config-set
+  map derives from that owner. Runtime readers, terminal/process schemas,
+  config defaults, CLI startup, gateway startup, and config-set import the
+  shared definitions. Source-inspection tests now read shared map expansions.
+  The existing `Verbosity` import through `tools.output_interceptor` remains
+  available.
+
+The current defaults agree across the former copies. No conflicting default
+requires a rule-7 choice. The older source's fixed 50,000-character threshold
+is not restored. The current threshold remains owned by
+`tools.tool_output_limits.get_max_bytes()`, with an explicit environment
+variable override. Existing threshold tests remain unchanged.
+
+The listed timeout gaps are resolved through `agent.tool_call_timeout`:
+
+- Initialization accepts finite positive numeric values. Zero, negative values,
+  booleans, strings, infinity, NaN, and numeric overflow disable the limit.
+  Compatibility change: quoted numeric strings and `true` no longer enable
+  a timeout. Twelve parameterized initialization cases verify the policy.
+- Concurrent worker publication and slot expiry share a lock. Expired slots
+  retain the timeout result when workers finish before result consumption.
+  Published fast results survive even when worker cleanup remains pending.
+- Concurrent worker durations and heartbeat intervals use a monotonic clock.
+  Controlled tests reject wall-clock calls in the concurrent executor.
+  Sequential timing remains outside this recovered source change.
+
+Assumption: recover the source's strict timeout validation while preserving
+current config ownership. No `tools.call_timeout` alias or migration is added.
+The timeout ends the batch wait; running tools can still produce side effects.
+
+Baseline checks, before production edits: **91 interceptor/process tests**,
+**98 config tests**, and **350 executor/agent tests** pass, with no skips.
+The new interceptor regressions fail twice before the fixes; three cases pass.
+The initial timeout regressions fail six times before the fixes; eight cases
+pass. Failures cover numeric-string/bool/infinity/overflow acceptance, late
+result replacement, and wall-clock interval measurement.
+
+New interceptor checks pass separately: **7 passed**. Initial timeout checks
+pass separately: **14 passed**. The expanded controlled completion check
+passes all **4 cases**, including pending fast-worker cleanup.
+
+Broader verification: **671 passed in 67.36 seconds**, with no skips.
+
+```bash
+scripts/run_tests.sh tests/tools/test_output_interceptor.py tests/tools/test_output_interceptor_benchmarks.py tests/tools/test_output_interceptor_llm_eval.py tests/tools/test_output_interceptor_integration.py tests/tools/test_process_registry.py tests/tools/test_terminal_config_env_sync.py tests/hermes_cli/test_config.py tests/hermes_cli/test_set_config_value.py tests/gateway/test_config_env_bridge_authority.py tests/run_agent/test_run_agent.py tests/agent/test_tool_executor_attempt_token.py tests/run_agent/test_tool_executor_contextvar_propagation.py tests/tools/test_terminal_tool.py tests/tools/test_mcp_image_content.py tests/agent/test_context_compressor.py tests/agent/test_context_compressor_summary_continuity.py -q
+```
+
+Final schema review finds one remaining copied terminal-schema default. Commit
+`dcb1a2f6d5b` imports that default from the shared owner and extends the schema
+contract assertion. Its single check passes. Final affected-file verification
+passes **35 tests in 1.82 seconds**, with no skips:
+
+```bash
+scripts/run_tests.sh tests/tools/test_terminal_tool.py tests/tools/test_output_interceptor.py tests/tools/test_output_interceptor_integration.py -q
+```
+
+The full-suite baseline and verification are skipped because the default
+command includes the prohibited full TUI run. The non-TUI full suite, manual
+UI checks, and live model evaluation remain unverified. These targeted results
+close the listed gaps; they do not establish complete source-commit recovery.
+
+Existing unrelated silent catches remain unchanged. Examples include
+`agent/agent_init.py:279`, `agent/tool_executor.py:269`, `cli.py:956`,
+`gateway/run.py:930`, `hermes_cli/config.py:74`,
+`tools/process_registry.py:923`, and `tools/terminal_tool.py:1279`.
+The integer-parser fallback in `tools/output_interceptor.py:88` also remains
+unchanged. The chart-fallback logging fix already exists in `9483c9d1ab6`.
+
+All eight recorded stash object IDs remain present. No stash application,
+deletion, push, or remote change runs. Skill and memory writes are skipped:
+no matching user-authored domain skill or new durable fact outside the code
+and this ledger requires an update. No TUI implementation changes occur.
+
+Next: compare the remaining contents of the interceptor and timeout source
+commits, then continue branch, archived-commit, and stash recovery. The nine
+pre-existing TUI failures remain a separate task.
+
+## Source comparison and scroll recovery follow-up
+
+Recovery commits: `de19bc26ebe` and `1a5e9bd4ebb`. Overall recovery remains
+incomplete. The full suite, manual UI checks, and live model evaluation remain
+unverified. All eight recorded stash object IDs remain present.
+
+### Interceptor and timeout comparison
+
+The 16 raw fixtures introduced by `e07327163b0` match HEAD exactly. The final
+manifest and evaluator tests from `5400f6ae012` also match exactly. The benchmark
+diff contains the recovered stable-path behavior and improved traceback logging.
+The evaluator now matches `5400f6ae012` exactly after restoring two exception
+comments. Runtime behavior does not change in `de19bc26ebe`.
+
+The runbook again explains stable capture-path measurements and cites the
+script as the endpoint-default owner. Its existing `venv` commands remain.
+The timeout example already uses `agent.tool_call_timeout`; its comments now
+state strict validation and monotonic measurement. The defining function is
+`agent.agent_init.init_agent`; `1a5e9bd4ebb` corrects the function name added
+in the preceding documentation commit. No `tools.call_timeout` alias is added.
+
+`443cde838fd` is fully recovered. `git check-attr whitespace` returns
+`-blank-at-eol` for the raw Git diff fixture and `unspecified` for the pytest
+fixture. `git diff --check` passes.
+
+Affected interceptor checks: **32 passed in 17.03 seconds**, no skips.
+The baseline and single-test steps are skipped for these attribute and comment
+changes. The default full suite includes the prohibited full TUI run; neither
+that suite nor the non-TUI full suite runs.
+
+The broader interceptor integration diffs still include later terminal,
+process, and sandbox changes. Do not replace those files with source versions.
+Whole-commit recovery of `e07327163b0` and `5400f6ae012` remains unresolved.
+Existing unrelated silent catches in the changed files remain unchanged.
+
+### Branch dispositions
+
+| Source | Disposition | Evidence |
+|---|---|---|
+| `60180c0e464` | Already present | Ancestor `6b95bc37f8b` differs from the source only by 36 extra invariant-test lines. Current parsing has later improvements. Do not cherry-pick the older parser. |
+| `6522baa6924` | Adapted | `1a5e9bd4ebb` restores user-origin scroll tracking, stale-follow cancellation, layout-clamp protection, paused user echo, archive Space resume, and the shared wheel default. |
+| `e9898e72220` | Unresolved | The old monolithic ToolPanel and five original test files are absent. Compare behavior with the current package owners before adapting. |
+| `3b27726d195` | Unresolved | The old ToolPanel and ToolBlocks files are absent. Compare completion dispatch, density, and renderer-swap accounting with current owners. |
+
+The scroll patch needs one conflict resolution in `scroll_end_if_pinned()`.
+The recovered implementation checks generation, PINNED state, user-animation
+state, and archive live-edge state after both layout callbacks.
+
+The source patch also creates a second `action_scroll_end()` definition that
+would override current archive navigation. The adaptation keeps one definition
+and preserves `TranscriptService.return_to_live()` for archive End. The new
+`test_end_restores_archive_tail_instead_of_stopping_at_page_bottom` checks
+that dispatch and prevents a local-page-only scroll. Other user routes use
+`_scroll_by_user()`. This is an adaptation for newer archive behavior, not a
+wholesale branch replacement. The mount contract remains owned by
+`docs/reference_output_panel_mount_order.md`; no concept clauses change.
+
+### Scroll verification
+
+The first baseline was invalidated by edits while source-inspection tests were
+running: 429 passed, 17 failed. Discard that result as baseline evidence.
+An unchanged detached checkout at `de19bc26ebe` supplies the valid baseline:
+**436 passed, 10 failed in 22.24 seconds**, no skips.
+
+The recovered stale-follow single test passes both parameter cases.
+The added archive End single test passes. Final verification records
+**459 passed, the same 10 failed in 27.27 seconds**, no skips.
+JUnit comparison finds zero new failures and zero resolved failures.
+
+```bash
+scripts/run_tests.sh tests/tui/test_mouse_ux.py tests/tui/test_scroll_integration.py tests/tui/test_transcript_window.py tests/tui/test_tool_call_state_machine.py tests/tui/test_tool_call_lifecycle_regression.py tests/tui/test_invariants.py -q --tb=short
+```
+
+The ten baseline failures remain outside the scroll recovery:
+
+- `tests.tui.test_mouse_ux.TestE1DoubleClick::test_scb_double_click_copies_code`
+- `tests.tui.test_mouse_ux.TestB1MiddleClickPaste::test_middle_click_inserts_primary_selection`
+- `tests.tui.test_mouse_ux.TestE1DoubleClick::test_tool_header_double_click_copies_summary`
+- `tests.tui.test_mouse_ux.TestB1MiddleClickPaste::test_middle_click_silent_when_xclip_absent`
+- `tests.tui.test_mouse_ux.TestF2ContextMenuPosition::test_show_context_menu_at_method_exists`
+- `tests.tui.test_mouse_ux.TestF2ContextMenuPosition::test_show_context_menu_for_focused_uses_widget_center`
+- `tests.tui.test_mouse_ux.TestB2CtrlClickInvert::test_app_handler_copies_on_plain_click`
+- `tests.tui.test_mouse_ux.TestB2CtrlClickInvert::test_app_handler_opens_on_ctrl_click`
+- `tests.tui.test_mouse_ux.TestD2CopyButtonTooltip::test_copy_btn_class_has_tooltip`
+- `tests.tui.test_invariants::test_il8_justification_specificity`
+
+### Stash comparison
+
+No stash is applied or deleted. Object comparison and added-text checks are
+triage evidence, not proof of behavior equivalence.
+
+| Stash object prefix | Comparison result and next action |
+|---|---|
+| `4991f9ba858` | Three tracked files match exactly. Most added lifecycle blocks survive; app, IO, session-widget, and invariant differences need behavior checks. |
+| `e31f6ddf0fa` | One tracked file matches exactly. Seventeen differ. Compare notification, OSC, skin, service, and response changes separately. |
+| `53bdd662a86` | All seven files differ, but slash suffix retention, history rollback, deferred path promotion, logical paths, and mode-before-completion logic survive in current implementations. Verify the current composer behavior before closing the stash. |
+| `74e0d02b4e6` | Thirteen current files differ; nine paths are absent. Compare overlay, feedback, theme, and test changes. Do not replay spec or backup deletions without a scope decision. |
+| `bb957ff4d50` | Three tracked paths differ and four old paths are absent. Config additions survive; compare the replacement braille implementation and migrated tests. |
+| `281d6813ecd` | Three untracked files match exactly: reasoning panel tests, modal common environment, and persistent shell. The bridge test differs: current code routes late reasoning and initializes the stream stack. Do not restore the older suppression assertion. |
+| `2eade5f831b` / `1f03fa0f47b` | Added text in CLI, command registry, and dependency file is identical between stashes. Test paths differ. Current `/effects` keeps `/easteregg` as an alias and pins the optional dependency. Compare semantics before declaring either stash fully recovered. |
+
+Reasoning stash audit checks record **31 passed, 5 failed in 1.28 seconds**,
+no skips. Three bridge lifecycle fixtures lack `_collapser`; two panel tests
+compare skin-aware ANSI values with literal strings. No affected runtime or
+test files change in that audit. Leave these baseline failures for separate
+repair; they are additional to the earlier nine recorded TUI failures.
+
+TUI skill updates record follow generations, user-animation tokens, archive
+End preservation, callback-aware tests, and source-inspection baseline timing.
+No source-skill copy replacement runs. Memory writes are skipped because code,
+commits, the skill, and this ledger record the findings and recovery choices.
+No push, remote change, stash removal, or unsupported UI restoration runs.
+
+Next: finish semantic checks for the lifecycle and composer stashes, then
+compare the two historical ToolPanel candidates with current package owners.
+Instruction/report commits and the 29 upstream candidates remain unresolved.
+
+
+## Lifecycle/composer and historical ToolPanel audit: 2026-10-11
+
+The audit runs against unchanged `1a5e9bd4ebb`. No stash is applied, removed,
+or rewritten. Source comparison is separate from behavior verification.
+
+### Lifecycle stash `4991f9ba858`
+
+Current owners contain the intended additions: TimerHandle rejects new timers
+while unmounting; app teardown clears hook wiring, closes the lag handler,
+removes service references, and ignores late workspace updates. HeadlessSession
+closes its writer in a nested finally block and separates index-read errors
+from notification-send errors. PaneManager redistributes the remaining width
+deficit. SessionsService stops the poll timer and drains the index before exec.
+SessionBar guards deferred rebuilds with a generation; notifications cap the
+queue and stop their timer before a session switch. IOService dispatches queue
+insertion and overflow accounting together on the event loop.
+
+Do not replay the complete stash. Its SessionBar edit replaces session-button
+routing with notification-button routing and removes the _WorktreeSessionRow
+class boundary. Current code retains the correct class and button routes.
+Its IO edit also deletes flush, abort, effects, working-directory, and lifecycle
+methods. Current owners retain those methods with later stream-ingress changes.
+The invariant change reduces one historical IO allowlist count; current
+`test_il8_justification_specificity` still fails. Do not copy the old count.
+
+Disposition: intended production additions are present by source inspection.
+Behavior verification is partial because the audit includes failures and skips.
+The mount contract remains `docs/reference_output_panel_mount_order.md`.
+
+### Composer stash `53bdd662a86`
+
+Source inspection confirms slash suffix preservation, ZWJ/ZWNJ preservation,
+subcommand navigation mode, deferred path-overlay promotion, logical path
+construction with absolute(), mode calculation before autocomplete, context
+menu dismissal guard, and tooltip offset calculation before mount.
+History rollback survives in the later generation-aware asynchronous writer.
+The old synchronous rollback fixtures lack `_history_write_gen`.
+
+Picker rollback remains unresolved. The source stash explicitly dismisses a
+partially mounted picker when opening returns False. Current widget.py:583
+routes through `_resolve_assist_to_none()`. That helper calls
+`_resolve_assist(NONE)` while the outer resolver has not yet written PICKER.
+The NONE-to-NONE early return can bypass pending-path cancellation; teardown
+also reads the prior assist state. Two rollback tests fail on the pending flag.
+The direct-dismiss source inspection test also fails. A real-widget regression
+must establish partial-mount cleanup and late-batch cancellation before adapting
+this behavior. The relevant contract is `docs/composer-concept.md`, ASSIST
+single write site and cross-surface couplings. Do not restore direct assist
+writes from the old stash.
+
+Disposition: most source behavior is present; picker rollback remains open.
+Passing source assertions do not close the failed runtime checks.
+
+### Historical ToolPanel candidates
+
+| Source | Present or superseded | Remaining recovery evidence |
+|---|---|---|
+| `e9898e72220` | PerfRegistry retains a bounded sample deque and statistics. Current reduced-motion rules and policy gates replace old widget-specific rules. | Historical `measure_v3`, the v3 counter catalogue, classifier/mount/swap/detail timing hooks, high-contrast class detection and overrides, and OutputPanel stable scrollbar gutter are absent from current owners. These require adaptation to current widgets, not replay of retired selectors or the monolithic panel. Five original test files are absent. |
+| `3b27726d195` | Services/tools.py dispatches `set_result_summary_v4`; StreamingToolBlock.complete no longer collapses its body at the old threshold. | Current category limits are FILE 15, SHELL 10, CODE 6, SEARCH 10, WEB 10, UNKNOWN 6, rather than the historical values. Current renderer swap can replace `_block`, while completion density rereads `_body_line_count()` afterward. The historical pre-swap count and plain-line fallback are absent. Prove the replacement path before adapting content accounting. |
+
+Current PHASE/KIND/DENSITY owners and user overrides follow `docs/concept.md`,
+not the retired detail-level API. The category thresholds are a changed policy,
+not proof of dropped code. No threshold changes run. No concept clauses change.
+The renderer-swap accounting concern is a source finding, not a reproduced
+runtime regression. Historical performance and accessibility recovery remains
+incomplete.
+
+### Audit verification
+
+Two targeted discovery runs execute once each. No production code or test
+changes run, so no post-change or added-test run applies. The full repository
+suite remains unverified. The project prohibits running the full TUI directory.
+No manual application smoke test runs.
+
+Lifecycle/composer: **163 passed, 14 failed, 7 skipped in 11.27 seconds**.
+ToolPanel: **495 passed, 16 failed, 1 skipped in 74.06 seconds**.
+All failures occur on unchanged code. Do not add these counts to prior reports:
+the selected tests overlap earlier checks. Archive preflight failures precede
+most ToolPanel integration failures; those checks do not establish recovery
+behavior. One performance fixture references removed `_CPYTHON_FAST_PATH`.
+
+Commands and exact failed/skipped test IDs follow. JUnit reports remain at
+`/tmp/recovery-lifecycle-composer.xml` and `/tmp/recovery-toolpanel.xml`.
+
+#### Lifecycle/composer report
+
+```bash
+scripts/run_tests.sh tests/tui/test_aud2_al_app_lifecycle.py tests/tui/test_session_widgets.py tests/tui/test_session_service.py tests/tui/test_headless_session.py tests/tui/test_pane_manager.py tests/tui/test_polish_composer.py tests/tui/test_composer_polish.py tests/tui/test_slash_completion_regression.py tests/tui/test_composer_rollback_races.py -q --tb=short --junitxml=/tmp/recovery-lifecycle-composer.xml
+```
+
+- SKIPPED: `tests.tui.test_session_widgets::test_merge_overlay_strategy_buttons`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- SKIPPED: `tests.tui.test_session_widgets::test_new_session_overlay_show_overlay`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- SKIPPED: `tests.tui.test_session_widgets::test_new_session_overlay_dismiss`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- SKIPPED: `tests.tui.test_session_widgets::test_new_session_overlay_empty_branch_error`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- SKIPPED: `tests.tui.test_session_widgets::test_new_session_overlay_create_calls_app`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- SKIPPED: `tests.tui.test_session_widgets::test_merge_overlay_show_for`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- SKIPPED: `tests.tui.test_session_widgets::test_merge_overlay_dismiss`: R3 Phase B: folded into InterruptOverlay; see test_interrupt_overlay.py
+- FAILURE: `tests.tui.test_headless_session::test_output_writer_ring_cap`
+- FAILURE: `tests.tui.test_polish_composer::test_m8_picker_rollback_calls_dismiss`
+- FAILURE: `tests.tui.test_polish_composer::test_m9_assist_overlay_not_set_before_first_batch`
+- FAILURE: `tests.tui.test_polish_composer::test_m9_assist_overlay_set_on_first_batch`
+- FAILURE: `tests.tui.test_polish_composer::test_m11_history_rollback_on_oserror`
+- FAILURE: `tests.tui.test_polish_composer::test_m11_history_rollback_restores_promoted_entry`
+- FAILURE: `tests.tui.test_polish_composer::test_m12_accept_slash_preserves_suffix`
+- FAILURE: `tests.tui.test_polish_composer::test_m12_accept_slash_no_suffix_adds_space`
+- FAILURE: `tests.tui.test_slash_completion_regression::test_slash_commands_populated_after_mount`
+- FAILURE: `tests.tui.test_composer_rollback_races.TestCO3SaveRollback::test_save_to_history_mkdir_failure_rolls_back`
+- FAILURE: `tests.tui.test_composer_rollback_races.TestCO4PickerRollback::test_skill_picker_rollback_clears_path_overlay_pending`
+- FAILURE: `tests.tui.test_composer_rollback_races.TestCO4PickerRollback::test_late_path_batch_after_rollback_does_not_reopen_overlay`
+- FAILURE: `tests.tui.test_composer_rollback_races.TestCO6ModePrecedence::test_compute_mode_precedence_bash_when_no_overrides`
+- FAILURE: `tests.tui.test_composer_rollback_races.TestCO7Reentrant::test_set_input_locked_reentrant_does_not_corrupt_pre_lock_disabled`
+
+#### ToolPanel report
+
+```bash
+scripts/run_tests.sh tests/tui/test_tool_panel.py tests/tui/test_tool_output_integration.py tests/tui/test_density_cycle_completion.py tests/tui/test_perf_instrumentation.py tests/tui/test_perf_instrumentation_gaps.py tests/tui/test_perf_instrumentation_gaps2.py tests/tui/test_reduced_motion_gate.py tests/tui/test_tool_call_lifecycle_regression.py tests/tui/test_invariants.py -q --tb=short --junitxml=/tmp/recovery-toolpanel.xml
+```
+
+- FAILURE: `tests.tui.test_tool_output_integration::test_tool_block_mount_order_before_duo`
+- FAILURE: `tests.tui.test_tool_output_integration::test_completed_block_copy_via_context_menu`
+- FAILURE: `tests.tui.test_perf_instrumentation_gaps.TestQueueDepthProbe::test_io_service_calls_probe_on_queue_full`
+- SKIPPED: `tests.tui.test_tool_panel::test_action_copy_html_copies_content_not_path`: action_copy_html had no rich content to copy
+- FAILURE: `tests.tui.test_tool_output_integration::test_open_creates_block_in_output_panel`
+- FAILURE: `tests.tui.test_tool_output_integration::test_open_stores_in_active_dict`
+- FAILURE: `tests.tui.test_tool_output_integration::test_append_line_increments_richlog`
+- FAILURE: `tests.tui.test_tool_output_integration::test_close_removes_from_active_dict`
+- FAILURE: `tests.tui.test_invariants::test_il8_justification_specificity`
+- FAILURE: `tests.tui.test_tool_output_integration::test_close_shows_duration_in_header`
+- FAILURE: `tests.tui.test_tool_output_integration::test_close_stops_spinner`
+- FAILURE: `tests.tui.test_tool_output_integration::test_collapse_hides_body_after_many_lines`
+- FAILURE: `tests.tui.test_tool_output_integration::test_expand_shows_body`
+- FAILURE: `tests.tui.test_tool_output_integration::test_two_concurrent_blocks_tracked_independently`
+- FAILURE: `tests.tui.test_tool_output_integration::test_interrupt_mid_stream_clears_active_dict`
+- FAILURE: `tests.tui.test_tool_output_integration::test_interrupt_mid_stream_block_stays_in_dom`
+- FAILURE: `tests.tui.test_tool_output_integration::test_overwrite_on_second_open_same_id`
+
+
+### Next recovery action and hygiene
+
+Reproduce picker rollback with current widget state, then adapt the stash fix
+through the ASSIST owner. Check post-swap line counts and copy/preview content
+with the current renderer path. Adapt the missing historical instrumentation
+and accessibility behavior to current owners in separate changes. Keep the
+baseline test repairs separate from recovery changes.
+
+Skill updates are skipped: no TUI implementation changes run, and the audit
+findings remain in this ledger. Memory writes are skipped: no additional fact
+outside the ledger or git evidence needs storage. No repository file changes,
+commit, push, remote action, or unsupported UI restoration runs. All eight
+stashes remain preserved. The repository working tree remains clean.
+
+
+## Picker rollback implementation: 2026-10-11
+
+Recovered the unresolved picker rollback behavior from `53bdd662a86` by
+adapting the current resolver. Failed opening clears the path batch key and
+pinned directory, dismisses the partial picker, and forces NONE cleanup before
+publishing PICKER. The resolver remains the single ASSIST write site under
+`docs/composer-concept.md` CC-12. Forced rollback skips repeated teardown.
+
+A registered picker can still have `is_mounted=False`. The modal dismiss API
+returns in that state. Defer dismissal with `call_after_refresh` for pending
+mounts; keep immediate dismissal for mounted pickers. Mounted regressions
+verify removal, restored input focus, invalidated pending path state, and
+rejected stale batches from NONE, GHOST, and OVERLAY.
+
+Baseline command: `scripts/run_tests.sh tests/tui/test_composer_rollback_races.py tests/tui/test_composer_assist_consolidation.py tests/tui/test_composer_assist_write_site.py tests/tui/test_polish_composer.py -q --tb=short`.
+Baseline: **57 passed, 19 failed**, no skips. The verification pass with the
+same selection: **61 passed, 18 failed**, no skips. Two new verification
+failures exposed outdated resolver stubs. After adapting keyword forwarding
+and path state, both individual tests pass. No third broad run runs.
+The remaining 16 failed test IDs were all present in the baseline.
+Reports: `/tmp/picker-baseline.txt` and `/tmp/picker-verification.txt`.
+
+The mounted regression passes all three initial states. The rollback group
+and teardown helper check pass: **6 passed**, no skips. Recovery remains
+incomplete: renderer-swap accounting, historical timing hooks, accessibility,
+and other candidate dispositions remain open. The full repository suite and
+manual application smoke test remain unverified. Targeted Textual tests replace
+the prohibited full TUI directory run.
+
+The TUI skill and its changelog record the pending-mount API behavior and
+resolver stub requirements. No source-skill copy replacement runs. Memory
+updates are skipped because source, tests, the skill, and this ledger record
+the findings. User-authored skill updates under Codex skill roots are skipped:
+no matching TUI skill is found there. All eight stashes remain intact.
+No push or remote change runs. Concept clauses remain unchanged. The composer
+concept's older ASSIST summary contradicts its CC-12 single-write contract;
+this implementation follows CC-12 and leaves document cleanup for separate work.

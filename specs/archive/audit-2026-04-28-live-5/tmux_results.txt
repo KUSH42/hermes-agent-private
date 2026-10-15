@@ -1,0 +1,21 @@
+=== preflight | stale_sessions_before=0
+OK
+
+=== A_cold_mount | booted=True
+OK
+
+=== A_cold_mount | cap_len=8284 nonblank_lines=46
+OK
+
+=== B_resize | shrunk_lines=24
+OK
+
+=== B_resize | regrown_lines=60
+OK
+
+=== C_stream | post_enter_lines=30
+OK
+
+=== postflight | stale_sessions_after=0
+OK
+

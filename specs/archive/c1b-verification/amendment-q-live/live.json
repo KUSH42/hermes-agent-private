@@ -1,0 +1,95 @@
+{
+ "record_time": "2026-10-12T01:46:39Z",
+ "host": "x86_64",
+ "python": "3.11.13",
+ "duration_s": 30.0,
+ "driver": "textual headless run_test (no tty)",
+ "runs": [
+  {
+   "fixture": "dense-gradient-200x60",
+   "animate": false,
+   "wall_s": 30.100238424987765,
+   "ui_process_cpu_s": 0.010000000000000231,
+   "ui_cpu_pct_of_one_core": 0.033222328204877985,
+   "worker_cpu_s": 0.0,
+   "worker_cpu_pct_of_one_core": 0.0,
+   "suspended": false,
+   "diag": {
+    "calls": 3,
+    "dirty_nonempty": 2,
+    "swaps": 0
+   },
+   "I7": {
+    "n": 0,
+    "p50_ms": null,
+    "p95_ms": null,
+    "max_ms": null
+   }
+  },
+  {
+   "fixture": "dense-gradient-200x60",
+   "animate": true,
+   "wall_s": 30.000512297003297,
+   "ui_process_cpu_s": 3.1199999999999997,
+   "ui_cpu_pct_of_one_core": 10.399822406738204,
+   "worker_cpu_s": 0.5199999999999996,
+   "worker_cpu_pct_of_one_core": 1.7333037344563664,
+   "suspended": false,
+   "diag": {
+    "calls": 486,
+    "dirty_nonempty": 485,
+    "swaps": 483,
+    "warmup_s": 2.203829875012161
+   },
+   "I7": {
+    "n": 450,
+    "p50_ms": 0.955938,
+    "p95_ms": 1.187019,
+    "max_ms": 7.589136
+   }
+  },
+  {
+   "fixture": "dense-multicolor-240x80",
+   "animate": false,
+   "wall_s": 30.10017168900231,
+   "ui_process_cpu_s": 0.0,
+   "ui_cpu_pct_of_one_core": 0.0,
+   "worker_cpu_s": 0.0,
+   "worker_cpu_pct_of_one_core": 0.0,
+   "suspended": false,
+   "diag": {
+    "calls": 3,
+    "dirty_nonempty": 2,
+    "swaps": 0
+   },
+   "I7": {
+    "n": 0,
+    "p50_ms": null,
+    "p95_ms": null,
+    "max_ms": null
+   }
+  },
+  {
+   "fixture": "dense-multicolor-240x80",
+   "animate": true,
+   "wall_s": 30.000294639001368,
+   "ui_process_cpu_s": 5.92,
+   "ui_cpu_pct_of_one_core": 19.733139528249186,
+   "worker_cpu_s": 11.17,
+   "worker_cpu_pct_of_one_core": 37.232967657186386,
+   "suspended": false,
+   "diag": {
+    "calls": 476,
+    "dirty_nonempty": 475,
+    "swaps": 473,
+    "warmup_s": 2.395398724009283
+   },
+   "I7": {
+    "n": 440,
+    "p50_ms": 1.130977,
+    "p95_ms": 1.452516,
+    "max_ms": 29.919153
+   }
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+running case baseline ...
+  -> status=200 pt=37 ct=282 reasoning_cp=322 finish=stop
+running case disabled ...
+  -> status=200 pt=39 ct=828 reasoning_cp=None finish=stop
+running case enabled ...
+  -> status=200 pt=37 ct=282 reasoning_cp=322 finish=stop
+running case low ...
+  -> status=200 pt=67 ct=331 reasoning_cp=400 finish=stop
+running case medium ...
+  -> status=200 pt=37 ct=282 reasoning_cp=322 finish=stop
+running case high ...
+  -> status=200 pt=79 ct=162 reasoning_cp=242 finish=stop
+running case diag_xhigh ...
+  -> status=200 pt=79 ct=162 reasoning_cp=242 finish=stop
+running case diag_bogus ...
+  -> status=500 pt=None ct=None reasoning_cp=None finish=None
+
+Report written to /home/xush/.hermes/ctc0-measurements/ctc0-report.json
+
+baseline       status=200 finish=stop prompt=37 completion=282 reasoning_cp=322 rc_present=True content_cp=276
+disabled       status=200 finish=stop prompt=39 completion=828 reasoning_cp=None rc_present=False content_cp=2043
+enabled        status=200 finish=stop prompt=37 completion=282 reasoning_cp=322 rc_present=True content_cp=276
+low            status=200 finish=stop prompt=67 completion=331 reasoning_cp=400 rc_present=True content_cp=358
+medium         status=200 finish=stop prompt=37 completion=282 reasoning_cp=322 rc_present=True content_cp=276
+high           status=200 finish=stop prompt=79 completion=162 reasoning_cp=242 rc_present=True content_cp=79
+diag_xhigh     status=200 finish=stop prompt=79 completion=162 reasoning_cp=242 rc_present=True content_cp=79
+diag_bogus     status=500 finish=None prompt=None completion=None reasoning_cp=None rc_present=False content_cp=None

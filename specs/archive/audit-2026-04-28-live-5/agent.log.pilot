@@ -1,0 +1,26 @@
+2026-04-28 08:28:12,054 DEBUG hermes_cli.tui.services.watchers: on_approval_state: initial fire-through (no approval pending)
+2026-04-28 08:28:12,296 DEBUG hermes_cli.tui.app: [STARTUP] mount_ms=40.1
+2026-04-28 08:28:18,513 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=1 size=7
+2026-04-28 08:28:18,646 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=2 size=7
+2026-04-28 08:28:18,778 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=3 size=21
+2026-04-28 08:28:18,958 DEBUG hermes_cli.tui.widgets: new_message: no UMP found, mounting MP before anchor=ThinkingWidget children_count=3
+2026-04-28 08:28:18,959 DEBUG hermes_cli.tui.widgets.renderers: LiveLineWidget._commit_lines: engine missing on first chunk; line rendered direct + buffered for replay (recovered race, Streaming Exception Sweep H4)
+2026-04-28 08:28:19,048 INFO hermes_cli.tui.kitty_graphics: kitty_graphics: TTY unavailable (errno=25); skipping further probes this process
+2026-04-28 08:28:19,372 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=4 size=10
+2026-04-28 08:28:19,456 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='Hello, world. Here is some prose.'
+2026-04-28 08:28:19,456 DEBUG hermes_cli.tui.response_flow: _write_prose: plain=''
+2026-04-28 08:28:19,456 DEBUG hermes_cli.tui.response_flow: [STREAM-FENCE] opened lang='python'
+2026-04-28 08:28:19,605 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=5 size=11
+2026-04-28 08:28:19,806 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=6 size=14
+2026-04-28 08:28:20,040 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=7 size=4
+2026-04-28 08:28:20,068 DEBUG hermes_cli.tui.widgets.code_blocks: [STREAM-CODE] fence closed lang='python' 2 lines STREAMING→COMPLETE
+2026-04-28 08:28:20,068 DEBUG hermes_cli.tui.response_flow: [STREAM-FENCE] closed lang='python' elapsed_ms=611.7
+2026-04-28 08:28:20,070 DEBUG hermes_cli.tui.widgets.code_blocks: [STREAM-CODE] finalize_syntax lang='python' 2 lines (batch re-render)
+2026-04-28 08:28:20,171 DEBUG hermes_cli.tui.services.io: [STREAM-SEQ] seq=8 size=15
+2026-04-28 08:28:21,105 DEBUG hermes_cli.tui.services.tools: [TOOL-ADOPT] execute_code gap_ms=389.6
+2026-04-28 08:28:21,585 DEBUG hermes_cli.tui.services.tools: [TOOL-ADOPT] execute_code gap_ms=25.3
+2026-04-28 08:28:24,418 DEBUG hermes_cli.tui.app: watch_agent_running: stolen_pending='And more text.' stolen_partial=None
+2026-04-28 08:28:24,418 DEBUG hermes_cli.tui.app: watch_agent_running(True): calling new_message (output children=4)
+2026-04-28 08:28:24,418 DEBUG hermes_cli.tui.widgets: new_message: no UMP found, mounting MP before anchor=ThinkingWidget children_count=4
+2026-04-28 08:28:24,435 DEBUG hermes_cli.tui.widgets.message_panel: MessagePanel.on_mount: replaying carry_pending='And more text.'
+2026-04-28 08:28:26,098 DEBUG hermes_cli.tui.response_flow: _write_prose: plain='And more text.'

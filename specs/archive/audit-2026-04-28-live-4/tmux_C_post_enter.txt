@@ -1,0 +1,30 @@
+│                  ﾎ               configuration: hermes-personality-config
+│                  ﾋ               creative: architecture-diagram, baoyu-comic, baoyu-infogr...
+│                                  data-science: jupyter-live-kernel
+│   mimo-v2-pro · Nous Research    devops: webhook-subscriptions
+│  /home/xush/.hermes/hermes-age…  general: caveman, code-review-sonnet, frontend-design, h...
+│  Session: 20260428_080614_ce48…  github: codebase-inspection, github-auth, github-code-r...
+│                                  inference-sh: inference-sh-cli
+│                                  mcp: mcporter, native-mcp
+│                                  media: spotify
+│                                  mlops: audiocraft-audio-generation, axolotl, chroma, c...
+│                                  note-taking: obsidian
+│                                  productivity: docs-changelog, docs-writer, find-skills, linea...                    ▂
+│                                  research: architecture-overview, arxiv, blogwatcher, deep...
+│                                  social-media: xurl
+│                                  software-development: code-review, plan, requesting-code-review, suba...
+│
+│                                  30 tools · 126 skills · /help for commands
+│                                  ⚠ 2768 commits behind — run hermes update to update
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+ ──────────────────────────────
+ ❯ test prose flow test prose flow test prose flow
+ ⚕ Hermes  ──────────────────────────────────────────────────────────────────────────────────────────────────── · 08:06
+                                                                                                                       ▇
+^C interrupt  ·  Esc dismiss
+ ⚕ ● thinking ──────────────────────────────────────────────────────────────────────────────────────────────────────── ⟳
+❯ ⠹ (⊙_⊙) brainstorming... · 0.6s
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ hermes-agent · connecting…                                                                                 ● streaming

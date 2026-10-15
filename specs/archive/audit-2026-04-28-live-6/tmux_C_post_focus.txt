@@ -1,0 +1,40 @@
+
+
+                   ██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗
+                   ██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝
+                   ███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗█████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║
+                   ██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║╚════╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║
+                   ██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║
+                   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝      ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝
+
+╭────────────────────── Hermes Agent v0.8.0 (2026.4.8) · upstream 8081425a · local 2ad65c81 (+1003 carried commits) ───────────────────────
+│                                  Available Tools
+│  5ﾋ)ｵ8ｺ ¦ﾃﾐ**ﾑ:ｷﾒﾈｾ2ｿﾑｳﾜ .ﾎ2¦ﾆｾ  browser: browser_back, browser_click, ...
+│  ﾜﾘﾋ5ﾅ+ ｶZ:-ﾃｴ.ﾑ|ｹ+8ｦｺｻﾏ ｵ|+ﾃﾈ"  clarify: clarify
+│  ｽﾋZﾎ9ﾒ ｽｶｹ_ｶ:ﾗ*ﾈ9ﾒﾂ¦:ﾋ9ﾆﾅｶﾏ_2:  code_execution: execute_code
+│  ｦ ｷｹ     -ｶ ｴ¦ｶ::ﾑ:ｱ * ﾕｵ 8  ｺ  cronjob: cronjob
+│  | ﾏ2     ﾗ8 ﾇｺﾗｽ ｽｱ  ｦ :ﾒ ﾑ     delegation: delegate_task
+│  ｺ           ¦9ﾆ  ｴﾕ    ﾜ  8     file: patch, read_file, search_files, write_file
+│              +ﾓ-  ﾆﾜ    ﾇ  "     homeassistant: ha_call_service, ha_get_state, ...
+│                    ﾐ    ﾆ  .     image_gen: image_generate
+│                            |     (and 9 more toolsets...)
+│                            ﾜ
+│        ﾅ                   |     Available Skills
+│        8                   ﾕ     autonomous-ai-agents: claude-code, codex, hermes-agent, opencode
+│        ﾑ                   =     browser-automation: browser-tool-architecture-debugging
+│        ﾀ                         configuration: hermes-personality-config
+│                                  creative: architecture-diagram, baoyu-comic, baoyu-infogr...
+│                                  data-science: jupyter-live-kernel                                                                       ▂
+│   mimo-v2-pro · Nous Research    devops: webhook-subscriptions
+│  /home/xush/.hermes/hermes-age…  general: caveman, code-review-sonnet, frontend-design, h...
+│  Session: 20260428_084114_8de7…  github: codebase-inspection, github-auth, github-code-r...
+│                                  inference-sh: inference-sh-cli
+│                                  mcp: mcporter, native-mcp
+│                                  media: spotify
+│                                  mlops: audiocraft-audio-generation, axolotl, chroma, c...
+│                                  note-taking: obsidian
+^C interrupt  ·  Esc dismiss
+ ⚕ Hermes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ❯ abcdefghijklmnopqrstuvwxyz0123456789
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ hermes-agent · connecting…

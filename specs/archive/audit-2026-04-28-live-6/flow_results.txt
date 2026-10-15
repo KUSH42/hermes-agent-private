@@ -1,0 +1,75 @@
+=== 01_cold_start | focused=HermesInput
+OK
+
+=== 01_cold_start | size=Size(width=120, height=36)
+OK
+
+=== 01_cold_start | status_phase=idle
+OK
+
+=== 01_cold_start | status_cwd=/home/xush/.hermes/audit-2026-04-28-live-7
+OK
+
+=== 02_type_prompt | input_text='hello'
+OK
+
+=== 02_type_prompt | slash_text='/'
+OK
+
+=== 04_keys_no_block | no crash
+OK
+
+=== 05_resize | resize_to_80x24
+OK
+
+=== 05_resize | resize_to_160x48
+OK
+
+=== 05_resize | resize_to_60x20
+OK
+
+=== 05_resize | resize_to_120x36
+OK
+
+=== 06_focus_traversal | focus_chain=['HermesInput', 'HermesInput', 'HermesInput', 'HermesInput', 'HermesInput', 'HermesInput', 'HermesInput', 'HermesInput']
+OK
+
+=== 07_streaming | streamed prose+code fence
+OK
+
+=== 08_tool_call | tool_call success
+OK
+
+=== 08_tool_call | tool_call error
+OK
+
+=== 10_tool_panel_keys | tool_panels_found=2
+OK
+
+=== 10_tool_panel_keys | exercised tool-panel keys
+OK
+
+=== 11_r3_verification | panel_count=2
+OK
+
+=== 11_r3_verification | panel0.id='tool-tc1'
+OK
+
+=== 11_r3_verification | feedback_channels=['hint-bar', 'tool-header::tool-tc1']
+OK
+
+=== 11_r3_verification | expected_chan='tool-header::tool-tc1' present=True
+OK
+
+=== 11_r3_verification | flash_actions_pressed
+OK
+
+=== 11_r3_verification | jsonl_rows=13 block_ids=['tc1']
+OK
+
+=== 09_interrupt | agent_running_held_1.5s=True
+OK
+
+=== 09_interrupt | agent_running_after_esc=True
+OK
+
