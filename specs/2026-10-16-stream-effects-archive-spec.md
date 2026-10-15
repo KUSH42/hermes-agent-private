@@ -55,15 +55,36 @@ when a newline creates an archive entry immediately.
 Keep ingestion, parser advancement, archive receipts, and durable writes
 independent of presentation. In the window controller, track reveal progress
 by existing session/generation, turn, source ID, and absolute UTF-8 source
-offset. Repeated snapshots feed only their newly admitted suffix into one
-pacer per open assistant source. Convert revealed text back to valid source
-byte boundaries; never slice through a Unicode cluster or ANSI token.
-Reuse existing source-range metadata, not string-prefix deduplication.
+offset. `TranscriptService` publishes a presentation watermark after successful
+source admission: session/generation, turn, source ID, accepted end byte,
+channel, order gap, close state, and the receipt covering that end. Coalesce
+by source identity and greatest accepted end; retain closed watermarks until
+the controller acknowledges handoff or retires the identity. Existing tail
+snapshots are hints only: parser commits can remove their text before delivery.
+
+The controller tracks admitted, loaded, revealed, and painted end offsets
+separately. After the receipt succeeds, read missing bytes with
+`TranscriptStore.read_source_bounded`, capped by `TranscriptPolicy.read_page_bytes`
+and the watermark end. Reserve ledger capacity before loading each page;
+keep one read in flight per source. Check captured identity before applying
+its result. Read failures retain the last painted view and use the existing
+storage-failure/retry path; they must not acknowledge missing bytes. A failed
+receipt uses that same path. No presentation read delays source admission.
+
+Feed each loaded range once, including ranges from already closed sources.
+SER-2 owns ANSI decoding, incremental cluster assembly, and raw-byte mapping;
+feed its finalized clusters through `CharacterPacer.feed_atomic`. SEA uses
+those mappings to advance reveal offsets. A control-only range consumes no
+pacing unit and advances with its preceding revealed boundary. Reuse existing
+source-range metadata, not string-prefix deduplication.
 
 Retain held preview ranges until their corresponding archive view is both
-eligible and painted. An entry is eligible for live mounting only when the
-reveal offset covers its consumed source ranges. Until then, show its revealed
-prefix through the existing LiveTail at the same order gap. This presentation
+eligible and painted. Gate every proposed view revision and segment
+replacement, including updates to mounted code and table entries. A revision
+is eligible only when reveal covers all its consumed source ranges. Keep the
+last eligible mounted revision while a replacement waits. Show only the
+revealed ranges absent from that revision through LiveTail at the same order
+gap. Before first mount, show only the revealed prefix there. This presentation
 gate never blocks archive parsing or writes. When the entry mounts, replace
 covered preview ranges in the same controller reconciliation; never show the
 same source range twice or replay its effect. Preserve existing blank rows
@@ -73,7 +94,12 @@ Use existing typewriter enable, speed, cursor, and burst-threshold settings
 through their owner. If pending reveal exceeds `terminal.typewriter.burst_threshold`,
 promote reveal to all currently admitted text, preserving the existing intent
 to skip excess backlog. On ledger refusal, also promote and show plain text;
-do not reserve an unbounded second source copy. Charge any retained preview
+do not reserve an unbounded second source copy. Promotion advances the
+watermark without loading its full source. Release optional queues and use
+the existing bounded archive projection/read path for visibility. Required
+archive capacity or storage failures keep their current recovery UI; plain
+promotion does not claim synchronous paint when that path cannot run.
+Charge any retained preview
 payload and metadata through the transcript ledger. Use existing
 `TranscriptPolicy` limits without copying their values into a new policy.
 
@@ -87,12 +113,38 @@ On session/turn replacement or unmount, discard stale presentation callbacks
 by captured identity and release reservations; never display old text in
 the new turn. Normal completion does not wait for decorative settling.
 
+### Proposed motion ownership
+
+The window controller owns one optional motion group for its current live
+tail. Reuse `Channel.CURSOR` and `Tier.EXPRESSIVE` for pacing, cursor blink,
+and effect decoration; these activities share one policy registration.
+Pacing delays presentation only; required capture and projection stay outside
+this group. This proposal adds no channel or tier and needs the motion-concept
+amendment recorded under Open decisions before adoption.
+
+| Activity | Start condition | Release condition |
+| --- | --- | --- |
+| Pacing | Finalized clusters await reveal | Queue drains or presentation promotes |
+| Cursor blink | Current source is open and cursor is configured | Source closes or cursor is disabled |
+| Effect decoration | Effect is enabled, including input-only styling | Finite effect settles, or continuous owner closes |
+
+Before the first activity, call `should_animate(Channel.CURSOR,
+Tier.EXPRESSIVE)` and, on success, `register` immediately before scheduling.
+Keep one registration while any activity remains. Release with `unregister`
+in a cleanup path when the last activity ends, on denial, hidden ownership,
+scroll-away, cancellation, replacement, failure, or unmount. Denial promotes
+text and disables all three activities for that source. Re-entry can request
+a new registration for a still-open source; it never replays promoted text.
+A second source uses the same controller registration. No other owner can
+release it; existing CURSOR callers only query policy. Tests must assert one
+budget entry across overlapping sources and no entry after cleanup.
+
 | Condition | Visible presentation | Archive and copied text |
 | --- | --- | --- |
 | Typewriter off; effect `none` | Current immediate rendering | Exact current source |
 | Typewriter on; effect enabled | Paced, styled assistant preview | Immediate canonical capture |
 | Complete line arrives | Revealed prefix until entry is eligible | Entry can already exist |
-| Entry mounts | Covered preview disappears without replay | Existing entry, unchanged |
+| Entry mounts or advances revision | Covered preview disappears without replay; retain prior eligible revision while waiting | Existing entry/revision, unchanged |
 | Reduced motion or denied decoration | Immediate plain assistant text | Exact current source |
 | Burst threshold or ledger refusal | Immediate plain promotion | No truncation or blocked producer |
 | Flush or interruption | Accepted text visible without pacing delay | Source preserved; existing marker on interruption |
@@ -105,7 +157,11 @@ begin a turn and deliver `first\nsecond` in fragmented chunks with archive
 capture enabled. Exercise typewriter off/on, one styled effect, and `none`.
 Before full reveal, assert durable source already contains all accepted text,
 the assistant preview has the expected style, and no entry exposes unrevealed
-text. After handoff, assert each source range is visible once, archive/copy
+text. Include complete lines parsed before the first controller delivery,
+coalesced notifications, closed sources, and a delayed receipt. Grow already
+mounted code and table entries across several revisions. Before each reveal,
+assert their mounted revisions expose no newer range. After handoff, assert
+each source range is visible once, archive/copy
 text equals the synthetic source, and no effect replays. Repeat with a code
 fence, a table, multiple complete lines, and a tool boundary. Verify with
 the tests below; record source ranges and mounted views in
@@ -114,7 +170,8 @@ the tests below; record source ranges and mounted views in
 SEA-1-AC2: Through flush, abort, motion-policy change, scroll, session
 replacement, and widget removal, exercise a partially revealed source.
 Assert the behavior table, unchanged composer focus, released subscriptions,
-and ledger charges returning to the pre-effect baseline. Inject ledger
+and ledger charges returning to the pre-effect baseline. Assert the motion
+registration protocol above, including overlap and budget denial. Inject ledger
 refusal and exceed the configured burst threshold. Assert immediate source
 visibility, no extra writer, no source loss, and no stale-generation paint.
 Use mounted tests and fake time; record the same evidence. Real input/paint
@@ -126,7 +183,7 @@ These tests start capture after a user turn, keeping PTC's gap separate.
 
 - `test_sea_archive_settings_style_and_pace_before_handoff` — checks active wiring.
 - `test_sea_newline_entries_wait_for_reveal_without_delaying_capture` — checks
-  multiline, code, and table arrivals.
+  multiline, coalesced/closed-source admission, and growing code/table revisions.
 - `test_sea_handoff_preserves_source_ranges_and_tool_order` — prevents replay,
   duplicate ranges, gaps, and placement movement.
 - `test_sea_flush_abort_and_motion_policy_preserve_accepted_source` — checks
@@ -146,10 +203,11 @@ reveal commit complete lines before registering the entire new chunk.
 For `first\nsecond`, the buffer holds `second`, but settled GlitchMorph
 can render `first\n`.
 
-Use one line-boundary intake routine for `append` and paced reveal. Register
-only each fragment belonging to the current live line, commit the completed
-line through the existing engine, clear its effect state, then register
-the next suffix. Preserve ANSI token boundaries and the current pre-engine
+Use one line-boundary intake routine for `append` and paced reveal. Use SER-2
+input assembly before pacing or registration. Register only finalized clusters
+belonging to the current live line, commit the completed
+line through the existing engine using its unchanged raw input, clear its effect
+state, then register the next decoded suffix. Preserve ANSI token boundaries and the current pre-engine
 buffer. Do not add output deduplication or a second commit owner.
 
 ### Acceptance criteria
@@ -266,7 +324,10 @@ Preserve stored sources; no archive deletion or rewrite is a recovery step.
 
 Recommend approval of the source-offset presentation gate and plain promotion
 on scroll/policy denial. Recommend an authorized update to the motion
-concept's STREAM owner table; its current table names only LiveLine.
+concept's STREAM owner table and M-2/M-6 application: name archive admission,
+revision gating, SER-2 input assembly, and the CURSOR/EXPRESSIVE group above.
+The current table names only LiveLine. Keep SEA DRAFT until this ownership
+proposal receives explicit approval; review alone does not grant it.
 Approve SEA-3 targets before interpreting performance acceptance. This
 draft supplies proposed behavior, not authority to amend concepts.
 

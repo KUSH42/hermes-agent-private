@@ -54,7 +54,10 @@ These decisions concern shared ownership and lifecycle, so splitting does
 not resolve them. Each affected child records the approval dependency.
 
 The streaming concept already names `_paint_tail` as the only preview writer.
-SEA-1 retains that writer and the archive as content owner. This series adds
+SEA-1 retains that writer and the archive as content owner. SEA-1 proposes
+watermark admission and view-revision gating; SER-2 proposes a shared
+incremental input owner in `hermes_cli/tui/ansi.py`. These additions require
+the shared-contract approval recorded by their children. This series adds
 no prose-log writer, deduplication layer, motion tier, or phase trigger.
 
 ## Dependencies and exclusions
@@ -74,14 +77,16 @@ adapters, start that workstream, or add compiled dependencies.
 
 ## Execution plan
 
-This is the only execution task list for the six children. Review remains
-pending. The user requested drafts, not a review loop or implementation.
+This is the only execution task list for the six children. The user requested
+a review-fix loop for group A on 2026-10-16. Group B review and implementation
+remain outside this request.
 
 | Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | All child open decisions | STE-D2 | Review drafts and resolve shared-contract approval. | pending | Review records contain no unresolved behavior or ownership. | Not requested; keep every status DRAFT. |
+| STE-R1 | All child open decisions | STE-D2, STE-R1A | Resolve shared-contract approval and review group B. | blocked | No unresolved behavior, ownership, or approval dependency remains. | Group A review passes; explicit contract approvals and group B review remain pending. No implementation authorization. |
+| STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all eight named tests pass, including restored F9 assertions. | Record a fresh targeted baseline before test or code changes. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1 | Correct pacer deadline accounting and bounded catch-up. | pending | Run SEP commands; fake-time rate and stall bounds pass. | Resolve motion M-6 recommendation before implementation. |
@@ -131,17 +136,23 @@ limit, keep the current model and increase supported reasoning effort.
 | --- | --- | --- |
 | SEC-2's four import repairs only | `gpt-6-luna` / medium | Small, bounded test change with exact assertions |
 | SEC-1 schema and SEN cache | `gpt-6.1-sol` / medium | Coordinated config and invalidation behavior |
-| SEP pacing and SER rendering | `gpt-6.1-sol` / high | Deadline arithmetic, Unicode geometry, and state bounds |
-| SET lifecycle and SEA archive wiring | `gpt-6.1-sol` / high | Thread retirement, terminal ownership, source-range handoff |
+| SEP pacing | `gpt-6.1-sol` / high | Bounded deadline arithmetic and lifecycle checks |
+| SEA archive and SER rendering | `gpt-6.1-sol` / high | Source admission, revision handoff, fragmented Unicode/ANSI, and shared lifecycle |
+| SET lifecycle | `gpt-6.1-sol` / high | Thread retirement and terminal ownership |
 | Grouped specification review and integration review | Current permitted model / xhigh, if supported | Cross-document contradictions and missing lifecycle behavior |
 | Benchmark collection | Current permitted model / medium | Execute deterministic probes; compare raw samples with code |
+
+For group A implementation, use `gpt-6.1-sol` / high across all three specs.
+High is the recommended starting effort for this reviewed scope. These
+choices are task judgments, not comparative benchmark results.
+Official OpenAI documentation confirms support for high.
 
 Keep one reviewer for three related specs within a review pass. Recommend
 group A: SEA archive, SEP pacing, and SER rendering. Give that reviewer SEC's
 schema contract as a dependency. Recommend group B: SEC configuration, SET
 TTE lifecycle, and SEN nameplate preparation. Give that reviewer the index
 and group A's shared contracts. Each reviewer checks its three specs and
-their integration, not three disconnected documents.
+their integration as one scope.
 
 For a requested pass, start a fresh reviewer without conversation history.
 Provide the exact files, owning concept clauses, source revision, and review
@@ -149,7 +160,8 @@ scope. The reviewer returns findings only. The current session applies fixes
 in severity order. A later pass needs a fresh reviewer; do not reuse the
 same agent across passes. Review shared contracts across both groups before
 approval. Follow AGENTS.md pass limits if a loop is explicitly requested.
-This task records the recommended grouping; no review pass has run.
+The group A review record below tracks the requested loop. Group B has no
+review pass.
 
 ## Evidence and verification limits
 
@@ -192,3 +204,67 @@ paths are tracked. The index above provides discovery for this series.
 Keep status, implementation, and acceptance separate. A behavior change to
 an approved child returns that child to DRAFT and invalidates its affected
 evidence. Review and explicit implementation authorization precede code.
+
+## Group A review record
+
+The review scope contains SEA, SEP, SER, and their shared contracts. Review
+checks documents against source; it does not verify runtime acceptance.
+Each pass uses a fresh reviewer without conversation history. The initial
+loop permits at most ten passes. The user stopped this request at pass 3
+on 2026-10-16: do not start pass 4. Concept changes require separate approval.
+
+| Pass | Reviewed revision or change set | Findings and disposition | Spec line counts (SEA / SEP / SER) | Result and next action |
+| --- | --- | --- | --- | --- |
+| 1 | `1ef3c6df7e8`; unrelated checkout changes excluded | 5 HIGH, 2 MEDIUM, 0 LOW; all seven fixes applied; none rejected | 276 / 138 / 285 reviewed; 337 / 138 / 349 after fixes | Added admission watermarks, revision gating, input assembly, motion registration, settled benchmarks, and explicit compatibility. Pass 2 checks these changes and shared contracts. |
+| 2 | Pass-1 worktree diff against `1ef3c6df7e8`; restarted after interruption | 2 HIGH, 0 MEDIUM, 0 LOW; both fixed; none rejected | 337 / 138 / 349 reviewed; 337 / 138 / 367 after fixes | Preserve ANSI source styles; separate finite and continuous settlement. Fresh pass 3 verifies integration. |
+| 3 | Pass-2 worktree diff against `1ef3c6df7e8` | 0 HIGH, 0 MEDIUM, 0 LOW; no fixes | 337 / 138 / 367 | Review loop passes. Stop under the user's pass-3 limit; no pass 4. Shared approvals and runtime acceptance remain pending. |
+
+Pass 1 dispositions (2026-10-16): SEA-1 fixes missed admission from coalesced
+tails and gates mounted revisions; SER-2 owns fragmented clusters and ANSI
+decoding; SEA-1 declares one CURSOR/EXPRESSIVE registration. SER-1 separates
+diagnostic tick loops from settled acceptance samples. SER-3 defines
+compatibility time and explicit changed-label settlement. All findings are
+accepted. Shared-contract approval remains open and no concept file changed.
+`git diff --check` passes for the changed specs and plan. Runtime tests, live
+terminal performance, and cancellation races remain unverified.
+
+Pass 2 reviews the three group A specs, their integration, and shared
+contracts against the pass-1 worktree diff. The first attempt was interrupted
+before its final report; it supplies no review result. A fresh reviewer
+restarts pass 2 from the saved files.
+
+Pass 2 returns 2 HIGH, 0 MEDIUM, 0 LOW findings, down from seven in pass 1.
+Both fixes are applied: SER-1 preserves canonical ANSI style runs and bounds
+effect-only state separately; SER-3 defines finite and continuous settlement
+with explicit frame-demand assertions. Neither finding is rejected. The
+interrupted attempt supplies no result and does not reset the pass allowance.
+
+Pass 3 finds no further defect, so it requires no final fix. The review loop
+ends at zero findings under the user's three-pass limit. No pass 4 starts.
+SEA, SEP, and SER remain DRAFT because their Open decisions explicitly gate
+approval on shared-contract adoption. Review evidence does not grant that
+approval. Group B remains unreviewed. Implementation and runtime acceptance
+remain not started and unverified.
+
+Final document verification checks all local link paths and anchors in the
+three specs and this plan, unique test names, header states, and criterion /
+evidence coverage. It also runs `git diff --check` on this task's three changed
+files. Runtime baseline, focused tests, and final suite are skipped because
+this task changes specifications only. Live-terminal and cancellation checks
+remain future acceptance work. There are no deployment or durable-data
+changes in this task.
+
+Pre-commit hygiene: skill changes are skipped because spec-only scope permits
+only specs and tracking plans, and no API was implemented. Project, feedback,
+user, and reference memory writes are skipped: review decisions and gaps are
+recorded in these versioned specs; no separate lasting fact is needed.
+Unrelated staged and unstaged changes remain outside this commit. The diff
+and commit message contain no added personal data or credentials.
+
+Final check result at `2026-10-15T22:43:37Z`: Python 3.11.13
+on `linux`, task diff against `1ef3c6df7e8`. Four headers, 27 local
+links/anchors, 11 criterion/evidence pairs, and 28 unique named tests pass.
+The procedure uses `pathlib`/`re` for document checks and `rg` for target
+headings; `git diff --check --` with the three changed paths passes. The
+subsequent plan-only edits record these results and implementation model
+guidance; they change no child behavior or runtime acceptance.
