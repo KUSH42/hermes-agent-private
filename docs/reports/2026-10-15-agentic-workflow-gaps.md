@@ -153,8 +153,10 @@ the owner of the implementation backlog. This report adds no competing task
 list. The existing plan records these unfinished groups:
 
 - P1/P2: generation identity and response lifecycle contracts remain DRAFT.
-  The shared identity concept also remains DRAFT. Review requires a new user
-  request; implementation requires approval and explicit authorization.
+  The shared identity concept is APPROVED at `5be9a33ef48`; its review log
+  owns the results. Ownership reconciliation and further spec review require
+  a new user request; implementation requires approval and explicit
+  authorization.
 - P3/P4: archive-only removal and tool display cleanup remain open.
 - P5: test contract reconciliation needs current failure identities and
   dispositions. Historical overlapping failure counts must not be summed.

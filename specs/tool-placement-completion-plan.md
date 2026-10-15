@@ -9,9 +9,11 @@ spec is DRAFT again. TGI pass 7 is complete (2026-10-15); its lifecycle
 HIGH is applied and TGI-2 is split to TRL. The split and fix await a fresh
 review. No further pass is authorized. The handover's "Drafting state" owns
 the next action and remaining split candidates.
-The [shared identity concept](../docs/tool-call-identity-concept.md) is DRAFT
-(2026-10-15), unreviewed, and unimplemented. Existing specs retain authority
-pending an approved transfer. Further review requires a user request.
+The [shared identity concept](../docs/tool-call-identity-concept.md) is
+APPROVED (2026-10-15) at `5be9a33ef48`. Its review log owns the findings and
+document checks. Implementation is not started; runtime acceptance remains
+unverified. Existing specs retain authority pending ownership reconciliation.
+Further reconciliation or review requires a user request.
 Other new detailed specs are unwritten.
 Entry point: [Current handover](../.handoff/HANDOVER.md).
 
@@ -174,10 +176,11 @@ Code session environment, checked 2026-10-15. `claude-sonnet-5-5` and
 because the session sources do not state its capability tier relative to
 Opus 5.5.
 
-Current drafting state (2026-10-15): the shared identity concept is DRAFT;
-concept and spec review loops remain stopped. The handover's "Drafting state"
-owns the next action. After a requested concept review and ownership
-reconciliation, TGI and TRL require approval before order 1 implementation.
+Current drafting state (2026-10-15): the shared identity concept is APPROVED;
+ownership reconciliation remains pending and spec review loops stay stopped.
+The handover's "Drafting state" owns the next action. After requested
+ownership reconciliation, TGI and TRL require approval before order 1
+implementation.
 Their implementation sequence remains TGI-1, TRL, then TGI-3/4. The adopted
 spec approval gate remains 0 HIGH and 0 MEDIUM in one fresh pass.
 
