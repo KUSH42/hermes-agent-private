@@ -83,11 +83,14 @@ no lifecycle state.
 | [2026-10-16-local-branch-consolidation-plan.md](../specs/2026-10-16-local-branch-consolidation-plan.md) | No matching status header |
 | [2026-10-16-stream-effects-archive-spec.md](../specs/2026-10-16-stream-effects-archive-spec.md) | DRAFT |
 | [2026-10-16-stream-effects-config-spec.md](../specs/2026-10-16-stream-effects-config-spec.md) | IMPLEMENTED |
+| [2026-10-16-stream-effects-looping-spec.md](../specs/2026-10-16-stream-effects-looping-spec.md) | DRAFT |
 | [2026-10-16-stream-effects-nameplate-spec.md](../specs/2026-10-16-stream-effects-nameplate-spec.md) | DRAFT |
 | [2026-10-16-stream-effects-pacing-spec.md](../specs/2026-10-16-stream-effects-pacing-spec.md) | DRAFT |
 | [2026-10-16-stream-effects-rendering-spec.md](../specs/2026-10-16-stream-effects-rendering-spec.md) | DRAFT |
+| [2026-10-16-stream-effects-residue-spec.md](../specs/2026-10-16-stream-effects-residue-spec.md) | DRAFT |
 | [2026-10-16-stream-effects-tte-spec.md](../specs/2026-10-16-stream-effects-tte-spec.md) | DRAFT |
 | [2026-10-16-streaming-text-effects-plan.md](../specs/2026-10-16-streaming-text-effects-plan.md) | DRAFT |
+| [2026-10-16-thinking-label-liveness-spec.md](../specs/2026-10-16-thinking-label-liveness-spec.md) | DRAFT |
 | [agent-config-links-completion-plan.md](../specs/agent-config-links-completion-plan.md) | No matching status header |
 | [fri-verification/SUMMARY.md](../specs/fri-verification/SUMMARY.md) | No matching status header |
 | [order-1-verification/SUMMARY.md](../specs/order-1-verification/SUMMARY.md) | No matching status header |

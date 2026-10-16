@@ -1,0 +1,348 @@
+# Thinking widget — Label liveness signals Spec
+
+**Status:** DRAFT
+**Implementation:** not started <!-- not started | partial | complete -->
+**Acceptance:** unverified <!-- unverified | partial | passed | failed; set from evidence, not from Status -->
+**Date:** 2026-10-16
+**Branch base:** `dev`
+**Source revision:** `bbb25f9289c`
+**Concept owners:** `docs/motion-concept.md` (DRAFT v0.5): CHROME owner row
+and design voice ("is the harness alive, what phase is it in");
+`docs/concept.md` (v3.12): "PHASE transition model" (read-only use)
+**Addresses:** `ThinkingWidget.on_token_delta` has no caller; "Connecting…"
+holds for 5 s while reasoning streams; five pre-existing targeted test
+failures (report on fix `4f905ed8fc3`, 2026-10-16)
+**Test file:** `tests/tui/test_thinking_label_liveness.py` (new)
+**Estimated tests:** 5 new, 7 changed
+
+---
+
+## Summary
+
+The thinking label shows "Connecting…" until the first token arrives or 5 s
+pass. The only token signal, `ThinkingWidget.on_token_delta`, has no caller,
+so the label always waits 5 s, even when reasoning or a tool call starts
+after 1 s. The LONG_WAIT stall marker ("◌ stalled?") reads the same unset
+value and never appears. This spec feeds agent activity (reasoning and tool
+calls) from `ToolRenderingService` to the widget, keeps a running tool from
+reading as a stall, and repairs the five stale test stubs that keep the
+targeted thinking tests red.
+
+## Scope and owners
+
+In scope: `hermes_cli/tui/widgets/thinking.py`,
+`hermes_cli/tui/services/tools.py` (one timestamp and one read-only
+property), and the named tests.
+
+`services/tools.py` is a tool-block owner path. This spec adds no PHASE
+transition, axis value, or view-state field. `tool_running` reads view
+states that `ToolRenderingService` already owns as the single transition
+owner (`docs/concept.md` "PHASE transition model"). Per `.claude/CLAUDE.md`,
+`tests/tui/test_invariants.py`, `test_tool_call_state_machine.py`, and
+`test_tool_call_lifecycle_regression.py` must stay green.
+
+Motion is unchanged: the label effect, its gate (`Channel.SHIMMER`,
+`Tier.EXPRESSIVE`), and its clock subscription stay as
+`thinking.py:1167-1193` defines them. This spec changes only which label
+text appears and when.
+
+Exclusions: the deactivate rule at `services/io.py:142-150` (first content
+chunk) does not change. The stall threshold `STALL_THRESHOLD_S = 30.0`
+(`stall_level.py:11`) does not change. With no activity in a turn, the
+marker stays hidden, as today (`test_ss_phrasing.py` depends on it).
+
+---
+
+## TLL-1 — End "Connecting…" on the first agent activity
+
+### Problem
+
+`_can_advance_from_started` (`thinking.py:1032-1038`) returns True when
+`_last_token_time` is set or 5 s have passed. Only `on_token_delta`
+(line 1040) sets `_last_token_time`, and no production code calls it
+(`grep -rn on_token_delta hermes_cli/` finds only the definition). The
+widget stays visible across reasoning and tool calls
+(`widgets/message_panel.py:195-201`). With the e2e fake server
+(`~/.hermes/tui-e2e-harness/fake_server.py`), reasoning starts at 3 s, but
+the label reads "Connecting…" until 5 s.
+
+`activate()` does not reset `_last_token_time`; only `__init__` sets it
+(line 535). Once a signal exists, a value from the previous turn would skip
+STARTED on the next turn.
+
+### Fix
+
+In `ToolRenderingService.__init__` (`tools.py:499`), add
+`self.last_agent_activity_at: float | None = None`, and add:
+
+```python
+def _note_agent_activity(self) -> None:
+    """Record model or tool activity; ThinkingWidget reads it on its state tick."""
+    self.last_agent_activity_at = _time.monotonic()
+```
+
+Call `self._note_agent_activity()` as the first statement of
+`open_reasoning` (line 622), `append_reasoning` (line 637),
+`start_tool_call` (line 1806), and `complete_tool_call` (line 1953). It must
+run before the transcript-history early return in the reasoning methods.
+
+In `ThinkingWidget`:
+
+1. In `activate()`, set `self._last_token_time = None` immediately before
+   `self._activate_time = time.monotonic()` (line 925).
+2. Add `_sync_agent_activity()` and call it in `_tick_state` directly after
+   the `if self._substate is None: return` guard (line 1079):
+
+```python
+def _sync_agent_activity(self) -> None:
+    """Copy this turn's latest agent activity into the stall and STARTED state."""
+    svc = getattr(self.app, "_svc_tools", None)  # il-gal-exempt: _svc_tools assigned in app.py HermesApp.__init__, not within hermes_cli/tui/
+    at = getattr(svc, "last_agent_activity_at", None)
+    if isinstance(at, float) and self._activate_time is not None and at >= self._activate_time:
+        self._last_token_time = max(at, self._last_token_time or at)
+```
+
+3. Delete `on_token_delta` (lines 1040-1042). Change the comment at
+   line 534 to `# SS-2: stall tracking — updated by _sync_agent_activity()`.
+
+The `isinstance` check keeps `MagicMock` apps in existing tests inert.
+`_tick_state` runs at `1 / tick_hz` (12 Hz default, 4 Hz in LINE mode,
+lines 937-945), so STARTED ends at most 250 ms after the first activity.
+
+### Behavior table
+
+| Event after `activate()` at t=0 | Label at t=1 s | Label at t=5.5 s |
+| --- | --- | --- |
+| None | "Connecting…" | `_base_label` (5 s deadline, unchanged) |
+| `append_reasoning` at 0.6 s | `_base_label` | `_base_label` |
+| `start_tool_call` at 0.6 s | `_base_label` | `_base_label` |
+| Activity at t=-2 s (previous turn) only | "Connecting…" | `_base_label` |
+
+### Acceptance criteria
+
+- **TLL-1-AC1.** Precondition: a `ToolRenderingService` built with the
+  stub pattern of `tests/tui/test_tool_call_lifecycle_regression.py`, with
+  transcript history enabled so the reasoning methods take their early
+  return. Action: call `open_reasoning`, `append_reasoning`,
+  `start_tool_call`, and `complete_tool_call` in turn. Result: each call
+  sets `last_agent_activity_at` to a value no less than the previous one.
+  Fail: any call leaves it unchanged. Verification:
+  `test_tll_service_records_activity_on_reasoning_and_tools`.
+- **TLL-1-AC2.** Precondition: a `ThinkingWidget` activated with the
+  `_run_activate` patch pattern (`test_thinking_widget_anim.py:273-299`) and
+  an app whose `_svc_tools` is a `SimpleNamespace` with
+  `last_agent_activity_at` and `tool_running=False`. Action: set
+  `last_agent_activity_at` to `_activate_time + 0.1`, then call
+  `_tick_state()`. Result: `_substate == "WORKING"` and
+  `_get_label_text()` is not "Connecting…". Fail: substate stays STARTED.
+  Verification: `test_regression_tll_1_reasoning_ends_connecting_label`.
+- **TLL-1-AC3.** Precondition: as TLL-1-AC2 with `last_agent_activity_at`
+  equal to `_activate_time - 2.0`. Action: `_tick_state()` at under 5 s.
+  Result: `_substate == "STARTED"`. Verification:
+  `test_tll_previous_turn_activity_does_not_skip_started`.
+- **TLL-1-AC4.** Precondition: the real `hermes` entry in tmux from
+  `~/.hermes/tui-e2e-harness/` with `fake_server.py` (3 s delay, then
+  reasoning). Action: submit one prompt; sample `tmux capture-pane -p`
+  every 50 ms. Result: "Connecting…" disappears no later than 0.5 s after
+  the first reasoning text appears, and before 5 s. Fail: it holds until
+  5 s. Verification: real PTY; record terminal type, size, and OS in
+  `specs/thinking-label-verification/liveness.md`.
+
+### Tests (3)
+
+- `test_tll_service_records_activity_on_reasoning_and_tools` — without the
+  timestamp, the widget cannot see that the model answered.
+- `test_regression_tll_1_reasoning_ends_connecting_label` — "Connecting…"
+  during visible reasoning tells the user that no connection exists.
+- `test_tll_previous_turn_activity_does_not_skip_started` — a stale
+  timestamp must not hide the connecting phase of the next turn.
+
+Changed test: `test_working_hard_stall_suffix_clears_on_token_arrival`
+(`test_screenshot_audit.py:119`) replaces `w.on_token_delta()` with
+`w._last_token_time = time.monotonic()`, because the method is deleted.
+
+---
+
+## TLL-2 — Keep a running tool from reading as a stall
+
+### Problem
+
+After TLL-1, `_last_token_time` advances only on activity events. A tool
+call that runs longer than 30 s emits none, so the LONG_WAIT label
+(`thinking.py:1061-1067`) would show "◌ stalled?" while the tool works.
+
+### Fix
+
+In `tools.py`, after `_TERMINAL_STATES` (line 116), add:
+
+```python
+_RUNNING_STATES = frozenset({ToolCallState.STARTED, ToolCallState.STREAMING, ToolCallState.COMPLETING})
+```
+
+No such set exists today (`grep -n "RUNNING_STATES\|_ACTIVE_STATES" hermes_cli/tui/services/tools.py`
+finds none). Add to `ToolRenderingService`:
+
+```python
+@property
+def tool_running(self) -> bool:
+    """True while a live tool call has started and has not reached a terminal state."""
+    return any(view.state in _RUNNING_STATES for view in self._tool_views_by_id.values())
+```
+
+`_tool_views_by_id` holds only non-terminal views (`live_by_id`,
+line 2176-2178; terminal views leave it at line 2169), so the scan stays
+small. Append to `_sync_agent_activity`:
+
+```python
+    if getattr(svc, "tool_running", False) is True:
+        self._last_token_time = time.monotonic()
+```
+
+### Behavior table (LONG_WAIT, `show_elapsed` True)
+
+| Last activity | Tool running | Marker |
+| --- | --- | --- |
+| None this turn | No | hidden (unchanged) |
+| 10 s ago | No | hidden |
+| 35 s ago | No | "◌ stalled?" |
+| 35 s ago | Yes | hidden |
+
+### Acceptance criteria
+
+- **TLL-2-AC1.** Precondition: the TLL-1-AC2 fixture in LONG_WAIT;
+  `last_agent_activity_at` 35 s before now. Action: `_tick_state()` with
+  `tool_running=True`, then with `tool_running=False` after
+  `_last_token_time` is reset to the stale value. Result: the first label
+  has no "◌"; the second label has "◌". Fail: either result differs.
+  Verification: `test_tll_running_tool_hides_stall_marker`.
+- **TLL-2-AC2.** Precondition: a service stub with `_tool_views_by_id`
+  holding views in GENERATED, STARTED, STREAMING, and COMPLETING. Action:
+  read `tool_running` with each single view. Result: False for GENERATED
+  and for an empty map; True for the other three. Verification:
+  `test_tll_tool_running_counts_started_streaming_completing`.
+
+### Tests (2)
+
+- `test_tll_running_tool_hides_stall_marker` — "stalled?" during a working
+  tool is a false alarm.
+- `test_tll_tool_running_counts_started_streaming_completing` — GENERATED
+  means the model is still writing arguments, which reasoning activity
+  already covers.
+
+---
+
+## TLL-3 — Restore the targeted thinking test baseline
+
+### Problem
+
+On `bbb25f9289c` (worktree had unrelated uncommitted startup edits), the
+targeted run of 10 thinking and stream-effect files gave
+`5 failed, 353 passed`:
+
+- `test_thinking_widget_anim.py::TestTWD_FpsScaling` (4 tests):
+  `AttributeError: 'ThinkingWidget' object has no attribute '_timer'` at
+  `thinking.py:809`. `_make_widget` (line 39) builds the widget with
+  `__new__` and does not set `_timer`. The tests also capture
+  `set_interval`, but `activate` schedules through `frame_interval`
+  (lines 940-946).
+- `test_thinking_color_validation.py::test_refresh_colors_uses_default_when_app_returns_auto`:
+  `TypeError: expected string or bytes-like object, got 'MagicMock'` at
+  `thinking.py:101`. The stub omits `app-bg`, so `_refresh_colors` falls
+  back to `self.app.styles.background.hex` (lines 748-751), a `MagicMock`.
+  The fallback (`db2d691f6f4`, 2026-05-02) is newer than the test
+  (`ad2506dd22c`, 2026-04-28), so the stub is stale, not the code.
+
+### Fix
+
+- In `test_thinking_widget_anim.py` `_make_widget`, set `w._timer = None`,
+  `w._anim_timer = None`, and `w._label_timer = None`. In `_run_activate`,
+  return `w._actual_tick_interval` instead of the captured `set_interval`
+  argument. `_actual_tick_interval` is the value `activate` derives from
+  `tick_hz` (line 939). The four assertions stay.
+- In `test_thinking_color_validation.py` `_make_widget`, set
+  `mock_app.styles.background.hex = "#1e1e1e"`, so the fallback reads a
+  string as in a real app.
+
+### Acceptance criteria
+
+- **TLL-3-AC1.** Action: the bounded command below. Result: the five tests
+  above pass; no other test changes result. Fail: any of the five fails.
+  Verification: bounded run output in the evidence table.
+
+### Tests (0 new)
+
+The five existing tests are the check. Their names already state the
+behavior; this issue changes only their stubs.
+
+---
+
+## Implementation order
+
+| Task ID | Criterion or owner link | Depends on | Bounded change | State | Verification and expected result | Evidence or blocker and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TLL-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. Expected: the 5 failures in TLL-3. | Spec drafting run: `5 failed, 353 passed` (10 files, without the tool-block files). Rerun with the full command. |
+| TLL-T1 | TLL-3-AC1 | TLL-T0 | Two test stubs. | pending | The five tests pass alone. | Not run. |
+| TLL-T2 | TLL-1-AC1 to AC3 | TLL-T1 | Service timestamp, widget sync, `activate` reset, method removal, changed test. | pending | Three TLL-1 tests pass alone. | Not run. |
+| TLL-T3 | TLL-2-AC1, AC2 | TLL-T2 | `_RUNNING_STATES`, `tool_running`, sync addition. | pending | Two TLL-2 tests pass alone; bounded run shows no new failure. | Not run. |
+| TLL-T4 | TLL-1-AC4 | TLL-T3 | None (verification). | pending | Real PTY timing meets the threshold. | Not run. |
+
+Bounded test command (baseline and final):
+
+```bash
+scripts/run_tests.sh tests/tui/test_thinking_widget_anim.py tests/tui/test_thinking_widget_v2.py tests/tui/test_thinking_widget_activate.py tests/tui/test_thinking_color_validation.py tests/tui/test_thinking_progressive_reveal.py tests/tui/test_stream_ux.py tests/tui/test_screenshot_audit.py tests/tui/test_ss_phrasing.py tests/tui/test_tool_call_state_machine.py tests/tui/test_tool_call_lifecycle_regression.py tests/tui/test_thinking_label_liveness.py tests/tui/test_invariants.py -q
+```
+
+Before `test_thinking_label_liveness.py` exists, omit it from the baseline
+and record the omission. Also run `ruff check --select=F841,F821,F811 hermes_cli/tui/`;
+the count must not exceed the baseline.
+
+## Verification evidence
+
+| Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+| TLL-1-AC1 | unverified | Not run | Not recorded | `test_tll_service_records_activity_on_reasoning_and_tools` | No evidence yet. | Implement TLL-T2. |
+| TLL-1-AC2 | unverified | Not run | Not recorded | `test_regression_tll_1_reasoning_ends_connecting_label` | No evidence yet. | Implement TLL-T2. |
+| TLL-1-AC3 | unverified | Not run | Not recorded | `test_tll_previous_turn_activity_does_not_skip_started` | No evidence yet. | Implement TLL-T2. |
+| TLL-1-AC4 | unverified | Not run | Not recorded | tmux harness timing | No evidence yet. | Run TLL-T4. |
+| TLL-2-AC1 | unverified | Not run | Not recorded | `test_tll_running_tool_hides_stall_marker` | No evidence yet. | Implement TLL-T3. |
+| TLL-2-AC2 | unverified | Not run | Not recorded | `test_tll_tool_running_counts_started_streaming_completing` | No evidence yet. | Implement TLL-T3. |
+| TLL-3-AC1 | unverified | `bbb25f9289c` with unrelated uncommitted startup edits | Linux, Python venv, `scripts/run_tests.sh` | 10 thinking and stream-effect files | Baseline only: the 5 failures above. | Implement TLL-T1. |
+
+## Rollout and recovery
+
+No durable data changes. Revert TLL-1 and TLL-2 together; TLL-3 is
+independent. A revert restores the fixed 5-s STARTED phase.
+
+## Open decisions
+
+1. **Activity events.** This spec counts reasoning open and delta, and tool
+   start and completion. Subagent reasoning is not counted directly; it runs
+   inside a tool call, which TLL-2 covers. Recommendation: accept.
+2. **Stall with no activity.** A turn with no activity keeps the marker
+   hidden, as today. Showing it 30 s after `activate()` would change
+   `test_ss_phrasing.py` expectations and is out of scope. Recommendation:
+   keep; file separately if wanted.
+
+---
+
+## Change control
+
+If an `APPROVED` or `IMPLEMENTED` version of this spec changes required
+behavior, set `Status` back to `DRAFT`, name the changed issue IDs, and mark
+their evidence unverified. Editorial fixes keep approval.
+
+---
+
+## Test file layout
+
+```python
+# tests/tui/test_thinking_label_liveness.py
+
+class TestTll1Activity: ...   # 3 tests
+class TestTll2ToolRunning: ...  # 2 tests
+# Total: 5 tests
+```
+
+Use `ThinkingWidget.__new__` with the `_run_activate` patches and a
+`types.SimpleNamespace` service. No mounted app is needed; TLL-1-AC4 is the
+real-entry check.
