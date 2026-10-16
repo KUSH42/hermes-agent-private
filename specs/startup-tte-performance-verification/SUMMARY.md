@@ -260,7 +260,12 @@ misses the `_load_logo` alias. [Coverage analysis](coverage-trial/analysis.json)
 records the missing entry stage. The runner is interrupted during the next
 start; that incomplete start is not accepted evidence. The final probe waits
 for entry completion, measures the logo alias, and records annotated adoption
-slots. No final measured run has a missing stage.
+slots. No final measured run has a missing stage. Cleanup finds one idle process
+from the interrupted coverage trial after the final matrix and stops it.
+The runner now records its pane PID and sends SIGTERM after stopping its own
+tmux server, including when an interrupted trial survives server shutdown.
+An isolated child-process check verifies that cleanup path. This runner-only
+change does not alter the recorded probe hash or measured startup path.
 
 The final matrix uses probe SHA-256
 `fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5`.

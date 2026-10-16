@@ -68,7 +68,9 @@ Quick facts for TUI work:
   producers before cache writers. An AST import hook must use a single
   underscore for its helper global: class bodies mangle double underscores.
   TTE 0.14.0 and 0.14.2 expose no module `__version__`; record distribution
-  metadata and the loaded module path. See
+  metadata and the loaded module path. Record a probe tmux pane PID before
+  capture; server shutdown can leave an interrupted startup process alive.
+  Send SIGTERM only to that recorded process during cleanup. See
   [performance evidence](../../specs/startup-tte-performance-verification/SUMMARY.md).
 
 - 2026-10-16: Startup TTE timing uses the hero resolver's rate, clamped to

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import shlex
 import subprocess
 import tempfile
@@ -61,7 +62,9 @@ def run(scratch, version, sequence, kind, cache, seconds, tte_path):
     began = time.monotonic()
     utc = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     command(["tmux", "-L", socket, "new-session", "-d", "-s", "startup", "-x", "140", "-y", "45", launch], env=clean)
+    pane_pid = None
     try:
+        pane_pid = int(command(["tmux", "-L", socket, "display-message", "-p", "-t", "startup", "#{pane_pid}"], capture_output=True).stdout)
         deadline = began + seconds
         while time.monotonic() < deadline:
             capture = command(["tmux", "-L", socket, "capture-pane", "-e", "-p", "-t", "startup"], capture_output=True).stdout
@@ -100,7 +103,15 @@ def run(scratch, version, sequence, kind, cache, seconds, tte_path):
         return result
     finally:
         # This socket belongs only to this run; never stop another tmux server.
-        command(["tmux", "-L", socket, "kill-server"], capture_output=True)
+        try:
+            command(["tmux", "-L", socket, "kill-server"], capture_output=True)
+        finally:
+            if pane_pid is not None:
+                try:
+                    os.kill(pane_pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    # The pane process can exit when its tmux server stops.
+                    pass
 
 
 if __name__ == "__main__":
