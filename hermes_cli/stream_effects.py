@@ -238,7 +238,7 @@ class GlowSettleEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._settle_frames: int = cfg.get("stream_effect_settle_frames", 6)
+        self._settle_frames: int = cfg.get("stream_effect_settle_frames", 12)
         self._tokens: list[tuple[int, int, int]] = []  # (start, end, age)
         self._buf_len: int = 0
 
@@ -300,7 +300,7 @@ class DecryptEffect(StreamEffectRenderer):
 
     def __init__(self, cfg: dict, lock: threading.Lock | None = None) -> None:
         super().__init__(cfg, lock)
-        self._scramble_frames: int = cfg.get("stream_effect_scramble_frames", 14)
+        self._scramble_frames: int = cfg.get("stream_effect_scramble_frames", 24)
         self._words: list[tuple[str, int]] = []  # (original_text, age)
         self._current_partial: str = ""
 

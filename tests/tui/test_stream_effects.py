@@ -325,8 +325,8 @@ def test_g1_stream_effect_cfg_defaults():
         cfg = _stream_effect_cfg()
     assert cfg["stream_effect"] == "none"
     assert cfg["stream_effect_length"] == 16
-    assert cfg["stream_effect_settle_frames"] == 6
-    assert cfg["stream_effect_scramble_frames"] == 14
+    assert cfg["stream_effect_settle_frames"] == 12
+    assert cfg["stream_effect_scramble_frames"] == 24
 
 
 def test_g2_stream_effect_cfg_custom_length():

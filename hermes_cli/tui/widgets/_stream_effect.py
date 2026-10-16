@@ -62,8 +62,8 @@ def _stream_effect_cfg() -> dict:
     result: dict = {
         "stream_effect": effect_name,
         "stream_effect_length": int(merged_se_cfg.get("length", 16)),
-        "stream_effect_settle_frames": int(merged_se_cfg.get("settle_frames", 6)),
-        "stream_effect_scramble_frames": int(merged_se_cfg.get("scramble_frames", 14)),
+        "stream_effect_settle_frames": int(merged_se_cfg.get("settle_frames", 12)),
+        "stream_effect_scramble_frames": int(merged_se_cfg.get("scramble_frames", 24)),
     }
     if "cascade_ticks" in merged_se_cfg:
         result["stream_effect_cascade_ticks"] = int(merged_se_cfg["cascade_ticks"])
