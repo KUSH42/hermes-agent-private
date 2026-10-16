@@ -30,7 +30,7 @@ no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
-| [2026-10-16-startup-tte-performance-spec.md](../specs/2026-10-16-startup-tte-performance-spec.md) | DRAFT |
+| [2026-10-16-startup-tte-performance-spec.md](../specs/2026-10-16-startup-tte-performance-spec.md) | IMPLEMENTED |
 | [2026-10-16-startup-tte-timing-spec.md](../specs/2026-10-16-startup-tte-timing-spec.md) | IMPLEMENTED |
 | [startup-tte-verification/SUMMARY.md](../specs/startup-tte-verification/SUMMARY.md) | No status header |
 | [2026-10-06-custom-provider-request-params-spec.md](../specs/2026-10-06-custom-provider-request-params-spec.md) | IMPLEMENTED |

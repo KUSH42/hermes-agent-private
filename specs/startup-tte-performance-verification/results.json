@@ -1,0 +1,328 @@
+[
+  {
+    "run": "0.14.0-1-control",
+    "utc": "2026-10-16T12:45:06.023194Z",
+    "instrumented": false,
+    "completion": [
+      "302",
+      "6.48",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-1-first",
+    "utc": "2026-10-16T12:45:24.183200Z",
+    "instrumented": true,
+    "completion": [
+      "308",
+      "6.45",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-1-second",
+    "utc": "2026-10-16T12:45:42.340841Z",
+    "instrumented": true,
+    "completion": [
+      "304",
+      "6.55",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-2-first",
+    "utc": "2026-10-16T12:46:00.507540Z",
+    "instrumented": true,
+    "completion": [
+      "335",
+      "7.00",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [
+      93
+    ],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-2-control",
+    "utc": "2026-10-16T12:46:18.683636Z",
+    "instrumented": false,
+    "completion": [
+      "304",
+      "6.53",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-2-second",
+    "utc": "2026-10-16T12:46:36.840987Z",
+    "instrumented": true,
+    "completion": [
+      "324",
+      "6.85",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-3-control",
+    "utc": "2026-10-16T12:46:54.999256Z",
+    "instrumented": false,
+    "completion": [
+      "302",
+      "6.45",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-3-first",
+    "utc": "2026-10-16T12:47:13.161125Z",
+    "instrumented": true,
+    "completion": [
+      "326",
+      "6.93",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.0-3-second",
+    "utc": "2026-10-16T12:47:31.347209Z",
+    "instrumented": true,
+    "completion": [
+      "317",
+      "6.83",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-1-control",
+    "utc": "2026-10-16T12:47:49.530746Z",
+    "instrumented": false,
+    "completion": [
+      "308",
+      "6.63",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-1-first",
+    "utc": "2026-10-16T12:48:07.683144Z",
+    "instrumented": true,
+    "completion": [
+      "308",
+      "6.62",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-1-second",
+    "utc": "2026-10-16T12:48:25.859546Z",
+    "instrumented": true,
+    "completion": [
+      "313",
+      "6.69",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-2-first",
+    "utc": "2026-10-16T12:48:44.044119Z",
+    "instrumented": true,
+    "completion": [
+      "315",
+      "6.85",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-2-control",
+    "utc": "2026-10-16T12:49:02.214825Z",
+    "instrumented": false,
+    "completion": [
+      "297",
+      "6.42",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-2-second",
+    "utc": "2026-10-16T12:49:20.372175Z",
+    "instrumented": true,
+    "completion": [
+      "318",
+      "6.87",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-3-control",
+    "utc": "2026-10-16T12:49:38.541727Z",
+    "instrumented": false,
+    "completion": [
+      "301",
+      "6.53",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-3-first",
+    "utc": "2026-10-16T12:49:56.707746Z",
+    "instrumented": true,
+    "completion": [
+      "315",
+      "6.63",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  },
+  {
+    "run": "0.14.2-3-second",
+    "utc": "2026-10-16T12:50:14.893294Z",
+    "instrumented": true,
+    "completion": [
+      "313",
+      "6.60",
+      "60",
+      "max_wall_s"
+    ],
+    "captures": 175,
+    "white_redraw_captures": [],
+    "cache_files_after": 1,
+    "hero_cache_hit_log": false,
+    "cache_write_complete_before_stop": true,
+    "command": "hermes chat --provider custom --model synthetic-model",
+    "probe_sha256": "fe5a241f256414bea5b6d253a1f337dae524f5887bc38b373bd056f7b499dee5"
+  }
+]

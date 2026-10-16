@@ -60,6 +60,17 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: Startup performance probes must time TTE's intentional sleep
+  separately from iterator work. Measure prelaunch frames even when playback
+  cannot adopt their generator. `cli.py` imports logo cache loading as
+  `_load_logo`; record hero and logo lookups separately. Wait for the startup
+  entry method to return before taking an aggregate snapshot, then join
+  producers before cache writers. An AST import hook must use a single
+  underscore for its helper global: class bodies mangle double underscores.
+  TTE 0.14.0 and 0.14.2 expose no module `__version__`; record distribution
+  metadata and the loaded module path. See
+  [performance evidence](../../specs/startup-tte-performance-verification/SUMMARY.md).
+
 - 2026-10-16: Startup TTE timing uses the hero resolver's rate, clamped to
   Textual `MAX_FPS`. `_with_startup_rate` aligns hero, logo, and prelaunch
   params; `_frame_rate` now participates in the frame cache key. A producer

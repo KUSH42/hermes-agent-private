@@ -1,8 +1,8 @@
 # Startup banner — TTE performance investigation
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `532706b29ba4c91244a8f2b8e800ca199e3315bd`
@@ -186,32 +186,33 @@ Investigation completion alone changes neither STT acceptance nor archival.
 
 ## Implementation order
 
-The tasks below own investigation execution. All tasks remain
-pending; drafting and documentation checks are not runtime acceptance.
+The tasks below own investigation execution. The user authorizes this work
+on 2026-10-16. Runtime evidence determines acceptance.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result | Evidence or next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| STP-T1 | STP-1-AC1 | None | Add the local measurement probe and record instrumentation. | pending | Exercise real startup; all required stages have timings. | Review passes; obtain explicit implementation authorization. |
-| STP-T2 | STP-1-AC2 | STP-T1 | Run paired version, cache, and control measurements. | pending | Follow the run procedure; retain every run and actual cache outcome. | No runtime evidence yet. |
-| STP-T3 | STP-2-AC1, STP-2-AC2 | STP-T2 | Publish attribution and the bounded next action. | pending | Check report claims and unchanged STT requirements. | No optimization is selected. |
+| STP-T1 | STP-1-AC1 | None | Add the local measurement probe and record instrumentation. | complete | Exercise real startup; all required stages have timings. | `startup-tte-performance-verification/probe.py`; first corrected locked-version pair has no missing stages in `analysis.json`. |
+| STP-T2 | STP-1-AC2 | STP-T1 | Run paired version, cache, and control measurements. | complete | Follow the run procedure; retain every run and actual cache outcome. | [Evidence](startup-tte-performance-verification/SUMMARY.md): 18 starts, six control pairs, two versions; all stop at max_wall_s. |
+| STP-T3 | STP-2-AC1, STP-2-AC2 | STP-T2 | Publish attribution and the bounded next action. | complete | Check report claims and unchanged STT requirements. | [Decision report](startup-tte-performance-verification/SUMMARY.md): no production optimization selected; one bounded profiling action; STT acceptance stays failed. |
 
 ## Verification evidence
 
-Each runtime criterion remains unverified. Existing STT results establish
-the investigation input, not acceptance of this spec.
+All four investigation criteria pass. See the [decision report](startup-tte-performance-verification/SUMMARY.md)
+for measured attribution, raw samples, terminal captures, and unresolved causes.
+This result does not pass STT-3-AC3 or close archival.
 
 | Criterion | Result | Revision and changes | Environment | Procedure | Evidence and result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| STP-1-AC1 | unverified | No probe implementation | Not run | Stage measurements | None | Implement after authorization. |
-| STP-1-AC2 | unverified | No probe implementation | Not run | Paired terminal procedure | None | Run after STP-T1. |
-| STP-2-AC1 | unverified | No investigation report | Not run | Measurement attribution | None | Publish after STP-T2. |
-| STP-2-AC2 | unverified | No investigation changes | Not run | Contract comparison | None | Check the completed investigation diff. |
+| STP-1-AC1 | passed | c58517762675 + isolated probe; production unchanged | Python 3.11.13, Textual 8.2.8, TTE 0.14.0 / 0.14.2 | `analyze.py --require-complete` | [Report](startup-tte-performance-verification/SUMMARY.md): no missing stages; pacing and overlaps measured. | No production instrumentation; pytest baseline and regression are skipped. |
+| STP-1-AC2 | passed | Same revision and probe | Linux x86_64, tmux 3.4, 140 x 45 truecolor | Three first/second/control sequences per version | [Results](startup-tte-performance-verification/results.json): all 18 runs and six pairs retained; hero always misses. | No run in the final matrix is skipped. Diagnostic trials are separate. |
+| STP-2-AC1 | passed | Same revision and probe | Same environments | Check claims against per-run timings | [Decision report](startup-tte-performance-verification/SUMMARY.md): composition, sleep, preparation, and scheduling observations; removable cost remains unresolved. | Sampled profile is the bounded next action, not an accepted production fix. |
+| STP-2-AC2 | passed | Same revision; investigation and tracking files only | Current worktree | `git diff --exit-code` on STT owners and original evidence | [Contract check](startup-tte-performance-verification/SUMMARY.md): production, requirements, failed STT status, and archival remain unchanged. | No relaxed threshold or claimed hero cache success. |
 
-Runtime tests and terminal runs are excluded from this drafting task.
-If later instrumentation changes production code, use the bounded regression
-set owned by STT-3-T3 through `scripts/run_tests.sh`, before and after changes.
-Keep baseline failures separate from new failures. Preserve the locked STT
-acceptance gate. Do not run the full TUI suite.
+The user authorizes investigation implementation on 2026-10-16. The probe
+changes no production file. Baseline, focused pytest, and regression runs are
+skipped under this spec's conditional regression rule. Python compilation,
+artifact validation, local report links, shared skill links, and whitespace
+checks pass. These checks do not establish current STT regression acceptance.
 
 ## Rollout and recovery
 
@@ -228,9 +229,9 @@ the accepted timing contract requires a revised STT spec and user approval.
 
 ## Change control
 
-Review is complete. Explicit implementation authorization remains a separate
-gate. If measurements expand scope, revise the affected criteria and mark their
-evidence unverified before proceeding.
+Review and authorized investigation implementation are complete. No production
+optimization is authorized or selected. If follow-up work expands scope, revise
+the affected criteria and mark their evidence unverified before proceeding.
 
 ## Review record
 
