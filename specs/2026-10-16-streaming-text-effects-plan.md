@@ -85,7 +85,7 @@ STE-T3. Group B review and other implementation remain outside that request.
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1D | Motion concept scope that SET and SEN cite: BANNER, CHROME, TIER table, M-1 to M-3, M-5, M-7, drift | STE-R1C | Scoped review-fix loop on `docs/motion-concept.md` with user fix authority (2026-10-16). | complete | A pass returns no HIGH or MEDIUM finding. | Not met: user stopped the loop after pass 2. Pass counts: 16 (5 HIGH) → 15 (3 HIGH); all fixed, none rejected; concept v0.4. Pass 2 fixes are not re-reviewed. D-6, D-8 to D-10 record gate bypasses that SET and SEN must address or exclude. |
+| STE-R1D | Motion concept scope that SET and SEN cite: BANNER, CHROME, TIER table, M-1 to M-3, M-5, M-7, drift | STE-R1C | Scoped review-fix loop on `docs/motion-concept.md` with user fix authority (2026-10-16). | complete | A fresh scoped pass returns zero findings; the trend rule permits stopping at no HIGH or MEDIUM after fixing LOW findings. | Pass 4 returns 0 HIGH, 0 MEDIUM, 0 LOW; see the motion concept review record. Concept v0.4 is DRAFT (REVIEWED). D-6, D-8 to D-10 remain SET/SEN approval inputs. |
 | STE-R1 | Group B open decisions: SET, SEN | STE-D2, STE-R1C, STE-R1D | Review SET and SEN and resolve their approval. | pending | No unresolved behavior, ownership, or approval dependency remains. | SET and SEN are unreviewed. |
 | STE-R1C | Group B SEC review and approval | STE-D2, STE-R1B | Review SEC, record user approval and the motion-concept amendment. | complete | SEC is APPROVED; concept v0.3 names its owners. | Loop stopped by the user after pass 8; see the group B review record. User approval 2026-10-16. `docs/motion-concept.md` v0.3: STREAM owners, M-6. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
@@ -372,3 +372,57 @@ comment check needed a stated reason. User decisions on 2026-10-16: Nier
 defaults to 24 (`eeda1edfd09`), and `DEFAULT_CONFIG` holds all 11 table
 keys (`eeda1edfd09`, `8f6edfba0d4`). SEC drops the Nier visible change and
 both related open decisions.
+
+## Motion concept review record
+
+STE-R1D tracks the scoped motion concept review. The user resumed the loop
+on 2026-10-16 after stopping it at pass 2. This continuation permits at most
+five further passes, numbered 3 through 7. Each pass uses a fresh reviewer
+without conversation history. Review covers BANNER, CHROME, the TIER table,
+M-1 through M-3, M-5, M-7, FM-M-6, drift, and SET/SEN shared contracts.
+Other concept clauses and implementation remain outside this review.
+
+| Pass | Reviewed revision or change set | Findings and disposition | Concept lines after fixes | Result and next action |
+| --- | --- | --- | --- | --- |
+| 1 | Prior session; revision not recorded in the handover | 5 HIGH, 9 MEDIUM, 2 LOW; all fixed; none rejected | 169 | Pass 2 checked these fixes. |
+| 2 | Fixes committed in `528aacd7c22` | 3 HIGH, 8 MEDIUM, 4 LOW; all fixed; none rejected | 172 | User stopped, then resumed; pass 3 checks these fixes. |
+| 3 | `528aacd7c22` | 1 HIGH, 1 MEDIUM, 0 LOW; both fixed; none rejected | 172 | SEN retains existing interpolation and rounding; D-8 distinguishes shared-clock suppression from its clock-less fallback. Pass 4 checks both fixes and shared contracts. |
+| 4 | Pass-3 fix diff against `528aacd7c22` | 0 HIGH, 0 MEDIUM, 0 LOW; no fixes | 172 | Fresh reviewer verifies the fixes and shared contracts. Scoped loop stops at zero findings. |
+
+At the user's request, the concept status is `DRAFT (REVIEWED)` after pass 4.
+Passing this scope does not approve the whole concept or SET/SEN.
+Source review cannot prove runtime behavior. Runtime tests and terminal
+checks remain unverified; document-only changes need no runtime baseline,
+focused test, or final test suite. No deployment or durable-data change
+belongs to this task.
+
+Pass 3 fixes the SEN interpolation conflict before correcting D-8's source
+inference. Both findings are accepted; none are rejected. Pass 4 finds no
+further defect in the requested scope. The finding totals are 16, 15, 2,
+and 0, so the trend rule does not change the review scope or stop condition.
+STE-R1D is complete. SET/SEN review and approval remain STE-R1's work.
+
+Document verification uses Python 3 `pathlib` and `re` to resolve all 16
+local Markdown link paths in the concept, SEN, and this plan. It checks
+DRAFT states, SEN's retained interpolation contract, and one motion review
+record. The following whitespace check passes. These checks prove
+document consistency only; runtime baseline, focused tests, and final suite
+are skipped because application code and tests do not change in this task.
+
+```bash
+git diff --check -- docs/motion-concept.md \
+  specs/2026-10-16-stream-effects-nameplate-spec.md \
+  specs/2026-10-16-streaming-text-effects-plan.md
+```
+
+Pre-commit hygiene: skill changes are skipped because this document-only
+review implements no API and stays within its authorized document scope.
+Project memory is skipped because findings and decisions live in these
+versioned documents. Feedback memory is skipped because this review adds no
+lasting correction outside those contracts. User and reference memory are
+skipped because this task adds no preference, role, or external pointer.
+Concurrent SEC implementation and its plan edits remain outside this commit.
+
+Verification environment: Python 3.11.13 on linux, 2026-10-16T02:41:20Z;
+reviewed base `528aacd7c22` plus the pass-3 document fixes. Final tracking
+edits record this evidence and change no reviewed contract.

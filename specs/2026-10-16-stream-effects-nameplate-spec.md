@@ -42,10 +42,11 @@ and Rich Text construction for the same sampled frame.
 Keep one current prepared Text per Nameplate instance. Invalidate it when
 tick/sample, state, target/active text, effect options, or palette changes.
 Include synchronous setters and skin changes even when no clock tick runs.
-Resolve palette styles once for the current palette revision, using existing
-shared color helpers. Build appearance lazily on the first render request
-for the current revision, then reuse it for other rules. Keep one palette
-and one frame; never retain a history of ticks or titles.
+Resolve palette styles once for the current palette revision. Retain the
+existing interpolation and rounding; helper migration is a separate visual
+change under motion concept M-7. Build appearance lazily on the first render
+request for the current revision, then reuse it for other rules. Keep one
+palette and one frame; never retain a history of ticks or titles.
 
 Inspect `TitledRule` composition before choosing the return strategy. Use a
 copy at the consumer boundary if that consumer adds or changes spans.
