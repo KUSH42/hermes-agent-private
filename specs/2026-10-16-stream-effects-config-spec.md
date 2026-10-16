@@ -25,7 +25,10 @@ and constructors.
 `hermes_cli/stream_effects.py` owns effect registration and the proposed
 parameter schema. `_stream_effect_cfg` owns config and skin reading only.
 Constructors and the factory share the schema's normalization function.
-SER-3 owns how values become time. This spec adds no dependency. It adds
+The reader's output is the only source of configured effect parameters.
+LiveLine and SEA's archive controller build their effects from it.
+Thinking-label callers pass only an effect name and get schema defaults.
+This spec adds no dependency. It adds
 `DEFAULT_CONFIG` entries for table keys, as AGENTS.md "Adding
 Configuration" requires; "Rollout and recovery" lists its visible changes.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
@@ -51,8 +54,10 @@ bounds, and default. The internal key is `stream_effect_` plus the public
 key; the schema stores it as one full string literal. Move constructor
 defaults into the schema. The reader, the factory, and
 `StreamEffectRenderer.__init__` call this function; none implements a
-second coercion rule. Defaults match the constructors at `7ef51079450`,
-which match `DEFAULT_CONFIG` by user decision on 2026-10-16.
+second coercion rule. Each default matches its constructor at
+`7ef51079450`. Each field's first default matches `DEFAULT_CONFIG`, by user
+decision on 2026-10-16. Nier's 12 is not in `DEFAULT_CONFIG`; see "Open
+decisions".
 
 | Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
@@ -251,9 +256,11 @@ The audit's four import failures are historical baseline evidence only.
 
 ## Rollout and recovery
 
-SEC adds no config version bump. After the seven `DEFAULT_CONFIG` keys
-land, `hermes update` reports them as new options, and `migrate_config`
-can write them into config.yaml. A revert leaves written keys in place.
+SEC adds no config version bump. No command reports the seven new
+`DEFAULT_CONFIG` keys as missing, because `load_config` starts from a copy
+of `DEFAULT_CONFIG`. A `save_config` call on a loaded config, such as the
+version-bump branch of `migrate_config`, can write them into config.yaml.
+A revert leaves written keys in place.
 The pre-SEC reader ignores them, except `cascade_ticks`, whose written
 default equals Cascade's default. These changes are visible:
 
@@ -282,11 +289,13 @@ assertion fails. Keep the repaired tests while
 Recommend approval of the proposed bounds and invalid-value fallback rules.
 They define behavior across multiple consumers. Recommend an authorized
 motion-concept STREAM owner update naming the registry schema. The STREAM
-row at `docs/motion-concept.md:75` also copies the five-name list and cites
+row at `docs/motion-concept.md:75` lists five effect names and cites
 config line 695; the entry starts at line 685. Its line 104 lists `flash`
 among effects bounded by `length` or a frame field, but `FlashEffect` reads
 no field. No concept change or shared-contract approval occurs during
 drafting. Recommend approval of the seven new `DEFAULT_CONFIG` entries.
+Confirm Nier's `scramble_frames` default of 12: the 2026-10-16 decision
+named Decrypt, and `7ef51079450` left Nier unchanged.
 
 ## Change control
 
