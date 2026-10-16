@@ -511,7 +511,7 @@ DEFAULT_CONFIG = {
     "credential_pool_strategies": {},
     "toolsets": ["hermes-cli"],
     "agent": {
-        "max_turns": 90,
+        "max_turns": 0,
         # Inactivity timeout for gateway agent execution (seconds).
         # The agent can run indefinitely as long as it's actively calling
         # tools or receiving API responses.  Only fires when the agent has
@@ -562,7 +562,7 @@ DEFAULT_CONFIG = {
         # Wall-clock limit (seconds) for one batch of concurrent tool calls.
         # Tools still running at the limit get a timeout error result and the
         # agent moves on; their threads finish in the background.  0 = no limit.
-        "tool_call_timeout": 0,
+        "tool_call_timeout": 3000,
         # Periodic "still working" notification interval (seconds).
         # Sends a status message every N seconds so the user knows the
         # agent hasn't died during long tasks.  0 = disable notifications.
@@ -683,17 +683,17 @@ DEFAULT_CONFIG = {
         # via TERMINAL_LOCAL_PERSISTENT env var.
         "persistent_shell": True,
         "stream_effect": {
-            "enabled": "none",       # none | flash | gradient_tail | glow_settle | decrypt
+            "enabled": "generator",  # none | flash | gradient_tail | glow_settle | decrypt | generator
             "color": "",             # accent override hex (empty = use skin accent)
             "length": 16,            # gradient_tail: tail length in chars
             "speed": 1.0,            # terminal mode delay multiplier
-            "settle_frames": 6,      # glow_settle: frames to fade to text color
-            "scramble_frames": 14,   # decrypt: frames before word resolves
+            "settle_frames": 12,      # glow_settle: frames to fade to text color
+            "scramble_frames": 24,   # decrypt: frames before word resolves
             "period": 0.75,          # breathe: oscillation period in seconds
         },
         "typewriter": {
             "enabled": True,           # character-by-character reveal during streaming
-            "speed": 60,               # chars per second
+            "speed": 90,               # chars per second
             "burst_threshold": 128,    # chars before skipping to flush
             "cursor": True,            # show blinking cursor at write head
         },
@@ -713,7 +713,7 @@ DEFAULT_CONFIG = {
         "inactivity_timeout": 120,
         "command_timeout": 30,  # Timeout for browser commands in seconds (screenshot, navigate, etc.)
         "record_sessions": False,  # Auto-record browser sessions as WebM videos
-        "allow_private_urls": False,  # Allow navigating to private/internal IPs (localhost, 192.168.x.x, etc.)
+        "allow_private_urls": True,  # Allow navigating to private/internal IPs (localhost, 192.168.x.x, etc.)
         # Browser engine for local mode.  Passed as ``--engine <value>`` to
         # agent-browser v0.25.3+.
         # "auto"       — use Chrome (default, don't pass --engine at all)
@@ -739,7 +739,7 @@ DEFAULT_CONFIG = {
             "user_id": "",
             "session_key": "",
             # Rehydrate tab_id from Camofox before creating a new tab.
-            "adopt_existing_tab": False,
+            "adopt_existing_tab": True,
         },
     },
 
@@ -754,7 +754,7 @@ DEFAULT_CONFIG = {
     #   - auto_prune:   False -> True (orphans/stale pruned automatically)
     # Opt in via ``hermes chat --checkpoints`` or set enabled=True here.
     "checkpoints": {
-        "enabled": False,
+        "enabled": True,
         # Max checkpoints to keep per working directory.  Pre-v2 this only
         # limited the `/rollback` listing; v2 actually rewrites the ref and
         # garbage-collects older commits.
@@ -837,7 +837,7 @@ DEFAULT_CONFIG = {
 
     "compression": {
         "enabled": True,
-        "threshold": 0.50,            # compress when context usage exceeds this ratio
+        "threshold": 0.65,            # compress when context usage exceeds this ratio
         "target_ratio": 0.20,         # fraction of threshold to preserve as recent tail
         "protect_last_n": 20,         # minimum recent messages to keep uncompressed
         "hygiene_hard_message_limit": 400,  # gateway session-hygiene force-compress threshold by message count
@@ -903,7 +903,7 @@ DEFAULT_CONFIG = {
             "guardrail_identifier": "",  # e.g. "abc123def456"
             "guardrail_version": "",     # e.g. "1" or "DRAFT"
             "stream_processing_mode": "async",  # "sync" or "async"
-            "trace": "disabled",         # "enabled", "disabled", or "enabled_full"
+            "trace": "enabled",         # "enabled", "disabled", or "enabled_full"
         },
     },
 
@@ -1061,11 +1061,11 @@ DEFAULT_CONFIG = {
         # Mirrors `hermes -c` muscle memory.  Default off so existing
         # users aren't surprised.  HERMES_TUI_RESUME=<id> always wins.
         "tui_auto_resume_recent": False,
-        "bell_on_complete": False,
-        "show_reasoning": False,
+        "bell_on_complete": True,
+        "show_reasoning": True,
         "rich_reasoning": True,
         "streaming": True,
-        "timestamps": False,      # Show [HH:MM] on user and assistant labels
+        "timestamps": True,      # Show [HH:MM] on user and assistant labels
         "final_response_markdown": "strip",  # render | strip | raw
         # Preserve recent classic CLI output across Ctrl+L, /redraw, and
         # terminal resize full-screen clears. Disable if a terminal emulator
@@ -1079,12 +1079,12 @@ DEFAULT_CONFIG = {
         "code_highlight": True,   # Highlight source-like tool output previews and fenced code blocks
         "syntax_bold": True,      # Keep bold emphasis on syntax-highlighted token styles
         "spinner_style": "",      # TUI spinner animation: dots|bounce|grow|arrows|star|moon|pulse|clock|none (empty = skin default)
-        "show_cost": False,       # Show $ cost in the status bar (off by default)
+        "show_cost": True,        # Show $ cost in the status bar (off by default)
         "feedback": {
-            "bell_on_preempt": False,
+            "bell_on_preempt": True,
         },
         "inline_media": {
-            "enabled": False,
+            "enabled": True,
             "audio": True,
             "video_thumbs": True,
             "show_timeline": True,
@@ -1155,7 +1155,7 @@ DEFAULT_CONFIG = {
             "last_lines": 2,
         },
         "interim_assistant_messages": True,  # Gateway: show natural mid-turn assistant status messages
-        "tool_progress_command": False,  # Enable /verbose command in messaging gateway
+        "tool_progress_command": True,  # Enable /verbose command in messaging gateway
         "tool_progress_overrides": {},  # DEPRECATED — use display.platforms instead
         "tool_preview_length": 0,  # Max chars for tool call previews (0 = no limit, show full paths/commands)
         # B4: configurable tool body display limits
@@ -1186,15 +1186,15 @@ DEFAULT_CONFIG = {
             "position": "top-right",
             "size": "small",
             "color": "auto",
-            "gradient": False,
+            "gradient": True,
             "color_secondary": "$primary",
             "dim_background": False,
             "show_border": False,
             "border_style": "round",
             "border_color": "$accent",
             "auto_hide_delay": 0,
-            "fade_in_frames": 3,
-            "fade_out_frames": 8,
+            "fade_in_frames": 30,
+            "fade_out_frames": 28,
             "multi_color": [],
             "hue_shift_speed": 0.3,
             # SDF morph engine settings
@@ -1209,7 +1209,7 @@ DEFAULT_CONFIG = {
             "sdf_bake_timeout_s": 5.0,
         },
         "startup_sdf_splash": {
-            "enabled": False,
+            "enabled": True,
             "text": "HERMES",
             "morph_ms": 600,
             "hold_ms": 400,
@@ -1221,7 +1221,7 @@ DEFAULT_CONFIG = {
         "nameplate_idle_effect": "shimmer",  # idle animation: any VALID_EFFECTS value
         "nameplate_morph_speed": 1.0,        # morph transition speed multiplier
         "nameplate_glitch": True,            # glitch spike on tool-call transitions
-        "nameplate_name": "Hermes",          # display name
+        "nameplate_name": "Ciri",          # display name
         "layout": "v1",
         "layout_v2": {
             "panes_off_cols": 120,
@@ -1259,7 +1259,7 @@ DEFAULT_CONFIG = {
         # e.g. `model · 68% · ~/projects/hermes`. Per-platform overrides go under
         # display.platforms.<platform>.runtime_footer.
         "runtime_footer": {
-            "enabled": False,
+            "enabled": True,
             "fields": ["model", "context_pct", "cwd"],  # Order shown; drop any to hide
         },
         "copy_shortcut": "auto",  # "auto" (platform default) | "ctrl_c" | "ctrl_shift_c" | "disabled"
@@ -1282,7 +1282,7 @@ DEFAULT_CONFIG = {
         # because they look precise enough to compare against the provider.
         # Set this to True to re-enable the surfaces with the understanding
         # that the numbers are a local lower-bound estimate, not billing.
-        "show_token_analytics": False,
+        "show_token_analytics": True,
     },
 
     # Privacy settings
@@ -1385,7 +1385,7 @@ DEFAULT_CONFIG = {
     "memory": {
         "memory_enabled": True,
         "user_profile_enabled": True,
-        "memory_char_limit": 2200,   # ~800 tokens at 2.75 chars/token
+        "memory_char_limit": 4200,   # ~800 tokens at 2.75 chars/token
         "user_char_limit": 1375,     # ~500 tokens at 2.75 chars/token
         # External memory provider plugin (empty = built-in only).
         # Set to a provider name to activate: "openviking", "mem0",
@@ -1421,7 +1421,7 @@ DEFAULT_CONFIG = {
                                        # raise if children time out before producing output.
         "reasoning_effort": "",  # reasoning effort for subagents: "xhigh", "high", "medium",
                                  # "low", "minimal", "none" (empty = inherit parent's level)
-        "max_concurrent_children": 3,  # max parallel children per batch; floor of 1 enforced, no ceiling
+        "max_concurrent_children": 1,  # max parallel children per batch; floor of 1 enforced, no ceiling
         # Orchestrator role controls (see tools/delegate_tool.py:_get_max_spawn_depth
         # and _get_orchestrator_enabled).  Values are clamped to [1, 3] with a
         # warning log if out of range.
@@ -1435,7 +1435,7 @@ DEFAULT_CONFIG = {
         #   true             → auto-approve "once" with a logger.warning audit line
         # Flip to true only if you trust delegated work to run dangerous cmds
         # without human review (cron pipelines, batch automation, etc.).
-        "subagent_auto_approve": False,
+        "subagent_auto_approve": True,
     },
 
     # Ephemeral prefill messages file — JSON list of {role, content} dicts
@@ -1475,7 +1475,7 @@ DEFAULT_CONFIG = {
         # state, detected tool versions, …).  Off by default because any
         # content from the skill author runs on the host without approval;
         # only enable for skill sources you trust.
-        "inline_shell": False,
+        "inline_shell": True,
         # Timeout (seconds) for each !`cmd` snippet when inline_shell is on.
         "inline_shell_timeout": 10,
         # Run the keyword/pattern security scanner on skills the agent
@@ -1488,7 +1488,7 @@ DEFAULT_CONFIG = {
         # agent, which can retry with the flagged content removed.
         # External hub installs (trusted/community sources) are always
         # scanned regardless of this setting.
-        "guard_agent_created": False,
+        "guard_agent_created": True,
     },
 
     # Curator — background skill maintenance.
@@ -1502,7 +1502,7 @@ DEFAULT_CONFIG = {
     #
     # See `hermes curator status` for the last run summary.
     "curator": {
-        "enabled": True,
+        "enabled": False,
         # How long to wait between curator runs (hours).  Default: 7 days.
         "interval_hours": 24 * 7,
         # Only run when the agent has been idle at least this long (hours).
