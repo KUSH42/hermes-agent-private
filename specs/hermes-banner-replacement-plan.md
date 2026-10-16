@@ -24,3 +24,27 @@ The same command with `--dry-run` reports `# no changes`.
 Skill and memory hygiene: skipped; no new reusable behavior, hidden project
 facts, lasting corrections, preferences, or external references arise. Full tests are excluded because this changes generated
 skin data without changing executable code. No tests are added or changed.
+
+
+## Startup cache cleanup
+
+Acceptance C1: `../clear_startup_cache.py` clears the three startup caches
+using their owning path functions. Other cache directories remain intact.
+Acceptance C2: Repeated cleanup succeeds when caches contain no files.
+
+| Task | Criterion | Dependencies | Bounded change | Verification | State |
+| --- | --- | --- | --- | --- | --- |
+| C-1 | C1, C2 | None | Add parent-directory cleanup script and clear live caches | Isolated cache fixtures and repeated live execution | complete |
+
+The application regenerates deleted cache files at startup. No deployment
+or durable user-data migration occurs. Full repository tests do not exercise
+this external script; use isolated filesystem checks instead.
+
+Evidence (2026-10-16, system Python 3): isolated `XDG_CACHE_HOME` fixtures
+confirm all three caches clear, an unrelated cache survives, and a second
+execution succeeds. Live execution removes 3 banner-data files, 20 geometry
+files, and 11 animation files. Immediate repeat removes zero files.
+Interactive startup remains unverified. No test file changes occur, so no
+single-test runner applies. Skill and memory updates are skipped because
+this script changes no TUI implementation or shared behavior and adds no
+hidden project facts. Cache path owners remain the imported functions.
