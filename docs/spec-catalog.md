@@ -6,10 +6,10 @@ Use this catalog to find tracked specs, plans, and evidence notes. Start with
 [concept template](concept-template.md) or [spec template](spec-template.md)
 when drafting a new owner.
 
-Snapshot date: 2026-10-16. Scope: all 969 tracked Markdown files under
-`specs/`, including nested archives and evidence notes. There are 194
-files without a matching status header. Repository-relative links work in
-other checkout locations.
+Snapshot date: 2026-10-16. Scope: Markdown paths under `specs/`, including
+nested archives and evidence notes. This snapshot requires reconciliation
+with tracked paths; it does not cover every tracked spec. Repository-relative
+links work in other checkout locations.
 
 The status column copies the first `**Status:**` or `Status:` header found
 by a source search. Statuses are unverified source claims. A file without a
@@ -25,7 +25,7 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 85 tracked Markdown files. Location alone proves
+This group contains 87 tracked Markdown files. Location alone proves
 no lifecycle state.
 
 | Source file | First source status header |
