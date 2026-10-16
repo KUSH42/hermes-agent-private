@@ -27,7 +27,8 @@ no reader, and two effect docstrings describe glyphs the effects no longer
 draw. `nier` and `decrypt` share one alphabet, default step count, and color
 ladder, so they look the same. This spec removes the unread keys and
 tables, corrects the docstrings, and gives each scramble effect a list of
-character sets, so `nier` mixes ASCII and half-width Katakana glyphs.
+character sets, so `nier` mixes Latin, Cyrillic, Arabic, and half-width
+Katakana glyphs.
 
 ## Scope and owners
 
@@ -41,8 +42,8 @@ SEC-1 makes `normalize_stream_effect_config` drop `color` and `speed`
 M-5 lets a skin re-tint; the effect accent comes from the `$accent` CSS
 variable (`widgets/renderers.py:660-666`, `widgets/thinking.py:746`).
 
-The half-width Katakana set in SED-3 changes an `APPROVED` clause of
-SER-2. That set requires explicit user approval of the amendment, which
+The non-ASCII sets in SED-3 change an `APPROVED` clause of SER-2. They
+require explicit user approval of the amendment, which
 returns SER to `DRAFT` for SER-2 under its change control. The rest of this
 spec changes no other spec.
 
@@ -143,27 +144,46 @@ replacements." The implementation therefore reused the Decrypt alphabet,
 and `_NIER_CHARS` (full-width Katakana, two cells each, line 595) has no
 reader.
 
-User decision 2026-10-16: an effect declares several character sets and
-uses them together.
+User decision 2026-10-16: an effect declares a two-dimensional table, a
+list of character sets such as Latin, Cyrillic, Arabic, and Japanese, and
+uses all of them together.
 
-Checked facts: Rich `cell_len` returns 1 for each of the 56 half-width
-Katakana U+FF66–U+FF9D (East Asian Width `H`, none combining) and 2 for
-full-width `ア` (U+30A2). Each glyph of `"01<>[]{}|/\\=+-*:;"` has
-`cell_len` 1.
+Checked facts (Rich `cell_len`, Python `unicodedata`, 2026-10-16):
+
+| Set | Code points | Count | `cell_len` | East Asian Width | Bidi class |
+| --- | --- | --- | --- | --- | --- |
+| Latin | `A`–`Z`, `a`–`z` | 52 | 1 | `Na` | `L` |
+| Cyrillic | U+0400, U+0402–U+040F, U+0450, U+0452–U+045F | 30 | 1 | `N` | `L` |
+| Arabic | U+0621–U+064A without U+0640 | 41 | 1 | `N` | `AL` (right-to-left) |
+| Japanese (half-width Katakana) | U+FF66–U+FF9D | 56 | 1 | `H` | `L` |
+
+Excluded on purpose:
+
+- Basic Cyrillic `А`–`я`, `Ё`, `ё` (66 letters) have East Asian Width `A`
+  (ambiguous). A terminal set to draw ambiguous characters wide, common in
+  CJK locales, draws them two cells wide and breaks line geometry.
+- U+0640 ARABIC TATWEEL is a joining stroke (category `Lm`), not a letter.
+- Full-width Katakana (`ア`, U+30A2) has `cell_len` 2.
 
 ### Fix
 
 Replace `_NIER_CHARS` with one table that owns the substitute sets of
-every scramble effect. Keep `_SCRAMBLE_CHARS`; `glitch_morph` reads it
+every scramble effect. Each value is a tuple of sets; each set is a tuple
+of single characters. Keep `_SCRAMBLE_CHARS`; `glitch_morph` reads it
 (line 204).
 
 ```python
-# Substitute sets per scramble effect. Every glyph must be one printable
-# cell (SER-2); test_sed_every_scramble_glyph_is_one_cell enforces it.
-_SCRAMBLE_CHARSETS: dict[str, tuple[str, ...]] = {
-    "decrypt": (_SCRAMBLE_CHARS,),
-    "nier": ("01<>[]{}|/\\=+-*:;",
-             "".join(chr(c) for c in range(0xFF66, 0xFF9E))),  # half-width Katakana
+# Substitute character sets. Every glyph must pass
+# test_sed_every_scramble_glyph_is_one_cell (SER-2 geometry).
+_LATIN = tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+# Only Cyrillic letters with fixed width N; А–я are East Asian Width A.
+_CYRILLIC = tuple(chr(c) for c in (0x0400, *range(0x0402, 0x0410), 0x0450, *range(0x0452, 0x0460)))
+_ARABIC = tuple(chr(c) for c in range(0x0621, 0x064B) if c != 0x0640)  # no tatweel
+_KATAKANA_HALFWIDTH = tuple(chr(c) for c in range(0xFF66, 0xFF9E))
+
+_SCRAMBLE_CHARSETS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "decrypt": (tuple(_SCRAMBLE_CHARS),),
+    "nier": (_LATIN, _CYRILLIC, _ARABIC, _KATAKANA_HALFWIDTH),
 }
 ```
 
@@ -178,26 +198,34 @@ if self._kind in _SCRAMBLE_CHARSETS:
 ```
 
 Each cluster keeps one set for its whole reveal, chosen by its seed. One
-frame therefore mixes the sets, and a single cluster does not switch
+frame therefore mixes all sets, and a single cluster does not switch
 script every step. Sets are equally likely regardless of their size.
 `decrypt` has one set and renders exactly as today, because
 `record.seed % 1` is 0. `decrypt_loop` and `nier_loop` from SEL use the
 same table through `self._stage`.
 
-Adding a set or an effect is a one-line change to the table. The table is
-a code constant; config and skins cannot set it (M-5 lets skins select an
+Adding a script is one set constant plus one table entry. The table is a
+code constant; config and skins cannot set it (M-5 lets skins select an
 effect, not define glyphs).
 
 Nier docstring:
-`"""Chars scramble through binary, bracket, and half-width Katakana glyphs before revealing."""`
+`"""Chars scramble through Latin, Cyrillic, Arabic, and half-width Katakana glyphs before revealing."""`
 
-**SER-2 amendment (needs user approval).** The Katakana set conflicts
-with SER-2's "one-cell ASCII replacements". Amend that sentence to:
-"For standalone printable ASCII, select only one-cell replacements from
-the effect's `_SCRAMBLE_CHARSETS` entry; every glyph there has `cell_len`
-1." Under SER change control, this returns SER to `DRAFT` for SER-2.
-Without that approval, implement the table with the ASCII set only for
-`nier` and leave the Katakana line out.
+**Right-to-left glyphs (inference, unverified).** Rich and the effect place
+each Arabic glyph in its own cell. A terminal that applies the Unicode
+bidirectional algorithm, such as GNOME Terminal (VTE), can reverse the
+visual order of adjacent Arabic glyphs and the spaces between them. The
+line width stays the same and left-to-right text does not move, so only the
+order of random glyphs changes. SED-3-AC4 checks this in a real terminal.
+If the check fails, remove `_ARABIC` from the `nier` entry.
+
+**SER-2 amendment (needs user approval).** Non-ASCII sets conflict with
+SER-2's "one-cell ASCII replacements". Amend that sentence to: "For
+standalone printable ASCII, select only replacements from the effect's
+`_SCRAMBLE_CHARSETS` entry; every glyph there has `cell_len` 1 and East
+Asian Width `Na`, `N`, or `H`." Under SER change control, this returns SER
+to `DRAFT` for SER-2. Without that approval, the `nier` entry holds
+`_LATIN` only.
 
 The `tokyo-night` skin selects `nier` (`hermes_cli/skins/tokyo-night/DESIGN.md:5`);
 its streaming appearance changes.
@@ -205,33 +233,38 @@ its streaming appearance changes.
 ### Acceptance criteria
 
 - **SED-3-AC1.** Precondition: none. Action: iterate every glyph of every
-  set in `_SCRAMBLE_CHARSETS`. Result: each glyph has `cell_len` 1, is not
-  whitespace, and has `unicodedata.combining` 0. Fail: any glyph breaks a
-  rule. Verification: `test_sed_every_scramble_glyph_is_one_cell`.
+  set in `_SCRAMBLE_CHARSETS`. Result: each glyph is one character with
+  `cell_len` 1, East Asian Width `Na`, `N`, or `H`, a general category that
+  starts with `L`, `N`, `P`, or `S`, and `unicodedata.combining` 0. Fail:
+  any glyph breaks a rule. Verification:
+  `test_sed_every_scramble_glyph_is_one_cell`.
 - **SED-3-AC2.** Precondition: `random.seed(7)`;
   `make_stream_effect({"stream_effect": "nier"}, clock=clock)`. Action:
   register 64 ASCII letters, advance to 0.1 s, and render. Result: every
-  substituted cluster belongs to a Nier set; glyphs from both Nier sets
-  occur in the one render; `cell_len` of the render is 64.
-  The same steps for `decrypt` produce glyphs from `_SCRAMBLE_CHARS` only.
-  Fail: any other result. Verification:
+  substituted cluster belongs to a Nier set; glyphs from all four Nier sets
+  occur in the one render; `cell_len` of the render is 64. The same steps
+  for `decrypt` produce glyphs from `_SCRAMBLE_CHARS` only. Fail: any
+  other result. Verification:
   `test_sed_nier_mixes_its_charsets_in_one_frame`.
 - **SED-3-AC3.** `git grep -n "_NIER_CHARS" -- hermes_cli scripts tests`
   returns no match. Verification: command output.
-- **SED-3-AC4** (only with the Katakana set). Real PTY check of the
-  `nier` pane of `scripts/demo_stream_effects.py` in each SEA-3 terminal.
-  Result: each scramble glyph occupies one cell with no overlap.
+- **SED-3-AC4.** Real PTY check of the `nier` pane of
+  `scripts/demo_stream_effects.py` in each SEA-3 terminal, including one
+  terminal with bidirectional support (GNOME Terminal) and one without
+  (xterm or kitty). Result: each scramble glyph occupies one cell, no glyph
+  is missing its font (no replacement box), and text to the right of the
+  scramble window does not move between frames. Fail: any of these.
   Verification: record terminal type, size, OS, and font in
   `specs/stream-effects-verification/residue.md`.
 
 ### Tests (2)
 
-- `test_sed_every_scramble_glyph_is_one_cell` — a wide or combining glyph
-  in any set breaks line geometry (SER-2); this test is the gate for new
-  sets.
+- `test_sed_every_scramble_glyph_is_one_cell` — a wide, ambiguous, or
+  combining glyph in any set breaks line geometry (SER-2); this test is the
+  gate for every new script.
 - `test_sed_nier_mixes_its_charsets_in_one_frame` — two effect names that
-  render the same frames give the user a false choice, and an unused set is
-  dead configuration.
+  render the same frames give the user a false choice, and a set that never
+  appears is dead configuration.
 
 The SER contract tests parametrized on `VALID_EFFECTS` (width, whitespace,
 determinism, jitter) also cover the new Nier glyphs.
@@ -245,8 +278,8 @@ determinism, jitter) also cover the new Nier glyphs.
 | SED-T0 | Baseline | None | None. | pending | Bounded command on the unchanged tree. | Not run. |
 | SED-T1 | SED-1-AC1 | SED-T0 | Two config lines and one comment. | pending | New test passes alone. | Not run. |
 | SED-T2 | SED-2-AC1 | SED-T0 | Two constants, Cosmic docstring, changed test. | pending | Grep empty; changed test passes alone. | Not run. |
-| SED-T3 | SED-3-AC1 to AC3 | SED-T2; SER-2 amendment approval for the Katakana set | `_SCRAMBLE_CHARSETS`, ladder branch, Nier docstring, SER-2 sentence. | blocked | Two SED-3 tests pass alone; grep empty. | Blocked on Open decision 1; the ASCII-only table can proceed without it. |
-| SED-T4 | SED-3-AC4 | SED-T3 with the Katakana set | None (verification). | pending | Real PTY check. | Katakana set only. |
+| SED-T3 | SED-3-AC1 to AC3 | SED-T2; SER-2 amendment approval for non-ASCII sets | `_SCRAMBLE_CHARSETS`, ladder branch, Nier docstring, SER-2 sentence. | blocked | Two SED-3 tests pass alone; grep empty. | Blocked on Open decision 1; the table with `_LATIN` only can proceed without it. |
+| SED-T4 | SED-3-AC4 | SED-T3 with non-ASCII sets | None (verification). | pending | Real PTY check in a bidirectional and a plain terminal. | Not run; needed only with non-ASCII sets. |
 
 Bounded test command (baseline and final):
 
@@ -280,8 +313,8 @@ User decisions on 2026-10-16: remove the `color` and `speed` defaults
 (SED-1); give scramble effects a list of character sets (SED-3).
 
 1. **SER-2 amendment.** Approve the SER-2 sentence change in SED-3, which
-   allows the half-width Katakana set and returns SER to `DRAFT` for SER-2.
-   Without approval, `nier` uses its ASCII set only.
+   allows the Cyrillic, Arabic, and half-width Katakana sets and returns SER
+   to `DRAFT` for SER-2. Without approval, `nier` uses `_LATIN` only.
 
 ---
 
