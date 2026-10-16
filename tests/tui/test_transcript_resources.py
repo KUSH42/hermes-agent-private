@@ -807,3 +807,28 @@ def test_regression_plain_fallback_joins_stream_tokens_into_few_segments(tmp_pat
         assert "".join(s["text"] for s in segments) == text
     finally:
         finish(db, service)
+
+
+def test_regression_long_line_fallback_ends_at_newline_and_keeps_later_formatting(tmp_path):
+    """One over-long line must not strip formatting from the rest of the answer."""
+    db, service = make_capture(tmp_path)
+    try:
+        long_line = "".join(f"tok{i}, " for i in range(800)) + "\n"
+        text = f"{long_line}\n**Bold** after\n\n- one\n- two\n"
+        service.begin_turn("synthetic question")
+        for start in range(0, len(text), 5):
+            service.write_assistant(text[start:start + 5])
+        service.flush_assistant()
+        segments = []
+        for descriptor in entries(service):
+            if descriptor["kind"] != "prose":
+                continue
+            segments.extend(service.store.read_segments(descriptor["entry_id"],
+                descriptor["current_revision"], None, POLICY.read_page_bytes).records)
+        fallback = [s for s in segments if s["continuation"].get("formatting_fallback")]
+        plain = [s for s in segments if not s["continuation"].get("formatting_fallback")]
+        assert "".join(s["text"] for s in fallback).startswith("tok0, ")
+        assert any("Bold" in s["text"] for s in plain)
+        assert any("• one" in s["text"] for s in plain)
+    finally:
+        finish(db, service)

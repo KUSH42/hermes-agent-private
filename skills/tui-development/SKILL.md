@@ -65,7 +65,10 @@ Quick facts for TUI work:
   segment showed one row and one "Formatting fallback" label per token.
   `replay.py` shows the label once per run of fallback segments. Fallback text
   now appears in bursts of up to 256 bytes. A single line over about 8 KB
-  triggers the fallback.
+  triggers the fallback. A prose fallback ends at that line's newline
+  (`_leave_plain_fallback`) so later lines keep formatting; a code fallback
+  stays plain. `_prev_raw` resets to `""`, not `None`, because
+  `ResponseFlowEngine` calls `.strip()` on it once formatting resumes.
 - 2026-10-16: `CharacterPacer` (SEP-1) subscribes to `AnimationClock` as a
   projection with no interval, so it drains on every policy frame (30 Hz).
   A callback emits `1 + floor(elapsed / interval)` units; overdue time clamps

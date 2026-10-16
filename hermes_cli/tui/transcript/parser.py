@@ -395,7 +395,8 @@ class ArchiveParser(ResponseFlowEngine):
         self._emitted_media_urls.clear()
         self._pending_heading = None
         self._active_block = None
-        self._prev_raw = self._guard_last_plain = self._scp2_passthrough_norm = None
+        self._prev_raw = ""  # ResponseFlowEngine reads it as str once formatting resumes.
+        self._guard_last_plain = self._scp2_passthrough_norm = None
         self._state = "NORMAL"
         self.tail = self._pending_source = ""
         self.offset = start
@@ -404,8 +405,20 @@ class ArchiveParser(ResponseFlowEngine):
     def _buffer_plain(self, text):
         """Join fallback pieces so one stream token does not become one segment."""
         self._plain_buf += text
-        if self._plain_buf.endswith("\n") or len(self._plain_buf.encode("utf-8")) >= PLAIN_FLUSH_BYTES:
+        if self._plain_buf.endswith("\n"):
             self._flush_plain()
+            self._leave_plain_fallback()
+        elif len(self._plain_buf.encode("utf-8")) >= PLAIN_FLUSH_BYTES:
+            self._flush_plain()
+
+    def _leave_plain_fallback(self):
+        """End a prose fallback at its line end so later lines keep their formatting."""
+        entry = self._plain_fallback
+        if self.service._entries[entry]["metadata"].get("projection_kind") != "prose":
+            return  # A code fence lost its opening line; the rest stays plain.
+        self.project(entry, "", sealed=True)
+        self._advance_projection()
+        self._plain_fallback = None
 
     def _flush_plain(self):
         text, self._plain_buf = self._plain_buf, ""
