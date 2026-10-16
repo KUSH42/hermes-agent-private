@@ -62,6 +62,7 @@ from hermes_cli.tui.body_renderers._grammar import (  # noqa: F401
 from hermes_cli.tui.body_renderers._frame import BodyFrame  # noqa: F401
 
 from hermes_cli.tui.body_renderers.base import BodyRenderer
+from hermes_cli.tui.body_renderers.read_file import ReadFileRenderer
 from hermes_cli.tui.body_renderers.skill import SkillRenderer
 from hermes_cli.tui.body_renderers.web_search import WebSearchRenderer
 from hermes_cli.tui.body_renderers.web_extract import WebExtractRenderer
@@ -121,6 +122,7 @@ _STREAMING_TIER_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
 
 # Phase-C renderers in specificity order (high → low).
 _PHASE_C_RENDERERS: "tuple[type[BodyRenderer], ...]" = (
+    ReadFileRenderer,
     SkillRenderer,             # tool_name-keyed; must precede FallbackRenderer
     BrowserNavigateRenderer,   # must come before JsonRenderer
     BrowserSnapshotRenderer,   # must come before JsonRenderer
@@ -361,6 +363,7 @@ __all__ = [
     "BodyFrame",
     # ABC (new build API) renderers
     "BodyRenderer",
+    "ReadFileRenderer",
     "SkillRenderer",
     "BrowserNavigateRenderer",
     "BrowserSnapshotRenderer",

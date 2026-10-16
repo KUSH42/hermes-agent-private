@@ -1,8 +1,8 @@
 # Tool rendering — Decoded read-file body
 
-**Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Status:** IMPLEMENTED
+**Implementation:** complete
+**Acceptance:** passed
 **Date:** 2026-10-16
 **Branch base:** `dev`
 **Source revision:** `b4ec5cac206`
@@ -11,7 +11,7 @@ purity rules”, and “Body truncation contract”; `docs/renderers-concept.md`
 “Registry registration”, “User override surface”, and “Swap semantics”
 **Addresses:** RFB-1; read-body failure recorded in
 `specs/fri-verification/SUMMARY.md`
-**Test file:** `tests/tui/test_read_file_body.py` (proposed)
+**Test file:** `tests/tui/test_read_file_body.py`
 **Estimated tests:** 10 test functions, with parameterized cases
 **Review:** 3 passes; zero remaining HIGH, MEDIUM, or LOW issues
 
@@ -179,24 +179,25 @@ prove completion, replacement, resource handling, or archive behavior.
 
 ## Implementation order
 
-Implementation requires approval and an explicit implementation instruction.
-The following tasks remain pending; drafting authorizes no code changes.
+The user authorized implementation on 2026-10-16. The tasks below record
+implementation and verification; the review record retains its original scope.
 
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result |
 | --- | --- | --- | --- | --- | --- |
-| RFB-T1 | AC1–AC10 | Approval | Record the mapped renderer and service baseline; add the scoped regression cases. | pending | Record existing failures and skips separately. Confirm the current HAR case exposes the wrapper. |
-| RFB-T2 | AC1–AC10 | RFB-T1 | Add the read renderer, registry entry, original-envelope handoff, bounded widget registration, and decoded body copy. | pending | Run changed tests by exact node ID; each asserted behavior passes. |
-| RFB-T3 | AC1–AC11 | RFB-T2 | Verify mapped checks and physical terminal presentation; record evidence and update the TUI skill. | pending | All acceptance criteria have passing evidence or explicit unresolved results. |
+| RFB-T1 | AC1–AC10 | Approval | Record the mapped renderer and service baseline; add the scoped regression cases. | complete | Record existing failures and skips separately. Confirm the current HAR case exposes the wrapper. |
+| RFB-T2 | AC1–AC10 | RFB-T1 | Add the read renderer, registry entry, original-envelope handoff, bounded widget registration, and decoded body copy. | complete | Run changed tests by exact node ID; each asserted behavior passes. |
+| RFB-T3 | AC1–AC11 | RFB-T2 | Verify mapped checks and physical terminal presentation; record evidence and update the TUI skill. | complete | All acceptance criteria have passing evidence or explicit unresolved results. |
 
 ## Verification evidence
 
-The draft has source and dispatch evidence only. No implementation test or
-physical terminal acceptance run has occurred for this scope.
+Implementation and the specified acceptance checks pass. The
+[evidence report](read-file-body-verification/SUMMARY.md) records commands,
+results, terminal captures, limits, and rejected harness attempts.
 
 | Criterion | Result | Revision and environment | Procedure and evidence | Next action |
 | --- | --- | --- | --- | --- |
-| AC1–AC10 | unverified | `b4ec5cac206`; current checkout has unrelated streaming-effect edits | Source trace and synthetic dispatch probe above reproduce the old failure. | Implement only after approval; run scoped baseline and verification. |
-| AC11 | unverified | No terminal capture for this scope | Earlier FRI captures establish the old failure only. | Capture the implemented synthetic read in the supported Textual app. |
+| AC1–AC10 | passed | `99d80d78f1d` plus this change; Linux, Python 3.11.13 | 32 mounted cases and 430 mapped checks pass; see the evidence report. | None for these criteria. |
+| AC11 | passed | Same source base plus this change; Linux, tmux 3.4, Textual | 16 producer-path terminal cases pass at both sizes, with archive bytes checked. See captures in the evidence directory. | None for the specified synthetic procedure. |
 
 Use `scripts/run_tests.sh` with the new test file and
 `tests/tui/test_tool_body_renderer_regression.py`,
@@ -216,8 +217,8 @@ disabled. Stored archive and model data require no conversion.
 
 ## Open decisions
 
-None. Review approval is complete. Implementation still requires an
-explicit instruction. Physical acceptance remains unverified.
+None. Implementation and the specified acceptance checks pass. The evidence
+report states the limits of synthetic and mounted-panel verification.
 
 ## Review record
 
@@ -236,3 +237,29 @@ Implementation and runtime checks remain unrun; this review changes no code.
 Test baselines and test execution are skipped for this documentation-only
 change. Skill and memory updates are skipped: all findings belong to this
 spec, and no reusable facts outside source or history were found.
+
+Implementation started on 2026-10-16 by explicit user instruction. The mapped
+baseline runs through `scripts/run_tests.sh`; output: `/tmp/rfb-baseline.log`.
+Unrelated streaming-effect edits remain outside this change.
+
+Baseline: 430 passed, one warning, in 17.11 seconds. The first run was
+interrupted at user request after 273 passes; it is not a passing baseline.
+The corrected mounted regression fails in all four HAR cases before the fix
+(`/tmp/rfb-red.log`). Renderer, registry, service handoff, and slot changes
+are installed; scoped verification runs in `/tmp/rfb-targeted.log`.
+
+Scoped tests pass. The mapped post-change run found one new ILMCP-1
+invariant failure (459 passed, one warning). RFB-1 requires exact built-in
+matching, so the renderer now declares the required exemption and reason.
+The exact invariant test passes. Empty-content DEFAULT clamping now preserves
+the empty message; its two density cases pass. These changes supersede the
+first post-change evidence. Sixteen physical terminal cases pass; final
+mapped verification and durable evidence remain in progress.
+
+Final implementation evidence: 462 passed, one pre-existing warning, in
+22.92 seconds. No tests are skipped or marked xfail. Sixteen terminal cases
+pass through real producer dispatch and CLI completion, with proper turn
+startup and mounted start panels. Archive cases verify the stored original
+envelope. Static previews without an envelope keep their override fallback.
+The TUI skill is updated, and `agents-links check` passes. See the evidence
+report for rejected harness attempts and the complete acceptance mapping.

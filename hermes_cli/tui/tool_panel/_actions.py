@@ -1221,8 +1221,8 @@ def _build_panel_payload(panel: Any) -> "Any":
         from hermes_cli.tui.tool_payload import ToolPayload
         output_raw = panel.copy_content()
         line_count = panel._body_line_count()
-        if panel._tool_name in WEB_TOOL_NAMES:
-            authoritative = getattr(panel._block, "_renderer_output_raw", None)
+        authoritative = getattr(panel._block, "_renderer_output_raw", None)
+        if panel._tool_name in WEB_TOOL_NAMES or (panel._tool_name == "read_file" and authoritative is not None):
             output_raw = authoritative if authoritative is not None else ""
             line_count = len(output_raw.splitlines())
         return ToolPayload(

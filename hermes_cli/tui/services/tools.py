@@ -2042,7 +2042,7 @@ class ToolRenderingService(AppService):
             self.close_streaming_tool_block(
                 tool_call_id, dur_str, is_error=is_error, summary=summary,
                 result_lines=result_lines,
-                completed_output_raw=raw_result if tool_name in WEB_TOOL_NAMES else None,
+                completed_output_raw=raw_result if tool_name == "read_file" or tool_name in WEB_TOOL_NAMES else None,
             )
 
         # TB-H3: mirror stderr evidence onto view before ERROR transition so

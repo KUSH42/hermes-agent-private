@@ -1,0 +1,14 @@
+{
+  "renderer": "ReadFileRenderer",
+  "decoded": "150|    \"response\": {\n151|      \"status\": 200,\n152|      \"headers\": [",
+  "expected": "150|    \"response\": {\n151|      \"status\": 200,\n152|      \"headers\": [",
+  "archive": false,
+  "verbose": false,
+  "expanded": true,
+  "size": [
+    160,
+    48
+  ],
+  "transport": "{\"content\": \"150|    \\\"response\\\": {\\n151|      \\\"status\\\": 200,\\n152|      \\\"headers\\\": [\"}",
+  "skin_source": "None"
+}

@@ -60,6 +60,21 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: `ReadFileRenderer` owns completed built-in `read_file` bodies.
+  Run `classify_tool_failure` before `read_file_content`, and decode only the
+  outer envelope. Use a renderer-local `ToolPayload` copy so base clamping,
+  row counts, and body copy use decoded lines. Keep `_renderer_output_raw`
+  and `_build_panel_payload` on the original envelope for overrides and
+  revert. Register the base widget as `("log",)` in `RENDERER_SLOTS`.
+  Empty content must bypass the base clamp path to keep the existing empty
+  message. Exact built-in matching needs an `il-mcp-1-exempt` reason;
+  MCP names have no built-in read envelope contract. Start mounted test
+  callbacks after Textual activates the app. Terminal probes must echo the
+  user message, start the agent turn, and wait for start-panel mounting.
+  Archive source checks use the bound view's `archive_entry_id`, not an
+  assumed attempt key. See
+  [RFB evidence](../../specs/read-file-body-verification/SUMMARY.md).
+
 - 2026-10-16: SEN adds one prepared nameplate frame per sampled revision and
   isolated consumer copies. See [frame scheduling](references/frame-scheduling.md)
   for invalidation owners, palette lifetime, and paired benchmark details.

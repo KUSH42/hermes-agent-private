@@ -187,6 +187,7 @@ def bounded_summary(summary, policy):
 
 _FRAME_TEXT_SLOTS = ("frame", "header", "body")
 RENDERER_SLOTS = {
+    "ReadFileRenderer": ("log",),
     "CodeRenderer": _FRAME_TEXT_SLOTS,
     "TableRenderer": _FRAME_TEXT_SLOTS,
     "LogRenderer": _FRAME_TEXT_SLOTS,
