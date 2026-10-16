@@ -1435,7 +1435,7 @@ DEFAULT_CONFIG = {
         #   true             → auto-approve "once" with a logger.warning audit line
         # Flip to true only if you trust delegated work to run dangerous cmds
         # without human review (cron pipelines, batch automation, etc.).
-        "subagent_auto_approve": True,
+        "subagent_auto_approve": False,
     },
 
     # Ephemeral prefill messages file — JSON list of {role, content} dicts
@@ -1475,7 +1475,7 @@ DEFAULT_CONFIG = {
         # state, detected tool versions, …).  Off by default because any
         # content from the skill author runs on the host without approval;
         # only enable for skill sources you trust.
-        "inline_shell": True,
+        "inline_shell": False,
         # Timeout (seconds) for each !`cmd` snippet when inline_shell is on.
         "inline_shell_timeout": 10,
         # Run the keyword/pattern security scanner on skills the agent
