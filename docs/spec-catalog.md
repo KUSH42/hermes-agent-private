@@ -6,7 +6,7 @@ Use this catalog to find tracked specs, plans, and evidence notes. Start with
 [concept template](concept-template.md) or [spec template](spec-template.md)
 when drafting a new owner.
 
-Snapshot date: 2026-10-16. Scope: all 968 tracked Markdown files under
+Snapshot date: 2026-10-16. Scope: all 969 tracked Markdown files under
 `specs/`, including nested archives and evidence notes. There are 194
 files without a matching status header. Repository-relative links work in
 other checkout locations.
@@ -25,11 +25,12 @@ catalog's `specs/` scope. Refresh paths and headers under
 
 ## Active paths
 
-This group contains 84 tracked Markdown files. Location alone proves
+This group contains 85 tracked Markdown files. Location alone proves
 no lifecycle state.
 
 | Source file | First source status header |
 | --- | --- |
+| [2026-10-16-startup-tte-performance-spec.md](../specs/2026-10-16-startup-tte-performance-spec.md) | DRAFT |
 | [2026-10-16-startup-tte-timing-spec.md](../specs/2026-10-16-startup-tte-timing-spec.md) | IMPLEMENTED |
 | [startup-tte-verification/SUMMARY.md](../specs/startup-tte-verification/SUMMARY.md) | No status header |
 | [2026-10-06-custom-provider-request-params-spec.md](../specs/2026-10-06-custom-provider-request-params-spec.md) | IMPLEMENTED |
