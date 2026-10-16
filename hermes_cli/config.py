@@ -683,12 +683,15 @@ DEFAULT_CONFIG = {
         # via TERMINAL_LOCAL_PERSISTENT env var.
         "persistent_shell": True,
         "stream_effect": {
-            "enabled": "generator",  # none | flash | gradient_tail | glow_settle | decrypt | generator
+            # Effect names (owner: _EFFECT_MAP in hermes_cli/stream_effects.py):
+            # none | flash | gradient_tail | glow_settle | decrypt | shimmer | breathe |
+            # glitch_morph | cascade | nier | zalgo | cosmic | generator
+            "enabled": "generator",  # effect name from the list above
             "color": "",             # accent override hex (empty = use skin accent)
             "length": 16,            # gradient_tail: tail length in chars
             "speed": 1.0,            # terminal mode delay multiplier
             "settle_frames": 12,      # glow_settle: frames to fade to text color
-            "scramble_frames": 24,   # decrypt: frames before word resolves
+            "scramble_frames": 24,   # decrypt, nier: frames before word resolves
             "period": 0.75,          # breathe: oscillation period in seconds
         },
         "typewriter": {
@@ -1218,7 +1221,7 @@ DEFAULT_CONFIG = {
             "total_duration_s": 5.0,
         },
         "nameplate_effects": True,           # master switch for AssistantNameplate animations
-        "nameplate_idle_effect": "shimmer",  # idle animation: any VALID_EFFECTS value
+        "nameplate_idle_effect": "shimmer",  # idle animation: auto | pulse | shimmer | decrypt (owner: AssistantNameplate._pick_beat_type)
         "nameplate_morph_speed": 1.0,        # morph transition speed multiplier
         "nameplate_glitch": True,            # glitch spike on tool-call transitions
         "nameplate_name": "Ciri",          # display name
