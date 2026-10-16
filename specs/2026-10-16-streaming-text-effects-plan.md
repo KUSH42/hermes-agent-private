@@ -25,7 +25,7 @@ two independent subsystems and approximately 35 tests.
 | [Archive presentation](2026-10-16-stream-effects-archive-spec.md) | F1, F3 | SEA-1, SEA-2, SEA-3 | 10 |
 | [Character pacing](2026-10-16-stream-effects-pacing-spec.md) | F4 | SEP-1 | 6 |
 | [Effect rendering](2026-10-16-stream-effects-rendering-spec.md) | F5, F6, F7 | SER-1, SER-2, SER-3 | 12 |
-| [Configuration](2026-10-16-stream-effects-config-spec.md) | F8, F9 | SEC-1, SEC-2 | 8 |
+| [Configuration](2026-10-16-stream-effects-config-spec.md) | F8, F9 | SEC-1, SEC-2 | 9 |
 | [TTE lifecycle](2026-10-16-stream-effects-tte-spec.md) | F2 | SET-1, SET-2 | 8 |
 | [Nameplate frames](2026-10-16-stream-effects-nameplate-spec.md) | F10 | SEN-1 | 4 |
 
@@ -84,10 +84,10 @@ STE-T3. Group B review and other implementation remain outside that request.
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC pass 1 complete; see the group B review record. SET and SEN are unreviewed. Next: user decision on a verification pass and SEC approval. |
+| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC review loop in progress; see the group B review record. SET and SEN are unreviewed. Next: next fresh SEC pass, then SEC approval. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
-| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all eight named tests pass, including restored F9 assertions. | Record a fresh targeted baseline before test or code changes. |
+| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, then the invariant gate passes. | Record a fresh targeted baseline before test or code changes. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
@@ -134,7 +134,7 @@ limit, keep the current model and increase supported reasoning effort.
 
 | Scope | Recommended starting model / effort | Reason |
 | --- | --- | --- |
-| SEC-2's four import repairs only | `gpt-6-luna` / medium | Small, bounded test change with exact assertions |
+| SEC-2's five test repairs only | `gpt-6-luna` / medium | Small, bounded test change with exact assertions |
 | SEC-1 schema and SEN cache | `gpt-6.1-sol` / medium | Coordinated config and invalidation behavior |
 | SEP pacing | `gpt-6.1-sol` / high | Bounded deadline arithmetic and lifecycle checks |
 | SEA archive and SER rendering | `gpt-6.1-sol` / high | Source admission, revision handoff, fragmented Unicode/ANSI, and shared lifecycle |
@@ -161,7 +161,7 @@ in severity order. A later pass needs a fresh reviewer; do not reuse the
 same agent across passes. Review shared contracts across both groups before
 approval. Follow AGENTS.md pass limits if a loop is explicitly requested.
 The group A review record below tracks the requested loop. The group B
-review record tracks SEC's single review.
+review record tracks SEC's review loop.
 
 ## Evidence and verification limits
 
@@ -272,12 +272,15 @@ guidance; they change no child behavior or runtime acceptance.
 ## Group B review record
 
 The user requested a single SEC review on 2026-10-16, including SEC's shared
-contract with SER and SEA, and stopped after this pass. SET and SEN remain
-unreviewed. The current session reviewed and fixed; no subagent ran.
+contract with SER and SEA. The current session reviewed pass 1. The user
+then requested a review-fix loop that stops before STE-T1. From pass 2,
+each pass uses a fresh `spec-reviewer` subagent; the current session fixes.
+SET and SEN remain unreviewed.
 
 | Pass | Reviewed revision or change set | Findings and disposition | SEC line count | Result and next action |
 | --- | --- | --- | --- | --- |
 | 1 | `37d980f59e8` | 4 HIGH, 6 MEDIUM, 3 LOW; all fixed; none rejected | 193 reviewed; 214 after fixes | Fixes are unverified by a fresh reviewer. SEC stays DRAFT; its open decisions need user approval. |
+| 2 | `f02bd1e69f9` | 1 HIGH, 13 MEDIUM, 5 LOW; all fixed; none rejected | 214 reviewed; 251 after fixes | Start pass 3. |
 
 Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
 which resolves names only; a scratch probe with repaired imports gave
@@ -291,3 +294,17 @@ order. (M) `x-hermes` merge versus replacement and malformed config values.
 ownership and its two-second cap. (M) `DEFAULT_CONFIG` copies four defaults
 and a five-name list. (L) Stale line citation. (L) `color` and `speed` keys
 outside the schema. (L) Skin-name resolution failure logging.
+
+Pass 2 findings: (H) The normalizer signature, name key, constructor
+identity, and dropped keys were undefined. (M) Total warning count and
+name-resolution owner. (M) `period` string syntax. (M) `length` 0 versus
+test C5. (M) Unrecorded Nier config change from 14 to 12. (M)
+`DEFAULT_CONFIG` comparison scope and copy reason. (M) IL-8 specificity
+baseline entry for `_stream_effect.py`. (M) `TestO4` uses the same skin-path
+pattern and fails at `f02bd1e69f9`. (M) Failure-logging cases missing from
+acceptance. (M) Registry coverage method. (M) Copied SER-3 numbers. (M)
+Zero-value owner. (M) `length` maximum versus SER-1's bound. (M)
+`VALID_EFFECTS` duplicate list. (L) Rollout traceback wording and the
+silent `_get_accent_hex` catch. (L) Frame counts called durations. (L)
+Concept duplicate name list. (L) New-test file and command name. (L)
+Generator pair with one missing key.
