@@ -84,7 +84,7 @@ STE-T3. Group B review and other implementation remain outside that request.
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC review loop in progress; see the group B review record. SET and SEN are unreviewed. Next: next fresh SEC pass, then SEC approval. |
+| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC loop stopped by the user after pass 5; see the group B review record. SET and SEN are unreviewed. Next: user approval of SEC's open decisions. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | Record a fresh targeted baseline before test or code changes. |
@@ -283,7 +283,7 @@ SET and SEN remain unreviewed.
 | 2 | `f02bd1e69f9` | 1 HIGH, 13 MEDIUM, 5 LOW; all fixed; none rejected | 214 reviewed; 251 after fixes | Start pass 3. |
 | 3 | `967bb179eef` | 0 HIGH, 9 MEDIUM, 7 LOW; 15 fixed; 1 rejected | 251 reviewed; 277 after fixes | 16 ≥ pass 1's 13: pass 4 reviews the pass 3 fix diff plus shared contracts; stop at no HIGH or MEDIUM. |
 | 4 | `53d9154b778`, scoped | 1 HIGH, 8 MEDIUM, 3 LOW; all fixed; none rejected | 277 reviewed; 287 after fixes | Pass 5 reviews the pass 4 fix diff plus shared contracts. |
-| 5 | `c49e81134b5`, scoped | 1 HIGH, 3 MEDIUM, 2 LOW; all fixed; none rejected | 287 reviewed; 296 after fixes | Pass 6 reviews the pass 5 fix diff plus shared contracts. |
+| 5 | `c49e81134b5`, scoped | 1 HIGH, 3 MEDIUM, 2 LOW; all fixed; none rejected | 287 reviewed; 296 after fixes | User stopped the loop on 2026-10-16; no pass 6. Pass 5 fixes are unverified by a fresh reviewer. SEC stays DRAFT. |
 
 Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
 which resolves names only; a scratch probe with repaired imports gave
