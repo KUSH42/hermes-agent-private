@@ -48,8 +48,9 @@ The following owners retain their current responsibilities.
 Motion concept v0.2 (user-approved 2026-10-16) adopts group A's shared
 contracts: M-6 uses SEP-1's frame-aware catch-up bound, the STREAM owner
 table names archive presentation and the SER-2 input owner, and M-8 records
-SER-3's elapsed-time/frame-demand contract. SEC-1's parameter owner remains
-a recommendation until group B review and approval.
+SER-3's elapsed-time/frame-demand contract. Motion concept v0.3
+(user-approved 2026-10-16) names SEC-1's effect registry and parameter
+schema as STREAM owners.
 
 The streaming concept already names `_paint_tail` as the only preview writer.
 SEA-1 retains that writer and the archive as content owner. SEA-1 proposes
@@ -84,10 +85,11 @@ STE-T3. Group B review and other implementation remain outside that request.
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC loop stopped by the user after pass 8; see the group B review record. SET and SEN are unreviewed. Next: user approval of SEC's open decisions. |
+| STE-R1 | Group B open decisions: SET, SEN | STE-D2, STE-R1C | Review SET and SEN and resolve their approval. | pending | No unresolved behavior, ownership, or approval dependency remains. | SET and SEN are unreviewed. |
+| STE-R1C | Group B SEC review and approval | STE-D2, STE-R1B | Review SEC, record user approval and the motion-concept amendment. | complete | SEC is APPROVED; concept v0.3 names its owners. | Loop stopped by the user after pass 8; see the group B review record. User approval 2026-10-16. `docs/motion-concept.md` v0.3: STREAM owners, M-6. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
-| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | Record a fresh targeted baseline before test or code changes. |
+| STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1C | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | Record a fresh targeted baseline before test or code changes. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |

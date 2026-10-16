@@ -246,7 +246,7 @@ cite it.
 | `docs/spec_thinking_chroma_gradient.md` | ThinkingWidget chroma gradient | Active |
 | `docs/project_skin_palette_spec.md` | Skin palette and DESIGN.md SkinPayload | Active |
 | `docs/prompt-manager-concept.md` | Prompt manager product direction. Proposals only, not shipped behavior. | DRAFT |
-| `docs/motion-concept.md` | Animation and motion (LAYER x TIER x TRIGGER frame; `MotionService` policy gate; `AnimationClock` frame owner; owners for TTE banner, braille overlay, chrome, stream effects; invariants M-1 to M-8). Tool-block motion stays owned by `docs/concept.md`. | DRAFT v0.2 |
+| `docs/motion-concept.md` | Animation and motion (LAYER x TIER x TRIGGER frame; `MotionService` policy gate; `AnimationClock` frame owner; owners for TTE banner, braille overlay, chrome, stream effects; invariants M-1 to M-8). Tool-block motion stays owned by `docs/concept.md`. | DRAFT v0.3 |
 
 Audits, specs, and reviews must cite the specific concept doc whose clause is
 in play. A frame name such as "concept G" is ambiguous. Quote the file path.

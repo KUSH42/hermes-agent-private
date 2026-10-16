@@ -1,12 +1,12 @@
 # Streaming effects: configuration ownership and coverage
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
-**Concept owners:** `docs/motion-concept.md`, M-2 and M-5 (DRAFT)
+**Concept owners:** `docs/motion-concept.md` v0.3, M-2, M-5, and STREAM row (DRAFT)
 **Addresses:** audit F8, F9
 **Test files:** `tests/tui/test_stream_effect_config.py`,
 `tests/tui/test_stream_effects.py`, `tests/tui/test_overlay_anim_audit.py`,
@@ -55,7 +55,7 @@ defaults into the schema. The reader, the factory, and
 `StreamEffectRenderer.__init__` call this function; none implements a
 second coercion rule. By user decision on 2026-10-16, each default
 equals the constructor default and the `DEFAULT_CONFIG` value at
-`8f6edfba0d4`.
+`0582e7e15aa`.
 
 | Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
@@ -63,7 +63,7 @@ equals the constructor default and the `DEFAULT_CONFIG` value at
 | `settle_frames` | `glow_settle` | 12 | Integer 0–120 |
 | `scramble_frames` | `decrypt`, `nier` | 24 | Integer 0–120 |
 | `period` | `breathe` | 0.75 seconds | Finite number 1/60–60 seconds |
-| `morph_steps` | `glitch_morph` | 10 | Integer 0–120 |
+| `morph_steps` | `glitch_morph` | 20 | Integer 0–120 |
 | `cascade_ticks` | `cascade` | 2 | Integer 0–120 |
 | `zalgo_marks` | `zalgo` | 5 | Integer 0–8 |
 | `fade_frames` | `cosmic` | 8 | Integer 0–120 |
@@ -286,14 +286,10 @@ assertion fails. Keep the repaired tests while
 
 ## Open decisions
 
-Recommend approval of the proposed bounds and invalid-value fallback rules.
-They define behavior across multiple consumers. Recommend an authorized
-motion-concept STREAM owner update naming the registry schema. The STREAM
-row at `docs/motion-concept.md:75` lists five effect names and cites
-config line 695; the entry starts at line 685. Its line 104 lists `flash`
-among effects bounded by `length` or a frame field, but `FlashEffect` reads
-no field. No concept change or shared-contract approval occurs during
-drafting.
+None. On 2026-10-16 the user approved the bounds and invalid-value
+fallback rules, and the motion-concept update. `docs/motion-concept.md`
+v0.3 names `_EFFECT_MAP` and this schema as STREAM owners, drops the
+copied name list, and removes `flash` from M-6.
 
 ## Change control
 
