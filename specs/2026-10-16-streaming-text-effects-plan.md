@@ -84,14 +84,14 @@ STE-T3. Group B review and other implementation remain outside that request.
 | --- | --- | --- | --- | --- | --- | --- |
 | STE-D1 | Audit F1–F10; child map above | None | Draft the index and six children. | complete | Each finding has one owner and named acceptance checks. | Source trace at `5a098579d6c`; unrelated checkout changes remain outside this task. |
 | STE-D2 | Document structure and links | STE-D1 | Check links, IDs, coverage, and whitespace. | complete | Static document checks and `git diff --check` pass. | Six child schemas, F1–F10 ownership, 19 criterion/evidence pairs, 48 test names, and 37 links checked. No runtime acceptance claim. |
-| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC loop resumed by the user after pass 5; see the group B review record. SET and SEN are unreviewed. Next: finish the SEC loop, then user approval of SEC's open decisions. |
+| STE-R1 | Group B open decisions: SEC, SET, SEN | STE-D2, STE-R1B | Review group B and resolve its shared-contract approval. | blocked | No unresolved behavior, ownership, or approval dependency remains. | SEC loop stopped by the user after pass 8; see the group B review record. SET and SEN are unreviewed. Next: user approval of SEC's open decisions. |
 | STE-R1B | Group A open decisions: SEA, SEP, SER | STE-R1A | Record user approvals and motion-concept amendments. | complete | Group A specs are APPROVED; concept v0.2 names their contracts. | User approval 2026-10-16. `docs/motion-concept.md` v0.2: M-6, STREAM owners, archive group, M-8. Zalgo fallback and SEA-3 results are deferred to SEA-3. |
 | STE-R1A | Group A review: SEA, SEP, SER | STE-D2 | Review and fix the first three-spec group. | complete | Fresh pass 3 returns 0 HIGH, 0 MEDIUM, 0 LOW. | Pass counts: 7 → 2 → 0. Source trace only; runtime acceptance remains unverified. User prohibits pass 4. |
 | STE-T1 | SEC-1-AC1, SEC-1-AC2, SEC-2-AC1 | STE-R1 | Repair config test imports, then centralize parameter validation. | pending | Run SEC commands; all nine named tests pass, including restored F9 assertions, with the invariant gate before and after. | Record a fresh targeted baseline before test or code changes. |
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | pending | Run SET commands and terminal cancellation procedure. | Record blocked-iterator evidence and terminal ownership restoration. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | pending | Run SER correctness tests, including Generator waiting work. | Keep performance changes separate until correctness passes. |
-| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. A non-default `length` from `_stream_effect_cfg` reaches the archive effect, read where LiveLine reads it (SEC owns the reader). | Archive motion ownership resolved in concept v0.2. |
+| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | pending | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-T4 | Prepare one nameplate frame for all visible title rules. | pending | Run SEN checks; frame construction and cache bounds pass. | Measure fan-out before considering traversal changes. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |
@@ -286,6 +286,7 @@ SET and SEN remain unreviewed.
 | 5 | `c49e81134b5`, scoped | 1 HIGH, 3 MEDIUM, 2 LOW; all fixed; none rejected | 287 reviewed; 296 after fixes | User stopped the loop on 2026-10-16, then resumed it. Pass 6 reviews the pass 5 fix diff plus shared contracts. |
 | 6 | `a2be66f5a49`, scoped | 0 HIGH, 3 MEDIUM, 3 LOW; all fixed; none rejected | 296 reviewed; 305 after fixes | Pass 7 reviews the pass 6 fix diff plus shared contracts. |
 | 7 | `60274152e87`, scoped | 0 HIGH, 1 MEDIUM, 2 LOW; all fixed; none rejected | 305 reviewed; 308 after fixes, including the user-requested config comment record | Pass 8 reviews the pass 7 fix diff plus shared contracts. |
+| 8 | `1014b9dd7ef`, scoped | 0 HIGH, 5 MEDIUM, 2 LOW; all fixed; none rejected | 308 reviewed; 303 after fixes and user decisions | User stopped the loop on 2026-10-16; no pass 9. Pass 8 fixes are unverified by a fresh reviewer. SEC stays DRAFT. |
 
 Pass 1 findings: (H) G3 and G4 pass a file path to `_resolve_skin_path`,
 which resolves names only; a scratch probe with repaired imports gave
@@ -357,3 +358,14 @@ SEA's archive effect; STE-T5's verification now checks it. (L) The pass 6
 record said "nested" new keys. (L) Line wrapping. Separately, the user asked
 on 2026-10-16 that `config.py` list every effect; `9c57253af8f` did that,
 and SEC now records the comment and its test instead of a pointer.
+
+Pass 8 findings: (M) The comment test did not say how to find the comment.
+(M) No acceptance criterion owned the comment check. (M) The STE-T5 check
+had no owner. (M) "Read where LiveLine reads it" was ambiguous, and
+`length` proves nothing unless `gradient_tail` is selected. (M) The
+nameplate idle comment omitted `none` and `breathe`; `2b70b477f58` fixes
+it. (L) The Nier open decision did not name the config comment. (L) The
+comment check needed a stated reason. User decisions on 2026-10-16: Nier
+defaults to 24 (`eeda1edfd09`), and `DEFAULT_CONFIG` holds all 11 table
+keys (`eeda1edfd09`, `8f6edfba0d4`). SEC drops the Nier visible change and
+both related open decisions.

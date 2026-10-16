@@ -26,11 +26,10 @@ and constructors.
 parameter schema. `_stream_effect_cfg` owns config and skin reading only.
 Constructors and the factory share the schema's normalization function.
 The reader's output is the only source of configured effect parameters.
-LiveLine and SEA's archive controller build their effects from it.
-Thinking-label callers pass only an effect name and get schema defaults.
-This spec adds no dependency. It adds `DEFAULT_CONFIG` entries for table
-keys, as AGENTS.md "Adding Configuration" requires; "Rollout and recovery"
-lists its visible changes.
+LiveLine and SEA's archive controller each build their effect from their
+own `_stream_effect_cfg()` call. Thinking-label callers pass only an effect
+name and get schema defaults. This spec adds no dependency;
+"Rollout and recovery" lists its visible changes.
 The [index](2026-10-16-streaming-text-effects-plan.md) owns execution.
 
 ## SEC-1 — Normalize all supported parameters once
@@ -54,16 +53,15 @@ bounds, and default. The internal key is `stream_effect_` plus the public
 key; the schema stores it as one full string literal. Move constructor
 defaults into the schema. The reader, the factory, and
 `StreamEffectRenderer.__init__` call this function; none implements a
-second coercion rule. Each default matches its constructor at
-`7ef51079450`. Each field's first default matches `DEFAULT_CONFIG`, by user
-decision on 2026-10-16. Nier's 12 is not in `DEFAULT_CONFIG`; see "Open
-decisions".
+second coercion rule. By user decision on 2026-10-16, each default
+equals the constructor default and the `DEFAULT_CONFIG` value at
+`8f6edfba0d4`.
 
 | Public key | Consumed by | Default | Inclusive range |
 | --- | --- | ---: | --- |
 | `length` | `gradient_tail` | 16 | Integer 0–256 |
 | `settle_frames` | `glow_settle` | 12 | Integer 0–120 |
-| `scramble_frames` | `decrypt`, `nier` | Decrypt 24; Nier 12 | Integer 0–120 |
+| `scramble_frames` | `decrypt`, `nier` | 24 | Integer 0–120 |
 | `period` | `breathe` | 0.75 seconds | Finite number 1/60–60 seconds |
 | `morph_steps` | `glitch_morph` | 10 | Integer 0–120 |
 | `cascade_ticks` | `cascade` | 2 | Integer 0–120 |
@@ -93,16 +91,15 @@ The function applies these rules:
   selected effect consumes it; this keeps the `cascade_ticks` assertion in
   `test_skin_override_survives_markdown_body`. It adds defaults for
   `length`, `settle_frames`, and `scramble_frames` for every effect, and
-  for each field the selected effect consumes. A field that the selected
-  effect does not consume uses the first default in the table.
+  for each field the selected effect consumes.
 - **Types.** Each field rejects every value outside its accepted forms and
   range. Integer fields accept integers, integral floats such as `16.0`,
   and strings that fully match `[+-]?[0-9]+` after ASCII whitespace is
   stripped. `period` accepts finite integers and floats, and strings that
   fully match `[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)` after the same strip.
   Booleans are rejected. Integer fields output `int`; `period` outputs
-  `float`. A rejected field takes the default that the field-set rule
-  gives. The function does not raise for any key or value in `cfg`.
+  `float`. A rejected field takes its table default. The function does
+  not raise for any key or value in `cfg`.
 - **Generator pair.** After per-field checks, compare `gen_min_steps` with
   `gen_max_steps`, using the schema default for a missing key. If the
   minimum is greater, each supplied key of the pair takes its default.
@@ -124,14 +121,17 @@ output. One construction therefore logs at most one warning, and
 current lists have equal names and order. At `9c57253af8f`, by user
 request on 2026-10-16, the `DEFAULT_CONFIG` comment above `enabled` lists
 all 13 names in `_EFFECT_MAP` order and names `_EFFECT_MAP` as owner.
-`test_sec_factory_and_direct_constructors_share_schema` asserts that this
-comment's names equal `list(_EFFECT_MAP)`.
+`test_sec_factory_and_direct_constructors_share_schema` reads the source of
+`hermes_cli/config.py`, starts at the line that begins
+`# Effect names (owner: _EFFECT_MAP`, joins the following comment lines up
+to the `"enabled"` key, splits on `|`, and asserts that the stripped names
+equal `list(_EFFECT_MAP)`.
 
 `DEFAULT_CONFIG` keeps literal defaults, because `hermes_cli/config.py`
 serves non-TUI callers and `stream_effects.py` imports
-`hermes_cli.tui.animation`. Add the seven table keys that it lacks, with
-the first table default. `test_sec_factory_and_direct_constructors_share_schema`
-compares each table key in `DEFAULT_CONFIG` with the first table default.
+`hermes_cli.tui.animation`. It holds every table key since `8f6edfba0d4`.
+`test_sec_factory_and_direct_constructors_share_schema` compares each table
+key in `DEFAULT_CONFIG` with its table default.
 `enabled`, `color`, and `speed` are outside that comparison.
 
 ### Reader merge and errors
@@ -167,15 +167,14 @@ the effect's attributes. Assert a zero Breathe period resolves to its
 default, with no render error. Assert values, not durations. Collect every
 full string constant in `stream_effects.py` that starts with
 `stream_effect_`, and assert each is a schema internal key, so a new
-constructor parameter without schema coverage fails.
+constructor parameter without schema coverage fails. Assert that the config
+effect-name comment equals `list(_EFFECT_MAP)`.
 
 SEC-1-AC2: Load synthetic config and skin fixtures through the actual
 reader. Exercise string, mapping, extension precedence, invalid shape,
 unknown and non-string names, unreadable skin, skin-name resolution
 failure, and config read failure. Assert the merge rules, factory fallback,
-and a logged traceback for each failure. Assert that Nier selected by
-config or by skin, without `scramble_frames`, resolves to 12. Each
-supported parameter reaches its selected effect. The invariant gate passes
+and a logged traceback for each failure. Each supported parameter reaches its selected effect. The invariant gate passes
 at baseline with the IL-8 baseline entry present, and after the change
 with the entry removed.
 
@@ -193,6 +192,7 @@ Add these tests to `tests/tui/test_stream_effect_config.py`.
   and failure case.
 - `test_sec_factory_and_direct_constructors_share_schema` — prevents default
   drift, uncovered constructor keys, and a stale config effect-name comment.
+  Its docstring states that the comment is a user-kept copy of `_EFFECT_MAP`.
 
 ## SEC-2 — Restore the intended config-reader tests
 
@@ -259,13 +259,14 @@ The audit's four import failures are historical baseline evidence only.
 
 ## Rollout and recovery
 
-SEC adds no config version bump. No command reports the seven new
-`DEFAULT_CONFIG` keys as missing, because `load_config` starts from a copy
-of `DEFAULT_CONFIG`. A `save_config` call on a loaded config, such as the
-version-bump branch of `migrate_config`, can write them into config.yaml.
-A revert leaves written keys in place.
-The pre-SEC reader ignores them, except `cascade_ticks`, whose written
-default equals Cascade's default. These changes are visible:
+SEC adds no config version bump. The seven `DEFAULT_CONFIG` keys added at
+`eeda1edfd09` and `8f6edfba0d4` precede SEC. No command reports them as
+missing, because `load_config` starts from a copy of `DEFAULT_CONFIG`. A
+`save_config` call on a loaded config, such as the version-bump branch of
+`migrate_config`, can write them into config.yaml. The pre-SEC reader
+ignores them, except `cascade_ticks`, whose written default equals
+Cascade's default. A SEC revert leaves them in place. These changes are
+visible:
 
 - Table fields other than length, settle, scramble, and cascade now reach
   their effect from config and skins. The reader drops them today,
@@ -275,10 +276,6 @@ default equals Cascade's default. These changes are visible:
   these four fields, an out-of-range value such as `length: 1000` applies,
   `16.5` becomes 16, `true` becomes 1, and a non-numeric string raises
   during reading.
-- Nier selected by config or skin, such as the bundled
-  `hermes_cli/skins/tokyo-night/DESIGN.md`, changes from 24 scramble frames
-  to 12 when neither the raw config nor the skin sets `scramble_frames`.
-  The reader supplies Decrypt's 24 to every effect today.
 
 Revert reader and schema changes together if a SEC-1-AC2 precedence
 assertion fails. Keep the repaired tests while
@@ -296,9 +293,7 @@ row at `docs/motion-concept.md:75` lists five effect names and cites
 config line 695; the entry starts at line 685. Its line 104 lists `flash`
 among effects bounded by `length` or a frame field, but `FlashEffect` reads
 no field. No concept change or shared-contract approval occurs during
-drafting. Recommend approval of the seven new `DEFAULT_CONFIG` entries.
-Confirm Nier's `scramble_frames` default of 12: the 2026-10-16 decision
-named Decrypt, and `7ef51079450` left Nier unchanged.
+drafting.
 
 ## Change control
 
