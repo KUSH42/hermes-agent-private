@@ -173,7 +173,9 @@ extension precedence in `skin_engine.load_design_md_payload` unchanged.
 
 The repository prohibits a whole-TUI suite run. This task uses the approved
 SEC commands. Terminal performance, renderer timing, and archive parameter
-delivery remain owned by STE-T4, STE-T5, and STE-T8. STE-T5 must extend this
-report with its configured `gradient_tail` delivery check.
+delivery remain owned by STE-T4, STE-T5, and STE-T8. STE-T5 extends this
+report: `test_sea_archive_settings_style_and_pace_before_handoff[immediate-gradient]`
+configures `gradient_tail` with `stream_effect_length: 7`, and the archive effect
+has `_length == 7` ([archive.md](archive.md)).
 SEC adds no dependency, deployment, or durable-data migration. Recovery
 reverts the reader and schema together while retaining the repaired tests.

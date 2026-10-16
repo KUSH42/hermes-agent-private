@@ -109,6 +109,7 @@ class TranscriptWindowController:
         self._tail_metadata = self.ledger.reserve("history-tail-coverage")
         self._order_warned = set()
         self._tail_paint_pending = False
+        self.presentation = None
         self._ranged = set()
         self._end_cursor = None
         self._ranged_edges = ()
@@ -417,11 +418,42 @@ class TranscriptWindowController:
                 self._tail_sources[source_id] = (channel, offset, text, gap, order_gap)
             else:
                 self._tail_sources.pop(source_id, None)
+        presentation = self._presentation()
+        if presentation is not None:
+            presentation.observe(sources)
         if not self._tail_paint_pending:
             # A fast stream sends many updates for each refresh. Paint the newest text once.
             # The frame clock's projection budget belongs to archive views, so the paint stays out of it.
             self._tail_paint_pending = True
             self.panel.call_after_refresh(self._paint_tail)
+
+    def _presentation(self):
+        """Return the archive presentation for the current turn identity, if configured."""
+        presentation = self.presentation
+        if presentation is not None and presentation.valid():
+            return presentation if presentation.enabled else None
+        if presentation is not None:
+            presentation.close()
+            self.presentation = None
+        if self.closed or getattr(self.service, "turn_id", None) is None:
+            return None
+        from .presentation import ArchivePresentation
+        self.presentation = presentation = ArchivePresentation(self)
+        return presentation if presentation.enabled else None
+
+    def _effect_colors(self):
+        accent_hex, text_hex = "#00d7ff", "#ffffff"  # il-hex-1-exempt: LiveLine's fallback defaults; CSS vars override
+        try:
+            css_vars = self.panel.app.get_css_variables()
+        except Exception:
+            _log.debug("Stream preview keeps fallback effect colors", exc_info=True)
+            return accent_hex, text_hex
+        accent, text = css_vars.get("accent", ""), css_vars.get("text", "")
+        if accent.startswith("#") and len(accent) in (4, 7, 9):
+            accent_hex = accent
+        if text.startswith("#") and len(text) in (4, 7, 9):
+            text_hex = text
+        return accent_hex, text_hex
 
     def _paint_tail(self):
         from rich.text import Text
@@ -429,16 +461,26 @@ class TranscriptWindowController:
         if self.closed:
             return
         tail = self.tail
-        gaps = [chunk[4] for chunk in self._tail_held if chunk[1].strip()]
+        presentation = self.presentation
+        if presentation is not None and not presentation.valid():
+            presentation = None
+        # Revealing sources paint their paced preview; promoted sources keep the plain path.
+        paced = {key for key, source in presentation.sources.items()
+                 if not source.promoted} if presentation is not None else set()
+        previews = presentation.previews(*self._effect_colors()) if paced else []
+        held = [chunk for chunk in self._tail_held if chunk[5] not in paced]
+        live = [value for key, value in self._tail_sources.items() if key not in paced]
+        gaps = [chunk[4] for chunk in held if chunk[1].strip()] + [gap for gap, _content in previews]
         if not gaps:
-            gaps = [chunk[4] for chunk in self._tail_sources.values() if chunk[2].strip()]
+            gaps = [chunk[4] for chunk in live if chunk[2].strip()]
         order_gap = min(gaps) if gaps else None
-        chunks = [(chunk[0], chunk[1]) for chunk in self._tail_held if chunk[4] == order_gap]
+        chunks = [(chunk[0], chunk[1]) for chunk in held if chunk[4] == order_gap]
         chunks += [(channel, ("\n" if gap else "") + text)
-                   for channel, _offset, text, gap, current_gap in self._tail_sources.values() if current_gap == order_gap]
+                   for channel, _offset, text, gap, current_gap in live if current_gap == order_gap]
         # The archive puts a blank row between paragraphs. Keep one, so the text does not move when its entry mounts.
         chunks = [(channel, ("\n" if text.startswith("\n") else "") + text.strip("\n"))
                   for channel, text in chunks if text.strip()]
+        chunks += [("assistant", content) for gap, content in previews if gap == order_gap]
         if not chunks:
             if not self._tail_sources and not self._tail_held and tail.is_attached:
                 tail.remove()
@@ -473,6 +515,9 @@ class TranscriptWindowController:
                 host.move_child(tail, before=target)
         content = Text()
         for index, (channel, text) in enumerate(chunks):
+            if isinstance(text, Text):
+                content.append_text(Text("\n" if index else "") + text)
+                continue
             content.append(("\n" if index else "") + text, style="dim italic" if channel == "reasoning" else "")
         tail.set_class(all(channel == "reasoning" for channel, _text in chunks), "-reasoning")
         tail.update(content)
@@ -491,6 +536,10 @@ class TranscriptWindowController:
                     if isinstance(node, HistoricalSegment) and node.is_attached and node.display}
         ranges = [value for segment in view.segments if id(segment) in rendered
                   for value in segment.get("continuation", {}).get(PREVIEW_CONSUMED_RANGES, ())]
+        if self.presentation is not None and self.presentation.valid():
+            from .presentation import view_ranges
+            self.presentation.painted(view_ranges(
+                [segment for segment in view.segments if id(segment) in rendered]))
         for chunk in tuple(self._tail_held):
             coverage = merge_preview_ranges(chunk[8] + [value for value in ranges
                 if value['source_id'] == chunk[5] and value['start_byte'] < chunk[7] and value['end_byte'] > chunk[6]])
@@ -581,7 +630,6 @@ class TranscriptWindowController:
             return self.anchor
         # A wheel burst moves the scroll offset several times between paints.
         top = self.panel.content_region.y + self._scroll_drift()
-        width = max(1, self.panel.content_size.width)
         for view in self.views.values():
             if not view.is_mounted or view.region.bottom <= top:
                 continue
@@ -1010,6 +1058,13 @@ class TranscriptWindowController:
                         if rows + retained_rows >= needed_rows:
                             break
                     segments = sorted(selected, key=lambda value: value["segment_seq"])
+                    presentation = self._presentation()
+                    if presentation is not None and not presentation.eligible(descriptor, segments):
+                        # SEA-1: keep the last eligible revision; the preview shows the revealed rest.
+                        if old is not None:
+                            self._release_painted_tail_for_view(old)
+                            retained_rows += sum(value["logical_rows"] for value in old.segments) + 1
+                        continue
                     view = await self._admit_view(descriptor, segments, body_charge, collapsed, unavailable, valid)
                     body_charge = None
                     if view is None:
@@ -1577,6 +1632,9 @@ class TranscriptWindowController:
 
     def close(self):
         self.closed = True
+        if self.presentation is not None:
+            self.presentation.close()
+            self.presentation = None
         self.selected_descriptor = None
         self._navigation_guard = None
         if self._navigation_task is not None:

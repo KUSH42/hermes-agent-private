@@ -1,8 +1,8 @@
 # Streaming effects: archive presentation and line integrity
 
 **Status:** APPROVED
-**Implementation:** not started
-**Acceptance:** unverified
+**Implementation:** SEA-1 and SEA-2 implemented; SEA-3 harness not started
+**Acceptance:** SEA-1/SEA-2 headless checks pass with listed gaps; SEA-3 unverified
 **Date:** 2026-10-16
 **Branch base:** `feat/order-2-tool-identity`
 **Source revision:** `5a098579d6c`
@@ -303,13 +303,13 @@ The terminal harness runs separately and records its own evidence.
 
 ## Verification evidence
 
-All runtime criteria remain unverified until implementation and execution.
+SEA-1 and SEA-2 have headless evidence. SEA-3 remains unverified.
 
 | Criterion | Result | Tested revision and worktree changes | Environment | Command or procedure | Evidence location and observed result | Skipped checks and next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEA-1-AC1 | unverified | Not implemented | Mounted archive-enabled app | Six SEA-1 tests through IO | `stream-effects-verification/archive.md`, not created | Verify immediate capture and paced projection |
-| SEA-1-AC2 | unverified | Not implemented | Mounted app, fake time, capacity refusal | SEA-1 lifecycle and fallback cases | Same planned evidence | Verify ledger and subscription release |
-| SEA-2-AC1 | unverified | Not implemented | Legacy LiveLine and actual engine entry point | Three SEA-2 tests | Same planned evidence | Verify suffix and commit alignment |
+| SEA-1-AC1 | passed | `5c3c9d788ad` + STE-T5 worktree | Mounted archive-enabled app, 80×24 | Six SEA-1 tests through IO | [archive.md](stream-effects-verification/archive.md): 21 passed | Tables commit as one prose revision; growth checked on code only |
+| SEA-1-AC2 | passed with gaps | Same | Mounted app, manual reveal, capacity refusal | SEA-1 lifecycle and fallback cases | Same evidence | Two open sources at once and the interruption marker row are unasserted |
+| SEA-2-AC1 | passed | Same | Detached LiveLine, recording engine | Three SEA-2 tests | Same evidence | None |
 | SEA-3-AC1 | unverified | Not implemented | Real PTY; full recorded matrix | SEA-3 procedure and harness | `stream-effects-verification/live-terminal.md`, not created | Live smoothness, CPU, and cancellation remain unmeasured |
 
 ## Rollout and recovery

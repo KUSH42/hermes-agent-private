@@ -21,7 +21,7 @@ import sys
 import threading
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from rich.cells import split_graphemes
@@ -239,6 +239,16 @@ class StreamEffectRenderer:
         if not preserve_phase:
             self._origin = self._sample = self._clock()
             self._phase = 0.0
+
+    def drop_prefix_tui(self, count: int) -> None:
+        """Forget *count* leading source cells that another view now shows; keep the phase."""
+        if count <= 0:
+            return
+        count = min(count, len(self._source))
+        self._source = self._source[count:]
+        self._records[:] = [replace(record, start=record.start - count, end=record.end - count)
+                            for record in self._records if record.end > count and record.start >= count]
+        self._last_token_start = max(0, self._last_token_start - count)
 
     def render_tui(self, buf: str, accent_hex: str, text_hex: str) -> "Text":
         """Paint the sampled state without random draws, clock reads, or mutation."""

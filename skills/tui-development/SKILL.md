@@ -60,6 +60,23 @@ Quick facts for TUI work:
 
 ## Changelog
 
+- 2026-10-16: SEA archive presentation lives in
+  `transcript/presentation.py` (`ArchivePresentation`, owned by
+  `TranscriptWindowController.presentation`). The controller gates each new
+  revision in `reconcile` with `eligible()`, which runs before `_admit_view`.
+  The old revision stays mounted until reveal covers every consumed and
+  shown source range. The gate also waits on a current-turn source in
+  `_display_sources` that `set_live_tail` has not delivered yet: reconcile
+  can run before the first tail delivery. Tail snapshots are the
+  watermarks; the accepted end is the projected offset plus the UTF-8 size
+  of the pending text. A gap below the offset is read from the store after
+  the projection receipt. Effects drop shown text with
+  `StreamEffectRenderer.drop_prefix_tui`. Gotchas: the archive grammar
+  commits tables once, as prose, so they do not grow by revision. Code
+  grows by one revision per line. A disabled presentation must return
+  `True` from `eligible`, or entries never mount. Tests reveal by draining
+  `source.pacer._buf` into `pacer._on_reveal`
+  (`tests/tui/test_archive_stream_effects.py`).
 - 2026-10-16: SER adds sampled-time effects and one incremental presentation
   input owner. See [frame scheduling](references/frame-scheduling.md) for
   APIs, grapheme/control boundaries, and consumer timer retirement.

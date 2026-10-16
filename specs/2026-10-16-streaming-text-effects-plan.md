@@ -100,7 +100,7 @@ and handover. STE-T4 through STE-T6 and STE-T8 are now authorized.
 | STE-T2 | SET-1-AC1, SET-1-AC2, SET-2-AC1 | STE-R1 | Retire inline and suspended playback producers. | complete | Run SET commands and terminal cancellation procedure. | [SET evidence](stream-effects-verification/tte.md): all three criteria pass, including 100 cycles and real PTY restoration at both sizes. Nine baseline failures remain; three new annotation failures pass focused corrections. |
 | STE-T3 | SEP-1-AC1, SEP-1-AC2 | STE-R1B | Correct pacer deadline accounting and bounded catch-up. | complete | Run SEP commands; fake-time rate and stall bounds pass. | [pacing.md](stream-effects-verification/pacing.md): baseline 55 passed / 1 failed, final 66 passed; invariants 247 passed. Terminal results deferred to SEA-3. |
 | STE-T4 | SER-2-AC1, SER-3-AC1, SER-3-AC2 | STE-T1 | Stabilize glyph geometry and elapsed-time/frame-demand behavior. | complete | Run SER correctness tests, including Generator waiting work. | [Rendering evidence](stream-effects-verification/rendering.md): 394 baseline passes / 4 failures; final 468 passes / 8 failures. Four IDs match baseline; four new failures pass focused corrections. New headless contracts pass. Terminal geometry remains STE-T8. |
-| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | in-progress | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | Archive motion ownership resolved in concept v0.2. Fresh bounded baseline: 127 passed, zero failures or skips (63.84 s); `/tmp/ste-archive-baseline.log`. Untracked `hermes_cli/tui/transcript/presentation.py` is an unwired draft. Complete integration and tests before claiming acceptance. |
+| STE-T5 | SEA-1-AC1, SEA-1-AC2, SEA-2-AC1 | STE-T1, STE-T3, STE-T4 | Wire archive presentation and repair legacy multiline alignment. | complete | Run SEA functional checks; canonical text, ordering, and source ranges remain exact. SEC's scope (owner) requires the archive controller to build its effect from its own `_stream_effect_cfg()` call: with `gradient_tail` and a non-default `length`, that value reaches the archive effect; record it in `stream-effects-verification/config.md`. | [archive.md](stream-effects-verification/archive.md): 21 SEA cases pass; bounded run 601 passed / 5 failed (4 baseline thinking-widget IDs; 1 stub `turn_id` failure fixed and passing alone). SEA-1-AC2 gaps: concurrent open sources and the interruption marker row. Gradient length delivery recorded in config.md. |
 | STE-T6 | SER-1-AC1, SER-1-AC2 | STE-T4 | Compact settled state and style runs. | pending | Run SER benchmarks against a same-host baseline. | Preserve correctness evidence from STE-T4; renew it after renderer changes. |
 | STE-T7 | SEN-1-AC1, SEN-1-AC2 | STE-R1 | Prepare one nameplate frame for all visible title rules. | complete | Run SEN checks; frame construction and cache bounds pass. | [SEN evidence](stream-effects-verification/nameplate.md): both criteria pass; four mounted tests and all 18 benchmark cells pass. One construction per revision; 90% reduction at ten consumers. Traversal stays unchanged. |
 | STE-T8 | SEA-3-AC1; all child evidence tables | STE-T2, STE-T5, STE-T6, STE-T7 | Run combined terminal acceptance and reconcile every criterion. | pending | Run SEA-3 terminal matrix; all criteria have passing evidence. | Terminal performance and cancellation races remain unverified. |
@@ -555,6 +555,13 @@ appears during this task remains outside both commits.
 
 
 ## Continuation checkpoint for compaction
+
+**STE-T5 complete (2026-10-16).** The wiring, tests, and evidence are in
+[archive.md](stream-effects-verification/archive.md). The rest of this
+section is the pre-STE-T5 checkpoint and remains for history. Next: STE-T6
+(compaction and paired benchmarks), then STE-T8. The renderer now has
+`drop_prefix_tui`, so STE-T6's pre-change baseline must use the STE-T5
+commit.
 
 The user authorizes the full remaining plan and the full SEA-3 matrix on
 2026-10-16. The user also permits the additional files needed for this plan,
