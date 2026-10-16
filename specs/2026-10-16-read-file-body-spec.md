@@ -1,6 +1,6 @@
 # Tool rendering — Decoded read-file body
 
-**Status:** DRAFT
+**Status:** APPROVED
 **Implementation:** not started
 **Acceptance:** unverified
 **Date:** 2026-10-16
@@ -13,6 +13,7 @@ purity rules”, and “Body truncation contract”; `docs/renderers-concept.md`
 `specs/fri-verification/SUMMARY.md`
 **Test file:** `tests/tui/test_read_file_body.py` (proposed)
 **Estimated tests:** 10 test functions, with parameterized cases
+**Review:** 3 passes; zero remaining HIGH, MEDIUM, or LOW issues
 
 ## Summary
 
@@ -30,6 +31,9 @@ display, empty files, density changes, and late stream delivery.
 `tools/file_tools.py` and `tools/file_operations.py` own producer output.
 `hermes_cli/tui/file_result_model.py::read_file_content` owns decoding the
 read envelope. Reuse that function; do not add another envelope parser.
+`agent/tool_result_classification.py::classify_tool_failure` owns failure
+recognition. Use its boolean result before decoding; preserve its rules and
+the existing decoder behavior for current callers.
 
 `docs/concept.md` owns KIND, PHASE, and DENSITY. This change uses existing
 values and adds no axis. `docs/renderers-concept.md` owns the renderer author
@@ -91,9 +95,24 @@ kind renderers, using the existing tool-name-specific registry contract.
 - Set `kind = ResultKind.TEXT`, `_kind_axis_keyed = False`,
   `supports_streaming = False`, and `truncation_bias = "head"`.
   Use the base completed-phase acceptance. Add no streaming implementation.
-- Match only the exact tool name `read_file`, a recognized string content
-  field, and a result without an error. Reuse `read_file_content` for content
-  extraction. Honor the existing error lock before renderer selection.
+- In `services/tools.py::complete_tool_call`, extend the existing
+  `completed_output_raw` handoff to `read_file`, including archive-disabled
+  completion. Pass the original producer envelope, never joined display
+  lines. Keep the paged-output and reserved-payload branches ahead of this
+  handoff in `close_streaming_tool_block`; preserve their existing behavior.
+- Match only the exact tool name `read_file` when
+  `classify_tool_failure` reports no failure and `read_file_content` returns
+  a string, including an empty string. A truthy outer `error`,
+  `success: false`, or `failed: true` follows the existing failure classifier;
+  a missing or false-valued `error` alone does not establish failure.
+  Honor the existing error lock before renderer selection.
+- Construct a renderer-local copy of `ToolPayload` with decoded `output_raw`
+  and `line_count` derived from that decoded string. Forward all base
+  constructor inputs with this local payload. Use it for base widget
+  rendering, row counts, clamping, and `copy_text`. Keep the shared original
+  payload unchanged for classification, overrides, and archive storage.
+  This prevents the base `build_widget(clamp_rows=...)` path from clamping
+  the envelope instead of decoded lines.
 - Decline classification objects marked `_user_forced`. Explicit renderer
   overrides retain their current behavior, including transport inspection.
   Reverting an override restores the default decoded body.
@@ -115,9 +134,12 @@ kind renderers, using the existing tool-name-specific registry contract.
 
 This direct renderer avoids changing every generic renderer or replacing
 the shared raw payload. It also avoids classifying a partial JSON file as a
-complete JSON document. The header's existing KIND classification remains
-unchanged; the tool-specific completed body takes precedence under the
-registry contract. Header classification changes are outside this fix.
+complete JSON document. The existing classifier receives the original
+envelope in both archive modes. Archive-disabled header KIND can therefore
+change from its decoded-content classification to the envelope classification.
+For the synthetic HAR fixture, the header KIND is JSON in both modes while
+the body shows decoded text. The tool-specific body takes precedence under
+the registry contract. Classifier algorithm changes remain outside this fix.
 
 ### Behavior table
 
@@ -140,12 +162,12 @@ check prevents. Use synthetic fixtures, never captured HAR credentials.
 
 | Criterion | Named test | Required observation |
 | --- | --- | --- |
-| RFB-1-AC1 | `test_completed_read_preserves_partial_har_lines_without_transport_escapes` | A real service start/completion mounts decoded lines 150–152 exactly once. Parameterize archive on/off and normal/verbose display. No outer `content` key or transport escapes appear. |
-| RFB-1-AC2 | `test_read_preserves_literal_source_text_without_second_decode` | The mounted body preserves whitespace, Unicode, markup, literal backslashes, and source text that itself resembles an envelope. |
+| RFB-1-AC1 | `test_completed_read_preserves_partial_har_lines_without_transport_escapes` | A real service start/completion mounts decoded lines 150–152 exactly once. Parameterize archive on/off and normal/verbose display. No outer `content` key or transport escapes appear. Header KIND is JSON in both archive modes. |
+| RFB-1-AC2 | `test_read_preserves_literal_source_text_without_second_decode` | The mounted body preserves whitespace, Unicode, markup, literal backslashes, and source text that itself is a valid content envelope. Parameterize archive on/off to prevent a second decode. |
 | RFB-1-AC3 | `test_empty_read_never_reveals_transport_json` | An empty successful read mounts the existing empty presentation, with no wrapper or parse error. |
-| RFB-1-AC4 | `test_unrecognized_read_results_keep_error_and_status_behavior` | Parameterized malformed, missing, non-string, error, and dedup results decline the new renderer and retain existing behavior. |
+| RFB-1-AC4 | `test_unrecognized_read_results_keep_error_and_status_behavior` | Parameterized malformed, missing, non-string, error-plus-content, `success: false`, `failed: true`, and dedup results decline the new renderer and retain existing behavior. False-valued or missing `error` alone permits valid string content. |
 | RFB-1-AC5 | `test_read_renderer_does_not_capture_other_tools` | Other FILE tools and JSON-returning tools keep their previous dispatch. |
-| RFB-1-AC6 | `test_read_body_survives_density_changes_without_duplicate_lines` | Cycle each supported density and expand the completed panel; retained text has no wrapper or second line-number gutter. Existing clamp policy still applies. |
+| RFB-1-AC6 | `test_read_body_survives_density_changes_without_duplicate_lines` | Use decoded content longer than `DEFAULT_BODY_CLAMP`. Cycle each supported density and expand the completed panel in both archive modes. DEFAULT retains the decoded head and correct omission count; expanded content has no wrapper or second gutter. |
 | RFB-1-AC7 | `test_read_completion_drops_late_raw_stream_lines` | Deliver a late chunk after completion; the decoded body remains installed with no appended transport line. |
 | RFB-1-AC8 | `test_read_override_and_revert_preserve_user_control` | Force an existing renderer through the panel action, then revert. The override follows existing dispatch; revert restores decoded content. |
 | RFB-1-AC9 | `test_read_presentation_preserves_archive_source_and_copy_contracts` | Original payload and stored archive bytes stay equal to the synthetic producer result. Non-archive copy returns decoded content; archive copy/export follow their existing source contract. |
@@ -163,7 +185,7 @@ The following tasks remain pending; drafting authorizes no code changes.
 | Task ID | Criterion | Depends on | Bounded change | State | Verification and expected result |
 | --- | --- | --- | --- | --- | --- |
 | RFB-T1 | AC1–AC10 | Approval | Record the mapped renderer and service baseline; add the scoped regression cases. | pending | Record existing failures and skips separately. Confirm the current HAR case exposes the wrapper. |
-| RFB-T2 | AC1–AC10 | RFB-T1 | Add the read renderer, registry entry, bounded widget registration, and decoded body copy. | pending | Run changed tests by exact node ID; each asserted behavior passes. |
+| RFB-T2 | AC1–AC10 | RFB-T1 | Add the read renderer, registry entry, original-envelope handoff, bounded widget registration, and decoded body copy. | pending | Run changed tests by exact node ID; each asserted behavior passes. |
 | RFB-T3 | AC1–AC11 | RFB-T2 | Verify mapped checks and physical terminal presentation; record evidence and update the TUI skill. | pending | All acceptance criteria have passing evidence or explicit unresolved results. |
 
 ## Verification evidence
@@ -179,18 +201,38 @@ physical terminal acceptance run has occurred for this scope.
 Use `scripts/run_tests.sh` with the new test file and
 `tests/tui/test_tool_body_renderer_regression.py`,
 `tests/tui/test_renderer_registry_streaming.py`, and
-`tests/tui/test_invariants.py`. Add
+`tests/tui/test_invariants.py`. Also run
 `tests/tui/test_tool_call_state_machine.py` and
-`tests/tui/test_tool_call_lifecycle_regression.py` if service code changes.
+`tests/tui/test_tool_call_lifecycle_regression.py` for the service handoff.
 Do not run the whole TUI directory. Doc-only drafting skips test baselines.
 
 ## Rollout and recovery
 
 This scope changes presentation only. It adds no deployment or durable-data
-migration. Recovery removes the scoped renderer and its registrations; stored
-archive and model data require no conversion.
+migration. Recovery removes the scoped renderer and its registrations, and
+reverts the `read_file` completed-envelope handoff. Reverting only the
+renderer can expose the wrapper through generic rendering with archives
+disabled. Stored archive and model data require no conversion.
 
 ## Open decisions
 
-None for the proposed behavior. The draft awaits review and approval.
-No review loop has run. Physical acceptance remains unverified.
+None. Review approval is complete. Implementation still requires an
+explicit instruction. Physical acceptance remains unverified.
+
+## Review record
+
+Pass 1 found 2 HIGH and 1 MEDIUM issues. All three are fixed in this spec.
+The fixes define the archive-disabled envelope handoff, a decoded local
+payload for clamping, and the existing failure classifier as the owner.
+No finding is rejected. The revised spec has 223 lines.
+
+Pass 2 found 2 MEDIUM issues. Both are fixed: the spec permits the header
+classification effect of retaining the envelope, and recovery also reverts
+that handoff. No finding is rejected. The revised spec has 232 lines.
+
+Pass 3 found zero HIGH, MEDIUM, or LOW issues. The spec is APPROVED.
+The final spec has 238 lines. `git diff --check` passes.
+Implementation and runtime checks remain unrun; this review changes no code.
+Test baselines and test execution are skipped for this documentation-only
+change. Skill and memory updates are skipped: all findings belong to this
+spec, and no reusable facts outside source or history were found.
